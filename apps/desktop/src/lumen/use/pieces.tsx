@@ -58,10 +58,10 @@ export function Glance({ figure: fig, title, line, graphic, wide = false }: { fi
 }
 
 /** A column's lead, its stats, its rows and where it came from (DESIGN.md's shared detail vocabulary). */
-export function Column({ lead, stats, children, from }: { lead: string; stats?: [string, string][]; children?: ReactNode; from: string }) {
+export function Column({ lead, stats, children, from }: { lead?: string; stats?: [string, string][]; children?: ReactNode; from: string }) {
   return (
     <>
-      <p className="lm-lead">{lead}</p>
+      {lead ? <p className="lm-lead">{lead}</p> : null}
       {stats?.length ? (
         <div className="lm-u-stats">
           {stats.map(([k, v]) => (

@@ -125,10 +125,19 @@ describe("a part's lines at L0 and at L1", () => {
     expect(more.title).toBe("Open the panel to read every line");
     expect(screen.getByText("Family rooms").closest("[data-aside]")).toBeNull();
     expect(screen.getByText("Rail pass").closest("[data-aside]")).not.toBeNull();
+    room = 1000; // opened, the stage gives the part its room
     await act(async () => void fireEvent.click(more));
     expect(useLayers.getState().focused).toBe("booking");
     expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
     expect(more.hasAttribute("data-aside")).toBe(true);
+  });
+
+  it("opened, shows every line however short the stage, with no count: the body scrolls (UI night: \"9 more\" in an opened list)", () => {
+    room = 75;
+    useLayers.setState({ focused: "booking" });
+    render(<Scoped scope={scope}>{RENDERERS.checklist.body(block, value)}</Scoped>);
+    expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /more$/ })?.hasAttribute("data-aside") ?? true).toBe(true);
   });
 
   it("keeps a ledger's rows before its head in a short slot, and its sum to the last (threads shot 12)", () => {
@@ -158,13 +167,39 @@ describe("a part's lines at L0 and at L1", () => {
     room = 40;
     const short = render(<Scoped scope={scope}>{RENDERERS.table.body(ledger, budget)}</Scoped>);
     expect(rows(short.container)).toEqual([]);
-    expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "12,000"]);
+    expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "€12,000"]);
     expect(screen.getByRole("button", { name: "3 more" }).closest("tfoot")).toBeTruthy();
     cleanup();
     // a table's cards step aside the same way: its sort row (20) and two cards (40) and the count (10)
     room = 70;
     const cards = render(<Scoped scope={scope}>{RENDERERS.table.body({ ...ledger, variant: "cards" }, budget)}</Scoped>);
     expect([...cards.container.querySelectorAll("li[data-line]")].filter((l) => !asideOf(l))).toHaveLength(2);
+  });
+
+  it("never stands a wide table's rows without their head, and its last row goes with it (UI night, critic: a practice row of bare numbers)", () => {
+    const wide: Block = { ...block, id: "b-w", kind: "table" };
+    const practice: BlockValue = {
+      table: {
+        columns: ["text", "min", "sessions", "length"],
+        heads: ["Practice", "Time (min)", "Sessions", "Length (min)"],
+        rows: [
+          { record_id: "a", cells: ["Tutor", 90, 2, 45] },
+          { record_id: "b", cells: ["Alone", 30, 3, 10] },
+          { record_id: "c", cells: ["Listening", 100, 5, 20] },
+        ],
+        more: 0,
+      },
+    };
+    const rows = (c: HTMLElement) => [...c.querySelectorAll("tbody tr")].filter((r) => !asideOf(r)).length;
+    room = 50; // the head (30) and one row (30) do not fit: neither stands
+    const { container } = render(<Scoped scope={scope}>{RENDERERS.table.body(wide, practice)}</Scoped>);
+    expect(rows(container)).toBe(0);
+    expect(asideOf(container.querySelector("thead")!)).toBe(true);
+    cleanup();
+    room = 75; // the head and one row
+    const one = render(<Scoped scope={scope}>{RENDERERS.table.body(wide, practice)}</Scoped>);
+    expect(rows(one.container)).toBe(1);
+    expect(asideOf(one.container.querySelector("thead")!)).toBe(false);
   });
 
   it("draws every line where nothing measures, and in every timeline variant marks its lines", () => {

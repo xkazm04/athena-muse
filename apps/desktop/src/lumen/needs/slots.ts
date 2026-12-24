@@ -1,12 +1,9 @@
-// The places a need's page gives its parts, of the grid's three rows. The page only informs (COMPOSITION.md
-// 3): her words and her questions are on the decision panel over it, so the parts take the whole grid;
-// the overview, when there is one, is the first part, two rows across, and the others share the row left.
+// A need's page and a kept page: how many lines a part holds, and the order and rows a kept page gives
+// its parts. The need's page lays its parts out by one rule, from their measured sizes (compose.ts).
 
 import type { BlockValue } from "../../lib/contract";
 import { fitParts } from "../use/arrange";
 
-/** Parts that show one figure: beside a part with rows they take the narrower place. */
-const ONE_FIGURE: ReadonlySet<string> = new Set(["stat", "gauge"]);
 /** The kind of the part that opens the page with the whole of it (the overview package's). */
 export const OVERVIEW = "overview";
 
@@ -14,18 +11,6 @@ export const OVERVIEW = "overview";
 export function linesOf(value: BlockValue | undefined): number {
   if (!value) return 0;
   return value.table?.rows.length ?? value.checklist?.items.length ?? value.timeline?.steps.length ?? value.items?.length ?? value.rows?.length ?? value.series?.length ?? 1;
-}
-
-/** Each shown part's place on the page, in their order: an overview first, across the page, two rows
- *  (the whole grid when it stands alone); the others side by side in the rows left, a part that shows one
- *  figure the narrower beside one with rows. */
-export function pageSizes(kinds: readonly string[]): { span: number; rows: number }[] {
-  const top = kinds[0] === OVERVIEW ? 1 : 0;
-  const rest = kinds.slice(top);
-  const rows = top ? 1 : 3;
-  const figure = rest.length === 2 ? rest.findIndex((k) => ONE_FIGURE.has(k)) : -1;
-  const spans = rest.length === 2 && figure >= 0 ? rest.map((_, n) => (n === figure ? 4 : 8)) : rest.map(() => 12 / Math.max(1, Math.min(rest.length, 3)));
-  return [...(top ? [{ span: 12, rows: rest.length ? 2 : 3 }] : []), ...spans.map((span) => ({ span, rows }))];
 }
 
 /** A report's parts as the page a project was kept with draws them: its overview apart, and when there is

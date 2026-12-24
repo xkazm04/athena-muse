@@ -24,6 +24,48 @@ export function compact(n: number): string {
 
 export const isCurrency = (unit: string | undefined): unit is string => !!unit && CURRENCY.test(unit);
 
+/** An estimate said to the precision it has: three significant figures, in the one way the page writes
+ *  money (CZK 11,100,000), so a figure worked from a handful of asking prices never reads as known to the
+ *  crown and never stands in a second style beside a table's CZK 180,000 (UI night: "CZK 11.1M" beside
+ *  "CZK 180,000"). The exact one is the caller's to keep as a tooltip. */
+export function rough(n: number, unit?: string): string {
+  const opts: Intl.NumberFormatOptions = { maximumSignificantDigits: 3 };
+  if (isCurrency(unit)) {
+    try {
+      return nf({ ...opts, style: "currency", currency: unit }).format(n);
+    } catch {
+      return t("use.unit.code", { v: nf(opts).format(n), code: unit });
+    }
+  }
+  return nf(opts).format(n);
+}
+
+/** The signs a head writes its money in, and the currency each one names; a sign two currencies share ($)
+ *  names none. */
+const SIGNS: Record<string, string> = { "€": "EUR", "£": "GBP", "Kč": "CZK", "¥": "JPY", "₹": "INR", "zł": "PLN", "₩": "KRW" };
+/** A head that scales its numbers: "(million CZK)", "CZK m", "'000 EUR", "in thousands". */
+const SCALED = /\b(thousands?|millions?|billions?|mil\.?|mln|bn|tis\.?)\b|['’]000|\b[A-Z]{3}\s?[kKmM]\b|\b[kKmM]\s?[A-Z]{3}\b/;
+const CODES = new Set(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : []);
+
+/** The currency a column's head writes its money in, "Amount (€)" or "Cost, CZK"; none when it names none
+ *  or more than one. A column of numbers under it is set as money, as every other figure on the page is. */
+export function currencyOfHead(head: string): string | undefined {
+  // a head that counts its money in thousands or millions writes no amount of it: its numbers stay as
+  // written (UI night: "Price (million CZK)" set 9.2 as "CZK 9.20")
+  if (SCALED.test(head)) return undefined;
+  const named = new Set<string>();
+  for (const [sign, code] of Object.entries(SIGNS)) if (head.includes(sign)) named.add(code);
+  for (const word of head.match(/\b[A-Z]{3}\b/g) ?? []) if (CODES.has(word)) named.add(word);
+  return named.size === 1 ? [...named][0] : undefined;
+}
+
+/** Whether a column's head names a year, an id or a code: its numbers are written as they are, never
+ *  grouped or summed (UI night, z- pass: the literature review's sources, "2,019"). */
+export const plainHead = (head: string): boolean => /^\s*(?:year|years|yr|rok|jahr|année|año|anno|سنة|العام|id|code|kód|no\.?|number|číslo|#)(?![\p{L}\d])/iu.test(head);
+
+/** The unit a column's head gives its numbers: its currency, else percent when it says "%". */
+export const unitOfHead = (head: string): string | undefined => currencyOfHead(head) ?? (head.includes("%") ? "percent" : undefined);
+
 const UNIT_WORDS: Record<string, MessageKey> = {
   percent: "use.unit.percent",
   seconds: "use.unit.seconds",
@@ -33,14 +75,26 @@ const UNIT_WORDS: Record<string, MessageKey> = {
   bytes: "use.unit.bytes",
 };
 
+/** An amount under a thousand with cents in it (a thousand and over is written whole). */
+const hasCents = (n: unknown): boolean => typeof n === "number" && Math.abs(n) < 1000 && !Number.isInteger(Math.round(n * 100) / 100);
+
+/** Whether a part's amounts are written with their currency's minor digits: when one of them has cents,
+ *  every one does, so a part never sets €4 beside €7.50 (UI night, the dinners' board). Give the answer to
+ *  `figure` for each amount of the part. */
+export function centsIn(amounts: readonly unknown[]): boolean {
+  return amounts.some(hasCents);
+}
+
 /**
  * One figure with its unit: money in its currency, a quantity in its own words, a count bare. `word` is
  * the part's own word (a stat's `unit`, "views"), said only where the records name no unit (ADR 0060).
+ * `cents` is the part's (`centsIn`): given, every amount of it keeps its minor digits or none does.
  */
-export function figure(n: number, unit?: string, word?: string): string {
+export function figure(n: number, unit?: string, word?: string, cents?: boolean): string {
   if (isCurrency(unit)) {
-    // A whole amount (or a thousand and over) has no decimals, €700; one with cents keeps its currency's, €12.50.
-    const whole = Math.abs(n) >= 1000 || Number.isInteger(Math.round(n * 100) / 100);
+    // Alone, a whole amount (or a thousand and over) has no decimals, €700; one with cents keeps its
+    // currency's, €12.50. Among a part's amounts, as the part's are.
+    const whole = cents === undefined ? Math.abs(n) >= 1000 || !hasCents(n) : !cents;
     try {
       return nf({ style: "currency", currency: unit, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) }).format(n);
     } catch {
@@ -52,6 +106,26 @@ export function figure(n: number, unit?: string, word?: string): string {
   if (word) return t("use.unit.word", { v: num(n), word });
   return num(n);
 }
+
+/** An amount and a currency code after it ("170,000 CZK", "12.5 EUR"): the code is a word of its own. */
+const CODE_AFTER = /(?<![\p{L}\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\u00a0?\s?([A-Z]{3})(?![\p{L}\d])/gu;
+
+/** Her words with every amount written after its currency code set as the page writes money, the code
+ *  before it (UI night, critic: the flat's table read "54 m² × 170,000 CZK" beside "CZK 9,200,000"). An
+ *  amount already written so, or with its sign, stands as it is; a code that names no currency is a word. */
+export function moneyInText(text: string): string {
+  return text
+    .replace(CODE_AFTER, (whole, int: string, frac: string | undefined, code: string) => {
+      if (!CODES.has(code)) return whole;
+      const n = Number(int.replace(/,/g, "") + (frac ? `.${frac}` : ""));
+      return Number.isFinite(n) ? figure(n, code) : whole;
+    })
+    .replace(PER_M2, "$1/m²");
+}
+
+/** An amount "per m²" in words: the page writes it "/m²", as its dashboard does (UI night, critic b4: the
+ *  flat's "CZK 165,000 per m²" beside "CZK 205,767/m²"). */
+const PER_M2 = /(\d)\s+per\s+(?:m²|m2|sq\.?\s?m|square met(?:re|er))(?![\p{L}\d])/gu;
 
 /** The figure a stat part shows, or null when its value has none (a sum or a reading of nothing). */
 export function statFigure(value: BlockValue | undefined, word?: string): string | null {

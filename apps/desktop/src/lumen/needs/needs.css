@@ -155,6 +155,16 @@
   min-block-size: 40px;
 }
 
+/* slots drawn after the answers stand at one height side by side, what they will hold at the top */
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-pb__body > .lm-on-slot[data-later]):not([data-focus]) {
+  min-block-size: min(100%, 7.5em);
+}
+
+[data-lumen] .lm-on-slot[data-later] {
+  grid-template-rows: auto;
+  align-content: start;
+}
+
 [data-lumen] .lm-on-slot-holds {
   margin: 0;
   font-size: var(--lm-fs-body);
@@ -165,10 +175,8 @@
 
 [data-lumen] .lm-on-slot-state {
   margin: 0;
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-ink4);
+  font: 500 var(--lm-fs-meta) / 1.2 var(--lm-sans);
+  color: var(--lm-ink3);
 }
 
 /* while it is built, its drawing breathes; waiting, it stays still */
@@ -192,9 +200,15 @@
 }
 
 
-/* ---------- the decision panel (COMPOSITION.md 2, 3; ADR NEXT-m) ----------
-   A centred overlay over the need's page, in the panel's own material so it wears the page's character;
-   the parts stay in view around it. Made small, a pill at the stage's foot. */
+/* ---------- the decision panel (COMPOSITION.md 2, 3; ADR NEXT-m, NEXT-n) ----------
+   In the panel's own material, so it wears the page's character. Beside a drawn page it is a column at the
+   page's end and the page's grid gives it that room (nothing drawn is hidden); before anything is drawn it
+   stands in the centre; a plain answer has no panel at all, only her words. One question in front at a
+   time, its options a list of rows; picks are sent together from the foot. Made small, a pill in the head. */
+
+[data-lumen] {
+  --lm-dc-dock: 372px;
+}
 
 [data-lumen] .lm-dc-layer {
   position: absolute;
@@ -206,17 +220,318 @@
   pointer-events: none;
 }
 
-[data-lumen] .lm-dc-layer[data-small] {
-  place-items: end center;
-  padding-block-end: 4px;
+[data-lumen] .lm-dc-layer[data-place="dock"] {
+  place-items: stretch end;
+  padding: 0;
+}
+
+[data-lumen] .lm-dc-layer[data-place="answer"] {
+  place-items: start;
+  padding: 8px 2px;
+}
+
+/* centred over a page whose parts wait for the answers, the questions stand alone: the outlines behind
+   them are placeholders, and half covered they read as cut (UI night, the wedding's first turn); made
+   small, the outlines show what will be drawn */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-place="centre"]) > .lm-canvas {
+  visibility: hidden;
+}
+
+/* a need's page is composed by the model, so its titles run as long as its words: never in capitals, and
+   a panel's title keeps its width before its tag does (played: "Wh…" beside "Drawn after your answers") */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) {
+  --lm-pt-case: none;
+  --lm-pt-tracking: 0.005em;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-pt {
+  flex-shrink: 0;
+}
+
+/* a need's title is the person's own words: it wraps, balanced, rather than being cut ("…4th fl…", UI
+   night); the stage under it takes what is left */
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) {
+  grid-template-rows: minmax(var(--lm-head), auto) minmax(0, 1fr);
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-title {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* her page's tools (its look, its questions, keep and forget) stand on the eyebrow row, so the person's
+   words keep the head's width (UI night, critic: "5 questions open" squeezed the title at 1366) */
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-head {
+  grid-template-rows: auto auto;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-hrow {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-tools {
+  grid-area: 1 / 2 / 2 / 4;
+  justify-self: end;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-title {
+  grid-area: 2 / 1 / 3 / 4;
+}
+
+/* opened (L1), a part keeps the stage's width: a pane that holds only its lead and where it came from
+   stands under it as one line, and a line's layer (L2) takes the part's place. Beside the part the pane
+   held the same lines again, cut at its edge (UI night, every L1 shot). A pane with lines of its own (the
+   overview's listings) stays beside. (A :has() holds no :has(), so "only its lead and its source" is
+   said by the pane's children.) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus][data-column]:has(> .lm-pm:not([data-drilled]) > .lm-from:only-child, > .lm-pm:not([data-drilled]) > .lm-lead:first-child + .lm-from:last-child) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm:not([data-drilled]):not(:has(> :not(.lm-lead, .lm-from))) {
+  grid-column: 1;
+  grid-row: 3;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  overflow: visible;
+  mask-image: none;
+  padding: 10px 24px 14px;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm:not([data-drilled]) > .lm-lead {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus][data-column]:has(> .lm-pm[data-drilled]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus]:has(> .lm-pm[data-drilled]) > .lm-pb {
+  display: none;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm[data-drilled] {
+  grid-column: 1;
+  border-inline-start: 0;
+}
+
+/* opened, the trail names the model's own titles too: in their case, not a line of capitals */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-crumbs {
+  font-family: var(--lm-pt-face);
+  letter-spacing: var(--lm-pt-tracking);
+  text-transform: var(--lm-pt-case);
+}
+
+/* a part's head on a need's page cuts nothing: its count, its tag and its button keep their width, and
+   its title wraps in what is left (UI night: "Assu…" in a narrow part's head) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-pt {
+  flex: 0 1 auto;
+  min-inline-size: 5em;
+  max-inline-size: none;
+  overflow: visible;
+  white-space: normal;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > :is(.lm-tag, .lm-ps) {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* a narrow part's head keeps its title and its tag, and lets its count go: the title read in three lines
+   beside "0 of 7 ticked" (UI night, the flat) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel:not([data-focus]) > .lm-ph {
+  container-type: inline-size;
+}
+
+@container (max-width: 340px) {
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-ps {
+    display: none;
+  }
+}
+
+/* The page's layout is one rule (compose.ts, measured by NeedStage useCompose): each part takes the
+   smallest span that holds its content's width, the rows are packed in reading order, a row's leftover
+   goes to a part that hides rows, no card is wider than its content, beside the docked panel the parts
+   stand one under another, and the page's height is shared by need. Here the sheet draws what it
+   answers: each row as tall as its tallest card, each card at the width and up to the height it was
+   given (`--lm-fit-w`, `--lm-fit-h`), lines stepping aside inside it. Unmeasured, each part stands
+   across the page, as tall as what it holds. */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+}
+
+/* packed from the row's start, a narrow card leaving no hole before the next; the row's last card keeps
+   the rest of the row (`--lm-fit-rest`), so the next row starts under it */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-spare], [data-focus]) {
+  flex: none;
+  inline-size: min(100%, var(--lm-fit-w, 100%));
+  block-size: var(--lm-fit-h, auto);
+  margin-inline-end: var(--lm-fit-rest, 0px);
+}
+
+/* measured (NeedStage measureCard): across, nothing inside sizes itself to a container and a list's line
+   reads at a prose measure; the counts of lines aside are not drawn */
+[data-lumen] .lm-panel[data-measuring="width"] * {
+  container-type: normal !important;
+}
+
+[data-lumen] .lm-panel[data-measuring="width"] li[data-line] {
+  max-inline-size: var(--lm-read-prose);
+}
+
+[data-lumen] .lm-panel[data-measuring] :is(.lm-whole-more, .lm-ov-board__more, .lm-on-all) {
+  display: none !important;
+}
+
+/* a part that shows every one of its lines is not offered open: opened, it would show the same lines
+   again in a bigger frame (UI night, critic: the appointments' and the café's three rows, opened onto
+   the same three). An overview opens onto more than it shows; her writing does when it does not all
+   stand on the page (the critic: the café's five lines opened onto the same five lines). */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]):is(:has(> .lm-pb [data-line]):not(:has([data-line][data-aside], .lm-ov, .lm-on-page)), :has(.lm-on-page[data-fits])) {
+  cursor: default;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]):is(:has(> .lm-pb [data-line]):not(:has([data-line][data-aside], .lm-ov, .lm-on-page)), :has(.lm-on-page[data-fits])) > .lm-ph > .lm-px {
+  display: none;
+}
+
+/* an overview's figure is the page's answer: it outranks the person's title over it at every size (UI
+   night, critic: the flat's 28 px estimate under a 32 px title at 1920) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ov .lm-figure {
+  font-size: var(--lm-fs-answer);
+}
+
+/* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-progress {
+  display: none;
+}
+
+/* a collage is as tall as a handful of figures read, and gives way when its place is shorter: nine
+   figures took a 1190 x 640 area while the timeline beside it hid six steps (UI night, critic) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ov[data-kind="collage"]:not([data-open]) .lm-tm-area {
+  flex: 0 1 var(--lm-size-collage);
+}
+
+/* a card that ends with what it holds is held at its place's foot: an overview and her writing then give
+   way inside its body, the overview's stops and lines stepping aside whole and her words scrolling past
+   their faded edge (UI night: the trip's route cut mid-stop at its card's foot; the job ad's draft, a
+   630 px column in a card the page's height) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]) > .lm-pb:has(> .lm-pb__body > :is(.lm-ov, .lm-on-page)) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]) .lm-on-page {
+  block-size: auto;
+  flex: 0 1 auto;
+}
+
+/* an overview opened onto the parts it draws (NeedStage OverviewOpened): the graphic, then each part
+   whole at the frame's width, a head over each */
+[data-lumen] .lm-ov-opened {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+[data-lumen] .lm-ov-drawn > h3 {
+  margin: 0 0 10px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+/* opened, the frame is the row (the layout rule): a table takes its natural width, up to the frame, its
+   words wrapping only past it (UI night, critic: opened tables stopping at 960 of 1318 px) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-table > table {
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+
+/* opened, a part whose body runs past the stage scrolls past a faded edge, never stopping mid-line at a
+   hard one (UI night: the trip's opened map, its loose bookings cut under the route) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb {
+  padding-block-end: 28px;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+/* opened, a list does not scroll inside its card: the card scrolls past its faded edge, and a sum sticks
+   at the card's padding, just above the fade (UI night: the sale's opened checklist stopped mid-line
+   under its total at a hard edge) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-table, .lm-l-checks, .lm-l-steps) {
+  max-block-size: none;
+  overflow: visible;
+}
+
+/* opened, a list keeps a reading width, so a line's words and its cost or its day stay one glance apart
+   (UI night: a step's words and "in 22 days" 1,100 px apart across the stage) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-checks, .lm-l-steps) {
+  max-inline-size: var(--lm-read-list);
+}
+
+/* opened, a list in groups fills its frame: its groups in balanced columns of a reading width each, so a
+   line stays a glance from its cost and the frame's right band is not left empty (UI night, critic: the
+   mortgage's opened documents in one column, the right third empty); a group may go on in the next
+   column, its head never left alone at a column's foot, because unbroken groups left the dinners' third
+   column holding one item while two groups stood cut (the critic, D3). A long list of steps runs in two. */
+/* ... and now its groups whole in a grid of reading-width columns, row by row: in balanced columns taller
+   than the frame, lines stood under a column's foot with no cue (UI night, z- pass: the dinners' opened
+   board showed 5 of 7 vegetables and 3 of 5 from the cupboard); the frame scrolls past its rows */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) {
+  max-inline-size: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr));
+  align-items: start;
+  column-gap: 40px;
+  row-gap: 18px;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) > :not(.lm-l-group) {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:not(:has(> .lm-l-group + .lm-l-group)):has(li:nth-child(8)) {
+  max-inline-size: none;
+  columns: 2 26em;
+  column-gap: 40px;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks :is(h4, li, .lm-l-total, .lm-from) {
+  break-inside: avoid;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks h4 {
+  break-after: avoid;
+}
+
+/* under an opened overview, a two-column ledger of its lines keeps its words and their figures together:
+   as wide as it reads, never the frame's width with a price 900 px from its line (the wedding's) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-ov-drawn .lm-l-table > table {
+  inline-size: auto;
+  min-inline-size: min(100%, 32em);
+}
+
+/* the page's grid leaves the docked panel its column */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-place="dock"]) > .lm-canvas {
+  margin-inline-end: calc(var(--lm-dc-dock) + var(--lm-gap));
 }
 
 [data-lumen] .lm-dc {
   pointer-events: auto;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  inline-size: min(780px, 100%);
-  max-block-size: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: min(760px, 100%);
+  max-block-size: min(100%, 640px);
   min-block-size: 0;
   border: 1px solid var(--lm-panel-edge);
   border-radius: var(--lm-panel-r);
@@ -226,6 +541,141 @@
   color: var(--lm-ink);
   outline: none;
   animation: lm-dc-in calc(260ms * var(--lm-tempo)) var(--lm-ease) both;
+}
+
+[data-lumen] .lm-dc[data-place="dock"] {
+  inline-size: var(--lm-dc-dock);
+  block-size: 100%;
+  max-block-size: none;
+  box-shadow: none;
+  animation-name: lm-dc-side;
+}
+
+/* what she wrote, as the page: whole, at a reading width, scrolling past a faded edge (UI night: the job
+   ad stood behind "Read all" in the centred questions) */
+[data-lumen] .lm-on-page {
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  padding-block-end: 28px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.6;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+[data-lumen] .lm-on-page > * {
+  max-inline-size: var(--lm-read-prose);
+}
+
+/* on the page, it ends on a whole paragraph or bullet (wholeEnd.ts) with "Read all" under it, never a
+   sentence cut under a fade (UI night, critic: the job ad's and the literature review's cards); opened,
+   it scrolls and rests on whole ones */
+[data-lumen] .lm-panel:not([data-focus]) .lm-on-page {
+  overflow: hidden;
+}
+
+/* (the opened body's rule is as specific as its fade's above, and comes after it: a whole end under a
+   foot fade drew its last row faded, the wedding's opened budget) */
+[data-lumen] .lm-on-page[data-whole],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-whole] {
+  padding-block-end: 0;
+  mask-image: none;
+  scroll-snap-type: y proximity;
+}
+
+/* all of it fits: no edge fades (wholeEnd.ts) */
+[data-lumen] .lm-on-page[data-fits],
+[data-lumen] .lm-dc__body[data-fits],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-fits] {
+  mask-image: none;
+}
+
+/* nor the room kept for one: her short words under 28 px of nothing (UI night, zz2-cafe-small, the card
+   30% empty once its wrong figures went) */
+[data-lumen] .lm-panel:not([data-focus]) .lm-on-page[data-fits] {
+  padding-block-end: 0;
+}
+
+[data-lumen] .lm-on-page[data-scrolled],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-scrolled] {
+  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
+}
+
+/* opened, while rows stand below its end, a line at its foot says so (wholeEnd.ts `cue`): never the last
+   row hidden under the footer with no cue (UI night, z- pass: the wedding's eleventh step) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-more]::after {
+  content: attr(data-more);
+  position: sticky;
+  inset-block-end: 0;
+  display: block;
+  block-size: 26px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--lm-line);
+  background: var(--lm-bg2);
+  font: 500 var(--lm-fs-meta) / 1.3 var(--lm-sans);
+  color: var(--lm-a1);
+  box-sizing: border-box;
+}
+
+[data-lumen] .lm-on-page[data-whole] :is(.prose > :not(ul, ol), .prose li),
+[data-lumen] .lm-panel[data-focus] > .lm-pb[data-whole] :is([data-line], tr, li, .lm-ov-stop, .lm-ov-tile) {
+  scroll-snap-align: end;
+}
+
+[data-lumen] .lm-on-all {
+  align-self: start;
+  margin-block-start: 6px;
+}
+
+[data-lumen] :is(.lm-on-page:not([data-whole]), .lm-panel[data-focus] .lm-on-page) + .lm-on-all {
+  display: none;
+}
+
+/* her answer over a lone part: its first paragraph is the page's rule, set as a lead (UI night, critic:
+   the café's when to reorder) */
+[data-lumen] .lm-on-page[data-lead] .prose > :first-child {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* opened, a sum stands where the list ends, never over a row (UI night, critic: the sale's and the trip's
+   opened totals over their last rows) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-total, .lm-l-table tfoot) {
+  position: static;
+}
+
+/* an address she cites reads in the page's muted ink: the app's own token is not a Lumen one, and on a
+   need's card it fell to 1.6:1 (UI night, the literature review's doi links) */
+[data-lumen] :is(.lm-on-page, .lm-on-words) .prose-url {
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-on-page .prose > * + * {
+  margin-block-start: 0.9em;
+}
+
+/* a plain answer: her words are the page's own, set large where they are short */
+[data-lumen] .lm-dc[data-place="answer"] {
+  display: block;
+  inline-size: min(var(--lm-read-prose), 100%);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-lumen] .lm-dc[data-place="answer"] .lm-on-words {
+  font-size: var(--lm-fs-lead);
+  line-height: 1.5;
+}
+
+/* a short answer (a sum, a word) is the page's figure: larger than the question above it */
+[data-lumen] .lm-dc[data-place="answer"] .lm-on-words[data-short] {
+  padding-block-start: 20px;
+  font: var(--lm-heading-weight) calc(var(--lm-fs-title) * 1.5) / 1.15 var(--lm-heading);
+  letter-spacing: var(--lm-heading-tracking);
 }
 
 [data-lumen] .lm-dc:focus-visible {
@@ -243,10 +693,19 @@
   }
 }
 
+@keyframes lm-dc-side {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 [data-lumen] .lm-dc__head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: var(--lm-pad-head) var(--lm-pad-x) 8px;
   border-block-end: 1px solid var(--lm-rule);
 }
@@ -267,6 +726,7 @@
   padding-inline: 9px;
   border-radius: 999px;
   font-size: var(--lm-fs-label);
+  white-space: nowrap;
   color: var(--lm-ink2);
   background: var(--lm-wash);
   border: 1px solid var(--lm-line);
@@ -282,6 +742,7 @@
   margin-inline-start: auto;
   display: inline-grid;
   place-items: center;
+  flex: none;
   inline-size: 30px;
   block-size: 30px;
   border: 1px solid var(--lm-line);
@@ -302,15 +763,63 @@
   gap: 14px;
   min-block-size: 0;
   overflow-y: auto;
-  padding: 14px var(--lm-pad-x) var(--lm-pad-foot);
+  padding: 14px var(--lm-pad-x) 16px;
+  /* the options run on past its foot as a list does: it fades there, so the edge reads as more to scroll
+     to, not as a cut */
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+/* ended on a whole option (Decision.tsx useWholeEnd), the body says the rest is below with a rule, not a
+   fade over the next option's head */
+[data-lumen] .lm-dc__body[data-whole] {
+  padding-block-end: 0;
+  mask-image: none;
+  border-block-end: 1px solid var(--lm-line);
+  /* scrolled, by the person or to its open question, it comes to rest with a whole part at its top, a
+     question's heading or an answered line (wholeEnd ends it on a whole part below): never a heading
+     sliced at the top (UI night, critic b4: the wedding's, the dinners', the Spanish plan's and the
+     appointments' panels) */
+  scroll-snap-type: y mandatory;
+}
+
+/* scrolled, its top says the words above are a scroll back with a rule, as its foot does: a fade would
+   wash out the heading that stands there */
+[data-lumen] .lm-dc__body[data-scrolled] {
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-dc__body[data-scrolled]:not([data-whole]) {
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+[data-lumen] .lm-dc__body[data-whole] :is(.lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot) {
+  scroll-snap-align: start;
+}
+
+[data-lumen] .lm-dc__said {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-dc__words {
+  justify-self: stretch;
   min-inline-size: 0;
+}
+
+/* docked, with a question under them: their first lines, the rest on asking */
+[data-lumen] .lm-dc__whole {
+  margin-inline-start: -4px;
 }
 
 [data-lumen] .lm-dc__words .lm-on-words {
   max-inline-size: none;
+}
+
+[data-lumen] .lm-dc[data-place="dock"] .lm-dc__words .lm-on-words {
+  font-size: var(--lm-fs-body);
+  line-height: 1.55;
 }
 
 [data-lumen] .lm-dc__wait,
@@ -329,45 +838,43 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-rule);
 }
 
-[data-lumen] .lm-dc__qs {
+[data-lumen] .lm-dc__foot .lm-link {
+  margin-inline-start: 0;
+}
+
+/* what was answered, a line each */
+[data-lumen] .lm-dc__done {
   display: grid;
-  gap: 10px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-block: 1px solid var(--lm-rule);
 }
 
-/* one question, its own thread */
+/* one question in front, its own thread: no surface of its own, so its options are the only boxes in the panel */
 [data-lumen] .lm-dc-q {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-inline-size: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--lm-line);
-  border-radius: var(--lm-piece-r);
-  background: var(--lm-wash);
 }
 
-[data-lumen] .lm-dc-q[data-kind="keep"] {
-  border-color: color-mix(in oklab, var(--lm-a1) 45%, var(--lm-line));
-}
-
-[data-lumen] .lm-dc-q[data-folded] {
-  padding: 0;
-  background: transparent;
-}
-
+/* an answered question: what was asked over what was picked, both whole; side by side the question was
+   cut to "Where will the weddin…" */
+/* an answered question: what was asked, then what was picked under it, each wrapping whole, never cut
+   at the panel's edge (UI night, z- pass: "Where will the wedding be? Name the country and town or re…"
+   and its answer run off the panel's edge; before, critic b4: two lines each side by side) */
 [data-lumen] .lm-dc-q__fold {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  display: grid;
+  gap: 2px;
   inline-size: 100%;
-  padding: 8px 14px;
+  padding: 7px 4px;
   border: 0;
-  border-radius: inherit;
+  border-radius: var(--lm-r-xs);
   background: none;
   font: inherit;
   text-align: start;
@@ -380,13 +887,17 @@
 }
 
 [data-lumen] .lm-dc-q__asked {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-dc-q__picked {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
-  font-size: var(--lm-fs-ui);
+  font-size: var(--lm-fs-meta);
   color: var(--lm-ink);
 }
 
@@ -398,34 +909,58 @@
 
 [data-lumen] .lm-dc-q__ask {
   margin: 0;
-  font: 500 var(--lm-fs-read) / 1.35 var(--lm-heading);
+  /* the open question is the panel's largest words, her note a step below it (UI night, critic) */
+  font: 500 var(--lm-fs-lead) / 1.3 var(--lm-heading);
   letter-spacing: normal;
   color: var(--lm-ink);
 }
 
 [data-lumen] .lm-dc-q__why {
   margin: 0;
+  margin-block-start: -4px;
   font-size: var(--lm-fs-meta);
   line-height: 1.45;
   color: var(--lm-ink3);
 }
 
-/* its options, as many as she gave, in a grid */
+[data-lumen] .lm-dc-q__own {
+  justify-self: start;
+  margin-inline-start: 0;
+}
+
+/* its options, as many as she gave: rows, two abreast where the panel is wide */
+/* centred, three options stand in one row; docked, one under another */
 [data-lumen] .lm-dc-opts {
+  container: lm-dc-opts / inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+}
+
+/* side by side, a tag stands under the option's words: beside them it left the label three words wide */
+@container lm-dc-opts (min-width: 412px) {
+  [data-lumen] .lm-dc-opt {
+    grid-template-columns: 16px minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  [data-lumen] .lm-dc-opt__meta {
+    grid-column: 2;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
 }
 
 [data-lumen] .lm-dc-opt {
   display: grid;
-  align-content: start;
-  gap: 4px;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 10px;
   min-inline-size: 0;
   padding: 10px 12px;
-  border: 1px solid var(--lm-line2);
+  border: 1px solid var(--lm-line);
   border-radius: var(--lm-r-xs);
-  background: var(--lm-raised);
+  background: transparent;
   font: inherit;
   text-align: start;
   color: var(--lm-ink);
@@ -437,6 +972,7 @@
 
 [data-lumen] .lm-dc-opt:hover:not(:disabled) {
   border-color: var(--lm-a1);
+  background: var(--lm-hover);
 }
 
 [data-lumen] .lm-dc-opt:focus-visible {
@@ -446,12 +982,32 @@
 
 [data-lumen] .lm-dc-opt[aria-pressed="true"] {
   border-color: var(--lm-a1);
-  background: color-mix(in oklab, var(--lm-a1) 14%, var(--lm-raised));
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
 }
 
 [data-lumen] .lm-dc-opt:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+/* the choice's mark, as a radio's */
+[data-lumen] .lm-dc-opt__mark {
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-start: 2px;
+  border: 1.5px solid var(--lm-line3);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-dc-opt[aria-pressed="true"] .lm-dc-opt__mark {
+  border-color: var(--lm-a1);
+  background: radial-gradient(circle, var(--lm-a1) 0 3.5px, transparent 4px);
+}
+
+[data-lumen] .lm-dc-opt__text {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-dc-opt__label {
@@ -469,42 +1025,44 @@
 }
 
 [data-lumen] .lm-dc-opt__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-block-start: 2px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
 }
 
 [data-lumen] .lm-dc-opt__tag {
-  padding: 1px 7px;
-  border-radius: var(--lm-tag-r);
-  font: 500 var(--lm-fs-label) / 1.5 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.5;
+  white-space: nowrap;
   color: var(--lm-ink2);
-  background: color-mix(in oklab, var(--lm-a2) 16%, transparent);
+  background: color-mix(in oklab, var(--lm-a2) 14%, transparent);
 }
 
 [data-lumen] .lm-dc-opt[data-approach="usual"] .lm-dc-opt__tag:first-child {
-  background: color-mix(in oklab, var(--lm-a1) 18%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 14%, transparent);
 }
 
 [data-lumen] .lm-dc-opt[data-approach="economic"] .lm-dc-opt__tag:first-child {
-  background: color-mix(in oklab, var(--lm-good) 18%, transparent);
+  background: color-mix(in oklab, var(--lm-good) 16%, transparent);
 }
 
 [data-lumen] .lm-dc-opt__cost {
-  font: 500 var(--lm-fs-label) / 1.5 var(--lm-mono);
+  font-size: var(--lm-fs-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--lm-ink);
 }
 
 /* a picture where the choice is seen, and where it came from */
 [data-lumen] .lm-dc-pic {
   position: relative;
+  grid-column: 1 / -1;
   display: grid;
   place-items: center;
-  aspect-ratio: 4 / 3;
-  margin-block-end: 4px;
+  aspect-ratio: 16 / 9;
+  margin-block-end: 8px;
   overflow: hidden;
   border-radius: calc(var(--lm-r-xs) - 2px);
   background: var(--lm-wash);
@@ -563,7 +1121,7 @@
 [data-lumen] .lm-dc-q__line[data-who="her"] {
   justify-self: start;
   color: var(--lm-ink2);
-  background: var(--lm-raised);
+  background: var(--lm-wash);
 }
 
 [data-lumen] .lm-dc-q__problem {
@@ -593,22 +1151,112 @@
   outline-offset: 1px;
 }
 
-/* made small: a pill at the stage's foot */
+/* the foot: which questions there are, how many are picked, and one Send for them all */
+[data-lumen] .lm-dc__send {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px var(--lm-pad-x) 12px;
+  border-block-start: 1px solid var(--lm-rule);
+}
+
+[data-lumen] .lm-dc-steps {
+  display: flex;
+  gap: 4px;
+}
+
+[data-lumen] .lm-dc-step {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 50%;
+  background: transparent;
+  font-size: var(--lm-fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink2);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-dc-step[data-picked] {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--lm-a1) 22%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dc-step[aria-current="step"] {
+  border-color: var(--lm-a1);
+  box-shadow: 0 0 0 1px var(--lm-a1);
+  color: var(--lm-ink);
+}
+
+/* the closing question's step: its word, not a number, dashed until the questions before it are answered */
+[data-lumen] .lm-dc-step[data-keep] {
+  inline-size: auto;
+  padding-inline: 10px;
+  border-radius: 999px;
+}
+
+[data-lumen] .lm-dc-step[data-keep]:not([data-done]) {
+  border-style: dashed;
+}
+
+[data-lumen] .lm-dc-step:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+}
+
+[data-lumen] .lm-dc__picked {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* beside the steps, the count is the Send button's own: said to a reader of the screen, not drawn twice */
+[data-lumen] .lm-dc__picked[data-quiet] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-dc__go {
+  margin-inline-start: auto;
+  border-color: transparent;
+  background: var(--lm-send-bg);
+  color: var(--lm-send-ink);
+}
+
+[data-lumen] .lm-dc__go:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--lm-send-bg);
+  filter: brightness(1.08);
+}
+
+/* made small: a pill in the page's head */
 [data-lumen] .lm-dc-pill {
-  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  block-size: 36px;
-  padding-inline: 16px;
-  border: 1px solid var(--lm-panel-edge);
+  block-size: 34px;
+  padding-inline: 14px;
+  border: 1px solid var(--lm-line2);
   border-radius: 999px;
-  background: var(--lm-panel-fill);
-  box-shadow: var(--lm-shadow-pop);
-  backdrop-filter: var(--lm-panel-blur);
+  background: var(--lm-wash);
   font-size: var(--lm-fs-ui);
+  white-space: nowrap;
   color: var(--lm-ink);
   cursor: pointer;
+}
+
+[data-lumen] .lm-dc-pill:hover {
+  background: var(--lm-raised);
 }
 
 [data-lumen] .lm-dc-pill:focus-visible {
@@ -620,6 +1268,10 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .lm-dc-pill[data-open] .lm-dc-pill__dot {
   background: var(--lm-a1);
 }
 

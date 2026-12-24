@@ -61,3 +61,22 @@ export function semicolon(): string {
 export function andList(items: readonly string[]): string {
   return new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(items);
 }
+
+const NB = "\u00a0";
+const UNIT = String.raw`m²|m³|m2|km²|km|cm|mm|m|kg|mg|g|ml|l|L|kWh|°C|%|h|min`;
+const MONEY = String.raw`€|\$|£|¥|CZK|EUR|USD|GBP|JPY|Kč`;
+const MONTH = String.raw`January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec`;
+const HELD: readonly [RegExp, string][] = [
+  [new RegExp(String.raw`(\d)[ \t](${UNIT})(?![\p{L}\d])`, "gu"), `$1${NB}$2`],
+  [new RegExp(String.raw`(^|[^\p{L}])(${MONEY})[ \t](?=\d)`, "gu"), `$1$2${NB}`],
+  [new RegExp(String.raw`(\d)[ \t](${MONEY})(?![\p{L}])`, "gu"), `$1${NB}$2`],
+  [new RegExp(String.raw`(?<![\d.,])(\d{1,2})[ \t](${MONTH})(?![\p{L}])`, "gu"), `$1${NB}$2`],
+  [new RegExp(String.raw`(?<![\p{L}])(${MONTH})[ \t](\d{1,2})(?![\d])`, "gu"), `$1${NB}$2`],
+];
+
+/** Words laid out on the page with a number and its unit, a currency and its amount, and a day and its
+ *  month joined by a no-break space, so a line never breaks between them (UI night: the flat's title broke
+ *  "54 / m²"). The words are otherwise as written. */
+export function heldTogether(text: string): string {
+  return HELD.reduce((out, [rx, to]) => out.replace(rx, to), text);
+}

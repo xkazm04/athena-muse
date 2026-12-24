@@ -5,6 +5,7 @@
 
 import type { OfferPart, OutlineMode, OutlineSlot, ShapeAsk, ShownBlocks, Turn, TurnPart } from "../../lib/contract";
 import type { ThreadLine } from "./Decision";
+import { LEAD } from "../theme/layout";
 
 /** Her reply in a question's own thread begins with a tool line of this name, labelled with the question
  *  (`needs.turn.THREAD`); it is no answer of the page's. */
@@ -87,4 +88,25 @@ export function pageOf(turns: Turn[]): Page {
     offer: partsOf(offered, "offer").at(-1) ?? null,
     asked: said || asked,
   };
+}
+
+
+/** The first whole sentences of words' first paragraph, up to `most` letters (one at least); null when
+ *  that is all of them. */
+export function leadOf(text: string, most = LEAD): string | null {
+  const first = text.trim().split(/\n\s*\n/)[0] ?? "";
+  const sentences = first.split(/(?<=[.!?؟…])\s+/);
+  let out = sentences[0] ?? "";
+  for (const s of sentences.slice(1)) {
+    if (out.length + 1 + s.length > most) break;
+    out += " " + s;
+  }
+  return out.trim().length < text.trim().length ? out : null;
+}
+
+/** A short answer as it is set large: one sentence drops its full stop, as a display figure does (UI
+ *  night, critic: "391." on the page); a question, an exclamation or two sentences stand as written. */
+export function displayed(text: string): string {
+  const t = text.trim();
+  return /^[^\n]*[^.\s]\.$/.test(t) && !/[.!?]\s/.test(t) ? t.slice(0, -1) : text;
 }

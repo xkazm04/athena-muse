@@ -27,6 +27,7 @@
   --lm-fs-brand: calc(var(--fs-lg) + 1px); /* 19: the brand */
   --lm-fs-stat: calc(var(--fs-xl) + 4px); /* 28: a figure */
   --lm-fs-title: var(--fs-2xl); /* 32: the question the stage answers */
+  --lm-fs-answer: calc(var(--fs-2xl) + 4px); /* 36: an overview's figure, the page's answer, over the title */
   --lm-track-label: 0.14em;
   --lm-track-tag: 0.06em;
 

@@ -16,6 +16,7 @@
 [data-lumen][data-warmth="warm"] {
   --lm-ink: var(--lm-warm-ink);
   --lm-ink2: var(--lm-warm-ink2);
+  --lm-ink3: var(--lm-warm-ink3);
   --lm-aurora-1: color-mix(in oklab, color-mix(in oklab, var(--lm-a3) 62%, var(--lm-warm-lean)) 70%, transparent);
   --lm-aurora-2: color-mix(in oklab, color-mix(in oklab, var(--lm-a2) 72%, var(--lm-warm-lean)) 34%, transparent);
 }
@@ -23,6 +24,7 @@
 [data-lumen][data-warmth="cool"] {
   --lm-ink: var(--lm-cool-ink);
   --lm-ink2: var(--lm-cool-ink2);
+  --lm-ink3: var(--lm-cool-ink3);
   --lm-aurora-1: color-mix(in oklab, color-mix(in oklab, var(--lm-a3) 62%, var(--lm-cool-lean)) 75%, transparent);
   --lm-aurora-2: color-mix(in oklab, color-mix(in oklab, var(--lm-a2) 72%, var(--lm-cool-lean)) 30%, transparent);
 }

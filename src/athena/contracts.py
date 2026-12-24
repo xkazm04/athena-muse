@@ -2260,6 +2260,11 @@ OUTLINE_SLOTS_MAX = 3  # the need page's slots beside the answer (lumen/needs/sl
 OUTLINE_HOLDS_MAX = 120  # what a slot will show, in a few words
 
 
+#: How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
+#: and from what the part holds (lumen/needs/slots.ts). Omitted: supporting.
+SlotWeight = Literal["primary", "supporting", "aside"]
+
+
 class OutlineSlot(TypedDict):
     """One slot of a need page's outline: a part promised before it is built."""
 
@@ -2269,6 +2274,7 @@ class OutlineSlot(TypedDict):
     holds: str  # what it will show, in a few words: read on the outline while it is built
     variant: NotRequired[PartVariant]
     lines: NotRequired[int]  # lines it expects, 1..LINES_MAX, for its slot
+    weight: NotRequired[SlotWeight]  # how much it matters on the page; omitted: supporting
 
 
 class OutlineEvent(TurnStamp):
@@ -2448,6 +2454,7 @@ class OverviewSpec(TypedDict):
     assumed: bool  # figures not taken from the person or from something read
     read_at: NotRequired[str]  # a dashboard's: when its newest listing page was read, ISO 8601
     unread: NotRequired[list[str]]  # a dashboard's: the sites that gave nothing readable, by host
+    outside: NotRequired[int]  # a dashboard's: listings read in another district, left out
     yours: NotRequired[OverviewYours]  # a dashboard's: the person's own
 
 

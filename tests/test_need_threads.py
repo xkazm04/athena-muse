@@ -248,6 +248,22 @@ def test_a_slot_it_cannot_use_is_dropped_and_an_unread_outline_means_words_alone
     assert not _of(plain, "blocks")
 
 
+def test_a_slot_says_how_much_it_matters_and_the_page_has_one_primary() -> None:
+    # ADR NEXT-n: the model weighs each part; the window sizes and places it from that and its lines
+    slots, dropped = threads.slots_of(
+        [
+            {"kind": "checklist", "title": "To book", "holds": "x", "weight": "primary"},
+            {"kind": "timeline", "title": "Road", "holds": "x", "weight": "primary"},
+            {"kind": "table", "title": "Notes", "holds": "x", "weight": "huge"},
+        ]
+    )
+    assert [s.get("weight") for s in slots] == ["primary", None, None]  # a second primary is supporting
+    assert not dropped
+    # the outline is told to weigh them, and that a checklist with its costs is the budget already
+    assert '"weight"' in threads.OUTLINE_FRAME
+    assert "never add a table of the same money" in threads.OUTLINE_FRAME
+
+
 def test_a_part_that_cannot_be_built_is_its_slots_failed(daemon: Daemon) -> None:
     parts = {"The route": EngineError("the model was busy"), "Book first": "nothing to see"}
     need, events = _turn(daemon, Threaded(parts=parts))

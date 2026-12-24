@@ -13,18 +13,45 @@
   line-height: var(--lm-leading);
 }
 
+/* above its graphic, the head wraps: its caption and its sentence go under the figure when the card is
+   narrow, never squeezed beside it into a column off the card's edge (UI night, zz2-dinner-open: "€10.50
+   under the €90.00 you" cut, the sentence a tall sliver pushing the board down); a dashboard's head
+   stays one line, its band measured across (zz2-flat-open: wrapped, it was laid a narrow tall card) */
 [data-lumen] .lm-ov-head {
   display: flex;
   align-items: baseline;
-  gap: 0.75em;
+  gap: 2px 0.75em;
   min-inline-size: 0;
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head {
+  flex-wrap: wrap;
 }
 
 [data-lumen] .lm-ov-line {
   color: var(--lm-ink2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head > .lm-ov-line {
+  flex: 1 1 16em;
+}
+
+/* the figure is never the one to give way to the line beside it */
+[data-lumen] .lm-ov-head > .lm-figure {
+  flex: none;
+}
+
+/* what the figure is the total of, beside it: the caption a hero carries */
+[data-lumen] .lm-ov-cap {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head > .lm-ov-cap {
+  flex: 0 1 auto;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-ov-assumed,
@@ -54,9 +81,9 @@
   block-size: 100%;
   overflow: hidden;
   padding: calc(var(--lm-row) * 1.5) 0.75em;
-  border: 1px solid var(--lm-rule);
-  border-radius: var(--lm-piece-r);
-  background: var(--lm-wash);
+  border: 0; /* flat on the panel's ground: a tile is never a card in the panel's card (COMPOSING.md) */
+  border-radius: min(var(--lm-piece-r), 8px);
+  background: color-mix(in oklab, var(--lm-a1) 7%, var(--lm-wash));
   color: var(--lm-ink);
   font-size: var(--lm-fs-ui);
   transition:
@@ -69,8 +96,7 @@
 }
 
 [data-lumen] button.lm-ov-tile:hover {
-  border-color: color-mix(in oklab, var(--lm-a1) 45%, var(--lm-rule));
-  background: var(--lm-hover);
+  background: color-mix(in oklab, var(--lm-a1) 14%, var(--lm-wash));
 }
 
 [data-lumen] button.lm-ov-tile:focus-visible {
@@ -90,11 +116,7 @@
 }
 
 [data-lumen] .lm-ov-label {
-  flex-shrink: 0; /* its two lines grow the row, never sit under the tag */
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  flex-shrink: 0; /* its lines grow the row, never sit under the tag, and are never cut */
   overflow-wrap: anywhere;
 }
 
@@ -113,11 +135,9 @@
   white-space: nowrap;
 }
 
+/* a price is set as every figure on the page is: bold tabular numerals, never a pill around them */
 [data-lumen] .lm-ov-tag {
   align-self: flex-start;
-  padding: 0.1em 0.55em;
-  border: 1px solid color-mix(in oklab, var(--lm-a1) 55%, transparent);
-  border-radius: var(--lm-tag-r);
   color: var(--lm-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -144,32 +164,6 @@
   font-size: var(--lm-fs-ui);
 }
 
-/* ---------- a collage: tiles sized by their cost ---------- */
-
-[data-lumen] .lm-ov-collage {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
-  grid-auto-rows: minmax(min-content, auto); /* a row holds its tiles whole: a full collage scrolls */
-  grid-auto-flow: dense;
-  gap: 8px;
-  flex-grow: 1; /* the panel's room goes to the rows, so a dear line's two rows stay taller than one */
-  min-block-size: 0;
-  overflow: auto;
-}
-
-[data-lumen] .lm-ov-cell {
-  min-block-size: 3.4em;
-}
-
-[data-lumen] .lm-ov-cell[data-weight="3"] {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-[data-lumen] .lm-ov-cell[data-weight="2"] {
-  grid-column: span 2;
-}
-
 /* ---------- a map: stops and legs, the bookings hung on them ---------- */
 
 [data-lumen] .lm-ov-map {
@@ -178,6 +172,76 @@
   gap: calc(var(--lm-row) * 2);
   min-block-size: 0;
   overflow: auto;
+}
+
+/* one row tall (a page with three parts under it), the overview sets its figure and words beside its
+   graphic, its sentence whole (UI night: cut at two lines mid-phrase), and a route the stops that fit one
+   line whole, then how many more (RouteMap counts them) */
+@container style(--lm-rows: 1) {
+  [data-lumen] .lm-ov {
+    display: grid;
+    grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px 28px;
+  }
+  [data-lumen] .lm-ov > .lm-ov-head {
+    grid-column: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  [data-lumen] .lm-ov > .lm-ov-head .lm-ov-line {
+    font-size: var(--lm-fs-meta);
+  }
+  /* one row tall, its sentence waits for the opened overview: in a column beside the graphic it ran four
+     lines and pushed the foot under the card's edge (UI night, critic: the wedding's, the trip's and the
+     dinners' heads beside the docked panel) */
+  [data-lumen] .lm-ov:not([data-open]) > .lm-ov-head .lm-ov-line {
+    display: none;
+  }
+  [data-lumen] .lm-ov > .lm-ov-assumed {
+    grid-column: 1;
+    align-self: end;
+    font-size: var(--lm-fs-label);
+  }
+  [data-lumen] .lm-ov > :not(.lm-ov-head, .lm-ov-assumed) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    min-block-size: 0;
+  }
+  /* a head with nothing to show closed (a board of unpriced lines) gives its column to the graphic: its
+     17em stood empty beside the sources and the situations (UI night, zm-lit-small, zm-span-small) */
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > .lm-ov-head {
+    display: none;
+  }
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > :not(.lm-ov-head) {
+    grid-column: 1;
+  }
+}
+
+/* closed, the route holds the stops that fit its room whole, each at least thirteen of its letters wide, the
+   last place the count of the rest (RouteMap measures them); opened, every stop, and the body scrolls */
+[data-lumen] .lm-ov-map:not([data-open]) {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-ov-map:not([data-open]) .lm-ov-stop {
+  flex: 1 1 var(--lm-size-stop);
+  min-inline-size: var(--lm-size-stop); /* a floor: past it the route wraps, never narrower stops (theme/layout.ts) */
+}
+
+[data-lumen] .lm-ov-map[data-open] {
+  overflow: visible;
+}
+
+/* opened, a route, a board or a dashboard runs as long as its lines and the body scrolls; a collage keeps
+   the panel's height, its tiles' area being their share (UI night: opened, it fell to one strip of tiles) */
+[data-lumen] .lm-ov[data-open]:not([data-kind="collage"]) {
+  block-size: auto;
 }
 
 /* a long route wraps onto more rows, each row's legs running on to its edge */
@@ -192,7 +256,7 @@
 
 [data-lumen] .lm-ov-stop {
   position: relative;
-  flex: 1 1 8.5em;
+  flex: 1 1 var(--lm-size-stop);
   max-inline-size: 14em;
   display: flex;
   flex-direction: column;
@@ -230,11 +294,16 @@
 }
 
 [data-lumen] .lm-ov-stop b {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-ov-stop--more::before {
+  display: none;
+}
+
+[data-lumen] .lm-ov-stop--more .lm-link {
+  text-align: start;
 }
 
 [data-lumen] .lm-ov-stop small {
@@ -254,6 +323,8 @@
   margin-block-start: 0.4em;
 }
 
+/* a line hung on a stop or standing in a group is a row on the panel's ground, a hairline under it: never a
+   card in the panel's card (the owner, UI night: "Card inside cards just don't work well") */
 [data-lumen] .lm-ov-hung .lm-ov-tile,
 [data-lumen] .lm-ov-loose .lm-ov-tile,
 [data-lumen] .lm-ov-col .lm-ov-tile {
@@ -263,7 +334,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.2em 0.5em;
-  padding: calc(var(--lm-row) * 0.75) 0.6em;
+  padding: calc(var(--lm-row) * 0.6) 0;
+  border-block-end: 1px solid var(--lm-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-lumen] .lm-ov-hung button.lm-ov-tile:hover,
+[data-lumen] .lm-ov-loose button.lm-ov-tile:hover,
+[data-lumen] .lm-ov-col button.lm-ov-tile:hover {
+  background: color-mix(in oklab, var(--lm-a1) 7%, transparent);
 }
 
 [data-lumen] .lm-ov-hung .lm-ov-label,
@@ -275,49 +355,219 @@
 
 /* ---------- a dashboard: listings by price per m² ---------- */
 
+/* the estimate, then what was read beside it, wrapping under it where the panel is narrow; as wide as
+   what it holds, so its card can be (needs.css: never a strip half empty across the page) */
 [data-lumen] .lm-ov-dash {
   display: flex;
-  flex-direction: column;
-  gap: calc(var(--lm-row) * 1.5);
+  flex-wrap: wrap;
+  align-content: start; /* at L1, with the room of the stage, it stands at the top, not at its foot */
+  align-items: flex-end;
+  gap: 10px 40px;
   min-block-size: 0;
   block-size: 100%;
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-axis {
-  stroke: var(--lm-rule);
-  stroke-width: 2;
+/* opened, the listings stand under the estimate and its range, across the stage */
+[data-lumen] .lm-ov-dash__rows {
+  flex: 1 0 100%;
+  min-block-size: 0;
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-mark {
-  fill: color-mix(in oklab, var(--lm-a1) 70%, transparent);
-  stroke: var(--lm-bg);
-  stroke-width: 1;
+[data-lumen] .lm-ov-dash__est {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: min(100%, 12em);
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-yours {
-  stroke: var(--lm-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
+[data-lumen] .lm-ov-dash__label {
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-ov-dash__read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* what was read, a figure each under its name, one unit each (overview.tsx dashboardFigures) */
+[data-lumen] .lm-ov-dash__figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin: 0;
+}
+
+[data-lumen] .lm-ov-dash__figs dt {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-dash__figs dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+[data-lumen] .lm-ov-dash__figs b {
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-ov-dash__figs small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-dash__read .lm-ov-line {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* the range: a track with a mark per listing, the median a tick, the person's flat named above its mark */
+[data-lumen] .lm-ov-range {
+  max-inline-size: var(--lm-read-range); /* a scale of a handful of listings (theme/layout.ts) */
+  padding-block-start: 26px;
+  padding-inline: 4px;
+}
+
+[data-lumen] .lm-ov-range__track {
+  position: relative;
+  block-size: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--lm-a1) 16%, var(--lm-wash));
+}
+
+[data-lumen] .lm-ov-range__dot,
+[data-lumen] .lm-ov-range__mid,
+[data-lumen] .lm-ov-range__you {
+  position: absolute;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-ov-range__dot {
+  inset-block-start: -3px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--lm-a1) 60%, var(--lm-bg));
+  box-shadow: 0 0 0 2px var(--lm-bg2);
+}
+
+[data-lumen] .lm-ov-range__mid {
+  inset-block: -6px;
+  inline-size: 2px;
+  background: var(--lm-ink2);
+}
+
+[data-lumen] .lm-ov-range__you {
+  inset-block-end: 0;
+  padding-block-end: 12px;
+  white-space: nowrap;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-ov-range__you::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: -4px;
+  inline-size: 3px;
+  block-size: 14px;
+  margin-inline-start: -1.5px;
+  border-radius: 2px;
+  background: var(--lm-ink);
+}
+
+/* the median named above its tick: a thin tick of its own already stands there */
+[data-lumen] .lm-ov-range__you[data-mid] {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-ov-range__you[data-mid]::after {
+  display: none;
+}
+
+/* near the end the name stands to the mark's start, so it never runs off the panel */
+[data-lumen] .lm-ov-range__you[data-end] {
+  translate: -100% 0;
+}
+
+[data-lumen] .lm-ov-range__you[data-end]::after {
+  inset-inline-start: 100%;
+}
+
+/* near the start, to the mark's end: centred on a mark at 10%, "Your flat" ran off the narrowed sale's
+   panel (UI night, zz-sell-open, D1) */
+[data-lumen] .lm-ov-range__you[data-start] {
+  translate: 0 0;
+}
+
+[data-lumen] .lm-ov-range__you[data-start]::after {
+  inset-inline-start: 0;
+}
+
+[data-lumen] .lm-ov-range__scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-range__m {
+  position: absolute;
+  translate: -50% 0;
+  color: var(--lm-ink2);
 }
 
 /* ---------- a board: the lines in their groups ---------- */
 
+[data-lumen] .lm-ov-boardbox {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
 [data-lumen] .lm-ov-board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); /* the groups share the width, none left empty */
+  align-items: start;
+  gap: 4px 20px;
+  flex: 1 1 auto;
   min-block-size: 0;
-  overflow: auto;
+  overflow: hidden; /* closed, the lines that do not fit step aside whole (Board) */
+}
+
+[data-lumen] .lm-ov-board[data-open] {
+  overflow: visible;
+  max-inline-size: var(--lm-read-board); /* opened, a line and its price one glance apart (theme/layout.ts) */
+}
+
+[data-lumen] .lm-ov-board__more {
+  align-self: start;
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-ui);
 }
 
 [data-lumen] .lm-ov-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-ov-col h5 {
-  margin: 0;
+  margin: 0 0 2px;
   color: var(--lm-ink2);
   font-family: var(--lm-pt-face);
   font-size: var(--lm-fs-ui);
@@ -327,6 +577,17 @@
 }
 
 /* L1: the rows of the graphic */
+[data-lumen] .lm-ov-rows td small {
+  display: block;
+  margin-block-start: 2px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-rows th[data-figure] {
+  text-align: end;
+}
+
 [data-lumen] .lm-ov-rows td[data-figure] {
   text-align: end;
 }

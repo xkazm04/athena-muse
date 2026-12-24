@@ -159,3 +159,29 @@ def test_a_checklist_line_keeps_its_cost_and_its_layer(daemon: Daemon) -> None:
     cake, rings = lines["Cake"], lines["Rings"]
     assert (cake["cost"], cake["currency"], cake["detail"]) == (450.0, "EUR", "choose")
     assert not {"cost", "currency", "detail"} & set(rings)
+
+
+def test_a_table_is_told_to_hold_what_is_known_never_a_placeholder_in_every_row() -> None:
+    # played (UI night, the appointments): "Add your off-shift times" and "Not booked yet" in every row
+    told = part_prompts.LINES_OF["table"]
+    assert "never the same words in every row" in told and "leave such a column out" in told
+
+
+def test_a_checklist_is_told_to_hold_as_many_lines_as_the_person_named() -> None:
+    # played (UI night, the mortgage): "a list of 14 documents" drawn as 15 lines beside "check all 14"
+    assert "give that many lines, one each" in part_prompts.LINES_OF["checklist"]
+
+
+def test_a_table_is_told_its_unknowns_its_money_its_answer_and_one_kind_of_row() -> None:
+    # played (UI night, critic): "CZK 0" for effects not known, "170,000 CZK" written in a cell beside
+    # "CZK 9,200,000", the café's reorder points the last of five columns, and the sale's price table
+    # mixing factors with examples
+    table = part_prompts.LINES_OF["table"]
+    assert "A cell you do not know is null, never 0" in table
+    assert "its number goes in a money column" in table
+    assert "comes right after the first" in table
+    assert "One table holds one kind of row" in table
+    # played again (batch 3): told to give examples a table of their own, the sale's redraw kept them, since
+    # a part is one table; it is told to leave them out, and that a column only some rows fill is the sign
+    assert "leave rows of another kind out" in table
+    assert "a column only some rows fill" in table

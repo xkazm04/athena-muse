@@ -149,6 +149,42 @@ the new strings in Arabic beyond drafts.
 - the panel's title over a plain answer.
 The letters NEXT-a, e to g, m and n are this session's; NEXT-b to d and h to k are other rounds'.
 
+## The UI night (23 to 24 Dec 2026)
+
+The owner found the wedding and flat pages unusable: blueprint parts that did not fit, values styled three
+ways, cards in cards, a crowded decision panel, a dashboard spent on an empty line. Fifteen requests were
+played on Sonnet and shot at three sizes, then fixed round by round. An independent critic graded each shot
+against one lens, with no sight of the builder's grades. Its pass counts (level 3, no disqualifier) were:
+
+| Round | Pass |
+| --- | --- |
+| batch 1 | 3 of 32 |
+| b2 | 17 of 52 |
+| b3 | 27 of 62 |
+| b4 | 34 of 62 |
+| a fresh run of all fifteen | 27 of 81 |
+| end, fresh content | 28 of 57 |
+| end, the b4 passes re-shot on the final build | 27 of 33 |
+
+The regression check caught a layout rule that lost 18 of the 33 earlier passes, and the rule was fixed.
+In the end pass, D1 and D3 are left only in four opened views.
+
+What the night taught is in [COMPOSING.md](COMPOSING.md): the model chooses, the layout places, and every
+figure is the data's. One layout rule lays out a need's page from each part's measured size, in
+`needs/compose.ts` with its tests, and its constants live in `theme/layout.ts`. The play scripts and shots
+were one-time and stay outside the tree.
+
+**Left:**
+- splits by content height at 1366 px (1 of 12 composed pages passes there on fresh content);
+- opened views without a nested scroller;
+- the answer as the primary part on the flat, the job ad and the survey;
+- prompt figures the page cannot compute (nights, documents, minutes);
+- the panel's title over a need with questions.
+
+**Round 3** (facts remembered, generated pictures, skipping questions, kept-project threads) was designed
+from the owner's answers and its contract built on `port/r3-contract`. It was parked for the night because
+it edits the same files, and resumes after the owner's word.
+
 ## Principles
 
 1. **One shell.** Lumen runs inside the booted app, on the stores and the event stream. The old

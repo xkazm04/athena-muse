@@ -10,7 +10,7 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "../shell/state";
+import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
 import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
 import { placesOf, unplaced } from "./outline";
@@ -144,6 +144,7 @@ describe("a need's page", () => {
     expect(within(panel("First pass")).getByText("Simulated · Assumed")).toBeTruthy();
     expect(within(decisions()).getByText(reply.text)).toBeTruthy();
     expect(within(decisions()).getByRole("heading", { name: "How fast must it sell?" })).toBeTruthy();
+    expect(decisions().getAttribute("data-place")).toBe("dock"); // beside a drawn page, never over it
     // the page only informs (COMPOSITION.md 3): no card of her answer, her asks or her offer on the grid
     for (const card of ["Answer", "Shape it", "Keep this?"]) expect(screen.queryByRole("region", { name: card })).toBeNull();
     const grid = panel("Price my flat");
@@ -159,6 +160,9 @@ describe("a need's page", () => {
     await open("#p/spc_n/use");
     const answer = decisions();
     expect(within(answer).getByText("€80").tagName).toBe("STRONG");
+    // beside a question, her first whole sentence; the rest on asking (UI night)
+    expect(within(answer).queryByText("No fish")).toBeNull();
+    await click(within(answer).getByRole("button", { name: "Read all" }));
     expect(within(answer).getByText("No fish").tagName).toBe("LI");
     expect(within(answer).getByRole("columnheader", { name: "Dinner" })).toBeTruthy();
     expect(answer.querySelector(".lm-on-words")!.textContent).not.toMatch(/\*\*|\||^- /m);
@@ -215,10 +219,9 @@ describe("a need's page", () => {
     expect(panel("The answer you kept")).toBeTruthy();
   });
 
-  it("gives the parts the whole grid, the one that shows one figure the narrower place", async () => {
-    // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
-    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure. With her
-    // words on the decision panel the parts stand side by side, all three rows high.
+  it("stands each part across the page, in reading order, until the page is measured", async () => {
+    // Where nothing can be measured (here, no layout), the rule has no sizes: each part stands across the
+    // page, as tall as what it holds. The rule itself is compose.test.ts's.
     const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
     const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
     const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, list], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] };
@@ -226,14 +229,17 @@ describe("a need's page", () => {
     await open("#p/spc_n/use");
     const size = (name: string) => ["--lm-span", "--lm-rows"].map((v) => panel(name).style.getPropertyValue(v));
     expect([size("Venue"), size("Full split")]).toEqual([
-      ["4", "3"],
-      ["8", "3"],
+      ["12", "1"],
+      ["12", "1"],
     ]);
+    expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).toBe(""); // not measured: no width of its own
   });
 
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(decisions()).getByRole("button", { name: "No hurry" }));
+    expect(daemon.streamRun).not.toHaveBeenCalled(); // kept until sent, with any other picks (ADR NEXT-n)
+    await click(within(decisions()).getByRole("button", { name: "Send 1 answer" }));
     expect(daemon.streamRun).toHaveBeenCalledWith(
       { text: "How fast must it sell? No hurry", space_id: "spc_n", answers: { speed: "later" } },
       expect.any(Function),
@@ -258,6 +264,7 @@ describe("a need's page", () => {
     useNeeds.setState({ first: { id: "spc_n", text: "Price my flat" } });
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_n", phase: "use" }));
     await click(within(decisions()).getByRole("button", { name: "No hurry" }));
+    await click(within(decisions()).getByRole("button", { name: "Send 1 answer" }));
     expect(api.stopTurn).toHaveBeenCalledWith("t1");
   });
 
@@ -275,6 +282,8 @@ describe("a need's page", () => {
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, parts: [...(reply.parts ?? []).filter((p) => p.kind !== "shape"), { kind: "shape", asks: [ask, keep] }] }]);
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");
+    // one question at a time: the closing one is the last step
+    await click(within(decisions()).getByRole("button", { name: "Shall I keep this as a project?" }));
     const asked = within(decisions()).getByRole("group", { name: "Shall I keep this as a project?" });
     await click(within(asked).getByRole("button", { name: /^Not now/ }));
     expect(api.keepNeed).not.toHaveBeenCalled();
@@ -417,10 +426,12 @@ describe("a need that starts with its questions", () => {
     for (const title of ["The route", "Book first"]) {
       const slot = panel(title);
       expect(within(slot).getByText("Drawn after your answers")).toBeTruthy();
-      expect(within(slot).getByText("Waits for your answers")).toBeTruthy();
+      expect(within(slot).queryByText("Waits for your answers")).toBeNull(); // its tag says it, once
       expect(within(slot).queryByText("The reply ended before this part was built.")).toBeNull();
     }
     expect(screen.getAllByText("Draft project")).toHaveLength(2); // in the head, and on the decision panel
+    // every part waits for the answers, so the questions stand in the centre (the owner: "center Q&A")
+    expect(decisions().getAttribute("data-place")).toBe("centre");
     expect(within(decisions()).getByText("Draft project")).toBeTruthy();
     expect(pageOf([person, asking])).toMatchObject({ mode: "questions", draft: true });
     const drawn: Turn = { ...reply, id: "turn_b", parts: [{ kind: "outline", slots: [book] }, { kind: "blocks", shown: bookPart }] };
@@ -454,10 +465,12 @@ describe("the decision panel on a need's page", () => {
   const style = { id: "ask-style", kind: "scope" as const, ask: "How formal is the day?", options: [{ id: "relaxed", label: "Relaxed" }, { id: "black-tie", label: "Black tie" }] };
   const asking: Turn = { ...reply, text: "A September wedding for 90.", parts: [{ kind: "shape", asks: [where, style] }] };
 
-  it("is the page alone for a plain ask with no parts", async () => {
+  it("is the page alone for a plain ask with no parts: her answer its words, with no panel around it", async () => {
+    // played (UI night): a one-line answer stood in a "Decisions" panel with nothing to decide
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "17 × 23 is 391.", parts: [] }]);
     await open("#p/spc_n/use");
-    expect(within(decisions()).getByText("17 × 23 is 391.")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Decisions" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Her answer" })).getByText("17 × 23 is 391")).toBeTruthy(); // set large, its full stop dropped
     expect(panel("Price my flat").querySelectorAll(".lm-panel:not([data-spare])")).toHaveLength(0);
   });
 
@@ -466,11 +479,134 @@ describe("the decision panel on a need's page", () => {
     const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview], values: {}, dropped: 0, reasons: [] } }] };
     vi.mocked(api.conversation).mockResolvedValue([person, drew]);
     await open("#p/spc_n/use");
-    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
-    expect(shown.map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")])).toEqual([
-      ["At a glance", "12", "2"],
+    const shown = () => [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    const sizes = () => shown().map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")]);
+    // docked or small, the overview first (unmeasured here, each across the page)
+    expect(sizes()).toEqual([
+      ["At a glance", "12", "1"],
       ["First pass", "12", "1"],
     ]);
+    await click(within(decisions()).getByRole("button", { name: "Make the panel small" }));
+    expect(sizes()).toEqual([
+      ["At a glance", "12", "1"],
+      ["First pass", "12", "1"],
+    ]);
+  });
+
+  it("makes what she wrote the page when nothing is drawn, and docks the questions beside it (UI night: the job ad behind \"Read all\")", async () => {
+    const ad = "Here is a draft. Fill in the brackets.\n\n**Be our first marketing person**\n\n[Company] makes [product] for [customer].";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...asking, text: ad }]);
+    await open("#p/spc_n/use");
+    const page = panel("Price my flat").querySelector<HTMLElement>('[data-lm-panel="need-words"]')!;
+    expect(page.getAttribute("aria-label")).toBe("What she wrote");
+    expect(within(page).getByText(/makes \[product\]/)).toBeTruthy();
+    expect(decisions().closest("[data-place]")!.getAttribute("data-place")).toBe("dock");
+    // her first paragraph says what she wrote: it stays with the questions, and the page is the draft
+    expect(within(decisions()).getByText("Here is a draft. Fill in the brackets.")).toBeTruthy();
+    expect(within(page).queryByText(/Here is a draft/)).toBeNull();
+    expect(within(decisions()).queryByText(/makes \[product\]/)).toBeNull();
+    expect(within(decisions()).getByText("Where will you marry?")).toBeTruthy();
+  });
+
+  it("marks the panel's body scrolled, so its top fades rather than cut her words (UI night: the café's panel after an answer)", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, asking]);
+    await open("#p/spc_n/use");
+    const body = decisions().querySelector<HTMLElement>(".lm-dc__body")!;
+    expect(body.hasAttribute("data-scrolled")).toBe(false);
+    Object.defineProperty(body, "scrollTop", { configurable: true, value: 40 });
+    body.dispatchEvent(new Event("scroll"));
+    expect(body.hasAttribute("data-scrolled")).toBe(true);
+    Object.defineProperty(body, "scrollTop", { configurable: true, value: 0 });
+    body.dispatchEvent(new Event("scroll"));
+    expect(body.hasAttribute("data-scrolled")).toBe(false);
+  });
+
+  it("keeps a note of two paragraphs with the questions, never as the page (UI night: the Spanish plan's note as \"What she wrote\")", async () => {
+    const note = "You want enough Spanish for daily life. I'll ask a few things first.\n\nThe questions beside this message cover your level and your time, so the plan can be sized to your answers.";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...asking, text: note }]);
+    await open("#p/spc_n/use");
+    expect(panel("Price my flat").querySelector('[data-lm-panel="need-words"]:not([data-spare])')).toBeNull();
+    expect(within(decisions()).getByText(/I'll ask a few things first/)).toBeTruthy();
+  });
+
+  it("beside a lone part, sets her answer on the page with it, whole (UI night: the café's one small table on an empty page)", async () => {
+    const answer =
+      "With a fixed weekly delivery, count stock just before each order deadline. Order enough to last until the delivery after the one you're ordering for, plus about two days' spare, minus what you already have.\n\nI assumed one delivery a week.";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: answer }]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    expect(shown.map((p) => p.getAttribute("aria-label")).sort()).toEqual(["First pass", "What she wrote"]);
+    const words = shown.find((p) => p.getAttribute("aria-label") === "What she wrote")!;
+    expect(within(words).getByText(/count stock just before each order deadline/)).toBeTruthy();
+    expect(within(words).getByText("I assumed one delivery a week.")).toBeTruthy();
+    expect(within(decisions()).queryByText(/count stock just before/)).toBeNull();
+  });
+
+  it("beside parts, makes a piece of writing past her note a part of the page, and keeps a short note with the questions", async () => {
+    const body = Array.from({ length: 8 }, (_, n) => `**Section ${n + 1}.** ${"Words of the ad that run on. ".repeat(3)}`).join("\n\n");
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: `Here is the ad redrawn.\n\n${body}` }]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")].map((p) => p.getAttribute("aria-label"));
+    expect(shown).toEqual(["What she wrote", "First pass"]);
+    expect(within(decisions()).getByText("Here is the ad redrawn.")).toBeTruthy();
+    cleanup();
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "A first pass.\n\nCheck the listings first." }]);
+    await open("#p/spc_n/use");
+    expect([...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")].map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
+  });
+
+  it("lets a board that holds only its part's words stand aside, and the part stands (UI night: the café's three items over a table)", async () => {
+    const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
+    const words = { kind: "board" as const, title: "When to reorder", assumed: false, tiles: [{ id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats" }] };
+    const blocks = [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview];
+    const values = { ...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.values : {}), overview: { overview: words } };
+    const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks, values, dropped: 0, reasons: [] } }] };
+    vi.mocked(api.conversation).mockResolvedValue([person, drew]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    expect(shown.map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
+  });
+
+  it("opens an overview onto the parts it draws, whole, and a board gives its place to them (UI night, critic: an opened overview added nothing)", async () => {
+    const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
+    const grouped = (kind: "collage" | "board") => ({
+      kind,
+      title: "At a glance",
+      assumed: false,
+      tiles: [
+        { id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats", price: 300, currency: "EUR", group: "Read" },
+        { id: "part-1~b", label: "Energy label", item: "First pass/Energy label", price: 100, currency: "EUR", group: "Papers" },
+      ],
+    });
+    const turn = (kind: "collage" | "board"): Turn => ({
+      ...reply,
+      parts: [
+        {
+          kind: "blocks",
+          shown: {
+            blocks: [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview],
+            values: { ...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.values : {}), overview: { overview: grouped(kind) } },
+            dropped: 0,
+            reasons: [],
+          },
+        },
+      ],
+    });
+    vi.mocked(api.conversation).mockResolvedValue([person, turn("collage")]);
+    await open("#p/spc_n/use");
+    // at L0 the part it draws stands aside, and the graphic stands alone
+    expect(panel("At a glance").querySelector(".lm-ov-drawn")).toBeNull();
+    await act(async () => void useLayers.setState({ focused: "need-part-0-overview" }));
+    const opened = panel("At a glance");
+    expect(opened.querySelector(".lm-ov")).toBeTruthy(); // the collage stands, its part under it
+    expect(within(opened).getByRole("region", { name: "First pass" }).textContent).toContain("Comparable flats");
+    cleanup();
+    vi.mocked(api.conversation).mockResolvedValue([person, turn("board")]);
+    await open("#p/spc_n/use");
+    await act(async () => void useLayers.setState({ focused: "need-part-0-overview" }));
+    const board = panel("At a glance");
+    expect(board.querySelector(".lm-ov-board")).toBeNull(); // the board's lines are the part's: it gives way
+    expect(within(board).getByRole("region", { name: "First pass" })).toBeTruthy();
   });
 
   it("opens itself, is made small with Escape and opened again from its pill, and opens itself for the next turn", async () => {
@@ -509,6 +645,7 @@ describe("the decision panel on a need's page", () => {
       ev({ type: "done", turn_id: "t_say", waiting: false, seq: 5 });
     });
     await open("#p/spc_n/use");
+    await click(within(decisions()).getByRole("button", { name: "In my own words" }));
     const box = within(decisions()).getByRole("textbox", { name: "Say something about: Where will you marry?" });
     fireEvent.change(box, { target: { value: "Outdoors, by water" } });
     await act(async () => void fireEvent.submit(box.closest("form")!));
@@ -517,7 +654,9 @@ describe("the decision panel on a need's page", () => {
     expect(within(said).getByText("Outdoors, by water")).toBeTruthy();
     expect(within(said).getByText("A garden by the river, then.")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Where will you marry?" })).getByRole("button", { name: /A garden by the river/ })).toBeTruthy();
+    await click(within(decisions()).getByRole("button", { name: "Question 2: How formal is the day?" }));
     expect(within(screen.getByRole("group", { name: "How formal is the day?" })).getAllByRole("button")).toHaveLength(2);
+    await click(within(decisions()).getByRole("button", { name: "Question 1: Where will you marry?" }));
     // ended, the page reads what was kept: the thread under its question, the question as it changed
     await act(async () => finish());
     expect(api.conversation).toHaveBeenLastCalledWith("spc_n");

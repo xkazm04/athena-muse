@@ -1,34 +1,9 @@
-// The places a need's page gives its parts (needs/slots.ts): the page only informs, so its parts take the
-// whole grid, an overview first across it.
+// A kept page's order and rows (needs/slots.ts). A need's page is laid out by the rule in compose.ts.
 import { describe, expect, it } from "vitest";
 import { fitParts } from "../use/arrange";
-import { keptOrder, keptParts, keptRows, pageSizes } from "./slots";
+import { keptOrder, keptParts, keptRows } from "./slots";
 
-describe("the places of a need's page", () => {
-  it("gives the parts the whole grid, side by side, a figure the narrower beside a part with rows", () => {
-    expect(pageSizes(["table"])).toEqual([{ span: 12, rows: 3 }]);
-    expect(pageSizes(["table", "checklist"])).toEqual([
-      { span: 6, rows: 3 },
-      { span: 6, rows: 3 },
-    ]);
-    expect(pageSizes(["stat", "table"])).toEqual([
-      { span: 4, rows: 3 },
-      { span: 8, rows: 3 },
-    ]);
-    expect(pageSizes(["table", "checklist", "timeline"]).map((p) => p.span)).toEqual([4, 4, 4]);
-    expect(pageSizes([])).toEqual([]);
-  });
-
-  it("puts an overview first, two rows across the page, and the others side by side in the row it leaves", () => {
-    expect(pageSizes(["overview", "checklist", "table"])).toEqual([
-      { span: 12, rows: 2 },
-      { span: 6, rows: 1 },
-      { span: 6, rows: 1 },
-    ]);
-    expect(pageSizes(["overview", "checklist", "table", "timeline"]).map((p) => p.span)).toEqual([12, 4, 4, 4]);
-    expect(pageSizes(["overview"])).toEqual([{ span: 12, rows: 3 }]);
-  });
-
+describe("a kept page", () => {
   it("on a kept page, gives a part with lines the rows the stage has left, in order", () => {
     // The kept wedding at 1366: its budget, checklist and steps a row each, half the stage empty below.
     const parts = [

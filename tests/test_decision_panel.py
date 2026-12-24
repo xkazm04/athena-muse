@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from starlette.testclient import TestClient
 
 from athena import pictures, routes_planned, turn
 from athena.app import Daemon
-from athena.contracts import PictureRef
+from athena.contracts import OverviewSpec, PictureRef
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.scripted import ScriptedEngine
 from athena.errors import ApiError
@@ -471,6 +471,26 @@ WORTH_OUTLINE = {
 }
 
 
+def test_her_words_point_to_the_figure_the_page_shows_and_give_no_number_for_it() -> None:
+    # she talks while the parts are drawn again, so the figure she could read is the last turn's: she is
+    # told what the page's figure is, never its number (UI night: her "EUR 66.70" beside the redrawn €67.40)
+    estimate = {"id": "estimate", "label": "Your flat", "price": 11111391.0, "currency": "CZK"}
+    dashboard = cast("OverviewSpec", {"kind": "dashboard", "title": "Worth", "tiles": [estimate]})
+    framed = threads.talk_frame(need_turn.FRAME, None, drawn=dashboard)
+    assert "The page shows the estimate from asking prices read" in framed
+    assert "11,1" not in framed and "never give a figure or range" in framed
+    collage = cast(
+        "OverviewSpec",
+        {"kind": "collage", "title": "Budget", "tiles": [], "total": 18000.0, "currency": "EUR"},
+    )
+    framed = threads.talk_frame(need_turn.FRAME, None, drawn=collage)
+    assert "the total of the page's lines" in framed and "18,000" not in framed
+    # nothing drawn yet, or nothing to point to: no figure is named
+    assert "The page shows" not in threads.talk_frame(need_turn.FRAME, None)
+    board = cast("OverviewSpec", {"kind": "board", "title": "Steps", "tiles": []})
+    assert "The page shows" not in threads.talk_frame(need_turn.FRAME, None, drawn=board)
+
+
 def test_a_flats_worth_is_answered_first_and_closes_with_keeping_it_to_sell(daemon: Daemon) -> None:
     ranged = [
         TextDelta("About 7.9 to 8.6 million CZK; I'm reading similar listings for it."),
@@ -484,9 +504,9 @@ def test_a_flats_worth_is_answered_first_and_closes_with_keeping_it_to_sell(daem
     assert (
         threads.OUTLINE_WORTH in outline and "What sets its price" in outline and threads.TALK_WORTH in talk
     )
-    # her first range is general knowledge and the dashboard's are asking prices read: each says which,
-    # so the page never shows two estimates as one
-    assert "from general knowledge" in threads.TALK_WORTH and "asking prices" in threads.TALK_WORTH
+    # the dashboard's estimate from asking prices read is the one figure the page shows: her words give none
+    # of their own beside it (UI night: her "8.5 to 10.5 million" beside the page's estimate)
+    assert "no figure or range of your own" in threads.TALK_WORTH and "asking prices" in threads.TALK_WORTH
     [keep] = [a for a in _of(events, "shape")[-1]["asks"] if a["kind"] == "keep"]
     assert keep["id"] == "keep-sell" and keep["ask"] == "Shall I keep this as a project to sell your flat?"
     assert (

@@ -8,7 +8,6 @@ export const decision = {
   // questions first (COMPOSITION.md 1): a project-like need begins as a draft, its parts drawn after the answers
   "decision.draft": "Draft project",
   "decision.slot.later": "Drawn after your answers",
-  "decision.slot.laterLine": "Waits for your answers",
 
   // the panel
   "decision.title": "Decisions",
@@ -21,6 +20,19 @@ export const decision = {
   "decision.pill.open": { one: "{n} question open", other: "{n} questions open" },
   "decision.pill.draft": "Draft project: decisions",
   "decision.pill.title": "Open the decision panel again",
+
+  // answers picked, then sent together (ADR NEXT-n)
+  "decision.answer": "Her answer",
+  "decision.done": "Answered",
+  "decision.step": "Question {n}: {ask}",
+  "decision.step.keep": "Keep",
+  "decision.pick": "Pick an answer: you send them together",
+  "decision.picked": "{n} of {of} picked",
+  "decision.send": { one: "Send {n} answer", other: "Send {n} answers" },
+  "decision.send.none": "Send answers",
+  "decision.words.all": "Read all",
+  "decision.words.less": "Show less",
+  "decision.say.open": "In my own words",
 
   // one question, its own thread
   "decision.reopen": "Open this question again",

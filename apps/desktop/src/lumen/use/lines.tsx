@@ -23,7 +23,7 @@ import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
 import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
-import { day, fieldWord, figure, num } from "./format";
+import { centsIn, day, fieldWord, figure, moneyInText, num, plainHead, unitOfHead } from "./format";
 import { RecordCard, Said, useLoad } from "./records";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
@@ -94,7 +94,8 @@ const ABOVE_INNER = 3;
 
 export function ledgerOf(value: TableValue): Ledger | null {
   const rows = value.rows;
-  const figures = value.columns.map((_, i) => rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
+  // a year, an id or a code is no figure: never summed
+  const figures = value.columns.map((_, i) => !plainHead(value.heads[i] ?? "") && rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
   const aligned = value.columns.map((_, i) => rows.some((r) => r.cells[i] !== null) && rows.every((r) => r.cells[i] === null || figureLike(r.cells[i] ?? null)));
   if (!aligned.some(Boolean)) return null;
   const sum = (list: TableRow[], i: number): number | null =>
@@ -141,10 +142,33 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
   // column with words in it stays as written, its numbers too
   const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
+  // a column of figures stands at the end with its head over it, in every variant
+  const figured = ledger?.aligned ?? value.columns.map((_, i) => body.some((r) => typeof r.cells[i] === "number") && body.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
+  // a column whose head names its currency (or "%") sets its numbers so, as the rest of the page does
+  const money = heads.map(unitOfHead);
+  // a money column writes its amounts in one style, and an amount in words is written as the page writes
+  // money (UI night, critic: "170,000 CZK" in a cell beside "CZK 9,200,000")
+  const cents = money.map((m, i) => !!m && centsIn(body.map((r) => r.cells[i])));
+  // its nil is a dash, as a ledger writes it; an amount not known (null) stays empty, never 0, since an
+  // empty cell is also a line the column does not apply to (UI night, critic: the flat's effects assumed
+  // none and the ones not known both read "CZK 0")
+  // a year, an id or a code is written as it is: 2019, never 2,019
+  const plain = heads.map(plainHead);
+  const said = (c: Cell, i: number): ReactNode =>
+    typeof c === "number" && plain[i] ? (
+      String(c)
+    ) : money[i] && c === 0 ? (
+      <span title={figure(0, money[i])}>–</span>
+    ) : typeof c === "number" && money[i] ? (
+      figure(c, money[i], undefined, cents[i])
+    ) : (
+      moneyInText(cellText(c))
+    );
   const sumCell = (s: number | null, i: number): string => {
     if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
     if (s === null) return "";
-    return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: num(s) }) : num(s);
+    const n = money[i] ? figure(s, money[i], undefined, cents[i]) : num(s);
+    return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: n }) : n;
   };
   return (
     <div ref={ref} className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
@@ -152,7 +176,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
         <thead data-line-head="">
           <tr>
             {heads.map((h, i) => (
-              <th key={i} scope="col" dir="auto" data-figure={ledger?.aligned[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
+              <th key={i} scope="col" dir="auto" data-figure={figured[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
                 <button type="button" title={t("figures.table.sort", { column: h })} onClick={() => onSort(i)}>
                   {h}
                 </button>
@@ -165,7 +189,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
             <tr key={r.record_id} data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
               {r.cells.map((c, i) => (
                 <td key={i} dir="auto" data-figure={fig(c, i)}>
-                  {cellText(c)}
+                  {said(c, i)}
                 </td>
               ))}
             </tr>
@@ -178,7 +202,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                 <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
                   {ledger.given.cells.map((c, i) => (
                     <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                      {cellText(c)}
+                      {said(c, i)}
                       {i === countAt ? more : null}
                     </td>
                   ))}
@@ -187,7 +211,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                   <tr key={r.record_id} data-sum="after" data-assumed={r.assumed ? "" : undefined} title={t("gaps.ledger.after.title")}>
                     {r.cells.map((c, i) => (
                       <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                        {cellText(c)}
+                        {said(c, i)}
                       </td>
                     ))}
                   </tr>
@@ -263,7 +287,7 @@ function Cards({
                   <div key={j}>
                     <dt dir="auto">{heads[j + 1]}</dt>
                     <dd dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                      {cellText(c)}
+                      {typeof c === "number" && plainHead(heads[j + 1] ?? "") ? String(c) : cellText(c)}
                     </dd>
                   </div>
                 ),
@@ -286,14 +310,17 @@ function TableBody({ block, value }: Props) {
   return value?.table ? <Table value={value.table} all={false} variant={block.variant} /> : null;
 }
 
-function TableMore({ block, value }: Props) {
+/** Where a part's lines came from: Athena's assumptions to check, or the person's own records. The sums
+ *  are always worked out here; the words never say "never by the model" of lines the model assumed, and
+ *  name sums only where the part has one (UI night, critic: "counts and sums" under a list of steps). */
+const fromOf = (value: BlockValue | undefined, summed = false) => (value?.assumed ? t(summed ? "use.from.assumed" : "use.from.assumed.lines") : FROM());
+
+// Opened, a part's lines stand in its body at the stage's width; beside them only what the body cannot
+// say, never the same lines again (UI night: every L1 drew its lines twice, the copy cut at its edge).
+function TableMore({ value }: Props) {
   const tb = value?.table;
   if (!tb) return null;
-  return (
-    <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={FROM()}>
-      <Table value={tb} all variant={block.variant} />
-    </Column>
-  );
+  return <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={fromOf(value, tb.columns.some((c) => !!unitOfHead(c)))} />;
 }
 
 // ---------- checklist ----------
@@ -363,25 +390,26 @@ export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | n
 
 /** A line's cost at its end, as a ledger's figure stands (COMPOSITION.md 4): the option chosen in its layer
  *  once one is, else her estimate, said so when she assumed it. */
-function Cost({ item }: { item: CheckItem }) {
+function Cost({ item, cents }: { item: CheckItem; cents: boolean }) {
   if (typeof item.cost !== "number") return null;
   return (
     <span className="lm-l-cost" data-assumed={item.assumed ? "" : undefined} title={item.assumed ? t("detail.cost.assumed") : undefined}>
-      {figure(item.cost, item.currency)}
+      {figure(item.cost, item.currency, undefined, cents)}
     </span>
   );
 }
 
 /** The checklist's cost, last: the sum of its lines' costs in one currency, and the lines in another one
  *  counted apart, never converted (compute.py). `more` is the "N more" while lines step aside. */
-function CostTotal({ value, more }: { value: NonNullable<BlockValue["checklist"]>; more: ReactNode }) {
+function CostTotal({ value, more, cents }: { value: NonNullable<BlockValue["checklist"]>; more: ReactNode; cents: boolean }) {
   if (typeof value.cost_total !== "number") return null;
-  const sum = figure(value.cost_total, value.cost_currency);
+  const sum = figure(value.cost_total, value.cost_currency, undefined, cents);
   return (
     <p className="lm-l-total" role="status" aria-label={t(value.cost_assumed ? "detail.total.assumed" : "detail.total.label", { sum })} data-assumed={value.cost_assumed ? "" : undefined} title={value.cost_assumed ? t("detail.total.title") : undefined}>
+      {/* the count of the lines aside first, the total's word beside its sum: never "Total 6 more" (UI night) */}
       <span className="lm-l-total-label">
-        <span aria-hidden="true">{t("detail.total")}</span>
         {more}
+        <span aria-hidden="true">{t("detail.total")}</span>
       </span>
       {value.cost_apart ? (
         <small className="lm-l-when" dir="auto">
@@ -447,6 +475,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
   const { done, tick, now, problem } = useTicks(value.items);
   const costed = { ...value, items: value.items.map(now), ...retotal(value, value.items, now) };
   const totalled = typeof costed.cost_total === "number";
+  const cents = centsIn([...costed.items.map((i) => i.cost), costed.cost_total]); // one style for the part's money
   const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value, totalled);
   const line = (i: CheckItem, n?: number) => (
     <li key={i.key} data-line="" data-done={done(i) ? "" : undefined} data-costed={typeof i.cost === "number" || i.detail ? "" : undefined}>
@@ -464,7 +493,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
           </small>
         ) : null}
       </label>
-      <Cost item={i} />
+      <Cost item={i} cents={cents} />
       <Door item={i} block={block} />
     </li>
   );
@@ -502,7 +531,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
   return (
     <div ref={ref} className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
       {body}
-      {totalled ? <CostTotal value={costed} more={more} /> : more}
+      {totalled ? <CostTotal value={costed} more={more} cents={cents} /> : more}
       {value.more ? (
         <p className="lm-from" data-line-first="">
           {t("figures.more", { n: value.more })}
@@ -521,14 +550,10 @@ function ChecklistBody({ block, value }: Props) {
   return value?.checklist ? <Checks value={value.checklist} variant={block.variant} block={block} /> : null;
 }
 
-function ChecklistMore({ block, value }: Props) {
+function ChecklistMore({ value }: Props) {
   const cl = value?.checklist;
   if (!cl) return null;
-  return (
-    <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={FROM()}>
-      <Checks value={cl} variant={block.variant} block={block} />
-    </Column>
-  );
+  return <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={fromOf(value, typeof cl.cost_total === "number")} />;
 }
 
 // ---------- timeline ----------
@@ -565,7 +590,7 @@ const DAYS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZ
 const daysText = ({ from, to }: { from: Date; to: Date | null }): string => (to ? dateFormat(DAYS).formatRange(from, to) : dateFormat(DAYS).format(from));
 
 /** When a step happens, in the reader's words: the days it names, a date as a day, a few words as written. */
-const whenOf = (s: TimelineStep): string => {
+export const whenOf = (s: TimelineStep): string => {
   const days = isoDays(s.when);
   if (days) return daysText(days);
   return readsAsDate(s) ? day(s.at) : (s.when ?? "");
@@ -583,7 +608,7 @@ const fromToday = (days: number): string => (days === 0 ? t("character.milestone
 /** A time of day as a step's `when` writes it ("09:00", "2 pm", "14.30"), for a schedule's column; the
  *  words as written when they name no time. */
 const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}[:.]\d{2}\b/i;
-export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? s.when) : "");
+export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? whenOf(s)) : "");
 
 const More = ({ value }: { value: TimelineValue }) =>
   value.more ? (
@@ -600,8 +625,10 @@ const Done = ({ s }: { s: TimelineStep }) => (s.done ? <small className="lm-l-wh
 function Plain({ value }: { value: TimelineValue }) {
   const { ref, more } = useSteps(value);
   const now = Date.now();
-  // Among dated steps, today stands before the first step still to come.
-  const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
+  // Among dated steps, today stands before the first step still to come; a step dated today is to come
+  // (UI night: tonight's dinner stood above "Today", faded as past)
+  const ahead = (at: string) => (/^\d{4}-\d{2}-\d{2}(T00:00(:00)?(\.0+)?(Z|\+00:00))?$/.test(at) ? daysTo(at) >= 0 : Date.parse(at) >= now);
+  const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && ahead(s.at)) : -1;
   // steps in order with no when at all keep no column for one
   const undated = !value.steps.some((s) => whenOf(s));
   const items: ReactNode[] = [];
@@ -613,7 +640,7 @@ function Plain({ value }: { value: TimelineValue }) {
         </li>,
       );
     }
-    const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
+    const past = value.dated && s.at !== undefined && !ahead(s.at);
     items.push(
       <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
         {undated ? null : (
@@ -744,15 +771,11 @@ function TimelineBody({ block, value }: Props) {
   return value?.timeline ? <Steps value={value.timeline} variant={block.variant} /> : null;
 }
 
-function TimelineMore({ block, value }: Props) {
+function TimelineMore({ value }: Props) {
   const tl = value?.timeline;
   if (!tl) return null;
   const n = tl.steps.length + tl.more;
-  return (
-    <Column lead={t(tl.dated ? "figures.steps.dated" : "figures.steps.listed", { n })} from={FROM()}>
-      <Steps value={tl} variant={block.variant} />
-    </Column>
-  );
+  return <Column lead={t(tl.dated ? "figures.steps.dated" : "figures.steps.listed", { n })} from={fromOf(value)} />;
 }
 
 // ---------- the renderers ----------

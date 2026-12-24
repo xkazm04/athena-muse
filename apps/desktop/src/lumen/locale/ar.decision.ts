@@ -5,9 +5,21 @@ import type { decision as en } from "./en.decision";
 import type { ArEntry } from "./entry";
 
 export const decision = {
+  // answers picked, then sent together (ADR NEXT-n)
+  "decision.answer": "إجابتها",
+  "decision.done": "تمت الإجابة",
+  "decision.step": "السؤال {n}: {ask}",
+  "decision.step.keep": "الاحتفاظ",
+  "decision.pick": "اختر إجابة: ترسلها كلها معًا",
+  "decision.picked": "{n} من {of} مختارة",
+  "decision.send": { one: "أرسل إجابة واحدة", other: "أرسل {n} إجابة", zero: "أرسل الإجابات", two: "أرسل إجابتين", few: "أرسل {n} إجابات", many: "أرسل {n} إجابة" },
+  "decision.send.none": "أرسل الإجابات",
+  "decision.words.all": "اقرأ الكل",
+  "decision.words.less": "أقل",
+  "decision.say.open": "بكلماتي",
+
   "decision.draft": "مشروع مسودة",
   "decision.slot.later": "يُرسم بعد إجاباتك",
-  "decision.slot.laterLine": "ينتظر إجاباتك",
 
   "decision.title": "القرارات",
   "decision.open": {

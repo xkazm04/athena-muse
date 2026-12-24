@@ -305,7 +305,7 @@ function pageTokens(name: keyof typeof PALETTES, warmth: (typeof WARMTHS)[number
 }
 
 describe("a page's light", () => {
-  it.each(Object.entries(PALETTES))("keeps body ink at 4.5:1 and the accent at 3:1 over every light of the aurora in %s", (name, p) => {
+  it.each(Object.entries(PALETTES))("keeps body and muted ink at 4.5:1 and the accent at 3:1 over every light of the aurora in %s", (name, p) => {
     const lows: string[] = [];
     const grain = { ...grains("[data-lumen]"), ...(name === "lumen" ? {} : grains(SELECTOR[name as keyof typeof SELECTOR])) };
     for (const warmth of WARMTHS) {
@@ -313,12 +313,17 @@ describe("a page's light", () => {
       const opacity = Number(tokens["--lm-aurora-opacity"]);
       expect(opacity, `${name} names its aurora's opacity`).toBeGreaterThan(0);
       const inks = ["--lm-ink", "--lm-ink2"].map((k) => colour(tokens[k]!, 0, tokens));
+      // muted words (a part's count, its source, a question's help line, the page's kicker) are read too:
+      // 4.5:1 on a panel and on the page's own ground (UI night: 3.6:1 on Celebration's rose, 3.8:1 on
+      // Ledger's part)
+      const muted = colour(tokens["--lm-ink3"]!, 0, tokens);
       for (const material of MATERIALS) {
         const look = material === "glass" ? {} : ruleIn(CHAR, `[data-lumen][data-material="${material}"]`);
         const fill = look["--lm-panel-fill"] ?? CORE["--lm-panel-fill"]!;
         const texture = look["--lm-panel-texture"] ?? CORE["--lm-panel-texture"]!;
         let ink = Infinity;
         let accent = Infinity;
+        let quiet = Infinity;
         for (let hue = 0; hue < 360; hue += HUE_STEP) {
           const grounds = ["--lm-bg", "--lm-bg2"].flatMap((k) => {
             const bg = hex(p.own[k]!);
@@ -333,9 +338,11 @@ describe("a page's light", () => {
           for (const panel of marked) {
             for (const i of inks) ink = Math.min(ink, contrast([i[0], i[1], i[2]], panel));
             for (const a of tints) accent = Math.min(accent, contrast(a, panel));
+            quiet = Math.min(quiet, contrast([muted[0], muted[1], muted[2]], panel));
           }
+          for (const g of grounds) quiet = Math.min(quiet, contrast([muted[0], muted[1], muted[2]], g));
         }
-        if (ink < 4.5 || accent < 3) lows.push(`${warmth} ${material}: ink ${ink.toFixed(2)}, accent ${accent.toFixed(2)}`);
+        if (ink < 4.5 || accent < 3 || quiet < 4.5) lows.push(`${warmth} ${material}: ink ${ink.toFixed(2)}, accent ${accent.toFixed(2)}, muted ${quiet.toFixed(2)}`);
       }
     }
     expect(lows).toEqual([]);

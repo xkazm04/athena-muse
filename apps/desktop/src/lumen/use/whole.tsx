@@ -47,30 +47,38 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
     for (const m of marks) if (!standing.some((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) aside(m, true);
     for (const g of groups) if (![...g.querySelectorAll("[data-line]")].some(stands)) aside(g, true);
   };
+  // a label and its figure read without their heads, so a narrow table's head gives way before its last
+  // row; a wider table's rows never stand without it, and its last row goes with it (UI night, critic:
+  // "Speaking with a tutor 90 2 45", no way to tell minutes from sessions)
+  const headless = !!head && head.querySelectorAll("th").length <= 2;
   let gone = 0;
   for (let i = lines.length - 1; i >= 0; i--) {
     if (gone && !over()) break;
-    if (i === 0 && head && stands(head)) {
+    if (i === 0 && head && stands(head) && headless) {
       aside(head, true);
       if (gone && !over()) break;
     }
     aside(lines[i]!, true);
     gone++;
+    if (i === 0 && head && !headless) aside(head, true);
     tidy();
   }
   return gone;
 }
 
 /**
- * The lines in the element `ref` is given step aside whole when they do not fit, at L0; at L1, or with no
- * panel to open, every line stands. `more` goes after the lines, inside that element; `inline`, it is set
- * in a line that stands (a ledger's foot), takes no room of its own and is drawn only while a line is
- * aside. `key` is what is drawn: when it changes the lines are measured again.
+ * The lines in the element `ref` is given step aside whole when they do not fit at L0, and the count opens
+ * the panel. Opened (L1), every line stands and the body scrolls: an opened part shows everything (UI
+ * night: "9 more" in an opened list beside an empty third). With no panel to open, every line stands. `more` goes after the
+ * lines, inside that element; `inline`, it is set in a line that stands (a ledger's foot), takes no room
+ * of its own and is drawn only while a line is aside. `key` is what is drawn: when it changes the lines
+ * are measured again.
  */
 export function useWhole<T extends HTMLElement>(panelId: string | undefined, key: unknown, inline = false): { ref: RefObject<T>; more: ReactNode } {
   const ref = useRef<T>(null);
   const tail = useRef<HTMLButtonElement>(null);
-  const all = useLayers((s) => !panelId || s.focused === panelId);
+  const focused = useLayers((s) => !!panelId && s.focused === panelId);
+  const all = !panelId || focused;
   const [gone, setGone] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -84,7 +92,7 @@ export function useWhole<T extends HTMLElement>(panelId: string | undefined, key
     const body = el.closest(".lm-pb");
     if (body) ro.observe(body);
     return () => ro.disconnect();
-  }, [all, key, inline]);
+  }, [all, focused, key, inline]);
   const more = panelId && (!inline || gone > 0) ? (
     <button
       ref={tail}

@@ -15,21 +15,29 @@ const rule = (selector: string) => {
 };
 
 describe("a tile's label is never cut", () => {
-  it("grows the collage's rows to their tiles, so a full collage scrolls instead of cutting the labels' tops", () => {
-    // played: rows held at 3.4em in a panel of two stage rows, so a tile's start was cut off at the top
-    expect(rule(".lm-ov-collage")).toMatch(/grid-auto-rows: minmax\(min-content, auto\)/);
-    expect(rule(".lm-ov-collage")).toMatch(/overflow: auto/);
-    expect(rule(".lm-ov-collage")).toMatch(/flex-grow: 1/); // it fills its panel: a dear line's tile keeps its height
-    expect(rule(".lm-ov-cell")).toMatch(/min-block-size: 3\.4em/); // a short tile's floor, kept
-    expect(rule(".lm-ov-tile")).toMatch(/justify-content: safe flex-end/); // with too little room, its start shows
+  it("draws the collage as a treemap of flat tiles whose words step aside whole, never cut", () => {
+    // the owner (UI night): "Card inside cards just don't work well"; played: a tile's price cut to "€16,15"
+    const tm = readFileSync(fileURLToPath(new URL("./treemap.css", import.meta.url)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const tile = tm.slice(tm.indexOf("[data-lumen] .lm-tm-tile {"), tm.indexOf("}", tm.indexOf("[data-lumen] .lm-tm-tile {"))).replace(/\s+/g, " ");
+    expect(tile).toMatch(/overflow: hidden/); // what does not fit is measured and set aside (treemap.tsx)
+    expect(tile).not.toMatch(/border:|box-shadow/); // no card in the panel's card
+    expect(tm).toMatch(/:is\(\.lm-tm-group, \.lm-tm-label, \.lm-tm-price\) \{\s*flex: none;/);
+    expect(rule(".lm-ov-tile")).toMatch(/justify-content: safe flex-end/); // a map's or board's tile: its start shows
+    expect(rule(".lm-ov-tile")).toMatch(/border: 0/);
   });
 
-  it("wraps the label to two lines with an ellipsis after the second, and keeps the group head off it", () => {
+  it("wraps the label whole, never clamped, and keeps the group head off it (UI night: a booking cut at two lines)", () => {
     const label = rule(".lm-ov-label");
-    expect(label).toMatch(/-webkit-line-clamp: 2/);
-    expect(label).toMatch(/display: -webkit-box/);
-    expect(label).toMatch(/overflow: hidden/);
+    expect(label).not.toMatch(/line-clamp|overflow: hidden/);
+    expect(label).toMatch(/overflow-wrap: anywhere/);
     expect(label).toMatch(/flex-shrink: 0/);
     expect(rule(".lm-ov-group")).toMatch(/flex-shrink: 0/); // its own line above, never squeezed onto the label
+  });
+
+  it("opened, lets a list-like graphic run long and a collage keep the panel's height (UI night: opened, it fell to one strip)", () => {
+    expect(rule('.lm-ov[data-open]:not([data-kind="collage"])')).toMatch(/block-size: auto/);
+    expect(SHEET).not.toMatch(/\.lm-ov\[data-open\] \{/);
+    // a board's lines are rows on the panel's ground, never a card each (the dinners' shopping list)
+    expect(SHEET).toMatch(/\.lm-ov-col \.lm-ov-tile \{[^}]*border-radius: 0;[^}]*background: transparent;/);
   });
 });

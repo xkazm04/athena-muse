@@ -219,29 +219,80 @@ no row read, the dashboard shows the person's own figures and no estimate. A red
 read and reads no page again.
 
 **Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
-A collage holds what has a price: a tile per line with a cost, sized by its weight with its price tag, a
-picture only when the chosen option has one, saying where it came from. A tile's label is never cut: it
-wraps to two lines with an ellipsis after the second, its group head on its own line above, and the rows
-grow to their tiles, so a full collage scrolls in its panel (played: rows held at their floor cut the labels'
-tops in a kept project's two stage rows); the lines with no cost are one tile,
-"N more to do", that opens their list at L1 (with no line priced, every line is its tile). Past the tiles'
+A collage holds what has a price, drawn as a treemap (`use/treemap.tsx`): a flat tile per line with a
+cost, its area its share of the money, the lines of one group side by side in one tint, no border round a
+tile and no pill round a price (the owner, UI night: "Card inside cards just don't work well"; played:
+the wedding's tiles cut "€16,15" and left a large tile empty), a picture at a tile's head only when the
+chosen option has one, saying where it came from. A tile shows what fits it whole, its group stepping
+aside first, then its words, then its price, measured again once the faces load; what steps aside is its
+tooltip and its name; a tile that cannot show its words and its price folds with the smallest into one
+tile that says how many lines it holds and what they cost ("3 smaller lines €2,300") and opens their list
+(UI night: tiles showed a price with no words). The lines with no cost are one link, "N more to do", that opens their list at L1
+(with no line priced, every line is a tile of one size). One row tall (three parts under it), the
+overview sets its figure and words beside its graphic, its sentence whole. A closed route shows the stops
+that fit its room whole, each at least thirteen letters wide (about 160 px; the critic: nine 120 px
+columns wrapped each stop to four lines), the route wrapping onto more rows, then "N more stops", which
+opens the route; the bookings hung on them stand in their own list until it is opened. A collage's tiles
+take a step of the page's accent that each palette sets (`--lm-tile-step`; at 8% a light look's tiles read
+blank, 1.04:1), its words the ink a step darker. A total says what it totals ("Total of 24 priced lines"),
+and the overview's money keeps its cents in every amount or in none (`centsIn`). Past the tiles'
 ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
 change alone; a map draws the stops in order joined by legs, each booking under its stop
-and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
-line: the median asking price, the range, how many listings from which sites and when, and the sites that
-gave nothing (listings are asking prices, and the estimate and the L1 column say so);
-a strip of the listings by price per m² with the person's flat marked; the steps to sell stay in their
+and the rest beside; a dashboard leads with the estimate said to its precision, three significant figures in the page's one
+money style (CZK 11,100,000, the exact figure its tooltip; played: "CZK 11,111,391" from four asking prices,
+then "CZK 11.1M" beside a table's "CZK 180,000"), or the person's own price per m²,
+else the median read (played: the sale's dashboard stood with no figure);
+beside it, from six listings on (`STRIP_MIN`), a range of the listings by price per m², its ends and median named and the person's flat named
+on its mark, rounded (the median said once when the flat stands on it); under it one line of how many
+listings from which sites and when, and the sites that gave nothing (listings are asking prices, and the
+estimate and the L1 column say so); with no range drawn, the line says the median and the range too (not the median when it is the figure;
+one listing as one, never "from it to itself"); the steps to sell stay in their
 checklist, never repeated as chips. A board
-draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
+draws the lines in their groups, each a row on the panel's ground with a hairline under it; closed, the
+longest group gives way until the lines fit, then "N more lines" opens it (UI night: a card per line, cut at
+the panel's foot), and with no groups it shows no "Other" head. A board with no line priced and no groups
+says less than its part, so on a need's page it stands aside and the part stands (the café's three item
+names over its table). Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
 has one, else its record.
-L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
-their cost and the total. The need's page draws it first, full width, and so does the project it is kept as
+Opened (L1), the graphic takes the stage's width with only its source beside it, never its lines again (UI
+night: the lines copied into the pane and cut at its edge, Reserve with them): a dashboard's listings stand
+under its range by price per m² in four columns, each place and site under its name, stepping aside whole
+with their count; a collage shows every tile, a map every stop and what hangs on it. **On a need's page the
+part whose lines the overview draws stands aside at L0** (ADR NEXT-aa). The need's page draws it first, full width, and so does the project it is kept as
 (two rows of the stage's three, its checklists first in the row left, then its other parts and the answer it
 was kept with).
 
 ## Decisions
+
+- **ADR NEXT-ad: a need's cards are sized by what they hold, measured, and money is set once a part**
+  (UI night, 24 December 2026; the independent critic's re-shoot, 17 of 52 passing, and the Director's
+  rulings). The page plan works each part's place out from what the model says it holds (`pagePlan`), but
+  a count cannot know what a page renders at a size: cards stretched to their tracks held empty space
+  while a neighbour hid rows behind "N more", and one part set "€4" beside "€7.50". Now every card on a
+  need's page ends with what it holds, up to its place (an overview and her writing give way inside it);
+  an overview across the page has rows as tall as it draws; the window measures the plan it drew, and a
+  column that hides lines beside a side that ends a quarter short, or two lines beside an overview, takes
+  half the page for that plan at that size (`useRoomy`, `pagePlan(…, roomy)`); an opened part shows every
+  line, and a part that shows all of them is not offered open. A part's money keeps cents in all of its
+  amounts or in none (`centsIn`), and an amount the model wrote in a table's words is written as the page
+  writes money (`moneyInText`). The design rules these lean on (the reading widths, `STRIP_MIN`, `LEAD`,
+  `WRITTEN`, `SLACK`) live in `lumen/theme/layout.ts`, not in the settings catalogue: they change only
+  how what is there is laid out. Reversible: `roomy` is one flag, the fit is one sheet rule, `cents` is an
+  optional argument (unset, `figure` writes as before). Rules learnt on the way are in
+  `docs/concepts/next-gen-ui/COMPOSING.md`.
+
+- **ADR NEXT-aa: the overview stands for the part it draws** (UI night, 24 December 2026; the critic's
+  rule "never draw the same lines twice at L0", the Director's brief). The collage drew the budget table's
+  nine lines over the table, and the route map the route's fourteen stops over the route: each copy had
+  half the room and both were cut. On a need's page the part whose lines the overview's tiles name (a
+  collage, a board), or the route its stops are (a map), now stands aside at L0, as the spare parts do, and
+  opens from the overview: a tile opens its line, "N smaller lines" and "N more stops" open the list. A
+  map's bookings stay at L0 in their checklist and hang on the stops only when the map is opened. A
+  dashboard reads its listings from pages, so nothing stands aside for it. The outline is told the same
+  (`OUTLINE_FRAME`). Reversible: the window's `drawnBy` alone decides it, and the spec still carries every
+  line.
 
 - **ADR NEXT-i: her answer follows the person** (23 December 2026). Changing page mid-reply left half a
   sentence in the dock, drawn and read aloud as finished. Now the window keeps reading the turn, one a
@@ -354,8 +405,11 @@ was kept with).
   is gone; no total across two currencies; a map's stops in order with the bookings hung; a dashboard's line,
   estimate, flat (with an asking price when said) and strip, none read showing the person's own figures, its
   listings at L1 by price per m²; being drawn, empty and ready; a board's groups; the panel's head.
-  `use/overview.sheet.test.ts`: the sheet's rules that keep a tile's label whole (rows grown to their tiles,
-  the collage filling its panel and scrolling, two lines and an ellipsis, the group head on its own line).
+  `use/overview.sheet.test.ts`: the sheet's rules that keep a tile's label whole (a treemap tile flat and
+  measured, its words never shrunk; a map's or board's tile flat; two lines and an ellipsis, the group head
+  on its own line). `use/treemap.test.ts`: the treemap's areas, bounds and groups; the unit a table's head
+  gives its numbers (a currency by sign or code, none for "$" or two, percent); an estimate to three
+  figures.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
