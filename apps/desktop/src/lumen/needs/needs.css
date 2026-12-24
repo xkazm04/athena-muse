@@ -504,6 +504,13 @@
   max-inline-size: var(--lm-read-prose);
 }
 
+/* an address she cites reads in the page's muted ink: the app's own token is not a Lumen one, and on a
+   need's card it fell to 1.6:1 (UI night, the literature review's doi links) */
+[data-lumen] :is(.lm-on-page, .lm-on-words) .prose-url {
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
 [data-lumen] .lm-on-page .prose > * + * {
   margin-block-start: 0.9em;
 }

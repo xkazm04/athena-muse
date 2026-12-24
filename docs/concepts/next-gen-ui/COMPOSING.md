@@ -256,6 +256,9 @@ the mistake whatever the model writes.
 - **When muted words stand on any surface of any look, they read 4.5:1**, because Celebration's rose and
   Ledger's part surface held them at 3.6 to 4.4:1. Every case. Token (`palettes.css`, guarded by
   `gates/tint.test.ts`).
+- **When she cites an address, it reads in the page's muted ink**, because the shared prose styled it
+  with the app's own token, which Lumen does not set: the literature review's doi links stood at 1.6:1.
+  Literature review, `b3-lit-small` → `b3a-lit-small`. Token-level CSS (`needs.css .prose-url`).
 - **When dates appear on one page, they share one style ("Apr 1")**, because the route set "APR 1" in
   capitals beside "Apr 1". Trip. Renderer (`lines.css`, `RouteMap` uses the timeline's `whenOf`).
 
