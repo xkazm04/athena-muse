@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, useMain } from "../../main/store";
+import { costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { NeedList } from "../needs/NeedList";
@@ -16,7 +17,6 @@ import { runTurn } from "../shell/turn";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
-import { usd } from "./load";
 import { UnfinishedRow, useUnfinished } from "./unfinished";
 import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf, Refusal, findsOf } from "./parts";
 
@@ -182,7 +182,7 @@ export function HomePlace() {
     body: (
       <div className="lm-pl-stack">
         <div className="lm-pl-figrow">
-          <span className="lm-pl-meta">{ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: usd(ledger.totals.cost_usd) }) : ""}</span>
+          <span className="lm-pl-meta">{ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: costWords(ledger.totals) }) : ""}</span>
           <Go to={{ view: "athena" }} label={t("places.home.book.open")} />
         </div>
         <ClampLine text={activeName ? t("places.home.book.line", { name: activeName }) : t("places.home.book.none")} />

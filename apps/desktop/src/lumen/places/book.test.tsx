@@ -126,7 +126,7 @@ describe("a page of her book", () => {
     expect(within(pages).getByText("1 page, newest first")).toBeTruthy();
     const line = within(pages).getByRole("button", { name: /What is due in April/ });
     expect(line.textContent).toContain("The first instalment.");
-    expect(line.textContent).toContain("$0.0012 est.");
+    expect(line.textContent).toContain("$0.0012 at list prices");
     await act(async () => void fireEvent.click(line));
     expect(useMain.getState().route).toEqual({ view: "athena", page: "p1" });
     const record = screen.getByRole("region", { name: "Page 1" });
@@ -135,7 +135,7 @@ describe("a page of her book", () => {
     expect(did).toEqual(["Looked in what she keeps", "Filed a card for your signature: Change the brief to: file by April", "Wrote to you"]);
     expect(within(within(record).getByRole("region", { name: "Her answer" })).getByText("The first instalment.")).toBeTruthy();
     expect(record.textContent).toContain("took 4.2 s");
-    expect(record.textContent).toContain("$0.0012 est.");
+    expect(record.textContent).toContain("$0.0012 at list prices");
   });
 
   it("#athena/p1 opens that page, and closing it returns the address to her book", async () => {
