@@ -3,14 +3,15 @@
 // kept, and erasing a project with everything she remembers of it. There is no "erase everything" route:
 // the page says how, in words, rather than offer a button the daemon does not have.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HoldButton } from "../shell/parts";
 import * as api from "../../lib/api";
 import { EPISODE_DAYS_MAX, type ExportBundle, type SpaceSummary } from "../../lib/contract";
-import { useMain } from "../../main/store";
+import { isClosed, useMain } from "../../main/store";
+import { ErasedLeft } from "../places/parts";
 import { t, wordsDir } from "../locale/t";
 import { Field, Glance, Options, Refused, Section, saveFile } from "./parts";
-import { useWrites } from "./reads";
+import { createRead, useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
 /** The retention choices, in days; "keep" keeps every exchange. */
@@ -58,7 +59,9 @@ function DataDetail() {
       </Section>
       <Export />
       <Retention />
+      <ProjectsMax />
       <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
+        <ErasedLeft />
         {spaces.length ? (
           <ul className="lm-st-list">
             {spaces.map((s) => (
@@ -158,6 +161,50 @@ function Retention() {
         </button>
       </form>
       <Refused reason={writes.refused.days} what={t("settings.data.memory")} />
+    </Section>
+  );
+}
+
+/** The range the daemon takes for `projects_max`. */
+const useLimitRange = createRead(async () => (await api.usageSettings()).find((s) => s.key === "projects_max") ?? null);
+
+/** How many projects may be open at once (the usage setting `projects_max`); closed ones do not count. */
+function ProjectsMax() {
+  const view = useMain((s) => s.settings);
+  const putSettings = useMain((s) => s.putSettings);
+  const spaces = useMain((s) => s.spaces);
+  const range = useLimitRange((s) => s.value);
+  const load = useLimitRange((s) => s.load);
+  const writes = useWrites();
+  const [own, setOwn] = useState("");
+  useEffect(() => void load(), [load]);
+  if (!view) return null;
+  const n = Number(own);
+  const ok = Number.isInteger(n) && n >= (range?.min ?? 1) && n <= (range?.max ?? Infinity);
+  const set = () =>
+    void writes.run("limit", async () => {
+      await api.setUsageSetting("projects_max", n);
+      putSettings(await api.settings());
+      setOwn("");
+    });
+  return (
+    <Section title={t("settings.data.limit")} hint={t("settings.data.limit.hint")}>
+      <p className="lm-st-hint">{t("settings.data.limit.now", { n: spaces.filter((s) => !isClosed(s)).length, max: view.projects_max })}</p>
+      <form
+        className="lm-st-acts"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) set();
+        }}
+      >
+        <Field label={range ? t("settings.data.limit.own", { min: range.min ?? 0, max: range.max ?? 0 }) : t("settings.data.limit")}>
+          {(p) => <input {...p} className="lm-st-input" type="number" inputMode="numeric" min={range?.min} max={range?.max} step={1} value={own} onChange={(e) => setOwn(e.target.value)} />}
+        </Field>
+        <button type="submit" className="lm-btn lm-st-mini" disabled={!ok || writes.busy === "limit"}>
+          {t("settings.data.limit.set")}
+        </button>
+      </form>
+      <Refused reason={writes.refused.limit} what={t("settings.data.limit")} />
     </Section>
   );
 }

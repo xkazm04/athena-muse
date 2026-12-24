@@ -516,6 +516,18 @@ describe("Lumen in the booted app", () => {
     expect(document.querySelector("[data-lm-bar] .lm-island")).toBeTruthy();
   });
 
+  it("orders the rail by use and keeps closed projects out of it", async () => {
+    const used = (id: string, name: string, day: number, over: Partial<SpaceSummary> = {}) => space({ id, name, used: `2026-12-${10 + day}T10:00:00Z`, ...over });
+    const spaces = [used("spc_1", "One", 1), used("spc_2", "Two", 2), used("spc_3", "Three", 3), used("spc_4", "Four", 4), used("spc_5", "Five", 5), used("spc_6", "Six", 6), used("spc_c", "Shut", 9, { phase: "closed" })];
+    await open("#projects", { spaces, active: "" });
+    const rail = screen.getByRole("navigation", { name: "Your projects" });
+    expect([...rail.querySelectorAll(".lm-proj__nm")].map((n) => n.textContent)).toEqual(["Six", "Five", "Four", "Three", "Two"]);
+    await act(async () => void fireEvent.click(within(rail).getByRole("button", { name: "1 more" })));
+    const more = screen.getByRole("dialog", { name: /./ });
+    expect(within(more).getByRole("button", { name: /^One/ })).toBeTruthy();
+    expect(within(more).queryByRole("button", { name: /^Shut/ })).toBeNull();
+  });
+
   it("names every project in the rail: a dot has its project's name as its label, and shows it while hovered or focused", async () => {
     localStorage.setItem(PREF_KEYS.reply, "header");
     useLocalPrefs.getState().reread();

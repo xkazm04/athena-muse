@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import { SPACES_MAX, type Card, type EngineStatus, type PendingCounts, type SpaceSummary } from "../../lib/contract";
+import type { Card, EngineStatus, PendingCounts, SettingsView, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { isRedirected, parseHash, toHash } from "../../main/route";
@@ -103,13 +103,13 @@ describe("home", () => {
     expect(screen.getByRole("dialog", { name: "Review and sign" })).toBeTruthy();
   });
 
-  it("lists at most six projects, newest first, each with where it stands, what waits there and where Athena works", async () => {
+  it("lists at most six projects, the last used first, each with where it stands, what waits there and where Athena works", async () => {
     const many = Array.from({ length: 8 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, updated: `2026-12-1${i}T10:00:00Z`, counts: { episodes: 0, facts: i } }));
     many[7] = { ...many[7]!, pending: pending(2) };
     many[6] = { ...many[6]!, phase: "delivered" };
     await open("#home", { spaces: many, active: "spc_5" });
     const projects = panel("Your projects");
-    expect(within(projects).getByText("8 projects, newest first")).toBeTruthy();
+    expect(within(projects).getByText("8 projects, last used first")).toBeTruthy();
     const rows = [...projects.querySelectorAll<HTMLElement>(".lm-pl-project")];
     expect(rows.map((r) => r.querySelector("b")!.textContent)).toEqual(["Project 7", "Project 6", "Project 5", "Project 4", "Project 3", "Project 2"]);
     expect(rows[0]!.textContent).toContain("2 wait on you");
@@ -119,6 +119,18 @@ describe("home", () => {
     expect(within(projects).getByRole("button", { name: "All projects (8)" })).toBeTruthy();
     await act(async () => void fireEvent.click(rows[0]!));
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
+  });
+
+  it("orders by when a project was last used, and leaves a closed one out", async () => {
+    const shut = space({ id: "spc_c", name: "Shut", phase: "closed", used: "2026-12-24T10:00:00Z" });
+    await open("#home", { spaces: [B, { ...A, used: "2026-12-23T10:00:00Z" }, shut] });
+    const names = () => [...panel("Your projects").querySelectorAll(".lm-pl-project b")].map((b) => b.textContent);
+    expect(names()).toEqual(["Taxes", "Garden"]);
+    expect(within(panel("Your projects")).getByText("2 projects, last used first")).toBeTruthy();
+    // a turn ended in the other one: the list is read again and the order follows
+    vi.mocked(api.spaces).mockResolvedValue([{ ...B, used: "2026-12-24T11:00:00Z" }, A]);
+    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "spc_b" }));
+    expect(names()).toEqual(["Garden", "Taxes"]);
   });
 
   it("says how much is new beside what waits, and follows the daemon's count", async () => {
@@ -244,12 +256,66 @@ describe("every project", () => {
     expect(panel("Garden").querySelector(".lm-tag")?.textContent).toBe("Athena works here");
   });
 
-  it("at the most projects there can be, the name form is closed and says why", async () => {
-    const full = Array.from({ length: SPACES_MAX }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
-    await open("#projects", { spaces: full });
-    const start = panel("Start a project");
-    expect((within(start).getByRole("textbox", { name: "Or name an empty project" }) as HTMLInputElement).disabled).toBe(true);
-    expect(within(start).getByText(`You have ${SPACES_MAX} projects, the most there can be. Erase one to start another.`)).toBeTruthy();
+  it("at as many open projects as the limit allows, the name form is closed and says why; closed ones do not count", async () => {
+    const full = Array.from({ length: 10 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
+    const shut = space({ id: "spc_c", name: "Shut", phase: "closed" });
+    const settings = { projects_max: 11, look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } } as SettingsView;
+    await open("#projects", { spaces: [...full, shut], settings });
+    const name = () => within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" }) as HTMLInputElement;
+    expect(name().disabled).toBe(false);
+    await act(async () => useMain.setState({ settings: { ...settings, projects_max: 10 } }));
+    expect(name().disabled).toBe(true);
+    expect(within(panel("Start a project")).getByText("10 projects are open, the most the limit allows. Close or erase one, or raise the limit in Settings, under Your data.")).toBeTruthy();
+  });
+});
+
+describe("finding a project", () => {
+  const many = [
+    ...Array.from({ length: 6 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, brief: "", used: `2026-12-1${i}T10:00:00Z` })),
+    space({ id: "spc_cafe", name: "Café Rénové", brief: "the terrace", used: "2026-12-01T10:00:00Z" }),
+    space({ id: "spc_ar", name: "مكتبة الأسرة", brief: "", used: "2026-12-02T10:00:00Z", pending: pending(1) }),
+    space({ id: "spc_old", name: "Old café", brief: "", phase: "closed" }),
+  ];
+  const shown = (name: string) => screen.queryByRole("region", { name });
+  const type = (words: string) => act(async () => void fireEvent.change(screen.getByRole("searchbox", { name: "Find a project" }), { target: { value: words } }));
+
+  it("puts what waits first, folds the closed ones into one group, and opens it on asking", async () => {
+    await open("#projects", { spaces: many });
+    expect(shown("Old café")).toBeNull();
+    expect(within(panel("Closed")).getByText("1 closed project")).toBeTruthy();
+    const before = (a: string, b: string) => Boolean(panel(a).compareDocumentPosition(panel(b)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before("مكتبة الأسرة", "Project 5")).toBe(true); // it waits on the person
+    expect(before("Project 5", "Project 4")).toBe(true); // then the last used
+    await act(async () => void fireEvent.click(within(panel("Closed")).getByRole("button", { name: "Show them" })));
+    expect(shown("Old café")).toBeTruthy();
+  });
+
+  it("finds by name or brief, ignoring case, accents and Arabic letters' variants, closed ones too", async () => {
+    await open("#projects", { spaces: many });
+    await type("CAFE");
+    expect(shown("Café Rénové")).toBeTruthy();
+    expect(shown("Old café")).toBeTruthy();
+    expect(shown("Project 1")).toBeNull();
+    expect(screen.getByText("2 projects match")).toBeTruthy();
+    await type("terrace reno");
+    expect(screen.getByText("1 project matches")).toBeTruthy();
+    await type("مكتبه الاسرة");
+    expect(shown("مكتبة الأسرة")).toBeTruthy();
+    await type("zebra");
+    expect(screen.getByText("No project matches.")).toBeTruthy();
+  });
+
+  it("shows no box while Home lists every project anyway", async () => {
+    await open("#projects");
+    expect(screen.queryByRole("searchbox", { name: "Find a project" })).toBeNull();
+  });
+
+  it("says beside Work here why it was refused", async () => {
+    vi.mocked(api.setActiveSpace).mockRejectedValue(new DaemonError(409, "space_busy", "Athena is working; try again when she is done"));
+    await open("#projects");
+    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Open Taxes" })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Work here" })));
+    expect(screen.getByRole("alert").textContent).toBe("Athena is working; try again when she is done");
   });
 });
 

@@ -236,10 +236,11 @@ trusted frame. A grown
 project's next build-up is started there and shown as planned while build-ups answer 501; a closed
 project shows its archive as signed; the "four weeks later" jump plays only where the engine is scripted.
 
-- **The outcome** (`GET /spaces/{id}/outcome`, delivered or closed): at most four facts counted from what
+- **The outcome** (`GET /spaces/{id}/outcome`, delivered or closed): facts counted from what
   the project holds (its report's first figure, receipts by outcome, signed and declined cards, the time
-  from start to last receipt, the ledger's calls and cost, est. when estimated), each with its `basis` and
-  the receipts behind it. `missing` says what it could not count; a scripted engine marks it `simulated`.
+  from start to last receipt, the ledger's calls and cost, its records), each with its `basis` and
+  the receipts behind it. The band shows four, the cost always among them when there was any ([billed, plan
+  use and unpriced apart](spend.md#what-it-came-to-told-truthfully)); the rest are in the opened view. `missing` says what it could not count; a scripted engine marks it `simulated`.
   A built-up project's answer is its signed blueprint's panels, so while its report is still the default
   layout the outcome does not lead with that layout's generic counts: it says its panels have read
   nothing yet (the golden walks of 22 Dec 2026, [golden-walks.md](golden-walks.md)).
@@ -255,10 +256,15 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   reuse close it, remove the record copies from outside, the pages read, the twin's example drafts and
   previews and her browser's sites, then end what ran and remove its apps; reuse first saves the
   playbook. A receipt of the signature is kept; a closed project keeps its outcome as signed.
-- **Reuse playbooks** (`GET /reuse`, `GET`/`DELETE /reuse/{id}`, `POST /reuse/{id}/start {sentence?}`):
+- **Reuse playbooks** (`GET /reuse`, `GET`/`DELETE /reuse/{id}`, `POST /buildups {sentence, reuses}`):
   the shape (sources, panels, gates, questions, answers as values, record kinds, limits), never a record,
-  file, memory, receipt or person. Starting makes a new project from the shape (`ReuseStarted`), with no
-  access carried over. Playbooks outlive the project they came from; erase takes its `develop_state`.
+  file, memory or receipt. Its words were written from the person's own sentence, so every one is listed
+  by role before the signature (`ReusePreview.words`), each theirs to change (`DevelopBody.words`); ids are
+  renumbered and the dates and places of `layout.at` are dropped. "Start the next run" asks what the run is
+  for and opens a build-up with the earlier parts and questions, the answers filled in as remembered and
+  open to change. Signed, the new project gets the playbook's record kinds and limits and keeps which
+  playbook it came from; no access, file, record, fact or schedule of the old one. Playbooks outlive the
+  project they came from; erase takes its `develop_state`.
   A playbook has its own name (its title, given when it is saved): erasing the project leaves it and
   `made_from` as they were (the owner's decision of 22 Dec 2026, for now).
 
@@ -292,7 +298,7 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
 changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
-nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`,
+nothing of the person, playbooks listed and deleted, erase), `tests/test_contract_develop.py`,
 `tests/test_develop_reads_the_buildup.py` (a built-up project's suggestion, and its outcome not led by
 the default layout's counts), `tests/test_codes.py` (each line's code words its English, with its values).
 
@@ -314,11 +320,53 @@ as one switch, the signature dropping the answer switched off with its revision)
 - **Deleting on close** is built for the develop signature only: closing through `POST
   /spaces/{id}/phase` keeps all its rows until it is erased (the statement says so), and a paired
   device's app the project used stays wired until then.
-- **A run from a playbook** is a new project from its shape until build-ups can be marked with the
-  playbook they reuse (ADR 0094).
+- **A playbook is saved only by closing its project**, and the saved ones are one list, not paged.
+- **A repeated build-up on a real model is not tried**; the simulated engine writes a plan of its own and
+  carries no earlier answer.
 - Lumen's Use stage marks a project delivered from the dock ("It's delivered. What next?") and opens
   Develop, which shows the three ways on and the review at delivery; the Use stage shows the rules list
   (its Rules drawer) ([lumen-use.md](lumen-use.md)).
 - The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.
+
+**ADR NEXT-af: a playbook repeats through a build-up, and shows every word it keeps** (24 December 2026;
+amends ADR 0094). Starting a playbook made an empty project under the old name, though the preview
+promised its questions with the person's answers, and the old project was closed for good. It also kept
+part labels, question texts, options and rules the model wrote from the person's sentence while the
+signature said it held nothing of theirs. Stripping the words automatically was the other way: nothing can
+tell a name from a shape, so the person reads them and decides. Tests: `tests/test_buildup_repeats.py`.
+
+## Erasing always finishes
+
+**Erase never stops at a held file (ADR NEXT-ag).** On Windows a file another program holds open cannot
+be deleted, and that used to end the erase after the rows were gone: the request failed, the project's
+leases and runs were not ended, and a second try found no project. Now the rows, leases, runs, sealed
+tokens, log checkpoint and event all happen, and the answer is 200 with `left: true` while a file
+remains; the window says that what is left goes when Athena next starts, and both windows read the
+cards and the active project again at once. The removal is written down under `<data_dir>/erased/`
+before the rows go (the project's id and its drafts', no words), and each start carries out what is
+still owed (`src/athena/leftovers.py`), an abandoned draft's folder too. Only an order removes
+anything, never a folder for merely having no row, so a data folder whose database was lost or
+replaced keeps its files; it removes only `spaces/<id>` and `drafts/<id>` inside the data folder, for
+an id no row holds, reached through no link, and a link inside such a folder goes as a link. Folders
+an older version left behind have no order and are not looked for. Code: `leftovers.py`, `Spaces.erase`
+and `settle`. Tests: `tests/test_erase_finishes.py` (a real file held open on Windows, a fake of the
+delete elsewhere), `apps/desktop/src/main/store.test.ts`. Not tried: a file held by a real outside
+program on a running app.
+
+## The projects you use come first
+
+**Use orders them, and only open ones count (ADR NEXT-ag).** A project says when it was last used
+(`used`: its last turn, or its last change if later; one grouped read for the whole list), so talking
+in it moves it, and Home, Projects and the bar go by that, in both windows as a turn ends. Projects puts
+what waits on the person first, then use; with more projects than Home lists it has a box that finds one
+by name or brief, ignoring case, accents and the written variants of Arabic letters. Closed projects
+are out of Home's and the bar's places, folded into one counted group on Projects, and still found. The
+limit counts open projects only and is the usage setting `projects_max` (100 by default, 10 to 500),
+changed in Settings under Your data or by asking; a delivered project counts, since it can grow again.
+A refused "Work here" says why beside the button. A core fact is not accepted into a closed project.
+Code: `Spaces.stamp_used` and `full`, `places/Projects.tsx`, `shell/Bar.tsx`, `settings/data.tsx`. Tests:
+`tests/test_projects_used.py`, `places/home.test.tsx`, `shell/shell.test.tsx`, `settings/data.test.tsx`.
+Not tried: a running app, and a list of hundreds on screen. Open: the memory place still offers a closed
+project as a destination, which the daemon then refuses.

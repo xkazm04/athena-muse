@@ -18,7 +18,7 @@ import { PanelGrid } from "../../shell/Panel";
 import type { HeadSpec } from "../../shell/state";
 import type { PanelDef, StageProps } from "../../shell/types";
 import { useRead } from "../load";
-import { Go, Hold, lifeOf, Refusal, Switch, waitingOf } from "../parts";
+import { Go, Hold, lifeOf, Refusal, Switch, waitingOf, WorkHere } from "../parts";
 import { useAgentsPanel } from "./Agents";
 import { useSchedulesPanel } from "../../standing/Schedules";
 import { useAppsPanel } from "./Apps";
@@ -93,7 +93,6 @@ function useDraft(value: string) {
 
 function useAboutPanel(project: SpaceSummary): PanelDef {
   const updateSpace = useMain((s) => s.updateSpace);
-  const setActive = useMain((s) => s.setActive);
   const active = useMain((s) => s.active);
   const name = useDraft(project.name);
   const brief = useDraft(project.brief);
@@ -174,9 +173,7 @@ function useAboutPanel(project: SpaceSummary): PanelDef {
               {t("places.active.long")}
             </span>
           ) : (
-            <button type="button" className="lm-btn" onClick={() => void setActive(project.id)}>
-              {t("places.workHere")}
-            </button>
+            <WorkHere key={project.id} id={project.id} />
           )}
           {waiting ? <span className="lm-pl-waiting">{waiting}</span> : null}
         </div>

@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
-import { useMain } from "../../main/store";
+import { byUse, isClosed, useMain } from "../../main/store";
 import { dateFormat } from "../locale/format";
 import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
@@ -110,11 +110,13 @@ function Projects({ project }: { project: SpaceSummary | null }) {
   const setActive = useMain((s) => s.setActive);
   const open = usePop((s) => s.open === "projects");
   const openId = project?.id ?? null;
-  // The open project always stands in the rail; the others fill it in their order, the rest go to More.
-  const rest = spaces.filter((s) => s.id !== openId);
-  const shown = [...(project ? [project] : []), ...rest].slice(0, RAIL_MAX);
-  const order = spaces.filter((s) => shown.includes(s));
-  const more = spaces.filter((s) => !shown.includes(s));
+  // The open project always stands in the rail; the other open ones fill it, the last used first, and the
+  // rest go to More. A closed one stands here only while it is the one on screen.
+  const ordered = [...spaces].sort(byUse);
+  const rest = ordered.filter((s) => s.id !== openId && !isClosed(s));
+  const shown = new Set([...(openId ? [openId] : []), ...rest.map((s) => s.id)].slice(0, RAIL_MAX));
+  const order = ordered.filter((s) => shown.has(s.id));
+  const more = rest.filter((s) => !shown.has(s.id));
   // The other projects' names step aside only when the rail would not fit whole (their dots stay).
   const nav = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
@@ -138,7 +140,8 @@ function Projects({ project }: { project: SpaceSummary | null }) {
     closePop();
     if (s.id === openId) return;
     navigate(lumenRoute(s.id));
-    void setActive(s.id);
+    // refused while Athena works: the page opens, and its own "Work here" says why
+    setActive(s.id).catch(() => undefined);
   };
   return (
     <nav ref={nav} className="lm-projects" aria-label={t("bar.projects")}>

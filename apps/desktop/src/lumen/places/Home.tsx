@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { reasonOf, useMain } from "../../main/store";
+import { byUse, isClosed, reasonOf, useMain } from "../../main/store";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { NeedList } from "../needs/NeedList";
@@ -80,14 +80,15 @@ export function HomePlace() {
   );
   usePrompts(prompts);
 
-  const recent = useMemo(() => [...spaces].sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, HOME_PROJECTS), [spaces]);
+  const open = useMemo(() => spaces.filter((s) => !isClosed(s)).sort(byUse), [spaces]);
+  const recent = open.slice(0, HOME_PROJECTS);
   const activeName = spaces.find((s) => s.id === active)?.name ?? "";
   const byId = (id: string) => spaces.find((s) => s.id === id)?.name ?? t("places.core");
 
   const projects: PanelDef = {
     id: "projects",
     title: t("places.home.projects"),
-    sub: spaces.length ? t("places.home.projects.sub", { n: spaces.length }) : undefined,
+    sub: open.length ? t("places.home.projects.sub", { n: open.length }) : undefined,
     span: 4,
     rows: 2,
     focusable: false,

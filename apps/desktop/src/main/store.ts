@@ -79,7 +79,6 @@ interface Data {
   choresProblem: string;
   route: Route;
   /** A short-lived problem from an action outside a form (switching project). */
-  notice: string;
   /** The name of the project just erased here whose files another program still held; "" otherwise. */
   erasedLeft: string;
   /** Settings (ADR 0012) as the daemon last answered; `null` until it has. */
@@ -127,7 +126,6 @@ interface Actions {
   /** Called on hashchange; keeps the store in step with the address bar. */
   syncRoute: (hash: string) => void;
   handleEvent: (e: AppEvent) => void;
-  clearNotice: () => void;
   /** Reads Settings and paints its look on this window. */
   loadSettings: () => Promise<void>;
   /** A write's answer: the whole view, and its look painted. */
@@ -171,7 +169,6 @@ const initial = (): Data => ({
   choresLoad: "idle",
   choresProblem: "",
   route: parseHash(typeof window === "undefined" ? "" : window.location.hash),
-  notice: "",
   erasedLeft: "",
   settings: null,
   settingsProblem: "",
@@ -268,11 +265,7 @@ export const useMain = create<MainState>()((set, get) => ({
   },
 
   setActive: async (spaceId) => {
-    try {
-      set({ active: (await api.setActiveSpace(spaceId)).space_id, notice: "" });
-    } catch (e) {
-      set({ notice: reasonOf(e, "Could not switch the project") });
-    }
+    set({ active: (await api.setActiveSpace(spaceId)).space_id });
   },
 
   createSpace: async (name) => {
@@ -393,8 +386,10 @@ export const useMain = create<MainState>()((set, get) => ({
         void notifyDraftJob(e);
         break;
       case "usage":
-        // Told once by the daemon, about a plan, a budget or a change of account.
+        // Told once by the daemon, about a plan, a budget or a change of account; a changed usage setting
+        // says so here too, and Settings' view carries the project limit.
         void notifyUsage(e);
+        void s.loadSettings();
         break;
       case "turn_done":
         void s.loadSpaces();
@@ -516,7 +511,6 @@ export const useMain = create<MainState>()((set, get) => ({
     return run;
   },
 
-  clearNotice: () => set({ notice: "" }),
 
   loadSettings: async () => {
     try {
@@ -581,6 +575,14 @@ export function resetMain(): void {
   unfollow?.();
   useMain.setState(initial());
 }
+
+/** When a project was last used: its last turn, or its last change if later. */
+export const usedAt = (project: SpaceSummary): string => project.used ?? project.updated;
+
+/** The project used last comes first. */
+export const byUse = (a: SpaceSummary, b: SpaceSummary): number => usedAt(b).localeCompare(usedAt(a));
+
+export const isClosed = (project: SpaceSummary): boolean => project.phase === "closed";
 
 /** Project name for a space id, or "Core". */
 export function whereName(spaces: SpaceSummary[], spaceId: string): string {

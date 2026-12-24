@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { useMain } from "../../main/store";
+import { reasonOf, useMain } from "../../main/store";
 import type { Route } from "../../main/route";
 import { t, type MessageKey } from "../locale/t";
 import { HoldButton, useCutTip } from "../shell/parts";
@@ -38,7 +38,6 @@ export function openProject(project: SpaceSummary): void {
   useMain.getState().navigate({ view: "lumen", id: project.id, phase: defaultPhase(project) });
 }
 
-/** A button that goes to another place. */
 /** A line that gives way after two (.lm-pl-clamp); cut, its whole is the tooltip. */
 export function ClampLine({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -50,6 +49,7 @@ export function ClampLine({ text }: { text: string }) {
   );
 }
 
+/** A button that goes to another place. */
 export function Go({ to, label, primary = false }: { to: Route; label: string; primary?: boolean }) {
   return (
     <button type="button" className="lm-btn" data-primary={primary ? "" : undefined} onClick={() => useMain.getState().navigate(to)}>
@@ -111,6 +111,37 @@ export function Fit({ as: Tag = "div", className, children }: { as?: "div" | "ul
 /** The room the count of the rest takes at the list's foot (one line of meta text). */
 const REST_LINE = 20;
 
+/** Words as a search compares them: no case, no accents or Arabic marks, and each Arabic letter's written
+ *  variants as one (hamza carriers, ta marbuta, alef maqsura, the Persian yeh and kaf). */
+export function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\p{M}\u0640]/gu, "")
+    .replace(/\u0671/g, "\u0627")
+    .replace(/[\u0649\u06cc]/g, "\u064a")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u06a9/g, "\u0643")
+    .toLowerCase();
+}
+
+/** "Work here", with why it was refused beside it. */
+export function WorkHere({ id }: { id: string }) {
+  const setActive = useMain((s) => s.setActive);
+  const [refusal, setRefusal] = useState("");
+  const work = () => {
+    setRefusal("");
+    setActive(id).catch((e: unknown) => setRefusal(reasonOf(e, t("places.workHere.problem"))));
+  };
+  return (
+    <>
+      <button type="button" className="lm-btn" onClick={work}>
+        {t("places.workHere")}
+      </button>
+      <Refusal text={refusal} />
+    </>
+  );
+}
+
 /** A switch with its words beside it. */
 export function Switch({ on, label, sub, busy, onToggle }: { on: boolean; label: string; sub?: string; busy?: boolean; onToggle: () => void }) {
   return (
@@ -133,6 +164,20 @@ export function Hold({ label, onDone, disabled }: { label: string; onDone: () =>
       </HoldButton>
     </span>
   );
+}
+
+/** Said once an erase left files another program held: the rest is gone, and those go at the next start. */
+export function ErasedLeft() {
+  const name = useMain((s) => s.erasedLeft);
+  const clear = useMain((s) => s.clearErasedLeft);
+  return name ? (
+    <div className="lm-pl-left" role="status">
+      <p className="lm-pl-refusal">{t("places.erase.left", { name })}</p>
+      <button type="button" className="lm-link" onClick={clear}>
+        {t("places.erase.left.ok")}
+      </button>
+    </div>
+  ) : null;
 }
 
 /** A refusal said beside what was tried, in the daemon's words. */

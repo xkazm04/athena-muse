@@ -139,6 +139,14 @@
   color: var(--lm-bad);
 }
 
+/* what an erase left behind, said once (projects and Settings) */
+[data-lumen] .lm-pl-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
 [data-lumen] .lm-pl-pre {
   margin: 0;
   white-space: pre-wrap;
