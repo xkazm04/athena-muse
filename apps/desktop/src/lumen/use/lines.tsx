@@ -296,15 +296,16 @@ function TableBody({ block, value }: Props) {
 }
 
 /** Where a part's lines came from: Athena's assumptions to check, or the person's own records. The sums
- *  are always worked out here; the words never say "never by the model" of lines the model assumed. */
-const fromOf = (value: BlockValue | undefined) => (value?.assumed ? t("use.from.assumed") : FROM());
+ *  are always worked out here; the words never say "never by the model" of lines the model assumed, and
+ *  name sums only where the part has one (UI night, critic: "counts and sums" under a list of steps). */
+const fromOf = (value: BlockValue | undefined, summed = false) => (value?.assumed ? t(summed ? "use.from.assumed" : "use.from.assumed.lines") : FROM());
 
 // Opened, a part's lines stand in its body at the stage's width; beside them only what the body cannot
 // say, never the same lines again (UI night: every L1 drew its lines twice, the copy cut at its edge).
 function TableMore({ value }: Props) {
   const tb = value?.table;
   if (!tb) return null;
-  return <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={fromOf(value)} />;
+  return <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={fromOf(value, tb.columns.some((c) => !!unitOfHead(c)))} />;
 }
 
 // ---------- checklist ----------
@@ -537,7 +538,7 @@ function ChecklistBody({ block, value }: Props) {
 function ChecklistMore({ value }: Props) {
   const cl = value?.checklist;
   if (!cl) return null;
-  return <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={fromOf(value)} />;
+  return <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={fromOf(value, typeof cl.cost_total === "number")} />;
 }
 
 // ---------- timeline ----------

@@ -165,6 +165,7 @@ export const use = {
   "use.agg.last": "{field}: الأحدث",
   "use.agg.series": "{field} عبر الزمن",
   "use.from.assumed": "أسطر افترضتها Athena، للتحقق منها؛ تُحسب أعدادها ومجاميعها على هذا الحاسوب.",
+  "use.from.assumed.lines": "أسطر افترضتها Athena، للتحقق منها.",
   "use.from.records": "محسوب من سجلاتك على هذا الحاسوب، ولا يحسبه النموذج أبدًا.",
 
   // charts
