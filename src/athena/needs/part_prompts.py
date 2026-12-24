@@ -15,7 +15,10 @@ LINES_OF: dict[str, str] = {
     "the page sets its numbers in it. Money is the whole amount (9200000, never 9.2 with millions in "
     "the head), so it reads as every other sum on the page. A column holds what is known: never the "
     'same words in every row ("Not booked yet", "Add your times"); leave such a column out until it '
-    "has them.",
+    "has them. A cell you do not know is null, never 0. An amount in words is never a cell's figure: "
+    'its number goes in a money column ("Price (CZK)"), and the page writes it. The column that answers '
+    "the need (the reorder point, the price to ask) comes right after the first, the working after it. "
+    "One table holds one kind of row: examples with their prices are a table of their own.",
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "

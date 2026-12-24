@@ -170,3 +170,14 @@ def test_a_table_is_told_to_hold_what_is_known_never_a_placeholder_in_every_row(
 def test_a_checklist_is_told_to_hold_as_many_lines_as_the_person_named() -> None:
     # played (UI night, the mortgage): "a list of 14 documents" drawn as 15 lines beside "check all 14"
     assert "give that many lines, one each" in part_prompts.LINES_OF["checklist"]
+
+
+def test_a_table_is_told_its_unknowns_its_money_its_answer_and_one_kind_of_row() -> None:
+    # played (UI night, critic): "CZK 0" for effects not known, "170,000 CZK" written in a cell beside
+    # "CZK 9,200,000", the café's reorder points the last of five columns, and the sale's price table
+    # mixing factors with examples
+    table = part_prompts.LINES_OF["table"]
+    assert "A cell you do not know is null, never 0" in table
+    assert "its number goes in a money column" in table
+    assert "comes right after the first" in table
+    assert "One table holds one kind of row" in table
