@@ -110,6 +110,7 @@ const VIEW: DevelopView = {
       { label: "Next run", value: 9.2, estimate: true, basis: "est.: the setting up left out." },
     ],
     asks: [{ id: "goal", ask: "What is this run for?" }],
+    words: [],
     left_out: ["Its 3 record revisions, and where each came from."],
   },
   close: {

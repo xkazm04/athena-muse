@@ -74,6 +74,15 @@ CATALOGUE: tuple[Param, ...] = (
         1440,
         "minutes",
     ),
+    Param(
+        "projects_max",
+        "Projects open at once, at most; closed ones do not count",
+        "number",
+        100.0,
+        10,
+        500,
+        "projects",
+    ),
     Param("need_keep_days", "Keep a need you left this many days", "number", 7.0, 1, 90, "days"),
     Param(
         "adopt_read_kb", "Read at most this much of a folder you point her at", "number", 96.0, 8, 512, "KB"

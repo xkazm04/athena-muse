@@ -316,7 +316,7 @@ describe("her window: the book folded to one page", () => {
   });
 
   it("wears the look chosen in Settings, and its own two switches write that same setting", async () => {
-    m.settings.mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "system", palette: "lumen" }, locale: ENGLISH, tone: TONE, manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" }, memory: {}, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent", openai: "absent" }, engines: [] });
+    m.settings.mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "system", palette: "lumen" }, locale: ENGLISH, tone: TONE, manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" }, memory: {}, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent", openai: "absent" }, engines: [], projects_max: 100 });
     await boot();
     await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
     act(() => emitApp({ type: "settings", look: { theme: "auto", type_scale: "standard", motion: "calm", palette: "lumen" } }));
@@ -324,7 +324,7 @@ describe("her window: the book folded to one page", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Calm motion" }).getAttribute("aria-pressed")).toBe("true"));
 
     // "auto" with no system answer reads dark here, so the switch offers light
-    m.setLook.mockResolvedValue({ look: { theme: "light", type_scale: "standard", motion: "calm", palette: "lumen" }, locale: ENGLISH, tone: TONE, manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" }, memory: {}, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent", openai: "absent" }, engines: [] });
+    m.setLook.mockResolvedValue({ look: { theme: "light", type_scale: "standard", motion: "calm", palette: "lumen" }, locale: ENGLISH, tone: TONE, manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" }, memory: {}, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent", openai: "absent" }, engines: [], projects_max: 100 });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Switch to the light look/ })));
     expect(m.setLook).toHaveBeenCalledWith({ theme: "light" });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");

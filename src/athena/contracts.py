@@ -680,6 +680,9 @@ class SpaceSummary(TypedDict):
     #: What its schedules found or saw change since the person last looked (GET /spaces and GET
     #: /spaces/{id} only); omitted when nothing.
     finds: NotRequired[int]
+    #: When it was last used (GET /spaces and GET /spaces/{id} only): its last turn, or `updated` if later.
+    #: What "newest first" goes by.
+    used: NotRequired[str]
     #: How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
     #: project, the default. A once-need is listed by GET /needs, never by GET /spaces.
     life: NotRequired[NeedLife]
@@ -804,6 +807,8 @@ class SpaceErased(TypedDict):
     episodes: int
     facts: int
     turns: int
+    #: Another program held one of its files open: all else is gone, and what is left goes at the next start.
+    left: NotRequired[Literal[True]]
 
 
 class MemoryRow(TypedDict):
@@ -1210,6 +1215,8 @@ class SettingsView(TypedDict):
     keys: KeySources  # where each provider's key rests (ADR 0033)
     engines: list[EngineOption]
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
+    #: Projects that may be open at once (the usage setting `projects_max`); closed ones do not count.
+    projects_max: int
 
 
 class EngineChoiceBody(TypedDict):
@@ -1455,9 +1462,15 @@ class LedgerRow(TypedDict):
 
 
 class LedgerTotals(TypedDict):
-    calls: int
+    """What a set of calls came to. Money billed and the worth of plan use are never one figure (ADR NEXT-ae):
+    `cost_usd` is what the person's own keys were billed, the same calls the monthly cap counts."""
+
+    calls: int  # every one, on a key, a plan or this computer
     cost_usd: float
     cost_estimated: bool
+    unpriced: NotRequired[int]  # calls billed on a key whose price is not known, never counted as $0
+    plan_calls: NotRequired[int]  # calls on a plan the person pays for
+    plan_usd: NotRequired[float]  # what those that have a price would cost at list prices (est.)
 
 
 class LedgerPage(TypedDict):
@@ -1484,12 +1497,15 @@ class SpendCapsBody(TypedDict):
 
 
 class LedgerMonth(TypedDict):
-    """One calendar month (UTC) of the ledger: its calls and what they cost (est. when any was)."""
+    """One calendar month (UTC) of the ledger, its figures as in `LedgerTotals`."""
 
     month: str  # YYYY-MM
     calls: int
     cost_usd: float
     cost_estimated: bool
+    unpriced: NotRequired[int]
+    plan_calls: NotRequired[int]
+    plan_usd: NotRequired[float]
 
 
 class UnmeteredEngine(TypedDict):
@@ -5471,6 +5487,9 @@ class NewBuildUpBody(TypedDict):
 
     sentence: str  # at most BUILDUP_SENTENCE_MAX
     grows: NotRequired[str]
+    #: A Reuse playbook the new project repeats: its questions with the answers it kept, each open to
+    #: change (ADR NEXT-af). Never together with `grows`.
+    reuses: NotRequired[str]
 
 
 class BuildUpSayBody(TypedDict):
@@ -5631,8 +5650,20 @@ class ReuseRun(TypedDict):
     basis_code: NotRequired[Phrase]
 
 
+KeptWordRole = Literal["title", "part", "detail", "question", "option", "rule"]
+
+
+class KeptWord(TypedDict):
+    """Words a playbook would keep, which the plan wrote from the person's own (ADR NEXT-af): shown before the
+    signature, and theirs to change."""
+
+    id: str  # stable for the view's `rev`
+    role: KeptWordRole
+    words: str
+
+
 class ReusePreview(TypedDict):
-    """Reuse: the shape kept as a playbook, without the history or anything personal."""
+    """Reuse: the shape kept as a playbook, without the history."""
 
     title: str
     kit: list[KitLine]
@@ -5640,6 +5671,7 @@ class ReusePreview(TypedDict):
     runs: list[ReuseRun]
     asks: list[NextQuestion]
     left_out: list[str]
+    words: list[KeptWord]  # every one that would be kept, in the order the playbook has them
     unit_code: NotRequired[Phrase]
     left_out_code: NotRequired[list[Phrase]]
 
@@ -5712,6 +5744,8 @@ class DevelopBody(KeepBody):
 
     path: DevelopPath
     rev: int
+    #: With `reuse`: the kept words the person changed, by KeptWord.id; the rest are kept as shown.
+    words: NotRequired[dict[str, str]]
 
 
 class ReusePlaybook(TypedDict):

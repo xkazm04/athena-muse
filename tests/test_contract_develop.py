@@ -98,6 +98,7 @@ def relay_develop() -> DevelopView:
                 {"label": "1.1", "value": 14, "estimate": True},
             ],
             "asks": [{"id": "goal", "ask": "Which date are we checking?"}],
+            "words": [{"id": "title", "role": "title", "words": "The release playbook"}],
             "left_out": ["Issue history and pace data"],
         },
         "close": {

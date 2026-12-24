@@ -32,6 +32,7 @@ from athena.keys import KeyStore
 from athena.replay import hold
 from athena.settings import ENGINE_IDS
 from athena.spaces import model_word
+from athena.usage.params import Params
 
 HELD_LISTED = 3  # projects named in a held Settings change; the rest are counted
 
@@ -84,6 +85,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         "local_only": local_only,
         "keys": keys.sources(),
         "engines": engine_mod.options(keys, local_only=local_only),
+        "projects_max": int(Params(daemon.settings).number("projects_max")),
     }
     chosen = engine_mod.known(stored)
     if chosen is not None:  # an unknown stored id is no engine of the contract's; `blocked` names it

@@ -242,6 +242,7 @@ def reuse(h: History, book: ReusePlaybook) -> ReusePreview:
         "runs": measured,
         "asks": ask,
         "left_out": book["left_out"],
+        "words": [],
     }
     if unit is not None:
         out["unit_code"] = unit.code

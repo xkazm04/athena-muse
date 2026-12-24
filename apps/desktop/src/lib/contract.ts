@@ -1003,6 +1003,8 @@ export interface SpaceSummary {
   pending?: PendingCounts;
   /** What its schedules found or saw change since the person last looked (GET /spaces and GET /spaces/{id} only); omitted when nothing. */
   finds?: number;
+  /** When it was last used (GET /spaces and GET /spaces/{id} only): the later of its last turn and `updated`. */
+  used?: string;
   /** How it lives: a need not kept yet, or an open-ended project; omitted for a static one, the default. */
   life?: NeedLife;
   /** A once-need only: when it is forgotten (ISO 8601 UTC). */
@@ -1144,6 +1146,8 @@ export interface SpaceErased {
   episodes: number;
   facts: number;
   turns: number;
+  /** Another program held one of its files open: all else is gone, and what is left goes at the next start. */
+  left?: true;
 }
 
 export interface MemoryRow {
@@ -1569,6 +1573,8 @@ export interface SettingsView {
   engines: EngineOption[];
   /** Where this daemon keeps its files; omitted when nothing is on disk. */
   data_dir?: string;
+  /** Projects that may be open at once (the usage setting `projects_max`); closed ones do not count. */
+  projects_max: number;
 }
 
 export interface EngineChoiceBody {
@@ -1820,10 +1826,19 @@ export interface LedgerRow {
   tag?: string;
 }
 
+/** Money billed and the worth of plan use are never one figure (ADR NEXT-ae). */
 export interface LedgerTotals {
+  /** Every one, on a key, a plan or this computer. */
   calls: number;
+  /** Billed on the person's own keys: the same calls the monthly cap counts. */
   cost_usd: number;
   cost_estimated: boolean;
+  /** Calls billed on a key whose price is not known, never counted as $0. */
+  unpriced?: number;
+  /** Calls on a plan the person pays for. */
+  plan_calls?: number;
+  /** What those that have a price would cost at list prices (est.). */
+  plan_usd?: number;
 }
 
 export interface LedgerPage {
@@ -1832,13 +1847,16 @@ export interface LedgerPage {
   /** ADR 0083: with `?months=N`, the newest N months that have calls, newest first. */
   months?: LedgerMonth[];
 }
-/** One calendar month (UTC) of the ledger. */
+/** One calendar month (UTC) of the ledger, its figures as in `LedgerTotals`. */
 export interface LedgerMonth {
   /** YYYY-MM */
   month: string;
   calls: number;
   cost_usd: number;
   cost_estimated: boolean;
+  unpriced?: number;
+  plan_calls?: number;
+  plan_usd?: number;
 }
 export interface UnmeteredEngine {
   engine: EngineId;
@@ -5538,6 +5556,9 @@ export interface BuildUpAbandoned {
 export interface NewBuildUpBody {
   sentence: string;
   grows?: string;
+  /** A Reuse playbook the new project repeats: its questions with the answers it kept filled in (ADR NEXT-af).
+   *  Never together with `grows`. */
+  reuses?: string;
 }
 /** POST /buildups/{id}/say: nothing reads the sentence; `question` and `text` read own words;
  *  `profile` corrects how she read the request, and she writes the plan again under it (ADR 0091). */
@@ -5665,6 +5686,15 @@ export interface ReuseRun {
   label_code?: Phrase;
   basis_code?: Phrase;
 }
+export type KeptWordRole = "title" | "part" | "detail" | "question" | "option" | "rule";
+/** Words a playbook would keep, which the plan wrote from the person's own: theirs to change before signing
+ *  (ADR NEXT-af). */
+export interface KeptWord {
+  /** Stable for the view's `rev`. */
+  id: string;
+  role: KeptWordRole;
+  words: string;
+}
 export interface ReusePreview {
   title: string;
   kit: KitLine[];
@@ -5672,6 +5702,8 @@ export interface ReusePreview {
   runs: ReuseRun[];
   asks: NextQuestion[];
   left_out: string[];
+  /** Every one that would be kept, in the order the playbook has them. */
+  words: KeptWord[];
   unit_code?: Phrase;
   left_out_code?: Phrase[];
 }
@@ -5735,6 +5767,8 @@ export interface DevelopView {
 export interface DevelopBody extends KeepBody {
   path: DevelopPath;
   rev: number;
+  /** With `reuse`: the kept words the person changed, by KeptWord.id; the rest are kept as shown. */
+  words?: Record<string, string>;
 }
 /** A delivered project's shape without its personal data: never its records, files, memory, receipts,
  *  notes, people or history. */
