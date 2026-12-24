@@ -389,6 +389,22 @@ was kept with).
   again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
+### What moves at rest
+
+A moving thing makes the window draw again for as long as it is open, and every blur over it with it; a hidden
+one costs as much as a seen one. So:
+
+- The aurora's three lights step together eight times a second, on one clock; a light with a clock of its own
+  makes the window draw that much more.
+- A shimmer runs only in a panel that waits, the lens's halo only while the lens is shown, and a waiting seal
+  calls five times and then stays larger.
+- What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
+  hidden or another window has the keyboard (`theme/away.ts`). What says she works, waits or loads never reads it.
+- `lumen/gates/motion.test.ts` names every endless animation in the app. A new one is added there with what it
+  says, or the test fails.
+
+`node scripts/perf/probe.mjs --only idle` measures it, and `--away` measures it with the person in another window.
+
 ## Verified
 
 - `tests/test_overview.py`: the kind by the need (a route a map, an answer with no JSON a board), every tile
