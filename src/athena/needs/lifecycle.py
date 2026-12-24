@@ -20,7 +20,6 @@ from athena.contracts import (
     HUE_MAX,
     NAME_MAX,
     SPACE_PREFIX,
-    SPACES_MAX,
     TEXT_MAX,
     BlockMade,
     SpaceSummary,
@@ -29,7 +28,6 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.report import versions
 from athena.report.validate import OVERVIEW, check
-from athena.spaces import PROJECT
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -143,9 +141,7 @@ def keep(daemon: Daemon, space_id: str, body: dict[str, Any]) -> SpaceSummary:
     life = body.get("life")
     if life not in ("static", "open"):
         raise ApiError("bad_request", "life must be static or open")
-    count = daemon.store.query(f"SELECT COUNT(*) AS n FROM spaces WHERE {PROJECT}")[0]["n"]
-    if count >= SPACES_MAX:
-        raise ApiError("bad_request", f"at most {SPACES_MAX} projects")
+    daemon.spaces.ensure_room()
     if "name" in body:
         daemon.spaces.update(space_id, {"name": body["name"]})  # refuses a name out of range first
     turns = daemon.conversation.list(space_id)

@@ -27,6 +27,7 @@ CODES: dict[str, Entry] = {
     "refusals.doing.clients": "no outside client can be given access to it",
     "refusals.doing.routines": "its routines do not run",
     "refusals.doing.fact": "no fact is kept in it; decline the card instead",
+    "refusals.doing.move": "no fact is moved into it",
     "refusals.doing.signed": "nothing signed in it runs; decline the card instead",
     "refusals.doing.missions": "its twin takes no new missions",
     "refusals.doing.sends": "its twin drafts and sends nothing",
@@ -41,6 +42,10 @@ CODES: dict[str, Entry] = {
     "refusals.deliver_first": "Deliver the project first: a project is closed after its delivery.",
     "refusals.develop.deliver": "Develop comes at delivery: deliver the project first.",
     "refusals.gone": "that project is not there",
+    "refusals.projects_full": (
+        "{n} project is open, the most the setting allows. Close or erase one, or raise the limit.",
+        "{n} projects are open, the most the setting allows. Close or erase one, or raise the limit.",
+    ),
     # Athena is busy: try again when she is done.
     "refusals.busy.asked": "Athena is answering someone now; ask again in a minute",
     "refusals.busy.erasing": "this project is being erased",

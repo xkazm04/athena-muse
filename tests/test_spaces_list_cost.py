@@ -42,7 +42,7 @@ def selects(db: sqlite3.Connection) -> Iterator[list[str]]:
 
 
 def _space(daemon: Daemon, n: int, *, phase: str | None = None) -> str:
-    """A project row written straight to the table: past SPACES_MAX, as an older or a paired store may
+    """A project row written straight to the table: past the open limit, as an older or a paired store may
     hold, and fast enough for hundreds."""
     space = mint("spc_")
     now = now_iso()

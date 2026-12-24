@@ -83,7 +83,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     spaces, memory, events = daemon.spaces, daemon.memory, daemon.events
 
     def with_pending(summary: SpaceSummary) -> SpaceSummary:
-        """The project's summary with what waits on the person there (vision 3.4); omitted when nothing."""
+        """The project's summary with when it was last used and what waits on the person there (vision
+        3.4); the latter omitted when nothing."""
+        spaces.stamp_used([summary], summary["id"])
         counts = pending.view(daemon, summary["id"], clock.now())["counts"]
         if counts["total"]:
             summary["pending"] = counts
@@ -97,6 +99,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         waiting = pending.counts_all(daemon, clock.now())
         found = since.new_finds(daemon)
         out = spaces.list()
+        spaces.stamp_used(out)
         for summary in out:
             counts = waiting.get(summary["id"])
             if counts is not None:
@@ -176,7 +179,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def memory_move(request: Request) -> Response:
         """ADR 0039: a core fact back into a project."""
         source = _known(request.path_params["id"])
-        row = memory.move(source, request.path_params["mem_id"], (await _body(request)).get("space_id"))
+        to = (await _body(request)).get("space_id")
+        if isinstance(to, str) and to:
+            spaces.ensure_open(to, "no fact is moved into it")
+        row = memory.move(source, request.path_params["mem_id"], to)
         for space_id in (source, row["space_id"]):
             remembered(space_id)
         return JSONResponse(row)

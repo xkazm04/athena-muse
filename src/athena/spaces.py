@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from athena import leftovers
 from athena.busy import Busy
 from athena.clock import mint, now_iso
-from athena.codes import closed, said
+from athena.codes import Said, closed, said
 from athena.contracts import (
     APPS_MAX,
     BRIEF_MAX,
@@ -23,7 +23,6 @@ from athena.contracts import (
     HUE_MAX,
     NAME_MAX,
     SPACE_PREFIX,
-    SPACES_MAX,
     Character,
     CharacterAxes,
     CharacterBy,
@@ -39,7 +38,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.memory import keep_gone, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
-from athena.settings import ACTIVE_SPACE_KEY
+from athena.settings import ACTIVE_SPACE_KEY, Settings
 from athena.store import (
     AGENT_TABLES,
     APP_TABLES,
@@ -57,6 +56,7 @@ from athena.store import (
     TWIN_TABLES,
     Store,
 )
+from athena.usage.params import Params
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
@@ -345,8 +345,33 @@ class Spaces:
             return True
         return bool(self._store.query("SELECT 1 FROM spaces WHERE id = ?", (space_id,)))
 
+    def full(self) -> Said | None:
+        """Why no project can be added: as many are open as the setting `projects_max` allows. Closed
+        ones do not count (ADR NEXT-ag)."""
+        most = int(Params(Settings(self._store)).number("projects_max"))
+        where = f"{PROJECT} AND COALESCE(phase, '') != 'closed'"
+        open_now = self._store.query(f"SELECT COUNT(*) AS n FROM spaces WHERE {where}")[0]["n"]
+        return said("refusals.projects_full", n=most) if open_now >= most else None
+
+    def ensure_room(self) -> None:
+        if (why := self.full()) is not None:
+            raise ApiError("bad_request", why)
+
+    def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
+        """Sets `used` on each summary, its last turn or `updated` if later, in one read: of one project's
+        turns, or of every project's (ADR NEXT-ag)."""
+        where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+        last = {
+            r["space_id"]: r["last"]
+            for r in self._store.query(
+                f"SELECT space_id, MAX(created) AS last FROM turns {where}GROUP BY space_id", params
+            )
+        }
+        for summary in summaries:
+            summary["used"] = max(summary["updated"], last.get(summary["id"], ""))
+
     def create(self, body: dict[str, Any]) -> SpaceSummary:
-        """`{name, brief?, apps?, hue?}`; caps refused, never cut; the 101st refused."""
+        """`{name, brief?, apps?, hue?}`; caps refused, never cut."""
         if "name" not in body:
             raise _bad("name is required")
         name = _name(body["name"])
@@ -356,8 +381,7 @@ class Spaces:
         space_id = mint(SPACE_PREFIX)
         now = now_iso()
         with self._store.tx() as db:
-            if db.execute(f"SELECT COUNT(*) FROM spaces WHERE {PROJECT}").fetchone()[0] >= SPACES_MAX:
-                raise _bad(f"at most {SPACES_MAX} projects")
+            self.ensure_room()
             db.execute(
                 "INSERT INTO spaces(id, name, brief, apps, hue, created, updated) VALUES (?,?,?,?,?,?,?)",
                 (

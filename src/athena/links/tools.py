@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from athena import mcp_views
-from athena.contracts import SPACES_MAX, Card, LinkTool, SpaceSummary
+from athena.contracts import Card, LinkTool, SpaceSummary
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits, call_limits
 from athena.errors import ApiError
@@ -264,7 +264,7 @@ def _project_propose(desk: Desk, link: Held, args: dict[str, str]) -> dict[str, 
     name, purpose = plain(args["name"]), plain(args["purpose"])
     if not name or not purpose:
         raise ApiError("bad_request", "Say what to call the project and what it is for")
-    if len(daemon.spaces.list()) >= SPACES_MAX:
+    if daemon.spaces.full() is not None:
         raise ApiError("bad_request", "The person has as many projects as Athena keeps, so none can be added")
     asked = Asked(daemon.links, daemon.receipts, link.id, link.label, "")
     with asked.acting():
