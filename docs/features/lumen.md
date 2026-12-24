@@ -229,7 +229,11 @@ listings from which sites and when, and the sites that gave nothing (listings ar
 estimate and the L1 column say so); with no range drawn, the line says the median and the range too (not the median when it is the figure;
 one listing as one, never "from it to itself"); the steps to sell stay in their
 checklist, never repeated as chips. A board
-draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
+draws the lines in their groups, each a row on the panel's ground with a hairline under it; closed, the
+longest group gives way until the lines fit, then "N more lines" opens it (UI night: a card per line, cut at
+the panel's foot), and with no groups it shows no "Other" head. A board with no line priced and no groups
+says less than its part, so on a need's page it stands aside and the part stands (the café's three item
+names over its table). Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
 has one, else its record.
 Opened (L1), the graphic takes the stage's width with only its source beside it, never its lines again (UI

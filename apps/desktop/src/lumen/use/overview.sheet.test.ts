@@ -33,4 +33,11 @@ describe("a tile's label is never cut", () => {
     expect(label).toMatch(/flex-shrink: 0/);
     expect(rule(".lm-ov-group")).toMatch(/flex-shrink: 0/); // its own line above, never squeezed onto the label
   });
+
+  it("opened, lets a list-like graphic run long and a collage keep the panel's height (UI night: opened, it fell to one strip)", () => {
+    expect(rule('.lm-ov[data-open]:not([data-kind="collage"])')).toMatch(/block-size: auto/);
+    expect(SHEET).not.toMatch(/\.lm-ov\[data-open\] \{/);
+    // a board's lines are rows on the panel's ground, never a card each (the dinners' shopping list)
+    expect(SHEET).toMatch(/\.lm-ov-col \.lm-ov-tile \{[^}]*border-radius: 0;[^}]*background: transparent;/);
+  });
 });

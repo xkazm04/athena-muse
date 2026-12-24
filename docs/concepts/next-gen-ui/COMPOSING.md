@@ -91,10 +91,13 @@ the mistake whatever the model writes.
   (CZK 11,100,000) and keep the exact one as its tooltip**, because "CZK 11,111,391" from four asking
   prices claims a precision it does not have, and "CZK 11.1M" beside a table's "CZK 180,000" is one
   quantity in two styles. Flat, `b1-flat-2-after-small` → `b1z-flat-small`. Renderer (`format.ts rough`).
-- **When the page computes a quantity, her words cite its figure and give no other**, because her "8.5 to
-  10.5 million" stood beside the dashboard's estimate. Her first words come before the figure, so for
-  what something is worth she gives none. Flat and sale, `b1z-flat-open`. Prompt (`TALK_WORTH`,
-  `TALK_FIGURE`).
+- **When the page computes a quantity, her words name its figure by what it is and give no number for
+  it**, because her "8.5 to 10.5 million" stood beside the dashboard's estimate, and told the page's
+  figure, she cited the last turn's ("EUR 66.70" beside the redrawn €67.40): she talks while the parts
+  are drawn again. Flat, `b1z-flat-open`; dinners, `b2-dinner-1-open` → `b2-dinner-2-open`. Prompt
+  (`TALK_WORTH`, `TALK_FIGURE`).
+- **When the overview has a sentence, it never says the total**, because "about €67" stood beside the
+  €67.40 the daemon summed. Dinners, `b2-dinner-1-open`. Prompt (`DRAW_FRAME`).
 - **When a table counts money, it writes whole amounts, and a head that counts in millions gives its
   numbers no currency**, because "Price (million CZK)" set 9.2 as "CZK 9.20" beside CZK 10,700,000.
   Flat, `b1y-flat-small` → `b1z-flat-small`. Prompt (`part_prompts.py`) and renderer (`currencyOfHead`,
@@ -142,6 +145,34 @@ the mistake whatever the model writes.
 - **When the lines aside are counted in a total's row, the count stands first and the word beside the
   sum**, because "Total 6 more" read as one phrase. Sale and trip. Renderer (`lines.tsx CostTotal`).
 
+- **When a board draws lines, each is a row on the panel's ground with a hairline, and closed, the
+  longest group gives way until the lines fit, then "N more lines"**, because a card per line inside the
+  overview's card was cut at the panel's foot. Dinners, `b2-dinner-open` → `b2a-dinner-open`. Renderer
+  (`overview.tsx Board`). Lines hung on a route's stops are rows the same way.
+- **When a board has no line priced and no groups, it stands aside and its part stands**, because the
+  café's page was three item names the page's height while its table, with every column, stood aside.
+  Café, `b2-cafe-small` → `b2a-cafe-small`. Layout (`NeedStage.tsx thin`).
+- **When a page stands one part, or two side by side, each is as tall as what it holds**, because three
+  rows of stock stood in a panel the page's height, nine tenths of it empty. A graphic that fills its
+  panel keeps its place. Café and appointments, `b2a-cafe-small` → `b2b-cafe-small`. Layout (`needs.css`).
+- **When a table stands on a wide page, it keeps a reading width**, because "Coffee (kg)" stood 600 px
+  from its 8 at 1920. Café, `b2a-cafe-1920`. Layout (`needs.css`).
+- **When a table's column would hold the same words in every row, the model leaves it out**, because
+  "Not booked yet" and "Add your off-shift times" filled every row. Appointments, `b2-appt-open` →
+  `b2a-appt-open`. Prompt (`part_prompts.py`).
+- **When she wrote something (a draft), it is the page**: with nothing drawn, words that run past their
+  lead; beside parts, words past her note from 600 characters on (`WRITTEN`). Her first paragraph, which
+  says what she wrote, stays with the questions. Because the job ad stood behind "Read all", first in the
+  centred questions with an empty page behind, then in the docked panel beside its checklist. Job ad,
+  `b2-job-small` → `b2b-job-small`, `b2-job-1-open` → `b2e-job-open`. Layout (`NeedStage.tsx`).
+- **When a collage is opened, it keeps the panel's height**, because opened as a list is, it fell to one
+  strip of tiles over an empty panel. Wedding, `fin-wed-L1-0` → `fin2-wed-L1-0`. Renderer
+  (`overview.css`).
+- **When an opened part scrolls, it fades at its edge**, because the trip's opened map stopped its
+  loose bookings mid-line at a hard edge. Trip, `b2r-trip-L1-0` → `b2s-trip-L1-0`. Layout (`needs.css`).
+- **When a step is dated today, it is still to come**, because tonight's dinner stood above "Today",
+  faded as past (a date-only step is kept at midnight UTC). Dinners. Renderer (`lines.tsx`, one hunk).
+
 ## Type
 
 - **When words come from the model (titles, heads, totals), never set them in capitals**, because they
@@ -167,5 +198,8 @@ the mistake whatever the model writes.
   scroll past a faded edge. A shorter option (its description on one line) would hold three.
 - Outlines that wait for the answers fill the page with two full-height dashed boxes once the panel is
   made small (`b1x-wedq-small`). One quiet line per waiting part would say as much.
+- A table's column of one placeholder is a prompt rule only: the renderer could fold such a column into
+  one line under the table ("Booked slot: not yet, for all three"), but `use/lines.tsx` is another
+  session's file.
 - A layer left mid-compose is now composed on its own thread; whether the window should show that it is
   still being composed when it comes back is not settled.

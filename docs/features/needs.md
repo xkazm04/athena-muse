@@ -17,7 +17,9 @@ car) is answered first, or with the questions for its basic facts when they are 
 size, rooms and place); its page holds a table "What sets its price", which the overview draws its
 listings from. Her words give no figure or range of their own for it: the dashboard's estimate, from the
 asking prices read, is the one figure the page shows (UI night: her "8.5 to 10.5 million" beside the
-page's estimate). Once the page has an overview, she is told its figure (`TALK_FIGURE`) and cites it.
+page's estimate). Once the page has an overview, she is told what its figure is (`TALK_FIGURE`) and points to it, never its
+number: she talks while the parts are drawn again, so the number she could read is the last turn's
+(played: her "EUR 66.70" beside the redrawn €67.40). The overview's own sentence never says the total.
 
 | Route | Does |
 |---|---|
@@ -235,7 +237,14 @@ figures stands at the end under its head in every variant; heads and totals are 
 in capitals. A part is told its heads are a few words with the unit in the head, and that money is in one
 currency on the whole page, in whole amounts (`needs/part_prompts.py`, `BUILD_FRAME`); a head that counts
 in thousands or millions gives its numbers no currency, in the window and in the overview (played: 9.2
-under "Price (million CZK)" set as "CZK 9.20"). A milestone in a narrow panel sets its
+under "Price (million CZK)" set as "CZK 9.20"). A column holds what is known, never the same words in
+every row (played: "Not booked yet" in each of the appointments' rows).
+
+What she wrote is the page (UI night, the job ad): with no part drawn and questions to ask, her words that
+run past their lead stand as a part, "What she wrote", whole at a reading width, and the questions dock
+beside it; beside parts, so do her words past her note from 600 characters on. Her first paragraph, which
+says what she wrote, stays with the questions. A page that stands one part, or two side by side, sets
+each as tall as what it holds. A milestone in a narrow panel sets its
 date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
 cost ("Options ›") rather than a pill beside it.
 

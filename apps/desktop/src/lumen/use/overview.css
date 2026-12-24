@@ -197,7 +197,9 @@
   overflow: visible;
 }
 
-[data-lumen] .lm-ov[data-open] {
+/* opened, a route, a board or a dashboard runs as long as its lines and the body scrolls; a collage keeps
+   the panel's height, its tiles' area being their share (UI night: opened, it fell to one strip of tiles) */
+[data-lumen] .lm-ov[data-open]:not([data-kind="collage"]) {
   block-size: auto;
 }
 
