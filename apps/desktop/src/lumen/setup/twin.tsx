@@ -16,6 +16,7 @@ import { t, type MessageKey } from "../locale/t";
 import { Icon } from "../shell/parts";
 import type { SignItem } from "../shell/types";
 import { accountClosed, accountReady, addLine, connectionOf, importChat, IMPORT_MAX, OUTLOOK_REDIRECT, sampleAccount, type Account, type ImportBody } from "./channels";
+import { useMain } from "../../main/store";
 import { readTwin, reasonOf, useSetupData } from "./daemon";
 import { OptButton } from "./kinds";
 import { Glyph, Mark, type BrandId, type GlyphId } from "./marks";
@@ -848,7 +849,9 @@ export function twinPhase(): PhaseDef {
         w.done.twin = true;
         w.twinSkipped = false;
       });
-      void speak(line("setup.twin.finish"));
+      const id = useWalk.getState().walk.twinId;
+      if (id) await readTwin(id); // what is left is said from how it stands now
+      void speak(twinLeft(twinNow()) === "nothing" ? line("setup.twin.finish") : line("setup.twin.finish.left"));
       await sleep(1500);
       if (useRun.getState().phase === "twin") lm().goSetup("ready");
     },
@@ -872,6 +875,34 @@ export const twinSummary = () =>
     channels: andList(chans(false).map((c) => t(CH[c].label).toLowerCase())),
   });
 
+/** What is left before the twin drafts: the setup learns its voice and signs its limits, and on its own page it
+ *  is finished, rehearsed once and set live (`twins/rehearse.py`, `go_live`). */
+export type TwinLeft = "finish" | "rehearse" | "live" | "paused" | "nothing" | "unread";
+
+export function twinLeft(tw: TwinDetail | null): TwinLeft {
+  if (!tw) return "unread";
+  if (tw.state === "live") return "nothing";
+  if (tw.state === "paused") return "paused";
+  if (!tw.ready) return "finish";
+  return tw.rehearsal?.turns?.some((x) => x.side === "twin") ? "live" : "rehearse";
+}
+
+const LEFT: Record<TwinLeft, MessageKey> = {
+  finish: "setup.twin.left.finish",
+  rehearse: "setup.twin.left.rehearse",
+  live: "setup.twin.left.live",
+  paused: "setup.twin.left.paused",
+  nothing: "setup.ready.twinSigned",
+  unread: "setup.twin.left.unread",
+};
+export const twinLeftWords = () => t(LEFT[twinLeft(twinNow())]);
+
+/** Opens the twin's own page, where what is left is done. */
+export function openTwin(): void {
+  const id = useWalk.getState().walk.twinId;
+  if (id) useMain.getState().navigate({ view: "twin", id });
+}
+
 // ---------- the twin in the whole blueprint ----------
 
 export function twinParts(): PartDef[] {
@@ -885,7 +916,7 @@ export function twinParts(): PartDef[] {
       title: t("setup.part.twin"),
       state: () => (done() ? "live" : "later"),
       draw: () => ({ mark: "twin", label: done() ? t("setup.part.twin.label.on") : t("setup.part.twin.label"), value: done() ? twinSummary() : t("setup.part.twin.none") }),
-      open: () => <p>{done() ? t("setup.part.twin.open.on", { what: twinSummary() }) : t("setup.part.twin.open")}</p>,
+      open: () => <p>{done() ? t("setup.part.twin.open.on", { what: twinSummary(), left: twinLeftWords() }) : t("setup.part.twin.open")}</p>,
     },
     ...CHANNELS.map(
       (ch): PartDef => ({
