@@ -112,6 +112,30 @@ describe("the decision panel", () => {
     expect(props.onPick).not.toHaveBeenCalled();
   });
 
+  it("opens at its top, her words as their first lines when the options would run past its foot, never scrolled to the question", () => {
+    // the body 300 px tall; the open question's last option ends 560 px down. Scrolled to the question,
+    // her words stood sliced under the header's rule (UI night, z- pass: the dinners', the survey's)
+    const at = (el: Element) => (el.matches(".lm-dc__body") ? "body" : el.matches(".lm-dc-opts > :last-child") ? "last" : "");
+    const tops: Record<string, number> = { body: 0, last: 560 };
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = tops[at(this)] ?? 0;
+      return { top, bottom: top + 40, left: 0, right: 0, width: 0, height: 40, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+    const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.matches(".lm-dc__body") ? 300 : 0; } });
+    try {
+      panel({ lead: <p>A September wedding.</p> });
+      const body = document.querySelector<HTMLElement>(".lm-dc__body")!;
+      expect(body.scrollTop).toBe(0);
+      expect(body.dataset.tight).toBe("");
+      // her words keep the way to all of them
+      expect(screen.getByRole("button", { name: "Read all" }).getAttribute("aria-expanded")).toBe("false");
+    } finally {
+      if (was) Object.defineProperty(HTMLElement.prototype, "clientHeight", was);
+      rect.mockRestore();
+    }
+  });
+
   it("stands as the page's own words for a plain ask, with nothing to decide around it", () => {
     render(<Decision spaceId="spc_n" asks={[]} disabled={false} onPick={vi.fn()} onSend={vi.fn()} onSay={vi.fn()} onClose={vi.fn()} words={<p>17 × 23 = 391.</p>} place="answer" />);
     expect(screen.queryByRole("dialog")).toBeNull();

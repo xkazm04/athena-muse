@@ -54,10 +54,13 @@ the mistake whatever the model writes.
 - **When the panel is centred, let three options stand in one row, each tag under its option's words**,
   because two columns sent the third option under the foot, and a tag beside the words left the label
   three words wide. Wedding, `b1-wedding-1-after`. Panel CSS (`needs.css`, a container query).
-- **When a question opens whose options run past the panel's foot, the panel scrolls to it**, so its
-  options get the panel's height before her words above, which are a scroll back: the docked panel at
-  1366 showed a question's first option only. Wedding, flat, `k-wed-open` → `m-wed-open`. Panel
-  (`Decision.tsx`).
+- **When a question opens whose options run past the panel's foot, her words above it stand as their
+  first two lines, whole, with "Read all" under them, and the panel opens at its top, never scrolled**,
+  so its options get the panel's height first: the docked panel at 1366 had shown a question's first
+  option only (`k-wed-open`). Scrolled to the question instead, her words stood sliced under the header's
+  rule, and where too little stood under the question it could not even reach the top (the z- pass:
+  `z-dinner-first`, `z-surv-first`, `z-job-first`, D1). Panel (`Decision.tsx` `data-tight`, `needs.css`,
+  `decision.test.tsx`).
 - **When the panel scrolls, it comes to rest with a whole part at its top (a question's heading, an
   answered line, an option) under a rule**: every whole part is a snap point at its start, and its end
   is reckoned from the parts whole under its top when it is fitted. Because snapped by their ends, the
@@ -66,9 +69,13 @@ the mistake whatever the model writes.
   resize its own cap causes is not heard: either fed the snap, and the trip's panel moved every second
   with no option to pick (the final pass). Panel (`needs.css` `scroll-snap-align: start`,
   `needs/wholeEnd.ts`).
-- **When a question is answered, it folds into one whole line: what was asked, cut short, and what was
-  picked**, because folded in two lines each the answered questions pushed the open one under the
-  panel's foot. Panel CSS (`.lm-dc-q__fold`).
+- **When a question is answered, it folds into what was asked and, under it, what was picked, each
+  wrapping whole**, because in one line, cut short, the answer ran off the panel's edge ("Where will the
+  wedding be? Name the country and town or re…"; the critic on the z- pass, `z-cafe-open`, `z-mort-open`,
+  `z-sell-open`, `z-surv-open`, `z-wed-open`, D1). Panel CSS (`.lm-dc-q__fold`).
+  - The night's check (`check.py`, not committed) called that ellipsis "sliced" on every `-open` shot. It
+    was a false call on the check's part, and it is left as it is in the check; the line no longer has an
+    ellipsis.
 
 ## The layout
 
