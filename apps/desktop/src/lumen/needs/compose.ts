@@ -225,12 +225,15 @@ function lay(parts: readonly Sized[], room: Room, spans: readonly number[]): Lai
   // measure, and each such card is as wide as its span (the critic, z- pass: holes beside the panel,
   // staircases of 734, 675 and 496 px, and at 1920 the 1366 layout in a corner); a table drawn wider
   // spreads its columns, a list its lines. Prose keeps its measure and its card (the café's 1864 px card
-  // around 630 px of text): a row of prose alone leaves the rest the page's ground
+  // around 630 px of text): a row of prose alone leaves the rest the page's ground; beside the docked
+  // panel it takes its row too, since the ground there is a hole before the panel (the flat's opened
+  // page: her words at 634 px, 300 px empty before the panel)
+  const reaches = (i: number) => !parts[i]!.measure || !!room.docked;
   for (const r of rows) {
-    const k = r.at.map((i) => !parts[i]!.measure).lastIndexOf(true);
+    const k = r.at.map(reaches).lastIndexOf(true);
     const left = 12 - sum(r.spans);
     if (left > 0 && k >= 0) r.spans[k]! += left;
-    for (const i of r.at) if (!parts[i]!.measure) widened.add(i);
+    for (const i of r.at) if (reaches(i)) widened.add(i);
   }
   given = allot(parts, rows, room, widened);
   const full: number[] = parts.map(() => 0);
@@ -248,6 +251,11 @@ function lay(parts: readonly Sized[], room: Room, spans: readonly number[]): Lai
       // as tall as it is, up to its row's share: a short card beside a tall one ends with what it holds
       return { id: p.id, span, row: n, width, height: Math.floor(mine[i]!), hides: full[i]! > given[n]! + 0.5, rest: 0 };
     });
+    // the px a narrower card leaves go to the row's last card that reaches its end, so the row ends at
+    // the stage's edge (the flat's table 20 px short of it beside her words at their measure)
+    const k = r.at.map((i) => widened.has(i)).lastIndexOf(true);
+    const slack = Math.floor(room.width - (sum(row.map((s) => s.width)) + room.gap * (row.length - 1))) - 2;
+    if (k >= 0 && slack > 0) row[k]!.width += slack;
     // two px short of the row's end, so rounding never wraps the card itself
     const used = sum(row.map((s) => s.width)) + room.gap * (row.length - 1);
     row[row.length - 1]!.rest = Math.max(0, Math.floor(room.width - used) - 2);

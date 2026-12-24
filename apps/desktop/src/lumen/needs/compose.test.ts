@@ -92,10 +92,10 @@ describe("the page's layout rule", () => {
     ]);
   });
 
-  it("beside the docked panel, stands the parts one under another at the width left, each as wide as it reads (UI night, critic: two 460 px cards)", () => {
+  it("beside the docked panel, stands the parts one under another across the width left, prose too, leaving no hole before the panel (UI night, critic: two 460 px cards; z-: the flat's words at 634 px, 300 px empty)", () => {
     const docked: Room = { width: 934, height: 560, gap: 16, docked: true };
     expect(places([part("answer", 620, 150, { measure: true }), part("table", 470, 150), part("list", 900, 150)], docked)).toEqual([
-      ["answer", 12, 0, 620],
+      ["answer", 12, 0, 934],
       ["table", 12, 1, 934],
       ["list", 12, 2, 934],
     ]);
