@@ -256,9 +256,16 @@ the mistake whatever the model writes.
 - **When muted words stand on any surface of any look, they read 4.5:1**, because Celebration's rose and
   Ledger's part surface held them at 3.6 to 4.4:1. Every case. Token (`palettes.css`, guarded by
   `gates/tint.test.ts`).
+- **When a part is opened, its list scrolls with the card past the card's faded edge, its sum sticking
+  just above the fade**, because the list scrolled inside its card at a hard edge and the sale's opened
+  checklist stopped mid-line under its total. Sale, `h-sell-L1-2` → `i-sell-L1-2`. Layout (`needs.css`).
+- **When the decision panel is scrolled, by the person or by a focus, it comes to rest on a whole
+  option**, because after an answer the café's panel, scrolled to its next question, stopped on half of
+  "In my own words". Café, `h-cafe-1-open` → `i-cafe-scrolled`. Layout (`needs.css`, scroll snapping on
+  the parts `useWholeEnd` counts).
 - **When an overview carries a figure, the figure outranks the person's title over it**, because the
   flat's 28 px estimate stood under a 32 px title and read as a footnote to it (the critic). Flat,
-  `e-flat-small` → `g-flat-small`. Token-level CSS (`needs.css`, the title size plus 4 px).
+  `e-flat-small` → `g-flat-small`. Token-level CSS (`--lm-fs-answer`, 36 px, in `tokens.css`).
 - **When she cites an address, it reads in the page's muted ink**, because the shared prose styled it
   with the app's own token, which Lumen does not set: the literature review's doi links stood at 1.6:1.
   Literature review, `b3-lit-small` → `b3a-lit-small`. Token-level CSS (`needs.css .prose-url`).

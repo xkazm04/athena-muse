@@ -378,7 +378,7 @@
 /* an overview's figure is the page's answer: it outranks the person's title over it at every size (UI
    night, critic: the flat's 28 px estimate under a 32 px title at 1920) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ov .lm-figure {
-  font-size: calc(var(--lm-fs-title) + 4px);
+  font-size: var(--lm-fs-answer);
 }
 
 /* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
@@ -456,6 +456,14 @@
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb {
   padding-block-end: 28px;
   mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+/* opened, a list does not scroll inside its card: the card scrolls past its faded edge, and a sum sticks
+   at the card's padding, just above the fade (UI night: the sale's opened checklist stopped mid-line
+   under its total at a hard edge) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-table, .lm-l-checks, .lm-l-steps) {
+  max-block-size: none;
+  overflow: visible;
 }
 
 /* opened, a list keeps a reading width, so a line's words and its cost or its day stay one glance apart
@@ -640,6 +648,14 @@
   padding-block-end: 0;
   mask-image: none;
   border-block-end: 1px solid var(--lm-line);
+  /* scrolled, by the person or by a focus, it comes to rest on a whole option too (UI night: the café's
+     panel, scrolled to its next question, stopped on half of "In my own words") */
+  scroll-snap-type: y proximity;
+  scroll-padding-block-end: 4px;
+}
+
+[data-lumen] .lm-dc__body[data-whole] :is(.lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot) {
+  scroll-snap-align: end;
 }
 
 [data-lumen] .lm-dc__said {
