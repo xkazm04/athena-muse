@@ -105,7 +105,6 @@ CADENCE_MIN_S = 900  # a routine runs at most every 15 minutes
 ROUTINE_CEILING_CENTS = 25  # a run's default spend ceiling, in US cents (est.)
 RUNS_KEPT = 50  # runs kept per routine
 PASTE_MAX = 4000  # one pasted message of the person's, for the voice
-SPACES_MAX = 100
 HUE_MAX = 359
 TEXT_MAX = 8000  # one person message
 MEMORY_LIMIT_DEFAULT = 50

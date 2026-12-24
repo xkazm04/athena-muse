@@ -499,13 +499,3 @@ def write_readable(daemon: Daemon, space_id: str) -> None:
         os.replace(part, path)
     except OSError as e:
         log.warning("the readable roadmap of %s was not written: %s", space_id, e)
-
-
-def forget(data_dir: Path | None, space_id: str) -> None:
-    """Removes an erased project's readable copy, and its folder when nothing else is in it."""
-    path = readable_path(data_dir, space_id)
-    if path is None:
-        return
-    path.unlink(missing_ok=True)
-    with contextlib.suppress(OSError):  # not there, or something else of the project's is in it
-        path.parent.rmdir()

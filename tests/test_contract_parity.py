@@ -44,7 +44,6 @@ def test_caps_match() -> None:
         "APPS_MAX",
         "SITES_MAX",
         "SITE_FRESH_S",
-        "SPACES_MAX",
         "AGENTS_MAX",
         "AGENT_LABEL_MAX",
         "AGENT_MINUTES_DEFAULT",

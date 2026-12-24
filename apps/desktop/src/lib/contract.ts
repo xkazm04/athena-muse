@@ -75,7 +75,6 @@ export const CADENCE_MIN_S = 900;
 export const ROUTINE_CEILING_CENTS = 25;
 export const RUNS_KEPT = 50;
 export const PASTE_MAX = 4000;
-export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
 /** References one composer selection keeps (ADR 0050). */
