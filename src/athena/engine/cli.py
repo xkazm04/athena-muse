@@ -389,9 +389,32 @@ def child_env() -> dict[str, str]:
     return env
 
 
+#: How long a looked-up program is taken as it was found. One look walks every folder of PATH, and
+#: Settings asks for each program several times a read.
+FOUND_S = 10.0
+_found: dict[tuple[str, str], tuple[float, str | None]] = {}
+
+
 def which(program: str) -> str | None:
-    """The program's full path (on Windows this finds a `.cmd` shim too)."""
-    return shutil.which(program)
+    """The program's full path (on Windows this finds a `.cmd` shim too), looked up at most once in
+    `FOUND_S` for one PATH. A path that is gone is looked up again at once, and so is every program after
+    `look_again`."""
+    asked = (program, os.environ.get("PATH", ""))
+    kept = _found.get(asked)
+    if (
+        kept is not None
+        and time.monotonic() - kept[0] < FOUND_S
+        and (kept[1] is None or os.path.exists(kept[1]))
+    ):
+        return kept[1]
+    found = shutil.which(program)
+    _found[asked] = (time.monotonic(), found)
+    return found
+
+
+def look_again() -> None:
+    """Forgets where programs were: the person asked for a check, and may have just installed one."""
+    _found.clear()
 
 
 @dataclass(frozen=True)

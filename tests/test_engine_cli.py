@@ -17,6 +17,9 @@ from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.muse_code import MuseCodeEngine
 
+#: The lookup itself: conftest puts no program on the path in its place.
+REAL_WHICH = cli.which
+
 FIXTURES = Path(__file__).parent / "fixtures"
 TOOLS = [
     {
@@ -257,3 +260,42 @@ def test_a_stop_ends_a_child_the_program_was_just_starting(tmp_path: Path) -> No
     with ThreadPoolExecutor(12) as pool:
         took = list(pool.map(stopped_after, range(1, 25)))
     assert max(took) < 7, took
+
+
+# --- where a program is -----------------------------------------------------------------------------
+
+
+def test_a_program_is_looked_up_once_for_some_seconds_and_again_when_it_goes_or_is_asked_for(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    looks: list[str] = []
+    here: dict[str, str] = {}
+
+    def look(program: str) -> str | None:
+        looks.append(program)
+        return here.get(program)
+
+    now = [1000.0]
+    monkeypatch.setattr(cli.shutil, "which", look)
+    monkeypatch.setattr(cli.time, "monotonic", lambda: now[0])
+    cli.look_again()
+    assert [REAL_WHICH("claude") for _ in range(6)] == [None] * 6 and looks == ["claude"]
+
+    installed = tmp_path / "claude.exe"
+    installed.write_text("")
+    here["claude"] = str(installed)
+    assert REAL_WHICH("claude") is None  # not yet
+    cli.look_again()
+    assert REAL_WHICH("claude") == str(installed) and looks == ["claude"] * 2
+
+    installed.unlink()
+    del here["claude"]
+    assert REAL_WHICH("claude") is None and len(looks) == 3  # a path that is gone is never answered
+
+    now[0] += cli.FOUND_S
+    REAL_WHICH("claude")
+    assert len(looks) == 4
+    monkeypatch.setenv("PATH", str(tmp_path))  # another PATH is another question
+    REAL_WHICH("claude")
+    assert len(looks) == 5
+    cli.look_again()

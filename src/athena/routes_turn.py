@@ -18,7 +18,7 @@ from athena import engine as engine_mod
 from athena import routes_engines, routes_settings
 from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
-from athena.engine import EngineError
+from athena.engine import EngineError, cli
 from athena.errors import ApiError
 from athena.keys import PROVIDERS, KeyStore
 from athena.turn import execute, run_turn
@@ -79,6 +79,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(announce())
 
     async def probe(_: Request) -> Response:
+        cli.look_again()  # pressing Check is how a program just installed is found at once
         # Which engine was tried comes from the one choice function, even when building it failed.
         engine_id: EngineId | None
         try:

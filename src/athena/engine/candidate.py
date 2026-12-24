@@ -196,6 +196,7 @@ def try_engine(
 ) -> CandidateProbe:
     """The test call, or with `preview` its record only. Never raises for the engine: what stopped it
     is the answer's `error`."""
+    cli.look_again()
     chosen = model.strip() or engine_model(engine_id)
     typed = key is not None
     answer: CandidateProbe = {

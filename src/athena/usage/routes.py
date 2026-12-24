@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.contracts import ROUTES, UsageAccountBody, UsageAccountList, UsageSettingList
+from athena.engine import cli
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -41,6 +42,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     async def refresh(_: Request) -> Response:
         def work() -> Any:
+            cli.look_again()
             usage.round(daemon, force=True)
             return usage.view(daemon)
 
