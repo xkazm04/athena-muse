@@ -91,6 +91,8 @@ describe("money", () => {
   it("writes an amount in words the way the page writes money, its currency before it", () => {
     // Intl keeps a code and its amount together with a no-break space
     expect(moneyInText("54 m² × 170,000 CZK")).toBe("54 m² × CZK\u00a0170,000");
+    // a price per m² in one style with the dashboard's (the flat's table beside "CZK 205,767/m²")
+    expect(moneyInText("Asking about CZK 165,000 per m²")).toBe("Asking about CZK 165,000/m²");
     expect(moneyInText("Base: 9200000 CZK, about 450 EUR a month")).toBe("Base: CZK\u00a09,200,000, about €450 a month");
     expect(moneyInText("CZK 9,200,000 as listed")).toBe("CZK 9,200,000 as listed");
     expect(moneyInText("€7.50 a kilo")).toBe("€7.50 a kilo");

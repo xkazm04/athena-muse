@@ -306,6 +306,9 @@ reads them.
   the figure say so in their head ("not a sum")**, because the flat's "What sets its price" set a base
   and two amounts under an estimate they did not make up (CZK 11,100,000; the critic b4, D7). Prompt
   (`part_prompts.py`, table).
+- **When a price per m² stands in a part's words, it is written the way the dashboard writes it
+  ("/m²")**, because "CZK 165,000 per m²" stood in the table beside "CZK 205,767/m²". Flat. Renderer
+  (`use/format.ts moneyInText`, one hunk).
 - **When a plain ask is answered, the sentence opens with what was asked for (the figure, the time or the
   word), and the why comes after it**, because "6 minutes" stood mid-sentence in the egg's answer (the
   critic b4). Prompt (`TALK_FRAME`; its example is one that no case asks).

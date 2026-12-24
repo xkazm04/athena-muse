@@ -110,12 +110,18 @@ const CODE_AFTER = /(?<![\p{L}\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\u00
  *  before it (UI night, critic: the flat's table read "54 m² × 170,000 CZK" beside "CZK 9,200,000"). An
  *  amount already written so, or with its sign, stands as it is; a code that names no currency is a word. */
 export function moneyInText(text: string): string {
-  return text.replace(CODE_AFTER, (whole, int: string, frac: string | undefined, code: string) => {
-    if (!CODES.has(code)) return whole;
-    const n = Number(int.replace(/,/g, "") + (frac ? `.${frac}` : ""));
-    return Number.isFinite(n) ? figure(n, code) : whole;
-  });
+  return text
+    .replace(CODE_AFTER, (whole, int: string, frac: string | undefined, code: string) => {
+      if (!CODES.has(code)) return whole;
+      const n = Number(int.replace(/,/g, "") + (frac ? `.${frac}` : ""));
+      return Number.isFinite(n) ? figure(n, code) : whole;
+    })
+    .replace(PER_M2, "$1/m²");
 }
+
+/** An amount "per m²" in words: the page writes it "/m²", as its dashboard does (UI night, critic b4: the
+ *  flat's "CZK 165,000 per m²" beside "CZK 205,767/m²"). */
+const PER_M2 = /(\d)\s+per\s+(?:m²|m2|sq\.?\s?m|square met(?:re|er))(?![\p{L}\d])/gu;
 
 /** The figure a stat part shows, or null when its value has none (a sum or a reading of nothing). */
 export function statFigure(value: BlockValue | undefined, word?: string): string | null {
