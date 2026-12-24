@@ -114,9 +114,10 @@ export async function refreshBuildUp(): Promise<void> {
   }
 }
 
-/** Starts a build-up from the sentence (`grows` names a project to grow); answers the new build-up. */
-export async function startBuildUp(sentence: string, grows?: string): Promise<BuildUp> {
-  const b = await api.startBuildUp(grows ? { sentence, grows } : { sentence });
+/** Starts a build-up from the sentence (`grows` names a project to grow, `reuses` a playbook to repeat);
+ *  answers the new build-up. */
+export async function startBuildUp(sentence: string, grows?: string, reuses?: string): Promise<BuildUp> {
+  const b = await api.startBuildUp({ sentence, ...(grows ? { grows } : {}), ...(reuses ? { reuses } : {}) });
   reader?.abort();
   useSession.setState({ ...IDLE, id: b.id, buildup: b, status: "ready" });
   return b;

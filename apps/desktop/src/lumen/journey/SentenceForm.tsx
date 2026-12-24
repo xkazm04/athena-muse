@@ -1,7 +1,7 @@
 // The one sentence that starts a build-up (a new project, a project's next round, a playbook's next run):
 // nothing is sent before the person's own words, and a start that fails says why and can be tried again.
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import * as api from "../../lib/api";
 import { BUILDUP_SENTENCE_MAX } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -13,11 +13,14 @@ export interface SentenceFormProps {
   hello: string;
   /** The project the sentence grows. */
   grows?: string;
+  /** The playbook the sentence's run repeats. */
+  reuses?: string;
   /** The build-up started, before the window moves to it. */
   onStarted?: (id: string) => void;
 }
 
-export function SentenceForm({ hello, grows, onStarted }: SentenceFormProps) {
+export function SentenceForm({ hello, grows, reuses, onStarted }: SentenceFormProps) {
+  const field = useId();
   const navigate = useMain((s) => s.navigate);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,7 +34,7 @@ export function SentenceForm({ hello, grows, onStarted }: SentenceFormProps) {
     setBusy(true);
     setProblem(null);
     try {
-      const b = await startBuildUp(sentence, grows);
+      const b = await startBuildUp(sentence, grows, reuses);
       onStarted?.(b.id);
       navigate({ view: "buildup", id: b.id });
       void readBuildUp();
@@ -45,12 +48,12 @@ export function SentenceForm({ hello, grows, onStarted }: SentenceFormProps) {
   return (
     <div className="jr-start">
       <form className="jr-startf" onSubmit={(e) => void submit(e)} aria-label={t("journey.start.label")}>
-        <label className="jr-hello" htmlFor="jr-sentence">
+        <label className="jr-hello" htmlFor={field}>
           {hello}
         </label>
         <div className="jr-box">
           <textarea
-            id="jr-sentence"
+            id={field}
             ref={ref}
             rows={2}
             value={text}

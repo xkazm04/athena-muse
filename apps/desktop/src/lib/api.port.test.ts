@@ -397,12 +397,6 @@ describe("after delivery (ADR 0081)", () => {
     expect(await api.reusePlaybooks()).toEqual([{ id: "rpb_1" }]);
     expect(await called(() => api.reusePlaybook("rpb_1"))).toEqual({ method: "GET", url: "/reuse/rpb_1" });
     expect(await called(() => api.deleteReusePlaybook("rpb_1"))).toEqual({ method: "DELETE", url: "/reuse/rpb_1" });
-    expect(await called(() => api.startFromPlaybook("rpb_1"))).toEqual({ method: "POST", url: "/reuse/rpb_1/start", body: {} });
-    expect(await called(() => api.startFromPlaybook("rpb_1", { sentence: "Release 1.2." }))).toEqual({
-      method: "POST",
-      url: "/reuse/rpb_1/start",
-      body: { sentence: "Release 1.2." },
-    });
   });
 });
 

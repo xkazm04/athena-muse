@@ -362,7 +362,7 @@ describe("The Develop stage", () => {
     expect(screen.getByRole("alert").textContent).toContain("The daemon could not start it");
     expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0 }); // still offered
 
-    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_2", sentence: "Chase the second quote", state: "reading", rev: 0, answers: [], carry: [], blueprint: { parts: [], links: [] } } as unknown as BuildUp);
+    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_2", sentence: "Chase the second quote", state: "reading", rev: 0, answers: [], carry: [], blueprint: { parts: [], links: [] }, answers: [] } as unknown as BuildUp);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
     expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0, buildup: "bld_2" });
   });
@@ -412,6 +412,23 @@ describe("The Develop stage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Window quotes is archived");
   });
 
+  it("shows every word a playbook would keep, and signs the ones the person changed", async () => {
+    vi.mocked(api.spaceDevelop).mockResolvedValue({
+      ...VIEW,
+      suggest: "reuse",
+      reuse: { ...VIEW.reuse, words: [{ id: "title", role: "title", words: "Window quotes playbook" }, { id: "q.q1.o1.label", role: "option", words: "A letter to Mara" }] },
+    });
+    vi.mocked(api.develop).mockRejectedValue(new Error("stop here"));
+    await open();
+    const kept = await screen.findByRole("region", { name: "The words it keeps" });
+    expect(within(kept).getByRole("group", { name: "Names" })).toBeTruthy();
+    fireEvent.change(within(kept).getByRole("textbox", { name: "Answers offered: A letter to Mara" }), { target: { value: "A letter to the landlord " } });
+    await act(async () => {
+      await expect(signItem()!.onSign(signItem()!)).rejects.toThrow("stop here");
+    });
+    expect(api.develop).toHaveBeenCalledWith("spc_a", expect.objectContaining({ path: "reuse", words: { "q.q1.o1.label": "A letter to the landlord" } }));
+  });
+
   it("lists the saved playbooks beside the paths, and starts a run from one", async () => {
     const book = {
       id: "rpb_1",
@@ -429,7 +446,7 @@ describe("The Develop stage", () => {
       runs: 0,
     } as unknown as Awaited<ReturnType<typeof api.reusePlaybook>>;
     vi.mocked(api.reusePlaybooks).mockResolvedValue([book]);
-    vi.mocked(api.startFromPlaybook).mockResolvedValue({ space: space({ id: "spc_new", name: "Attic quotes", phase: "active" }), playbook: { ...book, runs: 1 } });
+    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_run", blueprint: { parts: [], links: [] }, answers: [] } as unknown as BuildUp);
     await open();
     await screen.findByRole("group", { name: "Grow, reuse or close" });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open Where Window quotes goes next" })));
@@ -438,7 +455,9 @@ describe("The Develop stage", () => {
     const card = screen.getByRole("region", { name: "Window quotes playbook" });
     expect(within(card).getByText("The people in it and anything they wrote.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(card).getByRole("button", { name: "Start the next run" })));
-    expect(api.startFromPlaybook).toHaveBeenCalledWith("rpb_1", {});
-    expect(window.location.hash).toBe("#p/spc_new/use");
+    expect(api.startBuildUp).not.toHaveBeenCalled(); // it asks what this run is for first
+    fireEvent.change(within(card).getByRole("textbox", { name: "What is this run for?" }), { target: { value: "Quotes for the attic" } });
+    await act(async () => void fireEvent.click(within(card).getByRole("button", { name: "Start" })));
+    expect(api.startBuildUp).toHaveBeenCalledWith({ sentence: "Quotes for the attic", reuses: "rpb_1" });
   });
 });

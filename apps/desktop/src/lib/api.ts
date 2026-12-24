@@ -208,8 +208,6 @@ import {
   type ReuseDeleted,
   type ReuseList,
   type ReusePlaybook,
-  type ReuseStartBody,
-  type ReuseStarted,
   // tone, look and locale (ADR 0082)
   type Locale,
   type LocaleBody,
@@ -820,10 +818,6 @@ export const develop = (id: string, body: DevelopBody) =>
 export const reusePlaybooks = async () => (await request<ReuseList>("GET", ROUTES.reuse)).playbooks;
 export const reusePlaybook = (id: string) => request<ReusePlaybook>("GET", path(ROUTES.reuse_one, { id }));
 export const deleteReusePlaybook = (id: string) => request<ReuseDeleted>("DELETE", path(ROUTES.reuse_one, { id }));
-/** The next run from a playbook (ADR 0094): a new project from its shape, until a build-up can ask only
- *  what the playbook leaves open. */
-export const startFromPlaybook = (id: string, body: ReuseStartBody = {}) =>
-  request<ReuseStarted>("POST", path(ROUTES.reuse_start, { id }), body);
 
 // Look, locale and tone (ADR 0082). The palette goes through `setLook`; the locale reaches both
 // windows on the `settings` event, as the look does.

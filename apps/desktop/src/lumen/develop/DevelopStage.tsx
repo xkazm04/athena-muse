@@ -177,6 +177,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const out = outcome.state === "ready" ? outcome.data : null;
   const [chosen, setChosen] = useState<DevelopPath | null>(null);
   const [forget, setForget] = useState<Record<string, boolean>>({});
+  // the playbook's words the person changed; a view that moved may number them anew
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [after, setAfter] = useState<DevelopAnswer | null>(null);
   const seeded = useRef<string>("");
 
@@ -187,6 +189,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
     setChosen((c) => c ?? view.signed?.path ?? view.suggest);
     if (seeded.current === `${view.space_id}:${view.rev}`) return;
     seeded.current = `${view.space_id}:${view.rev}`;
+    setEdits({});
     setForget((was) => {
       const next: Record<string, boolean> = {};
       for (const i of view.review.items) next[i.memory.id] = i.memory.id in was ? was[i.memory.id]! : i.suggest === "drop";
@@ -272,6 +275,10 @@ function Delivered({ project }: { project: SpaceSummary }) {
       action: t(path === "grow" ? "develop.sign.hold.grow" : path === "reuse" ? "develop.sign.hold.reuse" : "develop.sign.hold.close"),
       simulated: view.simulated,
       onSign: async () => {
+        const words = Object.fromEntries(
+          (path === "reuse" ? view.reuse.words : []).flatMap((w) => (w.id in edits && edits[w.id] !== w.words ? [[w.id, edits[w.id]!.trim()]] : [])),
+        );
+        if (Object.values(words).some((w) => !w)) throw new Error(t("develop.words.empty"));
         let answer: DevelopAnswer;
         try {
           answer = await api.develop(id, {
@@ -280,6 +287,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
             drop: [...dropped.map((i) => i.memory.id), ...unsaid.map((d) => d.id)],
             revs: Object.fromEntries([...dropped.map((i) => [i.memory.id, i.rev]), ...unsaid.map((d) => [d.id, d.rev])]),
             ...(allTalk ? { drop_exchanges: view.review.episodes } : {}),
+            ...(Object.keys(words).length ? { words } : {}),
           });
         } catch (e) {
           if (e instanceof DaemonError && e.error === "review_stale") {
@@ -297,12 +305,12 @@ function Delivered({ project }: { project: SpaceSummary }) {
           reloadOutcome();
         }
         void loadSpaces();
-        const words = line(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
-        void lm.say(words);
-        return words.text;
+        const said = line(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
+        void lm.say(said);
+        return said.text;
       },
     };
-  }, [view, archived, path, items, dropped, unsaid, answers, allTalk, unlisted, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
+  }, [view, archived, path, items, dropped, unsaid, answers, allTalk, unlisted, edits, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
 
   useEffect(() => {
     if (signItem) lm.sign(signItem);
@@ -347,7 +355,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const rows = useTall() ? 3 : 2;
   const panels: PanelDef[] = [
     outcomePanel(outcome, reloadOutcome),
-    { ...pathsPanel(project, develop, reloadView, path, choose, archived, after), rows },
+    { ...pathsPanel(project, develop, reloadView, path, choose, archived, after, archived ? null : edits, (wid, words) => setEdits((e) => ({ ...e, [wid]: words }))), rows },
     {
       ...memoryPanel(
         develop,
@@ -403,6 +411,8 @@ function pathsPanel(
   choose: (p: DevelopPath) => void,
   archived: boolean,
   after: DevelopAnswer | null,
+  edits: Record<string, string> | null,
+  onEdit: (id: string, words: string) => void,
 ): PanelDef {
   const base = { id: "paths", title: t("develop.paths.title", { name: project.name }), sub: t("develop.paths.sub"), span: 8, rows: 2 } as const;
   if (develop.state === "reading") return { ...base, state: "loading", wait: t("develop.paths.reading") };
@@ -413,7 +423,7 @@ function pathsPanel(
     ...base,
     state: v.missing.length ? "partial" : "ready",
     partial: v.missing.join(" "),
-    body: <Paths view={v} chosen={chosen} onChoose={choose} locked={archived ? t("develop.closed.locked") : null} after={done} />,
+    body: <Paths view={v} chosen={chosen} onChoose={choose} locked={archived ? t("develop.closed.locked") : null} after={done} edits={edits} onEdit={onEdit} />,
     more: () => <PathsColumn view={v} chosen={chosen} />,
     pointAs: base.title,
   };

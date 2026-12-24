@@ -3,8 +3,10 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import { OUTCOME_FACTS_MAX } from "../../lib/contract";
+import { ASK_TEXT_MAX, BUILDUP_TITLE_MAX, NAME_MAX, OPTION_LABEL_MAX, OUTCOME_FACTS_MAX, PART_LABEL_MAX } from "../../lib/contract";
 import type {
+  KeptWord,
+  KeptWordRole,
   ClosePreview,
   DevelopPath,
   DevelopView,
@@ -16,7 +18,8 @@ import type {
   ReusePlaybook,
   ReusePreview,
 } from "../../lib/contract";
-import { reasonOf, useMain } from "../../main/store";
+import { reasonOf } from "../../main/store";
+import { SentenceForm } from "../journey/SentenceForm";
 import { comma, stampOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { Icon } from "../shell/parts";
@@ -205,10 +208,14 @@ interface PathsProps {
   locked: string | null;
   /** What this window's signature did, shown under the stamp. */
   after?: ReactNode;
+  /** The words a playbook would keep, as the person changed them, by KeptWord id; null when there is
+   *  nothing left to sign. */
+  edits: Record<string, string> | null;
+  onEdit: (id: string, words: string) => void;
 }
 
 /** L0: three cards, the suggestion marked; why the one chosen; its picture. */
-export function Paths({ view, chosen, onChoose, locked, after }: PathsProps) {
+export function Paths({ view, chosen, onChoose, locked, after, edits, onEdit }: PathsProps) {
   const signed = view.signed?.path;
   return (
     <div className="lm-dv-pathb">
@@ -239,7 +246,7 @@ export function Paths({ view, chosen, onChoose, locked, after }: PathsProps) {
         <bdi>{chosen === view.suggest && chosen !== signed ? view.because : view.why[chosen]}</bdi>
       </p>
       <div className="lm-dv-viz" key={chosen}>
-        {chosen === "grow" ? <GrowViz grow={view.grow} /> : chosen === "reuse" ? <ReuseViz reuse={view.reuse} missing={view.missing} /> : <CloseViz shut={view.close} />}
+        {chosen === "grow" ? <GrowViz grow={view.grow} /> : chosen === "reuse" ? <ReuseViz reuse={view.reuse} missing={view.missing} edits={signed ? null : edits} onEdit={onEdit} /> : <CloseViz shut={view.close} />}
         {signed === chosen ? (
           <div className="lm-dv-done">
             <span className="lm-dv-stamp">{t(PATH_WORDS[chosen].stamp)}</span>
@@ -298,7 +305,54 @@ export function GrowViz({ grow }: { grow: GrowPreview }) {
   );
 }
 
-export function ReuseViz({ reuse, missing }: { reuse: ReusePreview; missing: string[] }) {
+/** The most characters of a plan's sentence (`athena.buildup.plan.TEXT_MAX`). */
+const LINE_MAX = 240;
+
+const KEPT: Record<KeptWordRole, { label: MessageKey; most: number }> = {
+  title: { label: "develop.words.title", most: BUILDUP_TITLE_MAX },
+  part: { label: "develop.words.part", most: PART_LABEL_MAX },
+  detail: { label: "develop.words.detail", most: LINE_MAX },
+  question: { label: "develop.words.question", most: ASK_TEXT_MAX },
+  option: { label: "develop.words.option", most: OPTION_LABEL_MAX },
+  rule: { label: "develop.words.rule", most: LINE_MAX },
+};
+
+/** Every word the playbook would keep, by its role, each the person's to change before signing. */
+function KeptWords({ words, edits, onEdit }: { words: KeptWord[]; edits: Record<string, string>; onEdit: (id: string, words: string) => void }) {
+  return (
+    <section aria-label={t("develop.words")}>
+      <h6>{t("develop.words")}</h6>
+      <p className="lm-dv-note">{t("develop.words.note")}</p>
+      {(Object.keys(KEPT) as KeptWordRole[]).map((role) => {
+        const own = words.filter((w) => w.role === role);
+        if (!own.length) return null;
+        const label = t(KEPT[role].label);
+        return (
+          <fieldset key={role} className="lm-dv-words">
+            <legend>{label}</legend>
+            {own.map((w) => {
+              const value = edits[w.id] ?? w.words;
+              return (
+                <textarea
+                  key={w.id}
+                  aria-label={t("develop.words.one", { role: label, words: w.words })}
+                  dir="auto"
+                  rows={value.length > 60 ? 2 : 1}
+                  value={value}
+                  maxLength={Math.max(w.id === "from" ? NAME_MAX : KEPT[role].most, w.words.length)}
+                  data-changed={value !== w.words ? "" : undefined}
+                  onChange={(e) => onEdit(w.id, e.target.value)}
+                />
+              );
+            })}
+          </fieldset>
+        );
+      })}
+    </section>
+  );
+}
+
+export function ReuseViz({ reuse, missing, edits, onEdit }: { reuse: ReusePreview; missing: string[]; edits: Record<string, string> | null; onEdit: (id: string, words: string) => void }) {
   const max = Math.max(0, ...reuse.runs.map((r) => r.value));
   return (
     <div className="lm-dv-reuse">
@@ -313,6 +367,7 @@ export function ReuseViz({ reuse, missing }: { reuse: ReusePreview; missing: str
           ))}
         </div>
       </section>
+      {edits && reuse.words.length ? <KeptWords words={reuse.words} edits={edits} onEdit={onEdit} /> : null}
       <div className="lm-dv-two">
         <section>
           <h6>{reuse.unit || t("develop.reuse.runs")}</h6>
@@ -476,28 +531,14 @@ const ROLE_WORDS = { source: "develop.book.sources", tile: "develop.book.panels"
 
 /** L2: one playbook, what it keeps and leaves out; the next run starts here. */
 export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: () => void }) {
-  const loadSpaces = useMain((s) => s.loadSpaces);
-  const navigate = useMain((s) => s.navigate);
-  const [busy, setBusy] = useState<"" | "start" | "delete">("");
+  const [starting, setStarting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [problem, setProblem] = useState("");
   const [gone, setGone] = useState(false);
-  const start = async () => {
-    setBusy("start");
-    setProblem("");
-    try {
-      const run = await api.startFromPlaybook(book.id, {});
-      await loadSpaces();
-      navigate({ view: "lumen", id: run.space.id, phase: "use" });
-    } catch (e) {
-      setProblem(reasonOf(e, t("develop.book.startProblem")));
-    } finally {
-      setBusy("");
-    }
-  };
   const remove = async () => {
     if (!sure) return setSure(true);
-    setBusy("delete");
+    setBusy(true);
     setProblem("");
     try {
       await api.deleteReusePlaybook(book.id);
@@ -506,7 +547,7 @@ export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: ()
     } catch (e) {
       setProblem(reasonOf(e, t("develop.book.deleteProblem")));
     } finally {
-      setBusy("");
+      setBusy(false);
       setSure(false);
     }
   };
@@ -553,11 +594,14 @@ export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: ()
           {problem}
         </p>
       ) : null}
+      {starting ? <SentenceForm hello={t("develop.book.ask")} reuses={book.id} /> : null}
       <div className="lm-dv-actions">
-        <button type="button" className="lm-btn lm-dv-primary" onClick={() => void start()} disabled={busy !== ""}>
-          {busy === "start" ? t("develop.book.starting") : t("develop.book.start")}
-        </button>
-        <button type="button" className="lm-btn" data-danger={sure ? "" : undefined} onClick={() => void remove()} disabled={busy !== ""}>
+        {starting ? null : (
+          <button type="button" className="lm-btn lm-dv-primary" onClick={() => setStarting(true)} disabled={busy}>
+            {t("develop.book.start")}
+          </button>
+        )}
+        <button type="button" className="lm-btn" data-danger={sure ? "" : undefined} onClick={() => void remove()} disabled={busy}>
           {sure ? t("develop.book.deleteSure") : t("develop.book.delete")}
         </button>
       </div>

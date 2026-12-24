@@ -805,6 +805,37 @@
   border-color: color-mix(in oklab, var(--lm-bad) 45%, transparent);
 }
 
+[data-lumen] .lm-dv-words {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-lumen] .lm-dv-words legend {
+  padding: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-words textarea {
+  inline-size: 100%;
+  resize: vertical;
+  padding: 6px 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-bp-line);
+  background: var(--lm-bp-bg);
+  color: var(--lm-ink);
+  font: inherit;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-dv-words textarea[data-changed] {
+  border-color: var(--lm-a1);
+}
+
 [data-lumen] .lm-dv-grown {
   display: grid;
   gap: 12px;
