@@ -101,3 +101,37 @@ describe("what is counted follows the clock", () => {
     expect(api.spaces).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a project erased", () => {
+  const spaceA = { id: "spc_a", name: "Taxes", brief: "", apps: [], hue: 1, created: "", updated: "", counts: { episodes: 0, facts: 0 } };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "" });
+    vi.mocked(api.memory).mockResolvedValue({ items: [], total: 0 } as never);
+    useMain.setState({ spaces: [spaceA], active: "spc_a", waiting: [{ id: "card_1", space_id: "spc_a" } as never] });
+  });
+
+  it("here: cards and the active project follow, and files left behind are named until understood", async () => {
+    vi.mocked(api.eraseSpace).mockResolvedValue({ id: "spc_a", episodes: 0, facts: 0, turns: 0, left: true });
+    await useMain.getState().eraseSpace("spc_a");
+    expect(useMain.getState().erasedLeft).toBe("Taxes");
+    await vi.waitFor(() => expect(useMain.getState().waiting).toEqual([]));
+    await vi.waitFor(() => expect(useMain.getState().active).toBe(""));
+    useMain.getState().clearErasedLeft();
+    expect(useMain.getState().erasedLeft).toBe("");
+  });
+
+  it("with nothing left says nothing", async () => {
+    vi.mocked(api.eraseSpace).mockResolvedValue({ id: "spc_a", episodes: 0, facts: 0, turns: 0 });
+    await useMain.getState().eraseSpace("spc_a");
+    expect(useMain.getState().erasedLeft).toBe("");
+  });
+
+  it("in the other window: the same follow from the event", async () => {
+    useMain.getState().handleEvent({ type: "space_changed", space_id: "spc_a", erased: true });
+    await vi.waitFor(() => expect(useMain.getState().waiting).toEqual([]));
+    await vi.waitFor(() => expect(useMain.getState().active).toBe(""));
+  });
+});

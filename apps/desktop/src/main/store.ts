@@ -80,6 +80,8 @@ interface Data {
   route: Route;
   /** A short-lived problem from an action outside a form (switching project). */
   notice: string;
+  /** The name of the project just erased here whose files another program still held; "" otherwise. */
+  erasedLeft: string;
   /** Settings (ADR 0012) as the daemon last answered; `null` until it has. */
   settings: SettingsView | null;
   /** Why Settings could not be read, verbatim; "" when it was. */
@@ -120,6 +122,7 @@ interface Actions {
   createSpace: (name: string) => Promise<SpaceSummary>;
   updateSpace: (id: string, patch: api.SpacePatch) => Promise<SpaceSummary>;
   eraseSpace: (id: string) => Promise<void>;
+  clearErasedLeft: () => void;
   navigate: (route: Route) => void;
   /** Called on hashchange; keeps the store in step with the address bar. */
   syncRoute: (hash: string) => void;
@@ -169,6 +172,7 @@ const initial = (): Data => ({
   choresProblem: "",
   route: parseHash(typeof window === "undefined" ? "" : window.location.hash),
   notice: "",
+  erasedLeft: "",
   settings: null,
   settingsProblem: "",
   memoryRev: 0,
@@ -284,10 +288,15 @@ export const useMain = create<MainState>()((set, get) => ({
   },
 
   eraseSpace: async (id) => {
-    await api.eraseSpace(id);
-    set({ spaces: get().spaces.filter((s) => s.id !== id) });
+    const name = get().spaces.find((s) => s.id === id)?.name ?? "";
+    const { left } = await api.eraseSpace(id);
+    set({ spaces: get().spaces.filter((s) => s.id !== id), erasedLeft: left ? name : "" });
     if (routeSpace(get().route) === id) get().navigate({ view: "projects" });
+    void get().loadCards();
+    void get().loadActive();
   },
+
+  clearErasedLeft: () => set({ erasedLeft: "" }),
 
   navigate: (route) => {
     set({ route });
@@ -334,7 +343,12 @@ export const useMain = create<MainState>()((set, get) => ({
           if (open && get().reports[open] && kindsOf(get().spaces, open) !== before) void get().loadReport(open);
         });
         void s.loadCoreCounts();
-        if (e.erased && e.space_id && routeSpace(s.route) === e.space_id) s.navigate({ view: "projects" });
+        if (e.erased) {
+          // its cards went with it, and Athena may have been working there
+          void s.loadCards();
+          void s.loadActive();
+          if (e.space_id && routeSpace(s.route) === e.space_id) s.navigate({ view: "projects" });
+        }
         break;
       }
       case "active_space":
