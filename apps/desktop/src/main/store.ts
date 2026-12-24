@@ -22,6 +22,7 @@ import {
   type TrackVerdictBody,
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
+import { joined, resetJoined } from "../lib/joined";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
 import { notifyDraftJob, notifyFinds, notifyUsage } from "../lib/notify";
@@ -192,53 +193,59 @@ export const useMain = create<MainState>()((set, get) => ({
 
   setEngine: (engine) => set({ engine }),
 
-  loadEngine: async () => {
-    set({ engine: await api.engine() });
-  },
+  loadEngine: () =>
+    joined("engine", async () => {
+      set({ engine: await api.engine() });
+    }),
 
-  loadSpaces: async () => {
-    // Only the first read shows "reading"; a refresh keeps the field on screen.
-    if (get().spacesLoad !== "ready") set({ spacesLoad: "reading", spacesProblem: "" });
-    try {
-      set({ spaces: await api.spaces(), spacesLoad: "ready", spacesProblem: "" });
-    } catch (e) {
-      set({ spacesLoad: "problem", spacesProblem: reasonOf(e, "Could not read your projects") });
-    }
-  },
+  loadSpaces: () =>
+    joined("spaces", async () => {
+      // Only the first read shows "reading"; a refresh keeps the field on screen.
+      if (get().spacesLoad !== "ready") set({ spacesLoad: "reading", spacesProblem: "" });
+      try {
+        set({ spaces: await api.spaces(), spacesLoad: "ready", spacesProblem: "" });
+      } catch (e) {
+        set({ spacesLoad: "problem", spacesProblem: reasonOf(e, "Could not read your projects") });
+      }
+    }),
 
-  loadActive: async () => {
-    try {
-      set({ active: (await api.activeSpace()).space_id });
-    } catch {
-      // the pill keeps what it had; the next active_space event corrects it
-    }
-  },
+  loadActive: () =>
+    joined("active", async () => {
+      try {
+        set({ active: (await api.activeSpace()).space_id });
+      } catch {
+        // the pill keeps what it had; the next active_space event corrects it
+      }
+    }),
 
-  loadCards: async () => {
-    try {
-      const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
-      set({ waiting, resolved: [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN) });
-    } catch {
-      // cards are shown again on the next event
-    }
-  },
+  loadCards: () =>
+    joined("cards", async () => {
+      try {
+        const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
+        set({ waiting, resolved: [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN) });
+      } catch {
+        // cards are shown again on the next event
+      }
+    }),
 
-  loadLedger: async () => {
-    try {
-      set({ ledger: await api.ledger(), ledgerProblem: "" });
-    } catch (e) {
-      set({ ledgerProblem: reasonOf(e, "Could not read what it cost") });
-    }
-  },
+  loadLedger: () =>
+    joined("ledger", async () => {
+      try {
+        set({ ledger: await api.ledger(), ledgerProblem: "" });
+      } catch (e) {
+        set({ ledgerProblem: reasonOf(e, "Could not read what it cost") });
+      }
+    }),
 
-  loadCoreCounts: async () => {
-    try {
-      const [episodes, facts] = await Promise.all([api.memory(CORE, "episode", 1), api.memory(CORE, "fact", 1)]);
-      set({ coreCounts: { episodes: episodes.total, facts: facts.total } });
-    } catch {
-      // counts stay unknown; the core level says so
-    }
-  },
+  loadCoreCounts: () =>
+    joined("coreCounts", async () => {
+      try {
+        const [episodes, facts] = await Promise.all([api.memory(CORE, "episode", 1), api.memory(CORE, "fact", 1)]);
+        set({ coreCounts: { episodes: episodes.total, facts: facts.total } });
+      } catch {
+        // counts stay unknown; the core level says so
+      }
+    }),
 
   loadAll: async () => {
     followClock();
@@ -253,15 +260,16 @@ export const useMain = create<MainState>()((set, get) => ({
     ]);
   },
 
-  loadChores: async () => {
-    // Like the projects: only the first read shows placeholders; a refresh keeps the tiles.
-    if (get().choresLoad !== "ready") set({ choresLoad: "reading", choresProblem: "" });
-    try {
-      set({ chores: await api.chores(), choresLoad: "ready", choresProblem: "" });
-    } catch (e) {
-      set({ choresLoad: "problem", choresProblem: reasonOf(e, "Could not read the chores") });
-    }
-  },
+  loadChores: () =>
+    joined("chores", async () => {
+      // Like the projects: only the first read shows placeholders; a refresh keeps the tiles.
+      if (get().choresLoad !== "ready") set({ choresLoad: "reading", choresProblem: "" });
+      try {
+        set({ chores: await api.chores(), choresLoad: "ready", choresProblem: "" });
+      } catch (e) {
+        set({ choresLoad: "problem", choresProblem: reasonOf(e, "Could not read the chores") });
+      }
+    }),
 
   setActive: async (spaceId) => {
     set({ active: (await api.setActiveSpace(spaceId)).space_id });
@@ -428,10 +436,11 @@ export const useMain = create<MainState>()((set, get) => ({
     }
   },
 
-  loadSites: async (spaceId) => {
-    const sites = await api.spaceSites(spaceId);
-    set({ sites: { ...get().sites, [spaceId]: sites } });
-  },
+  loadSites: (spaceId) =>
+    joined(`sites ${spaceId}`, async () => {
+      const sites = await api.spaceSites(spaceId);
+      set({ sites: { ...get().sites, [spaceId]: sites } });
+    }),
 
   putSite: (spaceId, site) => {
     const list = get().sites[spaceId] ?? [];
@@ -441,17 +450,18 @@ export const useMain = create<MainState>()((set, get) => ({
     set({ sites: { ...get().sites, [spaceId]: next } });
   },
 
-  loadReport: async (spaceId) => {
-    const at = () => get().reports[spaceId] ?? REPORT_IDLE;
-    const put = (patch: Partial<ReportState>) => set({ reports: { ...get().reports, [spaceId]: { ...at(), ...patch } } });
-    // Only the first read shows placeholders; a refresh keeps the report on screen.
-    if (!at().view) put({ load: "reading", problem: "" });
-    try {
-      put({ view: await api.spaceReport(spaceId), load: "ready", problem: "" });
-    } catch (e) {
-      put({ load: "problem", problem: reasonOf(e, "Could not read the report") });
-    }
-  },
+  loadReport: (spaceId) =>
+    joined(`report ${spaceId}`, async () => {
+      const at = () => get().reports[spaceId] ?? REPORT_IDLE;
+      const put = (patch: Partial<ReportState>) => set({ reports: { ...get().reports, [spaceId]: { ...at(), ...patch } } });
+      // Only the first read shows placeholders; a refresh keeps the report on screen.
+      if (!at().view) put({ load: "reading", problem: "" });
+      try {
+        put({ view: await api.spaceReport(spaceId), load: "ready", problem: "" });
+      } catch (e) {
+        put({ load: "problem", problem: reasonOf(e, "Could not read the report") });
+      }
+    }),
 
   composeReport: async (spaceId) => {
     const at = () => get().reports[spaceId] ?? REPORT_IDLE;
@@ -474,16 +484,17 @@ export const useMain = create<MainState>()((set, get) => ({
 
   verdict: (recordId, body) => api.trackVerdict(recordId, body),
 
-  loadRoutines: async (spaceId) => {
-    const at = () => get().routines[spaceId] ?? ROUTINES_IDLE;
-    const put = (patch: Partial<RoutinesState>) => set({ routines: { ...get().routines, [spaceId]: { ...at(), ...patch } } });
-    if (at().load !== "ready") put({ load: "reading", problem: "" });
-    try {
-      put({ list: (await api.spaceRoutines(spaceId)) ?? [], load: "ready", problem: "" });
-    } catch (e) {
-      put({ load: "problem", problem: reasonOf(e, "Could not read what Athena does on her own") });
-    }
-  },
+  loadRoutines: (spaceId) =>
+    joined(`routines ${spaceId}`, async () => {
+      const at = () => get().routines[spaceId] ?? ROUTINES_IDLE;
+      const put = (patch: Partial<RoutinesState>) => set({ routines: { ...get().routines, [spaceId]: { ...at(), ...patch } } });
+      if (at().load !== "ready") put({ load: "reading", problem: "" });
+      try {
+        put({ list: (await api.spaceRoutines(spaceId)) ?? [], load: "ready", problem: "" });
+      } catch (e) {
+        put({ load: "problem", problem: reasonOf(e, "Could not read what Athena does on her own") });
+      }
+    }),
 
   putRoutine: (routine) => {
     const at = get().routines[routine.space_id];
@@ -510,14 +521,15 @@ export const useMain = create<MainState>()((set, get) => ({
     return run;
   },
 
-  loadSettings: async () => {
-    try {
-      get().putSettings(await api.settings());
-    } catch (e) {
-      // The look stays as painted; the Settings page says why it could not read.
-      set({ settingsProblem: reasonOf(e, "Could not read the settings") });
-    }
-  },
+  loadSettings: () =>
+    joined("settings", async () => {
+      try {
+        get().putSettings(await api.settings());
+      } catch (e) {
+        // The look stays as painted; the Settings page says why it could not read.
+        set({ settingsProblem: reasonOf(e, "Could not read the settings") });
+      }
+    }),
 
   putSettings: (view) => {
     applyLook(view.look);
@@ -571,6 +583,7 @@ function followClock(): void {
 /** Tests start from a clean store. */
 export function resetMain(): void {
   unfollow?.();
+  resetJoined();
   useMain.setState(initial());
 }
 

@@ -25,12 +25,14 @@ export interface Unfinished {
  *  read each time the place is shown, and again when the projects change and after a discard. */
 export function useUnfinished(): Unfinished {
   const spaces = useMain((s) => s.spaces);
+  const known = useMain((s) => s.spacesLoad === "ready" || s.spacesLoad === "problem");
   const [busy, setBusy] = useState("");
   const [refused, setRefused] = useState("");
   const [load, reload, stale] = useRead<BuildUp[]>(
     () => Promise.resolve().then(() => api.buildUps()).then((l) => l ?? []),
     `buildups ${spaces.map((s) => s.id).join(" ")}`,
     t("places.unfinished.problem"),
+    known, // not once before the projects are read and again after
   );
   const discard = async (id: string) => {
     setBusy(id);

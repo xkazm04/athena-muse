@@ -35,16 +35,36 @@ describe("events were missed", () => {
 });
 
 describe("a card filed or resolved", () => {
-  it("reads the projects again, once per event, so a badge counts what waits now", () => {
+  const card = { id: "card_1", space_id: "spc_a", action: "add_app" as const, label: "Add", args: {}, state: "waiting" as const, created: "2026-12-21T10:00:00Z" };
+  beforeEach(() => {
+    resetMain();
     vi.clearAllMocks();
     vi.mocked(api.cards).mockResolvedValue([]);
     vi.mocked(api.spaces).mockResolvedValue([]);
-    const card = { id: "card_1", space_id: "spc_a", action: "add_app" as const, label: "Add", args: {}, state: "waiting" as const, created: "2026-12-21T10:00:00Z" };
+  });
+
+  it("reads the projects again after each event, so a badge counts what waits now", async () => {
     useMain.getState().handleEvent({ type: "card_filed", card });
     expect(api.spaces).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
     useMain.getState().handleEvent({ type: "card_resolved", card: { ...card, state: "approved" } });
-    expect(api.spaces).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(api.spaces).toHaveBeenCalledTimes(2));
     expect(useMain.getState().cardsRev).toBe(2);
+  });
+
+  it("reads one round for a pile of cards, and one more for those filed while it was on its way", async () => {
+    let answer: (list: []) => void = () => undefined;
+    vi.mocked(api.spaces).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    for (let i = 0; i < 5; i++) {
+      useMain.getState().handleEvent({ type: "card_filed", card: { ...card, id: `card_${i}` } });
+      await new Promise((done) => setTimeout(done, 0));
+    }
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+    answer([]);
+    await vi.waitFor(() => expect(api.spaces).toHaveBeenCalledTimes(2));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(api.spaces).toHaveBeenCalledTimes(2);
+    expect(useMain.getState().cardsRev).toBe(5);
   });
 });
 
@@ -92,6 +112,9 @@ describe("what is counted follows the clock", () => {
     expect(api.spaces).not.toHaveBeenCalled();
     see(false);
     expect(api.spaces).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("athena:back")); // the same coming back, told twice
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
     window.dispatchEvent(new Event("athena:back"));
     expect(api.spaces).toHaveBeenCalledTimes(2);
   });

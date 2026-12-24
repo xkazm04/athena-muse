@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, ShapeAsk, SpaceSummary } from "../../lib/contract";
+import { joined } from "../../lib/joined";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
@@ -23,19 +24,22 @@ interface NeedsState {
 
 export const useNeeds = create<NeedsState>()(() => ({ needs: [], load: "idle", problem: "", first: null }));
 
-export async function loadNeeds(): Promise<void> {
-  if (useNeeds.getState().load !== "ready") useNeeds.setState({ load: "reading", problem: "" });
-  try {
-    const list = await api.needs();
-    useNeeds.setState({ needs: list?.needs ?? [], load: "ready", problem: "" });
-  } catch (e) {
-    useNeeds.setState({ load: "problem", problem: reasonOf(e, t("once.list.problem")) });
-  }
+export function loadNeeds(): Promise<void> {
+  return joined("needs", async () => {
+    if (useNeeds.getState().load !== "ready") useNeeds.setState({ load: "reading", problem: "" });
+    try {
+      const list = await api.needs();
+      useNeeds.setState({ needs: list?.needs ?? [], load: "ready", problem: "" });
+    } catch (e) {
+      useNeeds.setState({ load: "problem", problem: reasonOf(e, t("once.list.problem")) });
+    }
+  });
 }
 
 // A space changed (a turn, a keep, a sweep): the store reads the projects again, and the needs follow.
+// The projects read for the first time are no change: the needs are being read beside them.
 useMain.subscribe((state, before) => {
-  if (state.spaces !== before.spaces && useNeeds.getState().load !== "idle") void loadNeeds();
+  if (state.spaces !== before.spaces && before.spacesLoad === "ready" && useNeeds.getState().load !== "idle") void loadNeeds();
 });
 
 // The look a need's outline chose (ADR NEXT-e) is worn at once: its summary takes it before the list is

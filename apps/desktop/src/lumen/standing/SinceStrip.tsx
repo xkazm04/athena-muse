@@ -77,6 +77,12 @@ function Strip({ spaceId, offer }: { spaceId: string; offer: boolean }) {
   const loadStanding = useStanding((s) => s.load);
   const routines = useMain((s) => s.routines[spaceId]?.list);
   const report = useMain((s) => s.reports[spaceId]?.view);
+  // Read after what it follows, not before it and again after each: this strip reads the routines itself, and
+  // a page with a report starts that read as this one does.
+  const settled = useMain((s) => {
+    const own = s.routines[spaceId]?.load;
+    return (own === "ready" || own === "problem") && s.reports[spaceId]?.load !== "reading";
+  });
   const scheduled = routines?.some((r) => r.kind === "fetch") ?? false;
   // a run that ended, and records that changed, are read again
   const ran = routines?.map((r) => r.last_run?.id ?? "").join(" ") ?? "";
@@ -94,7 +100,7 @@ function Strip({ spaceId, offer }: { spaceId: string; offer: boolean }) {
   }, [scheduled, loadStanding]);
 
   useEffect(() => {
-    if (!spaceId) return;
+    if (!spaceId || !settled) return;
     let live = true;
     void Promise.resolve(api.changesSince(spaceId)).then(
       (got) => {
@@ -107,7 +113,7 @@ function Strip({ spaceId, offer }: { spaceId: string; offer: boolean }) {
     return () => {
       live = false;
     };
-  }, [spaceId, ran, report, n]);
+  }, [spaceId, settled, ran, report, n]);
 
   const changes = answer?.changes ?? [];
   const lines = answer?.lines ?? DEFAULT_LINES;
