@@ -501,6 +501,14 @@ describe("the decision panel on a need's page", () => {
     expect(within(decisions()).getByText("Where will you marry?")).toBeTruthy();
   });
 
+  it("keeps a note of two paragraphs with the questions, never as the page (UI night: the Spanish plan's note as \"What she wrote\")", async () => {
+    const note = "You want enough Spanish for daily life. I'll ask a few things first.\n\nThe questions beside this message cover your level and your time, so the plan can be sized to your answers.";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...asking, text: note }]);
+    await open("#p/spc_n/use");
+    expect(panel("Price my flat").querySelector('[data-lm-panel="need-words"]:not([data-spare])')).toBeNull();
+    expect(within(decisions()).getByText(/I'll ask a few things first/)).toBeTruthy();
+  });
+
   it("beside parts, makes a piece of writing past her note a part of the page, and keeps a short note with the questions", async () => {
     const body = Array.from({ length: 8 }, (_, n) => `**Section ${n + 1}.** ${"Words of the ad that run on. ".repeat(3)}`).join("\n\n");
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: `Here is the ad redrawn.\n\n${body}` }]);

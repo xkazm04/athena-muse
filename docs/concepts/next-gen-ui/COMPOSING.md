@@ -174,10 +174,15 @@ the mistake whatever the model writes.
   "counts and sums" stood under a list of steps. Renderer (`use/lines.tsx fromOf`).
 - **When a list is opened, keep it at a reading width**, because a step's words and "in 22 days" stood
   1,100 px apart. Wedding, `r4-wed-L1-1`. Layout (`needs.css`).
-- **When an overview stands across the page, its rows are as tall as what it draws, up to a third each**,
-  because at 1920 a dashboard's third of the page held 60 px of figures, and the mortgage's board and the
-  trip's map left two thirds of their cards empty. Flat, `b1x-flat-1920` → `b1y-flat-1920`; mortgage,
-  `b3b-mort-1920`. Layout (`needs.css`, `fit-content(34%)` rows).
+- **When parts stand on a need's page, its first two rows are as tall as what stands in them, up to a
+  third each, and the last row takes the rest**, because at 1920 a dashboard's third of the page held
+  60 px of figures, the mortgage's board and the trip's map left two thirds of their cards empty, and a
+  part under the lead waited at the third row behind a gap once the lead ended with what it held.
+  Flat, `b1x-flat-1920` → `b1y-flat-1920`; mortgage, `b3b-mort-1920`; Spanish plan, `b3a-span-small` →
+  `f-span-small`. Layout (`needs.css`, `fit-content(34%)` rows).
+- **When nothing is drawn, only writing is the page: two paragraphs or more after her first, or a long
+  one**, because the Spanish plan's two-paragraph note stood as "What she wrote" with the questions
+  docked beside it. Spanish plan, `b3-span-first` → `b3a-span-open`. Layout (`NeedStage.tsx written`).
 - **When a head counts ticks, the list does not count them again**, because "0 of 11 ticked" stood over
   a "0 of 11" bar. Sale. Layout (`needs.css`).
 - **When the lines aside are counted in a total's row, the count stands first and the word beside the

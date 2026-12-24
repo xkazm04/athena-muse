@@ -355,11 +355,12 @@
   }
 }
 
-/* an overview across the page is as tall as what it draws, up to its rows, and the parts under it take
-   the rest: a dashboard's figure and sentence are a band, not a third of the page (UI night: the flat at
-   1920, an empty band under the estimate), and a board or a route ends with its lines (the mortgage's
-   board, the trip's map, two thirds empty at 1920). */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows]:has(> .lm-panel:first-child[data-wide] .lm-ov) {
+/* the page's first two rows are as tall as what stands in them, up to a third each, and the last takes
+   the rest: an overview across the page ends with what it draws (a dashboard's figure and sentence are a
+   band, UI night: the flat at 1920; the mortgage's board and the trip's map two thirds empty), and a part
+   under the lead follows it rather than wait at the third row behind a gap (the Spanish plan's slots). A
+   part standing the page's height spans the last row too, and so takes what is left. */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows] {
   grid-template-rows: fit-content(34%) fit-content(34%) minmax(0, 1fr);
 }
 

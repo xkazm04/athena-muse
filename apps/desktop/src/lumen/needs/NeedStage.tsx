@@ -174,7 +174,10 @@ export function NeedStage({ project }: StageProps) {
   const doneText = live ? "" : page.answer;
   const paras = doneText.trim().split(/\n\s*\n/);
   const rest = paras.length > 1 ? paras.slice(1).join("\n\n") : "";
-  const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null);
+  // with nothing drawn, a piece of writing is more than a note: two paragraphs or more after her first,
+  // or a long one (UI night: the Spanish plan's two-paragraph note stood as "What she wrote")
+  const writing = rest.split(/\n\s*\n/).length >= 2 || rest.length >= WRITTEN || (paras.length === 1 && doneText.length >= WRITTEN);
+  const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null && writing);
   // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
   const about = written && paras.length > 1 ? paras[0]! : null;
   const wrote = about ? rest : doneText;
