@@ -181,3 +181,7 @@ def test_a_table_is_told_its_unknowns_its_money_its_answer_and_one_kind_of_row()
     assert "its number goes in a money column" in table
     assert "comes right after the first" in table
     assert "One table holds one kind of row" in table
+    # played again (batch 3): told to give examples a table of their own, the sale's redraw kept them, since
+    # a part is one table; it is told to leave them out, and that a column only some rows fill is the sign
+    assert "leave rows of another kind out" in table
+    assert "a column only some rows fill" in table

@@ -18,7 +18,8 @@ LINES_OF: dict[str, str] = {
     "has them. A cell you do not know is null, never 0. An amount in words is never a cell's figure: "
     'its number goes in a money column ("Price (CZK)"), and the page writes it. The column that answers '
     "the need (the reorder point, the price to ask) comes right after the first, the working after it. "
-    "One table holds one kind of row: examples with their prices are a table of their own.",
+    "One table holds one kind of row: leave rows of another kind out (examples with their prices are "
+    "another part, not rows under the factors); a column only some rows fill is the sign of two kinds.",
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "
