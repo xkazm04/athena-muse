@@ -2,13 +2,13 @@
   "version": 2,
   "_note": "Session scan: contexts judged by hand from the tree and the feature docs, membership resolved from git, every source and test file in exactly one context. docs/ is not mapped. Keep it current with ai-registry/scripts/personas-door.mjs contexts refresh.",
   "generator": "claude-code session scan",
-  "generated_at": "2026-12-23T22:28:54.529Z",
+  "generated_at": "2026-12-24T13:44:48.449Z",
   "provenance": {
-    "git_commit": "e82b4db30c2cc5a955e2958b494aa1d6d56b0599"
+    "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
     "contexts": 36,
-    "files": 1360
+    "files": 1384
   },
   "groups": [
     {
@@ -160,6 +160,10 @@
         "apps/desktop/src/lumen/needs/Decision.tsx",
         "apps/desktop/src/lumen/needs/NeedList.tsx",
         "apps/desktop/src/lumen/needs/NeedStage.tsx",
+        "apps/desktop/src/lumen/needs/agree.test.ts",
+        "apps/desktop/src/lumen/needs/agree.ts",
+        "apps/desktop/src/lumen/needs/compose.test.ts",
+        "apps/desktop/src/lumen/needs/compose.ts",
         "apps/desktop/src/lumen/needs/decision.test.tsx",
         "apps/desktop/src/lumen/needs/kept.tsx",
         "apps/desktop/src/lumen/needs/needs.css",
@@ -169,6 +173,8 @@
         "apps/desktop/src/lumen/needs/slots.test.ts",
         "apps/desktop/src/lumen/needs/slots.ts",
         "apps/desktop/src/lumen/needs/store.ts",
+        "apps/desktop/src/lumen/needs/wholeEnd.test.ts",
+        "apps/desktop/src/lumen/needs/wholeEnd.ts",
         "apps/desktop/src/lumen/needs/words.test.ts"
       ],
       "entry_points": [
@@ -199,6 +205,7 @@
         "src/athena/taint.py",
         "tests/test_delivery_review.py",
         "tests/test_erase_complete.py",
+        "tests/test_erase_finishes.py",
         "tests/test_forget_bytes.py",
         "tests/test_forget_holds.py",
         "tests/test_forget_signed.py",
@@ -566,6 +573,7 @@
         "tests/test_buildup_fill.py",
         "tests/test_buildup_golden.py",
         "tests/test_buildup_grown.py",
+        "tests/test_buildup_repeats.py",
         "tests/test_buildup_routes.py",
         "tests/test_contract_buildup.py",
         "tests/test_golden_runner.py"
@@ -595,6 +603,7 @@
         "apps/desktop/src/lumen/journey/Card.tsx",
         "apps/desktop/src/lumen/journey/Discard.tsx",
         "apps/desktop/src/lumen/journey/Picture.tsx",
+        "apps/desktop/src/lumen/journey/SentenceForm.tsx",
         "apps/desktop/src/lumen/journey/Stage.tsx",
         "apps/desktop/src/lumen/journey/archetypes/Canvas.tsx",
         "apps/desktop/src/lumen/journey/archetypes/Flow.tsx",
@@ -661,6 +670,7 @@
       "file_paths": [
         "src/athena/admission.py",
         "src/athena/export.py",
+        "src/athena/leftovers.py",
         "src/athena/routes_state.py",
         "src/athena/spaces.py",
         "src/athena/store.py",
@@ -765,6 +775,11 @@
         "apps/desktop/src/lumen/use/promises.tsx",
         "apps/desktop/src/lumen/use/records.tsx",
         "apps/desktop/src/lumen/use/register.ts",
+        "apps/desktop/src/lumen/use/totals.test.ts",
+        "apps/desktop/src/lumen/use/totals.ts",
+        "apps/desktop/src/lumen/use/treemap.css",
+        "apps/desktop/src/lumen/use/treemap.test.ts",
+        "apps/desktop/src/lumen/use/treemap.tsx",
         "apps/desktop/src/lumen/use/turns.test.tsx",
         "apps/desktop/src/lumen/use/turns.tsx",
         "apps/desktop/src/lumen/use/units.test.tsx",
@@ -1675,6 +1690,7 @@
         "apps/desktop/src/lumen/settings/SettingsStage.tsx",
         "apps/desktop/src/lumen/settings/accounts.tsx",
         "apps/desktop/src/lumen/settings/costs.tsx",
+        "apps/desktop/src/lumen/settings/data.test.tsx",
         "apps/desktop/src/lumen/settings/data.tsx",
         "apps/desktop/src/lumen/settings/devices/MessageBox.tsx",
         "apps/desktop/src/lumen/settings/devices/QrSvg.tsx",
@@ -1711,6 +1727,7 @@
         "apps/desktop/src/lumen/settings/people/people.css",
         "apps/desktop/src/lumen/settings/people/people.test.tsx",
         "apps/desktop/src/lumen/settings/reads.ts",
+        "apps/desktop/src/lumen/settings/sent.tsx",
         "apps/desktop/src/lumen/settings/settings.css",
         "apps/desktop/src/lumen/settings/settings.test.tsx",
         "apps/desktop/src/lumen/settings/spend.tsx",
@@ -1751,6 +1768,7 @@
         "apps/desktop/src/lumen/setup/short.test.ts",
         "apps/desktop/src/lumen/setup/tone.tsx",
         "apps/desktop/src/lumen/setup/twin.tsx",
+        "apps/desktop/src/lumen/setup/twinLeft.test.ts",
         "apps/desktop/src/lumen/setup/types.ts",
         "apps/desktop/src/lumen/setup/voice.ts",
         "apps/desktop/src/lumen/setup/walk.ts",
@@ -1854,6 +1872,7 @@
         "apps/desktop/src/lumen/places/book.test.tsx",
         "apps/desktop/src/lumen/places/choreWords.ts",
         "apps/desktop/src/lumen/places/chores.test.tsx",
+        "apps/desktop/src/lumen/places/fit.test.tsx",
         "apps/desktop/src/lumen/places/home.test.tsx",
         "apps/desktop/src/lumen/places/load.ts",
         "apps/desktop/src/lumen/places/memory.test.tsx",
@@ -1937,6 +1956,7 @@
         "apps/desktop/src/lumen/locale/catalog.test.ts",
         "apps/desktop/src/lumen/locale/check.ts",
         "apps/desktop/src/lumen/locale/codes.json",
+        "apps/desktop/src/lumen/locale/cost.ts",
         "apps/desktop/src/lumen/locale/en.character.ts",
         "apps/desktop/src/lumen/locale/en.codes.ts",
         "apps/desktop/src/lumen/locale/en.decision.ts",
@@ -1966,6 +1986,7 @@
         "apps/desktop/src/lumen/locale/en.voice.ts",
         "apps/desktop/src/lumen/locale/entry.ts",
         "apps/desktop/src/lumen/locale/format.ts",
+        "apps/desktop/src/lumen/locale/held.test.ts",
         "apps/desktop/src/lumen/locale/said.test.ts",
         "apps/desktop/src/lumen/locale/said.ts",
         "apps/desktop/src/lumen/locale/t.test.ts",
@@ -1973,6 +1994,8 @@
         "apps/desktop/src/lumen/theme/character.css",
         "apps/desktop/src/lumen/theme/character.ts",
         "apps/desktop/src/lumen/theme/fonts.css",
+        "apps/desktop/src/lumen/theme/layout.test.ts",
+        "apps/desktop/src/lumen/theme/layout.ts",
         "apps/desktop/src/lumen/theme/palette.ts",
         "apps/desktop/src/lumen/theme/palettes.css",
         "apps/desktop/src/lumen/theme/tokens.css",
@@ -2150,6 +2173,7 @@
         "tests/test_old_cards.py",
         "tests/test_overview.py",
         "tests/test_pictures.py",
+        "tests/test_projects_used.py",
         "tests/test_showcase.py",
         "tests/test_web_read.py"
       ],
