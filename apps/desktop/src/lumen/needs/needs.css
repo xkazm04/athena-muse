@@ -345,6 +345,16 @@
   max-block-size: 100%;
 }
 
+/* a part across the page whose table is narrower than the page takes the table's width: the room is
+   the ground's, never an empty strip in a card (UI night: the flat's "What sets its price", the right
+   third of its panel empty) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel[data-wide]:not([data-spare], [data-focus]):has(.lm-l-table):not(:has(.lm-ov)) {
+  justify-self: start;
+  inline-size: fit-content;
+  min-inline-size: min(100%, 30em);
+  max-inline-size: 100%;
+}
+
 /* a table keeps a reading width on a wide page, so a row's words and its figures stay one glance apart
    (UI night: the café's stock at 1920, "Coffee (kg)" 600 px from its 8) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-table > table {

@@ -121,6 +121,7 @@ export function Panel({ def }: { def: PanelDef }) {
       data-focus={focused ? "" : undefined}
       data-column={column ? "" : undefined}
       data-spare={def.spare ? "" : undefined}
+      data-wide={!focused && (def.span ?? 4) >= 12 ? "" : undefined}
       data-glyph={def.glyph}
       data-ref={def.pointAs ?? def.title}
       aria-label={def.title}
