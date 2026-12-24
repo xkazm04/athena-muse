@@ -29,9 +29,12 @@ function unbilled(x: LedgerTotals): string[] {
 /** What stands beside the billed figure: plan use and unpriced calls; empty when there are neither. */
 export const apartWords = (x: LedgerTotals): string => unbilled(x).join(comma());
 
+/** The billed part in words, for where there is no room for the rest. */
+export const billedWords = (x: LedgerTotals): string => (x.cost_usd > 0 ? t("settings.money.billed", { cost: billedFigure(x) }) : billedFigure(x));
+
 /** The whole of it in one line, billed first. */
 export function costWords(x: LedgerTotals): string {
-  const billed = x.cost_usd > 0 ? [t("settings.money.billed", { cost: billedFigure(x) })] : x.unpriced ? [] : [t("settings.money.nothing")];
+  const billed = x.cost_usd > 0 || !x.unpriced ? [billedWords(x)] : [];
   return [...billed, ...unbilled(x)].join(comma());
 }
 

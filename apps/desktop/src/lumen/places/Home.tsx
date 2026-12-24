@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, useMain } from "../../main/store";
-import { costWords } from "../locale/cost";
+import { billedWords, costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { NeedList } from "../needs/NeedList";
@@ -100,7 +100,7 @@ export function HomePlace() {
     body: (
       <div className="lm-pl-stack">
         {spaces.length || unfinished.items.length ? (
-          <Fit className="lm-rows">
+          <Fit className="lm-rows" over={open.length - recent.length + Math.max(0, unfinished.items.length - HOME_UNFINISHED)}>
             {unfinished.items.slice(0, HOME_UNFINISHED).map((b) => (
               <UnfinishedRow key={b.id} b={b} />
             ))}
@@ -181,8 +181,10 @@ export function HomePlace() {
     state: "ready",
     body: (
       <div className="lm-pl-stack">
-        <div className="lm-pl-figrow">
-          <span className="lm-pl-meta">{ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: costWords(ledger.totals) }) : ""}</span>
+        <div className="lm-pl-figrow" data-line="">
+          <span className="lm-pl-meta" title={ledger ? costWords(ledger.totals) : undefined}>
+            {ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: billedWords(ledger.totals) }) : ""}
+          </span>
           <Go to={{ view: "athena" }} label={t("places.home.book.open")} />
         </div>
         <ClampLine text={activeName ? t("places.home.book.line", { name: activeName }) : t("places.home.book.none")} />

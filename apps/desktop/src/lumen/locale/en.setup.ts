@@ -125,7 +125,7 @@ export const setup = {
   // ---------- engine ----------
   "setup.engine.kicker": "Engine · required",
   "setup.engine.later": "Leave for later",
-  "setup.engine.later.none": "Later chooses nothing: no project can start until an engine is in. Settings, Show the welcome again, brings you back.",
+  "setup.engine.later.none": "No project can start until an engine is in. Settings, Show the welcome again, brings you back.",
   "setup.engine.later.kept": "Later changes nothing: {name} stays in force.",
   "setup.engine.title": "Give Athena an {em}",
   "setup.engine.title.em": "engine",

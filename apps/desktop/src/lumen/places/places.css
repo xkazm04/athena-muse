@@ -54,6 +54,11 @@
   min-inline-size: 0;
 }
 
+/* Words beside a button: they wrap in their own room, and the button keeps its place. */
+[data-lumen] .lm-pl-figrow[data-line] {
+  flex-wrap: nowrap;
+}
+
 [data-lumen] .lm-pl-figrow > .lm-figure {
   line-height: 1;
 }

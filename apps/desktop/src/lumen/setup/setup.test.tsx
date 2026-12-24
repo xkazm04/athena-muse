@@ -493,7 +493,7 @@ describe("the setup does not trap", () => {
   it("leaves the engine for later in one press, saying what that means", async () => {
     begun({ account: "anthropic:key" });
     await open("#setup/engine");
-    expect(card().textContent).toContain("no project can start until an engine is in");
+    expect(card().textContent).toContain("No project can start until an engine is in");
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Leave for later" })));
     expect(useMain.getState().route).toEqual({ view: "projects" });
     cleanup();

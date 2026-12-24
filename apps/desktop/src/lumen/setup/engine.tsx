@@ -225,7 +225,8 @@ export function SignInKind({ pick }: KindProps) {
         <span>{t("setup.engine.signin.frame", { program })}</span>
         <span className="lm-su-lk">{Icon.lock}</span>
       </div>
-      <p>{t("setup.engine.signin.how", { program, provider: PROVIDER_LABEL[providerOf(c)]() })}</p>
+      {/* signed out, the program's own line and its command say how */}
+      {commands.length && !checking ? null : <p>{t("setup.engine.signin.how", { program, provider: PROVIDER_LABEL[providerOf(c)]() })}</p>}
       <p className="lm-su-status" data-s={!checking && state === "in" ? "ok" : !checking && (state === "closed" || state === "out") ? "warn" : undefined} role="status">
         {said}
       </p>

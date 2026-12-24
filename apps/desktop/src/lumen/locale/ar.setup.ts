@@ -125,7 +125,7 @@ export const setup = {
   // ---------- engine ----------
   "setup.engine.kicker": "المحرك · مطلوب",
   "setup.engine.later": "تأجيل إلى وقت لاحق",
-  "setup.engine.later.none": "التأجيل لا يختار شيئًا: لا يمكن بدء أي مشروع قبل وجود محرك. تعيدك الإعدادات إلى هنا عبر «عرض الترحيب مرة أخرى».",
+  "setup.engine.later.none": "لا يمكن بدء أي مشروع قبل وجود محرك. تعيدك الإعدادات إلى هنا عبر «عرض الترحيب مرة أخرى».",
   "setup.engine.later.kept": "التأجيل لا يغيّر شيئًا: يبقى {name} ساري المفعول.",
   "setup.engine.title": "تحتاج Athena إلى {em}",
   "setup.engine.title.em": "محرك",

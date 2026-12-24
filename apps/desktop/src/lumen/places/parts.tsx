@@ -75,8 +75,9 @@ export function Whose({ label, current, spaces, pick }: { label: string; current
 /** A list that shows the items that fit its panel and counts the rest (as the Use workspace's lists do):
  *  an item past the panel's foot is hidden, out of the tab order too, and comes back when there is room
  *  (one layer up, or a larger window). The count sits over the list's foot, so showing it never changes
- *  the height the list is measured in; when not one item fits, nothing is counted. */
-export function Fit({ as: Tag = "div", className, children }: { as?: "div" | "ul"; className: string; children: ReactNode }) {
+ *  the height the list is measured in; when not one item fits, nothing is counted. `over` is how many more there are
+ *  than the items given, counted with the rest. */
+export function Fit({ as: Tag = "div", className, over = 0, children }: { as?: "div" | "ul"; className: string; over?: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [rest, setRest] = useState(0);
   useLayoutEffect(() => {
@@ -87,13 +88,13 @@ export function Fit({ as: Tag = "div", className, children }: { as?: "div" | "ul
     const fit = () => {
       const items = [...list.children] as HTMLElement[];
       for (const el of items) el.hidden = false;
-      const height = box.clientHeight + 0.5;
+      const height = box.clientHeight + 0.5 - (over ? REST_LINE : 0);
       const fitting = (foot: number) => items.findIndex((el) => el.offsetTop + el.offsetHeight > foot);
       let shown = fitting(height);
-      if (shown !== -1) shown = Math.max(0, fitting(height - REST_LINE));
+      if (shown !== -1) shown = Math.max(0, fitting(height - (over ? 0 : REST_LINE)));
       if (shown === -1) shown = items.length;
       items.forEach((el, i) => (el.hidden = i >= shown));
-      setRest(shown ? items.length - shown : 0);
+      setRest(shown ? items.length - shown + over : 0);
     };
     fit();
     const watch = new ResizeObserver(fit);

@@ -11,6 +11,26 @@
   block-size: 100%;
 }
 
+/* The panel says under the band what could not be counted: the band leaves it that line. */
+[data-lumen] .lm-pb:has(> .lm-partial):has(> .lm-pb__body > .lm-dv-out) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-lumen] .lm-pb:has(> .lm-partial) > .lm-pb__body:has(> .lm-dv-out) {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-pb__body:has(> .lm-dv-out) + .lm-partial {
+  flex: none;
+  margin-block: 2px 0;
+}
+
+[data-lumen] .lm-pb:has(> .lm-partial) .lm-dv-out :is(.lm-dv-big, .lm-dv-oh p) {
+  -webkit-line-clamp: 1;
+}
+
 [data-lumen] .lm-dv-oh {
   display: flex;
   flex-direction: column;
@@ -44,7 +64,8 @@
 
 [data-lumen] .lm-dv-facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* fewer facts take the whole width, so a long one is read and not cut */
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
   gap: 16px;
   margin: 0;
   min-inline-size: 0;
@@ -74,7 +95,7 @@
   line-height: 1.3;
   color: var(--lm-ink);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

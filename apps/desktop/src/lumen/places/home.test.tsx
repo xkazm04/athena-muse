@@ -162,7 +162,7 @@ describe("home", () => {
   it("says what her book's calls were billed, plan use apart, and whose conversation it holds, and opens her book", async () => {
     await open("#home", { active: "spc_a", ledger: { rows: [], totals: { calls: 3, cost_usd: 0.0123, cost_estimated: true, plan_calls: 2, plan_usd: 1.5 } } });
     const book = panel("Her book");
-    expect(within(book).getByText("3 calls so far · $0.0123 est. billed on your keys, plan use worth $1.50 at list prices")).toBeTruthy();
+    expect(within(book).getByText("3 calls so far · $0.0123 est. billed on your keys").title).toBe("$0.0123 est. billed on your keys, plan use worth $1.50 at list prices");
     expect(within(book).getByText("Your conversation in Taxes: what you asked, what she did, and what it cost.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(book).getByRole("button", { name: "Open her book" })));
     expect(useMain.getState().route).toEqual({ view: "athena" });
