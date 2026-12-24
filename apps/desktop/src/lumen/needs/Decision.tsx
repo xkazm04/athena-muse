@@ -10,13 +10,14 @@
 // is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
 // package owns this file.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
 import { t, type MessageKey } from "../locale/t";
 import { VoiceSlot } from "../shell/Voice";
 import { figure } from "../use/format";
+import { useWholeEnd } from "./wholeEnd";
 
 /** One exchange in a question's thread: the person's words and her reply. */
 export interface ThreadLine {
@@ -134,48 +135,9 @@ export function stepsOf(asks: readonly ShapeAsk[], reopened: string | null, keep
   return asks.filter((a) => a.id === reopened || (a.kind === "keep" ? !keepDeclined : isOpenAsk(a)));
 }
 
-/** The room left under the last whole option: less than the gap before the next, so none peeks in. */
-const AIR = 4;
-/** What the body holds that it shows whole or not at all, in its order. */
+/** What the body holds that it shows whole or not at all, in its order: it ends on a whole option, so
+ *  none stands half under the pager (UI night, critic: the next option sliced under the pager). */
 const WHOLE = ".lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot";
-
-/** The body ends on a whole option: when what it holds runs past it, its height stops at the foot of the
- *  last option or line it shows whole, so none stands half under the pager or the fade (UI night, critic:
- *  the next option sliced under the pager). The rest is a scroll away, and its edge says so with a rule
- *  rather than a fade (`data-whole`, needs.css). */
-function useWholeEnd(ref: RefObject<HTMLDivElement>, key: unknown): void {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const fit = () => {
-      el.style.maxBlockSize = "";
-      el.removeAttribute("data-whole");
-      if (el.scrollHeight <= el.clientHeight + 1) return;
-      const top = el.getBoundingClientRect().top - el.scrollTop;
-      const room = el.clientHeight - AIR;
-      let end = 0;
-      for (const part of el.querySelectorAll<HTMLElement>(WHOLE)) {
-        const foot = part.getBoundingClientRect().bottom - top;
-        if (foot <= room && foot > end) end = foot;
-      }
-      if (end <= 0) return;
-      el.style.maxBlockSize = `${Math.ceil(end + AIR)}px`;
-      el.setAttribute("data-whole", "");
-    };
-    // scrolled, its top says there is more above with a fade, as a list's edge does (UI night: the café's
-    // panel, scrolled to its next question, cut her words at a hard top edge)
-    const scrolled = () => el.toggleAttribute("data-scrolled", el.scrollTop > 1);
-    fit();
-    scrolled();
-    el.addEventListener("scroll", scrolled, { passive: true });
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-    ro?.observe(el.parentElement ?? el);
-    return () => {
-      ro?.disconnect();
-      el.removeEventListener("scroll", scrolled);
-    };
-  }, [ref, key]);
-}
 
 export function Decision(props: DecisionProps): ReactNode {
   const { asks, draft, words, foot, autoFocus, onClose, onSend, disabled, keepDeclined = false, place = "centre" } = props;
@@ -186,7 +148,18 @@ export function Decision(props: DecisionProps): ReactNode {
   const [reopened, setReopened] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [at, setAt] = useState<string | null>(null);
-  useWholeEnd(body, [at, reopened, picked, words, asks]);
+  useWholeEnd(body, [at, reopened, picked, words, asks], WHOLE);
+  // the open question's options get the panel's height first: when they would run past its foot, the body
+  // starts at the question, her words and the answers above it a scroll back (UI night, critic: the sale's
+  // panel showed no option of its open question; the café's only the first)
+  useLayoutEffect(() => {
+    const el = body.current;
+    const q = el?.querySelector<HTMLElement>("section.lm-dc-q");
+    const last = q?.querySelector<HTMLElement>(".lm-dc-opts > :last-child");
+    if (!el || !q || !last) return;
+    const top = el.getBoundingClientRect().top;
+    if (last.getBoundingClientRect().bottom > top + el.clientHeight + 1) el.scrollTop += q.getBoundingClientRect().top - top;
+  }, [at, asks, words]);
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
