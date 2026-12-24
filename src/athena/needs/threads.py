@@ -316,8 +316,9 @@ TALK_WORTH = (
     "reads. Say what it rests on and what of theirs would move it, and point them to it."
 )
 TALK_FIGURE = (
-    "## The page's figure\nThe page shows {figure} ({what}). When you speak of that quantity, cite this "
-    "figure as the page writes it; never give another figure or range for it."
+    "## The page's figure\nThe page shows {what}, worked out again from the lines this turn draws. When "
+    "you speak of that quantity, point to the page's figure by what it is; never give a figure or range "
+    "for it yourself, not even the one it showed before."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
@@ -417,28 +418,26 @@ def talk_frame(
 ) -> str:
     """Her instructions for the talk: the single run's frame for a need replaced by the talk's, what to do
     with a project at first glance (`ask_first`, as the outline is told), the slots when she waited for
-    them, and the page's figure when its overview was drawn, so one quantity has one figure (UI night: her
-    "8.5 to 10.5 million" beside the page's estimate)."""
+    them, and what the page's figure is when its overview was drawn, so one quantity has one figure (UI
+    night: her "8.5 to 10.5 million" beside the page's estimate). Never its number: the talk runs while the
+    parts are drawn again, so the number it read is the last turn's (played: her "EUR 66.70" beside the
+    redrawn "€67.40")."""
     frame = TALK_FRAME + "\n\n" + TALK_WORTH + ("\n\n" + TALK_QUESTIONS if ask_first else "")
     out = system.replace(need_turn.FRAME, frame, 1)
     if slots:
         out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
-    if drawn is not None and (said := page_figure(drawn)) is not None:
-        out += "\n\n" + TALK_FIGURE.format(figure=said[0], what=said[1])
+    if drawn is not None and (what := page_quantity(drawn)) is not None:
+        out += "\n\n" + TALK_FIGURE.format(what=what)
     return out
 
 
-def page_figure(spec: OverviewSpec) -> tuple[str, str] | None:
-    """The figure an overview shows as its head, as the window writes it, and what it is: a dashboard's
-    estimate to three significant figures, or the total of the lines; None when it shows none."""
-    estimate = next((x for x in spec["tiles"] if x["id"] == need_overview.ESTIMATE and "price" in x), None)
-    if estimate is not None:
-        amount = float(f"{estimate['price']:.3g}")
-        return f"{estimate.get('currency', '')} {amount:,.0f}".strip(), "the estimate from asking prices read"
+def page_quantity(spec: OverviewSpec) -> str | None:
+    """What the figure an overview shows as its head is: a dashboard's estimate, or the total of the lines;
+    None when it shows none."""
+    if any(x["id"] == need_overview.ESTIMATE and "price" in x for x in spec["tiles"]):
+        return "the estimate from asking prices read"
     if "total" in spec:
-        total = spec["total"]
-        said = f"{total:,.0f}" if float(total).is_integer() else f"{total:,.2f}"
-        return f"{spec.get('currency', '')} {said}".strip(), "the total of the page's lines"
+        return "the total of the page's lines"
     return None
 
 

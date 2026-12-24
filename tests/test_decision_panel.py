@@ -471,15 +471,21 @@ WORTH_OUTLINE = {
 }
 
 
-def test_her_words_cite_the_figure_the_page_shows_and_give_none_beside_it() -> None:
+def test_her_words_point_to_the_figure_the_page_shows_and_give_no_number_for_it() -> None:
+    # she talks while the parts are drawn again, so the figure she could read is the last turn's: she is
+    # told what the page's figure is, never its number (UI night: her "EUR 66.70" beside the redrawn €67.40)
     estimate = {"id": "estimate", "label": "Your flat", "price": 11111391.0, "currency": "CZK"}
     dashboard = cast("OverviewSpec", {"kind": "dashboard", "title": "Worth", "tiles": [estimate]})
     framed = threads.talk_frame(need_turn.FRAME, None, drawn=dashboard)
-    assert "The page shows CZK 11,100,000 (the estimate from asking prices read)" in framed
-    collage = cast("OverviewSpec", {"kind": "collage", "title": "Budget", "tiles": [], "total": 18000.0})
-    priced = cast("OverviewSpec", {**collage, "currency": "EUR"})
-    assert "EUR 18,000" in threads.talk_frame(need_turn.FRAME, None, drawn=priced)
-    # nothing drawn yet, or nothing to cite: no figure is named
+    assert "The page shows the estimate from asking prices read" in framed
+    assert "11,1" not in framed and "never give a figure or range" in framed
+    collage = cast(
+        "OverviewSpec",
+        {"kind": "collage", "title": "Budget", "tiles": [], "total": 18000.0, "currency": "EUR"},
+    )
+    framed = threads.talk_frame(need_turn.FRAME, None, drawn=collage)
+    assert "the total of the page's lines" in framed and "18,000" not in framed
+    # nothing drawn yet, or nothing to point to: no figure is named
     assert "The page shows" not in threads.talk_frame(need_turn.FRAME, None)
     board = cast("OverviewSpec", {"kind": "board", "title": "Steps", "tiles": []})
     assert "The page shows" not in threads.talk_frame(need_turn.FRAME, None, drawn=board)

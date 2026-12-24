@@ -720,3 +720,9 @@ def test_a_head_that_scales_its_money_gives_its_numbers_no_currency() -> None:
     assert read("Budget (\u2019000 EUR)") is None
     assert read("Cost (CZK)") == "CZK"
     assert read("Amount (€)") == "EUR"
+
+
+def test_the_sentence_leaves_the_total_to_the_daemon() -> None:
+    # the daemon sums the lines and shows the total beside the sentence: a total in the sentence was a
+    # second figure for one quantity (UI night: "about €67" beside €67.40, the dinners' shopping list)
+    assert "Never a total, a sum or a figure the lines add up to" in ov.DRAW_FRAME

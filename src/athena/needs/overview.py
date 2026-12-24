@@ -93,7 +93,8 @@ optional", "stops": {"L3": "S2"}, "search": {...}}
 tags. "map" for a route (a trip, a journey): its stops and legs. "dashboard" for a sale or a purchase (a \
 flat, a house, a car), or what one is worth: similar listings' prices nearby. "board" for anything else.
 - title: what the graphic shows, in a few words, in the person's language.
-- note: what matters most on it, in one sentence; leave it out when nothing does.
+- note: what matters most on it, in one sentence; leave it out when nothing does. Never a total, a sum \
+or a figure the lines add up to: the daemon works the total out and shows it beside your sentence.
 - stops (map only): each line (L1, L2, ...) that belongs to one stop of the route, to that stop's step \
 (S1, S2, ...). Leave out lines that belong to no one stop.
 - search (dashboard only): {"query": "the thing and the place in a few words, as a listing site is \
