@@ -362,7 +362,7 @@ describe("The Develop stage", () => {
     expect(screen.getByRole("alert").textContent).toContain("The daemon could not start it");
     expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0 }); // still offered
 
-    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_2", sentence: "Chase the second quote", state: "reading", rev: 0, answers: [], carry: [], blueprint: { parts: [], links: [] }, answers: [] } as unknown as BuildUp);
+    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_2", sentence: "Chase the second quote", state: "reading", rev: 0, answers: [], carry: [], blueprint: { parts: [], links: [] } } as unknown as BuildUp);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
     expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0, buildup: "bld_2" });
   });
