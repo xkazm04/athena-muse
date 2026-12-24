@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
+import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, SlotWeight, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
 import { said } from "../locale/said";
@@ -31,10 +31,11 @@ import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decisio
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { displayed, leadOf, pageOf } from "./page";
 import { LINE_PARTS, PROSE_PARTS, useWholeEnd, wholeEnd } from "./wholeEnd";
-import { dockPlan, linesOf, OVERVIEW, PAGE_ROWS, pagePlan, stackPlan, type PagePart } from "./slots";
+import { compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
+import { OVERVIEW } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
-import { LEAD, SLACK, WRITTEN } from "../theme/layout";
+import { GRAPHIC_FLOOR, LEAD, MORE_LINE, WRITTEN } from "../theme/layout";
 import { heldTogether } from "../locale/format";
 
 const ADD = "need-add";
@@ -46,6 +47,8 @@ const PARTS_SHOWN = 3;
 const NO_PROMPTS: Prompt[] = [];
 const NO_STATES = {};
 const NO_IDS: string[] = [];
+/** Reading order among the parts: the one that matters most first, her order among equals. */
+const RANK: Record<SlotWeight, number> = { primary: 0, supporting: 1, aside: 2 };
 
 /** One entry of the page's parts: a part to draw, or a slot of the outline still waiting for its part. */
 type Entry = { id: string; kind: string; block?: ShownBlocks["blocks"][number]; value?: ShownBlocks["values"][string]; place?: Place };
@@ -226,11 +229,11 @@ export function NeedStage({ project }: StageProps) {
   useStageHead(head);
   usePrompts(NO_PROMPTS);
 
-  // the page measures what it drew at the size it is given: a column that hides lines beside a side that
-  // ends early takes half the page (useRoomy)
-  const roomy = useRoomy();
-  const built = useMemo<{ list: PanelDef[]; key: string }>(() => {
-    if (!project) return { list: [], key: "" };
+  // the page measures what it drew at the size it is given, and lays it out by the one rule (compose.ts)
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const docked = place === "dock" && !pill;
+  const built = useMemo<{ list: PanelDef[]; key: string; ids: string[]; fills: string[] }>(() => {
+    if (!project) return { list: [], key: "", ids: [], fills: [] };
     // An outline's places first, in its order, each keeping its panel from outline to part; then any part
     // no slot names, as a reply in one run draws them; the overview, when there is one, first of all.
     const placed: Entry[] = placesOf(slots, blocks, slotStates, slotsFailed, live, later).map((place) => ({
@@ -251,24 +254,27 @@ export function NeedStage({ project }: StageProps) {
     // the route's fourteen stops over the route)
     const drawn = [...drawnBy(top[0]?.value?.overview, all), ...graphic.filter((p) => !top.includes(p))];
     const rest = all.filter((p) => !graphic.includes(p) && !drawn.includes(p));
-    // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
-    const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
-    const key = `${shown.map((p) => p.id).join("|")}@${pill ? "pill" : place}`;
-    const shapes = shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p))));
-    // beside the docked panel, two columns of parts at most (dockPlan); her answer over a lone part leads
-    // it (stackPlan)
-    const plan = beside
-      ? stackPlan([...pagePlan(shapes)].sort((a, b) => (shown[b.at]!.id === WORDS ? 1 : 0) - (shown[a.at]!.id === WORDS ? 1 : 0)))
-      : place === "dock" && !pill
-        ? dockPlan(shapes)
-        : pagePlan(shapes, roomy.at === key);
-    // the parts in the row under an overview of two rows, whose lines may come first (useRoomy `under`)
-    const under = top.length && plan[0]?.rows === 2 ? plan.filter((x, n) => n > 0 && x.rows === 1).map((x) => shown[x.at]!.id) : [];
-    roomy.plan.current = { key, ids: plan.map((x) => shown[x.at]!.id), column: plan.findIndex((x, n) => n > 0 && x.span === 4 && x.rows === PAGE_ROWS && plan[0]!.span === 8), under };
-    const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN), ...drawn];
+    // in reading order, the answer first: her written answer (UI night, critic: the literature review's
+    // synthesis the smallest card under a board of citations), then the overview when it is the answer (a
+    // figure, or the graphic of the part that answers), the part that answers, the overview when it is
+    // not (the dinners' shopping board over the seven dinners), and the parts by how much each matters,
+    // her order among equals; past PARTS_SHOWN they are spare
+    const answer = rest.filter((p) => p.id === WORDS);
+    const weight = (p: Entry) => RANK[p.place?.slot.weight ?? "supporting"];
+    const ranked = rest.filter((p) => p.id !== WORDS).map((p, n) => ({ p, n, w: weight(p) }));
+    ranked.sort((a, b) => a.w - b.w || a.n - b.n);
+    const leads = top[0]?.value?.overview?.kind === "dashboard" || drawn.some((p) => weight(p) === 0) || !ranked.some((x) => x.w === 0);
+    const others = leads ? [...top, ...ranked.map((x) => x.p)] : [...ranked.filter((x) => x.w === 0).map((x) => x.p), ...top, ...ranked.filter((x) => x.w > 0).map((x) => x.p)];
+    const shown = [...answer, ...others.slice(0, PARTS_SHOWN - answer.length + top.length)];
+    const ids = shown.map((p) => p.id);
+    const key = `${ids.join("|")}@${pill ? "pill" : place}`;
+    // the places the rule gives them once they are measured; until then, each across the page
+    const spots = measured?.key === key ? new Map(compose(measured.sizes, measured.room).map((s) => [s.id, s])) : null;
+    const parts = [...shown, ...others.slice(PARTS_SHOWN - answer.length + top.length), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
-      const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
-      const spare = n >= plan.length;
+      const spot = spots?.get(p.id);
+      const size = spot ? { span: spot.span, rows: 1, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
+      const spare = n >= shown.length;
       if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
       const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load() };
@@ -280,10 +286,15 @@ export function NeedStage({ project }: StageProps) {
       return { ...def, body: <OverviewOpened id={p.id} graphic={def.body} board={p.value?.overview?.kind === "board"} parts={opens} scope={scope} />, spare };
     });
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
-    return { list: [...defs, add], key };
-  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, roomy.at, roomy.plan, pill, place, beside]);
+    // a graphic that reflows into any width: a collage, a map, a board (a dashboard reads at its width)
+    const fills = top.filter((p) => p.value?.overview?.kind !== "dashboard").map((p) => p.id);
+    return { list: [...defs, add], key, ids, fills };
+  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, measured, pill, place, beside]);
   const panels = built.list;
-  useRoomyMeasure(roomy, panels);
+  // with nothing drawn, her writing alone is the page
+  const alone = written && !drawnAny;
+  const onPage = useMemo(() => (alone ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels), [alone, wrote, panels]);
+  useCompose(alone ? `${WORDS}@${place}` : built.key, alone ? [WORDS] : built.ids, alone ? [] : built.fills, docked, onPage, setMeasured);
   // an opened part ends on a whole line above its footer, never a row under a fade or its sum (UI night,
   // critic: the sale's, the trip's and the dinners' opened lists)
   const opened = useLayers((s) => s.focused);
@@ -363,9 +374,9 @@ export function NeedStage({ project }: StageProps) {
 
   return (
     <>
-      <PanelGrid panels={written && !drawnAny ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels} label={project?.name} rows={3} />
+      <PanelGrid panels={alone ? withSpot(onPage, measured, `${WORDS}@${place}`) : onPage} label={project?.name} rows={3} />
       {project ? (
-        <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place} data-under={built.key && roomy.under === built.key ? "" : undefined} data-lead={beside ? "" : undefined}>
+        <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
           {pill ? null : (
             <Decision
               spaceId={id}
@@ -404,86 +415,135 @@ export function NeedStage({ project }: StageProps) {
   );
 }
 
+/** The parts of one page as they were measured, and the room they were measured in (compose.ts). */
+interface Measured {
+  key: string;
+  sizes: Sized[];
+  room: Room;
+}
+
+/** The page's parts at the places the rule gives them, once measured: a page of her words alone. */
+function withSpot(panels: PanelDef[], measured: Measured | null, key: string): PanelDef[] {
+  if (measured?.key !== key) return panels;
+  const spots = new Map(compose(measured.sizes, measured.room).map((s) => [s.id, s]));
+  return panels.map((p) => {
+    const spot = spots.get(p.id);
+    return spot && !p.spare ? { ...p, span: spot.span, rows: 1, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : p;
+  });
+}
+
 /**
- * The page's column measured: when the list standing as a column beside the lead hides lines while the
- * side beside it ends a quarter of the column's height or more short of its foot (its cards end with what
- * they hold), or hides two or more beside an overview, whose graphic reflows at any width, the column
- * takes half the page for that plan and that size (UI night, critic: the trip's checklist hid a step
- * beside a map card 60% empty; the wedding's timeline hid five of eleven beside nine figures; the room
- * goes to the part with more to show). `at` is the plan it was measured for; a new width measures again.
+ * Measures the parts standing on the page (`ids`, in reading order) once they are drawn, and again when
+ * what they hold or the page's size changes: each card's natural width and its height with every line at
+ * each span (measureCard). The rule (compose.ts) then places them. Where nothing can be measured (no
+ * layout, as in a test), nothing is set and each part stands across the page.
  */
-interface Roomy {
-  at: string | null;
-  setAt: (key: string | null) => void;
-  /** The plan whose parts under the overview were measured hiding lines beside an overview hiding its
-   *  own: their lines come first, up to half the page (needs.css `data-under`). */
-  under: string | null;
-  setUnder: (key: string | null) => void;
-  plan: { current: { key: string; ids: string[]; column: number; under: string[] } | null };
-}
-
-function useRoomy(): Roomy {
-  const [at, setAt] = useState<string | null>(null);
-  const [under, setUnder] = useState<string | null>(null);
-  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
-  const plan = useRef<Roomy["plan"]["current"]>(null);
-  useEffect(() => {
-    const on = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  useEffect(() => {
-    setAt(null);
-    setUnder(null);
-  }, [width]);
-  return { at, setAt, under, setUnder, plan };
-}
-
-/** Measures the plan `roomy` was last given, once its panels are drawn (useRoomy). */
-function useRoomyMeasure({ at, setAt, under, setUnder, plan }: Roomy, panels: unknown): void {
+function useCompose(key: string, ids: readonly string[], fills: readonly string[], docked: boolean, panels: unknown, set: (m: (prev: Measured | null) => Measured | null) => void): void {
+  const [tick, setTick] = useState(0);
   useLayoutEffect(() => {
-    const p = plan.current;
-    const widen = !!p && p.column >= 1 && at !== p.key;
-    const yields = !!p && p.under.length > 0 && under !== p.key;
-    if (!p || !(widen || yields) || typeof CSS === "undefined") return;
-    const card = (id: string) => document.querySelector<HTMLElement>(`[data-lm-panel="${CSS.escape(id)}"]`);
-    const measure = () => {
-      // a part under the overview hides two lines or more while the overview hides its own: the part's
-      // lines come first (UI night: the Spanish plan's practice table, 1 of 5 rows under a board of 14)
-      if (yields) {
-        const hiddenUnder = Math.max(0, ...p.under.map((id) => card(id)?.querySelectorAll("[data-line][data-aside]").length ?? 0));
-        const lead = card(p.ids[0]!);
-        const leadHides = !!lead?.querySelector("[data-line][data-aside], .lm-ov-board__more, .lm-ov-stop--more");
-        if (hiddenUnder >= 2 && leadHides) setUnder(p.key);
-      }
-      if (!widen) return;
-      const column = card(p.ids[p.column]!);
-      const hidden = column?.querySelectorAll("[data-line][data-aside]").length ?? 0;
-      if (!column || !hidden) return;
-      const c = column.getBoundingClientRect();
-      const side = p.ids.filter((_, n) => n !== p.column).map((id) => card(id)?.getBoundingClientRect().bottom ?? c.bottom);
-      // an overview's graphic reflows at any width: beside it, a column that hides two lines or more widens
-      const graphic = p.column === 1 && !!card(p.ids[0]!)?.querySelector(".lm-ov");
-      if (c.height > 0 && ((c.bottom - Math.max(...side)) / c.height >= SLACK || (graphic && hidden >= 2))) setAt(p.key);
+    const canvas = document.querySelector<HTMLElement>(".lm-stage__body > .lm-canvas");
+    if (!canvas || !ids.length || typeof CSS === "undefined") return;
+    const cs = getComputedStyle(canvas);
+    const room: Room = {
+      width: canvas.clientWidth - (parseFloat(cs.paddingInlineStart) || 0) - (parseFloat(cs.paddingInlineEnd) || 0),
+      height: canvas.clientHeight - (parseFloat(cs.paddingBlockStart) || 0) - (parseFloat(cs.paddingBlockEnd) || 0),
+      gap: parseFloat(cs.columnGap) || 0,
+      docked,
     };
-    measure();
-    // its lines step aside as their sizes settle (fonts, pictures, a new width): measured again when the
-    // cards resize and when a line of the column steps aside
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
-    for (const id of p.ids) {
-      const el = card(id);
-      if (el) ro?.observe(el);
+    if (!(room.width > 0) || !(room.height > 0)) return;
+    const sizes: Sized[] = [];
+    for (const id of ids) {
+      const card = canvas.querySelector<HTMLElement>(`:scope > [data-lm-panel="${CSS.escape(id)}"]`);
+      if (!card) return;
+      sizes.push(measureCard(card, id, room, fills.includes(id)));
     }
-    for (const id of [...(widen ? [p.ids[p.column]!] : []), ...(yields ? p.under : [])]) {
-      const el = card(id);
-      if (el) mo?.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-aside"] });
-    }
+    if (sizes.some((s) => !(s.width > 0))) return;
+    const next: Measured = { key, sizes, room };
+    set((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  }, [key, ids, fills, docked, panels, tick, set]);
+  // the page's size, and its fonts once they load, measure it again
+  useEffect(() => {
+    const canvas = document.querySelector<HTMLElement>(".lm-stage__body > .lm-canvas");
+    let frame = 0;
+    const again = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setTick((n) => n + 1));
+    };
+    const ro = canvas && typeof ResizeObserver !== "undefined" ? new ResizeObserver(again) : null;
+    if (canvas) ro?.observe(canvas);
+    let live = true;
+    void document.fonts?.ready.then(() => live && again());
     return () => {
+      live = false;
+      cancelAnimationFrame(frame);
       ro?.disconnect();
-      mo?.disconnect();
     };
-  }, [panels, at, setAt, under, setUnder, plan]);
+  }, []);
+}
+
+/**
+ * One card's intrinsic size, with every line standing (compose.ts `Sized`): drawn apart from the grid, its
+ * natural width (`data-measuring="width"`: nothing inside sizes itself to a container, a line reads at a
+ * measure), then its height at the width of each span. Everything it changes it puts back before the
+ * page is painted.
+ */
+function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean): Sized {
+  const undo: (() => void)[] = [];
+  const put = (el: HTMLElement, prop: string, value: string) => {
+    const was = el.style.getPropertyValue(prop);
+    const priority = el.style.getPropertyPriority(prop);
+    el.style.setProperty(prop, value, "important");
+    undo.push(() => (was ? el.style.setProperty(prop, was, priority) : el.style.removeProperty(prop)));
+  };
+  for (const e of card.querySelectorAll<HTMLElement>("[data-aside]:not(.lm-whole-more)")) {
+    e.removeAttribute("data-aside");
+    undo.push(() => e.setAttribute("data-aside", ""));
+  }
+  for (const e of card.querySelectorAll<HTMLElement>(".lm-ov [hidden]")) {
+    e.hidden = false;
+    undo.push(() => (e.hidden = true));
+  }
+  for (const e of card.querySelectorAll<HTMLElement>("[data-whole]")) put(e, "max-block-size", "none");
+  put(card, "position", "absolute");
+  put(card, "inset-inline-start", "0");
+  put(card, "inset-block-start", "0");
+  put(card, "block-size", "auto");
+  put(card, "max-block-size", "none");
+  put(card, "min-inline-size", "0");
+  put(card, "max-inline-size", `${room.width}px`);
+  put(card, "inline-size", "max-content");
+  card.setAttribute("data-measuring", "width");
+  const width = fills ? room.width : Math.ceil(card.getBoundingClientRect().width);
+  card.setAttribute("data-measuring", "height");
+  const tall = (px: number) => {
+    put(card, "inline-size", `${px}px`);
+    return Math.ceil(card.getBoundingClientRect().height);
+  };
+  // at each span as wide as it will be drawn there (its own width, or the span's), and widened to the span
+  const heights = SPANS.map((span) => tall(Math.min(spanWidth(span, room), width)));
+  const wide = SPANS.map((span, i) => (spanWidth(span, room) <= width ? heights[i]! : tall(spanWidth(span, room))));
+  // its floor, at the width it takes: drawn with its first line alone (a table's head and a list's total
+  // with it), and the line that says how many more; a graphic, its head and a band of it
+  put(card, "inline-size", `${Math.min(spanWidth(spanFor(width, room), room), width)}px`);
+  const lines = [...card.querySelectorAll<HTMLElement>("[data-line], .lm-on-page .prose > :not(ul, ol), .lm-on-page .prose > :is(ul, ol) > li")];
+  let floor: number;
+  // lines laid across (a timeline across the page) stand or step aside together: their floor is all of them
+  const across = lines.length > 1 && Math.abs(lines[1]!.getBoundingClientRect().top - lines[0]!.getBoundingClientRect().top) < 2;
+  if (across) floor = heights[SPANS.indexOf(spanFor(width, room) as (typeof SPANS)[number])] ?? heights[heights.length - 1]!;
+  else if (lines.length && !card.querySelector(".lm-ov")) {
+    for (const e of lines.slice(1)) put(e, "display", "none");
+    for (const g of card.querySelectorAll<HTMLElement>("[data-line-group], [data-line-mark]")) if (!g.contains(lines[0]!)) put(g, "display", "none");
+    floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > 1 ? MORE_LINE : 0);
+  } else floor = Math.ceil((card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0) + GRAPHIC_FLOOR);
+  floor = Math.min(heights[heights.length - 1]!, floor);
+  // its least: its head, its padding and the line that says how many more
+  const head = card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0;
+  const pb = card.querySelector<HTMLElement>(":scope > .lm-pb");
+  const pad = pb ? (parseFloat(getComputedStyle(pb).paddingBlockStart) || 0) + (parseFloat(getComputedStyle(pb).paddingBlockEnd) || 0) : 0;
+  const least = Math.min(floor, Math.ceil(head + pad + MORE_LINE));
+  card.removeAttribute("data-measuring");
+  for (const f of undo.reverse()) f();
+  return { id, width, heights, wide, floor, least, fills };
 }
 
 /** An overview opened (L1) opens onto the parts it draws: under its graphic each stands whole, every line
@@ -518,10 +578,10 @@ function wordsPanel(text: string, lead = false): PanelDef {
 
 function WordsPage({ text, lead }: { text: string; lead: boolean }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
-  // opened, whole and scrolling (in two columns where they fit): fitted on the page only; over a lone part
-  // her answer is short (under WRITTEN) and stands whole, its row as tall as it is (the café's rule)
+  // on the page and opened, it ends on a whole paragraph: opened, at one reading measure, scrolling past
+  // it (the critic: a draft in two newspaper columns; then "The deal." under the opened draft's fade)
   const opened = useLayers((s) => s.focused === WORDS);
-  useWholeEnd(ref, `${opened}${text}`, opened || lead ? null : PROSE_PARTS);
+  useWholeEnd(ref, `${opened}${text}`, PROSE_PARTS);
   return (
     <>
       <div ref={ref} className="lm-on-page" dir="auto" data-lead={lead ? "" : undefined}>
@@ -532,14 +592,6 @@ function WordsPage({ text, lead }: { text: string; lead: boolean }): ReactNode {
       </button>
     </>
   );
-}
-
-/** What the page's layout reads of one entry: its kind, its lines (the outline's promise until its part is
- *  in), a table's columns, its slot's weight, and an overview's drawing. */
-function shapeOf(p: Entry, overview: boolean): PagePart {
-  if (overview) return { kind: OVERVIEW, lines: 0, overview: p.value?.overview };
-  const lines = p.value ? linesOf(p.value) : (p.place?.slot.lines ?? 4);
-  return { kind: p.kind, lines, columns: p.value?.table?.columns.length, weight: p.place?.slot.weight };
 }
 
 /** A slot of the outline before its part: dashed in the place the part will take, with what it will hold

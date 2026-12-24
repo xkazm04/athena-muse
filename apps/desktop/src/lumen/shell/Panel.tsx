@@ -108,6 +108,11 @@ export function Panel({ def }: { def: PanelDef }) {
   if (!focused) {
     style["--lm-span"] = Math.max(1, Math.min(12, def.span ?? 4));
     style["--lm-rows"] = Math.max(1, def.rows ?? 1);
+    if (def.fit) {
+      style["--lm-fit-w"] = `${def.fit.width}px`;
+      style["--lm-fit-h"] = `${def.fit.height}px`;
+      style["--lm-fit-rest"] = `${def.fit.rest}px`;
+    }
   }
 
   const column = focused && (def.more || record);

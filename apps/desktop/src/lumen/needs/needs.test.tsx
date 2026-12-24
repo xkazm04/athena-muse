@@ -219,26 +219,20 @@ describe("a need's page", () => {
     expect(panel("The answer you kept")).toBeTruthy();
   });
 
-  it("gives the parts the whole grid, the one that shows one figure the narrower place", async () => {
-    // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
-    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure. With her
-    // words on the decision panel the parts stand side by side, all three rows high.
+  it("stands each part across the page, in reading order, until the page is measured", async () => {
+    // Where nothing can be measured (here, no layout), the rule has no sizes: each part stands across the
+    // page, as tall as what it holds. The rule itself is compose.test.ts's.
     const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
     const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
     const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, list], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] };
     vi.mocked(api.conversation).mockResolvedValue([person, drew]);
     await open("#p/spc_n/use");
     const size = (name: string) => ["--lm-span", "--lm-rows"].map((v) => panel(name).style.getPropertyValue(v));
-    // beside the docked panel two columns at most (dockPlan): two parts stand as they do with it small
     expect([size("Venue"), size("Full split")]).toEqual([
-      ["4", "3"],
-      ["8", "3"],
+      ["12", "1"],
+      ["12", "1"],
     ]);
-    await click(within(decisions()).getByRole("button", { name: "Make the panel small" }));
-    expect([size("Venue"), size("Full split")]).toEqual([
-      ["4", "3"],
-      ["8", "3"],
-    ]);
+    expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).toBe(""); // not measured: no width of its own
   });
 
   it("sends a pick back as an answer", async () => {
@@ -487,14 +481,14 @@ describe("the decision panel on a need's page", () => {
     await open("#p/spc_n/use");
     const shown = () => [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
     const sizes = () => shown().map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")]);
-    // docked or small, an overview with one part under it keeps its two rows
+    // docked or small, the overview first (unmeasured here, each across the page)
     expect(sizes()).toEqual([
-      ["At a glance", "12", "2"],
+      ["At a glance", "12", "1"],
       ["First pass", "12", "1"],
     ]);
     await click(within(decisions()).getByRole("button", { name: "Make the panel small" }));
     expect(sizes()).toEqual([
-      ["At a glance", "12", "2"],
+      ["At a glance", "12", "1"],
       ["First pass", "12", "1"],
     ]);
   });

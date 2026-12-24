@@ -20,13 +20,14 @@ export const WRITTEN = 600;
 /** Reading widths: how wide a run of words or a row of figures may stand before its eye travel is too far.
  *  An opened list: a step's words and "in 22 days" stood 1,100 px apart (the wedding). A table: "Coffee
  *  (kg)" stood 600 px from its 8 (the café at 1920). An opened board: a line and its price. Her writing and
- *  her plain answer: a line of prose. A range of listings: a scale of a handful, not a rule across the
+ *  her plain answer: a line of prose, about 65 characters (at 68 her rule's card missed half the page at 1366
+ *  by 9 px, and its table stood under it, the café). A range of listings: a scale of a handful, not a rule across the
  *  stage (the flat). */
 export const READING = {
   list: "64em",
   table: "72em",
   board: "80em",
-  prose: "68ch",
+  prose: "65ch",
   range: "40em",
 } as const;
 
@@ -36,17 +37,23 @@ export const READING = {
 export const SIZES = {
   stop: "13em",
   collage: "18em",
-  /** A need page's first two rows are as tall as what stands in them, up to this each, the last taking the
-   *  rest: a dashboard's figure is a band, not a third of the page (flat at 1920, mortgage, Spanish). */
-  row: "34%",
-  /** Measured, a part under the overview with lines to show takes up to this, its lines first, and the
-   *  overview the rest (the Spanish plan's practice table, 1 of 5 rows under a board of 14). */
-  under: "50%",
 } as const;
 
-/** What a card may leave empty of its place before the room goes to a part with more to show: a quarter
- *  (the critic's rule; the trip's map card stood 60% empty beside a checklist hiding a step). */
-export const SLACK = 0.25;
+/** The spans a part may take on a need's page, of its twelve columns (needs/compose.ts): a quarter, a
+ *  third, a half, two thirds and the row; each part takes the smallest that holds its content's width. */
+export const SPANS = [3, 4, 6, 8, 12] as const;
+
+/** Px a wider card must save to be widened into its row's leftover: about a line; less, it is a wider
+ *  card for nothing (the dinners' seven steps across 1318 px for 4 px). */
+export const MIN_GAIN = 24;
+
+/** Px of the line under a part's last whole line that says how many stand aside ("N more", "Read all"),
+ *  counted in its floor and its least. */
+export const MORE_LINE = 28;
+
+/** Px of an overview's graphic it keeps while it can, under its head: a band of figures, stops or columns
+ *  (at 160 the Spanish plan's board was given 200 px and drew 156, the steps under it losing theirs). */
+export const GRAPHIC_FLOOR = 116;
 
 /** The widths and sizes as the sheets read them (`var(--lm-read-table)`, `var(--lm-size-stop)`). */
 export const LAYOUT_VARS: CSSProperties = Object.fromEntries([

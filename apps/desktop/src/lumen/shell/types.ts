@@ -45,6 +45,9 @@ export interface PanelDef {
   span?: number;
   /** Rows it spans at L0 (default 1). */
   rows?: number;
+  /** At L0, the px its card takes across and down at most, and of its row left after it, when its stage
+   *  measured it (a need's page: the cards stand packed, each row's rest the page's ground). */
+  fit?: { width: number; height: number; rest: number };
   state: PanelState;
   /** The reserved outline's words while `pending` or `loading` ("Composing…"). */
   wait?: string;

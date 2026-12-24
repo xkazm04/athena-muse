@@ -56,13 +56,6 @@ the mistake whatever the model writes.
   three words wide. Wedding, `b1-wedding-1-after`. Panel CSS (`needs.css`, a container query).
 - **When a question is answered, show what was asked over what was picked, both whole**, because side by
   side the question was cut to "Where will the weddin…". Wedding, `b1-wedding-old-after`. Panel CSS.
-- **When the panel is docked, the parts beside it stand in two columns at most**: as the page without it
-  while that draws two, a list that is the page's column sharing halves with its lead; three parts or
-  more, the overview a row across, the column one side and the others a row each beside it; rows as
-  tall as what stands in them, as elsewhere. Because three columns of about 460 px stood beside the panel, the survey's
-  checklist wrapped every step to four lines in 303 px, and a stack of one-row parts laid the Spanish
-  plan's milestones across, "6 more" alone. Survey, Spanish plan, `k-surv-open`, `k-span-open` →
-  `m-surv-open`, `m-span-open`. Layout (`slots.ts dockPlan`, `needs.css`).
 - **When a question opens whose options run past the panel's foot, the panel scrolls to it**, so its
   options get the panel's height before her words above, which are a scroll back (its top fades): the
   docked panel at 1366 showed a question's first option only. Wedding, flat, `k-wed-open` →
@@ -70,20 +63,87 @@ the mistake whatever the model writes.
 
 ## The layout
 
+### The rule
+
+One rule in one module lays out a need's page: `needs/compose.ts`, a pure function with its unit tests in
+`compose.test.ts`. NeedStage measures the parts (`useCompose`, `measureCard`) and draws what the rule
+answers. It replaced the patches that sized parts by their grid slot. That was the critic's top cause in
+b2 and again in b4 ("parts sized by their grid slot, not their content"): the café's 1864 px card around
+630 px of text, two 460 px cards beside the docked panel, a table of four columns with 850 px empty
+beside it.
+
+- **Each part reports its intrinsic size.** Drawn apart from the grid with every line standing, it
+  reports:
+  - the width its content needs (a table's natural columns, a prose measure of about 65 characters, a
+    list's longest line at that measure);
+  - its height at each span of `SPANS`, at the width it will be drawn there;
+  - its floor: its head and first line, with a table's head and a list's total, and "N more";
+  - its least: its head and "N more".
+
+  Lines laid across the page (a timeline across) stand or step aside together, so their floor is all of
+  them.
+- **The layout gives each part the smallest span that holds its width, and packs the rows in reading
+  order.** Reading order puts the answer first:
+  1. her written answer;
+  2. the overview, when it is the answer (a figure, or the graphic of the part that answers);
+  3. the part that answers;
+  4. the overview, when it is not;
+  5. the parts by weight, her order among equals.
+
+  Because the literature review's synthesis was the smallest card, under a board of citations, and the
+  dinners' shopping board stood over the seven dinners.
+- **A row's leftover goes to the part that hides rows there, when widening saves it a line or more**
+  (`MIN_GAIN`). A graphic that reflows into any width (a collage, a map, a board) takes it first. No card
+  stands with slack beside one that cuts.
+- **A card is never wider than its content needs plus its padding.** The cards stand packed from the
+  row's start, and the rest of the row is the page's ground (`--lm-fit-rest`), so a narrow card leaves
+  no hole before the next.
+- **Beside the docked panel, the parts stand one under another at the width left**, the answer first;
+  never two half-width cards.
+- **The page's height is shared by need.** When every row fits, each gets its full height. Otherwise each
+  gets its floor, and what is left goes in reading order, so the answer keeps its lines.
+  - When the floors alone overflow, the last parts give way first, each to its least, whole. A card given
+    a height between its least and its floor shows no more than its least: the Spanish plan's timeline
+    across the page, 3 px short of its floor, stepped every step aside.
+  - Each card is given a definite height: as tall as it is, up to its row's share. A card sized by what
+    it showed never grew when its place did, and kept its lines aside: the appointments' checklist was
+    given 410 px and drew 234.
+- **Opened (L1), the frame is the row:**
+  - a table takes its natural width, up to the frame (opened tables had stopped at 960 of 1318 px);
+  - her writing stands in one column at its reading measure and ends on a whole paragraph (the opened
+    draft had run in two newspaper columns);
+  - a list in groups runs in balanced columns of a reading width; a group may go on in the next column,
+    but its head never stands alone at a column's foot (unbroken groups had left the dinners' third column
+    holding one item while two groups stood cut, the critic b4, D3);
+  - a long list of steps runs in two columns.
+- **A part whose L0 shows all of it is not offered open.** This holds for her writing too, once all of it
+  stands: the café's five lines had opened onto the same five lines.
+
+The rule removed these patches:
+
+- `useRoomy` and `useRoomyMeasure`: a column took half the page when it hid lines beside a short side,
+  and the rows under an overview were measured first (`data-under`).
+- `slots.ts` `pagePlan`, `dockPlan` and `stackPlan`, with `overviewRows`, `PAGE_ROWS` and `PagePart`:
+  spans and rows by kind, two columns beside the docked panel, and her answer stacked over a lone part
+  (`data-lead`).
+- The `fit-content(var(--lm-size-row))` rows and `SIZES.row`.
+- `SIZES.under` and `SLACK`.
+- The rule that stretched a card hiding lines to its place's height.
+- The `inline-size: fit-content` rules for a table across the page and for a dashboard.
+- The cap of an opened table at `READING.table`.
+- Her writing in two columns from 72em.
+
+`linesOf` and the kept page's `keptParts`, `keptOrder` and `keptRows` stay in `slots.ts`; the use track
+reads them.
+
+### What the rule rests on
+
 - **When the model outlines parts, ask it for a weight (primary, supporting, aside; one primary) and
   never for a span**, because given spans it filled the page with what it had, not with what reads: the
-  flat's strip of five dots took two thirds of the page and its nine-row table showed two. Flat,
-  `b1-flat-2-before` → `b1-flat-2-after-small`. Prompt (`OUTLINE_FRAME` weight) and layout
-  (`needs/slots.ts pagePlan`).
-- **When an overview is drawn, give it the rows its drawing needs, not the rows left**: a dashboard one, a
-  collage of seven tiles or more two, a route without bookings one, because a graphic gets taller without
-  saying more. Flat, trip. Layout (`overviewRows`).
-- **When three parts, or a second long list, stand under an overview, lay the overview across one row and
-  give each part two**, because a list one row tall showed nothing but "11 more". The overview is drawn
-  from the parts, so the parts' lines come first. Wedding and trip, `b1-wedding-2-before-small` →
-  `b1-wedding-2-after-small`. Layout.
-- **When a list is long and others stand beside it, give it a column the page's height**, because a list
-  reads down; a wide short band cuts it to two lines. Wedding checklist. Layout.
+  flat's strip of five dots took two thirds of the page and its nine-row table showed two. When the answer
+  is words (what is known, a draft, a rule), no slot is primary: her words lead. Flat,
+  `b1-flat-2-before` → `b1-flat-2-after-small`; literature review (the critic b4). Prompt
+  (`OUTLINE_FRAME` weight) and layout (the rule's reading order).
 - **When a page could hold a fourth part, say so in the prompt: most pages need one or two, and a
   checklist whose lines carry their costs is the budget already**, because the wedding drew the same money
   twice, as a checklist and as a table. Prompt (`OUTLINE_FRAME`).
@@ -192,30 +252,18 @@ the mistake whatever the model writes.
   the frame and added nothing (the critic: wedding, mortgage, literature review and Spanish plan
   opened). At L0 those parts stand aside and the graphic opens them. Mortgage, dinners, wedding,
   `k-mort-L1-0` → `m-mort-L1-0`. Layout (`NeedStage.tsx OverviewOpened`).
-- **When a list in groups is opened, its groups stand in columns of a reading width, none split**, so the
-  frame is filled and a line stays a glance from its cost; a two-column ledger under an opened overview is
-  as wide as it reads. Mortgage, dinners. Layout (`needs.css`).
+- **When a list in groups is opened, its groups stand in balanced columns of a reading width**, so the
+  frame is filled and a line stays a glance from its cost (a group goes on in the next column, its head
+  never alone at a column's foot: the rule above); a two-column ledger under an opened overview is as
+  wide as it reads. Mortgage, dinners. Layout (`needs.css`).
 - **When the opened part names where its lines came from, it names sums only where it has one**, because
   "counts and sums" stood under a list of steps. Renderer (`use/lines.tsx fromOf`).
 - **When a list is opened, keep it at a reading width**, because a step's words and "in 22 days" stood
   1,100 px apart. Wedding, `r4-wed-L1-1`. Layout (`needs.css`).
-- **When parts stand on a need's page, its first two rows are as tall as what stands in them, up to a
-  third each, and the last row takes the rest**, because at 1920 a dashboard's third of the page held
-  60 px of figures, the mortgage's board and the trip's map left two thirds of their cards empty, and a
-  part under the lead waited at the third row behind a gap once the lead ended with what it held.
-  Flat, `b1x-flat-1920` → `b1y-flat-1920`; mortgage, `b3b-mort-1920`; Spanish plan, `b3a-span-small` →
-  `f-span-small`. Layout (`needs.css`, `fit-content(34%)` rows).
-- **When the page holds one part and her answer runs past a line or two, her answer leads the page, whole,
-  and the part stands under it**: her rule first in the lead's size, then the table it rests on, her row
-  as tall as her words (they are under `WRITTEN`, so it is bounded). Because the café's one small table
-  stood alone on an empty page while the sentence that answers it (when to reorder, and how much) stayed
-  in the panel, hidden when it was small; then beside the table, the rule was cut under a fade in a row a
-  third of the page. A piece of writing past her note keeps its own rule (her note with the questions).
-  Café, `k-cafe-small` → `m-cafe-small`. Layout (`NeedStage.tsx`, `beside`, `stackPlan`, `data-lead`;
-  `LEAD` from `theme/layout.ts`).
 - **When her words stand on the page (L0), they end on a whole paragraph or bullet with "Read all"**,
   never a sentence cut under a fade, because the job ad's and the literature review's cards cut a
-  sentence at their foot. Opened, they scroll and rest on whole ones. Job ad, literature review,
+  sentence at their foot. Opened, they end on a whole paragraph too and scroll past it ("The deal." stood
+  under the opened draft's fade). Job ad, literature review,
   `k-job-open`, `k-lit-small` → `m-job-open`, `m-lit-small`. Layout (`needs/wholeEnd.ts`, shared with
   the decision panel).
 - **When nothing is drawn, only writing is the page: two paragraphs or more after her first, or a long
@@ -233,25 +281,6 @@ the mistake whatever the model writes.
 - **When a board has no line priced and no groups, it stands aside and its part stands**, because the
   café's page was three item names the page's height while its table, with every column, stood aside.
   Café, `b2-cafe-small` → `b2a-cafe-small`. Layout (`NeedStage.tsx thin`).
-- **When a card's place is taller than what it holds, the card ends with what it holds: no card holds more
-  than a quarter of itself empty**, because three rows of stock stood in a panel the page's height, the
-  trip's map card was 60% empty at 1920, and the dinners' board was stretched to the foot of the page
-  (the critic's first cause, 19 shots). Held at its place's foot, an overview and her writing give way
-  inside the card: stops and lines step aside whole, her words scroll. A collage is as tall as a handful
-  of figures (18em) and gives way below it. Café, trip, dinners, `fin-trip-1920` → `e-trip-1920`. Layout
-  (`needs.css`).
-- **When the list that stands as the page's column hides lines while the side beside it ends a quarter of
-  its height short, or hides two or more beside an overview, the column takes half the page**, measured
-  for that plan at that size, because the trip's checklist hid a step beside a map card 60% empty, and
-  the wedding's timeline five of eleven beside nine figures: the room goes to the part with more to show.
-  An overview's graphic reflows at any width. Trip and wedding, `fin2-wed-small` → `e-wed-small`. Layout
-  (`NeedStage.tsx useRoomy`, `slots.ts pagePlan(…, roomy)`).
-- **When a part under a two-row overview hides lines while the overview hides its own, the part's lines
-  come first, up to half the page** (`SIZES.under`), measured for that plan at that size, because the
-  Spanish plan's practice table showed 1 of its 5 rows under a board of 14 lines at 1366. Spanish plan,
-  `k-span-small` → `m-span-small`. Layout (`NeedStage.tsx useRoomy under`, `needs.css [data-under]`).
-- **When a card's lines step aside, it stands its place's full height**, because a card as tall as what
-  it shows never grew when its place did and kept its lines aside. Spanish plan. Layout (`needs.css`).
 - **When a table has more than two columns, its rows never stand without its head; its last row goes
   with it**, because "Speaking with a tutor 90 2 45" left no way to tell minutes from sessions (the
   critic, D4). A label and its figure read without heads, so a two-column ledger's head still gives way
@@ -260,22 +289,9 @@ the mistake whatever the model writes.
   never a group's head cut at the foot (the Spanish plan's "Neighbours"). And an overview one row tall
   drops its sentence, so its graphic keeps the row. Renderer (`overview.tsx Board`, `overview.css`, one
   hunk each).
-- **When two parts stand alone and the list has more lines than the lead, they share halves**, because a
-  three-row table took two thirds of the page while the checklist beside it hid three of seven.
-  Appointments, `fin-appt-open` → `e-appt-open`. Layout (`slots.ts`).
-- **When a single list stands beside a tall overview, it is the overview's column, however short**,
-  because the mortgage's five milestones stood one row tall under its board, "5 more" alone. Mortgage,
-  `b3-mort-open` → `b3a-mort-open`. Layout (`slots.ts`).
 - **When a route's stops are laid out, each keeps a floor of about 160 px (13em) and the route wraps onto
   more rows**, because nine 120 px columns wrapped each stop to four or five lines. Trip,
   `fin-trip-small`. Renderer (`overview.css`, one hunk each).
-- **When a table stands across the page or opened, it keeps a reading width and its card takes the
-  table's width; beside another part it fills its card**, because "Coffee (kg)" stood 600 px from its 8
-  at 1920, and then tables stopped at 980 px inside wider cards. Café, flat, appointments,
-  `b2a-cafe-1920`, `fin-appt-1920`. Layout (`needs.css`).
-- **When her writing's card holds two measures, it runs in two columns**, because the opened draft
-  scrolled beside an empty right half. Job ad, `fin-job-L1-0`. Layout (`needs.css`, a container query
-  at 72em).
 - **When a table's column would hold the same words in every row, the model leaves it out**, because
   "Not booked yet" and "Add your off-shift times" filled every row. Appointments, `b2-appt-open` →
   `b2a-appt-open`. Prompt (`part_prompts.py`).
@@ -351,18 +367,18 @@ them.
 | `READING.list` | 64em | an opened list: a step and "in 22 days" stood 1,100 px apart (wedding) |
 | `READING.table` | 72em | a table: "Coffee (kg)" stood 600 px from its 8 (café at 1920) |
 | `READING.board` | 80em | an opened board: a line and its price one glance apart (dinners) |
-| `READING.prose` | 68ch | her writing and her plain answer: a line of prose (job ad, plain asks) |
+| `READING.prose` | 65ch | her writing and her plain answer: a line of prose, about 65 characters (job ad, plain asks; at 68 the café's rule missed half the page at 1366 by 9 px) |
 | `READING.range` | 40em | a range of listings: a scale of a handful, not a rule across the stage (flat) |
 | `SIZES.stop` | 13em | a route's stop floor, about 160 px: nine 120 px stops wrapped to four lines (trip) |
 | `SIZES.collage` | 18em | a collage is as tall as a handful of figures: nine took 1190 x 640 px (wedding at 1920) |
-| `SIZES.row` | 34% | a row sized by what stands in it, up to a third: a dashboard's third held 60 px of figures (flat at 1920) |
-| `SIZES.under` | 50% | a part's lines before the overview's, up to half: 1 of 5 rows under a board of 14 (Spanish plan) |
-| `SLACK` | 0.25 | what a card may leave empty before its room goes to a part with more to show (trip, the critic) |
+| `SPANS` | 3, 4, 6, 8, 12 | the spans a part may take of twelve; it takes the smallest that holds its width (the rule) |
+| `MIN_GAIN` | 24 px | what a wider card must save to be widened: about a line (the dinners' steps across 1318 px for 4 px) |
+| `MORE_LINE` | 28 px | the "N more" line under a part's last whole line, in its floor and its least |
+| `GRAPHIC_FLOOR` | 116 px | an overview's graphic kept while it can: at 160 the Spanish board drew 156 of 200 |
 
-Three stay in the sheets because CSS cannot read a custom property there: a part's head lets its count go
-under 340 px (a container query, the flat); her writing runs in two columns from 72em, two measures and
-their gap (a container query, the job ad); and a scrolling edge fades over 28 px (a gradient stop).
-`PARTS_SHOWN` (3) and `PAGE_ROWS` (3) are the page plan's own, in `needs/slots.ts`.
+Two stay in the sheets because CSS cannot read a custom property there: a part's head lets its count go
+under 340 px (a container query, the flat); and a scrolling edge fades over 28 px (a gradient stop).
+`PARTS_SHOWN` (3, the parts beside the overview) is the page's own, in `needs/NeedStage.tsx`.
 
 ## What is still open
 
