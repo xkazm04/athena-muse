@@ -140,11 +140,21 @@ beside it.
   - A graphic's floor is its head and a band of it, and a map's band holds its first stop whole, its date
     with it: the trip's first stop stood cut through "Apr 1" (`zm-trip-open`, D1; `NeedStage.tsx`
     `measureCard`).
-  - An overview's head stands beside its graphic or above it, whichever is shorter at its width, when it
-    stands whole; given a band of itself, beside, the band its lines. Beside, a board given the page's
-    height ran its groups in two columns under 17em of head: the dinners' board, 7 of 24 lines aside where
-    `m-dinner-small` had stood whole with its head above (`zm-dinner-small`; `measureCard` `above`,
-    compose `aboveAt`). Above a band, it drew "23 more lines" over its foot (`zm-dinner-open`).
+  - An overview given `BAND_MAX` or more sets its head above its graphic, its intro sentence with it, the
+    graphic across the card; under that it is a band, its head beside the graphic. Beside, a hero figure
+    owned a full-height empty column (the trip's ¥1,515,400 over 350 px of nothing, the wedding's €18,000
+    over 150 px, the last critic), and a board given the page's height ran its groups in two columns
+    (`zm-dinner-small`, 7 of 24 lines aside where `m-dinner-small` stood whole). Above a band, it drew
+    "23 more lines" over its foot (`zm-dinner-open`). It is measured as it is drawn: above for its
+    heights, beside for its floor (`measureCard`, `Sized.overview`).
+  - **A timeline beside another part stands upright**, its steps one under another, and stands beside its
+    neighbour: alone in its row, the ground its steps leave weighs as empty (compose `weigh`). Laid
+    across in a grid of narrow columns under the board, the mortgage's dated steps lost the deadline's
+    place, where `m-mort-small` had them upright beside it (`zm-mort-small`, `zm-span-1920`, the wedding's
+    road). Across only when it is the page's only part (`Sized.upright`; `use/lines.css` reads the rows).
+  - A collage folds its smallest lines into one tile only past `FOLD_FROM` lines, and never into more than
+    the smallest line named beside it: "5 smaller lines €5,300" had stood the wedding's second tile, its
+    nine lines folded to four (`use/treemap.tsx` `folded`).
   - A graphic's floor keeps its head's column whole with the line that says what was assumed under it:
     in a band, the dinners' caption ran under "Figures assumed by Athena" (`zm-dinner-open`).
   - A board fits its lines without the line that says how many more, which stands only while lines step
@@ -210,6 +220,21 @@ reads them.
   panel's rows).
 
 ## Figures and surfaces
+
+- **Every figure is the data's, never the model's words** (registry: model-composed-workspace):
+  - an overview's total is always its kept lines added up, and a total written otherwise is said under it
+    ("it had been written as €66.70"): the dinners' board said €66.70 over lines of €63.70 (`use/totals.ts`
+    `withoutTotals` `said`);
+  - a map counts its stops ("Map of 14 stops"): "Map of 10 lines" stood over 14 stops (`use/overview.tsx`);
+  - her words give no row of a table on the page another figure than the table holds: such a sentence
+    goes, and one says the figures are the table's (the café's "reorder coffee at about 2 kg", its table
+    1.5; `needs/agree.ts` `agreeing`). Where her words stand is read from them as written;
+  - with no estimate on the page, a table's column that names the estimate goes: "CZK 8,900,000 in the
+    estimate" stood beside "too few listings to estimate" (`needs/agree.ts` `withoutEstimate`).
+  - Not the renderer's to mend: a count in her words or the need's (the mortgage's "14 documents" over a
+    list of 15 lines; the trip's "14 nights" over 13) stays as written.
+- **Every day goes through the one formatter**: a schedule's day that names no time is written "Dec 24",
+  never "2026-12-24" (`zz-dinner`; `use/lines.tsx` `timeOf`).
 
 - **When a line of a part is its lines' own total (labelled so, or the sum of all the others), it is not
   one of them**: no tile, not in the total, and the overview says it left it out. Because the wedding's
@@ -473,6 +498,8 @@ them.
 | `MIN_GAIN` | 24 px | what a wider card must save to be widened: about a line (the dinners' steps across 1318 px for 4 px) |
 | `MORE_LINE` | 28 px | the "N more" line under a part's last whole line, in its floor and its least |
 | `GRAPHIC_FLOOR` | 116 px | an overview's graphic kept while it can: at 160 the Spanish board drew 156 of 200 |
+| `BAND_MAX` | 240 px | under it an overview is a band, its head beside; past it, above: the trip's hero column, 350 px empty |
+| `FOLD_FROM` | 8 lines | a collage folds its smallest only past it: the wedding's nine lines had folded to four |
 | `NARROWEST` | 0.4 | how narrow a part may be drawn to share a row, of its width: at 0.55 the literature review's sources could not stand beside its evidence and showed 1 row |
 | `PART_MIN` | 320 px | no part drawn narrower to share a row: past it a table's heads break word by word |
 | `LEAD_WEIGHT` | 2 | the answer's hidden lines weigh double when layouts are weighed (the rule) |

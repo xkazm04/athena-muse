@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboveAt, compose, SPANS, spanFor, spanWidth, stranded, type Room, type Sized } from "./compose";
+import { compose, SPANS, spanFor, spanWidth, stranded, type Room, type Sized } from "./compose";
 
 // the page at 1366 x 768 with the panel small: 1318 px across, 16 px gaps, about 560 px down
 const room: Room = { width: 1318, height: 560, gap: 16 };
@@ -191,9 +191,11 @@ describe("the page's layout rule", () => {
   it("answers nothing for nothing", () => {
     expect(compose([], room)).toEqual([]);
   });
-  it("stands an overview's head above its graphic at the spans where that was the shorter, as its height was weighed there (UI night, zm-dinner-small)", () => {
-    const board = part("board", 1318, 700, { fills: true, above: [false, false, true, true, false] });
-    expect([3, 4, 6, 7, 8, 9, 12].map((s) => aboveAt(board, s))).toEqual([false, false, true, true, true, true, false]);
-    expect(aboveAt(part("map", 1318, 200, { fills: true }), 8)).toBe(false);
+  it("stands an upright timeline beside its neighbour, not alone across the stage, when that hides no more (UI night, zm2-mort-small: the dated steps under the board)", () => {
+    // a board that reflows into any width, short across the stage and taller at half of it; six dated steps
+    const board = part("board", 1318, [520, 420, 300, 200, 110], { fills: true, min: 0 });
+    const steps = part("steps", 560, 190, { upright: true, min: 300 });
+    const rows = compose([board, steps], stage).map((s) => s.row);
+    expect(rows).toEqual([0, 0]);
   });
 });

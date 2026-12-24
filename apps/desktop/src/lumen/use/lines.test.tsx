@@ -434,6 +434,9 @@ describe("a timeline as a route, a schedule or milestones", () => {
     expect(words.container.querySelector(".lm-l-time")!.textContent).toBe("Midday");
     expect(words.container.querySelector(".lm-l-day")).toBeNull();
     expect(timeOf({ record_id: "x", text: "", when: "from 9 am" })).toBe("9 am");
+    // a day that names no time is written as every other day is, never as the ISO it came in (UI night,
+    // zz-dinner: "2026-12-24")
+    expect(timeOf({ record_id: "x", text: "", when: "2026-12-24" })).toBe("Dec 24");
   });
 
   it("tells each milestone's distance from today, lights the next one and marks the ones gone by", () => {

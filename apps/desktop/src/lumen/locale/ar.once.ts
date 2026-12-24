@@ -35,6 +35,7 @@ export const once = {
   "once.offer.no": "ليس الآن",
   "once.add": "أضف ما لديك",
   "once.more.below": "المزيد في الأسفل ↓",
+  "once.words.figures": "أرقام {rows} هي أرقام الجدول.",
   "once.words": "ما كتبته",
   "once.add.file": "ملف نصي",
   "once.add.file.help": "نص أو CSV أو Markdown أو JSON. لا يمكن قراءة ملفات أخرى هنا بعد.",

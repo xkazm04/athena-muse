@@ -20,6 +20,14 @@ export const overview = {
     many: "{kind} من {n} بندًا",
     other: "{kind} من {n} بند",
   },
+  "overview.sub.stops": {
+    zero: "{kind} بلا محطات",
+    one: "{kind} من محطة واحدة",
+    two: "{kind} من محطتين",
+    few: "{kind} من {n} محطات",
+    many: "{kind} من {n} محطةً",
+    other: "{kind} من {n} محطة",
+  },
   "overview.sub.listings": {
     zero: "لم يُقرأ أي عرض",
     one: "عرض واحد مقروء",
@@ -47,6 +55,7 @@ export const overview = {
   "overview.total.under": "أقل بـ{by} من {cap} التي حددتها",
   "overview.total.over": "أكثر بـ{by} من {cap} التي حددتها",
   "overview.total.left": "لم يُحسب: {lines}، وهو مجموع البنود الأخرى.",
+  "overview.total.said": "المجموع هو حاصل جمع بنوده؛ وكان مكتوبًا {said}.",
   "overview.total.none": {
     zero: "لا تكاليف بأكثر من عملة: لا مجموع",
     one: "تكلفة واحدة بأكثر من عملة: لا مجموع",

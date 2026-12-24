@@ -48,4 +48,11 @@ describe("an overview's total", () => {
     expect(capIn("dinners for four, about €90 a week", "EUR")).toBeNull(); // a figure, not a cap
     expect(capIn("under €90", undefined)).toBeNull();
   });
+  it("sums the total from the lines it keeps, and says the total as written when it differed (UI night, the last critic: €66.70 over lines of €63.70)", () => {
+    const spec: OverviewSpec = { kind: "board", title: "Dinners", assumed: false, currency: "EUR", total: 66.7, tiles: [line("a", "Chicken", 40), line("b", "Rice", 23.7)] };
+    const out = withoutTotals(spec);
+    expect(out.spec.total).toBe(63.7);
+    expect(out.said).toBe(66.7);
+    expect(withoutTotals({ ...spec, total: 63.7 }).said).toBeUndefined();
+  });
 });

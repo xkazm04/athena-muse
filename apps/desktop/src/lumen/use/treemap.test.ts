@@ -47,19 +47,29 @@ describe("the smallest lines of a collage", () => {
   const tile = (id: string, price: number, currency = "EUR") => ({ id, label: id, item: id, price, currency });
   const words = (n: number) => `${n} smaller lines`;
 
+  // nine lines, as the wedding's: past FOLD_FROM (8) the smallest may fold
+  const nine = [tile("venue", 5900), tile("food", 2500), tile("drink", 2200), tile("photos", 1800), tile("rings", 900), tile("cake", 300), tile("flowers", 350), tile("fees", 200), tile("cards", 100)];
+
   it("fold into one tile that says how many and what they cost, the rest in their order (UI night: tiles with a price and no words)", () => {
-    const tiles = [tile("venue", 5900), tile("cake", 300), tile("food", 2500), tile("fees", 200), tile("rings", 900)];
-    const { shown, into } = folded(tiles, 2, words);
-    expect(into.map((x) => x.id)).toEqual(["fees", "cake"]);
-    expect(shown.map((x) => x.label)).toEqual(["venue", "food", "rings", "2 smaller lines"]);
-    expect(shown.at(-1)).toMatchObject({ price: 500, currency: "EUR" });
+    const { shown, into } = folded(nine, 2, words);
+    expect(into.map((x) => x.id)).toEqual(["cards", "fees"]);
+    expect(shown.map((x) => x.label)).toEqual(["venue", "food", "drink", "photos", "rings", "cake", "flowers", "2 smaller lines"]);
+    expect(shown.at(-1)).toMatchObject({ price: 300, currency: "EUR" });
+  });
+
+  it("fold only past eight lines, and never into more than the smallest line named beside it (UI night, the last critic: '5 smaller lines €5,300', the collage's second tile)", () => {
+    expect(folded(nine.slice(0, 8), 3, words).into).toEqual([]);
+    // five would fold 1,850 beside photos' 1,800: the fold stops where it is no larger than the line next
+    // to it, here two lines, 300 beside the cake's 300
+    const { into, shown } = folded(nine, 5, words);
+    expect(into.map((x) => x.id)).toEqual(["cards", "fees"]);
+    expect(shown.at(-1)!.price).toBeLessThanOrEqual(Math.min(...shown.slice(0, -1).map((x) => x.price!)));
   });
 
   it("fold none below two, never every line, and add no sum across currencies", () => {
-    const tiles = [tile("a", 10), tile("b", 20, "CZK"), tile("c", 30)];
-    expect(folded(tiles, 1, words).into).toEqual([]);
-    expect(folded(tiles, 9, words).shown).toHaveLength(1 + 0 + 1); // two folded, one stands
-    expect(folded(tiles, 2, words).shown.at(-1)?.price).toBeUndefined();
+    const mixed = [...nine.slice(0, 7), tile("b", 20, "CZK"), tile("a", 10)];
+    expect(folded(mixed, 1, words).into).toEqual([]);
+    expect(folded(mixed, 2, words).shown.at(-1)?.price).toBeUndefined();
   });
 });
 

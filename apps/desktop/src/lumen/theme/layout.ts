@@ -76,6 +76,15 @@ export const CUE = 26;
  *  (at 160 the Spanish plan's board was given 200 px and drew 156, the steps under it losing theirs). */
 export const GRAPHIC_FLOOR = 116;
 
+/** Px under which an overview is a band and sets its head beside its graphic; given more, its head stands
+ *  above it, the graphic across the card: beside, a hero figure owned a full-height empty column (the
+ *  trip's ¥1,515,400 over 350 px of nothing, the last critic). */
+export const BAND_MAX = 240;
+
+/** Lines past which a collage may fold its smallest into one tile: the wedding's nine lines had folded to
+ *  four and "5 smaller lines", the fold outgrowing the lines it stood beside (the last critic). */
+export const FOLD_FROM = 8;
+
 /** The widths and sizes as the sheets read them (`var(--lm-read-table)`, `var(--lm-size-stop)`). */
 export const LAYOUT_VARS: CSSProperties = Object.fromEntries([
   ...Object.entries(READING).map(([k, v]) => [`--lm-read-${k}`, v]),

@@ -608,7 +608,7 @@ const fromToday = (days: number): string => (days === 0 ? t("character.milestone
 /** A time of day as a step's `when` writes it ("09:00", "2 pm", "14.30"), for a schedule's column; the
  *  words as written when they name no time. */
 const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}[:.]\d{2}\b/i;
-export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? s.when) : "");
+export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? whenOf(s)) : "");
 
 const More = ({ value }: { value: TimelineValue }) =>
   value.more ? (

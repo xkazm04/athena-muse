@@ -13,6 +13,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import type { OverviewSpec, OverviewTile, PictureRef } from "../../lib/contract";
 import { andList } from "../locale/format";
 import { t } from "../locale/t";
+import { FOLD_FROM } from "../theme/layout";
 import { useSize } from "./fit";
 import { centsIn, figure } from "./format";
 import "./treemap.css";
@@ -119,11 +120,17 @@ function fitTiles(el: HTMLElement): number {
 const OTHER = "~other";
 
 /** The tiles drawn when the `fold` smallest fold into one: the rest in their order, then the fold, whose
- *  price is theirs added up when they share one currency. Pure. */
+ *  price is theirs added up when they share one currency. Only past `FOLD_FROM` lines, and never more
+ *  than the smallest line named beside it: the wedding's "5 smaller lines €5,300" had stood the
+ *  collage's second tile, its nine lines folded to four (UI night, the last critic). Pure. */
 export function folded(tiles: readonly OverviewTile[], fold: number, label: (n: number) => string): { shown: OverviewTile[]; into: OverviewTile[] } {
-  if (fold < 2 || tiles.length < 3) return { shown: [...tiles], into: [] };
-  const n = Math.min(fold, tiles.length - 1);
-  const into = [...tiles].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)).slice(0, n);
+  if (fold < 2 || tiles.length <= FOLD_FROM) return { shown: [...tiles], into: [] };
+  const order = [...tiles].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+  const sumOf = (k: number) => order.slice(0, k).reduce((s, x) => s + (x.price ?? 0), 0);
+  let n = Math.min(fold, tiles.length - 1);
+  while (n >= 2 && sumOf(n) > (order[n]?.price ?? 0)) n--;
+  if (n < 2) return { shown: [...tiles], into: [] };
+  const into = order.slice(0, n);
   const currencies = new Set(into.map((x) => x.currency));
   const sum = into.reduce((s, x) => s + (x.price ?? 0), 0);
   const other: OverviewTile = { id: OTHER, label: label(n) };
@@ -166,7 +173,9 @@ export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
     if (!el) return;
     const fit = () => {
       const short = fitTiles(el);
-      if (short && costed.length && shown.length > 2) setFold({ key, n: n < 2 ? Math.max(2, short) : n + short });
+      const more = n < 2 ? Math.max(2, short) : n + short;
+      // a fold the rule allows no further is left as it is: a tile too small then gives its words way
+      if (short && costed.length && shown.length > 2 && folded(priced, more, String).into.length > into.length) setFold({ key, n: more });
     };
     fit();
     // the faces may still be loading: words measured in a fallback face are measured again in their own

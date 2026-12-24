@@ -22,20 +22,21 @@ import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
 import { runTurn, useTurn } from "../shell/turn";
 import { useVoice } from "../shell/words";
-import { STOP } from "../use/overview";
+import { STOP, tooFew } from "../use/overview";
 import { partPanel, Scoped } from "../use/panel";
 import type { PartScope } from "../use/context";
 import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
 import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
+import { agreeing, withoutEstimate } from "./agree";
 import { displayed, leadOf, pageOf } from "./page";
 import { LINE_PARTS, PROSE_PARTS, useWholeEnd, wholeEnd } from "./wholeEnd";
-import { aboveAt, compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
+import { compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
 import { OVERVIEW } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
-import { GRAPHIC_FLOOR, LEAD, MORE_LINE, WRITTEN } from "../theme/layout";
+import { BAND_MAX, GRAPHIC_FLOOR, LEAD, MORE_LINE, WRITTEN } from "../theme/layout";
 import { heldTogether } from "../locale/format";
 
 const ADD = "need-add";
@@ -176,6 +177,10 @@ export function NeedStage({ project }: StageProps) {
   // they are the page, and the questions dock beside it (UI night: the job ad behind "Read all")
   // beside parts, so are words that hold a piece of writing past her note (UI night: the job ad redrawn,
   // behind "Read all" in the docked panel beside its checklist)
+  // her words give no row of a table on the page other figures than the table holds: the table wins
+  // (needs/agree.ts; UI night, the last critic: the café's "reorder at about 15 litres", its table 16)
+  const answer = useMemo(() => agreeing(page.answer, blocks.flatMap((shown) => Object.values(shown.values).flatMap((v) => (v?.table ? [v.table] : [])))).text, [page.answer, blocks]);
+  // where her words stand is read from them as written; what stands there is the words as agreed
   const doneText = live ? "" : page.answer;
   const paras = doneText.trim().split(/\n\s*\n/);
   const rest = paras.length > 1 ? paras.slice(1).join("\n\n") : "";
@@ -190,8 +195,9 @@ export function NeedStage({ project }: StageProps) {
   const beside = drawnAny && drawnIds.size + toCome === 1 && rest.length < WRITTEN && doneText.trim().length >= LEAD;
   const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN || beside : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null && writing);
   // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
-  const about = written && paras.length > 1 && !beside ? paras[0]! : null;
-  const wrote = about ? rest : doneText;
+  const agreed = (live ? "" : answer).trim().split(/\n\s*\n/);
+  const about = written && paras.length > 1 && !beside ? (agreed[0] ?? paras[0]!) : null;
+  const wrote = about ? agreed.slice(1).join("\n\n") : live ? "" : answer;
   const place: DecisionPlace = drawnAny || written ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
   const pill = small && place !== "answer";
   const toOpen = useCallback(() => {
@@ -249,6 +255,8 @@ export function NeedStage({ project }: StageProps) {
     const all: Entry[] = [...(written && drawnAny ? [{ id: WORDS, kind: WORDS }] : []), ...placed, ...loose];
     const graphic = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
     const top = thin(graphic[0]?.value?.overview) ? [] : graphic;
+    const dash = graphic[0]?.value?.overview;
+    const noEstimate = !!dash && tooFew(dash);
     // the parts whose lines the overview draws stand aside at L0: its graphic is their overview and opens
     // them, so no line is drawn twice (UI night: the collage of the budget's nine lines over the budget;
     // the route's fourteen stops over the route)
@@ -277,17 +285,20 @@ export function NeedStage({ project }: StageProps) {
     const parts = [...inOrder, ...others.slice(PARTS_SHOWN - answer.length + top.length), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const spot = spots?.get(p.id);
-      // an overview whose head is shorter above its graphic stands as two rows' panel there, when it stands
-      // whole; given a band of itself, its head stays beside it, the band its lines (overview.css; above a
-      // band, the dinners' board drew "23 more lines" over its foot, zm-dinner-open)
+      // a panel of two rows (overview.css, use/lines.css): an overview given more than a band, its head
+      // above its graphic, so no hero figure owns an empty full-height column (the trip's ¥1,515,400 over
+      // 350 px of nothing, the last critic); a timeline beside another part, upright (the mortgage's
+      // dated steps beside its board, turned into a strip of narrow columns under it, zm-mort-small)
       const sized = measured?.sizes.find((s) => s.id === p.id);
-      const rows = spot && sized && !spot.hides && aboveAt(sized, spot.span) ? 2 : 1;
+      const rows = spot && sized && (sized.upright || (sized.overview && spot.height >= BAND_MAX)) ? 2 : 1;
       const size = spot ? { span: spot.span, rows, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
       const spare = n >= shown.length;
       if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
       const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load(), need: project.brief || project.name };
-      const def = partPanel(p.block, p.value, renderers[p.block.kind], scope, { ...size, tag: simulated ? t("chip.simulated") : undefined });
+      // with no estimate on the page, no table names one (needs/agree.ts)
+      const value = noEstimate ? withoutEstimate(p.value) : p.value;
+      const def = partPanel(p.block, value, renderers[p.block.kind], scope, { ...size, tag: simulated ? t("chip.simulated") : undefined });
       // opened, the overview opens onto the parts it draws (OverviewOpened)
       const drew = top.includes(p) ? drawn.filter((d) => !!d.block && d.block.kind !== OVERVIEW) : [];
       if (!drew.length || !def.body) return { ...def, spare };
@@ -314,7 +325,7 @@ export function NeedStage({ project }: StageProps) {
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
   const stopped = live ? "" : page.stopped || (here && failed ? words : "");
-  const text = live ? words : page.answer;
+  const text = live ? words : answer;
   const again = () => void runTurn(page.asked || project?.brief || "", id);
   const herWords = stopped || (problem && !turns) ? (
     <p className="lm-dc__problem" role="alert">
@@ -472,7 +483,7 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
     for (const id of ids) {
       const card = canvas.querySelector<HTMLElement>(`:scope > [data-lm-panel="${CSS.escape(id)}"]`);
       if (!card) return;
-      sizes.push(measureCard(card, id, room, fills.includes(id)));
+      sizes.push(measureCard(card, id, room, fills.includes(id), ids.length === 1));
     }
     if (sizes.some((s) => !(s.width > 0))) return;
     const next: Measured = { key, sizes, room };
@@ -504,7 +515,7 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
  * measure), then its height at the width of each span. Everything it changes it puts back before the
  * page is painted.
  */
-function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean): Sized {
+function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean, alone: boolean): Sized {
   const undo: (() => void)[] = [];
   const put = (el: HTMLElement, prop: string, value: string) => {
     const was = el.style.getPropertyValue(prop);
@@ -521,6 +532,11 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
     undo.push(() => (e.hidden = true));
   }
   for (const e of card.querySelectorAll<HTMLElement>("[data-whole]")) put(e, "max-block-size", "none");
+  // measured as drawn (the rows NeedStage gives it): an overview with its head above its graphic, a
+  // timeline beside another part upright
+  const ov = fills && !!card.querySelector(".lm-ov");
+  const upright = !alone && !!card.querySelector(".lm-l-milestones");
+  if (ov || upright) put(card, "--lm-rows", "2");
   put(card, "position", "absolute");
   put(card, "inset-inline-start", "0");
   put(card, "inset-block-start", "0");
@@ -540,24 +556,10 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
     return Math.ceil(card.getBoundingClientRect().height);
   };
   // at each span as wide as it will be drawn there (its own width, or the span's), and widened to the span
-  // an overview is measured with its head beside its graphic, then above it (below)
-  const ov = fills && !!card.querySelector(".lm-ov:not([data-kind='collage'])");
+  const heights = SPANS.map((span) => tall(Math.min(spanWidth(span, room), width)));
+  const wide = SPANS.map((span, i) => (spanWidth(span, room) <= width ? heights[i]! : tall(spanWidth(span, room))));
+  // an overview's floor is a band of it, drawn with its head beside its graphic
   if (ov) put(card, "--lm-rows", "1");
-  let heights = SPANS.map((span) => tall(Math.min(spanWidth(span, room), width)));
-  let wide = SPANS.map((span, i) => (spanWidth(span, room) <= width ? heights[i]! : tall(spanWidth(span, room))));
-  // an overview's head stands beside its graphic or above it, whichever is shorter at the width: beside, a
-  // board given the page's height ran its groups in two columns under 17em of head (UI night,
-  // zm-dinner-small: 7 of its 24 lines aside, where m- had stood whole with its head above). A collage
-  // takes the height it is given, so it keeps its head beside.
-  let above: boolean[] | undefined;
-  if (ov) {
-    put(card, "--lm-rows", "2");
-    const up = SPANS.map((span) => tall(spanWidth(span, room)));
-    put(card, "--lm-rows", "1");
-    above = up.map((h, i) => h < heights[i]!);
-    heights = heights.map((h, i) => Math.min(h, up[i]!));
-    wide = wide.map((h, i) => Math.min(h, up[i]!));
-  }
   // its floor, at the width it takes: drawn with its first line alone (a table's head and a list's total
   // with it), and the line that says how many more; a graphic, its head and a band of it
   put(card, "inline-size", `${Math.min(spanWidth(spanFor(width, room), room), width)}px`);
@@ -596,7 +598,7 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
   for (const f of undo.reverse()) f();
   // prose reads at a measure: a wider card is only emptier
   const measure = !!card.querySelector(":scope > .lm-pb > .lm-pb__body > :is(.lm-on-page, .prose)");
-  return { id, width, min, heights, wide, floor, least, fills, measure, above };
+  return { id, width, min, heights, wide, floor, least, fills, measure, ...(ov ? { overview: true } : {}), ...(upright ? { upright: true } : {}) };
 }
 
 /** An overview opened (L1) opens onto the parts it draws: under its graphic each stands whole, every line

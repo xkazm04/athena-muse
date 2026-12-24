@@ -12,10 +12,21 @@ const TOTAL = /^\s*(?:grand\s+|sub)?(?:total|sum|celkem|celkov[áéý]|součet|�
 const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, Math.abs(b) * 0.005);
 
 /** The spec without the lines that are its own total (labelled so, or the sum of all the others in their
- *  currency), its total summed again from the rest; and the lines left out, to say so. A dashboard's
+ *  currency), its total always summed from the lines it keeps, never taken as written; the lines left
+ *  out, and the total as written when it differed (`said`), to say so. Figures come from the data: the
+ *  dinners' board said €66.70 over lines adding up to €63.70 (UI night, the last critic). A dashboard's
  *  figures are listings, not lines: it is left as it is. */
-export function withoutTotals(spec: OverviewSpec): { spec: OverviewSpec; left: OverviewTile[] } {
+export function withoutTotals(spec: OverviewSpec): { spec: OverviewSpec; left: OverviewTile[]; said?: number } {
   if (spec.kind === "dashboard") return { spec, left: [] };
+  const summed = (out: OverviewSpec, left: OverviewTile[]) => {
+    if (spec.total === undefined) return { spec: out, left };
+    const kept = out.tiles.filter((x) => !!x.item && x.price !== undefined && x.currency === spec.currency);
+    if (!kept.length) return { spec: out, left };
+    const total = Math.round(kept.reduce((s, x) => s + x.price!, 0) * 100) / 100;
+    // a total dropped with its line is no total written wrong; a total that only differs is said
+    const said = !left.length && Math.abs(total - spec.total) > 0.005 ? spec.total : undefined;
+    return { spec: { ...out, total }, left, ...(said === undefined ? {} : { said }) };
+  };
   const priced = spec.tiles.filter((x) => !!x.item && x.price !== undefined);
   const others = (tile: OverviewTile) => priced.filter((x) => x !== tile && x.currency === tile.currency);
   const left = priced.filter((tile) => {
@@ -23,14 +34,8 @@ export function withoutTotals(spec: OverviewSpec): { spec: OverviewSpec; left: O
     const rest = others(tile);
     return rest.length >= 2 && near(tile.price!, rest.reduce((s, x) => s + x.price!, 0));
   });
-  if (!left.length) return { spec, left };
-  const tiles = spec.tiles.filter((x) => !left.includes(x));
-  const out: OverviewSpec = { ...spec, tiles };
-  if (spec.total !== undefined) {
-    const kept = tiles.filter((x) => !!x.item && x.price !== undefined && x.currency === spec.currency);
-    out.total = Math.round(kept.reduce((s, x) => s + x.price!, 0) * 100) / 100;
-  }
-  return { spec: out, left };
+  if (!left.length) return summed(spec, left);
+  return summed({ ...spec, tiles: spec.tiles.filter((x) => !left.includes(x)) }, left);
 }
 
 /** Currency signs and words as she writes them, by their ISO 4217 code. */

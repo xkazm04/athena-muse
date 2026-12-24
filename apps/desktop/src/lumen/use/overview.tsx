@@ -405,6 +405,13 @@ function Listings({ rows }: { rows: ListingRow[] }) {
   );
 }
 
+/** Whether a dashboard has too few listings in her district to estimate (needs/overview.py
+ *  COMPARABLES_MIN): it then draws no figure, and the page's other parts name none (needs/agree.ts). */
+export function tooFew(spec: OverviewSpec): boolean {
+  const rows = spec.listings ?? [];
+  return spec.kind === "dashboard" && spec.tiles.find((x) => x.id === ESTIMATE)?.price === undefined && spec.yours?.per_m2 === undefined && spec.yours?.area_m2 !== undefined && rows.length < COMPARABLES_MIN;
+}
+
 /** A dashboard: the estimate as large as the page's figures and said to its precision, what it rests on
  *  under it, and the listings beside it: on a labelled range when there are enough of them, else in one
  *  sentence. Opened (L1), the listings themselves stand under it. */
@@ -424,7 +431,7 @@ function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean 
           : null;
   // fewer comparables than an estimate rests on (needs/overview.py COMPARABLES_MIN): no figure, and it
   // says why (UI night, z- pass: the flat's estimate on one listing, in another district)
-  const few = estimate?.price === undefined && yours?.per_m2 === undefined && yours?.area_m2 !== undefined && rows.length < COMPARABLES_MIN;
+  const few = tooFew(spec);
   const byMedian = estimate?.price === undefined && yours?.per_m2 === undefined && mid !== undefined && !few;
   // the estimate to its precision; a median read is a figure of the listings', said as they are
   const head = few ? null : estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
@@ -614,6 +621,7 @@ export function OverviewBody({ block, value }: Props) {
       </div>
       <Cents.Provider value={specCents(spec)}>{graphic}</Cents.Provider>
       {counted?.left.length ? <p className="lm-ov-assumed">{t("overview.total.left", { lines: andList(counted.left.map((x) => `${x.label} (${money(x.price, x.currency)})`)) })}</p> : null}
+      {counted?.said !== undefined ? <p className="lm-ov-assumed">{t("overview.total.said", { said: money(counted.said, spec.currency, specCents(spec)) })}</p> : null}
       {spec.assumed ? <p className="lm-ov-assumed">{t("overview.assumed")}</p> : null}
     </div>
   );
@@ -638,6 +646,8 @@ export const OVERVIEW = {
       const spec = value?.overview;
       if (!spec) return undefined;
       if (spec.kind === "dashboard") return t("overview.sub.listings", { n: spec.listings?.length ?? 0 });
+      // a map counts its stops, the route it draws (UI night, the last critic: "Map of 9 lines" over 15 stops)
+      if (spec.kind === "map") return t("overview.sub.stops", { kind: t(KIND_WORDS[spec.kind]), n: spec.tiles.filter((x) => x.id.startsWith(STOP)).length });
       return t("overview.sub", { kind: t(KIND_WORDS[spec.kind]), n: lines(withoutTotals(spec).spec).length });
     },
   },

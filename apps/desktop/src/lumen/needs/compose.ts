@@ -46,9 +46,11 @@ export interface Sized {
   fills?: boolean;
   /** It reads at a measure (prose): drawn wider, it is only emptier, so it keeps its width. */
   measure?: boolean;
-  /** An overview's head stands above its graphic at each of `SPANS`, where that is shorter than beside it
-   *  (`heights` are the shorter of the two); absent, beside. */
-  above?: readonly boolean[];
+  /** An overview: measured with its head above its graphic, as it is drawn given `BAND_MAX` or more;
+   *  under that it is a band, its head beside the graphic (its `floor` measured so). */
+  overview?: boolean;
+  /** A timeline beside another part: its steps stand one under another, never across in a grid. */
+  upright?: boolean;
 }
 
 /** The page the parts stand on. */
@@ -84,16 +86,6 @@ export function spanWidth(span: number, room: Pick<Room, "width" | "gap">): numb
 
 /** A part's height at `span` (widened: as wide as the span): measured at the listed spans; between them,
  *  the narrower one's, since a wider card is never taller. */
-/** Whether an overview's head stands above its graphic at `span`, as its height there was weighed: the
- *  largest of `SPANS` it reaches, as `heightAt`. */
-export function aboveAt(p: Sized, span: number): boolean {
-  let up = p.above?.[0] ?? false;
-  SPANS.forEach((s, i) => {
-    if (s <= span) up = p.above?.[i] ?? up;
-  });
-  return up;
-}
-
 function heightAt(p: Sized, span: number, widened = false): number {
   const hs = (widened && p.wide) || p.heights;
   let h = hs[0] ?? 0;
@@ -179,6 +171,14 @@ function weigh(parts: readonly Sized[], laid: Laid, room: Room): number {
     if (!p.fills && p.width > 0) cost += Math.max(0, p.width - s.width) * NARROW_COST;
   }
   if (laid.spots.some((s) => s.hides)) for (const r of laid.rows) cost += (r.rest / room.width) * r.height * EMPTY_COST;
+  // an upright timeline alone in its row stands beside nothing: the ground its steps leave is empty, so
+  // it stands beside its neighbour when that hides no more (the mortgage's dated steps under its board,
+  // across the stage, where m- had them beside it, the deadline seen at once; zm2-mort-small)
+  if (parts.length > 1)
+    for (const s of laid.spots) {
+      const p = parts.find((x) => x.id === s.id)!;
+      if (p.upright && laid.spots.filter((o) => o.row === s.row).length === 1) cost += Math.max(0, (room.width - p.width) / room.width) * s.height * EMPTY_COST;
+    }
   return cost;
 }
 
