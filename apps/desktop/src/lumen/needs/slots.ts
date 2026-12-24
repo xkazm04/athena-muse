@@ -141,6 +141,31 @@ export function pagePlan(parts: readonly PagePart[], roomy = false): Placed[] {
   return [...(top === 0 ? [{ at: 0, span: 12, rows: tall }] : []), ...ranked.map((n, i) => ({ at: n, ...shared[i]! }))];
 }
 
+/** The page beside the docked panel: two columns at most (UI night, critic: three columns of about 460
+ *  px beside it, a checklist wrapping every step to four lines in 303 px). As `pagePlan` while it draws
+ *  two columns, a column and its lead sharing halves (a third of what the panel leaves is too narrow to
+ *  read a step in); three parts or more: the overview a row across, the column (the list that reads as
+ *  one, else the part that matters most) one side, the others a row each beside it, the last taking what
+ *  is left. */
+export function dockPlan(parts: readonly PagePart[]): Placed[] {
+  const top = parts[0]?.kind === OVERVIEW ? 0 : -1;
+  const ranked = pageOrder(parts.slice(top + 1)).map((n) => n + top + 1);
+  if (ranked.length < 3) return pagePlan(parts, true);
+  const rows = PAGE_ROWS - (top === 0 ? 1 : 0);
+  const column = ranked.filter((n) => columnar(parts[n]!)).sort((a, b) => parts[b]!.lines - parts[a]!.lines)[0] ?? ranked[0]!;
+  const others = ranked.filter((n) => n !== column);
+  const side = others.map((at, n) => ({ at, span: 6, rows: n === others.length - 1 ? Math.max(1, rows - n) : 1 }));
+  // in the grid's order: the first of the others, the column beside it, the rest under the first
+  return [...(top === 0 ? [{ at: 0, span: 12, rows: 1 }] : []), side[0]!, { at: column, span: 6, rows }, ...side.slice(1)];
+}
+
+/** A plan's parts in one column, in its order: each takes a row, as tall as what it holds up to a third,
+ *  and the last takes what is left. For her answer standing over a lone part (UI night, critic: the café's
+ *  rule, then its table). */
+export function stackPlan(plan: readonly Placed[]): Placed[] {
+  return plan.map((x, n) => ({ at: x.at, span: 12, rows: n === plan.length - 1 ? Math.max(1, PAGE_ROWS - n) : 1 }));
+}
+
 /** A report's parts as the page a project was kept with draws them: its overview apart, and when there is
  *  one, the checklists right after it (played: the wedding's checklist came third and stood under "more"
  *  at 1366 × 768), the others in their order. */

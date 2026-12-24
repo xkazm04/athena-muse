@@ -36,6 +36,12 @@ export const READING = {
 export const SIZES = {
   stop: "13em",
   collage: "18em",
+  /** A need page's first two rows are as tall as what stands in them, up to this each, the last taking the
+   *  rest: a dashboard's figure is a band, not a third of the page (flat at 1920, mortgage, Spanish). */
+  row: "34%",
+  /** Measured, a part under the overview with lines to show takes up to this, its lines first, and the
+   *  overview the rest (the Spanish plan's practice table, 1 of 5 rows under a board of 14). */
+  under: "50%",
 } as const;
 
 /** What a card may leave empty of its place before the room goes to a part with more to show: a quarter

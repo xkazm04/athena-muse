@@ -7,7 +7,7 @@
 // first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-m)
 // keeps its outlines until the person has answered.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -23,13 +23,15 @@ import type { PanelDef, Prompt, StageProps } from "../shell/types";
 import { runTurn, useTurn } from "../shell/turn";
 import { useVoice } from "../shell/words";
 import { STOP } from "../use/overview";
-import { partPanel } from "../use/panel";
+import { partPanel, Scoped } from "../use/panel";
+import type { PartScope } from "../use/context";
 import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
 import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { displayed, leadOf, pageOf } from "./page";
-import { linesOf, OVERVIEW, PAGE_ROWS, pagePlan, type PagePart } from "./slots";
+import { LINE_PARTS, PROSE_PARTS, useWholeEnd, wholeEnd } from "./wholeEnd";
+import { dockPlan, linesOf, OVERVIEW, PAGE_ROWS, pagePlan, stackPlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
 import { LEAD, SLACK, WRITTEN } from "../theme/layout";
@@ -227,8 +229,8 @@ export function NeedStage({ project }: StageProps) {
   // the page measures what it drew at the size it is given: a column that hides lines beside a side that
   // ends early takes half the page (useRoomy)
   const roomy = useRoomy();
-  const panels = useMemo<PanelDef[]>(() => {
-    if (!project) return [];
+  const built = useMemo<{ list: PanelDef[]; key: string }>(() => {
+    if (!project) return { list: [], key: "" };
     // An outline's places first, in its order, each keeping its panel from outline to part; then any part
     // no slot names, as a reply in one run draws them; the overview, when there is one, first of all.
     const placed: Entry[] = placesOf(slots, blocks, slotStates, slotsFailed, live, later).map((place) => ({
@@ -252,32 +254,43 @@ export function NeedStage({ project }: StageProps) {
     // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
     const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
     const key = `${shown.map((p) => p.id).join("|")}@${pill ? "pill" : place}`;
-    const plan = pagePlan(
-      shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p)))),
-      roomy.at === key,
-    );
-    roomy.plan.current = { key, ids: plan.map((x) => shown[x.at]!.id), column: plan.findIndex((x, n) => n > 0 && x.span === 4 && x.rows === PAGE_ROWS && plan[0]!.span === 8) };
+    const shapes = shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p))));
+    // beside the docked panel, two columns of parts at most (dockPlan); her answer over a lone part leads
+    // it (stackPlan)
+    const plan = beside
+      ? stackPlan([...pagePlan(shapes)].sort((a, b) => (shown[b.at]!.id === WORDS ? 1 : 0) - (shown[a.at]!.id === WORDS ? 1 : 0)))
+      : place === "dock" && !pill
+        ? dockPlan(shapes)
+        : pagePlan(shapes, roomy.at === key);
+    // the parts in the row under an overview of two rows, whose lines may come first (useRoomy `under`)
+    const under = top.length && plan[0]?.rows === 2 ? plan.filter((x, n) => n > 0 && x.rows === 1).map((x) => shown[x.at]!.id) : [];
+    roomy.plan.current = { key, ids: plan.map((x) => shown[x.at]!.id), column: plan.findIndex((x, n) => n > 0 && x.span === 4 && x.rows === PAGE_ROWS && plan[0]!.span === 8), under };
     const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
       const spare = n >= plan.length;
-      if (p.id === WORDS) return { ...wordsPanel(wrote), ...size, spare };
+      if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
-      return {
-        ...partPanel(
-          p.block,
-          p.value,
-          renderers[p.block.kind],
-          { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load() },
-          { ...size, tag: simulated ? t("chip.simulated") : undefined },
-        ),
-        spare,
-      };
+      const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load() };
+      const def = partPanel(p.block, p.value, renderers[p.block.kind], scope, { ...size, tag: simulated ? t("chip.simulated") : undefined });
+      // opened, the overview opens onto the parts it draws (OverviewOpened)
+      const drew = top.includes(p) ? drawn.filter((d) => !!d.block && d.block.kind !== OVERVIEW) : [];
+      if (!drew.length || !def.body) return { ...def, spare };
+      const opens = drew.map((d) => ({ id: d.id, title: d.block!.title, body: renderers[d.block!.kind]?.body(d.block!, d.value) }));
+      return { ...def, body: <OverviewOpened id={p.id} graphic={def.body} board={p.value?.overview?.kind === "board"} parts={opens} scope={scope} />, spare };
     });
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
-    return [...defs, add];
-  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, roomy.at, roomy.plan, pill, place]);
+    return { list: [...defs, add], key };
+  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, roomy.at, roomy.plan, pill, place, beside]);
+  const panels = built.list;
   useRoomyMeasure(roomy, panels);
+  // an opened part ends on a whole line above its footer, never a row under a fade or its sum (UI night,
+  // critic: the sale's, the trip's and the dinners' opened lists)
+  const opened = useLayers((s) => s.focused);
+  useLayoutEffect(() => {
+    const pb = opened && opened !== WORDS ? document.querySelector<HTMLElement>(".lm-stage__body .lm-panel[data-focus] > .lm-pb") : null;
+    return pb ? wholeEnd(pb, LINE_PARTS) : undefined;
+  }, [opened, panels]);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
   const stopped = live ? "" : page.stopped || (here && failed ? words : "");
@@ -352,7 +365,7 @@ export function NeedStage({ project }: StageProps) {
     <>
       <PanelGrid panels={written && !drawnAny ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels} label={project?.name} rows={3} />
       {project ? (
-        <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
+        <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place} data-under={built.key && roomy.under === built.key ? "" : undefined} data-lead={beside ? "" : undefined}>
           {pill ? null : (
             <Decision
               spaceId={id}
@@ -402,11 +415,16 @@ export function NeedStage({ project }: StageProps) {
 interface Roomy {
   at: string | null;
   setAt: (key: string | null) => void;
-  plan: { current: { key: string; ids: string[]; column: number } | null };
+  /** The plan whose parts under the overview were measured hiding lines beside an overview hiding its
+   *  own: their lines come first, up to half the page (needs.css `data-under`). */
+  under: string | null;
+  setUnder: (key: string | null) => void;
+  plan: { current: { key: string; ids: string[]; column: number; under: string[] } | null };
 }
 
 function useRoomy(): Roomy {
   const [at, setAt] = useState<string | null>(null);
+  const [under, setUnder] = useState<string | null>(null);
   const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
   const plan = useRef<Roomy["plan"]["current"]>(null);
   useEffect(() => {
@@ -414,17 +432,31 @@ function useRoomy(): Roomy {
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  useEffect(() => setAt(null), [width]);
-  return { at, setAt, plan };
+  useEffect(() => {
+    setAt(null);
+    setUnder(null);
+  }, [width]);
+  return { at, setAt, under, setUnder, plan };
 }
 
 /** Measures the plan `roomy` was last given, once its panels are drawn (useRoomy). */
-function useRoomyMeasure({ at, setAt, plan }: Roomy, panels: unknown): void {
+function useRoomyMeasure({ at, setAt, under, setUnder, plan }: Roomy, panels: unknown): void {
   useLayoutEffect(() => {
     const p = plan.current;
-    if (!p || p.column < 1 || at === p.key || typeof CSS === "undefined") return;
+    const widen = !!p && p.column >= 1 && at !== p.key;
+    const yields = !!p && p.under.length > 0 && under !== p.key;
+    if (!p || !(widen || yields) || typeof CSS === "undefined") return;
     const card = (id: string) => document.querySelector<HTMLElement>(`[data-lm-panel="${CSS.escape(id)}"]`);
     const measure = () => {
+      // a part under the overview hides two lines or more while the overview hides its own: the part's
+      // lines come first (UI night: the Spanish plan's practice table, 1 of 5 rows under a board of 14)
+      if (yields) {
+        const hiddenUnder = Math.max(0, ...p.under.map((id) => card(id)?.querySelectorAll("[data-line][data-aside]").length ?? 0));
+        const lead = card(p.ids[0]!);
+        const leadHides = !!lead?.querySelector("[data-line][data-aside], .lm-ov-board__more, .lm-ov-stop--more");
+        if (hiddenUnder >= 2 && leadHides) setUnder(p.key);
+      }
+      if (!widen) return;
       const column = card(p.ids[p.column]!);
       const hidden = column?.querySelectorAll("[data-line][data-aside]").length ?? 0;
       if (!column || !hidden) return;
@@ -443,29 +475,63 @@ function useRoomyMeasure({ at, setAt, plan }: Roomy, panels: unknown): void {
       const el = card(id);
       if (el) ro?.observe(el);
     }
-    const column = card(p.ids[p.column]!);
-    if (column) mo?.observe(column, { subtree: true, attributes: true, attributeFilter: ["data-aside"] });
+    for (const id of [...(widen ? [p.ids[p.column]!] : []), ...(yields ? p.under : [])]) {
+      const el = card(id);
+      if (el) mo?.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-aside"] });
+    }
     return () => {
       ro?.disconnect();
       mo?.disconnect();
     };
-  }, [panels, at, setAt, plan]);
+  }, [panels, at, setAt, under, setUnder, plan]);
 }
 
-/** Her words as the page: what she wrote when nothing else is drawn, whole, at a reading width. */
-function wordsPanel(text: string): PanelDef {
-  return {
-    id: WORDS,
-    title: t("once.words"),
-    span: 12,
-    rows: 3,
-    state: "ready",
-    body: (
-      <div className="lm-on-page" dir="auto">
+/** An overview opened (L1) opens onto the parts it draws: under its graphic each stands whole, every line
+ *  with its ticks, notes and options, at the frame's width; a board, whose graphic is those very lines,
+ *  gives its place to them. At L0 they stand aside and the graphic opens them (UI night, critic: an
+ *  opened overview kept its L0 width, the frame's right band and bottom third empty, and added nothing). */
+function OverviewOpened({ id, graphic, board, parts, scope }: { id: string; graphic: ReactNode; board: boolean; parts: { id: string; title: string; body: ReactNode }[]; scope: PartScope }): ReactNode {
+  const open = useLayers((s) => s.focused === id);
+  if (!open) return graphic;
+  return (
+    <div className="lm-ov-opened">
+      {board ? null : graphic}
+      {/* in the overview's own scope: opened, every line of theirs stands (use/whole.tsx) */}
+      <Scoped scope={scope}>
+        {parts.map((d) => (
+          <section key={d.id} className="lm-ov-drawn" aria-label={d.title}>
+            <h3>{d.title}</h3>
+            {d.body}
+          </section>
+        ))}
+      </Scoped>
+    </div>
+  );
+}
+
+/** Her words as the page: what she wrote when nothing else is drawn, at a reading width. On the page it
+ *  ends on a whole paragraph or bullet with "Read all" when there is more, never a line cut under a fade
+ *  (UI night, critic: the job ad's and the literature review's cards cut mid-sentence); opened, whole. */
+function wordsPanel(text: string, lead = false): PanelDef {
+  return { id: WORDS, title: t("once.words"), span: 12, rows: 3, state: "ready", body: <WordsPage text={text} lead={lead} /> };
+}
+
+function WordsPage({ text, lead }: { text: string; lead: boolean }): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  // opened, whole and scrolling (in two columns where they fit): fitted on the page only; over a lone part
+  // her answer is short (under WRITTEN) and stands whole, its row as tall as it is (the café's rule)
+  const opened = useLayers((s) => s.focused === WORDS);
+  useWholeEnd(ref, `${opened}${text}`, opened || lead ? null : PROSE_PARTS);
+  return (
+    <>
+      <div ref={ref} className="lm-on-page" dir="auto" data-lead={lead ? "" : undefined}>
         <Prose text={heldTogether(text)} />
       </div>
-    ),
-  };
+      <button type="button" className="lm-link lm-on-all" onClick={() => focusPanel(WORDS)}>
+        {t("decision.words.all")}
+      </button>
+    </>
+  );
 }
 
 /** What the page's layout reads of one entry: its kind, its lines (the outline's promise until its part is

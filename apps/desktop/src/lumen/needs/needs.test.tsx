@@ -10,7 +10,7 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "../shell/state";
+import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
 import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
 import { placesOf, unplaced } from "./outline";
@@ -229,6 +229,12 @@ describe("a need's page", () => {
     vi.mocked(api.conversation).mockResolvedValue([person, drew]);
     await open("#p/spc_n/use");
     const size = (name: string) => ["--lm-span", "--lm-rows"].map((v) => panel(name).style.getPropertyValue(v));
+    // beside the docked panel two columns at most (dockPlan): two parts stand as they do with it small
+    expect([size("Venue"), size("Full split")]).toEqual([
+      ["4", "3"],
+      ["8", "3"],
+    ]);
+    await click(within(decisions()).getByRole("button", { name: "Make the panel small" }));
     expect([size("Venue"), size("Full split")]).toEqual([
       ["4", "3"],
       ["8", "3"],
@@ -479,8 +485,15 @@ describe("the decision panel on a need's page", () => {
     const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview], values: {}, dropped: 0, reasons: [] } }] };
     vi.mocked(api.conversation).mockResolvedValue([person, drew]);
     await open("#p/spc_n/use");
-    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
-    expect(shown.map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")])).toEqual([
+    const shown = () => [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    const sizes = () => shown().map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")]);
+    // docked or small, an overview with one part under it keeps its two rows
+    expect(sizes()).toEqual([
+      ["At a glance", "12", "2"],
+      ["First pass", "12", "1"],
+    ]);
+    await click(within(decisions()).getByRole("button", { name: "Make the panel small" }));
+    expect(sizes()).toEqual([
       ["At a glance", "12", "2"],
       ["First pass", "12", "1"],
     ]);
@@ -558,6 +571,48 @@ describe("the decision panel on a need's page", () => {
     await open("#p/spc_n/use");
     const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
     expect(shown.map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
+  });
+
+  it("opens an overview onto the parts it draws, whole, and a board gives its place to them (UI night, critic: an opened overview added nothing)", async () => {
+    const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
+    const grouped = (kind: "collage" | "board") => ({
+      kind,
+      title: "At a glance",
+      assumed: false,
+      tiles: [
+        { id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats", price: 300, currency: "EUR", group: "Read" },
+        { id: "part-1~b", label: "Energy label", item: "First pass/Energy label", price: 100, currency: "EUR", group: "Papers" },
+      ],
+    });
+    const turn = (kind: "collage" | "board"): Turn => ({
+      ...reply,
+      parts: [
+        {
+          kind: "blocks",
+          shown: {
+            blocks: [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview],
+            values: { ...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.values : {}), overview: { overview: grouped(kind) } },
+            dropped: 0,
+            reasons: [],
+          },
+        },
+      ],
+    });
+    vi.mocked(api.conversation).mockResolvedValue([person, turn("collage")]);
+    await open("#p/spc_n/use");
+    // at L0 the part it draws stands aside, and the graphic stands alone
+    expect(panel("At a glance").querySelector(".lm-ov-drawn")).toBeNull();
+    await act(async () => void useLayers.setState({ focused: "need-part-0-overview" }));
+    const opened = panel("At a glance");
+    expect(opened.querySelector(".lm-ov")).toBeTruthy(); // the collage stands, its part under it
+    expect(within(opened).getByRole("region", { name: "First pass" }).textContent).toContain("Comparable flats");
+    cleanup();
+    vi.mocked(api.conversation).mockResolvedValue([person, turn("board")]);
+    await open("#p/spc_n/use");
+    await act(async () => void useLayers.setState({ focused: "need-part-0-overview" }));
+    const board = panel("At a glance");
+    expect(board.querySelector(".lm-ov-board")).toBeNull(); // the board's lines are the part's: it gives way
+    expect(within(board).getByRole("region", { name: "First pass" })).toBeTruthy();
   });
 
   it("opens itself, is made small with Escape and opened again from its pill, and opens itself for the next turn", async () => {

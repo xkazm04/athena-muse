@@ -2,7 +2,7 @@
 // it matters; the page gives each its size and place by what it holds (COMPOSING.md).
 import { describe, expect, it } from "vitest";
 import { fitParts } from "../use/arrange";
-import { keptOrder, keptParts, keptRows, OVERVIEW, overviewRows, pagePlan, type PagePart } from "./slots";
+import { dockPlan, keptOrder, keptParts, keptRows, OVERVIEW, overviewRows, pagePlan, stackPlan, type PagePart } from "./slots";
 
 describe("the places of a need's page", () => {
   const part = (kind: string, lines = 4, more: Partial<PagePart> = {}): PagePart => ({ kind, lines, ...more });
@@ -89,6 +89,41 @@ describe("the places of a need's page", () => {
     expect(sizes(pagePlan([overview("board", 15), part("table", 5, { columns: 4 })]))).toEqual([
       [0, 12, 2],
       [1, 12, 1],
+    ]);
+  });
+
+  it("stacks her answer over a lone part, the part taking what is left (UI night, critic: the café's rule, then its table)", () => {
+    expect(sizes(stackPlan(pagePlan([part("table", 3, { columns: 5 }), part("checklist", 4)])))).toEqual([
+      [0, 12, 1],
+      [1, 12, 2],
+    ]);
+    expect(sizes(stackPlan(pagePlan([part("table", 3)])))).toEqual([[0, 12, 3]]);
+  });
+
+  it("beside the docked panel, draws two columns at most (UI night, critic: three columns of 460 px)", () => {
+    // two columns already: as the page without the panel, a column sharing halves with its lead
+    const two = [overview("board", 15), part("timeline", 6), part("table", 5, { columns: 5 })];
+    expect(sizes(dockPlan(two))).toEqual([
+      [0, 6, 2],
+      [1, 6, 3],
+      [2, 6, 1],
+    ]);
+    expect(sizes(dockPlan([part("table", 8, { columns: 5 }), part("checklist", 7)]))).toEqual([
+      [0, 6, 3],
+      [1, 6, 3],
+    ]);
+    // three parts under an overview: the overview a row, the timeline a side, the others a row each beside it
+    expect(sizes(dockPlan([overview("board", 15), part("checklist", 4), part("timeline", 7), part("table", 5, { columns: 5 })]))).toEqual([
+      [0, 12, 1],
+      [1, 6, 1],
+      [2, 6, 2],
+      [3, 6, 1],
+    ]);
+    expect(Math.max(...dockPlan([part("table", 3), part("checklist", 3), part("timeline", 3)]).map((p) => 12 / p.span))).toBe(2);
+    expect(sizes(dockPlan([part("table", 3), part("checklist", 3), part("timeline", 3)]))).toEqual([
+      [1, 6, 1],
+      [0, 6, 3],
+      [2, 6, 2],
     ]);
   });
 

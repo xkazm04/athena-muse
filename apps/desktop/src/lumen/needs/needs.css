@@ -361,7 +361,35 @@
    under the lead follows it rather than wait at the third row behind a gap (the Spanish plan's slots). A
    part standing the page's height spans the last row too, and so takes what is left. */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows] {
-  grid-template-rows: fit-content(34%) fit-content(34%) minmax(0, 1fr);
+  grid-template-rows: fit-content(var(--lm-size-row)) fit-content(var(--lm-size-row)) minmax(0, 1fr);
+}
+
+/* a card whose lines step aside stands its place's full height: a card as tall as what it shows would
+   never grow when its place does, and keep its lines aside (UI night: the Spanish plan's timeline, "6
+   more" alone once its row grew); with every line standing it ends with them again */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-spare], [data-focus]):has([data-line][data-aside], .lm-ov-board__more) {
+  align-self: stretch;
+}
+
+/* beside the docked panel, a third of the page each row (dockPlan): a row sized by its content would be
+   sized by the lines it had already stepped aside, and keep them aside (UI night: the Spanish plan's
+   timeline, "6 more" alone in its row) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-place="dock"]) > .lm-canvas[data-rows] {
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+/* her answer over a lone part stands whole, its row as tall as it is: it is short (under WRITTEN), and a
+   row sized up to a third cut its last line under a fade (UI night, critic: the café's rule) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-lead]) > .lm-canvas[data-rows] {
+  grid-template-rows: auto fit-content(var(--lm-size-row)) minmax(0, 1fr);
+}
+
+/* measured (NeedStage useRoomy): a part under the overview hides lines while the overview hides its own,
+   so the part's lines come first, up to half the page, and the overview takes the rest (UI night: the
+   Spanish plan's practice table, 1 of 5 rows under a board of 14). Not fit-content: the part's content is
+   measured with its lines stepped aside, so the row would keep them aside (the dinners' seven steps) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-under]) > .lm-canvas[data-rows] {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, var(--lm-size-under));
 }
 
 /* a part that shows every one of its lines is not offered open: opened, it would show the same lines
@@ -420,15 +448,16 @@
   container-type: inline-size;
 }
 
-/* two measures and their gap (theme/layout.ts READING.prose, 68ch, is about 34em) */
+/* two measures and their gap (theme/layout.ts READING.prose, 68ch, is about 34em), opened only: on the
+   page it ends on a whole paragraph with "Read all", which columns cannot (UI night, critic b3) */
 @container (min-width: 72em) {
-  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-on-page > .prose {
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-on-page > .prose {
     max-inline-size: none;
     columns: 2;
     column-gap: 40px;
   }
 
-  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-on-page > .prose > * {
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-on-page > .prose > * {
     break-inside: avoid;
   }
 }
@@ -437,6 +466,31 @@
    the ground's, never an empty strip in a card (UI night: the flat's "What sets its price", the right
    third of its panel empty) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel[data-wide]:not([data-spare], [data-focus]):has(.lm-l-table):not(:has(.lm-ov)) {
+  justify-self: start;
+  inline-size: fit-content;
+  min-inline-size: min(100%, 30em);
+  max-inline-size: 100%;
+}
+
+/* an overview opened onto the parts it draws (NeedStage OverviewOpened): the graphic, then each part
+   whole at the frame's width, a head over each */
+[data-lumen] .lm-ov-opened {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+[data-lumen] .lm-ov-drawn > h3 {
+  margin: 0 0 10px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+/* a dashboard across the page takes the width of what it reads, its figure and the figures beside it:
+   never a strip half empty across the page (UI night, critic: the flat's and the sale's) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-spare], [data-focus]):has(> .lm-pb .lm-ov-dash) {
   justify-self: start;
   inline-size: fit-content;
   min-inline-size: min(100%, 30em);
@@ -470,6 +524,26 @@
    (UI night: a step's words and "in 22 days" 1,100 px apart across the stage) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-checks, .lm-l-steps) {
   max-inline-size: var(--lm-read-list);
+}
+
+/* opened, a list in groups fills its frame: its groups in columns of a reading width each, a group never
+   split, so a line stays a glance from its cost and the frame's right band is not left empty (UI night,
+   critic: the mortgage's opened documents in one column, the right third of the frame empty) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) {
+  max-inline-size: none;
+  columns: 3 22em;
+  column-gap: 40px;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks > :is(.lm-l-group, .lm-l-total, .lm-from) {
+  break-inside: avoid;
+}
+
+/* under an opened overview, a two-column ledger of its lines keeps its words and their figures together:
+   as wide as it reads, never the frame's width with a price 900 px from its line (the wedding's) */
+[data-lumen] .lm-ov-drawn .lm-l-table > table {
+  inline-size: auto;
+  min-inline-size: min(100%, 32em);
 }
 
 /* the page's grid leaves the docked panel its column */
@@ -516,6 +590,55 @@
 
 [data-lumen] .lm-on-page > * {
   max-inline-size: var(--lm-read-prose);
+}
+
+/* on the page, it ends on a whole paragraph or bullet (wholeEnd.ts) with "Read all" under it, never a
+   sentence cut under a fade (UI night, critic: the job ad's and the literature review's cards); opened,
+   it scrolls and rests on whole ones */
+[data-lumen] .lm-panel:not([data-focus]) .lm-on-page {
+  overflow: hidden;
+}
+
+/* (the opened body's rule is as specific as its fade's above, and comes after it: a whole end under a
+   foot fade drew its last row faded, the wedding's opened budget) */
+[data-lumen] .lm-on-page[data-whole],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-whole] {
+  padding-block-end: 0;
+  mask-image: none;
+  scroll-snap-type: y proximity;
+}
+
+[data-lumen] .lm-on-page[data-scrolled],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-scrolled] {
+  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
+}
+
+[data-lumen] .lm-on-page[data-whole] :is(.prose > :not(ul, ol), .prose li),
+[data-lumen] .lm-panel[data-focus] > .lm-pb[data-whole] :is([data-line], tr, li, .lm-ov-stop, .lm-ov-tile) {
+  scroll-snap-align: end;
+}
+
+[data-lumen] .lm-on-all {
+  align-self: start;
+  margin-block-start: 6px;
+}
+
+[data-lumen] :is(.lm-on-page:not([data-whole]), .lm-panel[data-focus] .lm-on-page) + .lm-on-all {
+  display: none;
+}
+
+/* her answer over a lone part: its first paragraph is the page's rule, set as a lead (UI night, critic:
+   the café's when to reorder) */
+[data-lumen] .lm-on-page[data-lead] .prose > :first-child {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* opened, a sum stands where the list ends, never over a row (UI night, critic: the sale's and the trip's
+   opened totals over their last rows) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-total, .lm-l-table tfoot) {
+  position: static;
 }
 
 /* an address she cites reads in the page's muted ink: the app's own token is not a Lumen one, and on a
