@@ -1,10 +1,14 @@
-// Renders ../gap-analysis.html from data.mjs. Every count and total on the page is computed here.
-// Run from anywhere: node docs/concepts/personal-agent/gap/gen.mjs (check.mjs first).
-import { writeFileSync } from "node:fs";
+// Renders ../gap-analysis.html from data.mjs, and writes each section's status into ../index.html between
+// its gap: markers. Every count and total on both pages is computed here.
+// Run from anywhere: node docs/concepts/personal-agent/gap/gen.mjs (check.mjs first); with --check nothing is
+// written, and it exits 1 when either page is behind the data.
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { ROWS, LEGACY, SECTIONS, WAVES, REVISION, DATE, BEFORE, BEFORE_DATE } from "./data.mjs";
+import { ROWS, LEGACY, BEYOND, CAVEATS, SECTIONS, WAVES, REVISION, DATE, SNAPSHOTS, TESTS } from "./data.mjs";
 
-const out = process.argv[2] ?? fileURLToPath(new URL("../gap-analysis.html", import.meta.url));
+const checking = process.argv.includes("--check");
+const out = fileURLToPath(new URL("../gap-analysis.html", import.meta.url));
+const spec = fileURLToPath(new URL("../index.html", import.meta.url));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const num = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const range = (lo, hi) => (lo === hi ? num(lo) : `${num(lo)}–${num(hi)}`);
@@ -28,32 +32,39 @@ const waveSum = (pred) => {
   return { lo: sum(ps.map((p) => p.low)), hi: sum(ps.map((p) => p.high)) };
 };
 const pilot = waveSum((w) => w <= 3);
-const w0 = waveSum((w) => w === 0);
 const check = waveSum(() => true);
 if (check.lo !== total.lo || check.hi !== total.hi) throw new Error("wave parts do not add up to the total");
 const count = (rows, st) => rows.filter((r) => r.status === st).length;
 const counts = Object.fromEntries(ORDER.map((st) => [st, count(ROWS, st)]));
-const xl = ROWS.filter((r) => r.size === "XL");
-const xlSum = { lo: sum(xl.map((r) => r.low)), hi: sum(xl.map((r) => r.high)) };
+const large = ROWS.filter((r) => r.size === "XL" || r.size === "L").sort((a, b) => b.high - a.high);
+const largeSum = { lo: sum(large.map((r) => r.low)), hi: sum(large.map((r) => r.high)) };
 const N = ROWS.length;
 const pct = (n, of = N) => `${Math.round((n / of) * 100)}%`;
 const statusText = (rows) => ORDER.map((st) => `${STATUS[st].label} ${count(rows, st)}`).join(", ");
 
-// The rows as they stood at BEFORE, from each moved row's `was`. A moved row sits wholly on or off
-// the pilot path, so its earlier estimate counts toward the earlier pilot total as a whole.
-const onPilot = (r) => parts(r).every((p) => p.wave <= 3);
-for (const r of ROWS) {
-  if (r.was && !onPilot(r) && parts(r).some((p) => p.wave <= 3)) throw new Error(`${r.id}: a moved row must sit wholly on or off the pilot path`);
+// Every reading of the code, oldest first and now last. A row's `past` holds its status and estimate at each
+// of SNAPSHOTS; `pilot` in it is the pilot path's share where a row was split across the decision to invest.
+const last = SNAPSHOTS.length - 1;
+for (const r of ROWS) if (r.past.length !== SNAPSHOTS.length) throw new Error(`${r.id}: a reading is missing from past`);
+const pilotOf = (r, p) => p.pilot ?? (parts(r).every((x) => x.wave <= 3) ? [p.low, p.high] : parts(r).some((x) => x.wave <= 3) ? null : [0, 0]);
+const READINGS = SNAPSHOTS.map((snap, i) => {
+  const rows = ROWS.map((r) => ({ ...r, ...r.past[i] }));
+  const shares = ROWS.map((r) => pilotOf(r, r.past[i]) ?? (() => { throw new Error(`${r.id}: past needs its pilot share`); })());
+  return { ...snap, rows, total: { lo: sum(rows.map((r) => r.low)), hi: sum(rows.map((r) => r.high)) }, pilot: { lo: sum(shares.map((x) => x[0])), hi: sum(shares.map((x) => x[1])) } };
+});
+READINGS.push({ rev: REVISION, date: DATE, note: "now", rows: ROWS, total, pilot });
+const first = READINGS[0], prev = READINGS[last], now = READINGS[last + 1];
+const trail = (f) => READINGS.map(f).join(" → ");
+const same = (a, b) => a.status === b.status && a.low === b.low && a.high === b.high;
+const moved = ROWS.filter((r) => !same(r, r.past[last]));
+const closed = ROWS.filter((r) => r.status === "built" && r.past[last].status !== "built");
+const day = (d) => d.replace(/ \d{4}$/, "");
+// A row's readings in one line, a run of equal ones told once by its first date.
+function history(r) {
+  const all = [...r.past, r].map((p, i) => ({ p, d: day(READINGS[i].date) }));
+  const kept = all.filter((x, i) => i === 0 || !same(x.p, all[i - 1].p));
+  return kept.length < 2 ? "" : kept.map(({ p, d }) => `${d}: ${STATUS[p.status].label.toLowerCase()}, ${range(p.low, p.high)} wk`).join(" → ");
 }
-const ROWS_BEFORE = ROWS.map((r) => (r.was ? { ...r, status: r.was.status, low: r.was.low, high: r.was.high } : r));
-const totalBefore = { lo: sum(ROWS_BEFORE.map((r) => r.low)), hi: sum(ROWS_BEFORE.map((r) => r.high)) };
-const pilotPart = (r, k) => (r.was ? (onPilot(r) ? r.was[k] : 0) : sum(parts(r).filter((p) => p.wave <= 3).map((p) => p[k])));
-const pilotBefore = { lo: sum(ROWS.map((r) => pilotPart(r, "low"))), hi: sum(ROWS.map((r) => pilotPart(r, "high"))) };
-const countsBefore = Object.fromEntries(ORDER.map((st) => [st, count(ROWS_BEFORE, st)]));
-const moved = ROWS.filter((r) => r.was);
-const touched = ROWS.filter((r) => r.night);
-const screensOnly = ROWS.filter((r) => r.ui);
-const screenNamed = moved.filter((r) => !r.ui && /desktop|Settings|screen|window/.test(r.gap));
 
 const chip = (st) => `<span class="st"><i style="background:${STATUS[st].fill};color:${STATUS[st].on}" aria-hidden="true">${STATUS[st].icon}</i>${STATUS[st].label}</span>`;
 
@@ -96,11 +107,11 @@ const tbodies = SECTIONS.map(([s, name]) => {
   const head = `<tr class="sec" id="sec-${s}"><th colspan="7" scope="rowgroup"><span class="num">${s.padStart(2, "0")}</span> ${esc(name)}</th></tr>`;
   const body = rs.map((r) => {
     const onPilot = parts(r).some((p) => p.wave <= 3) ? "1" : "0";
-    return `<tr data-id="${r.id}" data-status="${r.status}" data-s="${s}" data-pilot="${onPilot}" data-moved="${r.was ? "1" : "0"}">
+    return `<tr data-id="${r.id}" data-status="${r.status}" data-s="${s}" data-pilot="${onPilot}" data-moved="${moved.includes(r) ? "1" : "0"}">
 <td class="id">${r.id}</td>
 <td><strong>${esc(r.title)}</strong><p>${esc(r.vision)}</p></td>
 <td><p>${esc(r.today)}</p><p class="ev">${r.ev.map(esc).join(" · ")}</p></td>
-<td><p>${esc(r.gap)}</p>${r.night ? `<p class="night">${esc(DATE)}: ${esc(r.night)}${r.was ? ` · was ${STATUS[r.was.status].label.toLowerCase()}, ${range(r.was.low, r.was.high)} wk` : ""}${r.ui ? " · screens only" : ""}</p>` : ""}</td>
+<td><p>${esc(r.gap)}</p>${r.since ? `<p class="night">Since ${day(prev.date)}: ${esc(r.since)}${r.ui ? " · screens only" : ""}</p>` : ""}${history(r) ? `<p class="hist">${esc(history(r))}</p>` : ""}</td>
 <td>${chip(r.status)}</td>
 <td class="effort">${effortCell(r)}</td>
 <td class="wave">${waveCell(r)}</td>
@@ -113,13 +124,16 @@ const VERDICT = {
   keep: { label: "Keep", note: "carries into the vision as it is, or with additions" },
   rework: { label: "Rework", note: "the idea stays; its shape changes" },
   retire: { label: "Retire", note: "the vision drops it, or it was specific to one business" },
+  done: { label: "Settled", note: "reworked or retired as this page planned" },
 };
-const legacyGroups = ["keep", "rework", "retire"].map((v) => {
+const legacyGroups = ["keep", "rework", "retire", "done"].map((v) => {
   const items = LEGACY.filter((l) => l[0] === v);
   return `<tbody><tr class="sec"><th colspan="4" scope="rowgroup"><span class="verdict v-${v}">${VERDICT[v].label}</span> ${items.length} items, ${VERDICT[v].note}</th></tr>
 ${items.map(([, name, where, what, to]) => `<tr><td><strong>${esc(name)}</strong><p class="ev">${esc(where)}</p></td><td><p>${esc(what)}</p></td><td class="feeds">${to === "all" ? "everything" : esc(to)}</td></tr>`).join("\n")}
 </tbody>`;
 }).join("\n");
+
+const beyondRows = BEYOND.map(([name, what, doc, open]) => `<tr><td><strong>${esc(name)}</strong><p class="ev">${esc(doc)}</p></td><td><p>${esc(what)}</p></td><td><p>${esc(open)}</p></td></tr>`).join("\n");
 
 const titleOf = Object.fromEntries(ROWS.map((r) => [r.id, r.title]));
 const waveCards = WAVES.map((w) => {
@@ -188,6 +202,8 @@ section{padding:56px 0;border-bottom:1px solid var(--line)}
 .tall{display:flex;gap:2px;height:28px;margin-top:8px}
 .bar-label{margin-top:14px;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sub)}
 .night{margin-top:8px;font:500 12px/1.5 var(--mono);color:var(--accent)}
+#gap td .hist{margin-top:4px;font:12px/1.5 var(--mono);color:var(--sub)}
+#gap td .night{color:var(--accent)}
 .tall .seg{border-radius:4px;display:flex;align-items:center;padding-left:8px;font:600 13px/1 var(--sans);min-width:0;overflow:hidden}
 .thin{display:flex;gap:2px;height:8px;min-width:160px}
 .thin span{border-radius:4px}
@@ -240,7 +256,7 @@ tr.sec th{background:var(--tint);font:400 20px/1.2 var(--serif);letter-spacing:-
 .legacy td p{color:var(--ink)}
 .legacy .feeds{font:600 12px/1.6 var(--mono);color:var(--accent);width:150px}
 .verdict{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:6px;margin-right:10px;vertical-align:2px}
-.v-keep{background:var(--pine);color:#fff}.v-rework{background:#e2d9c3;color:var(--ink)}.v-retire{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.v-keep{background:var(--pine);color:#fff}.v-rework{background:#e2d9c3;color:var(--ink)}.v-done{background:var(--green);color:#fff}.v-retire{background:transparent;color:var(--ink);border:1px solid var(--ink)}
 .waves{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;align-items:start}
 .wave-card{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
 .wave-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:10px}
@@ -261,7 +277,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="#top">Athena<span>Gap analysis</span></a>
-  <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#order">Order</a><a href="#method">Method</a></nav>
+  <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#beyond">Beyond the vision</a><a href="#order">Order</a><a href="#method">Method</a></nav>
   <a class="back" href="index.html">Target specification</a>
 </div></header>
 
@@ -270,21 +286,19 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
   <p class="label">Gap analysis · ${DATE}</p>
   <h1>Where the code stands <em>against the target.</em></h1>
   <p class="lede">The <a href="index.html">target specification</a> sets out twelve sections of principles. This page puts each one beside what the code does today: what is built, what is partly there, what is missing, and where today’s behaviour works against the target. Each gap carries an effort estimate and a place in the migration order.</p>
-  <p class="meta">Specification: working copy of ${BEFORE_DATE}, sections 01–12 · Code: revision ${REVISION}, updated after the overnight backend work (first read at ${BEFORE}) · Efforts: engineer-weeks still to go, estimates</p>
+  <p class="meta">Specification: sections 01–12 as of ${first.date} · Code: revision ${REVISION} on main, read on ${DATE} · Earlier readings: ${SNAPSHOTS.map((x) => `${x.rev} (${day(x.date)})`).join(", ")} · Efforts: engineer-weeks still to go, estimates</p>
 </div></section>
 
 <section id="summary"><div class="wrap">
   <h2>Summary</h2>
-  <p class="intro">${N} capabilities from the specification, by how far the code is from each: now, after the overnight backend work of ${DATE}, and the day before.</p>
-  <p class="bar-label">Now · ${REVISION}</p>
-  ${tallBar(ROWS, `Now, at ${REVISION}`)}
-  <p class="bar-label">Before · ${BEFORE}</p>
-  ${tallBar(ROWS_BEFORE, `Before, at ${BEFORE}`)}
+  <p class="intro">${N} capabilities from the specification, by how far the code is from each, at every reading so far.</p>
+${[...READINGS].reverse().map((x) => `  <p class="bar-label">${day(x.date)} · ${x.rev} · ${esc(x.note)} · ${whole(x.total.lo, x.total.hi)} weeks to go, est.</p>
+  ${tallBar(x.rows, `${x.date}, at ${x.rev}`)}`).join("\n")}
   ${legend}
   <div class="tiles">
-    <div class="tile"><div class="k">Moved overnight · ${DATE}</div><div class="v">${moved.length} <small>of ${N} rows</small></div><p>Works against: ${countsBefore.against} → ${counts.against}. Missing: ${countsBefore.missing} → ${counts.missing}. Built: ${countsBefore.built} → ${counts.built}. The full estimate fell from ${whole(totalBefore.lo, totalBefore.hi)} to ${whole(total.lo, total.hi)} engineer-weeks (est.).</p></div>
-    <div class="tile"><div class="k">Pilot path · waves 0–3</div><div class="v">${whole(pilot.lo, pilot.hi)} <small>engineer-weeks, est.</small></div><p>What the specification’s 12-week pilot still needs, keeping today’s desktop as it says (${whole(pilotBefore.lo, pilotBefore.hi)} at ${BEFORE}). Over those 12 weeks that is roughly ${Math.round(pilot.lo / 12)}–${Math.round(pilot.hi / 12)} engineers in parallel, if the work splits that well.</p></div>
-    <div class="tile"><div class="k">The full vision · waves 0–5</div><div class="v">${whole(total.lo, total.hi)} <small>engineer-weeks, est.</small></div><p>The sum of all ${N} estimates of what is left (${whole(totalBefore.lo, totalBefore.hi)} at ${BEFORE}). Parallel work shortens the calendar, not the effort.</p></div>
+    <div class="tile"><div class="k">Built</div><div class="v">${counts.built} <small>of ${N} capabilities</small></div><p>Built: ${trail((x) => count(x.rows, "built"))}. Partial: ${trail((x) => count(x.rows, "partial"))}. Missing: ${trail((x) => count(x.rows, "missing"))}. Works against: ${trail((x) => count(x.rows, "against"))}. Since ${day(prev.date)}, ${moved.length} rows moved and ${closed.length} of them are now built.</p></div>
+    <div class="tile"><div class="k">Pilot path · waves 0–3</div><div class="v">${whole(pilot.lo, pilot.hi)} <small>engineer-weeks, est.</small></div><p>What the specification’s 12-week pilot still needs in code: ${trail((x) => whole(x.pilot.lo, x.pilot.hi))}. The pilot itself, with real owners and real accounts, has not started.</p></div>
+    <div class="tile"><div class="k">The full vision · waves 0–5</div><div class="v">${whole(total.lo, total.hi)} <small>engineer-weeks, est.</small></div><p>The sum of all ${N} estimates of what is left: ${trail((x) => whole(x.total.lo, x.total.hi))}. Parallel work shortens the calendar, not the effort.</p></div>
   </div>
   <p class="label" id="by-section">By section</p>
   <table class="sections" aria-labelledby="by-section">
@@ -294,24 +308,25 @@ ${sectionRows}
     </tbody>
   </table>
   <ul class="findings">
-    <li><strong>What leaves the computer no longer works against the vision.</strong> The four places where it did were fixed in code on ${DATE}: a signed reply is checked again at send time and never goes twice (4.4); automatic replies are disclosed, limited in time and count, and hand a request for a person back in code (4.3); a chosen engine that cannot run stops and asks (5.4); the model key is sealed by the operating system (5.8). Wave 0 keeps ${range(w0.lo, w0.hi)} engineer-weeks (est.): one check on a real account. ${counts.against} rows still work against the vision: the menu-driven shell (1.1), and a core conversation that is replicated, logged and sent like any other (3.3).</li>
-    <li><strong>Much of what is left is screens.</strong> The night moved ${moved.length} rows on the daemon side, and the desktop draws little of that yet: ${screensOnly.length} rows wait on screens alone (${screensOnly.map((r) => r.id).join(", ")}), and ${screenNamed.length} more name a screen among what is left. That is the backlog for the UI port; each feature page under docs/features lists its open lines.</li>
-    <li><strong>The specification’s own pilot keeps today’s desktop.</strong> Its weeks 3–6 say “Keep the existing desktop and local service.” So the one-screen workspace (1.1) and the journey (sections 07–09) can follow the decision to invest, with the Lumen preview as their reference, while the pilot proves the promise on what exists.</li>
-    <li><strong>The journey has a seed.</strong> The chore stage already turns a need into questions with suggested answers, draws a sketch as the person answers, keeps their words apart from Athena’s, tests the result and ends by signing in to the real sites. Sections 07, 08 and 10 lift that from chores to projects rather than starting again.</li>
-    <li><strong>The foundations carry.</strong> Walled projects, signature cards, the closed report kit with one validator, agent leases with signed limits, the sealed connector vault, trust per origin and the routine host all go into the vision. ${counts.built} items are built and ${counts.partial} are partly there; ${LEGACY.filter((l) => l[0] === "keep").length} of today’s features are kept.</li>
-    <li><strong>The code is still shaped around one business.</strong> Record kinds, the default report and the routine kinds describe a music channel, but request and commitment records (4.6) with an origin and units (2.4) now exist beside them: the base for the client-promise loop and for views composed from any source (2.1).</li>
-    <li><strong>${xl.length} items are extra large</strong>: ${xl.map((r) => `${esc(r.title.toLowerCase())} (${r.id})`).join(", ")}. Together ${range(xlSum.lo, xlSum.hi)} engineer-weeks (est.), about ${pct(xlSum.lo + xlSum.hi, total.lo + total.hi)} of the total.</li>
+    <li><strong>Most of the journey is built, on a scripted engine.</strong> One sentence becomes questions, a blueprint, a signature and a workspace, then an outcome with grow, reuse or close (sections 07, 08 and 11). The 50 golden sentences were walked end to end, but with scripted plans. No build-up played by a real model is on record; real models have played needs typed on Home and the onboarding of a code folder. A first real build-up is the most useful next check: these rows are the likeliest to move back.</li>
+    <li><strong>The signature lists access but does not grant it.</strong> The sources signed at the end of a build-up are stored and shown, and nothing reads them afterwards (8.2, 10.1). So the panels wait for records, accounts still connect for the whole computer, and Gmail asks for reading and sending at once. The vision’s “access is a signature” needs this.</li>
+    <li><strong>One screen arrived.</strong> Lumen replaced the old frame (1.1), and the screens that the overnight backend work waited for came with it. Some daemon features still have none, among them the replay before switching (5.7), a project’s own spending limits (5.5), the fields shared with outside hosts (4.9), and plans and budgets.</li>
+    <li><strong>${counts.against === 1 ? "One row still works" : `${counts.against} rows still work`} against the vision.</strong> ${ROWS.filter((r) => r.status === "against").map((r) => `${esc(r.title)} (${r.id})`).join(", ")}: a personal chat in core is still saved, copied to paired computers, logged and sent to the chosen engine. ${counts.missing === 1 ? "One is" : `${counts.missing} are`} missing: ${ROWS.filter((r) => r.status === "missing").map((r) => `${esc(r.title.toLowerCase())} (${r.id})`).join(", ")}.</li>
+    <li><strong>The first promise is not proven yet.</strong> The pilot starts from one mailbox and requests followed until the other side confirms (4.6). The records and overdue rules exist, but nothing files a request from the inbox, and “resolved” is still the model’s call. No twin has sent through a real account.</li>
+    <li><strong>Coding workers run, but nobody reviews them.</strong> Claude Code or Codex works a goal on its own branch, and only a signature merges it. There is no second agent reading the patch, no diff to look at, and no measured sandbox (4.8).</li>
+    <li><strong>${large.length} items are large</strong>: ${large.map((r) => `${esc(r.title.toLowerCase())} (${r.id})`).join(", ")}. Together ${range(largeSum.lo, largeSum.hi)} engineer-weeks (est.), about ${pct(largeSum.lo + largeSum.hi, total.lo + total.hi)} of what is left. The next largest group is many small ends: ${ROWS.filter((r) => r.high <= 1 && r.high > 0).length} rows need a week or less each.</li>
+    <li><strong>The product grew past its specification.</strong> ${BEYOND.length} things were built that the twelve sections do not name, from answering a need before any project exists to sharing a project with another person. They are <a href="#beyond">listed below</a>, and the owner decided on 24 December 2026 that they stay outside the vision, so no count includes them.</li>
   </ul>
 </div></section>
 
 <section id="table"><div class="wrap">
   <h2>Vision <em>against</em> today</h2>
-  <p class="intro">Each row: what the specification asks, what the code does at ${REVISION} with the files that show it, what closes the gap, and its estimate. A wave number links to the migration order. A line under the gap names the features of ${DATE} that touched the row and what it was at ${BEFORE}.</p>
+  <p class="intro">Each row: what the specification asks, what the code does at ${REVISION} with the files that show it, what closes the gap, and its estimate. A wave number links to the migration order. Under the gap: what moved the row since ${day(prev.date)}, and its earlier status and estimate.</p>
   <div class="filters" role="group" aria-label="Filter the table">
     <div class="group" aria-label="Status">${ORDER.map((st) => `<button type="button" data-status="${st}" aria-pressed="true">${chip(st)}</button>`).join("")}</div>
     <select id="f-section" aria-label="Section"><option value="all">All sections</option>${SECTIONS.map(([s, n]) => `<option value="${s}">${s.padStart(2, "0")} ${esc(n)}</option>`).join("")}</select>
     <label><input type="checkbox" id="f-pilot"> Pilot path only</label>
-    <label><input type="checkbox" id="f-moved"> Moved on ${DATE}</label>
+    <label><input type="checkbox" id="f-moved"> Moved since ${day(prev.date)}</label>
     <input type="search" id="f-q" placeholder="Search the table" aria-label="Search the table">
     <span class="shown" id="f-shown" aria-live="polite">${N} of ${N} shown</span>
   </div>
@@ -332,9 +347,19 @@ ${legacyGroups}
   </table>
 </div></section>
 
+<section id="beyond"><div class="wrap">
+  <h2>Built <em>beyond the vision</em></h2>
+  <p class="intro">Features that no section of the specification asks for. They are not counted in the rows or the totals above.</p>
+  <table class="legacy">
+    <colgroup><col style="width:26%"><col><col style="width:32%"></colgroup>
+    <thead><tr><th scope="col">Feature</th><th scope="col">What it does</th><th scope="col">Still open</th></tr></thead>
+    <tbody>${beyondRows}</tbody>
+  </table>
+</div></section>
+
 <section id="order"><div class="wrap">
   <h2>Migration <em>order</em></h2>
-  <p class="intro">Waves 0–3 follow the specification’s own pilot plan; waves 4 and 5 follow its decision to invest. If the journey workspace comes first instead, wave 4 can start once wave 0 is done: like the Lumen preview, it can run on the scripted engine until request records (4.6), origin and units (2.4) and the component tree (2.3) arrive with real data.</p>
+  <p class="intro">Waves 0–3 follow the specification’s own pilot plan; waves 4 and 5 follow its decision to invest. In practice wave 4 came first: the journey workspace was built between 21 and 24 Dec, before the pilot. The waves now say what is left in each, not what to start with.</p>
   <div class="waves">
 ${waveCards}
   </div>
@@ -343,15 +368,16 @@ ${waveCards}
 <section id="method"><div class="wrap">
   <h2>How this was <em>measured</em></h2>
   <ul class="method">
-    <li><strong>Scope.</strong> Sections 01–12 of the specification as it stood in the working copy on ${BEFORE_DATE}, including the new journey sections 07–12. The research notes, market study and industry cards are context, not rows.</li>
-    <li><strong>Method.</strong> Four read-only passes over <code>src/athena</code> and <code>apps/desktop</code> at revision ${BEFORE}: models and cost; the twin and delegation; memory and devices; the interface and views. Every status of “Works against” was re-read by hand, and every file named in a row was checked to exist. The code was read, not run.</li>
-    <li><strong>Update, ${DATE}.</strong> The overnight backend work (${BEFORE}..${REVISION}: 39 features with their tests, ADRs 0032–0055) touched ${touched.length} rows. Each was read again against the code, its feature page and the open lines that page lists; the other rows stand as read at ${BEFORE}. A moved row keeps its status and estimate from before. Its new estimate is of what is left, not the old one minus the work done. At ${REVISION}, 1936 tests pass and 2 are skipped.</li>
-    <li><strong>Statuses.</strong> Built: the code does what the vision asks. Partial: some of it exists in code. Missing: nothing in code; a concept, ADR or the simulated Lumen preview does not count. Works against: today’s behaviour goes the opposite way.</li>
-    <li><strong>Effort.</strong> Engineer-weeks for one engineer who knows the repo, including tests, the wire contract on both sides and the doc line. S is ${SIZE.S}, M ${SIZE.M}, L ${SIZE.L}, XL ${SIZE.XL}. These are estimates, not measurements.</li>
+    <li><strong>Scope.</strong> Sections 01–12 of the specification. Its research notes, market study and industry cards are context, not rows.</li>
+    <li><strong>Method.</strong> At each reading, four read-only passes over <code>src/athena</code> and <code>apps/desktop</code>: the workspace and views; the twin, delegation and signatures; models, cost and devices; the partner, memory and the journey. On ${DATE} every row was read again, not only the ones that seemed to have moved. A claim that changed a status was traced to code that the window really calls. Every file named in a row was checked to exist. The features were read, not run.</li>
+    <li><strong>Tests at ${REVISION}.</strong> ${esc(TESTS)}</li>
+    <li><strong>Statuses.</strong> Built: the code does what the vision asks, even if it has only been tried on fakes or the scripted engine; the row says so. Partial: some of it exists in code. Missing: nothing in code; a concept, a proposed ADR or the simulated Lumen prototype does not count. Works against: today’s behaviour goes the opposite way.</li>
+    <li><strong>Effort.</strong> Engineer-weeks for one engineer who knows the repo, including tests, the wire contract on both sides and the doc line. S is ${SIZE.S}, M ${SIZE.M}, L ${SIZE.L}, XL ${SIZE.XL}. These are estimates of what is left, not measurements, and not the old number minus the work done.</li>
+    <li><strong>Judgement calls.</strong> Encrypted sync (6.3) stays missing, although sealed bundles for sharing with people could be reused for it. Limited automatic replies (4.3) count as built, although the window always signs the same 24 hours and 10 messages. The build-up rows (7.1–7.3, 11.2) count as built on scripted evidence.</li>
+    <li><strong>Corrected.</strong> The reading of 21 Dec said web mail and routine outreach could act without a card (10.3). They already waited on one at ${prev.rev}. It also asked for a test in 6.1 that already existed.</li>
     <li><strong>Not counted.</strong> Product design and research, the pilot itself, the independent clinical safety review the partner needs (3.3), provider agreements and security review.</li>
-    <li><strong>Overlap.</strong> Rows that share work point at each other (for example 10.3 takes its binding from 4.4), and the shared part is counted once. Some overlap remains, so the totals lean high rather than low.</li>
-    <li><strong>One reading not tested.</strong> Promoting a project fact to core keeps its old date, and replication moves by date, so such a fact may never reach a paired computer. It is noted under 6.4 as a reading of the code, not a failing test.</li>
-    <li><strong>Moving parts.</strong> ADRs 0029, 0030 and 0031 are proposed, not accepted. The specification is being edited. Line numbers in rows re-read on ${DATE} belong to ${REVISION}; the others, to ${BEFORE}.</li>
+    <li><strong>Overlap.</strong> Rows that share work point at each other. Reading the signed sources touches both 8.2 and 10.1, and checking a playbook for names both 11.3 and 12.2, so the totals lean high rather than low.</li>
+    <li><strong>Moving parts.</strong> ADRs 0029, 0030 and 0031 are still proposed, not accepted. Line numbers belong to ${REVISION}.</li>
   </ul>
 </div></section>
 </main>
@@ -392,5 +418,27 @@ ${waveCards}
 </html>
 `;
 
+// The status lines inside the specification, between <!-- gap:<name> --> and <!-- /gap -->.
+const inline = {
+  all: `<p class="fulfil lead"><strong>${counts.built} of ${N} capabilities built</strong>${thinBar(ROWS, "The whole specification")}<span>${ORDER.filter((st) => st !== "built" && counts[st]).map((st) => `${counts[st]} ${STATUS[st].label.toLowerCase()}`).join(" · ")} · code read on ${DATE}, ${REVISION}. <a href="gap-analysis.html">Gap analysis</a></span></p>`.replace(/<(\/?)div/g, "<$1span"),
+  beyond: `<ul>${BEYOND.map(([name, what, doc]) => `<li><strong>${esc(name)}.</strong> ${esc(what)} <a href="../../../${esc(doc)}">Feature page</a></li>`).join("\n")}</ul>`,
+};
+for (const [s, name] of SECTIONS) {
+  const rs = ROWS.filter((r) => r.s === s);
+  inline[s] = `<a class="fulfil" href="gap-analysis.html#sec-${s}">${thinBar(rs, name)}<span>${ORDER.filter((st) => count(rs, st)).map((st) => `${count(rs, st)} ${STATUS[st].label.toLowerCase()}`).join(" · ")}${CAVEATS[s] ? ` · ${CAVEATS[s]}` : ""}</span></a>`.replace(/<(\/?)div/g, "<$1span");
+}
+let page = readFileSync(spec, "utf8").replace(/\r\n/g, "\n");
+for (const [name, body] of Object.entries(inline)) {
+  const at = new RegExp(`(<!-- gap:${name} -->)[\\s\\S]*?(<!-- /gap -->)`, "g");
+  if ((page.match(at) ?? []).length !== 1) throw new Error(`index.html needs one gap:${name} marker`);
+  page = page.replace(at, (_, a, b) => a + body + b);
+}
+
+if (checking) {
+  const behind = [[out, html], [spec, page]].filter(([f, want]) => readFileSync(f, "utf8").replace(/\r\n/g, "\n") !== want).map(([f]) => f);
+  console.log(behind.length ? `behind the data, run gen.mjs: ${behind.join(", ")}` : "ok: both pages match the data");
+  process.exit(behind.length ? 1 : 0);
+}
 writeFileSync(out, html);
-console.log(JSON.stringify({ out, rows: N, counts, total, pilot, w0, xlSum, legacy: LEGACY.length }));
+writeFileSync(spec, page);
+console.log(JSON.stringify({ rows: N, counts, total, pilot, large: largeSum, legacy: LEGACY.length, beyond: BEYOND.length }));

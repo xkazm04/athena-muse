@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROWS, LEGACY, SECTIONS, WAVES } from "./data.mjs";
+import { ROWS, LEGACY, BEYOND, SECTIONS, WAVES } from "./data.mjs";
 
 const repo = process.argv[2] ?? fileURLToPath(new URL("../../../../", import.meta.url));
 const adrs = readdirSync(join(repo, "docs/adr"));
@@ -46,8 +46,9 @@ for (const [verdict, name, ref, , to] of LEGACY) {
     const t = id.trim();
     if (t && t !== "all" && t !== "—" && !ids.has(t)) bad.push(`legacy "${name}": unknown row ${t}`);
   }
-  if (!["keep", "rework", "retire"].includes(verdict)) bad.push(`legacy "${name}": verdict`);
+  if (!["keep", "rework", "retire", "done"].includes(verdict)) bad.push(`legacy "${name}": verdict`);
 }
+for (const [name, , doc] of BEYOND) checkRef(doc, `beyond "${name}"`);
 if (new Set(ROWS.map((r) => r.id)).size !== ROWS.length) bad.push("duplicate ids");
 console.log(bad.length ? bad.join("\n") : `ok: ${ROWS.length} rows, ${LEGACY.length} legacy rows, every reference found`);
 process.exit(bad.length ? 1 : 0);

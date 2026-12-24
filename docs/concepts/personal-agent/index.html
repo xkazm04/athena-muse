@@ -434,6 +434,84 @@ details[open] details:not([open])>summary:after{content:"+"}
   .briefRow li+li{margin-top:4px}
   .briefNote{margin:0;padding:9px 14px}
 }
+
+/* Status lines, written by gap/gen.mjs between the gap: markers. */
+.fulfil{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 16px;font:500 12px/1.5 var(--mono);letter-spacing:.02em;color:var(--sub);text-decoration:none}
+a.fulfil:hover{color:var(--accent)}
+.fulfil .thin{display:flex;gap:2px;flex:none;width:120px;height:8px}
+.fulfil .thin span{border-radius:4px}
+.fulfil.lead{margin:0 0 28px;font-size:13px}
+.fulfil.lead strong{font:600 17px/1.4 var(--sans);letter-spacing:0;color:var(--ink)}
+.fulfil.lead .thin{width:220px;height:10px}
+.grown{padding-block:32px;border-top:1px solid var(--line)}
+.grown>p{max-width:80ch;margin:8px 0 18px}
+.fulfil.lead+.briefRow{padding-top:0;border-top:none}
+.grown h2{font-size:clamp(28px,2.4vw,36px)}
+.grown ul{columns:2;column-gap:7%;padding-left:1.12em;color:var(--sub);font-size:16px;line-height:1.52}
+.grown li{break-inside:avoid;padding:0 0 9px .24em}
+.grown li::marker{color:var(--accent)}
+@media screen and (max-width:820px){.grown ul{columns:1}}
+@media print{.fulfil .thin{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* Beyond today's agents and the industry cards. */
+#beyond{background:var(--sheet)}
+.compare{border-top:1px solid #b7c1b4}
+.cmpRow{display:grid;grid-template-columns:.62fr 1fr 1.18fr;gap:0 4%;padding:20px 0;border-bottom:1px solid var(--line);align-items:start}
+.cmpRow h4{font-size:18px}
+.cmpRow p{font-size:15.5px;line-height:1.52}
+.cmpRow p:last-child{color:var(--ink);padding-left:18px;border-left:2px solid var(--accent)}
+.cmpHead{padding:14px 0;font:600 12px/1.5 var(--mono);letter-spacing:.105em;text-transform:uppercase;color:var(--sub)}
+.cmpHead span:last-child{color:var(--accent);padding-left:20px}
+.cmpNote{margin-top:16px;max-width:80ch}
+.invariants{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--pine);border-radius:14px;overflow:hidden}
+.invariants li{padding:24px 20px 22px;background:var(--pine);color:var(--sheet);display:flex;flex-direction:column;gap:8px}
+.invariants li+li{box-shadow:-1px 0 0 #ffffff22}
+.invariants .meta{color:#f3a47e}
+.invariants h4{color:var(--sheet);font-size:17px}
+.invariants p{color:#c3dcd1;font-size:14.5px;line-height:1.5}
+.invariants small{margin-top:auto;padding-top:10px;font:600 11.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a1dbac}
+.indNote{margin:12px 0 30px;max-width:80ch}
+.industries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 4%}
+.ind{border-top:1px solid #b7c1b4;padding-top:18px;display:flex;flex-direction:column;gap:12px}
+.ind.proto{border-top:2px solid var(--accent)}
+.indHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.indHead h4{font-size:18px}
+.tag.proto{color:var(--accent)}
+.tag.theory{color:var(--green)}
+.tag.theory:before{background:var(--green)}
+.ind blockquote{font-size:22px;line-height:1.25;letter-spacing:-.02em;color:var(--pine)}
+.ind dl{margin:0;display:grid;gap:3px}
+.ind dt{font:600 11px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--sub);margin-top:7px}
+.ind dd{margin:0;font-size:15px;line-height:1.48;color:var(--ink)}
+@media screen and (max-width:1050px){
+  .invariants{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .industries{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:820px){
+  .cmpRow{grid-template-columns:1fr;gap:8px}
+  .cmpHead{display:none}
+  .cmpRow p:nth-child(2):before{content:"Today · ";font-weight:600;color:var(--ink)}
+  .invariants{grid-template-columns:1fr 1fr}
+  .industries{grid-template-columns:1fr}
+}
+@media screen and (max-width:680px){
+  .invariants{grid-template-columns:1fr}
+}
+@media print{
+  #beyond,#industries{break-before:page;background:white}
+  #industries .subsection{break-before:page;margin-top:0;border-top:none}
+  .cmpRow{padding:9px 0;break-inside:avoid}
+  .cmpRow h4{font-size:11pt}
+  .cmpRow p{font-size:9.4pt}
+  .invariants li{padding:12px}
+  .invariants h4{font-size:10.5pt}
+  .invariants p{font-size:9pt}
+  .industries{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 3%}
+  .ind{break-inside:avoid;gap:6px}
+  .ind blockquote{font-size:13pt}
+  .ind dd{font-size:9pt}
+  .ind dt{font-size:7.5pt;margin-top:3px}
+}
 </style>
 </head>
 <body id="top">
@@ -464,7 +542,7 @@ details[open] details:not([open])>summary:after{content:"+"}
   <div class="wrap split">
     <a class="brand" href="#top"><svg class="mark" aria-hidden="true"><use href="#star"/></svg>Athena</a>
     <nav class="nav" aria-label="Product specification">
-      <a href="#workspace">Workspace</a><a href="#delegation">Delegation</a><a href="#platform">Models &amp; devices</a><a href="#archive">Earlier study</a>
+      <a href="#workspace">Specification</a><a href="#journey">Journey</a><a href="#beyond">Beyond agents</a><a href="#industries">Industries</a><a href="gap-analysis.html">Gap analysis</a><a href="#archive">Earlier study</a>
     </nav>
     <button class="print" aria-label="Print the specification or save as PDF" id="print"><svg class="ico" aria-hidden="true"><use href="#printer"/></svg><span>Print vision</span></button>
   </div>
@@ -472,19 +550,22 @@ details[open] details:not([open])>summary:after{content:"+"}
 <main>
 <section class="hero" aria-labelledby="headline">
   <div class="wrap">
-    <div class="label">Target product specification <span>20 Dec 2026</span></div>
+    <div class="label">Target product specification <span>20 Dec 2026 · status 24 Dec 2026</span></div>
     <h1 id="headline">A personal agent<br>that stays <em>yours.</em></h1>
-    <p>Athena is a personal AI partner that runs on your desktop. It learns how you work, coordinates agents and brings everyday and business decisions into one workspace.</p>
+    <p>Athena is a personal AI partner that runs on your desktop. It learns how you work, coordinates agents and brings everyday and business decisions into one workspace. You describe a need in one sentence. Athena asks the rest, shows how she understood it and builds the workspace.</p>
     <div class="row">
       <a class="btn" href="#workspace">Read the specification <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
+      <a class="textlink" href="../next-gen-ui/index.html">Open the Lumen prototype <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
     </div>
   </div>
   <canvas id="landscape" width="1700" height="1100" role="img" aria-label="A traveler in silhouette on a mountain ridge under a red sun"></canvas>
 </section>
 <div class="wrap brief">
+  <!-- gap:all --><p class="fulfil lead"><strong>18 of 58 capabilities built</strong><span class="thin" role="img" aria-label="The whole specification: Built 18, Partial 38, Missing 1, Works against 1"><span style="flex:18;background:#0aac23" title="Built: 18 of 58"></span><span style="flex:38;background:#fbb315" title="Partial: 38 of 58"></span><span style="flex:1;background:#f18a59" title="Missing: 1 of 58"></span><span style="flex:1;background:#dc3c3d" title="Works against: 1 of 58"></span></span><span>38 partial · 1 missing · 1 works against · code read on 24 Dec 2026, 0f38daa. <a href="gap-analysis.html">Gap analysis</a></span></p><!-- /gap -->
   <div class="briefRow" id="workspace">
     <section aria-labelledby="workspace-title">
       <h2 id="workspace-title"><span>01</span> One working screen</h2>
+      <!-- gap:1 --><a class="fulfil" href="gap-analysis.html#sec-1"><span class="thin" role="img" aria-label="One working screen: Built 0, Partial 4, Missing 0, Works against 0"><span style="flex:4;background:#fbb315" title="Partial: 4 of 4"></span></span><span>4 partial</span></a><!-- /gap -->
       <ul>
         <li>Fit the decision, evidence and actions on one desktop screen without permanent menus. Show a dashboard only when the task calls for one.</li>
         <li>Reserve space for incoming results. Update the relevant parts as answers arrive, keeping selections and edits through follow-ups.</li>
@@ -493,16 +574,18 @@ details[open] details:not([open])>summary:after{content:"+"}
     </section>
     <section aria-labelledby="composition-title">
       <h2 id="composition-title"><span>02</span> Tools and reusable views</h2>
+      <!-- gap:2 --><a class="fulfil" href="gap-analysis.html#sec-2"><span class="thin" role="img" aria-label="Tools and reusable views: Built 2, Partial 5, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 7"></span><span style="flex:5;background:#fbb315" title="Partial: 5 of 7"></span></span><span>2 built · 5 partial</span></a><!-- /gap -->
       <ul>
         <li>Let the model compose a task-specific interface from websites, MCP tools and headless APIs.</li>
         <li>Manage hundreds of projects and processes behind the scenes. Select tools by intent, project scope and permissions.</li>
-        <li>Grow a reusable component tree. Match branches to the data, refresh their contents and adapt styling within shared design rules.</li>
+        <li>Grow a reusable component tree. Match branches to the data, refresh their contents and adapt styling within shared design rules. Show which panels were reused and which were composed for this question.</li>
       </ul>
     </section>
   </div>
   <div class="briefRow" id="delegation">
     <section aria-labelledby="partner-title">
       <h2 id="partner-title"><span>03</span> A personal partner</h2>
+      <!-- gap:3 --><a class="fulfil" href="gap-analysis.html#sec-3"><span class="thin" role="img" aria-label="A personal partner: Built 2, Partial 1, Missing 0, Works against 1"><span style="flex:2;background:#0aac23" title="Built: 2 of 4"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 4"></span><span style="flex:1;background:#dc3c3d" title="Works against: 1 of 4"></span></span><span>2 built · 1 partial · 1 works against</span></a><!-- /gap -->
       <ul>
         <li>Let users shape Athena’s personality, tone and initiative. Make memories easy to review, correct or delete.</li>
         <li>Offer emotional support through listening, reflection and optional check-ins. Keep private conversations separate from work.</li>
@@ -511,9 +594,10 @@ details[open] details:not([open])>summary:after{content:"+"}
     </section>
     <section aria-labelledby="twin-title">
       <h2 id="twin-title"><span>04</span> A digital twin at work</h2>
+      <!-- gap:4 --><a class="fulfil" href="gap-analysis.html#sec-4"><span class="thin" role="img" aria-label="A digital twin at work: Built 4, Partial 7, Missing 0, Works against 0"><span style="flex:4;background:#0aac23" title="Built: 4 of 11"></span><span style="flex:7;background:#fbb315" title="Partial: 7 of 11"></span></span><span>4 built · 7 partial</span></a><!-- /gap -->
       <ul>
         <li>Communicate in the user’s voice through connected accounts. Set recipients, allowed topics and approval rules.</li>
-        <li>Run business workflows, assign tasks to development agents, verify results and flag blockers.</li>
+        <li>Run business workflows, assign tasks to development agents, verify results and flag blockers. Show each worker on the screen with its sandbox, progress and independent review.</li>
         <li>Enforce permissions on the desktop. Let users audit actions, pause work and revoke access.</li>
       </ul>
     </section>
@@ -521,6 +605,7 @@ details[open] details:not([open])>summary:after{content:"+"}
   <div class="briefRow" id="platform">
     <section aria-labelledby="model-title">
       <h2 id="model-title"><span>05</span> Model choice and cost</h2>
+      <!-- gap:5 --><a class="fulfil" href="gap-analysis.html#sec-5"><span class="thin" role="img" aria-label="Model choice and cost: Built 2, Partial 8, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 10"></span><span style="flex:8;background:#fbb315" title="Partial: 8 of 10"></span></span><span>2 built · 8 partial</span></a><!-- /gap -->
       <ul>
         <li>Run local models or connect providers with your own keys. Pay only for tokens used, with estimates and spending limits.</li>
         <li>Save provider, model and reasoning effort in project and workflow metadata. Allow per-task overrides.</li>
@@ -529,6 +614,7 @@ details[open] details:not([open])>summary:after{content:"+"}
     </section>
     <section aria-labelledby="devices-title">
       <h2 id="devices-title"><span>06</span> Continuity across devices</h2>
+      <!-- gap:6 --><a class="fulfil" href="gap-analysis.html#sec-6"><span class="thin" role="img" aria-label="Continuity across devices: Built 1, Partial 3, Missing 1, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 5"></span><span style="flex:3;background:#fbb315" title="Partial: 3 of 5"></span><span style="flex:1;background:#f18a59" title="Missing: 1 of 5"></span></span><span>1 built · 3 partial · 1 missing</span></a><!-- /gap -->
       <ul>
         <li>Keep projects and memory on the desktop. Extend device pairing so work can continue on another screen.</li>
         <li>Offer optional encrypted sync through storage such as Google Drive beyond the local network.</li>
@@ -536,8 +622,203 @@ details[open] details:not([open])>summary:after{content:"+"}
       </ul>
     </section>
   </div>
+
+  <div class="briefRow" id="journey">
+    <section aria-labelledby="buildup-title">
+      <h2 id="buildup-title"><span>07</span> From one sentence to a project</h2>
+      <!-- gap:7 --><a class="fulfil" href="gap-analysis.html#sec-7"><span class="thin" role="img" aria-label="From one sentence to a project: Built 3, Partial 0, Missing 0, Works against 0"><span style="flex:3;background:#0aac23" title="Built: 3 of 3"></span></span><span>3 built · tried on a scripted engine only</span></a><!-- /gap -->
+      <ul>
+        <li>Start every project from one sentence in plain words. Athena composes the full picture, from the need to the final output, through a short series of questions.</li>
+        <li>Make each question decide something. Say why it is asked, suggest an answer with the reason and preview what each option would change. Scale the number of questions to the stakes and unknowns of the project.</li>
+        <li>Never leave someone stuck. Athena can decide, assume an answer and mark it for later, or take a note in the person’s own words. Any answer can change, and the plan follows.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="blueprint-title">
+      <h2 id="blueprint-title"><span>08</span> A blueprint before anything is built</h2>
+      <!-- gap:8 --><a class="fulfil" href="gap-analysis.html#sec-8"><span class="thin" role="img" aria-label="A blueprint before anything is built: Built 1, Partial 1, Missing 0, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 2"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 2"></span></span><span>1 built · 1 partial · tried on a scripted engine only</span></a><!-- /gap -->
+      <ul>
+        <li>Draw the project as Athena understands it: what she will read, the panels she will build and what the person gets. Redraw it after every answer.</li>
+        <li>Keep a plain-language picture beside it: the need, when it counts as done, what Athena does, what the person decides and what happens in the background.</li>
+        <li>Turn the approved blueprint into the working screen in place, so the person can see that what they checked is what was built.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="briefRow" id="trust">
+    <section aria-labelledby="stage-title">
+      <h2 id="stage-title"><span>09</span> Evidence in view</h2>
+      <!-- gap:9 --><a class="fulfil" href="gap-analysis.html#sec-9"><span class="thin" role="img" aria-label="Evidence in view: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:#fbb315" title="Partial: 3 of 3"></span></span><span>3 partial</span></a><!-- /gap -->
+      <ul>
+        <li>Show where Athena’s attention is while she works. Reserve each panel’s place and compose it when its evidence arrives.</li>
+        <li>Tie every claim to its record: a ship date to the stream that sets it, a price to the comparable listings, a field to its box on the scan. Let the person point at anything and ask about it.</li>
+        <li>Make uncertainty part of the answer with distributions, ranges and the cost of each kind of error. Label estimates and simulations where they appear.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="signature-title">
+      <h2 id="signature-title"><span>10</span> Signatures instead of settings</h2>
+      <!-- gap:10 --><a class="fulfil" href="gap-analysis.html#sec-10"><span class="thin" role="img" aria-label="Signatures instead of settings: Built 1, Partial 2, Missing 0, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 3"></span><span style="flex:2;background:#fbb315" title="Partial: 2 of 3"></span></span><span>1 built · 2 partial</span></a><!-- /gap -->
+      <ul>
+        <li>Ask for access as a signature at the end of the build-up. Make it read-only and list each source, the checks and any assumption still open.</li>
+        <li>Show rules as locked options with their reason, such as “Merging always needs your signature.” The person sees a limit before running into it.</li>
+        <li>Hold everything that leaves the computer, from a reply to a publication, in one trusted frame. Bind each signature to the exact content and keep a receipt.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="briefRow" id="lifecycle">
+    <section aria-labelledby="after-title">
+      <h2 id="after-title"><span>11</span> A life after delivery</h2>
+      <!-- gap:11 --><a class="fulfil" href="gap-analysis.html#sec-11"><span class="thin" role="img" aria-label="A life after delivery: Built 2, Partial 1, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 3"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 3"></span></span><span>2 built · 1 partial · tried on a scripted engine only</span></a><!-- /gap -->
+      <ul>
+        <li>Treat delivery as a phase, not an ending. Show the outcome with its receipts, then offer three ways on: grow, reuse or close.</li>
+        <li>Let growing projects extend in time, like a release train or a growing business. The next build-up asks only what changed.</li>
+        <li>Turn repeating work into playbooks that get faster with each run, without carrying personal data. Close finished projects by revoking access and deleting copies, with the retention stated.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="memory-title">
+      <h2 id="memory-title"><span>12</span> Memory you can read</h2>
+      <!-- gap:12 --><a class="fulfil" href="gap-analysis.html#sec-12"><span class="thin" role="img" aria-label="Memory you can read: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:#fbb315" title="Partial: 3 of 3"></span></span><span>3 partial</span></a><!-- /gap -->
+      <ul>
+        <li>At each delivery, list what Athena would remember: decisions, what worked and the preferences of the people involved. Give each item a switch to forget it.</li>
+        <li>Scope memory to the project and the role. A hiring playbook keeps the criteria, never the applicants.</li>
+        <li>Show a remembered answer when it is reused, and let the person change it before it shapes new work.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="grown" id="grown">
+    <h2>Added while building</h2>
+    <p>Building the first version added features that the twelve sections do not name. They are not part of the vision and are not counted in its progress. Each has open ends, from missing screens to runs nobody has made yet, listed in the <a href="gap-analysis.html#beyond">gap analysis</a>.</p>
+    <!-- gap:beyond --><ul><li><strong>Answer first, keep later.</strong> What is typed on Home is answered at once on its own page, with the questions that would change it beside the answer. Left alone it is erased after some days; kept, it becomes a project. <a href="../../../docs/features/needs.md">Feature page</a></li>
+<li><strong>Projects that wait.</strong> A static project reads pages on trusted sites on a schedule, keeps only what is new, and says what changed since the last visit. It sends nothing. <a href="../../../docs/features/standing.md">Feature page</a></li>
+<li><strong>Projects with more work than time.</strong> Point Athena at a repository: she keeps its roadmap, and Claude Code or Codex works its goals on branches merged only by a signature. <a href="../../../docs/features/open-work.md">Feature page</a></li>
+<li><strong>Sharing a project with a person.</strong> Another person’s Athena keeps a whole copy that comes to agree with yours, over sealed files or a shared overlay. <a href="../../../docs/features/people.md">Feature page</a></li>
+<li><strong>Connected desktop apps.</strong> Claude Desktop or ChatGPT can ask Athena about chosen projects until revoked. Signing stays in her window. <a href="../../../docs/features/connected-apps.md">Feature page</a></li>
+<li><strong>Plans and budgets.</strong> How much of a Claude or ChatGPT plan is used, whether it lasts until the reset, and what each key cost. <a href="../../../docs/features/usage.md">Feature page</a></li>
+<li><strong>Arabic, right to left.</strong> The whole window in Arabic, with its own typography and mirrored layout. <a href="../../../docs/features/arabic.md">Feature page</a></li></ul><!-- /gap -->
+  </div>
   <p class="briefNote"><strong>Open design question</strong> &nbsp; How can someone compare apartments, question the price, review a software release and return to the same homes and exclusions without losing their place?</p>
+  <p class="briefNote"><strong>Open design question</strong> &nbsp; How should the build-up scale from a two-question errand to a regulated process with several parties, without scripting each path? A proposed answer is built: a <a href="../next-gen-ui/FRAMEWORK.md">framework</a> sets two to nine questions from the stakes, the unknowns and the people affected. It was walked over <a href="../next-gen-ui/golden/index.html">50 golden paths</a> on a scripted engine. It has not been tried with a real model or with people.</p>
 </div>
+<section class="chapter" id="beyond" aria-labelledby="beyond-title">
+  <div class="wrap">
+    <div class="sectionHead">
+      <div><div class="label">Beyond today’s agents</div><h2 id="beyond-title">Agents can act.<br>Athena shows she <em>understood.</em></h2></div>
+      <p>The assistants reviewed for this study follow assignments, control a computer, compose interfaces and keep standing instructions. Less attention goes to the moments around the action. People still have to know what to ask, check how the agent understood the need and decide what happens when the work is done. <strong>Athena designs for those moments.</strong></p>
+    </div>
+    <div class="compare" role="table" aria-label="What is available today and what Athena adds">
+      <div class="cmpRow cmpHead" role="row"><span role="columnheader">Where people get stuck</span><span role="columnheader">Available today</span><span role="columnheader">What Athena adds</span></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Starting a project</h4><p role="cell">Assignments that use connected apps, standing instructions, or a self-hosted agent configured by its owner.<a class="cite" aria-label="Source 1 · OpenAI · Dots rollout and business use" title="OpenAI · Dots rollout and business use" href="https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/" target="_blank" rel="noopener noreferrer">[01]</a><a class="cite" aria-label="Source 5 · Anthropic · Claude Duet launch update" title="Anthropic · Claude Duet launch update" href="https://claude.com/resources/articles/claude-duet-waitlist-lifted" target="_blank" rel="noopener noreferrer">[05]</a><a class="cite" aria-label="Source 9 · OpenClaw · Local hosting and model choice" title="OpenClaw · Local hosting and model choice" href="https://docs.openclaw.ai/help/faq/what-is-openclaw" target="_blank" rel="noopener noreferrer">[09]</a></p><p role="cell">One sentence, then a few questions. Each answer visibly changes what gets built, and nothing connects before the person has checked the plan.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Checking the plan</h4><p role="cell">Agents act in connected apps or on the computer itself. People supervise by approving steps and interrupting.<a class="cite" aria-label="Source 3 · OpenAI · Skydive on desktop" title="OpenAI · Skydive on desktop" href="https://openai.com/index/meet-skydive/" target="_blank" rel="noopener noreferrer">[03]</a><a class="cite" aria-label="Source 14 · Anthropic · Measuring agent autonomy" title="Anthropic · Measuring agent autonomy" href="https://www.anthropic.com/research/measuring-agent-autonomy" target="_blank" rel="noopener noreferrer">[14]</a></p><p role="cell">The plan is a blueprint the person can verify. Every choice can be previewed, and assumptions stay marked until confirmed.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Seeing the work</h4><p role="cell">Interfaces composed for a request, and dashboards that refresh from their data.<a class="cite" aria-label="Source 4 · OpenAI · How Intelligent UI works" title="OpenAI · How Intelligent UI works" href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener noreferrer">[04]</a><a class="cite" aria-label="Source 7 · Anthropic · Claude Data and live dashboards" title="Anthropic · Claude Data and live dashboards" href="https://claude.com/resources/articles/sheets-whiteboards-data" target="_blank" rel="noopener noreferrer">[07]</a><a class="cite" aria-label="Source 10 · OpenClaw · Session dashboards" title="OpenClaw · Session dashboards" href="https://docs.openclaw.ai/web/dashboards" target="_blank" rel="noopener noreferrer">[10]</a></p><p role="cell">A stage where Athena’s attention is visible and every figure leads to its record. Saved views reopen from fresh records, even with the model off.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Granting authority</h4><p role="cell">Permissions per connected account, authorized recipients and standing instructions.<a class="cite" aria-label="Source 2 · OpenAI · Dot email, permissions and memory" title="OpenAI · Dot email, permissions and memory" href="https://help.openai.com/en/articles/20001530-getting-started-with-your-dot" target="_blank" rel="noopener noreferrer">[02]</a><a class="cite" aria-label="Source 5 · Anthropic · Claude Duet launch update" title="Anthropic · Claude Duet launch update" href="https://claude.com/resources/articles/claude-duet-waitlist-lifted" target="_blank" rel="noopener noreferrer">[05]</a></p><p role="cell">Access is a signature that lists sources, checks and open assumptions. Rules appear as locked options before anyone runs into them. Every outbound action waits in one trusted frame, bound to its content.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Handling uncertainty</h4><p role="cell">Usually a single answer with caveats in the text, judging by the product pages reviewed.</p><p role="cell">Distributions, ranges and error costs are drawn into the answer. Estimates and simulations are labelled where they appear.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Coordinating agents</h4><p role="cell">Subagents for parallel work and direct control of the computer.<a class="cite" aria-label="Source 3 · OpenAI · Skydive on desktop" title="OpenAI · Skydive on desktop" href="https://openai.com/index/meet-skydive/" target="_blank" rel="noopener noreferrer">[03]</a><a class="cite" aria-label="Source 8 · Anthropic · Cowork and subagents" title="Anthropic · Cowork and subagents" href="https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork" target="_blank" rel="noopener noreferrer">[08]</a></p><p role="cell">Workers run in a sandbox on the person’s computer, each shown with its progress. An independent reviewer checks the result, and merges or sends wait for a signature.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Remembering</h4><p role="cell">Memory across the assistant, and skills that develop with use.<a class="cite" aria-label="Source 2 · OpenAI · Dot email, permissions and memory" title="OpenAI · Dot email, permissions and memory" href="https://help.openai.com/en/articles/20001530-getting-started-with-your-dot" target="_blank" rel="noopener noreferrer">[02]</a><a class="cite" aria-label="Source 11 · Nous Research · Hermes Agent" title="Nous Research · Hermes Agent" href="https://hermes-agent.nousresearch.com/" target="_blank" rel="noopener noreferrer">[11]</a></p><p role="cell">Memory belongs to a project. At each delivery the person reads what would be kept and can switch off any item. Playbooks keep methods, not personal data.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Finishing</h4><p role="cell">Ongoing assignments, task tracking and proactive errands.<a class="cite" aria-label="Source 1 · OpenAI · Dots rollout and business use" title="OpenAI · Dots rollout and business use" href="https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/" target="_blank" rel="noopener noreferrer">[01]</a><a class="cite" aria-label="Source 5 · Anthropic · Claude Duet launch update" title="Anthropic · Claude Duet launch update" href="https://claude.com/resources/articles/claude-duet-waitlist-lifted" target="_blank" rel="noopener noreferrer">[05]</a><a class="cite" aria-label="Source 13 · Google · Proactive Gemini agent rollout" title="Google · Proactive Gemini agent rollout" href="https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/" target="_blank" rel="noopener noreferrer">[13]</a></p><p role="cell">Delivery is a phase. The person chooses to grow, reuse or close the project, and closing revokes access and deletes copies.</p></div>
+      <div class="cmpRow" role="row"><h4 role="rowheader">Choosing a model</h4><p role="cell">Each assistant runs on its provider’s models. Local agents add model choice.<a class="cite" aria-label="Source 9 · OpenClaw · Local hosting and model choice" title="OpenClaw · Local hosting and model choice" href="https://docs.openclaw.ai/help/faq/what-is-openclaw" target="_blank" rel="noopener noreferrer">[09]</a><a class="cite" aria-label="Source 18 · Ollama · Local-only mode" title="Ollama · Local-only mode" href="https://docs.ollama.com/faq" target="_blank" rel="noopener noreferrer">[18]</a></p><p role="cell">Local or own-key models, chosen per project. Rules, views and memory stay when the model changes.</p></div>
+    </div>
+    <p class="small cmpNote">Based on product documentation reviewed 20 December 2026, listed in the <a href="#sources">research notes</a>. No hands-on comparison has been made. The right-hand column describes the target product. Much of it is now built; the <a href="gap-analysis.html">gap analysis</a> says which parts, and what has only run on a scripted engine.</p>
+    <div class="aside">
+      <h3>The bet</h3>
+      <div>
+        <p><strong>Capability is converging. Legibility is not.</strong> When every assistant can act, people will choose the one whose understanding they can check, whose limits they can see in advance and whose work ends the way they decide. That is a design problem more than a model problem, and its solutions carry from one domain to the next.</p>
+        <p>Visible features are easy to copy. The lasting advantage is a discipline applied everywhere: every question changes what gets built, every number carries its measurement, every outbound action is signed and every project ends deliberately. A rival can adopt it only by rebuilding around it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="chapter" id="industries" aria-labelledby="industries-title">
+  <div class="wrap">
+    <div class="sectionHead">
+      <div><div class="label">Across industries</div><h2 id="industries-title">One pattern.<br><em>Many</em> industries.</h2></div>
+      <p>The <a href="../next-gen-ui/index.html">Lumen prototype</a> runs five unrelated projects through the same journey: a software release, a game’s art direction, a year of receipts, a hire and the sale of a flat. The journey does not depend on the domain. It depends on five conditions that most knowledge work shares.</p>
+    </div>
+    <ol class="invariants">
+      <li><span class="meta">01</span><h4>The need is clear. The route is not.</h4><p>People know what they want, not which data, tools or steps get them there.</p><small>Build-up</small></li>
+      <li><span class="meta">02</span><h4>Evidence is scattered.</h4><p>It sits in mail, files, apps and people’s heads, rarely in one place.</p><small>Sources and links</small></li>
+      <li><span class="meta">03</span><h4>Answers are uncertain.</h4><p>A date, a price or an accuracy is a range, and some errors cost more than others.</p><small>Ranges and error costs</small></li>
+      <li><span class="meta">04</span><h4>A few actions are final.</h4><p>Sending, publishing, paying and promising can’t be taken back.</p><small>Signatures</small></li>
+      <li><span class="meta">05</span><h4>Work ends in one of three ways.</h4><p>It grows, it repeats or it is finished.</p><small>Grow, reuse, close</small></li>
+    </ol>
+    <div class="aside">
+      <h3>What changes between industries</h3>
+      <div>
+        <p><strong>The journey stays. Its settings change.</strong> The depth of the build-up grows with the stakes, the unknowns and the number of people affected: an errand needs two questions, a regulated process with several parties needs more. Sources differ, from a tracker to an appointment book. Each domain brings its own vocabulary of panels, such as forecasts, matrices, maps, timelines and checklists.</p>
+        <p>The rules for signatures come from the domain, whether the other party is a patient, a supplier or a bank. So does what may be kept afterwards. A <a href="../next-gen-ui/FRAMEWORK.md">design framework</a> now turns these settings into rules instead of scripting each path. Validating it with users is the next step.</p>
+      </div>
+    </div>
+    <div class="subsection">
+      <h3>Five projects in the prototype, seven theorized</h3>
+      <p class="small indNote">Prototype cards describe simulated, fictional projects. The theorized cards apply the same journey on paper. Education, nonprofit funding and household finance have a close match among the <a href="../next-gen-ui/golden/index.html">50 golden paths</a>, walked through the app on a scripted engine. None has been tested with people from those industries.</p>
+      <div class="industries">
+      <article class="ind proto">
+        <div class="indHead"><h4>Software delivery</h4><span class="tag proto">In the prototype · Relay · simulated</span></div>
+        <blockquote>“Can we ship 1.0 on 18 March? Mara needs a date by Friday.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Odds or a safe date, measured pace, dependencies, sandboxed agents, who hears</dd><dt>The workspace</dt><dd>Critical path, a forecast from 2,000 simulated schedules, levers, quality signals, agents at work</dd><dt>Always signed</dt><dd>The reply to the client and every merge</dd><dt>After delivery</dt><dd>Grows into the next release</dd></dl>
+      </article>
+      <article class="ind proto">
+        <div class="indHead"><h4>Creative production</h4><span class="tag proto">In the prototype · Eldervale · simulated</span></div>
+        <blockquote>“Noor sent three guardian concepts. Which one should guard the valley gate?”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Pick or rank, which checks, the size that must read, the team’s voice</dd><dt>The workspace</dt><dd>Frames under lenses, art-bible rules, similarity to the roster, a player recall test, the brief</dd><dt>Always signed</dt><dd>Anything shared with the artist</dd><dt>After delivery</dt><dd>Grows with each region and character</dd></dl>
+      </article>
+      <article class="ind proto">
+        <div class="indHead"><h4>Bookkeeping</h4><span class="tag proto">In the prototype · Papertrail · simulated</span></div>
+        <blockquote>“Please file my 2026 expense scans for the VAT return. There are about 1,200.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Draft or flag, which readers, how many labelled samples, what may reach the cloud, accuracy against checking time</dd><dt>The workspace</dt><dd>The scan reader, accuracy by field, a calibration curve, the route for each scan</dd><dt>Always signed</dt><dd>Images leaving the computer and the return itself</dd><dt>After delivery</dt><dd>Reused every month</dd></dl>
+      </article>
+      <article class="ind proto">
+        <div class="indHead"><h4>Hiring</h4><span class="tag proto">In the prototype · Forma · simulated</span></div>
+        <blockquote>“Five people passed the screen for the backend role. Who should we bring onsite?”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Criteria, what counts as evidence, panel notes, the promise to reply on time</dd><dt>The workspace</dt><dd>An evidence map, its sources, panel calibration, gaps to close, who is waiting</dd><dt>Always signed</dt><dd>Invitations and replies. Nobody is scored or ranked.</dd><dt>After delivery</dt><dd>Reused for the next hire, without applicant data</dd></dl>
+      </article>
+      <article class="ind proto">
+        <div class="indHead"><h4>Real estate</h4><span class="tag proto">In the prototype · Vinohrady · simulated</span></div>
+        <blockquote>“I’m selling my flat in Vinohrady. Help me price it and get it listed.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Price only or a full listing, price against speed, photos, the energy certificate, portals</dd><dt>The workspace</dt><dd>Comparable listings on a map, the estimate, a price and time curve, photos, the listing</dd><dt>Always signed</dt><dd>Publishing, bookings and any offer</dd><dt>After delivery</dt><dd>Closed after the sale, or grown into the next flat</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Clinic operations</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Fewer no-shows before flu season, without more calls for the front desk.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Which appointment data, which patients may be contacted and how, the reminder tone, who answers replies</dd><dt>The workspace</dt><dd>No-shows by slot and channel, reminder drafts, a waitlist that fills gaps, front-desk load</dd><dt>Always signed</dt><dd>Every message template sent to patients. No clinical advice.</dd><dt>After delivery</dt><dd>Reused each season</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Legal and compliance</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Check our supplier contracts before the June renewals.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Which contracts, what to check them against, who decides, what goes to the lawyer</dd><dt>The workspace</dt><dd>A clause matrix, risk by supplier, a renewal calendar, open questions</dd><dt>Always signed</dt><dd>Anything sent to a supplier. Findings are evidence for a lawyer, not legal advice.</dd><dt>After delivery</dt><dd>Reused at each renewal round</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Manufacturing</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Why did scrap on line 3 double this month?”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Which logs, shifts and batches, what counts as a cause, who may change settings</dd><dt>The workspace</dt><dd>Scrap by cause, a timeline of changes, hypotheses with their evidence, a test plan</dd><dt>Always signed</dt><dd>Any change to a machine or a supplier order</dd><dt>After delivery</dt><dd>Grows into continuous monitoring</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Education</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Plan the autumn term for my two maths classes.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>The curriculum, last term’s results, pace, which pupil data may be used</dd><dt>The workspace</dt><dd>A unit map, work for each group, an assessment calendar, materials</dd><dt>Always signed</dt><dd>Messages to parents. Marks are never given without the teacher.</dd><dt>After delivery</dt><dd>Reused next year with what the term taught</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Retail</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Why are returns up on the winter line?”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Which orders, reviews and size data, which changes are on the table</dd><dt>The workspace</dt><dd>Returns by reason and size, themes from reviews, size-chart fixes, questions for suppliers</dd><dt>Always signed</dt><dd>Price changes, product pages and messages to suppliers</dd><dt>After delivery</dt><dd>Reused each season</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Nonprofit funding</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Find grants we qualify for and draft the first application.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Mission and budget facts, eligibility limits, deadlines, who signs</dd><dt>The workspace</dt><dd>An eligibility matrix, a deadline calendar, a draft tied to evidence, the budget table</dd><dt>Always signed</dt><dd>Every submission</dd><dt>After delivery</dt><dd>Grows into a funding pipeline</dd></dl>
+      </article>
+      <article class="ind">
+        <div class="indHead"><h4>Household finance</h4><span class="tag theory">Theorized</span></div>
+        <blockquote>“Get our papers ready for the mortgage application.”</blockquote>
+        <dl><dt>The build-up settles</dt><dd>Which bank, which kinds of income, which documents exist, who co-signs</dd><dt>The workspace</dt><dd>A document checklist, income evidence, gaps and deadlines, questions for the bank</dd><dt>Always signed</dt><dd>Anything sent to the bank. Money never moves.</dd><dt>After delivery</dt><dd>Closed, with documents kept and copies deleted</dd></dl>
+      </article>
+      </div>
+    </div>
+    <div class="aside">
+      <h3>Where Athena stops</h3>
+      <div>
+        <p>Some decisions belong to licensed professionals or to the people affected: diagnosis and treatment, legal advice, credit or hiring decisions about individuals, and moving money. There, Athena organizes evidence, drafts and keeps the record. A qualified person decides and signs. The prototype’s hiring project already works this way: it maps evidence to criteria and never scores or ranks applicants.</p>
+      </div>
+    </div>
+  </div>
+</section>
 <details id="archive">
   <summary class="wrap">Earlier product study <span class="small">Research, simulated demo and original pilot plan</span></summary>
   <nav class="wrap" aria-label="Earlier study chapters">
@@ -1206,7 +1487,8 @@ window.addEventListener("hashchange",revealStudy);
 document.querySelector('.nav a[href="#archive"]').onclick=()=>{archive.open=true};
 revealStudy();
 function current(){
-  const name=all(".briefRow,#archive").filter(s=>s.getBoundingClientRect().top<=window.innerHeight*.32).pop()?.id;
+  const linked=new Set(all(".nav a").map(a=>a.hash.slice(1)));
+  const name=all(".briefRow,#beyond,#industries,#archive").filter(s=>linked.has(s.id)&&s.getBoundingClientRect().top<=window.innerHeight*.32).pop()?.id;
   all(".nav a").forEach(a=>{
     if(a.hash==="#"+name)a.setAttribute("aria-current","location");
     else a.removeAttribute("aria-current")
