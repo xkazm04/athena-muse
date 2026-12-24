@@ -19,7 +19,10 @@ LINES_OF: dict[str, str] = {
     'its number goes in a money column ("Price (CZK)"), and the page writes it. The column that answers '
     "the need (the reorder point, the price to ask) comes right after the first, the working after it. "
     "One table holds one kind of row: leave rows of another kind out (examples with their prices are "
-    "another part, not rows under the factors); a column only some rows fill is the sign of two kinds.",
+    "another part, not rows under the factors); a column only some rows fill is the sign of two kinds. "
+    "Rows that build a figure (a base and what is added to it) add up to it, the figure in a row of its "
+    'own; amounts that each move a figure without making it up say so in their head, as "Effect on '
+    'price (CZK, not a sum)".',
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "

@@ -302,6 +302,13 @@ reads them.
 - **When a table's column would hold the same words in every row, the model leaves it out**, because
   "Not booked yet" and "Add your off-shift times" filled every row. Appointments, `b2-appt-open` →
   `b2a-appt-open`. Prompt (`part_prompts.py`).
+- **When a table's rows build a figure, they add up to it in a row of their own; amounts that only move
+  the figure say so in their head ("not a sum")**, because the flat's "What sets its price" set a base
+  and two amounts under an estimate they did not make up (CZK 11,100,000; the critic b4, D7). Prompt
+  (`part_prompts.py`, table).
+- **When a plain ask is answered, the sentence opens with what was asked for (the figure, the time or the
+  word), and the why comes after it**, because "6 minutes" stood mid-sentence in the egg's answer (the
+  critic b4). Prompt (`TALK_FRAME`; its example is one that no case asks).
 - **When she wrote something (a draft), it is the page**: with nothing drawn, words that run past their
   lead; beside parts, words past her note from 600 characters on (`WRITTEN`). Her first paragraph, which
   says what she wrote, stays with the questions. Because the job ad stood behind "Read all", first in the
