@@ -159,3 +159,9 @@ def test_a_checklist_line_keeps_its_cost_and_its_layer(daemon: Daemon) -> None:
     cake, rings = lines["Cake"], lines["Rings"]
     assert (cake["cost"], cake["currency"], cake["detail"]) == (450.0, "EUR", "choose")
     assert not {"cost", "currency", "detail"} & set(rings)
+
+
+def test_a_table_is_told_to_hold_what_is_known_never_a_placeholder_in_every_row() -> None:
+    # played (UI night, the appointments): "Add your off-shift times" and "Not booked yet" in every row
+    told = part_prompts.LINES_OF["table"]
+    assert "never the same words in every row" in told and "leave such a column out" in told

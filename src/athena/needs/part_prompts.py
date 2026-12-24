@@ -13,7 +13,9 @@ LINES_OF: dict[str, str] = {
     f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text. A head is a "
     'few words, and a column of figures names its unit in its head, as "Cost (EUR)" or "Change (%)": '
     "the page sets its numbers in it. Money is the whole amount (9200000, never 9.2 with millions in "
-    "the head), so it reads as every other sum on the page.",
+    "the head), so it reads as every other sum on the page. A column holds what is known: never the "
+    'same words in every row ("Not booked yet", "Add your times"); leave such a column out until it '
+    "has them.",
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "
