@@ -46,6 +46,9 @@ export interface Sized {
   fills?: boolean;
   /** It reads at a measure (prose): drawn wider, it is only emptier, so it keeps its width. */
   measure?: boolean;
+  /** An overview's head stands above its graphic at each of `SPANS`, where that is shorter than beside it
+   *  (`heights` are the shorter of the two); absent, beside. */
+  above?: readonly boolean[];
 }
 
 /** The page the parts stand on. */
@@ -81,6 +84,16 @@ export function spanWidth(span: number, room: Pick<Room, "width" | "gap">): numb
 
 /** A part's height at `span` (widened: as wide as the span): measured at the listed spans; between them,
  *  the narrower one's, since a wider card is never taller. */
+/** Whether an overview's head stands above its graphic at `span`, as its height there was weighed: the
+ *  largest of `SPANS` it reaches, as `heightAt`. */
+export function aboveAt(p: Sized, span: number): boolean {
+  let up = p.above?.[0] ?? false;
+  SPANS.forEach((s, i) => {
+    if (s <= span) up = p.above?.[i] ?? up;
+  });
+  return up;
+}
+
 function heightAt(p: Sized, span: number, widened = false): number {
   const hs = (widened && p.wide) || p.heights;
   let h = hs[0] ?? 0;

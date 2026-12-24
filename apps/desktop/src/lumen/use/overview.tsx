@@ -503,9 +503,15 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
       const rows = cols.map((col) => [...col.querySelectorAll<HTMLElement>(".lm-ov-tile")]);
       for (const row of rows.flat()) row.hidden = false;
       for (const col of cols) col.hidden = false;
+      // measured without the line that says how many more, which stands only while lines step aside: with
+      // it standing, a board given its whole height kept two lines aside for its room (UI night,
+      // zm-dinner-small)
+      const count = el.parentElement?.querySelector<HTMLElement>(".lm-ov-board__more");
+      if (count) count.hidden = true;
       const over = () => el.scrollHeight > el.clientHeight + 1;
       let hid = 0;
       if (over()) {
+        if (count) count.hidden = false;
         el.dataset.more = "";
         while (over()) {
           // the group that stands tallest gives its last line shown, keeping one line in each
@@ -530,6 +536,11 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
     fit();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
     ro?.observe(el);
+    // and the overview it stands in, sized by its card: a board that stepped lines aside is as short as
+    // what it shows, so its card's growing is heard there (UI night, zm-dinner-small: "2 more lines" over
+    // 60 px of room)
+    const ov = el.closest<HTMLElement>(".lm-ov");
+    if (ov) ro?.observe(ov);
     let live = true;
     void document.fonts?.ready.then(() => live && fit());
     return () => {

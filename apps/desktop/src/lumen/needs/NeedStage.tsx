@@ -31,7 +31,7 @@ import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decisio
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { displayed, leadOf, pageOf } from "./page";
 import { LINE_PARTS, PROSE_PARTS, useWholeEnd, wholeEnd } from "./wholeEnd";
-import { compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
+import { aboveAt, compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
 import { OVERVIEW } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
@@ -277,7 +277,12 @@ export function NeedStage({ project }: StageProps) {
     const parts = [...inOrder, ...others.slice(PARTS_SHOWN - answer.length + top.length), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const spot = spots?.get(p.id);
-      const size = spot ? { span: spot.span, rows: 1, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
+      // an overview whose head is shorter above its graphic stands as two rows' panel there, when it stands
+      // whole; given a band of itself, its head stays beside it, the band its lines (overview.css; above a
+      // band, the dinners' board drew "23 more lines" over its foot, zm-dinner-open)
+      const sized = measured?.sizes.find((s) => s.id === p.id);
+      const rows = spot && sized && !spot.hides && aboveAt(sized, spot.span) ? 2 : 1;
+      const size = spot ? { span: spot.span, rows, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
       const spare = n >= shown.length;
       if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
@@ -535,8 +540,24 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
     return Math.ceil(card.getBoundingClientRect().height);
   };
   // at each span as wide as it will be drawn there (its own width, or the span's), and widened to the span
-  const heights = SPANS.map((span) => tall(Math.min(spanWidth(span, room), width)));
-  const wide = SPANS.map((span, i) => (spanWidth(span, room) <= width ? heights[i]! : tall(spanWidth(span, room))));
+  // an overview is measured with its head beside its graphic, then above it (below)
+  const ov = fills && !!card.querySelector(".lm-ov:not([data-kind='collage'])");
+  if (ov) put(card, "--lm-rows", "1");
+  let heights = SPANS.map((span) => tall(Math.min(spanWidth(span, room), width)));
+  let wide = SPANS.map((span, i) => (spanWidth(span, room) <= width ? heights[i]! : tall(spanWidth(span, room))));
+  // an overview's head stands beside its graphic or above it, whichever is shorter at the width: beside, a
+  // board given the page's height ran its groups in two columns under 17em of head (UI night,
+  // zm-dinner-small: 7 of its 24 lines aside, where m- had stood whole with its head above). A collage
+  // takes the height it is given, so it keeps its head beside.
+  let above: boolean[] | undefined;
+  if (ov) {
+    put(card, "--lm-rows", "2");
+    const up = SPANS.map((span) => tall(spanWidth(span, room)));
+    put(card, "--lm-rows", "1");
+    above = up.map((h, i) => h < heights[i]!);
+    heights = heights.map((h, i) => Math.min(h, up[i]!));
+    wide = wide.map((h, i) => Math.min(h, up[i]!));
+  }
   // its floor, at the width it takes: drawn with its first line alone (a table's head and a list's total
   // with it), and the line that says how many more; a graphic, its head and a band of it
   put(card, "inline-size", `${Math.min(spanWidth(spanFor(width, room), room), width)}px`);
@@ -555,7 +576,15 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
     // stood cut through "Apr 1" (UI night, zm-trip-open, D1)
     const stop = card.querySelector<HTMLElement>(".lm-ov-stop");
     const end = card.querySelector<HTMLElement>(":scope > .lm-pb");
-    if (stop) floor = Math.max(floor, Math.ceil(stop.getBoundingClientRect().bottom - card.getBoundingClientRect().top + (end ? parseFloat(getComputedStyle(end).paddingBlockEnd) || 0 : 0) + 2));
+    const foot = (end ? parseFloat(getComputedStyle(end).paddingBlockEnd) || 0 : 0) + 2;
+    if (stop) floor = Math.max(floor, Math.ceil(stop.getBoundingClientRect().bottom - card.getBoundingClientRect().top + foot));
+    // and its head's column whole, the line that says what was assumed under it: in a band, the dinners'
+    // caption ran under "Figures assumed by Athena" (zm-dinner-open)
+    const said = card.querySelector<HTMLElement>(".lm-ov > .lm-ov-head");
+    if (said) {
+      const notes = [...card.querySelectorAll<HTMLElement>(".lm-ov > .lm-ov-assumed")].reduce((h, e) => h + e.getBoundingClientRect().height + 4, 0);
+      floor = Math.max(floor, Math.ceil(said.getBoundingClientRect().bottom - card.getBoundingClientRect().top + notes + foot));
+    }
   }
   floor = Math.min(heights[heights.length - 1]!, floor);
   // its least: its head, its padding and the line that says how many more
@@ -567,7 +596,7 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
   for (const f of undo.reverse()) f();
   // prose reads at a measure: a wider card is only emptier
   const measure = !!card.querySelector(":scope > .lm-pb > .lm-pb__body > :is(.lm-on-page, .prose)");
-  return { id, width, min, heights, wide, floor, least, fills, measure };
+  return { id, width, min, heights, wide, floor, least, fills, measure, above };
 }
 
 /** An overview opened (L1) opens onto the parts it draws: under its graphic each stands whole, every line

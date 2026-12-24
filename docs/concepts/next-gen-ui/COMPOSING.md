@@ -140,6 +140,16 @@ beside it.
   - A graphic's floor is its head and a band of it, and a map's band holds its first stop whole, its date
     with it: the trip's first stop stood cut through "Apr 1" (`zm-trip-open`, D1; `NeedStage.tsx`
     `measureCard`).
+  - An overview's head stands beside its graphic or above it, whichever is shorter at its width, when it
+    stands whole; given a band of itself, beside, the band its lines. Beside, a board given the page's
+    height ran its groups in two columns under 17em of head: the dinners' board, 7 of 24 lines aside where
+    `m-dinner-small` had stood whole with its head above (`zm-dinner-small`; `measureCard` `above`,
+    compose `aboveAt`). Above a band, it drew "23 more lines" over its foot (`zm-dinner-open`).
+  - A graphic's floor keeps its head's column whole with the line that says what was assumed under it:
+    in a band, the dinners' caption ran under "Figures assumed by Athena" (`zm-dinner-open`).
+  - A board fits its lines without the line that says how many more, which stands only while lines step
+    aside: with it standing, a board given its whole height kept two lines aside for its room, and stayed
+    so (`zm-dinner-small`; `use/overview.tsx` `Board`, one hunk, with its card's growing heard).
   - An overview one row tall whose head has nothing to show closed (a board of unpriced lines) gives its
     figure column to the graphic: its 17em stood empty beside the literature's sources and the Spanish
     plan's situations (`zm-lit-small`, `zm-span-small`; `use/overview.css`, one hunk).
