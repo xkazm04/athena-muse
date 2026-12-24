@@ -77,8 +77,16 @@ def owe(data_dir: Path | None, owner: str, also: Collection[str] = ()) -> None:
         log.warning("the order to remove an erased folder was not written (%s)", type(e).__name__)
 
 
-def clear(data_dir: Path | None, store: Store, owner: str, *, keep_work: bool = False) -> bool:
-    """Carries `owner`'s order out. True while something is left. An id a row still holds (an erase that
+def clear(
+    data_dir: Path | None,
+    store: Store,
+    owner: str,
+    also: Collection[str] = (),
+    *,
+    keep_work: bool = False,
+) -> bool:
+    """Carries `owner`'s order out; `also` stands in for one that could not be written. True while something
+    is left. An id a row still holds (an erase that
     did not go through) is left alone and its order dropped. `keep_work` leaves a project's `work`
     folder for the call that follows the end of its runs."""
     if data_dir is None or _kind(owner) is None:
@@ -89,7 +97,7 @@ def clear(data_dir: Path | None, store: Store, owner: str, *, keep_work: bool = 
     try:
         also = order.read_text(encoding="utf-8").split()
     except FileNotFoundError:
-        return False
+        pass  # done already, or never written
     except (OSError, UnicodeDecodeError) as e:
         log.warning("an order to remove an erased folder was not read (%s)", type(e).__name__)
         return True

@@ -591,7 +591,7 @@ class Spaces:
         from athena.apps.store import forget_tokens  # imported here: the apps store reads this module
 
         forget_tokens(self._data_dir, sealed)
-        left = leftovers.clear(self._data_dir, self._store, space_id, keep_work=True)
+        left = leftovers.clear(self._data_dir, self._store, space_id, drafts, keep_work=True)
         self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
         if self._data_dir is not None:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))

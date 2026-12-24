@@ -209,3 +209,13 @@ def test_an_abandoned_drafts_held_folder_is_owed_too(daemon: Daemon, data: Path)
 
     assert leftovers.sweep(data, daemon.store) == 0
     assert not (data / "drafts" / draft).exists() and (data / "spaces" / space).exists()
+
+
+def test_an_order_that_cannot_be_written_still_removes_the_folders_now(daemon: Daemon, data: Path) -> None:
+    space, draft, _ = project(daemon, data)
+    (data / "erased").write_text("a file where the folder should be", encoding="utf-8")
+
+    answer = client_of(daemon).delete(f"/spaces/{space}")
+
+    assert answer.status_code == 200 and "left" not in answer.json()
+    assert not (data / "spaces" / space).exists() and not (data / "drafts" / draft).exists()
