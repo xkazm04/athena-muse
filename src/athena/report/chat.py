@@ -43,6 +43,7 @@ from athena.contracts import (
 )
 from athena.mcp_views import part_lines
 from athena.records.kinds import KINDS
+from athena.records.store import ReadOnce
 from athena.report import compute, tiles, vocab
 from athena.report.compose import files_of
 from athena.report.validate import check
@@ -232,7 +233,8 @@ def shown(daemon: Daemon, space_id: str, raw: Any, ids: list[str] | None = None)
             continue
         blocks.extend(checked.spec["blocks"])
     files = files_of(daemon, space_id, list(blocks))
-    values = {b["id"]: compute.value(daemon.records, space_id, b, [], files=files) for b in blocks}
+    records = ReadOnce(daemon.records)
+    values = {b["id"]: compute.value(records, space_id, b, [], files=files) for b in blocks}
     for b in [b for b in blocks if _one_assumed(b, values[b["id"]])]:
         blocks.remove(b)
         del values[b["id"]]

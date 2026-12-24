@@ -54,6 +54,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
+from athena.records.store import ReadOnce
 from athena.report import compute, tiles, versions
 from athena.report.validate import OVERVIEW, Checked, answer_first, check, rules
 from athena.report.vocab import composer_docs, tiles_docs
@@ -185,6 +186,7 @@ def _view(
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     pins = set(_pins(daemon, space_id))
     files = files_of(daemon, space_id, spec["blocks"])
+    records = ReadOnce(daemon.records)
     out: ReportView = {
         "spec": spec,
         "default": default,
@@ -195,7 +197,7 @@ def _view(
         "values": {
             b["id"]: _overview(daemon, space_id)
             if b["kind"] == OVERVIEW
-            else compute.value(daemon.records, space_id, b, cards, files=files)
+            else compute.value(records, space_id, b, cards, files=files)
             for b in spec["blocks"]
         },
         "pinned": [b["id"] for b in spec["blocks"] if b["id"] in pins],  # in the report's order

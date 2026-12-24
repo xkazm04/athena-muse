@@ -37,7 +37,7 @@ import typing
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
 from athena import regions
 from athena.clock import mint, now_iso
@@ -134,6 +134,50 @@ def _item(r: sqlite3.Row) -> RecordItem:
     if r["origin_kind"] is not None:  # a revision written before origins were kept has none
         out["origin"] = {"kind": r["origin_kind"], "ref": r["origin_ref"] or ""}
     return out
+
+
+class RecordReads(Protocol):
+    """What a report's figures ask of the records: `Records` itself, or one that keeps its answers."""
+
+    def every(
+        self, space_id: str, kind: RecordKind | None = None, key: str | None = None
+    ) -> list[RecordItem]: ...
+
+    def count(self, space_id: str, kind: RecordKind) -> int: ...
+
+    def has_origin(self, space_id: str, origin: RecordOrigin) -> bool: ...
+
+
+class ReadOnce:
+    """The records as one answer reads them: each question is asked of the store once and its answer kept,
+    so ten figures over one kind parse it once. Make one per answer and let it go with it: it never sees
+    a later revision. The items are shared between the figures, which read them and change none."""
+
+    def __init__(self, records: RecordReads) -> None:
+        self._records = records
+        self._every: dict[tuple[str, RecordKind | None, str | None], list[RecordItem]] = {}
+        self._count: dict[tuple[str, RecordKind], int] = {}
+        self._origin: dict[tuple[str, str, str], bool] = {}
+
+    def every(
+        self, space_id: str, kind: RecordKind | None = None, key: str | None = None
+    ) -> list[RecordItem]:
+        asked = (space_id, kind, key)
+        if asked not in self._every:
+            self._every[asked] = self._records.every(space_id, kind, key)
+        return list(self._every[asked])  # its own list: a caller may sort what it is given
+
+    def count(self, space_id: str, kind: RecordKind) -> int:
+        asked = (space_id, kind)
+        if asked not in self._count:
+            self._count[asked] = self._records.count(space_id, kind)
+        return self._count[asked]
+
+    def has_origin(self, space_id: str, origin: RecordOrigin) -> bool:
+        asked = (space_id, origin["kind"], origin["ref"])
+        if asked not in self._origin:
+            self._origin[asked] = self._records.has_origin(space_id, origin)
+        return self._origin[asked]
 
 
 class Records:

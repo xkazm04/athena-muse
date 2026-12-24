@@ -87,7 +87,7 @@ from athena.contracts import (
 )
 from athena.money import CURRENCIES
 from athena.records.kinds import EARLIEST, instant
-from athena.records.store import Records
+from athena.records.store import RecordReads
 from athena.report import vocab
 
 #: The status a request or a promise has while it is still owed; any other is closed and never overdue.
@@ -176,7 +176,7 @@ def _matches(item: RecordItem, filt: dict[str, Any], now: datetime) -> bool:
 
 
 def matching(
-    records: Records, space_id: str, binding: Binding, now: datetime | None = None
+    records: RecordReads, space_id: str, binding: Binding, now: datetime | None = None
 ) -> list[RecordItem]:
     """The latest revision of every key of the bound kind that passes the filter at `now` (computed
     fields included), newest first: every key, not one page (ADR 0061)."""
@@ -204,7 +204,7 @@ def _number(raw: Any) -> float | None:
     return float(raw)
 
 
-def _count(records: Records, space_id: str, binding: Binding, now: datetime) -> int:
+def _count(records: RecordReads, space_id: str, binding: Binding, now: datetime) -> int:
     if not binding.get("filter"):
         return records.count(space_id, binding["kind"])  # every key, past the page cap
     return len(matching(records, space_id, binding, now))
@@ -280,7 +280,7 @@ def _others(rest: list[tuple[str | None, list[Figure]]]) -> list[Figure]:
 
 
 def _numbers(
-    records: Records, space_id: str, binding: Binding, now: datetime
+    records: RecordReads, space_id: str, binding: Binding, now: datetime
 ) -> list[tuple[str, float, str | None]]:
     """(when, figure, unit) of each matching record whose field holds a figure, oldest first."""
     field = binding.get("field", "")
@@ -293,7 +293,7 @@ def _numbers(
     return [(when, v, unit) for _, when, v, unit in out]
 
 
-def _items(records: Records, space_id: str, block: Block, now: datetime) -> list[RecordItem]:
+def _items(records: RecordReads, space_id: str, block: Block, now: datetime) -> list[RecordItem]:
     binding = block.get("binding")
     if binding is None:
         return []
@@ -336,7 +336,7 @@ def binned(figures: list[float], bins: int) -> list[BinCount]:
 
 
 def _side(
-    records: Records, space_id: str, side: dict[str, Any], now: datetime
+    records: RecordReads, space_id: str, side: dict[str, Any], now: datetime
 ) -> tuple[SideCost, list[Figure]]:
     """What one way of being wrong has at stake in its main unit, and its figures in any other."""
     binding: Binding = side["binding"]
@@ -351,7 +351,7 @@ def _side(
 
 
 def _series(
-    records: Records, space_id: str, binding: Binding, now: datetime
+    records: RecordReads, space_id: str, binding: Binding, now: datetime
 ) -> tuple[list[SeriesPoint], str | None, list[Figure]]:
     """The latest SERIES_MAX readings of a series binding in its main unit, oldest first, that unit, and
     the readings in any other (never drawn on the same line)."""
@@ -360,7 +360,7 @@ def _series(
 
 
 def trend_rows(
-    records: Records, space_id: str, block: Block, now: datetime
+    records: RecordReads, space_id: str, block: Block, now: datetime
 ) -> tuple[list[TrendRow], list[Figure]]:
     """A trend's rows, in the part's order, each its own series in its own main unit, and the readings no
     row draws."""
@@ -385,7 +385,7 @@ def _state(body: dict[str, Any], now: datetime) -> GraphNodeState:
     return "late" if overdue(body, now) else "open"
 
 
-def graph(records: Records, space_id: str, block: Block, now: datetime) -> GraphValue | None:
+def graph(records: RecordReads, space_id: str, block: Block, now: datetime) -> GraphValue | None:
     """The pieces of work a graph part reads, what each waits on, and the chain of open work that ends
     latest (the path that sets the date). None when nothing matches."""
     binding = block.get("binding")
@@ -440,7 +440,7 @@ def graph(records: Records, space_id: str, block: Block, now: datetime) -> Graph
 
 
 def gauge(
-    records: Records, space_id: str, block: Block, now: datetime
+    records: RecordReads, space_id: str, block: Block, now: datetime
 ) -> tuple[GaugeValue, str | None] | None:
     """One figure on its range, every end from the part's own data, and its unit. None when there is
     nothing to set (no reading, two units, or a whole of none)."""
@@ -469,7 +469,7 @@ def gauge(
     return out, unit
 
 
-def matrix(records: Records, space_id: str, block: Block, now: datetime) -> MatrixValue | None:
+def matrix(records: RecordReads, space_id: str, block: Block, now: datetime) -> MatrixValue | None:
     """Findings set out sources down and claims across, each in the order it was first found."""
     binding = block.get("binding")
     if binding is None:
@@ -512,7 +512,7 @@ def matrix(records: Records, space_id: str, block: Block, now: datetime) -> Matr
 
 
 def places(
-    records: Records, space_id: str, block: Block, now: datetime
+    records: RecordReads, space_id: str, block: Block, now: datetime
 ) -> tuple[MapValue, str | None] | None:
     """The latest reading of each subject (or spot) at the place it names, newest first, and their
     unit; the readings that name no place counted. None when none is placed, or they are in two units."""
@@ -551,7 +551,7 @@ def places(
 
 
 def gallery(
-    records: Records, space_id: str, block: Block, files: Mapping[str, FileItem], now: datetime
+    records: RecordReads, space_id: str, block: Block, files: Mapping[str, FileItem], now: datetime
 ) -> GalleryValue | None:
     """The project's files a gallery part reads that are pictures, oldest first, each with its caption
     (the record's, else none); the rest counted. None when nothing matches."""
@@ -626,7 +626,7 @@ def _sorted_by(rows: list[TableRow], at: int, way: str) -> list[TableRow]:
     return sorted(filled, key=key, reverse=way == "desc") + empty
 
 
-def table(records: Records, space_id: str, block: Block, now: datetime) -> TableValue | None:
+def table(records: RecordReads, space_id: str, block: Block, now: datetime) -> TableValue | None:
     """A table's rows: its columns (an item list's text and every cell column, by default), each row in
     its own order or the part's sort."""
     binding = block.get("binding")
@@ -664,7 +664,7 @@ def table(records: Records, space_id: str, block: Block, now: datetime) -> Table
     }
 
 
-def checklist(records: Records, space_id: str, block: Block, now: datetime) -> ChecklistValue | None:
+def checklist(records: RecordReads, space_id: str, block: Block, now: datetime) -> ChecklistValue | None:
     """Things to tick in their order, and how many of all of them are ticked."""
     binding = block.get("binding")
     if binding is None:
@@ -724,7 +724,7 @@ def costs_of(lines: list[CheckItem]) -> ChecklistValue:
     return out
 
 
-def timeline(records: Records, space_id: str, block: Block, now: datetime) -> TimelineValue | None:
+def timeline(records: RecordReads, space_id: str, block: Block, now: datetime) -> TimelineValue | None:
     """Steps by the instant each names when every one names one, else as listed; an event is a step at
     its start, a cancelled one is not drawn."""
     binding = block.get("binding")
@@ -773,7 +773,7 @@ def _draws_on(block: Block) -> list[Binding]:
     return [cast(Binding, b) for b in found if isinstance(b, dict) and "kind" in b]
 
 
-def assumed_in(records: Records, space_id: str, block: Block, now: datetime) -> int:
+def assumed_in(records: RecordReads, space_id: str, block: Block, now: datetime) -> int:
     """How many of the records a part draws from Athena assumed."""
     if not records.has_origin(space_id, ASSUMED):  # most projects hold none: nothing to read twice
         return 0
@@ -788,7 +788,7 @@ def assumed_in(records: Records, space_id: str, block: Block, now: datetime) -> 
 
 
 def value(
-    records: Records,
+    records: RecordReads,
     space_id: str,
     block: Block,
     cards: list[Card],

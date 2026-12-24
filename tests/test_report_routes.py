@@ -9,9 +9,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.contracts import RecordItem, RecordKind
 from athena.engine import EngineError
+from athena.report.compute import value
 from athena.server import create_app
-from report_kit import Fake, answer, block, project, spec, track, use_sql_records
+from report_kit import Fake, answer, block, project, spec, stat, track, use_sql_records
 
 H = {"Authorization": "Bearer t"}
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
@@ -50,6 +52,39 @@ def test_get_the_report(client: TestClient, daemon: Daemon) -> None:
         "error": "bad_request",
         "reason": "this project keeps no records",
     }
+
+
+def test_one_report_reads_each_kind_once_and_says_the_same(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ten figures over one kind parse it once, and each is what it is when read alone."""
+    sid = project(daemon)
+    for n in (1, 2, 3):
+        track(daemon, sid, n)
+        stat(daemon, sid, "plays", n, f"2026-10-0{n}T00:00:00Z")
+    plays = {"kind": "stat", "filter": {"metric": "plays"}, "field": "value"}
+    rows = [{"label": label, "binding": {**plays, "agg": "series"}} for label in ("A", "B")]
+    parts = (
+        QUEUE,
+        block("sum", "stat", "Plays", 4, binding={**plays, "agg": "sum"}),
+        block("last", "stat", "Latest", 4, binding={**plays, "agg": "last"}),
+        block("rows", "trend", "By week", 8, config={"rows": rows}),
+    )
+    _engine(monkeypatch, Fake([json.dumps(answer(*parts))]))
+    assert client.post(f"/spaces/{sid}/report/compose").json()["dropped"] == 0
+    read: list[str | None] = []
+    every = daemon.records.every
+
+    def counted(space_id: str, kind: RecordKind | None = None, key: str | None = None) -> list[RecordItem]:
+        read.append(kind)
+        return every(space_id, kind, key)
+
+    monkeypatch.setattr(daemon.records, "every", counted)
+    view = client.get(f"/spaces/{sid}/report").json()
+    assert sorted(map(str, read)) == ["stat", "track"]
+    assert view["values"]["sum"]["value"] == 6 and view["values"]["last"]["value"] == 3
+    alone = {b["id"]: value(daemon.records, sid, b, []) for b in view["spec"]["blocks"]}
+    assert view["values"] == alone and len(read) > 2
 
 
 def test_compose_through_the_route(
