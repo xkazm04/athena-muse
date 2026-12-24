@@ -814,7 +814,11 @@
     "slots": []
   },
   "develop.check.reuse.empty": {
-    "en": "The playbook holds no record, file, memory, receipt or person.",
+    "en": "The playbook holds no record, file, memory or receipt.",
+    "slots": []
+  },
+  "develop.check.reuse.words": {
+    "en": "The words it keeps stay as they are listed when you sign.",
     "slots": []
   },
   "develop.ended.apps": {
@@ -995,7 +999,7 @@
     "slots": []
   },
   "develop.left.people": {
-    "en": "The people in it and anything they wrote.",
+    "en": "The people in it and what they wrote; a name stays only where a word listed to keep has it.",
     "slots": []
   },
   "develop.left.receipts": {
@@ -1062,22 +1066,54 @@
     "en": "Read from the report as it stands.",
     "slots": []
   },
+  "develop.outcome.cost.billed": {
+    "en": "{usd} billed",
+    "slots": [
+      "usd"
+    ]
+  },
   "develop.outcome.cost.estimated": {
-    "en": "At list prices for each call's tokens (est.).",
+    "en": "Every model call in this project: billed at list prices for its tokens (est.).",
     "slots": []
   },
   "develop.outcome.cost.label": {
     "en": "What it cost",
     "slots": []
   },
-  "develop.outcome.cost.priced": {
-    "en": "As the provider priced each call.",
+  "develop.outcome.cost.nothing": {
+    "en": "Nothing billed",
     "slots": []
   },
-  "develop.outcome.cost.value": {
-    "en": "{usd}",
+  "develop.outcome.cost.plan": {
+    "en": "plan use worth {usd} at list prices",
     "slots": [
       "usd"
+    ]
+  },
+  "develop.outcome.cost.plan.calls": {
+    "en": {
+      "one": "{n} call on your plan",
+      "other": "{n} calls on your plan"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.cost.priced": {
+    "en": "Every model call in this project, billed as the provider priced it.",
+    "slots": []
+  },
+  "develop.outcome.cost.unbilled": {
+    "en": "Every model call in this project: a call on your plan is not billed per call.",
+    "slots": []
+  },
+  "develop.outcome.cost.unpriced": {
+    "en": {
+      "one": "{n} call with no known price",
+      "other": "{n} calls with no known price"
+    },
+    "slots": [
+      "n"
     ]
   },
   "develop.outcome.decided.basis": {
@@ -1214,7 +1250,7 @@
     "slots": []
   },
   "develop.outcome.records.basis": {
-    "en": "Counted from the record revisions the project keeps.",
+    "en": "Counted from the records the project keeps.",
     "slots": []
   },
   "develop.outcome.records.label": {
@@ -1394,7 +1430,7 @@
     ]
   },
   "develop.sign.keeps.reuse": {
-    "en": "Sources, panels, signatures, limits",
+    "en": "Sources, panels, signatures, limits, questions and your answers",
     "slots": []
   },
   "develop.sign.leaves": {
@@ -1402,7 +1438,7 @@
     "slots": []
   },
   "develop.sign.leaves.value": {
-    "en": "Records, files, memory, receipts, people",
+    "en": "Records, files, memory, receipts, notes, history, access",
     "slots": []
   },
   "develop.sign.next": {
@@ -1580,11 +1616,11 @@
     ]
   },
   "develop.why.reuse": {
-    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records or people, and archive this one.",
+    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records, and archive this one. You see every word it keeps before you sign.",
     "slots": []
   },
   "develop.why.reuse.gates": {
-    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) without its records or people, and archive this one.",
+    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) without its records, and archive this one. You see every word it keeps before you sign.",
     "slots": [
       "signatures"
     ]
@@ -2010,6 +2046,10 @@
     "en": "its twin takes no new missions",
     "slots": []
   },
+  "refusals.doing.move": {
+    "en": "no fact is moved into it",
+    "slots": []
+  },
   "refusals.doing.rehearse": {
     "en": "its twin starts nothing new: no rehearsal",
     "slots": []
@@ -2061,6 +2101,15 @@
   "refusals.gone": {
     "en": "that project is not there",
     "slots": []
+  },
+  "refusals.projects_full": {
+    "en": {
+      "one": "{n} project is open, the most the setting allows. Close or erase one, or raise the limit.",
+      "other": "{n} projects are open, the most the setting allows. Close or erase one, or raise the limit."
+    },
+    "slots": [
+      "n"
+    ]
   },
   "report.checklist.kind": {
     "en": "a checklist ticks the items of one list",
