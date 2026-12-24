@@ -337,9 +337,10 @@
   display: none;
 }
 
-/* a page that stands one part is as tall as the part, up to the page: three rows of stock stood in a panel
-   the page's height, nine tenths of it empty (UI night, the café) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas:not(:has(> .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]))) > .lm-panel:not([data-spare], [data-focus]) {
+/* a page that stands one part, or two side by side, sets each as tall as what it holds, up to its place:
+   three rows of stock stood in a panel the page's height, nine tenths of it empty (UI night, the café; the
+   appointments' three rows beside their checklist). A graphic that fills its panel keeps its place. */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas:not(:has(> .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]))) > .lm-panel:not([data-spare], [data-focus]):not(:has(.lm-ov:not([data-kind="dashboard"]))) {
   align-self: start;
   max-block-size: 100%;
 }
