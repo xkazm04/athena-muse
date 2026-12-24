@@ -230,8 +230,7 @@ class Runs:
             priority = next((p for p in road["priorities"] if p["id"] == goal["priority"]), None)
             git = self._git()
             try:
-                top = git.top(folder)
-                base, base_branch = git.head(top)
+                top, base, base_branch = git.where(folder)
             except GitError:
                 raise ApiError("bad_request", said("runs.no_repo")) from None
             if base_branch is None:
@@ -447,9 +446,10 @@ class Runs:
             top, head, wanted = Path(run.place["repo"]), run.place["head"], run.place["base_branch"]
             if not top.is_dir():
                 raise ApiError("bad_request", said("runs.merge_no_folder"))
-            if not git.has(top, head):
+            merged = git.merged_or_gone(top, head, wanted)
+            if merged is None:
                 raise SetAside(said("runs.merge_gone").text)
-            if git.merged(top, head, wanted):
+            if merged:
                 self._merged(run)
                 return said("runs.merged_before").text, None
             try:
@@ -839,8 +839,9 @@ class Runs:
         if staged:
             title = run.body["title"].strip()[:72]
             git.commit(copy, f"{title}\n\nAthena run {run.id}, by {agent}. Not reviewed yet.")
-            run.body["committed"] = git.tip(copy)[:COMMIT_CHARS]  # hers, shown above the agent's own words
         base, head = run.place["base"], git.tip(copy)
+        if staged:
+            run.body["committed"] = head[:COMMIT_CHARS]  # hers, shown above the agent's own words
         if head != base:
             run.place["head"] = head
             run.body["changed"] = git.changed(copy, base, head)
@@ -1311,9 +1312,10 @@ class Runs:
         top = Path(run.place["repo"])
         self._drop_merged(run)
         if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
-            self._git().drop_empty_branch(top, run.body["branch"], run.place["base"])
+            empty = [run.place["base"]]
             if "start" in run.place and not run.place.get("kept"):  # nothing of its own on it
-                self._git().drop_empty_branch(top, run.body["branch"], run.place["start"])
+                empty.append(run.place["start"])
+            self._git().drop_empty_branch(top, run.body["branch"], *empty)
 
     def _drop_merged(self, run: Run) -> None:
         """Removes what a daemon that died while it checked left beside a run's copy."""

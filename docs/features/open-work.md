@@ -164,6 +164,13 @@ and system git settings, files outside the git folder (hooks kept in the checkou
 it), the state of a rebase under way, the git folders of submodules and copies made while the run worked, and
 a program left running after the run.
 
+**Git is asked once a step.** Starting a git process is nearly all of a run's own time, so questions of one
+moment are one command: the top, the commit and the branch at the start, and what is under way before a
+merge. No answer is carried past a program of the run, a wait or a change of Athena's own, and the second
+half of a checked merge asks everything again. On 24 Dec 2026 (Windows, git 2.56) a run with one check
+started 18 git processes up to its card (23 before), its merge 12 (17), and a merge whose result is checked
+first 25 (35).
+
 **Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch
 holds it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled
 at the next start commit what the agent had changed, under the same rules as a finished run and without a
@@ -399,6 +406,9 @@ is shown (the branch moves while it waits), and merging first and warning after.
 - `tests/test_runs_merged.py`: the merge at once, the checked merge, a failure of the merged result alone, a
   check already failing on the branch, a control that cannot run, the branch moving meanwhile, Stop and both
   closings, another run working meanwhile, and the next start after a kill.
+- `tests/test_runs_git_calls.py`: a run and both kinds of merge start no more git processes than a stated
+  limit, and the joined questions answer as each did alone (a detached HEAD, a tag named like the branch, a
+  merge or rebase under way, a commit or branch gone).
 - `tests/test_runs_continue.py`: going on with the branch merged in, a conflict and a commit gone, work kept
   through Stop, closing and a killed daemon, the brief's words, and what the roadmap refuses.
 - `tests/test_runs_cause.py`: the goal left where it was, the broken agent not started again that night in any

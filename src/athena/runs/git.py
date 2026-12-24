@@ -29,6 +29,10 @@ GIT_TIMEOUT_S = 120.0
 FALLBACK_NAME, FALLBACK_EMAIL = "Athena", "athena@localhost"
 #: What a reflog says of a HEAD that moved to a commit already there, not one made where it is.
 _MOVED = ("checkout:", "reset:", "rebase (start)", "rebase (finish)", "rebase (abort)")
+#: The commit checked out, then its branch (`HEAD` when none is), a line each.
+_HEAD = ("HEAD^{commit}", "--abbrev-ref=loose", "HEAD")
+#: What git keeps in its folder while a merge or rebase is under way.
+_UNDER_WAY = ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD")
 
 
 class GitError(Exception):
@@ -96,8 +100,20 @@ class Git:
     def top(self, folder: Path) -> Path:
         return Path(self._out(["rev-parse", "--show-toplevel"], cwd=folder))
 
+    def where(self, folder: Path) -> tuple[Path, str, str | None]:
+        """`top` of a folder and `head` there, asked at once."""
+        lines = self._out(["rev-parse", "--show-toplevel", *_HEAD], cwd=folder).split("\n")
+        if len(lines) == 3:
+            return Path(lines[0]), lines[1], None if lines[2] == "HEAD" else lines[2]
+        top = self.top(folder)
+        return (top, *self.head(top))
+
     def head(self, top: Path) -> tuple[str, str | None]:
         """The commit checked out and its branch (None when no branch is)."""
+        lines = self._out(["rev-parse", *_HEAD], cwd=top).split("\n")
+        if len(lines) == 2:
+            return lines[0], None if lines[1] == "HEAD" else lines[1]
+        # a tag or branch named HEAD as well: git names no branch there, so each is asked by itself
         sha = self._out(["rev-parse", "--verify", "HEAD^{commit}"], cwd=top)
         done = self._run(["symbolic-ref", "-q", "--short", "HEAD"], cwd=top)
         return sha, done.stdout.strip() or None if done.returncode == 0 else None
@@ -116,8 +132,13 @@ class Git:
     def has(self, top: Path, sha: str) -> bool:
         return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
 
+    def _asked(self, top: Path, ref: str, sha: str) -> int:
+        """0 when `sha` is inside `ref`, 1 when both are there and it is not, anything else when git
+        cannot say."""
+        return self._run(["merge-base", "--is-ancestor", sha, ref], cwd=top).returncode
+
     def _holds(self, top: Path, ref: str, sha: str) -> bool:
-        return self._run(["merge-base", "--is-ancestor", sha, ref], cwd=top).returncode == 0
+        return self._asked(top, ref, sha) == 0
 
     def holds(self, top: Path, ref: str, sha: str) -> bool:
         """Whether `sha` is inside `ref`."""
@@ -127,8 +148,22 @@ class Git:
         """Whether `branch` holds `sha`, whatever is checked out."""
         return self._holds(top, f"refs/heads/{branch}", sha)
 
+    def merged_or_gone(self, top: Path, sha: str, branch: str) -> bool | None:
+        """`merged`, or None when `sha` is not in the repository. An answer of "not inside" already says
+        that it is, so only a question git could not answer is followed by `has`."""
+        code = self._asked(top, f"refs/heads/{branch}", sha)
+        if code not in (0, 1) and not self.has(top, sha):
+            return None
+        return code == 0
+
     def reached(self, top: Path, branch: str, base: str, shas: list[str]) -> bool:
         """Whether `branch` now holds one of `shas` that it did not hold at `base`."""
+        if not shas:
+            return False
+        since = self._run(["rev-list", f"refs/heads/{branch}", f"^{base}"], cwd=top)
+        if since.returncode == 0:
+            return not set(shas).isdisjoint(since.stdout.split())
+        # the branch or the base is not there to be listed: each commit is asked about by itself
         return any(
             not self._holds(top, base, sha) and self.merged(top, sha, branch) for sha in dict.fromkeys(shas)
         )
@@ -136,9 +171,12 @@ class Git:
     def unclean(self, top: Path) -> str | None:
         """`busy` while a merge or rebase is under way, `dirty` with changes to tracked files that are not
         committed, else None. A file git does not track is no reason by itself: see `in_the_way`."""
-        for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"):
-            if (top / self._out(["rev-parse", "--git-path", name], cwd=top)).exists():
-                return "busy"
+        ask = [word for name in _UNDER_WAY for word in ("--git-path", name)]
+        paths = self._out(["rev-parse", *ask], cwd=top).split("\n")
+        if len(paths) != len(_UNDER_WAY):  # a line break in the folder's name: not guessed at
+            raise GitError("git rev-parse")
+        if any((top / path).exists() for path in paths):
+            return "busy"
         status = self._out(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], cwd=top)
         return "dirty" if status else None
 
@@ -231,10 +269,10 @@ class Git:
         with contextlib.suppress(GitError):
             self._out(["worktree", "remove", "--force", str(root)], cwd=top)
 
-    def drop_empty_branch(self, top: Path, branch: str, base: str) -> None:
-        """Deletes a run's branch when nothing was committed on it."""
+    def drop_empty_branch(self, top: Path, branch: str, *bases: str) -> None:
+        """Deletes a run's branch when nothing was committed on it: it stands at one of `bases`."""
         done = self._run(["rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=top)
-        if done.returncode == 0 and done.stdout.strip() == base:
+        if done.returncode == 0 and done.stdout.strip() in bases:
             with contextlib.suppress(GitError):
                 self._out(["branch", "-D", branch], cwd=top)
 

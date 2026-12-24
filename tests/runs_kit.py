@@ -4,10 +4,13 @@ here in the place of `athena.openwork.store`."""
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -211,7 +214,25 @@ def open_daemon(data: Path, plans: Plans, fakes: Fakes) -> Daemon:
     return daemon
 
 
+@functools.cache
+def _first_repo() -> tempfile.TemporaryDirectory[str]:
+    """The repository every other one here is a copy of, built once a process (six git commands) and
+    deleted with it. Only `make_repo` knows where it is, so no test can change what the next one gets."""
+    held = tempfile.TemporaryDirectory(prefix="athena-runs-kit-", ignore_cleanup_errors=True)
+    with pytest.MonkeyPatch.context() as patch:  # no settings of the person's, whichever test is first
+        patch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+        patch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+        _build_repo(Path(held.name) / "repo")
+    return held
+
+
 def make_repo(folder: Path) -> Path:
+    """A small repository with one commit: files of its own, no link to the one it is copied from."""
+    shutil.copytree(Path(_first_repo().name) / "repo", folder)
+    return folder
+
+
+def _build_repo(folder: Path) -> None:
     folder.mkdir(parents=True)
     git(folder, "init", "-q", "-b", "main")
     git(folder, "config", "user.name", "Tiny Person")
@@ -221,7 +242,6 @@ def make_repo(folder: Path) -> Path:
     (folder / "check.py").write_text(_CHECK_PY, encoding="utf-8", newline="\n")
     git(folder, "add", "-A")
     git(folder, "commit", "-q", "-m", "first")
-    return folder
 
 
 def real_roadmap(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
