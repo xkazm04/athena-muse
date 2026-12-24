@@ -10,7 +10,7 @@
 // is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
 // package owns this file.
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
@@ -134,14 +134,48 @@ export function stepsOf(asks: readonly ShapeAsk[], reopened: string | null, keep
   return asks.filter((a) => a.id === reopened || (a.kind === "keep" ? !keepDeclined : isOpenAsk(a)));
 }
 
+/** The fade at the body's foot (the sheet's 28px): nothing is left standing in it. */
+const FADE = 28;
+/** What the body holds that it shows whole or not at all, in its order. */
+const WHOLE = ".lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot";
+
+/** The body ends on a whole option: when what it holds runs past it, its height stops at the foot of the
+ *  last option or line it shows whole, so none stands half under the pager or the fade (UI night, critic:
+ *  the next option sliced under the pager). The rest is a scroll away. */
+function useWholeEnd(ref: RefObject<HTMLDivElement>, key: unknown): void {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.maxBlockSize = "";
+      if (el.scrollHeight <= el.clientHeight + 1) return;
+      const top = el.getBoundingClientRect().top - el.scrollTop;
+      const room = el.clientHeight - FADE;
+      let end = 0;
+      for (const part of el.querySelectorAll<HTMLElement>(WHOLE)) {
+        const foot = part.getBoundingClientRect().bottom - top;
+        if (foot <= room && foot > end) end = foot;
+      }
+      if (end > 0) el.style.maxBlockSize = `${Math.ceil(end + FADE)}px`;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [ref, key]);
+}
+
 export function Decision(props: DecisionProps): ReactNode {
   const { asks, draft, words, foot, autoFocus, onClose, onSend, disabled, keepDeclined = false, place = "centre" } = props;
   const ref = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const sendRef = useRef<HTMLButtonElement>(null);
   const title = useId();
   const [reopened, setReopened] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [at, setAt] = useState<string | null>(null);
+  useWholeEnd(body, [at, reopened, picked, words, asks]);
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
@@ -218,7 +252,7 @@ export function Decision(props: DecisionProps): ReactNode {
           <span aria-hidden="true">–</span>
         </button>
       </header>
-      <div className="lm-dc__body">
+      <div ref={body} className="lm-dc__body">
         {words ? <Words lead={current ? props.lead : undefined}>{words}</Words> : null}
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
