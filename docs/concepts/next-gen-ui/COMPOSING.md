@@ -91,8 +91,16 @@ beside it.
 
   Lines laid across the page (a timeline across) stand or step aside together, so their floor is all of
   them.
-- **The layout gives each part the smallest span that holds its width, and packs the rows in reading
-  order.** Reading order puts the answer first:
+- **The layout gives each part the smallest span that holds its width, or a narrower one down to 40% of
+  its width (`NARROWEST`, never under `PART_MIN` or its narrowest content), and a part goes into the
+  first row with room for it.** Of the layouts these allow, the page takes the one that weighs least: the
+  px of lines it hides (the answer's double), a tenth of the px a part is drawn narrower than its width,
+  and a whole page when a part says "N more" beside ground wider than a quarter of the stage
+  (`stranded`). Parts whose widths fit side by side share a row, and the page draws them in the order
+  the rule places them. Because packed in reading order only, narrow parts stacked in one column and
+  were then cut by height: the flat's table at 2 rows and "7 more" beside an empty half, the literature
+  review's sources at 1 row and "6 more" with a third empty (the director, the z- pass). Reading order
+  still decides who comes first:
   1. her written answer;
   2. the overview, when it is the answer (a figure, or the graphic of the part that answers);
   3. the part that answers;
@@ -102,15 +110,21 @@ beside it.
   Because the literature review's synthesis was the smallest card, under a board of citations, and the
   dinners' shopping board stood over the seven dinners.
 - **A row's leftover goes to the part that hides rows there, when widening saves it a line or more**
-  (`MIN_GAIN`). A graphic that reflows into any width (a collage, a map, a board) takes it first. No card
-  stands with slack beside one that cuts.
-- **A card is never wider than its content needs plus its padding.** The cards stand packed from the
-  row's start, and the rest of the row is the page's ground (`--lm-fit-rest`), so a narrow card leaves
-  no hole before the next.
-- **Beside the docked panel, the parts stand one under another at the width left**, the answer first;
+  (`MIN_GAIN`). A graphic that reflows into any width (a collage, a map, a board) takes it first. A part
+  that hides rows is drawn as wide as its span where that shortens it.
+- **Every row reaches the stage's edge, except prose**: what is left goes to the row's last card that
+  does not read at a measure, and each such card is as wide as its span; a table drawn wider spreads its
+  columns, a list its lines. Because cards at their content's width left holes beside the panel,
+  staircases of 734, 675 and 496 px, and at 1920 the 1366 layout in a corner (the critic, the z- pass,
+  cause 1). Prose keeps its measure and its card (the café's 1864 px card around 630 px of text): a row
+  of prose alone leaves the rest the page's ground (`--lm-fit-rest`).
+- **Beside the docked panel, the first part stands alone across the width left, the others under it**,
   never two half-width cards.
 - **The page's height is shared by need.** When every row fits, each gets its full height. Otherwise each
-  gets its floor, and what is left goes in reading order, so the answer keeps its lines.
+  gets its floor, and what is left goes in reading order to the rows that hold lines, then to a row of
+  graphics, so the answer keeps its lines and a list across the page is not left with its head alone
+  under a collage (the wedding's road, "11 more" under its collage). A graphic's hidden lines weigh as
+  any part's: a board given less shows fewer of them (the dinners' board, 2 of 24 under the dinners).
   - When the floors alone overflow, the last parts give way first, each to its least, whole. A card given
     a height between its least and its floor shows no more than its least: the Spanish plan's timeline
     across the page, 3 px short of its floor, stepped every step aside.
@@ -398,6 +412,13 @@ them.
 | `MIN_GAIN` | 24 px | what a wider card must save to be widened: about a line (the dinners' steps across 1318 px for 4 px) |
 | `MORE_LINE` | 28 px | the "N more" line under a part's last whole line, in its floor and its least |
 | `GRAPHIC_FLOOR` | 116 px | an overview's graphic kept while it can: at 160 the Spanish board drew 156 of 200 |
+| `NARROWEST` | 0.4 | how narrow a part may be drawn to share a row, of its width: at 0.55 the literature review's sources could not stand beside its evidence and showed 1 row |
+| `PART_MIN` | 320 px | no part drawn narrower to share a row: past it a table's heads break word by word |
+| `LEAD_WEIGHT` | 2 | the answer's hidden lines weigh double when layouts are weighed (the rule) |
+| `NARROW_COST` | 0.1 | a px drawn narrower weighs a tenth of a px of lines hidden: at a quarter, the flat's table stayed stacked and cut |
+| `EMPTY_COST` | 1 | ground beside a row while a part cuts, weighed by its share of the width and the row's height |
+| `STRANDED` | 25% | "N more" beside ground wider than this share of the stage strands lines (the director, the z- pass) |
+| `CUE` | 26 px | the "More below" line at an opened part's foot, kept free under its last whole row |
 
 Two stay in the sheets because CSS cannot read a custom property there: a part's head lets its count go
 under 340 px (a container query, the flat); and a scrolling edge fades over 28 px (a gradient stop).

@@ -270,14 +270,18 @@ export function NeedStage({ project }: StageProps) {
     const key = `${ids.join("|")}@${pill ? "pill" : place}`;
     // the places the rule gives them once they are measured; until then, each across the page
     const spots = measured?.key === key ? new Map(compose(measured.sizes, measured.room).map((s) => [s.id, s])) : null;
-    const parts = [...shown, ...others.slice(PARTS_SHOWN - answer.length + top.length), ...drawn];
+    // drawn in the order the rule places them, row by row: a part that shares the first row stands
+    // before one under it, and what is read in turn is what is seen in turn
+    const order = spots ? [...spots.keys()] : [];
+    const inOrder = spots ? [...shown].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : shown;
+    const parts = [...inOrder, ...others.slice(PARTS_SHOWN - answer.length + top.length), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const spot = spots?.get(p.id);
       const size = spot ? { span: spot.span, rows: 1, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
       const spare = n >= shown.length;
       if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
-      const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load() };
+      const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load(), need: project.brief || project.name };
       const def = partPanel(p.block, p.value, renderers[p.block.kind], scope, { ...size, tag: simulated ? t("chip.simulated") : undefined });
       // opened, the overview opens onto the parts it draws (OverviewOpened)
       const drew = top.includes(p) ? drawn.filter((d) => !!d.block && d.block.kind !== OVERVIEW) : [];
@@ -514,6 +518,9 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
   put(card, "inline-size", "max-content");
   card.setAttribute("data-measuring", "width");
   const width = fills ? room.width : Math.ceil(card.getBoundingClientRect().width);
+  // the narrowest it can be drawn: its longest word, a table's narrowest columns
+  put(card, "inline-size", "min-content");
+  const min = fills ? 0 : Math.min(width, Math.ceil(card.getBoundingClientRect().width));
   card.setAttribute("data-measuring", "height");
   const tall = (px: number) => {
     put(card, "inline-size", `${px}px`);
@@ -543,7 +550,9 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
   const least = Math.min(floor, Math.ceil(head + pad + MORE_LINE));
   card.removeAttribute("data-measuring");
   for (const f of undo.reverse()) f();
-  return { id, width, heights, wide, floor, least, fills };
+  // prose reads at a measure: a wider card is only emptier
+  const measure = !!card.querySelector(":scope > .lm-pb > .lm-pb__body > :is(.lm-on-page, .prose)");
+  return { id, width, min, heights, wide, floor, least, fills, measure };
 }
 
 /** An overview opened (L1) opens onto the parts it draws: under its graphic each stands whole, every line

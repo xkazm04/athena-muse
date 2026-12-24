@@ -43,6 +43,23 @@ export const SIZES = {
  *  third, a half, two thirds and the row; each part takes the smallest that holds its content's width. */
 export const SPANS = [3, 4, 6, 8, 12] as const;
 
+/** How narrow a part may be drawn to share a row, of its own width, and never under `PART_MIN` px: past
+ *  them a table's heads break word by word (the layout weighs what narrowing costs, `NARROW_COST`). */
+export const NARROWEST = 0.4;
+export const PART_MIN = 320;
+
+/** What the layout weighs, in px of lines hidden: a px of the answer's lines counts this many (it leads);
+ *  a px a part is drawn narrower than its width, this much; ground left empty in a row while a part cuts,
+ *  this much of the row's height per its share of the width (the director, z- pass: the flat's table at
+ *  2 rows beside an empty half of the page). */
+export const LEAD_WEIGHT = 2;
+export const NARROW_COST = 0.1;
+export const EMPTY_COST = 1;
+
+/** Ground beside a row's cards wider than this share of the stage, while a part shows "N more": lines a
+ *  layout strands (compose.ts `stranded`, the check of the night's shots). */
+export const STRANDED = 0.25;
+
 /** Px a wider card must save to be widened into its row's leftover: about a line; less, it is a wider
  *  card for nothing (the dinners' seven steps across 1318 px for 4 px). */
 export const MIN_GAIN = 24;

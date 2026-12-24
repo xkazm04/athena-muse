@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
+import { compose, SPANS, spanFor, spanWidth, stranded, type Room, type Sized } from "./compose";
 
 // the page at 1366 x 768 with the panel small: 1318 px across, 16 px gaps, about 560 px down
 const room: Room = { width: 1318, height: 560, gap: 16 };
-/** A part `width` across whose card is `tall` px at every span (or one height per span). */
+/** A part `width` across whose card is `tall` px at every span (or one height per span); never drawn
+ *  narrower than its width unless the case gives its `min` (the cases of how height is shared keep the
+ *  widths they are given). */
 const part = (id: string, width: number, tall: number | number[], more: Partial<Sized> = {}): Sized => ({
   id,
   width,
+  min: width,
   heights: Array.isArray(tall) ? tall : SPANS.map(() => tall),
   floor: 80,
   ...more,
@@ -24,17 +27,18 @@ describe("the page's layout rule", () => {
     expect(spanFor(0, room)).toBe(12); // not measured: the row
   });
 
-  it("packs the rows in reading order, and no card is wider than its content (UI night, critic: the café's 1864 px card around 630 px of text)", () => {
-    // her rule (a prose measure) and its table, side by side, each as wide as it reads
-    expect(places([part("words", 650, 220), part("table", 470, 160)])).toEqual([
+  it("packs the rows in reading order, and each row reaches the stage's edge, prose kept at its measure (UI night, critic: the café's 1864 px card around 630 px of text; then z-: staircases and holes)", () => {
+    // her rule (a prose measure) and its table, side by side: the prose as wide as it reads, the table to
+    // the row's end
+    expect(places([part("words", 650, 220, { measure: true }), part("table", 470, 160)])).toEqual([
       ["words", 6, 0, 650],
-      ["table", 6, 0, 470],
+      ["table", 6, 0, floor(spanWidth(6, room))],
     ]);
-    // the third does not fit beside the two: it starts the next row
+    // the third does not fit beside the two: it starts the next row, and takes it
     expect(places([part("a", 650, 100), part("b", 650, 100), part("c", 400, 100)])).toEqual([
-      ["a", 6, 0, 650],
-      ["b", 6, 0, 650],
-      ["c", 4, 1, 400],
+      ["a", 6, 0, floor(spanWidth(6, room))],
+      ["b", 6, 0, floor(spanWidth(6, room))],
+      ["c", 12, 1, 1318],
     ]);
   });
 
@@ -42,23 +46,27 @@ describe("the page's layout rule", () => {
     // the figure ends early; the list beside it needs 900 px at its own width, 520 widened to nine columns
     const spots = compose([part("figure", 300, 120), part("list", 400, 900, { wide: [900, 900, 700, 520, 400] })], room);
     expect(spots.map((s) => [s.id, s.span, s.width])).toEqual([
-      ["figure", 3, 300],
+      ["figure", 3, floor(spanWidth(3, room))],
       ["list", 9, floor(spanWidth(9, room))],
     ]);
     expect(spots.find((s) => s.id === "list")!.hides).toBe(false); // widened, its lines fit
     // prose keeps its measure: wider, it is no shorter, so its card is not widened
-    expect(places([part("words", 650, 900)])).toEqual([["words", 6, 0, 650]]);
-    // with nothing cut, the leftover stays the page's ground
+    expect(places([part("words", 650, 900, { measure: true })])).toEqual([["words", 6, 0, 650]]);
+    // with nothing cut, the leftover goes to the row's last card, so the row reaches the stage's edge
     expect(places([part("figure", 300, 120), part("list", 400, 200)])).toEqual([
-      ["figure", 3, 0, 300],
-      ["list", 4, 0, 400],
+      ["figure", 3, 0, floor(spanWidth(3, room))],
+      ["list", 9, 0, floor(spanWidth(9, room))],
     ]);
   });
 
-  it("widens a card only when that saves it a line or more", () => {
-    // the seven dinners hide a step at eight columns; at twelve they are 4 px shorter: not widened
-    const spots = compose([part("dinners", 600, 520, { wide: [520, 520, 520, 520, 516] })], { ...room, height: 400 });
-    expect(spots.map((s) => [s.span, s.width])).toEqual([[6, 600]]);
+  it("gives the leftover to the part it shortens by a line or more, else to the row's last card", () => {
+    // the seven dinners hide a step at six columns; at nine they are 4 px shorter: the table beside them
+    // takes the leftover instead
+    const spots = compose([part("dinners", 600, 520, { wide: [520, 520, 520, 520, 516] }), part("table", 300, 120)], { ...room, height: 400 });
+    expect(spots.map((s) => [s.id, s.span])).toEqual([
+      ["dinners", 6],
+      ["table", 6],
+    ]);
   });
 
   it("gives a short card beside a tall one its own height, not the row's", () => {
@@ -74,20 +82,22 @@ describe("the page's layout rule", () => {
   });
 
   it("packs the cards from the row's start: the row's last card says what is left of it, so the next row starts under it", () => {
-    const spots = compose([part("words", 650, 220), part("table", 470, 160), part("list", 400, 100)], room);
+    // two that read at a measure leave the rest of their row the page's ground; the list under them
+    // takes its row
+    const spots = compose([part("words", 650, 220, { measure: true }), part("note", 400, 160, { measure: true }), part("list", 400, 100)], room);
     expect(spots.map((s) => [s.id, s.row, s.rest])).toEqual([
       ["words", 0, 0],
-      ["table", 0, 1318 - (650 + 16 + 470) - 2],
-      ["list", 1, 1318 - 400 - 2],
+      ["note", 0, 1318 - (650 + 16 + 400) - 2],
+      ["list", 1, 0],
     ]);
   });
 
   it("beside the docked panel, stands the parts one under another at the width left, each as wide as it reads (UI night, critic: two 460 px cards)", () => {
     const docked: Room = { width: 934, height: 560, gap: 16, docked: true };
-    expect(places([part("answer", 620, 150), part("table", 470, 150), part("list", 900, 150)], docked)).toEqual([
+    expect(places([part("answer", 620, 150, { measure: true }), part("table", 470, 150), part("list", 900, 150)], docked)).toEqual([
       ["answer", 12, 0, 620],
-      ["table", 12, 1, 470],
-      ["list", 12, 2, 900],
+      ["table", 12, 1, 934],
+      ["list", 12, 2, 934],
     ]);
   });
 
@@ -121,6 +131,61 @@ describe("the page's layout rule", () => {
       ["steps", 189],
       ["table", 92],
     ]);
+  });
+
+  // the director's look at the z- pass: narrow parts stacked in one column, then cut by height
+  const stage: Room = { width: 1318, height: 502, gap: 12 };
+
+  it("puts parts whose widths fit side by side in one row: the flat's table beside her words, not under its estimate", () => {
+    const words = part("words", 642, [400, 330, 250, 190, 180], { floor: 120, least: 90 });
+    const estimate = part("estimate", 750, [260, 220, 180, 150, 150], { floor: 150, least: 90 });
+    const table = part("table", 560, [520, 420, 330, 300, 300], { floor: 110, least: 90 });
+    const spots = compose([words, estimate, table], stage);
+    const row = (id: string) => spots.find((s) => s.id === id)!.row;
+    expect(row("words")).toBe(row("table"));
+    expect(spots.some((s) => s.hides)).toBe(false);
+    expect(stranded(spots, stage)).toBe(false);
+    // the page draws them row by row
+    expect(spots.map((s) => s.row)).toEqual([...spots.map((s) => s.row)].sort((a, b) => a - b));
+  });
+
+  it("stands a short table beside a wide one rather than strand its rows: the literature review's sources, as measured", () => {
+    // the z- pass at 1366 x 768: stacked, the sources showed 1 row and "6 more" with the right third empty
+    const evidence = part("evidence", 1318, [1113, 1019, 628, 478, 383], { min: 403, floor: 152, least: 92 });
+    const sources = part("sources", 972, [826, 599, 430, 392, 298], { min: 270, floor: 152, least: 92 });
+    const spots = compose([evidence, sources], stage);
+    expect(stranded(spots, stage)).toBe(false);
+    expect(spots.map((s) => [s.id, s.row, s.hides])).toEqual([
+      ["evidence", 0, false],
+      ["sources", 0, true],
+    ]);
+    // the sources keep the page's height, not a head and one row
+    expect(spots.find((s) => s.id === "sources")!.height).toBe(502);
+  });
+
+  it("narrows a part to share a row only when that hides less: nothing hidden, each keeps its own width", () => {
+    const spots = compose([part("a", 1318, 200, { min: 300 }), part("b", 600, 200, { min: 300, measure: true })], stage);
+    expect(spots.map((s) => [s.id, s.row, s.width])).toEqual([
+      ["a", 0, 1318],
+      ["b", 1, 600],
+    ]);
+  });
+
+  it("beside the docked panel, widens a list that reads across into the width left, and the graphic over it gives way: the wedding's eleven steps", () => {
+    const docked: Room = { width: 934, height: 502, gap: 12, docked: true };
+    const collage = part("collage", 934, 300, { fills: true, floor: 150, least: 90 });
+    const steps = part("steps", 560, 620, { wide: [620, 620, 620, 620, 260], floor: 90, least: 80 });
+    const spots = compose([collage, steps], docked);
+    const s = spots.find((x) => x.id === "steps")!;
+    expect([s.width, s.hides]).toEqual([934, false]);
+    expect(stranded(spots, docked)).toBe(false);
+  });
+
+  it("knows a stranded line: \"N more\" while a row leaves more than a quarter of the stage empty", () => {
+    const at = (id: string, row: number, width: number, hides: boolean) => ({ id, span: 12, row, width, height: 100, hides, rest: 0 });
+    expect(stranded([at("a", 0, 1318, false), at("b", 1, 900, true)], stage)).toBe(true);
+    expect(stranded([at("a", 0, 1318, false), at("b", 1, 1100, true)], stage)).toBe(false);
+    expect(stranded([at("a", 0, 600, false)], stage)).toBe(false); // nothing cut: the ground is the page's
   });
 
   it("answers nothing for nothing", () => {
