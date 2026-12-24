@@ -33,6 +33,7 @@ import { linesOf, OVERVIEW, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
 import { WRITTEN } from "../theme/layout";
+import { heldTogether } from "../locale/format";
 
 const ADD = "need-add";
 const WORDS = "need-words";
@@ -190,7 +191,7 @@ export function NeedStage({ project }: StageProps) {
       project
         ? {
             kicker: [t("once.kicker"), ...(draft ? [t("decision.draft")] : []), t("once.goes", { n: days }), ...(simulated ? [t("chip.simulated")] : [])],
-            title: project.brief || project.name,
+            title: heldTogether(project.brief || project.name),
             titleText: project.brief || project.name,
             titleData: true,
             tools: (
@@ -281,7 +282,7 @@ export function NeedStage({ project }: StageProps) {
     </p>
   ) : text ? (
     <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
-      <Prose text={text} live={live} />
+      <Prose text={heldTogether(text)} live={live} />
     </div>
   ) : (
     <p className="lm-dc__wait">
@@ -294,7 +295,7 @@ export function NeedStage({ project }: StageProps) {
   const short = text && !live && !stopped && !written ? leadOf(text) : null;
   const lead = short ? (
     <div className="lm-on-words" dir="auto">
-      <Prose text={short} />
+      <Prose text={heldTogether(short)} />
     </div>
   ) : undefined;
   const foot = (
@@ -348,7 +349,7 @@ export function NeedStage({ project }: StageProps) {
                 written ? (
                   about ? (
                     <div className="lm-on-words" dir="auto">
-                      <Prose text={about} />
+                      <Prose text={heldTogether(about)} />
                     </div>
                   ) : undefined
                 ) : (
@@ -382,7 +383,7 @@ function wordsPanel(text: string): PanelDef {
     state: "ready",
     body: (
       <div className="lm-on-page" dir="auto">
-        <Prose text={text} />
+        <Prose text={heldTogether(text)} />
       </div>
     ),
   };
