@@ -12,7 +12,8 @@ LINES_OF: dict[str, str] = {
     "table": '{"columns": ["...", "..."], "rows": [["...", 12], ["...", 30]]}: at most '
     f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text. A head is a "
     'few words, and a column of figures names its unit in its head, as "Cost (EUR)" or "Change (%)": '
-    "the page sets its numbers in it.",
+    "the page sets its numbers in it. Money is the whole amount (9200000, never 9.2 with millions in "
+    "the head), so it reads as every other sum on the page.",
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "

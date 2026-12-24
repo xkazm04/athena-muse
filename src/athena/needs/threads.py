@@ -215,7 +215,8 @@ OUTLINE_FRAME = (
     f'answer: then "slots": []. At most {OUTLINE_SLOTS_MAX}, the most useful first, never two that '
     "would hold the same lines. Most pages need one or two; a third only for what neither holds. A "
     "checklist whose lines carry their costs is the budget already (the page adds them up and draws "
-    "them), so never add a table of the same money beside it. Each slot:\n"
+    "them), so never add a table of the same money beside it; a route's steps are its map, so never add a "
+    "table of the same stops or days beside it: no line is shown twice. Each slot:\n"
     "- kind: table, checklist or timeline\n"
     "- title: a few words, no digits; it names the part\n"
     f"- holds: what it will show, at most {OUTLINE_HOLDS_MAX} characters; the person reads it while the part "
@@ -309,10 +310,14 @@ TALK_QUESTIONS = (
 TALK_WORTH = (
     "## What something is worth\n"
     "When they ask what something is worth (a flat, a house, a car): if its basic facts are missing (for a "
-    "flat its size, its rooms and where it is), say in a sentence that you need them for a range, and ask "
-    "them with shape_need (kind scope). With them, give a first range, say it is from general knowledge, "
-    "and that the page's dashboard estimates from the asking prices of similar listings you are reading, "
-    "which may differ: never present the two as one estimate."
+    "flat its size, its rooms and where it is), say in a sentence that you need them, and ask them with "
+    "shape_need (kind scope). With them, give no figure or range of your own for what it is worth: the "
+    "page's dashboard works out the one estimate it shows, from the asking prices of similar listings it "
+    "reads. Say what it rests on and what of theirs would move it, and point them to it."
+)
+TALK_FIGURE = (
+    "## The page's figure\nThe page shows {figure} ({what}). When you speak of that quantity, cite this "
+    "figure as the page writes it; never give another figure or range for it."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
@@ -403,15 +408,38 @@ def build_messages(
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(asked)}]
 
 
-def talk_frame(system: str, slots: list[OutlineSlot] | None, *, ask_first: bool = False) -> str:
+def talk_frame(
+    system: str,
+    slots: list[OutlineSlot] | None,
+    *,
+    ask_first: bool = False,
+    drawn: OverviewSpec | None = None,
+) -> str:
     """Her instructions for the talk: the single run's frame for a need replaced by the talk's, what to do
-    with a project at first glance (`ask_first`, as the outline is told), and the slots when she waited
-    for them."""
+    with a project at first glance (`ask_first`, as the outline is told), the slots when she waited for
+    them, and the page's figure when its overview was drawn, so one quantity has one figure (UI night: her
+    "8.5 to 10.5 million" beside the page's estimate)."""
     frame = TALK_FRAME + "\n\n" + TALK_WORTH + ("\n\n" + TALK_QUESTIONS if ask_first else "")
     out = system.replace(need_turn.FRAME, frame, 1)
     if slots:
         out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
+    if drawn is not None and (said := page_figure(drawn)) is not None:
+        out += "\n\n" + TALK_FIGURE.format(figure=said[0], what=said[1])
     return out
+
+
+def page_figure(spec: OverviewSpec) -> tuple[str, str] | None:
+    """The figure an overview shows as its head, as the window writes it, and what it is: a dashboard's
+    estimate to three significant figures, or the total of the lines; None when it shows none."""
+    estimate = next((x for x in spec["tiles"] if x["id"] == need_overview.ESTIMATE and "price" in x), None)
+    if estimate is not None:
+        amount = float(f"{estimate['price']:.3g}")
+        return f"{estimate.get('currency', '')} {amount:,.0f}".strip(), "the estimate from asking prices read"
+    if "total" in spec:
+        total = spec["total"]
+        said = f"{total:,.0f}" if float(total).is_integer() else f"{total:,.2f}"
+        return f"{spec.get('currency', '')} {said}".strip(), "the total of the page's lines"
+    return None
 
 
 # --- reading what a call answered ------------------------------------------------------------------------
@@ -678,7 +706,9 @@ def run(
 
     def talking(slots: list[OutlineSlot] | None) -> None:
         told = [dict(m) for m in messages]
-        told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots, ask_first=ask_first)
+        drawn = need_overview.latest(daemon, space_id)
+        system = str(told[0].get("content") or "")
+        told[0]["content"] = talk_frame(system, slots, ask_first=ask_first, drawn=drawn)
         words = talk(told, talk_tools)
         try:
             while True:

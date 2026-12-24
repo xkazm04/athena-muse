@@ -707,3 +707,16 @@ def test_the_report_door_admits_the_overview_only_as_the_daemons_own_part(
     assert other.default  # any other id is a model's, and a model never draws one
     offered = chat.shown(daemon, need, [{"kind": "overview", "title": "Mine"}])
     assert offered["blocks"] == [] and offered["dropped"] == 1  # nor shows one in a reply
+
+
+def test_a_head_that_scales_its_money_gives_its_numbers_no_currency() -> None:
+    # UI night: 9.2 under "Price (million CZK)" was drawn as CZK 9 beside the page's CZK 10,700,000
+    from athena.needs import overview as need_overview
+
+    read = need_overview._currency_in
+    assert read("Price (million CZK)") is None
+    assert read("Cost, CZK m") is None
+    assert read("Budget ('000 EUR)") is None
+    assert read("Budget (\u2019000 EUR)") is None
+    assert read("Cost (CZK)") == "CZK"
+    assert read("Amount (€)") == "EUR"

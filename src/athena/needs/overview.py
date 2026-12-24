@@ -273,8 +273,17 @@ def _row_cost(cells: list[str | float | None], heads: list[str]) -> tuple[float 
     return None, None
 
 
+#: A head that counts its money in thousands or millions ("Price (million CZK)"): its numbers are no amounts.
+_SCALED = re.compile(
+    r"\b(thousands?|millions?|billions?|mil\.?|mln|bn|tis\.?)\b|['\u2019]000|\b[A-Z]{3}\s?[kKmM]\b|\b[kKmM]\s?[A-Z]{3}\b"
+)
+
+
 def _currency_in(head: str) -> str | None:
-    """The currency a column's head names ("Cost (CZK)", "€"), when it names exactly one."""
+    """The currency a column's head names ("Cost (CZK)", "€"), when it names exactly one; none for a head
+    that scales its numbers (UI night: 9.2 under "Price (million CZK)" drawn as CZK 9)."""
+    if _SCALED.search(head):
+        return None
     named = {c for c in money.CURRENCIES if re.search(rf"\b{c}\b", head.upper())}
     for marker in ("€", "£", "Kč", "¥"):
         if marker in head:
