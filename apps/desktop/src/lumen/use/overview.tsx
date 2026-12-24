@@ -98,9 +98,34 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** What a dashboard says in one line: the median, the range, how many and from where, and when. Listings
- *  are asking prices, and it says so: her first words' range is general knowledge (needs/threads.py
- *  TALK_WORTH), so the page never shows the two as one estimate. */
+/** A figure a dashboard reads out beside its own: named, in one unit, where it was read under it. */
+export interface DashFigure {
+  label: string;
+  value: string;
+  from?: string;
+}
+
+/** What a dashboard reads beside its figure from two listings or more, no range drawn: the median (unless
+ *  it is the figure), the range and how many, each named and in one unit, never a bare number beside a
+ *  "/m²" one (UI night, critic: the flat's and the sale's strips). Listings are asking prices and the
+ *  names say so: her first words' range is general knowledge (needs/threads.py TALK_WORTH). */
+export function dashboardFigures(spec: OverviewSpec, drawn = false): DashFigure[] {
+  const rows = spec.listings ?? [];
+  if (rows.length < 2 || drawn) return [];
+  const per = rows.map((r) => r.per_m2);
+  const currency = rows[0]!.currency;
+  const sites = [...new Set(rows.map((r) => host(r.site)))];
+  const byMedian = !spec.tiles.some((x) => x.id === ESTIMATE && x.price !== undefined) && spec.yours?.per_m2 === undefined;
+  return [
+    ...(byMedian ? [] : [{ label: t("overview.dash.fig.median"), value: perM2(median(per), currency) }]),
+    // the currency once and the unit once: "CZK 153,571 to 238,913/m²"
+    { label: t("overview.dash.fig.range"), value: t("overview.dash.range", { low: money(Math.min(...per), currency), high: perM2(Math.max(...per), undefined) }) },
+    { label: t("overview.dash.fig.read"), value: num(rows.length), from: t("overview.dash.from", { sites: andList(sites), when: spec.read_at ? day(spec.read_at) : "" }) },
+  ];
+}
+
+/** What a dashboard says in a line: no listing, one listing, or what the range drawn was read from, and
+ *  the sites with nothing readable. Two listings or more, its figures say the rest (dashboardFigures). */
 export function dashboardLine(spec: OverviewSpec, drawn = false): string {
   const rows = spec.listings ?? [];
   const read = spec.read_at;
@@ -112,23 +137,13 @@ export function dashboardLine(spec: OverviewSpec, drawn = false): string {
   const sites = [...new Set(rows.map((r) => host(r.site)))];
   // beside the range the figures are on it: the line says only what they were read from
   if (drawn) return [t("overview.dash.sources", { n: rows.length, sites: andList(sites), when: read ? day(read) : "" }), nothing].filter(Boolean).join(" ");
+  if (rows.length > 1) return nothing;
   // when the median is the panel's figure, the sentence does not say it again
   const byMedian = !spec.tiles.some((x) => x.id === ESTIMATE && x.price !== undefined) && spec.yours?.per_m2 === undefined;
   // one listing is no range: its price per m², where and when it was read (UI night: "CZK 198,148 to CZK
   // 198,148")
-  if (rows.length === 1) {
-    const one = byMedian ? t("overview.dash.single.source", { sites: andList(sites), when: read ? day(read) : "" }) : t("overview.dash.single", { per: perM2(per[0]!, currency), sites: andList(sites), when: read ? day(read) : "" });
-    return [one, nothing].filter(Boolean).join(" ");
-  }
-  const said = t(byMedian ? "overview.dash.summary.range" : "overview.dash.summary", {
-    n: rows.length,
-    median: perM2(median(per), currency),
-    low: money(Math.min(...per), currency),
-    high: money(Math.max(...per), currency),
-    sites: andList(sites),
-    when: read ? day(read) : "",
-  });
-  return [said, nothing].filter(Boolean).join(" ");
+  const one = byMedian ? t("overview.dash.single.source", { sites: andList(sites), when: read ? day(read) : "" }) : t("overview.dash.single", { per: perM2(per[0]!, currency), sites: andList(sites), when: read ? day(read) : "" });
+  return [one, nothing].filter(Boolean).join(" ");
 }
 
 // ---------- pictures ----------
@@ -406,6 +421,8 @@ function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean 
   // the estimate to its precision; a median read is a figure of the listings', said as they are
   const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
   const named = estimate?.price !== undefined ? t("overview.dash.head") : byMedian ? t("overview.dash.head.median") : spec.title;
+  const figs = dashboardFigures(spec, rows.length >= STRIP_MIN);
+  const said = dashboardLine(spec, rows.length >= STRIP_MIN);
   return (
     <div className="lm-ov-dash" data-listings={rows.length ? "" : undefined}>
       <div className="lm-ov-dash__est">
@@ -424,9 +441,24 @@ function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean 
       </div>
       <div className="lm-ov-dash__read">
         {rows.length >= STRIP_MIN ? <Range rows={rows} yours={yours} /> : null}
-        <p className="lm-ov-line" dir="auto">
-          {dashboardLine(spec, rows.length >= STRIP_MIN)}
-        </p>
+        {figs.length ? (
+          <dl className="lm-ov-dash__figs">
+            {figs.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd dir="auto">
+                  <b data-figure="">{f.value}</b>
+                  {f.from ? <small dir="auto">{f.from}</small> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {said ? (
+          <p className="lm-ov-line" dir="auto">
+            {said}
+          </p>
+        ) : null}
       </div>
       {open && rows.length ? (
         <div className="lm-ov-dash__rows">

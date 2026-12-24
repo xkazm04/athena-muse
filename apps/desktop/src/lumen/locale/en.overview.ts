@@ -31,15 +31,13 @@ export const overview = {
   "overview.board.open": "Open every line",
   "overview.dash.per_m2": "{v}/m²",
   "overview.dash.area": "{v} m²",
-  "overview.dash.summary": {
-    one: "Median asking price {median}, {low} to {high}; {n} listing from {sites}, read {when}.",
-    other: "Median asking price {median}, {low} to {high}; {n} listings from {sites}, read {when}.",
-  },
-  // the figure is the median already: the sentence says the rest
-  "overview.dash.summary.range": {
-    one: "{low} to {high}; {n} listing from {sites}, read {when}.",
-    other: "{low} to {high}; {n} listings from {sites}, read {when}.",
-  },
+  // the figures read beside the estimate, each named, in one unit (UI night, critic: "CZK 153,571 to CZK
+  // 238,913" with no unit beside a "/m²" figure)
+  "overview.dash.fig.median": "Median asking per m²",
+  "overview.dash.fig.range": "Range per m²",
+  "overview.dash.fig.read": "Listings read",
+  "overview.dash.range": "{low} to {high}",
+  "overview.dash.from": "{sites}, {when}",
   "overview.dash.sources": {
     one: "{n} listing from {sites}, read {when}.",
     other: "{n} listings from {sites}, read {when}.",

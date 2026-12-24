@@ -327,27 +327,21 @@
 
 /* ---------- a dashboard: listings by price per m² ---------- */
 
+/* the estimate, then what was read beside it, wrapping under it where the panel is narrow; as wide as
+   what it holds, so its card can be (needs.css: never a strip half empty across the page) */
 [data-lumen] .lm-ov-dash {
-  display: grid;
-  grid-template-columns: minmax(12em, max-content) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-content: start; /* at L1, with the room of the stage, it stands at the top, not at its foot */
-  align-items: end;
-  gap: 10px 32px;
+  align-items: flex-end;
+  gap: 10px 40px;
   min-block-size: 0;
   block-size: 100%;
-  container-type: inline-size;
-}
-
-@container (max-width: 560px) {
-  [data-lumen] .lm-ov-dash {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
 }
 
 /* opened, the listings stand under the estimate and its range, across the stage */
 [data-lumen] .lm-ov-dash__rows {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   min-block-size: 0;
 }
 
@@ -355,7 +349,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-inline-size: 0;
+  min-inline-size: min(100%, 12em);
 }
 
 [data-lumen] .lm-ov-dash__label {
@@ -368,6 +362,38 @@
   flex-direction: column;
   gap: 8px;
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* what was read, a figure each under its name, one unit each (overview.tsx dashboardFigures) */
+[data-lumen] .lm-ov-dash__figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin: 0;
+}
+
+[data-lumen] .lm-ov-dash__figs dt {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-dash__figs dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+[data-lumen] .lm-ov-dash__figs b {
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-ov-dash__figs small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-ov-dash__read .lm-ov-line {

@@ -270,9 +270,7 @@ describe("a board", () => {
 
 describe("a dashboard", () => {
   it("says the median, the range, how many from which sites and when, and the sites with nothing", () => {
-    expect(plain(dashboardLine(SALE))).toBe(
-      "Median asking price CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
-    );
+    expect(plain(dashboardLine(SALE))).toBe("Nothing readable from other.example.cz.");
     // beside the range, its figures are on it: the line says only what they were read from
     expect(plain(dashboardLine(SALE, true))).toBe("3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.");
     body(SALE);
@@ -282,9 +280,18 @@ describe("a dashboard", () => {
     expect(plain(figure.textContent)).toBe("CZK 7,570,000");
     expect(plain(figure.title)).toBe("CZK 7,570,368");
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
-    // three listings are a sentence, not a strip of three dots across the panel (UI night: the flat)
+    // three listings are figures, not a strip of three dots across the panel (UI night: the flat); each
+    // named and in one unit, the range's currency and unit once (UI night, critic: "CZK 153,571 to CZK
+    // 238,913" beside a "/m²" figure)
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(plain(dashboardLine(SALE)), { normalizer: plain })).toBeTruthy();
+    const figs = [...document.querySelectorAll(".lm-ov-dash__figs > div")].map((d) => [plain(d.querySelector("dt")!.textContent), plain(d.querySelector("b")!.textContent)]);
+    expect(figs).toEqual([
+      ["Median asking per m²", "CZK 140,192/m²"],
+      ["Range per m²", "CZK 136,531 to 145,536/m²"],
+      ["Listings read", "3"],
+    ]);
+    expect(plain(document.querySelector(".lm-ov-dash__figs small")!.textContent)).toBe("reality.example.cz and second.example.cz, Dec 23");
+    expect(screen.getByText("Nothing readable from other.example.cz.")).toBeTruthy();
     // listings are asking prices: the figure says which it is
     expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.queryByText("Energy certificate")).toBeNull(); // the checklist's lines stay in the checklist
