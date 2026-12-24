@@ -259,3 +259,27 @@ def test_an_unknown_rate_is_refused_while_the_cap_over_every_project_is_set(daem
     [reason] = errors(list(run_turn(daemon, engine, "Hi", space)))  # type: ignore[arg-type]
     assert "does not know what muse-mystery costs" in reason and EVERY in reason
     assert engine.calls == 1  # only the call before the cap
+
+
+def test_the_costs_month_and_the_cap_read_the_same_money_over_one_ledger(
+    client: TestClient, daemon: Daemon
+) -> None:
+    """What the cap counts is what Costs shows as billed (ADR NEXT-ae); plan use stands apart."""
+    month = client.get("/spend").json()["month"]
+    for engine, cost in (("claude_api", 0.25), ("muse", 0.5), ("claude_code", 4.0), ("scripted", 7.0)):
+        daemon.ledger.record(
+            surface="turn", space_id="", engine=engine, model="m", latency_ms=1, ok=True, cost_usd=cost,
+            cost_estimated=True, at=f"{month}-02T10:00:00Z",
+        )  # fmt: skip
+    for tokens, ok in ((12, True), (12, False), (None, False)):  # answered, broke midway, never answered
+        daemon.ledger.record(
+            surface="turn", space_id="", engine="claude_api", model="new", latency_ms=1, ok=ok,
+            input_tokens=tokens, at=f"{month}-02T10:00:00Z",
+        )  # fmt: skip
+    daemon.ledger.record(  # a check of a key spends nothing
+        surface="probe", space_id="", engine="muse", model="m", latency_ms=1, ok=True
+    )
+    page = client.get("/ledger?months=1").json()
+    row = page["months"][0]
+    assert row["cost_usd"] == page["totals"]["cost_usd"] == client.get("/spend").json()["spent_usd"] == 0.75
+    assert (row["plan_calls"], row["plan_usd"], row["unpriced"], row["calls"]) == (1, 4.0, 2, 8)

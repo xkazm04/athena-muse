@@ -30,6 +30,7 @@ from athena.contracts import (
 )
 from athena.develop import workspace
 from athena.errors import ApiError
+from athena.ledger import money_columns, totals_of
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -64,12 +65,16 @@ class Access:
 
 @dataclass(frozen=True)
 class Ledger:
-    """The project's model calls (ADR 0043): how many, how long they took (measured), what they cost."""
+    """The project's model calls (ADR 0043): how many, how long they took (measured), what they cost,
+    money billed apart from plan use (`ledger.money_columns`)."""
 
     calls: int = 0
     ms: int = 0
     cost_usd: float = 0.0
     cost_estimated: bool = False
+    unpriced: int = 0
+    plan_calls: int = 0
+    plan_usd: float = 0.0
     scripted: int = 0  # calls answered by the scripted engine (simulated)
 
 
@@ -89,6 +94,7 @@ class History:
     declined: int
     signed_cards: frozenset[str]
     records: int  # revisions, every one
+    record_count: int  # records, as they stand
     kinds: list[RecordKind]  # the kinds it keeps
     copies: list[Copies]  # revisions copied from outside, by source
     report: ReportView | None
@@ -248,10 +254,8 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Histor
     ]
     kinds = daemon.records.kinds(space_id)
     led = daemon.store.query(
-        "SELECT COUNT(*) AS calls, COALESCE(SUM(latency_ms), 0) AS ms, COALESCE(SUM(cost_usd), 0.0) AS cost,"
-        " COALESCE(MAX(CASE WHEN cost_usd IS NOT NULL AND cost_estimated = 1 THEN 1 ELSE 0 END), 0) AS est,"
-        " COALESCE(SUM(CASE WHEN engine = 'scripted' THEN 1 ELSE 0 END), 0) AS scripted"
-        " FROM ledger WHERE space_id = ?",
+        f"SELECT {money_columns()}, COALESCE(SUM(latency_ms), 0) AS ms,"
+        " COALESCE(SUM(engine = 'scripted'), 0) AS scripted FROM ledger WHERE space_id = ?",
         (space_id,),
     )[0]
     caches = {
@@ -282,16 +286,17 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Histor
         declined=cards.get("declined", 0),
         signed_cards=signed_cards,
         records=int(_one(daemon, "SELECT COUNT(*) FROM records WHERE space_id = ?", (space_id,))),
+        record_count=int(
+            _one(
+                daemon,
+                "SELECT COUNT(*) FROM (SELECT DISTINCT kind, key FROM records WHERE space_id = ?)",
+                (space_id,),
+            )
+        ),
         kinds=kinds,
         copies=copies,
         report=_report(daemon, space_id, kinds),
-        ledger=Ledger(
-            calls=int(led["calls"]),
-            ms=int(led["ms"]),
-            cost_usd=float(led["cost"]),
-            cost_estimated=bool(led["est"]),
-            scripted=int(led["scripted"]),
-        ),
+        ledger=Ledger(ms=int(led["ms"]), scripted=int(led["scripted"]), **totals_of(led)),
         held=retention.gather(daemon, space_id),
         caches=caches,
         access=_access(daemon, space_id, spec, clock.iso(at)),

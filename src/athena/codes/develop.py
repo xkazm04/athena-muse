@@ -55,12 +55,21 @@ CODES: dict[str, Entry] = {
     "develop.outcome.work.value": "{calls} · {time}",
     "develop.outcome.work.basis": "Measured: the time each model call took, summed from the costs ledger.",
     "develop.outcome.cost.label": "What it cost",
-    "develop.outcome.cost.value": "{usd}",
-    "develop.outcome.cost.estimated": "At list prices for each call's tokens (est.).",
-    "develop.outcome.cost.priced": "As the provider priced each call.",
+    "develop.outcome.cost.billed": "{usd} billed",
+    "develop.outcome.cost.nothing": "Nothing billed",
+    "develop.outcome.cost.plan": "plan use worth {usd} at list prices",
+    "develop.outcome.cost.plan.calls": ("{n} call on your plan", "{n} calls on your plan"),
+    "develop.outcome.cost.unpriced": ("{n} call with no known price", "{n} calls with no known price"),
+    "develop.outcome.cost.estimated": (
+        "Every model call in this project: billed at list prices for its tokens (est.)."
+    ),
+    "develop.outcome.cost.priced": "Every model call in this project, billed as the provider priced it.",
+    "develop.outcome.cost.unbilled": (
+        "Every model call in this project: a call on your plan is not billed per call."
+    ),
     "develop.outcome.records.label": "Records kept",
     "develop.outcome.records.value": "{n} across {kinds}",
-    "develop.outcome.records.basis": "Counted from the record revisions the project keeps.",
+    "develop.outcome.records.basis": "Counted from the records the project keeps.",
     # A report part's figure, with its unit (develop/words.py `figure`).
     "figure.number": "{n}",
     "figure.percent": "{n}%",

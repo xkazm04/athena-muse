@@ -3,6 +3,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
+import { OUTCOME_FACTS_MAX } from "../../lib/contract";
 import type {
   ClosePreview,
   DevelopPath,
@@ -36,7 +37,7 @@ const when = (iso: string) => stampOf(iso);
 
 // ---------- the outcome ----------
 
-/** L0: the headline and its sentence, the four facts, and the receipts behind them. */
+/** L0: the headline and its sentence, the first facts, and the receipts behind them. */
 export function OutcomeBand({ outcome }: { outcome: Outcome }) {
   return (
     <div className="lm-dv-out">
@@ -59,7 +60,7 @@ export function OutcomeBand({ outcome }: { outcome: Outcome }) {
       ) : null}
       {outcome.facts.length ? (
         <dl className="lm-dv-facts">
-          {outcome.facts.map((f) => (
+          {outcome.facts.slice(0, OUTCOME_FACTS_MAX).map((f) => (
             <div key={f.label} className="lm-dv-fact" title={f.basis ? `${f.label}: ${f.value}. ${f.basis}` : `${f.label}: ${f.value}`}>
               <dt dir="auto">{f.label}</dt>
               <dd dir="auto">

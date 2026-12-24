@@ -165,7 +165,9 @@ def test_the_outcome_states_what_the_project_holds_each_fact_with_what_backs_it(
     space = project(daemon)
     held = {r["id"] for r in daemon.receipts.page(space, 50)["receipts"]}
     out = client.get(OUTCOME.format(id=space)).json()
-    assert 1 <= len(out["facts"]) <= OUTCOME_FACTS_MAX
+    band = [f["label"] for f in out["facts"][:OUTCOME_FACTS_MAX]]
+    assert "What it cost" in band  # the cost is never the fact that does not fit
+    assert "Records kept" in [f["label"] for f in out["facts"][OUTCOME_FACTS_MAX:]]  # nor is one lost
     for fact in out["facts"]:
         assert fact["basis"], fact  # every number carries its measurement
         assert set(fact["receipts"]) <= held
@@ -197,17 +199,63 @@ def test_too_little_history_answers_a_partial_outcome_that_says_what_is_missing(
     assert develop["reuse"]["runs"] == [] and any("no run to measure" in m for m in develop["missing"])
 
 
-def test_a_cost_is_an_estimate_and_a_scripted_engine_is_simulated(client: TestClient, daemon: Daemon) -> None:
-    space = daemon.spaces.create({"name": "Costs"})["id"]
+def _call(daemon: Daemon, space: str, engine: str, **more: Any) -> None:
     daemon.ledger.record(
-        surface="turn", space_id=space, engine="scripted", model="m", latency_ms=1000, ok=True,
-        cost_usd=1.5, cost_estimated=True,
+        surface="turn", space_id=space, engine=engine, model="m", latency_ms=1000, ok=True, **more
     )  # fmt: skip
+
+
+def _cost_of(client: TestClient, daemon: Daemon, space: str) -> dict[str, Any]:
     daemon.spaces.set_phase(space, "delivered")
     out = client.get(OUTCOME.format(id=space)).json()
-    cost = next(f for f in out["facts"] if f["label"] == "What it cost")
-    assert cost["value"] == "$1.50" and cost["estimate"] is True and "est." in cost["basis"]
-    assert out["simulated"] is True  # said by the flag, so a window can label it; it is not missing
+    return dict(next(f for f in out["facts"] if f["label"] == "What it cost"))
+
+
+def test_a_cost_is_an_estimate_and_a_scripted_engine_is_simulated(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Costs"})["id"]
+    _call(daemon, space, "claude_api", cost_usd=1.5, cost_estimated=True)
+    _call(daemon, space, "scripted", cost_usd=9.0, cost_estimated=True)  # nobody is billed for it
+    cost = _cost_of(client, daemon, space)
+    assert cost["value"] == "$1.50 billed" and cost["estimate"] is True and "est." in cost["basis"]
+    # said by the flag, so a window can label it; it is not missing
+    assert client.get(OUTCOME.format(id=space)).json()["simulated"] is True
+
+
+def test_a_cost_says_billed_plan_use_and_unpriced_apart(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Mixed"})["id"]
+    _call(daemon, space, "claude_api", cost_usd=0.5, cost_estimated=True)
+    _call(daemon, space, "claude_code", cost_usd=2.0, cost_estimated=True)
+    _call(daemon, space, "muse", input_tokens=5, output_tokens=5)  # answered, at a price nobody knows
+    daemon.ledger.record(  # failed before any answer: no call was billed
+        surface="turn", space_id=space, engine="muse", model="m", latency_ms=1, ok=False
+    )
+    assert _cost_of(client, daemon, space)["value"] == (
+        "$0.50 billed, plan use worth $2.00 at list prices, 1 call with no known price"
+    )
+    on_a_plan = daemon.spaces.create({"name": "Plan"})["id"]
+    _call(daemon, on_a_plan, "codex")
+    cost = _cost_of(client, daemon, on_a_plan)
+    assert cost["value"] == "Nothing billed, 1 call on your plan" and "estimate" in cost
+    assert cost["estimate"] is False and "not billed per call" in cost["basis"]
+
+
+def test_records_are_counted_as_records_not_revisions(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Kept"})["id"]
+    daemon.records.set_kinds(space, {"kinds": ["creator"]})
+    row = {
+        "creator_key": "https://a.example",
+        "name": "Ana",
+        "channel": "mail_web",
+        "channel_url": "https://a.example",
+        "followed": True,
+    }
+    for followed in (True, False):
+        daemon.records.put(space, "creator", row | {"followed": followed}, "person")
+    daemon.spaces.set_phase(space, "delivered")
+    out = client.get(OUTCOME.format(id=space)).json()
+    assert daemon.store.query("SELECT COUNT(*) FROM records WHERE space_id = ?", (space,))[0][0] == 2
+    kept = next(f for f in out["facts"] if f["label"] == "Records kept")
+    assert kept["value"] == "1 across 1 kind"
 
 
 # --- the develop view ----------------------------------------------------------------------------------

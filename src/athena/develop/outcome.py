@@ -1,5 +1,5 @@
-"""The outcome of a delivered project (ADR 0081, ADR 0094): a headline, a sentence and at most four facts,
-each with what backs it. Pure: built from a `History`, never from a model.
+"""The outcome of a delivered project (ADR 0081, ADR 0094): a headline, a sentence and its facts, the
+OUTCOME_FACTS_MAX shown first, each with what backs it. Pure: built from a `History`, never from a model.
 
 A fact is one of, in this order, those the project holds: the report's answer (its first part with a
 figure, counted from the records), what was done on the person's behalf (receipts), what they signed
@@ -69,6 +69,38 @@ def _fact(
     return out
 
 
+def _cost(h: History) -> OutcomeFact | None:
+    """What the project's calls came to, on the ledger's definition (ADR NEXT-ae): billed first, plan use
+    apart, unpriced calls said. None when no call had anything to bill (all on this computer)."""
+    led = h.ledger
+    if not (led.cost_usd or led.unpriced or led.plan_calls):
+        return None
+    parts = []
+    if led.cost_usd:
+        parts.append(phrase("develop.outcome.cost.billed", usd=led.cost_usd))
+    elif not led.unpriced:
+        parts.append(phrase("develop.outcome.cost.nothing"))
+    if led.plan_usd:
+        parts.append(phrase("develop.outcome.cost.plan", usd=led.plan_usd))
+    elif led.plan_calls:
+        parts.append(phrase("develop.outcome.cost.plan.calls", n=led.plan_calls))
+    if led.unpriced:
+        parts.append(phrase("develop.outcome.cost.unpriced", n=led.unpriced))
+    if not led.cost_usd:
+        basis = said("develop.outcome.cost.unbilled")
+    elif led.cost_estimated:
+        basis = said("develop.outcome.cost.estimated")
+    else:
+        basis = said("develop.outcome.cost.priced")
+    return _fact(
+        said("develop.outcome.cost.label"),
+        said("common.list", items=list(parts)),
+        [],
+        basis,
+        estimate=led.cost_estimated,
+    )
+
+
 def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
     """Every fact the project can back, in order, and what it lacks, in plain words."""
     out: list[OutcomeFact] = []
@@ -85,7 +117,7 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
         out.append(_fact(block["title"], shown, [], how))
     elif _blueprint_only(h):
         missing.append(NO_PANELS)
-    elif h.records:
+    elif h.record_count:
         missing.append(said("develop.outcome.missing.figure"))
     else:
         missing.append(NO_REPORT)
@@ -147,29 +179,18 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
                 said("develop.outcome.work.basis"),
             )
         )
-        if h.ledger.cost_usd > 0:
-            out.append(
-                _fact(
-                    said("develop.outcome.cost.label"),
-                    said("develop.outcome.cost.value", usd=h.ledger.cost_usd),
-                    [],
-                    said(
-                        "develop.outcome.cost.estimated"
-                        if h.ledger.cost_estimated
-                        else "develop.outcome.cost.priced"
-                    ),
-                    estimate=h.ledger.cost_estimated,
-                )
-            )
+        cost = _cost(h)
+        if cost is not None:
+            out.append(cost)
     else:
         missing.append(NO_LEDGER)
-    if h.records:
+    if h.record_count:
         out.append(
             _fact(
                 said("develop.outcome.records.label"),
                 said(
                     "develop.outcome.records.value",
-                    n=h.records,
+                    n=h.record_count,
                     kinds=words.counted("count.kind", len(h.kinds) or 1),
                 ),
                 [],
@@ -182,8 +203,8 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
 def _headline(h: History) -> Said:
     if h.receipts_ok:
         return said("develop.outcome.headline.actions", n=h.receipts_ok)
-    if h.records:
-        return said("develop.outcome.headline.records", n=h.records)
+    if h.record_count:
+        return said("develop.outcome.headline.records", n=h.record_count)
     return said("develop.outcome.headline.delivered", name=h.space["name"])
 
 
@@ -202,6 +223,15 @@ def _line(h: History, lead: Said | None = None) -> Said:
     return said("common.sentences", sentences=list(codes(said_)))
 
 
+def _ordered(found: list[OutcomeFact]) -> list[OutcomeFact]:
+    """The facts with the band's OUTCOME_FACTS_MAX first, the cost always among them; the rest follow,
+    for the opened view."""
+    cost = [f for f in found if f.get("label_code", {}).get("code") == "develop.outcome.cost.label"]
+    others = [f for f in found if f not in cost]
+    band = cost + others[: OUTCOME_FACTS_MAX - len(cost)]
+    return [f for f in found if f in band] + [f for f in found if f not in band]
+
+
 def build(h: History) -> Outcome:
     """The outcome as the project stands; the archived one when its develop signature archived it."""
     archived = h.archived_outcome
@@ -217,7 +247,7 @@ def build(h: History) -> Outcome:
         if value is not None and basis is not None:  # every fact `_fact` makes carries both
             headline = said("develop.outcome.headline.answer", label=top["label"], value=value)
             lead = Said(top.get("basis", ""), basis)
-    chosen = found[:OUTCOME_FACTS_MAX]
+    chosen = _ordered(found)
     cited = {rid for f in chosen for rid in f["receipts"]}
     line = _line(h, lead)
     return {
