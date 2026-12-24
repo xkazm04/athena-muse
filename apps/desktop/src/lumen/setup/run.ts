@@ -26,7 +26,11 @@ interface RunState {
 
 export const useRun = create<RunState>()(() => ({ phase: null, forced: null, review: false, last: null, busy: false, problem: "" }));
 
+/** Counts the runs: an answer that lands after its phase was left, or opened again, moves nothing on. */
+let run = 0;
+
 export function startRun(phase: SetupPhase | null, review: boolean): void {
+  run += 1;
   useRun.setState({ phase, forced: null, review, last: null, busy: false, problem: "" });
   useWalk.setState({ pv: null, landed: null });
 }
@@ -78,14 +82,14 @@ export function labelOf(s: StepDef, v: Json | undefined): string {
 
 /** Confirms an answer: the daemon's part first, then the walk, the blueprint and her line. */
 export async function answer(P: PhaseDef, s: StepDef, v: Json, how: How = "you"): Promise<boolean> {
-  const run = useRun.getState();
-  if (run.busy) return false;
+  if (useRun.getState().busy) return false;
+  const mine = run;
   useRun.setState({ busy: true, problem: "" });
   useWalk.setState({ pv: null });
   try {
     await s.commit?.(v, how);
   } catch (e) {
-    useRun.setState({ busy: false, problem: reasonOf(e, lm().t("setup.problem.unknown")) });
+    if (run === mine) useRun.setState({ busy: false, problem: reasonOf(e, lm().t("setup.problem.unknown")) });
     return false;
   }
   useWalk.getState().set((w) => {
@@ -114,8 +118,8 @@ export async function answer(P: PhaseDef, s: StepDef, v: Json, how: How = "you")
   const said = s.said?.(v);
   if (said) void speak(said);
   await sleep(480);
+  if (run !== mine) return true;
   useRun.setState({ forced: null, last: s.id, busy: false });
-  if (useRun.getState().phase !== P.id) return true;
   if (!currentStep(P)) await finishOrSave(P);
   return true;
 }
@@ -126,9 +130,10 @@ export async function finishOrSave(P: PhaseDef): Promise<void> {
     useWalk.getState().set((w) => {
       w.done[P.id] = true;
     });
+    const mine = run;
     void speak(line("setup.saved"));
     await sleep(900);
-    if (useRun.getState().phase === P.id) lm().goSetup("ready");
+    if (run === mine) lm().goSetup("ready");
     return;
   }
   await P.finish();
@@ -144,11 +149,13 @@ export async function decideOne(P: PhaseDef, s: StepDef): Promise<void> {
 }
 
 export async function decideRest(P: PhaseDef): Promise<void> {
+  const mine = run;
   for (let guard = 0; guard < 16; guard++) {
     const s = currentStep(P);
     if (!s || s.noDecide) break;
     const before = s.id;
     await decideOne(P, s);
+    if (run !== mine) return;
     if (useRun.getState().problem || currentStep(P)?.id === before) break;
   }
   const s = currentStep(P);
