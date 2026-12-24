@@ -7,7 +7,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { DevelopAnswer, DevelopView, EngineStatus, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
+import type { BuildUp, DevelopAnswer, DevelopView, EngineStatus, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -16,7 +16,7 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet, useStageHooks } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, spokenOf, useVoice } from "../shell/words";
-import { resetDevelop } from "./load";
+import { resetDevelop, useGrown } from "./load";
 
 vi.mock("../../lib/api", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../lib/api")>();
@@ -333,20 +333,45 @@ describe("The Develop stage", () => {
     expect(api.spaceDevelop).toHaveBeenCalledTimes(2);
   });
 
-  it("grows the project again, and shows its next build-up as planned while that route answers 501", async () => {
+  async function grow() {
     const answer: DevelopAnswer = { path: "grow", space: space({ phase: "active" }), kept: { space_id: "spc_a", dropped: [], made_core: [], review: VIEW.review } };
     vi.mocked(api.develop).mockResolvedValue(answer);
-    vi.mocked(api.startBuildUp).mockRejectedValue(new DaemonError(501, "not_built", "Build-ups are built by the build-up track."));
     vi.mocked(api.spaces).mockResolvedValue([space({ phase: "active" })]);
     await open();
     const paths = await screen.findByRole("group", { name: "Grow, reuse or close" });
     await act(async () => void fireEvent.click(within(paths).getByRole("button", { name: /Grow/ })));
     const held = signItem()!;
     await act(async () => void (await held.onSign(held)));
-    expect(api.startBuildUp).toHaveBeenCalledWith({ sentence: "The next round of Window quotes", grows: "spc_a" });
     await act(async () => useMain.setState({ spaces: [space({ phase: "active" })] }));
-    expect(await screen.findByText(/Build-ups are built by the build-up track/)).toBeTruthy();
+  }
+  const say = async (words: string) => {
+    fireEvent.change(screen.getByRole("textbox", { name: "What is the next round for?" }), { target: { value: words } });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Start" })));
+  };
+
+  it("asks what the next round is for and sends nothing before the person's own words", async () => {
+    vi.mocked(api.startBuildUp).mockRejectedValueOnce(new DaemonError(500, "bad_request", "The daemon could not start it"));
+    await grow();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Window quotes grows");
+    expect(screen.getByRole("textbox", { name: "What is the next round for?" })).toBeTruthy();
+    expect(api.startBuildUp).not.toHaveBeenCalled();
+    expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0 });
+
+    await say("Chase the second quote");
+    expect(api.startBuildUp).toHaveBeenLastCalledWith({ sentence: "Chase the second quote", grows: "spc_a" });
+    expect(screen.getByRole("alert").textContent).toContain("The daemon could not start it");
+    expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0 }); // still offered
+
+    vi.mocked(api.startBuildUp).mockResolvedValue({ id: "bld_2", sentence: "Chase the second quote", state: "reading", rev: 0, answers: [], carry: [], blueprint: { parts: [], links: [] } } as unknown as BuildUp);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    expect(useGrown.getState().by.spc_a).toEqual({ dropped: 0, buildup: "bld_2" });
+  });
+
+  it("shows the next build-up as planned while that route answers 501", async () => {
+    vi.mocked(api.startBuildUp).mockRejectedValue(new DaemonError(501, "not_built", "Build-ups are built by the build-up track."));
+    await grow();
+    await say("Chase the second quote");
+    expect(screen.getByText("Build-ups are built by the build-up track.")).toBeTruthy();
   });
 
   it("says what a partial outcome could not count, and offers a retry when the view is refused", async () => {

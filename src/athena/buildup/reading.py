@@ -15,6 +15,7 @@ from typing import Any
 from athena import language
 from athena.buildup import plan as plans
 from athena.buildup import rules
+from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.contracts import (
     ASK_TEXT_MAX,
     BUILDUP_TITLE_MAX,
@@ -39,6 +40,12 @@ WORDS_HEADING = "## Reading the person's own words as an answer"
 GOLDEN_LINE = "Earlier golden path: "  # a grown build-up's earlier replay, which the scripted engine reads
 KEEP_KEY = "keep"  # a grown plan: the questions whose earlier answers still hold
 REPAIRS = 1
+#: What the plan is told of a project it grows that was not built up, at most.
+PROJECT_HEADING = "## The project this grows, as it stands"
+PROJECT_BRIEF_CHARS = 1500
+PROJECT_FACTS = 20
+PROJECT_FACT_CHARS = 240
+PROJECT_SCHEDULES = 12
 
 _SCHEMA = f"""{{
   "reading": "one or two plain sentences: how you read the request",
@@ -103,12 +110,36 @@ Rules:
 - Plain words throughout, never technical vocabulary."""
 
 
+def about_project(daemon: Daemon, space_id: str) -> str:
+    """What a project that was not built up is, for the plan that grows it: its name, its brief, its kinds of
+    record with their counts, its schedules' names and the facts signed into its own memory, fenced as
+    outside text (a record or a fact may hold a stranger's words). Nothing of core or of another project."""
+    space = daemon.spaces.get(space_id)
+    lines = [f"Name: {space['name']}"]
+    if space["brief"]:
+        lines.append("Brief:\n" + cut_text(space["brief"], PROJECT_BRIEF_CHARS))
+    kinds = [f"{kind} ({daemon.records.count(space_id, kind)})" for kind in daemon.records.kinds(space_id)]
+    if kinds:
+        lines.append("Kinds of record it keeps, with how many: " + ", ".join(kinds))
+    schedules = [r["name"] for r in daemon.routines.of_space(space_id)]
+    if schedules:
+        lines.append(
+            "Its schedules: " + cut_text("; ".join(schedules[:PROJECT_SCHEDULES]), PROJECT_BRIEF_CHARS)
+        )
+    facts = daemon.memory.page(space_id, "fact", PROJECT_FACTS)["rows"]
+    if facts:
+        lines.append("Facts kept about it:")
+        lines += [f"- {cut_text(f['line'], PROJECT_FACT_CHARS)}" for f in facts]
+    return wrap_untrusted("\n".join(lines), "project")
+
+
 def _frame(
     *,
     connected: list[str],
     profile: Profile | None,
     earlier: BuildUpPlan | None,
     memory: list[Answer] | None,
+    about: str | None = None,
     locale: Locale = "en",
 ) -> str:
     lines = [RULES, ""]
@@ -120,6 +151,14 @@ def _frame(
             "",
             "The person corrected how you read the request. Use this profile as given:",
             json.dumps(profile, ensure_ascii=False),
+        ]
+    if about is not None:
+        lines += [
+            "",
+            PROJECT_HEADING,
+            "This build-up grows a project that was not built up before. The person's sentence says what its",
+            "next round is for: ask only what that round changes.",
+            about,
         ]
     if earlier is not None:
         lines += [
@@ -144,9 +183,12 @@ def plan_messages(
     profile: Profile | None = None,
     earlier: BuildUpPlan | None = None,
     memory: list[Answer] | None = None,
+    about: str | None = None,
     locale: Locale = "en",
 ) -> list[dict[str, Any]]:
-    frame = _frame(connected=connected, profile=profile, earlier=earlier, memory=memory, locale=locale)
+    frame = _frame(
+        connected=connected, profile=profile, earlier=earlier, memory=memory, about=about, locale=locale
+    )
     return [{"role": "system", "content": frame}, {"role": "user", "content": sentence}]
 
 
@@ -166,6 +208,7 @@ def write_plan(
     profile: Profile | None = None,
     earlier: BuildUpPlan | None = None,
     memory: list[Answer] | None = None,
+    about: str | None = None,
 ) -> tuple[plans.Read, list[str]]:
     """The plan, and for a grown one the questions it keeps; EngineError when the engine fails or the
     door refuses the plan after the repair round."""
@@ -175,6 +218,7 @@ def write_plan(
         profile=profile,
         earlier=earlier,
         memory=memory,
+        about=about,
         locale=language.of(daemon.settings),
     )
     for attempt in range(REPAIRS + 1):

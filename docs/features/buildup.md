@@ -71,6 +71,18 @@ included in the export.
   the person's, no later signature replaces it, though it may add under it. Old and new side by side
   before signing was the other way; it asks a second decision on the one signature.
 
+## What the next round is told
+
+- **Asked first.** After the Grow signature the person is asked what the next round is for, in the form a
+  build-up starts from (`lumen/journey/SentenceForm.tsx`); nothing is sent before their words. The question
+  is kept in the window (across a restart) until a build-up starts or the project is delivered again, and a
+  start that fails says why and can be tried again.
+- **What the project is.** For a project that was not built up, the plan call is given its name, brief,
+  kinds of record with their counts, its schedules' names and the facts of its own memory
+  (`reading.about_project`), bounded by the `PROJECT_*` constants and fenced as outside text. Nothing of
+  core memory or another project. A built-up one is given its earlier plan and answers.
+- **Tests.** `tests/test_buildup_grown.py`, `lumen/develop/develop.test.tsx`. Not tried on a real model.
+
 ## Simulated
 
 The scripted engine replays the 50 golden paths: a sentence that tells one is answered with its plan, and

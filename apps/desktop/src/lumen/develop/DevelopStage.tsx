@@ -2,7 +2,7 @@
 // its receipts; grow, reuse or close, Athena's suggestion marked with why; What I'll remember, with a
 // switch to forget each; and one signature for the path and the memory together. It reads
 // GET /spaces/{id}/outcome and /develop, signs through POST /develop, and starts a grown project's next
-// build-up through POST /buildups (shown as planned while that route answers 501). A project not yet
+// build-up from the person's words for it (shown as planned while that route answers 501). A project not yet
 // delivered says so and offers the delivery; a closed one shows its archive as it was signed.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -14,12 +14,13 @@ import { semicolon } from "../locale/format";
 import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useLumen, usePrompts, useStageHead } from "../shell/api";
+import { SentenceForm } from "../journey/SentenceForm";
 import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, SignItem, StageProps } from "../shell/types";
 import { line } from "../voice/lines";
-import { jumped, setSigned, useLoad, useSigned, type GrowNext, type Signed } from "./load";
+import { forgetGrown, jumped, setGrown, useGrown, useLoad, type Grown as GrownState } from "./load";
 import { decisionLine, Memory, MemoryColumn, OutcomeBand, OutcomeColumn, PATHS, Paths, PathsColumn, pathLabel } from "./parts";
 import "./develop.css";
 
@@ -63,10 +64,10 @@ function headlineEnd(el: HTMLElement, within: HTMLElement, gap = 16): [number, n
 }
 
 export function DevelopStage({ project }: StageProps) {
-  const signed = useSigned((s) => (project ? s.by[project.id] : undefined));
+  const grown = useGrown((s) => (project ? s.by[project.id] : undefined));
   if (!project) return <PanelGrid panels={[]} />;
   if (project.phase !== "delivered" && project.phase !== "closed") {
-    if (signed?.answer.path === "grow") return <Grown project={project} signed={signed} />;
+    if (grown) return <Grown project={project} grown={grown} />;
     return <NotDelivered project={project} />;
   }
   return <Delivered key={project.id} project={project} />;
@@ -121,29 +122,34 @@ function NotDelivered({ project }: { project: SpaceSummary }) {
 
 // ---------- grown again ----------
 
-function Grown({ project, signed }: { project: SpaceSummary; signed: Signed }) {
+function Grown({ project, grown }: { project: SpaceSummary; grown: GrownState }) {
   const lm = useLumen();
+  const navigate = useMain((s) => s.navigate);
   const head = useMemo<HeadSpec>(() => ({ kicker: [project.name, phaseLabel("develop"), t("develop.stamp.grow")], title: t("develop.grown.title", { name: project.name }) }), [project.name]);
   useStageHead(head);
   usePrompts(null);
-  const next = signed.next ?? { state: "starting" };
   const panels: PanelDef[] = [
     {
       id: "grown",
       title: t("develop.grown.panel"),
-      tag: next.state === "planned" ? t("develop.planned") : undefined,
       span: 12,
-      state: next.state === "problem" ? "partial" : "ready",
-      partial: next.state === "problem" ? next.reason : undefined,
+      state: "ready",
       focusable: false,
       body: (
         <div className="lm-dv-grown">
           <p className="lm-dv-lead">
-            {signed.answer.kept.dropped.length
-              ? t("develop.grown.line", { name: project.name, n: signed.answer.kept.dropped.length })
-              : t("develop.grown.all", { name: project.name })}
+            {grown.dropped ? t("develop.grown.line", { name: project.name, n: grown.dropped }) : t("develop.grown.all", { name: project.name })}
           </p>
-          <NextBuildUp next={next} onOpen={() => lm.go("build")} />
+          {grown.buildup ? (
+            <p className="lm-dv-note">
+              {t("develop.next.started")}
+              <button type="button" className="lm-link" onClick={() => navigate({ view: "buildup", id: grown.buildup! })}>
+                {t("develop.next.open")}
+              </button>
+            </p>
+          ) : (
+            <SentenceForm hello={t("develop.next.ask")} grows={project.id} onStarted={(buildup) => setGrown(project.id, { ...grown, buildup })} />
+          )}
           <div className="lm-dv-actions">
             <button type="button" className="lm-btn" onClick={() => lm.go("use")}>
               {t("develop.toUse")}
@@ -156,32 +162,6 @@ function Grown({ project, signed }: { project: SpaceSummary; signed: Signed }) {
   return <PanelGrid panels={panels} label={t("develop.panels")} />;
 }
 
-function NextBuildUp({ next, onOpen }: { next: GrowNext; onOpen: () => void }) {
-  if (next.state === "starting")
-    return (
-      <p className="lm-wait" role="status">
-        {t("develop.next.starting")}
-      </p>
-    );
-  if (next.state === "started")
-    return (
-      <p className="lm-dv-note">
-        {t("develop.next.started")}
-        <button type="button" className="lm-link" onClick={onOpen}>
-          {t("develop.next.open")}
-        </button>
-      </p>
-    );
-  if (next.state === "planned")
-    return (
-      <p className="lm-dv-note" data-planned="">
-        <b>{t("develop.planned")}</b>
-        {t("develop.next.planned", { reason: next.reason })}
-      </p>
-    );
-  return null;
-}
-
 // ---------- delivered or closed ----------
 
 function Delivered({ project }: { project: SpaceSummary }) {
@@ -189,6 +169,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const loadSpaces = useMain((s) => s.loadSpaces);
   const id = project.id;
   const archived = project.phase === "closed";
+  // delivered again: the question a growth asked is past
+  useEffect(() => forgetGrown(id), [id]);
   const [outcome, reloadOutcome] = useLoad<Outcome>(() => api.spaceOutcome(id), `outcome:${id}`, true, t("develop.out.problem"));
   const [develop, reloadView] = useLoad<DevelopView>(() => api.spaceDevelop(id), `develop:${id}`, true, t("develop.view.problem"));
   const view = develop.state === "ready" ? develop.data : null;
@@ -309,8 +291,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
         intro.current.live = false;
         setAfter(answer);
         if (answer.path === "grow") {
-          setSigned(id, { answer, next: { state: "starting" } });
-          void startNext(project, answer);
+          setGrown(id, { dropped: answer.kept.dropped.length });
         } else {
           reloadView();
           reloadOutcome();
@@ -392,18 +373,6 @@ function Delivered({ project }: { project: SpaceSummary }) {
       ) : null}
     </PanelGrid>
   );
-}
-
-/** Grow's next step: a build-up that grows this project; while build-ups answer 501 it is planned. */
-async function startNext(project: SpaceSummary, answer: DevelopAnswer): Promise<void> {
-  let next: GrowNext;
-  try {
-    const b = await api.startBuildUp({ sentence: t("develop.grow.sentence", { name: project.name }), grows: project.id });
-    next = { state: "started", id: b.id };
-  } catch (e) {
-    next = api.isNotBuilt(e) ? { state: "planned", reason: e.reason } : { state: "problem", reason: reasonOf(e, t("develop.next.problem")) };
-  }
-  setSigned(project.id, { answer, next });
 }
 
 type Read<T> = ReturnType<typeof useLoad<T>>[0];

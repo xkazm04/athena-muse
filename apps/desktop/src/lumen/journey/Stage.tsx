@@ -4,10 +4,10 @@
 // the center layout: the question in front, the blueprint behind it (an interview's wings, or a wide
 // intake's panel beside the blueprint's wing). B opens the blueprint whole beside Athena's full picture.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
-import { BUILDUP_SENTENCE_MAX, type BuildUp, type BuildUpSigned, type KindPayload, type Question, type SpaceSummary } from "../../lib/contract";
+import { type BuildUp, type BuildUpSigned, type KindPayload, type Question, type SpaceSummary } from "../../lib/contract";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
@@ -26,6 +26,7 @@ import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
 import { Blueprint, BP_PANEL } from "./Blueprint";
 import { Discard } from "./Discard";
 import { QuestionCard } from "./Card";
+import { Planned, Problem, SentenceForm } from "./SentenceForm";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
 import { answersOf, counted, currentQuestion, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
@@ -39,7 +40,6 @@ import {
   openSigned,
   readBuildUp,
   refreshBuildUp,
-  startBuildUp,
   useSession,
 } from "./session";
 import { attr } from "./parts";
@@ -56,10 +56,6 @@ export function BuildStage({ project }: StageProps) {
 // ---------- #start: one sentence ----------
 
 function Start({ grows }: { grows?: SpaceSummary }) {
-  const navigate = useMain((s) => s.navigate);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<{ reason: string; planned: boolean } | null>(null);
   const head = useMemo(
     () => ({
       kicker: [grows?.name ?? t("journey.newProject"), phaseLabel("build")],
@@ -69,89 +65,7 @@ function Start({ grows }: { grows?: SpaceSummary }) {
   );
   useStageHead(head);
   usePrompts(useMemo<Prompt[]>(() => [], []));
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), []);
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const sentence = text.trim();
-    if (!sentence || busy) return;
-    setBusy(true);
-    setProblem(null);
-    try {
-      const b = await startBuildUp(sentence, grows?.id);
-      navigate({ view: "buildup", id: b.id });
-      void readBuildUp();
-    } catch (err) {
-      if (api.isNotBuilt(err)) setProblem({ reason: err.reason, planned: true });
-      else setProblem({ reason: reasonOf(err, t("journey.unreachable")), planned: false });
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="jr-start">
-      <form className="jr-startf" onSubmit={(e) => void submit(e)} aria-label={t("journey.start.label")}>
-        <label className="jr-hello" htmlFor="jr-sentence">
-          {grows ? t("journey.start.growHello") : t("journey.start.hello")}
-        </label>
-        <div className="jr-box">
-          <textarea
-            id="jr-sentence"
-            ref={ref}
-            rows={2}
-            value={text}
-            maxLength={BUILDUP_SENTENCE_MAX}
-            placeholder={t("journey.start.placeholder")}
-            disabled={busy}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void submit();
-              }
-            }}
-          />
-        </div>
-        <p className="jr-hint">{t("journey.start.hint")}</p>
-        <div className="jr-yn">
-          <button type="submit" className="jr-go" disabled={busy || !text.trim()}>
-            {busy ? t("journey.start.starting") : t("journey.start.go")}
-          </button>
-        </div>
-        {problem ? problem.planned ? <Planned reason={problem.reason} /> : <Problem reason={problem.reason} retry={() => void submit()} /> : null}
-      </form>
-    </div>
-  );
-}
-
-function Planned({ reason }: { reason: string }) {
-  return (
-    <div className="jr-planned" role="status">
-      <span className="jr-tag">{t("journey.planned")}</span>
-      <p>{reason}</p>
-    </div>
-  );
-}
-
-function Problem({ reason, retry, settings }: { reason: string; retry?: () => void; settings?: boolean }) {
-  const navigate = useMain((s) => s.navigate);
-  return (
-    <div className="jr-problem" role="alert">
-      <p>{reason}</p>
-      <div className="jr-yn">
-        {retry ? (
-          <button type="button" className="jr-btn" onClick={retry}>
-            {t("journey.retry")}
-          </button>
-        ) : null}
-        {settings ? (
-          <button type="button" className="jr-btn" onClick={() => navigate({ view: "settings", item: "engine" })}>
-            {t("journey.openSettings")}
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
+  return <SentenceForm hello={grows ? t("journey.start.growHello") : t("journey.start.hello")} grows={grows?.id} />;
 }
 
 // ---------- #p/<id>/build: the build-up a project came from ----------

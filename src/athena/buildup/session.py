@@ -366,6 +366,8 @@ def _read(
     with daemon.busy.turn(key):
         yield _start_event(engine)
         kept = store(daemon).get(buildup_id)
+        grows, earlier = kept.get("grows"), kept.get("earlier")
+        about = reading.about_project(daemon, grows) if grows and earlier is None else None
         try:
             result, keep = reading.write_plan(
                 daemon,
@@ -376,8 +378,9 @@ def _read(
                 profile=profile
                 if profile is not None
                 else cast("Profile | None", (kept.get("plan") or {}).get("profile")),
-                earlier=kept.get("earlier"),
+                earlier=earlier,
                 memory=kept.get("memory"),
+                about=about,
             )
         except EngineError as e:
             _stopped(daemon, buildup_id, e.reason)

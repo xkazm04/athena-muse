@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
-import type { DevelopAnswer } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { worded } from "../locale/said";
+import { localKey } from "../../lib/local";
 
 /** One read: under way, answered, or refused in the daemon's own words. */
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
@@ -33,36 +33,48 @@ export function useLoad<T>(fetch: () => Promise<T>, key: string, on: boolean, fa
   return [shown, reload];
 }
 
-/** What the next build-up of a project grown again came to: started, planned (501), or refused. */
-export type GrowNext =
-  | { state: "starting" }
-  | { state: "started"; id: string }
-  | { state: "planned"; reason: string }
-  | { state: "problem"; reason: string };
-
-/** A signature this window made, per project: grow leaves the project active, so the stage shows it here. */
-export interface Signed {
-  answer: DevelopAnswer;
-  next?: GrowNext;
+/** A project grown in this window: how many memories its signature let go (grow leaves the project active,
+ *  so the stage shows it here), and the next round's build-up once the person's words started it. Kept
+ *  across a restart, so the question stays asked until it is answered. */
+export interface Grown {
+  dropped: number;
+  buildup?: string;
 }
 
-export const useSigned = create<{ by: Record<string, Signed> }>()(() => ({ by: {} }));
+const GROWN_KEY = "lumen.develop.grown";
 
-export function setSigned(spaceId: string, signed: Signed): void {
-  useSigned.setState((s) => ({ by: { ...s.by, [spaceId]: signed } }));
+function read(): Record<string, Grown> {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(localKey(GROWN_KEY)) ?? "{}");
+    return kept && typeof kept === "object" ? (kept as Record<string, Grown>) : {};
+  } catch {
+    return {};
+  }
 }
 
-export function forgetSigned(spaceId: string): void {
-  useSigned.setState((s) => {
-    const by = { ...s.by };
-    delete by[spaceId];
-    return { by };
-  });
+export const useGrown = create<{ by: Record<string, Grown> }>()(() => ({ by: read() }));
+
+function keep(by: Record<string, Grown>): void {
+  useGrown.setState({ by });
+  try {
+    localStorage.setItem(localKey(GROWN_KEY), JSON.stringify(by));
+  } catch {
+    // no storage: the question is asked while this window is open
+  }
+}
+
+export const setGrown = (spaceId: string, grown: Grown): void => keep({ ...useGrown.getState().by, [spaceId]: grown });
+
+export function forgetGrown(spaceId: string): void {
+  if (!(spaceId in useGrown.getState().by)) return;
+  const by = { ...useGrown.getState().by };
+  delete by[spaceId];
+  keep(by);
 }
 
 /** Tests start clean. */
 export function resetDevelop(): void {
-  useSigned.setState({ by: {} });
+  keep({});
   jumped.clear();
 }
 
