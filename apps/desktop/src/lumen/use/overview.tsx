@@ -568,7 +568,7 @@ function headOf(spec: OverviewSpec, need?: string): { figure: string | null; cap
   const total = spec.total !== undefined ? money(spec.total, spec.currency, specCents(spec)) : null;
   // the total against the cap she set (UI night, critic: the dinners' €79.50, never set against her €90)
   const cap = spec.total !== undefined && need ? capIn(need, spec.currency) : null;
-  const against = cap === null ? "" : t(spec.total! <= cap ? "overview.total.under" : "overview.total.over", { cap: money(cap, spec.currency), by: money(Math.abs(cap - spec.total!), spec.currency, specCents(spec)) });
+  const against = cap === null ? "" : t(spec.total! <= cap ? "overview.total.under" : "overview.total.over", { cap: money(cap, spec.currency, specCents(spec)), by: money(Math.abs(cap - spec.total!), spec.currency, specCents(spec)) });
   if (total !== null) return { figure: total, caption: [t("overview.total.of", { n: priced }), against].filter(Boolean).join(" · "), line: spec.note ?? "" };
   const counted = priced ? t("overview.total.none", { n: priced }) : t("overview.count", { n, priced });
   return { figure: null, caption: null, line: spec.note ?? counted };

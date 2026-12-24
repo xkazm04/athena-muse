@@ -308,7 +308,7 @@ describe("a dashboard", () => {
       <Scoped scope={{ ...scope, need: "Plan a week of dinners for the four of us, under €90 and no fish." }}>{RENDERERS.overview.body(block, { overview: spec })}</Scoped>,
     );
     expect(plain(document.querySelector(".lm-ov-head .lm-figure")!.textContent)).toBe("€79.50");
-    expect(plain(document.querySelector(".lm-ov-cap")!.textContent)).toBe("Total of 3 priced lines · €10.50 under the €90 you set");
+    expect(plain(document.querySelector(".lm-ov-cap")!.textContent)).toBe("Total of 3 priced lines · €10.50 under the €90.00 you set");
     expect(screen.getByText("Not counted: Total (€79.50), the sum of the other lines.")).toBeTruthy();
   });
 
