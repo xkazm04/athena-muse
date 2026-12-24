@@ -57,6 +57,15 @@ function drawnBy(spec: OverviewSpec | undefined, entries: readonly Entry[]): Ent
   return entries.filter((p) => !!p.block && ids.has(p.block.id));
 }
 
+/** An overview that says less than the part it draws: a board with no line priced and no groups is only
+ *  its lines' words, which the part holds with every column (UI night: the café's three items, the board
+ *  of a whole page, over a table standing aside). It stands aside itself, and the parts stand. */
+function thin(spec: OverviewSpec | undefined): boolean {
+  if (spec?.kind !== "board") return false;
+  const lines = spec.tiles.filter((x) => !!x.item);
+  return !lines.some((x) => x.price !== undefined) && new Set(lines.map((x) => x.group ?? "")).size <= 1;
+}
+
 export function NeedStage({ project }: StageProps) {
   const id = project?.id ?? "";
   const turnSpace = useTurn((s) => s.spaceId);
@@ -207,12 +216,13 @@ export function NeedStage({ project }: StageProps) {
       shown.blocks.map((block) => ({ block, value: shown.values[block.id], id: `need-part-${round}-${block.id}`, kind: block.kind })),
     );
     const all = [...placed, ...loose];
-    const top = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
+    const graphic = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
+    const top = thin(graphic[0]?.value?.overview) ? [] : graphic;
     // the parts whose lines the overview draws stand aside at L0: its graphic is their overview and opens
     // them, so no line is drawn twice (UI night: the collage of the budget's nine lines over the budget;
     // the route's fourteen stops over the route)
-    const drawn = drawnBy(top[0]?.value?.overview, all);
-    const rest = all.filter((p) => !top.includes(p) && !drawn.includes(p));
+    const drawn = [...drawnBy(top[0]?.value?.overview, all), ...graphic.filter((p) => !top.includes(p))];
+    const rest = all.filter((p) => !graphic.includes(p) && !drawn.includes(p));
     // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
     const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
     const plan = pagePlan(shown.map((p) => shapeOf(p, top.includes(p))));

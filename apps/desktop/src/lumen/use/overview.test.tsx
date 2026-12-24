@@ -233,6 +233,7 @@ describe("a board", () => {
     ],
     total: 22,
     currency: "EUR",
+    assumed: false,
   };
 
   it("closed, shows the lines that fit, the longest group giving way, then how many more, which opens it (UI night: the dinners' shopping list cut at the panel's foot)", () => {

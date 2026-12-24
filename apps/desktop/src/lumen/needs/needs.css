@@ -337,6 +337,19 @@
   display: none;
 }
 
+/* a page that stands one part is as tall as the part, up to the page: three rows of stock stood in a panel
+   the page's height, nine tenths of it empty (UI night, the café) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas:not(:has(> .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]))) > .lm-panel:not([data-spare], [data-focus]) {
+  align-self: start;
+  max-block-size: 100%;
+}
+
+/* a table keeps a reading width on a wide page, so a row's words and its figures stay one glance apart
+   (UI night: the café's stock at 1920, "Coffee (kg)" 600 px from its 8) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-table > table {
+  max-inline-size: 72em;
+}
+
 /* opened, a list keeps a reading width, so a line's words and its cost or its day stay one glance apart
    (UI night: a step's words and "in 22 days" 1,100 px apart across the stage) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-checks, .lm-l-steps) {

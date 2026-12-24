@@ -493,7 +493,7 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
       <div ref={box} className="lm-ov-board" data-open={open ? "" : undefined}>
         {groups.map(([group, tiles]) => (
           <section key={group || "-"} className="lm-ov-col" aria-label={group || t("overview.board.other")}>
-            <h5 dir="auto">{group || t("overview.board.other")}</h5>
+            {groups.length > 1 || group ? <h5 dir="auto">{group || t("overview.board.other")}</h5> : null}
             {tiles.map((tile) => (
               <Tile key={tile.id} tile={tile} small />
             ))}

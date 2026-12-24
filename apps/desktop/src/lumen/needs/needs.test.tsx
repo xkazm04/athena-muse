@@ -486,6 +486,18 @@ describe("the decision panel on a need's page", () => {
     ]);
   });
 
+  it("lets a board that holds only its part's words stand aside, and the part stands (UI night: the café's three items over a table)", async () => {
+    const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
+    const words = { kind: "board" as const, title: "When to reorder", assumed: false, tiles: [{ id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats" }] };
+    const blocks = [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview];
+    const values = { ...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.values : {}), overview: { overview: words } };
+    const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks, values, dropped: 0, reasons: [] } }] };
+    vi.mocked(api.conversation).mockResolvedValue([person, drew]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    expect(shown.map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
+  });
+
   it("opens itself, is made small with Escape and opened again from its pill, and opens itself for the next turn", async () => {
     vi.mocked(api.conversation).mockResolvedValue([person, asking]);
     await open("#p/spc_n/use");
