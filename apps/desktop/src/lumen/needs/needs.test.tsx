@@ -522,6 +522,19 @@ describe("the decision panel on a need's page", () => {
     expect(within(decisions()).getByText(/I'll ask a few things first/)).toBeTruthy();
   });
 
+  it("beside a lone part, sets her answer on the page with it, whole (UI night: the café's one small table on an empty page)", async () => {
+    const answer =
+      "With a fixed weekly delivery, count stock just before each order deadline. Order enough to last until the delivery after the one you're ordering for, plus about two days' spare, minus what you already have.\n\nI assumed one delivery a week.";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: answer }]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    expect(shown.map((p) => p.getAttribute("aria-label")).sort()).toEqual(["First pass", "What she wrote"]);
+    const words = shown.find((p) => p.getAttribute("aria-label") === "What she wrote")!;
+    expect(within(words).getByText(/count stock just before each order deadline/)).toBeTruthy();
+    expect(within(words).getByText("I assumed one delivery a week.")).toBeTruthy();
+    expect(within(decisions()).queryByText(/count stock just before/)).toBeNull();
+  });
+
   it("beside parts, makes a piece of writing past her note a part of the page, and keeps a short note with the questions", async () => {
     const body = Array.from({ length: 8 }, (_, n) => `**Section ${n + 1}.** ${"Words of the ad that run on. ".repeat(3)}`).join("\n\n");
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: `Here is the ad redrawn.\n\n${body}` }]);

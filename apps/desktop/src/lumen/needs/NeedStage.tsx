@@ -32,7 +32,7 @@ import { displayed, leadOf, pageOf } from "./page";
 import { linesOf, OVERVIEW, PAGE_ROWS, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
-import { SLACK, WRITTEN } from "../theme/layout";
+import { LEAD, SLACK, WRITTEN } from "../theme/layout";
 import { heldTogether } from "../locale/format";
 
 const ADD = "need-add";
@@ -177,9 +177,15 @@ export function NeedStage({ project }: StageProps) {
   // with nothing drawn, a piece of writing is more than a note: two paragraphs or more after her first,
   // or a long one (UI night: the Spanish plan's two-paragraph note stood as "What she wrote")
   const writing = rest.split(/\n\s*\n/).length >= 2 || rest.length >= WRITTEN || (paras.length === 1 && doneText.length >= WRITTEN);
-  const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null && writing);
+  // beside a lone part, her answer is on the page with it, whole: one small table on an empty page said
+  // nothing of when to reorder, her answer hidden in the panel (UI night: the café)
+  const drawnIds = new Set(blocks.flatMap((shown) => shown.blocks.filter((b) => b.kind !== OVERVIEW).map((b) => b.id)));
+  const toCome = later ? 0 : (slots ?? []).filter((s) => s.kind !== OVERVIEW && !drawnIds.has(s.id)).length;
+  // (a piece of writing past her note is the page as it is, her note with the questions)
+  const beside = drawnAny && drawnIds.size + toCome === 1 && rest.length < WRITTEN && doneText.trim().length >= LEAD;
+  const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN || beside : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null && writing);
   // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
-  const about = written && paras.length > 1 ? paras[0]! : null;
+  const about = written && paras.length > 1 && !beside ? paras[0]! : null;
   const wrote = about ? rest : doneText;
   const place: DecisionPlace = drawnAny || written ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
   const pill = small && place !== "answer";

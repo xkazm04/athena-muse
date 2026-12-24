@@ -180,6 +180,11 @@ the mistake whatever the model writes.
   part under the lead waited at the third row behind a gap once the lead ended with what it held.
   Flat, `b1x-flat-1920` → `b1y-flat-1920`; mortgage, `b3b-mort-1920`; Spanish plan, `b3a-span-small` →
   `f-span-small`. Layout (`needs.css`, `fit-content(34%)` rows).
+- **When the page holds one part and her answer runs past a line or two, her answer stands on the page
+  beside it, whole**, because the café's one small table stood alone on an empty page while the sentence
+  that answers it (when to reorder, and how much) stayed in the panel, hidden when it was small. A piece
+  of writing past her note keeps its own rule (her note with the questions). Café, `k-cafe-small` →
+  `n-cafe-small`. Layout (`NeedStage.tsx`, `beside`; `LEAD` from `theme/layout.ts`).
 - **When nothing is drawn, only writing is the page: two paragraphs or more after her first, or a long
   one**, because the Spanish plan's two-paragraph note stood as "What she wrote" with the questions
   docked beside it. Spanish plan, `b3-span-first` → `b3a-span-open`. Layout (`NeedStage.tsx written`).
