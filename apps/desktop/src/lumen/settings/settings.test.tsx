@@ -12,7 +12,7 @@ import { setPrefsPersist, useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
-import { useConnections, useWhatsApp } from "./accounts";
+import { useConnections } from "./accounts";
 import { useLedger } from "./costs";
 import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
@@ -82,7 +82,6 @@ const connections: Connection[] = [
   { kind: "gmail", status: "connected", writes: false, account: "me@example.test" },
   { kind: "notion", status: "disconnected", writes: false },
 ];
-const WHATSAPP = "Not built: WhatsApp offers no way in for a personal account, so there is nothing to connect.";
 const ledger: LedgerPage = {
   rows: [{ id: 1, ts: "2026-12-20T10:00:00Z", surface: "turn", space_id: "spc_1", engine: "claude_api", model: "claude-haiku", input_tokens: 1200, output_tokens: 300, cost_usd: 0.004, cost_estimated: true, latency_ms: 812, ok: true }],
   totals: { calls: 1, cost_usd: 0.004, cost_estimated: true },
@@ -120,7 +119,7 @@ beforeEach(() => {
   resetShell();
   resetVoice();
   resetTurn();
-  for (const s of [useSpend, useConnections, useWhatsApp, useLinks, useLedger]) s.getState().reset();
+  for (const s of [useSpend, useConnections, useLinks, useLedger]) s.getState().reset();
   resetVoiceStatus();
   vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
@@ -129,7 +128,6 @@ beforeEach(() => {
   vi.mocked(api.globalSpend).mockResolvedValue(spend);
   vi.mocked(api.voiceStatus).mockResolvedValue(voice);
   vi.mocked(api.connections).mockResolvedValue(connections);
-  vi.mocked(api.connectFlow).mockRejectedValue(new DaemonError(501, "not_built", WHATSAPP));
   vi.mocked(api.links).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue(ledger);
   vi.mocked(api.engineModels).mockResolvedValue({ engine: "claude_api", models: [{ id: "claude-haiku", label: "Claude Haiku", default: true }], source: "provider" });
@@ -337,10 +335,12 @@ describe("voice, accounts and apps", () => {
     expect(useVoiceStatus.getState().status?.speak.engine).toBe("off");
   });
 
-  it("lists the accounts, with WhatsApp's reason in the daemon's words", async () => {
+  it("lists the accounts, and says why WhatsApp has nothing to connect without asking for it", async () => {
     await open("#settings/accounts");
     expect(screen.getByText("me@example.test")).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(WHATSAPP)).toBeTruthy());
+    // The window says it itself: asking for a WhatsApp sign-in is always refused, and logs an error.
+    await waitFor(() => expect(screen.getByText("WhatsApp offers no way in for a personal account. Drop in a chat you exported instead.")).toBeTruthy());
+    expect(api.connectFlow).not.toHaveBeenCalled();
   });
 
   it("adds an app as waiting and opens its card to sign", async () => {

@@ -8,26 +8,15 @@ import * as api from "../../lib/api";
 import type { ConnectBody, Connection, ConnectorKind } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { wordsOf } from "../locale/said";
-import { t, wordsDir, type MessageKey } from "../locale/t";
+import { t, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, when } from "./parts";
-import { createRead, panelState, reasonOf, useWrites } from "./reads";
+import { createRead, panelState, useWrites } from "./reads";
 import type { ItemDef, Standing } from "./types";
 
 export const useConnections = createRead(async () => {
   const list = await api.connections();
   return Array.isArray(list) ? list : [];
-});
-
-/** WhatsApp's reason, in the daemon's words (it answers 501 for a kind with nothing to connect). */
-export const useWhatsApp = createRead(async () => {
-  try {
-    await api.connectFlow("whatsapp");
-    return "";
-  } catch (e) {
-    if (api.isNotBuilt(e)) return reasonOf(e);
-    throw e;
-  }
 });
 
 const NAME: Record<ConnectorKind, MessageKey> = {
@@ -65,11 +54,9 @@ export function accountsStanding(list: readonly Connection[] | null): Standing |
 
 export function useAccountsItem(): ItemDef {
   const r = useConnections();
-  const wa = useWhatsApp();
   useEffect(() => {
     if (r.state === "idle") void useConnections.getState().load();
-    if (wa.state === "idle") void useWhatsApp.getState().load();
-  }, [r.state, wa.state]);
+  }, [r.state]);
   const list = r.value;
   const on = list?.filter((c) => c.status === "connected").length ?? 0;
   const lapsed = list?.filter((c) => c.status === "needs_sign_in") ?? [];
@@ -110,7 +97,6 @@ export function useAccountsItem(): ItemDef {
 
 function AccountsDetail() {
   const list = useConnections((r) => r.value);
-  const why = useWhatsApp((r) => r.value);
   if (!list) return null;
   return (
     <>
@@ -128,7 +114,7 @@ function AccountsDetail() {
                 {t(NAME.whatsapp)}
                 <span className="lm-st-state">{t("settings.accounts.nothing")}</span>
               </b>
-              <small dir={wordsDir(why)}>{why || t(HOW.whatsapp)}</small>
+              <small>{t(HOW.whatsapp)}</small>
             </span>
             <span />
           </li>

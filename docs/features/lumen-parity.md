@@ -43,9 +43,9 @@ the counts differ in the screenshots taken after them (1440 and 1920 after the f
   - Eldervale's Use, 2 per visit: `GET /spaces/{id}/workspace` answers 404 for a project that was not
     built up, which is the daemon's documented answer; the browser logs every 404 (twice in a dev build,
     whose effects run twice).
-  - Settings, 6 or 7 per item: `GET /connectors/whatsapp/flow` answers 501 (WhatsApp's connector is
-    planned; the settings track accepted it), and `/devices`, `/devices/overlay` and `/devices/events`
-    answer 404 because the showcase daemon runs without the peer routes (`--no-peer`).
+  - Settings, per item: `/devices`, `/devices/overlay` and `/devices/events` answer 404 because the
+    showcase daemon runs without the peer routes (`--no-peer`). (Settings no longer asks for a WhatsApp
+    sign-in, which always answered 501.)
 - **Fixed** (one commit each, with a test):
   - The finished floating reply at rest in the dock's first cell showed its last line cut in half:
     68 px for 18 px lines (3.78 lines) at 1280 × 720 and 1366 × 768, every showcase project and
