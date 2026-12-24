@@ -78,7 +78,6 @@ interface Data {
   choresLoad: Load;
   choresProblem: string;
   route: Route;
-  /** A short-lived problem from an action outside a form (switching project). */
   /** The name of the project just erased here whose files another program still held; "" otherwise. */
   erasedLeft: string;
   /** Settings (ADR 0012) as the daemon last answered; `null` until it has. */
@@ -510,7 +509,6 @@ export const useMain = create<MainState>()((set, get) => ({
     }
     return run;
   },
-
 
   loadSettings: async () => {
     try {

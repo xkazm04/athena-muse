@@ -266,7 +266,7 @@ export const places = {
   "places.erase.busy": "Athena تعمل في هذا المشروع الآن؛ يمكنك إعادة المحاولة بعد أن تنتهي من عملها.",
   "places.erase.problem": "تعذّر حذف المشروع.",
   "places.erase.problem.read": "تعذّرت قراءة ما يحفظه المشروع.",
-  "places.erase.left": "مُحي {name}. يُبقي برنامج آخر أحد ملفاته مفتوحًا: ما تبقّى يُزال عند بدء تشغيل Athena التالي.",
+  "places.erase.left": "حُذف {name}. يُبقي برنامج آخر أحد ملفاته مفتوحًا: ما تبقّى يُزال عند بدء تشغيل Athena التالي.",
   "places.erase.left.ok": "فهمت",
 
   // routines

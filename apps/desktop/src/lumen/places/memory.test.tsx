@@ -194,9 +194,9 @@ describe("telling Athena something", () => {
 });
 
 describe("one memory, one layer down", () => {
-  const openFact = async (hash: string, fact: MemoryRow) => {
+  const openFact = async (hash: string, fact: MemoryRow, over: Parameters<typeof open>[1] = {}) => {
     remembers([fact]);
-    await open(hash);
+    await open(hash, over);
     await act(async () => void fireEvent.click(within(panel("Facts")).getByRole("button", { name: new RegExp(fact.line) })));
     return screen.getByRole("region", { name: "A fact" });
   };
@@ -324,6 +324,17 @@ describe("one memory, one layer down", () => {
     await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Move it" })));
     expect(api.moveMemory).toHaveBeenCalledWith("mem_1", "spc_b");
     expect(screen.queryByRole("region", { name: "A fact" })).toBeNull();
+  });
+
+  it("offers no closed project to move a core fact into, and no move when every one is closed", async () => {
+    const taken = { ...A, phase: "closed" as const };
+    let record = await openFact("#projects/core", row("mem_1", "Pays by card"), { spaces: [taken, B] });
+    const to = within(record).getByRole("combobox", { name: "Back into a project" }) as HTMLSelectElement;
+    expect([...to.options].map((x) => x.textContent)).toEqual(["Garden"]);
+    expect(to.value).toBe("spc_b");
+    cleanup();
+    record = await openFact("#projects/core", row("mem_1", "Pays by card"), { spaces: [taken] });
+    expect(within(record).queryByRole("combobox", { name: "Back into a project" })).toBeNull();
   });
 
   it("a project's fact made core is asked of the daemon once, and a refusal keeps the record open", async () => {

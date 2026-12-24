@@ -835,7 +835,7 @@ export const setup = {
   "setup.twin.sign.c.outlook": "يقرأ {account}، ولا يحذف البريد أو ينقله أبدًا.",
   "setup.twin.sign.c.byHand": "في WhatsApp، توقيع المسودة لا يرسل شيئًا: تنسخها وترسلها بنفسك.",
   "setup.twin.sign.c.auto": "لا توجد هنا قناة مضبوطة على الإرسال من تلقاء نفسها.",
-  "setup.twin.sign.c.remove": "لن يكتب أي مسودة حتى تجرّبه وتصدره. ومحو مشروعه يزيله.",
+  "setup.twin.sign.c.remove": "لن يكتب أي مسودة حتى تجرّبه وتصدره. وحذف مشروعه يزيله.",
   "setup.twin.sign.action": "اضغط مطولًا لتوقيع الحدود",
   "setup.twin.sign.receipt": "تم توقيع حدود توأمك، ولم يرسل التوقيع شيئًا.",
 

@@ -9,7 +9,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
 import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../lib/contract";
-import { reasonOf, useMain } from "../../main/store";
+import { isClosed, reasonOf, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -258,7 +258,8 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
   const [done, setDone] = useState("");
   const [also, setAlso] = useState(false);
   const exchange = whole.state === "ready" ? whole.data.exchange : undefined;
-  const [to, setTo] = useState(spaces[0]?.id ?? "");
+  const open = spaces.filter((s) => !isClosed(s)); // no fact is moved into a closed project
+  const [to, setTo] = useState(open[0]?.id ?? "");
   const fact = row.kind === "fact";
 
   const act = async (what: () => Promise<unknown>, said: string, fallback: string, leave = false) => {
@@ -351,14 +352,14 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
           <small className="lm-pl-meta">{t("places.mem.core.help")}</small>
         </div>
       ) : null}
-      {fact && !project && spaces.length ? (
+      {fact && !project && open.length ? (
         <div className="lm-pl-inline">
           <label className="lm-pl-label" htmlFor="lm-pl-move">
             {t("places.mem.move")}
           </label>
           <div>
             <select id="lm-pl-move" className="lm-pl-input" value={to} disabled={busy} onChange={(e) => setTo(e.target.value)}>
-              {spaces.map((s) => (
+              {open.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
