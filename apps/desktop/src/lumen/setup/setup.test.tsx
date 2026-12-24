@@ -14,8 +14,8 @@ import { resetVoice, spokenOf, useVoice as useWords } from "../shell/words";
 import { resetReading, useReading } from "../voice/readout";
 import { resetVoiceStatus } from "../voice/status";
 import { readTwin, useSetupData } from "./daemon";
-import { engineSign, keepTest, testFor, testOf } from "./engine";
-import { useRun } from "./run";
+import { enginePhase, engineSign, keepTest, testFor, testOf } from "./engine";
+import { answer, currentStep, startRun, stepsOf, useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
 import { blank, useWalk, type Json, type Walk } from "./walk";
 
@@ -258,6 +258,18 @@ describe("the setup shows what is in force", () => {
     nothingWritten();
   });
 
+  it("an answer that lands after its phase was opened again skips no question of the new run", async () => {
+    signedOnPlan();
+    vi.mocked(api.globalSpend).mockResolvedValue(spend(30));
+    await open("#setup/engine", chosen("claude_api"));
+    const P = enginePhase();
+    const late = answer(P, stepsOf(P)[0]!, "anthropic:key");
+    startRun("engine", true);
+    await act(async () => void (await late));
+    expect(currentStep(enginePhase())?.id).toBe("account");
+    expect(useRun.getState().last).toBeNull();
+  });
+
   it("confirming the tone as it stands writes nothing, a change made in Settings included", async () => {
     setWalk((w) => {
       w.seen = true;
@@ -333,6 +345,28 @@ describe("the setup shows what is in force", () => {
     await readTwin("tw_1");
     const w = useWalk.getState().walk;
     expect([w.twinId, w.done.twin, w.signed.twin, w.twinSkipped, w.a.twin]).toEqual([undefined, false, undefined, false, {}]);
+  });
+
+  it("says a twin with its limits signed drafts nothing until it is rehearsed and issued, and opens its page", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.twinId = "tw_1";
+      w.done.twin = true;
+      w.a.twin = { channels: "email", "email.acct": "gmail" };
+    });
+    const twin = (over: object) => ({ id: "tw_1", state: "setting_up", ready: true, pieces: [], samples: [], ...over }) as never;
+    vi.mocked(api.twin).mockResolvedValue(twin({}));
+    await open("#setup/ready", chosen("claude_code"));
+    const row = () => card().querySelector<HTMLElement>('[data-id="twin"]')!;
+    expect(row().textContent).toContain("Drafts nothing yet: one rehearsal left");
+    expect(row().hasAttribute("data-done")).toBe(false);
+    expect(card().textContent).not.toContain("Everything is set");
+    act(() => useSetupData.setState({ twin: twin({ state: "live" }) }));
+    expect(row().textContent).toContain("Every draft waits for you");
+    expect(card().textContent).toContain("Everything is set");
+    act(() => useSetupData.setState({ twin: twin({}) }));
+    act(() => void fireEvent.click(within(row()).getByRole("button", { name: "Finish it" })));
+    expect(useMain.getState().route).toEqual({ view: "twin", id: "tw_1" });
   });
 });
 

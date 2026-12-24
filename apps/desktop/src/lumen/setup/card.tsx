@@ -19,7 +19,7 @@ import { ChoiceKind, MatrixKind, SignKind } from "./kinds";
 import { Glyph } from "./marks";
 import { answer, currentStep, decideOne, goBack, labelOf, stepsOf, useRun } from "./run";
 import { ToneAbKind, ToneHearKind, ToneListenKind, ToneStyleKind, ToneVoiceKind, talkLine, toneName } from "./tone";
-import { AccountKind, ExamplesKind, LimitsKind, VoiceKind, twinSign, twinSummary } from "./twin";
+import { AccountKind, ExamplesKind, LimitsKind, VoiceKind, openTwin, twinLeft, twinLeftWords, twinSign, twinSummary } from "./twin";
 import type { KindName, KindProps, PhaseDef, StepDef } from "./types";
 import { assumed, setPreview, useWalk, type How, type Json, type SetupPhase } from "./walk";
 
@@ -311,7 +311,8 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
   const inForce = engineInForce(view);
   const tested = inForce ? testFor(inForce) : undefined;
   const twinDone = !!walk.done.twin;
-  const done = { ...walk.done, engine: ok };
+  const left = twinLeft(useSetupData((d) => d.twin));
+  const done = { ...walk.done, engine: ok, twin: twinDone && left === "nothing" };
   const notSure = assumed(walk);
   const head = useAsked("ready");
   const row = (id: SetupPhase, mark: ReactNode, name: string, need: string, value: string, sub: string, act: ReactNode) => (
@@ -339,7 +340,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             <BlueprintButton />
           </header>
           <h3 ref={head} tabIndex={-1}>
-            {ok ? (twinDone ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}
+            {ok ? (done.twin ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}
           </h3>
         </div>
         <div className="lm-su-orows">
@@ -371,11 +372,16 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             t("setup.twin"),
             t("setup.optional").toLowerCase(),
             twinDone ? twinSummary() : walk.twinSkipped ? t("setup.ready.notNow") : t("setup.ready.notSetTwin"),
-            twinDone ? t("setup.ready.twinSigned") : t("setup.ready.twinSub"),
+            twinDone ? twinLeftWords() : t("setup.ready.twinSub"),
             twinDone ? (
-              <button type="button" className="lm-su-mini" onClick={() => onChange("twin")}>
-                {t("setup.change")}
-              </button>
+              <>
+                <button type="button" className="lm-su-mini" onClick={openTwin}>
+                  {left === "nothing" ? t("setup.twin.left.openLive") : t("setup.twin.left.open")}
+                </button>
+                <button type="button" className="lm-su-mini" onClick={() => onChange("twin")}>
+                  {t("setup.change")}
+                </button>
+              </>
             ) : null,
           )}
         </div>

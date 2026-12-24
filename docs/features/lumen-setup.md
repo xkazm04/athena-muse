@@ -102,6 +102,9 @@ computer when its server lists one), and with none ready there is none and no De
 be left for later in one press, which skips the setup or keeps the engine in force; "Check again" asks the program
 itself through a preview, past the answer the daemon keeps 15 s; the focus moves to each new question. A plan
 account switched among several in Settings looks the same to a kept test result: not told apart.
+A twin learned and signed here drafts nothing yet, and the setup says so: its row names what is left (its page's
+questions, one rehearsal, or issuing it, read from the twin itself) and opens that page; "Everything is set" is
+said only of a live one. An answer belongs to its run: one that lands after the phase was opened again moves nothing.
 
 **Her voice lines are her own, shorter than her text** ([voice](voice.md#decisions) holds the whole
 decision). In the setup:

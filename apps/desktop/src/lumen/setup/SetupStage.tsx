@@ -17,7 +17,7 @@ import { engineFromDaemon, engineLinks, engineParts, enginePhase, inForceName } 
 import { bindLumen, currentStep, finishOrSave, speak, startRun, stepsOf, useRun } from "./run";
 import { line } from "../voice/lines";
 import { toneLinks, toneName, toneParts, tonePhase, dials, toneFromDaemon } from "./tone";
-import { Mirror, twinLinks, twinParts, twinPhase, chans } from "./twin";
+import { Mirror, twinLeft, twinLinks, twinParts, twinPhase, chans } from "./twin";
 import type { Mode, PartDef, PhaseDef } from "./types";
 import { SETUP_PHASES, useWalk, type SetupPhase } from "./walk";
 import { World } from "./world";
@@ -127,7 +127,8 @@ export function SetupStage({ step }: StageProps) {
   useEffect(() => {
     if (view !== "ready" || !read) return;
     useWalk.setState({ exposed: false, layer: null });
-    void speak(engineIn ? (walk.done.twin ? line("setup.ready.say.all") : line("setup.ready.say.one")) : line("setup.ready.say.first"));
+    const twinIn = twinLeft(useSetupData.getState().twin) === "nothing";
+    void speak(!engineIn ? line("setup.ready.say.first") : !walk.done.twin ? line("setup.ready.say.one") : twinIn ? line("setup.ready.say.all") : line("setup.ready.say.twin"));
     // said once when the summary opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, read]);
