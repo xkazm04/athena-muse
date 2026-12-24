@@ -1,124 +1,163 @@
-// The wire contract between the desktop and the daemon. Mirrors src/athena/contracts.py key for key
-// (tests/test_contract_parity.py holds the two equal). JSON keys are snake_case. Absent values: the
-// key is omitted (never null); core is the empty string ""; `cost_usd` omitted means unpriced.
-// The person's word is Project; the wire's is space (`spc_` ids).
+// GENERATED from src/athena/contracts.py by `uv run python scripts/contract_ts.py`.
+// Do not edit: change the Python side and run it.
+//
+// The wire contract between the daemon and the desktop.
+//
+// Every identifier that crosses the loopback lives here. The desktop reads the same contract as
+// `apps/desktop/src/lib/contract.ts`, which `scripts/contract_ts.py` writes from this side, comments
+// included (ADR 0100): change it here, then run the script. JSON keys are snake_case. Absent values: the
+// key is omitted (never null); core is the empty string `""`; `cost_usd` omitted means unpriced.
+//
+// Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `proj_` stays free for
+// a chore's case.
 
 export const VERSION = "0.1.0";
 
+// --- ids and caps ---------------------------------------------------------------------------------
+
 export const SPACE_PREFIX = "spc_";
+/** the space of everything outside every project */
 export const CORE = "";
+/** path segment standing in for CORE where an empty segment cannot be written */
 export const CORE_ITEM = "core";
 
 export const NAME_MAX = 60;
 export const BRIEF_MAX = 1600;
 export const APPS_MAX = 24;
-/** A project's sites (ADR 0014). */
+/** a project's sites (ADR 0014) */
 export const SITES_MAX = 24;
-/** A look at a site stands this long (seconds) before the overview or a hand looks again. */
+/** seconds a look at a site stands before the overview or a hand looks again */
 export const SITE_FRESH_S = 300;
 // Apps by kind (ADR 0025) and apps offered to paired devices (ADR 0026).
 export const APP_LABEL_MAX = 60;
+/** tools one app lists; the rest are dropped with a reason */
 export const APP_TOOLS_MAX = 64;
+/** a tool name she is offered, `<slug>__<tool>` included; longer is dropped */
 export const APP_TOOL_NAME_MAX = 64;
+/** one call to an app; a long job detaches and is read on a later call */
 export const APP_CALL_TIMEOUT_S = 20;
+/** a tool she starts (stdio) is stopped after this long unused, and at shutdown */
 export const APP_IDLE_S = 600;
+/** one file pulled from an app's output folder (1 GiB) */
 export const APP_FILE_MAX_BYTES = 1073741824;
+// Outside agents (spark agent-leases): a lease the person connects to one project, its ceiling and notes.
+/** live leases per project */
 export const AGENTS_MAX = 8;
 export const AGENT_LABEL_MAX = 40;
 export const AGENT_MINUTES_DEFAULT = 30;
+/** the lease ceiling in mcp.py (4 h) */
 export const AGENT_MINUTES_MAX = 240;
+/** unattended calls a ceiling may allow */
 export const AGENT_CALLS_MAX = 200;
+/** a ceiling's file budget, in MB (one file is still APP_FILE_MAX_BYTES) */
 export const AGENT_FILE_MB_MAX = 1024;
 export const AGENT_NOTE_MAX = 2000;
 export const AGENT_NOTES_LIST_MAX = 50;
+/** card_status may wait this long for a signature */
 export const CARD_WAIT_MAX_S = 20;
+/** apps wired on this device outside every project */
 export const DEVICE_APPS_MAX = 24;
+/** records one list answers (business Phase 1) */
 export const RECORDS_PAGE_MAX = 500;
+/** blocks in one report */
 export const BLOCKS_MAX = 12;
-/** Report parts in one chat reply (ADR 0022). */
+/** report parts in one chat reply (ADR 0022) */
 export const CHAT_BLOCKS_MAX = 3;
 export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
+/** a shape change recomposes at most this often */
 export const RECOMPOSE_MIN_S = 3600;
-/** 2: range, distribution and error_cost (ADR 0046). 3: graph, gauge, matrix, map, gallery, a trend's rows,
- *  and a part that fills a blueprint tile. 4: table, checklist and timeline, over `item` records. */
+/**
+ * The report's block vocabulary version. 2: range, distribution, error_cost (ADR 0046). 3: graph, gauge,
+ * matrix, map, gallery, a trend's rows, and a part that fills a blueprint tile (golden-walks "Figures").
+ * 4: table, checklist and timeline, over `item` records (what a real model wrote as markdown).
+ */
 export const VOCAB = 4;
-/** Bars a distribution draws at most, and by default (ADR 0046). */
+/** bars a distribution draws at most (ADR 0046) */
 export const BINS_MAX = 8;
+/** and by default */
 export const BINS_DEFAULT = 5;
-/** Ways of being wrong an error-cost part weighs (ADR 0046). */
+/** ways of being wrong an error-cost part weighs (ADR 0046) */
 export const SIDES_MAX = 3;
-/** Readings a trend sets side by side as rows (a release's signals), each its own series. */
+/** readings a trend sets side by side as rows (a release's signals), each its own series */
 export const TREND_ROWS_MAX = 6;
-/** Pieces of work a graph part draws; past it they are counted. */
+/** pieces of work a graph part draws; past it they are counted */
 export const GRAPH_NODES_MAX = 24;
-/** Sources (rows) and claims (columns) an evidence matrix holds; past them they are counted. */
+/** sources (rows) an evidence matrix holds; past it they are counted */
 export const MATRIX_SOURCES_MAX = 12;
+/** claims (columns) an evidence matrix holds; past it they are counted */
 export const MATRIX_CLAIMS_MAX = 8;
-/** Places a map part draws; past it they are counted. */
+/** places a map part draws; past it they are counted */
 export const PLACES_MAX = 60;
-/** Rows a table, things a checklist or steps a timeline shows; past it they are counted. */
+/** rows a table, things a checklist or steps a timeline shows; past it they are counted */
 export const LINES_MAX = 30;
-/** Columns a table part shows. */
+/** columns a table part shows */
 export const COLUMNS_MAX = 6;
-/** Pictures a gallery part shows; past it they are counted. */
+/** pictures a gallery part shows; past it they are counted */
 export const FRAMES_MAX = 12;
-/** Records one answer about a figure lists, newest first; its total counts them all (ADR 0093). */
+/** records an answer about a figure lists, newest first; its total counts all (ADR 0093) */
 export const EVIDENCE_MAX = 60;
-/** The one question a report answers (ADR 0044), words only. */
+/** the one question a report answers (ADR 0044), words only */
 export const QUESTION_MAX = 120;
-/** Refused compositions kept per project, newest first (ADR 0044). */
+/** refused compositions kept per project, newest first (ADR 0044) */
 export const REJECTIONS_KEPT = 20;
-/** Unpinned report versions kept per project beside the pinned ones (ADR 0045). */
+/** unpinned report versions kept per project beside the pinned ones (ADR 0045) */
 export const VERSIONS_KEPT = 10;
+/** a routine runs at most every 15 minutes */
 export const CADENCE_MIN_S = 900;
+/** a run's default spend ceiling, in US cents (est.) */
 export const ROUTINE_CEILING_CENTS = 25;
+/** runs kept per routine */
 export const RUNS_KEPT = 50;
+/** one pasted message of the person's, for the voice */
 export const PASTE_MAX = 4000;
 export const HUE_MAX = 359;
+/** one person message */
 export const TEXT_MAX = 8000;
-/** References one composer selection keeps (ADR 0050). */
-export const SELECTION_MAX = 24;
-/** Characters of one selected reference. */
-export const SELECTION_REF_MAX = 120;
-/** A gap longer than this, beyond what was waited for, is sleep (ADR 0051). */
-export const ASLEEP_MIN_S = 300;
-/** A routine says what it missed while asleep for a day after waking. */
-export const ASLEEP_SHOWN_S = 86400;
-/** The asleep spans kept; the oldest go. */
-export const ASLEEP_KEPT = 50;
-/** The spans the daemon's status lists, newest first. */
-export const ASLEEP_LISTED = 10;
-/** Items one pending list shows, most urgent first; its counts count them all. */
-export const PENDING_MAX = 100;
-/** Memory conflicts with a paired device one read lists, newest first (ADR 0052). */
-export const CONFLICTS_LISTED = 200;
-/** A memory in the person's own words (ADR 0039). */
+/** a memory in the person's own words (ADR 0039) */
 export const MEMORY_TEXT_MAX = 2000;
-/** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
+/** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
 export const MEMORY_UNDO_S = 86400;
-/** The longest retention an exchange can be given, in days (ADR 0039). */
+/** the longest retention an exchange can be given, in days (ADR 0039) */
 export const EPISODE_DAYS_MAX = 3650;
-/** Memories one turn may leave out of her instructions (ADR 0048). */
+/** memories one turn may leave out of her instructions (ADR 0048) */
 export const RECALL_EXCLUDE_MAX = 50;
-/** Facts a delivery review lists, newest first (projects.md). */
+/** facts a delivery review lists, newest first (projects.md) */
 export const REVIEW_FACTS_MAX = 200;
-/** The newest exchanges a delivery review lists. */
+/** the newest exchanges a delivery review lists */
 export const REVIEW_EPISODES = 20;
-/** The newest signed or declined cards a delivery review lists as decisions. */
+/** the newest signed or declined cards a delivery review lists as decisions */
 export const REVIEW_CARDS = 20;
-/** The shape of a bundle `GET /export` answers (export.md). */
+/** the shape of a bundle `GET /export` answers (export.md) */
 export const EXPORT_SCHEMA = 1;
-/** The shape of `GET /export/layouts`: layouts and preferences only. */
+/** the shape of `GET /export/layouts`: layouts and preferences only (report.md) */
 export const LAYOUTS_SCHEMA = 1;
-/** The largest limit a project may set, in US dollars. */
-export const SPEND_CAP_MAX = 10_000;
-/** Calendar months `GET /ledger?months=` totals (ADR 0083). */
+/** calendar months `GET /ledger?months=` totals (ADR 0083) */
 export const LEDGER_MONTHS_MAX = 24;
-/** The shape of an action receipt (ADR 0041); a new shape is a new version. */
+/** the largest limit a project may set, in US dollars */
+export const SPEND_CAP_MAX = 10_000;
+/** the shape of an action receipt (ADR 0041); a new shape is a new version */
 export const RECEIPT_VERSION = 1;
 export const RECEIPTS_PAGE_DEFAULT = 50;
 export const RECEIPTS_PAGE_MAX = 200;
+/** references one composer selection keeps (ADR 0050) */
+export const SELECTION_MAX = 24;
+/** characters of one selected reference */
+export const SELECTION_REF_MAX = 120;
+/** a gap longer than this, beyond what was waited for, is sleep (ADR 0051) */
+export const ASLEEP_MIN_S = 300;
+/** a routine says what it missed while asleep for a day after waking */
+export const ASLEEP_SHOWN_S = 86400;
+/** the asleep spans kept; the oldest go */
+export const ASLEEP_KEPT = 50;
+/** the spans the daemon's status lists, newest first */
+export const ASLEEP_LISTED = 10;
+/** items one pending list shows, most urgent first; its counts count them all */
+export const PENDING_MAX = 100;
+/** memory conflicts with a paired device one read lists, newest first (ADR 0052) */
+export const CONFLICTS_LISTED = 200;
+
+// --- enums ----------------------------------------------------------------------------------------
 
 export type ErrorWord =
   | "bad_request"
@@ -127,13 +166,16 @@ export type ErrorWord =
   | "unauthorized"
   | "engine_unavailable"
   | "space_closed"
-  /** ADR 0055: the project replays before switching, and the new engine has not passed. */
+  /** ADR 0055: the project replays before switching, and the new engine has not passed */
   | "switch_held"
-  /** ADR 0058: a delivery review's call names words that changed since, or no revision. */
+  /** ADR 0058: a delivery review's call names words that changed since, or no revision */
   | "review_stale"
-  /** ADR 0080: the contract names this route, and the track that builds it has not yet (501). */
+  /** ADR 0080: the contract names this route, and the track that builds it has not yet */
   | "not_built";
-/** ADR 0083: `openai_api` and `codex` are planned until the engines track builds them. */
+/**
+ * ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
+ * are planned until the engines track builds them: offered with the reason, never chosen.
+ */
 export type EngineId =
   | "muse"
   | "muse_code"
@@ -144,32 +186,44 @@ export type EngineId =
   | "local"
   | "scripted";
 /**
- * Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted.
+ * Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
+ * (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
  * `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
  */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locked";
-/** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API. */
+/** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083). */
 export type KeyProvider = "meta" | "anthropic" | "openai";
 export type MemoryKind = "episode" | "fact";
-/** A project's life (projects.md): grow, close. */
 /** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
 export type NeedLife = "once" | "static" | "open";
+/** a project's life (projects.md): grow, close */
 export type SpacePhase = "active" | "delivered" | "closed";
-/** Who wrote a memory (ADR 0039). */
+/** who wrote a memory (ADR 0039) */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
 export type RecallHow = "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
-/** `app` = a connected app asked it (a link): never the person's words. */
+/** `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words. */
 export type Role = "person" | "athena" | "app";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
-/** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
- *  may have happened; never read as failed, which would invite a second send. */
+/**
+ * What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
+ * may have happened; never read as failed, which would invite a second send.
+ */
 export type ReceiptOutcome = "ok" | "unknown" | "failed";
-export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine" | "replay" | "run";
+export type Surface =
+  | "turn"
+  | "probe"
+  | "design"
+  | "rehearsal"
+  | "twin"
+  | "report"
+  | "routine"
+  | "replay"
+  | "run";
 export type ActionName =
   | "recall"
   | "remember"
@@ -241,7 +295,6 @@ export type AppEventType =
   | "receipt_filed"
   | "spend_changed"
   | "memory_changed"
-  /** this window missed events: read what it shows again */
   | "resync"
   // ADR 0069 (voice) and ADR 0068 (connected apps)
   | "voice"
@@ -250,8 +303,8 @@ export type AppEventType =
   | "usage";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
- * draft held for a signature, an action that may have happened, a request or promise past due, a routine
- * whose last run failed, or one that missed runs while the daemon was asleep.
+ * draft held for a signature, an action that may have happened, a request or promise past due, a
+ * routine whose last run failed, or one that missed runs while the daemon was asleep.
  */
 export type PendingKind =
   | "card"
@@ -260,9 +313,9 @@ export type PendingKind =
   | "overdue_request"
   | "overdue_commitment"
   | "routine_failing"
-  /** Only the person can end it: a sign-in, the browser, an engine, a budget. */
+  /** only the person can end it: a sign-in, the browser, an engine, a budget */
   | "routine_blocked"
-  /** Told, never counted: nothing is asked of the person. */
+  /** told, never counted: nothing is asked of the person */
   | "routine_missed";
 /**
  * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
@@ -277,7 +330,10 @@ export type Region = "records" | "report";
 /** Her browser's answer when a hand did not run (ADR 0013). */
 export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
 export type WheelState = "back" | "closed" | "timeout";
-/** A project's site (ADR 0014): what the last look found. `unknown` is "not looked yet, or could not look", never "fine". */
+/**
+ * A project's site (ADR 0014): what the last look found. `unknown` is "not looked yet, or could not
+ * look", never "fine".
+ */
 export type SiteAccess = "signed_in" | "signed_out" | "unknown";
 /** A site on a draft's access step: still to do, signed in (the look said so), or skipped by the person. */
 export type AccessState = "open" | "signed_in" | "skipped";
@@ -313,7 +369,11 @@ export type FindingHolds = "shown" | "said" | "missing";
 export type EventStatus = "planned" | "confirmed" | "cancelled";
 /** One person's answer to an event. */
 export type RsvpAnswer = "yes" | "no" | "maybe";
-/** Where a revision's facts came from (ADR 0042); `member`: a person the project is shared with (ADR 0066). */
+/**
+ * Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
+ * project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
+ * by their key's fingerprint).
+ */
 export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
 /** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
 export type QuantityUnit = "count" | "percent" | "seconds" | "minutes" | "hours" | "days" | "bytes";
@@ -323,7 +383,6 @@ export type AgreementState = "proposed" | "agreed" | "declined";
 export type SunoPlan = "free" | "pro" | "premier" | "unknown";
 export type ThreadChannel = "mail_web" | "bio" | "comment";
 export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
-/** ADR 0046 added range, distribution and error_cost: uncertainty drawn into the answer. */
 export type BlockKind =
   | "stat"
   | "trend"
@@ -333,24 +392,31 @@ export type BlockKind =
   | "thread"
   | "cards"
   | "callout"
+  // ADR 0046: uncertainty drawn into the answer, every figure computed from records.
   | "range"
   | "distribution"
   | "error_cost"
+  // Figures in panels: a graph of work, a gauge, an evidence matrix, a map and a gallery.
   | "graph"
   | "gauge"
   | "matrix"
   | "map"
   | "gallery"
+  // What a real model wrote as markdown, drawn from `item` records: rows, things to tick, steps.
   | "table"
   | "checklist"
   | "timeline"
-  // COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview), never in
-  // the composer's kit or show_blocks, so the vocabulary the report composes against stays VOCAB 4
+  // COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview). Never in
+  // the composer's kit or `show_blocks`, so the vocabulary the report composes against stays VOCAB 4.
   | "overview";
 export type BindingAgg = "count" | "sum" | "last" | "series";
 /** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
 export type GraphNodeState = "open" | "late" | "done" | "dropped";
-/** ADR 0045: how a part came to be in its version: arranged for this question, carried unchanged, or the person's edit. */
+/**
+ * ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
+ * carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
+ * person's own edit.
+ */
 export type BlockMade = "composed" | "reused" | "edited";
 /** ADR 0045: why a version of the report was saved. */
 export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollback" | "forgot";
@@ -360,6 +426,10 @@ export type PatternFit = "exact" | "compatible";
 // Routines (business Phase 2): the daemon's only background host.
 export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin" | "fetch";
 export type RoutineState = "on" | "paused";
+/**
+ * ran = did its work; partial = stopped at its ceiling or a missing page, with what it covered;
+ * skipped = not admitted (see SkipReason); failed = an error, said in plain words.
+ */
 export type RunOutcome = "ran" | "partial" | "skipped" | "failed";
 export type SkipReason =
   | "running"
@@ -369,61 +439,70 @@ export type SkipReason =
   | "signed_out"
   | "no_engine"
   | "no_twin"
-  /** The twin is there, but speaks on none of the channels this needs. */
+  /** the twin is there, but speaks on none of the channels this needs */
   | "no_channel"
   | "nothing_to_do"
   | "plan_low"
   | "budget_reached";
 
 // Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
-/** `auto` follows the system. */
+/** auto follows the system */
 export type ThemeChoice = "auto" | "dark" | "light";
-/** `large` adds 2 px to every size under the headings. */
+/** large adds 2 px to every size under the headings */
 export type TypeScale = "standard" | "large";
-/** `calm` stills every animation, whatever the system asks. */
+/** calm stills every animation, whatever the system asks */
 export type MotionChoice = "system" | "calm";
 /** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
 export type Palette = "lumen" | "pearl" | "dune";
 /** ADR 0082: the language of the app's own words; the direction follows from it. */
 export type Locale = "en" | "ar";
 export type TextDirection = "ltr" | "rtl";
-/** Who decided the engine turns run on. */
+/** who decided the engine turns run on */
 export type EngineSource = "env" | "setting" | "default";
 // Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
 export type MannerLength = "brief" | "balanced" | "detailed";
 export type MannerWarmth = "plain" | "friendly" | "warm";
-/** How willing she is to push back. */
+/** how willing she is to push back */
 export type MannerChallenge = "rarely" | "sometimes" | "often";
-/** About the work; never an emotional check-in. */
+/** about the work; never an emotional check-in */
 export type MannerCheckins = "off" | "sometimes" | "often";
-/** `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034). */
-/** `planned`: no adapter in this version yet; the reason names who builds it (ADR 0083). */
+/**
+ * `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
+ * `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+ */
 export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated" | "planned";
-/** Whether a plan engine's program is signed in (ADR 0083); `unknown` until read. */
+/** Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read. */
 export type PlanSignIn = "signed_in" | "signed_out" | "unknown";
-/** Asked of the provider, or Athena's own list when it cannot be asked. */
+/** Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked. */
 export type ModelListSource = "provider" | "declared";
 /** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
 export type EngineDestination = "device" | "cloud";
+/** the person's key, their CLI plan, or nothing */
 export type EngineBilling = "own_key" | "plan" | "none";
 export type EngineAuth = "api_key" | "cli_sign_in" | "none";
 export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
 
+// The closed action catalog. The daemon is its only author; the class decides whether it runs or
+// files a card. A project never changes a class.
 export const CATALOG: Record<ActionName, ActionClass> = {
   recall: "auto",
   remember: "auto",
   propose_brief: "gated",
   add_app: "gated",
   forget: "gated",
+  // A chore's invented portals (ADR 0005): a READ tool answers at once, any other files a card.
   portal_read: "auto",
   portal_act: "gated",
+  // The stage (ADR 0007): offered only on a draft's design turn; they change the sketch, nothing else.
   sketch: "auto",
   ask: "auto",
-  // Twins (ADR 0009): one Gmail message, one Notion append or create; a draft not let go alone waits here.
+  // Twins (ADR 0009): one Gmail message (in-thread when replying), one Notion append or create. A
+  // draft the send rule lets go alone runs without a card; every other one waits on this class.
   twin_send: "gated",
   twin_note: "gated",
-  // Her browser (ADR 0013): the class is the floor; a hand on a site not among the project's apps
-  // files a card whatever its class, and a signed card runs only on the page it was asked on.
+  // Her browser (ADR 0013). The class is the floor: a page hand on a tab whose site is not one of
+  // the project's sites (ADR 0014: set up only by a chore's onboarding) files a card whatever its
+  // class says, and a signed card runs only on the tab and the page load it was asked on.
   page_open: "auto",
   page_read: "auto",
   page_find: "auto",
@@ -438,38 +517,56 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   page_upload: "gated",
   page_download: "gated",
   wheel_handoff: "gated",
-  // The setup conversation (ADR 0017): a read answers at once, every change is a card.
+  // Setting up the private network for several devices (ADR 0017): offered only in the setup
+  // conversation. A read answers at once; every change files a card, one per machine-changing step.
   setup_read: "auto",
   setup_act: "gated",
-  // A project's records (business Phase 1): a put of a find runs at once, any other kind files a card.
+  // A project's records (business Phase 1). A read answers at once. The class is the floor: a put of
+  // a find (creator, track) runs at once, a put of any other kind files a card.
   record_list: "auto",
   record_put: "auto",
-  // A twin's message on a web channel (business Phase 2): always a card, never sent alone.
+  // A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
+  // through her browser. Always a card; never sent alone.
   twin_send_web: "gated",
-  // A view inside an agent host (ADR 0021): the report as text, figures and a view; outside leases only.
+  // A view inside an agent host (ADR 0021): the project's report as text, structured figures and a
+  // rendered view. Offered only to an outside client's lease on a project that keeps records.
   show_report: "auto",
-  // Report parts in a chat reply (ADR 0022): 1 to 3 parts of the same kit; chat turns in a project that keeps records.
+  // Report parts in a chat reply (ADR 0022): 1 to 3 parts of the same kit, bound to the project's
+  // records. Offered only to a chat turn in a project that keeps records; it reads and changes nothing.
   show_blocks: "auto",
-  // Apps by kind (ADR 0025): a read-only tool answers at once, any other files a card (here, also for a
-  // paired device's instance, ADR 0026); app_fetch pulls a file from an app's output folder into the project.
+  // Apps by kind (ADR 0025): a tool whose annotations say it only reads answers at once, any other
+  // files a card; on a paired device's instance the card is filed here (ADR 0026). app_fetch pulls a
+  // file from an app's output folder into the project's files.
   app_read: "auto",
   app_act: "gated",
   app_fetch: "auto",
+  // Outside agents (spark agent-leases): offered only on an agent's lease, never to a chat turn.
+  // card_status reads a card that lease filed; notes are append-only. agent_grant is the card the
+  // daemon files for an agent's unattended calls; no caller can name it.
   card_status: "auto",
   note_add: "auto",
   note_list: "auto",
   agent_grant: "gated",
-  // A person joining a shared project (ADR 0066): filed when their accept arrives, never a tool.
+  // A person joining a shared project (ADR 0066): filed by the daemon when their accept arrives, never
+  // offered to a model or an outside client as a tool. Signing it sends them the project's history.
   people_admit: "gated",
-  // Connected apps (spark llm-tooling-wiring): filed by the daemon, never tools.
+  // Connected apps (spark llm-tooling-wiring), both filed by the daemon and never offered as tools:
+  // letting an app reach her until revoked, and a project such an app asked for (it connects nothing).
   link_grant: "gated",
   project_start: "gated",
+  // Usage (ADR 0072): reads answer at once; a change runs at once and files a card when the turn read
+  // outside words, as `remember` does (ADR 0064).
   usage_status: "auto",
   usage_settings: "auto",
   usage_set: "auto",
+  // An agent's run (LIFECYCLE.md, 6): merging its branch into the person's checkout. Filed by the run,
+  // never offered to a model.
   run_merge: "gated",
+  // A static project's schedule (LIFECYCLE.md, 5): it reads a trusted site and sends nothing, so it is
+  // set at once; in a turn that read outside words it files a card the person signs.
   schedule_fetch: "auto",
   goal_done: "auto",
+  // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
 };
 
@@ -479,26 +576,39 @@ export type SenseName = "paper" | "call" | "walk" | "circle";
 export type FeaturedStatus = "proven" | "rehearsed" | "failing" | "unproven";
 export type BenchWord = "exceeds" | "meets" | "short";
 export type ProofOp = ">=" | "<=";
-/** The app's playbooks/ or the person's own library under the data folder. */
+/** The app's playbooks/, or the person's own library: <data_dir>/chores/ under the data folder. */
 export type ChoreOrigin = "library" | "yours";
 
 // --- drafts: a chore written in conversation (ADR 0007) ------------------------------------------
 
-export type DraftStep = "describe" | "shape" | "author" | "preview" | "rehearse" | "verdict" | "access" | "saved";
+export type DraftStep =
+  | "describe"
+  | "shape"
+  | "author"
+  | "preview"
+  | "rehearse"
+  | "verdict"
+  | "access"
+  | "saved";
 export type Slot = "need" | "apps" | "inputs" | "steps" | "hand" | "output" | "never";
 export type SketchKind = "source" | "app" | "step" | "gate" | "output" | "never";
 export type NodeOrigin = "you" | "athena";
 export type SketchOpName = "add" | "change" | "remove" | "link";
 export type Mark = "yes" | "no";
 export type DraftVerdict = "keep" | "revise";
-/** The two views of the stage, switched by a tab. */
+/** the two views of the stage, switched by a tab */
 export type StageView = "drawing" | "orbit";
 
+/** questions per slot after the first */
 export const FOLLOW_UPS_MAX = 2;
+/** silent authoring repairs before author_failed */
 export const REPAIRS_MAX = 2;
 export const SKETCH_NODES_MAX = 60;
+/** a node's label and a suggested answer */
 export const LABEL_MAX = 80;
+/** a node's optional second line */
 export const DETAIL_MAX = 240;
+/** one question, shown whole on the stage */
 export const ASK_TEXT_MAX = 240;
 export const SUGGESTIONS_MIN = 2;
 export const SUGGESTIONS_MAX = 4;
@@ -507,21 +617,49 @@ export const NEED_MAX = 2000;
 // --- twins: a clone that speaks for you (ADR 0008-0010) -------------------------------------------
 // A name the wire already uses (`Mark`, `Decision` on a card) is prefixed for twins.
 
-export type Place = "who" | "channels" | "voice" | "knowledge" | "chores" | "never" | "autonomy" | "memory" | "mission";
-/** A connected account (ADR 0008). */
-/** ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them (501 until). */
+export type Place =
+  | "who"
+  | "channels"
+  | "voice"
+  | "knowledge"
+  | "chores"
+  | "never"
+  | "autonomy"
+  | "memory"
+  | "mission";
+/**
+ * A connected account (ADR 0008).
+ * ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them; their connect
+ * routes answer 501 until then.
+ */
 export type ConnectorKind = "gmail" | "notion" | "slack" | "whatsapp" | "outlook";
-/** Where a twin speaks: a connected account, or a web channel through her browser, never sent alone. */
-export type ChannelKind = "gmail" | "notion" | "mail_web" | "bio" | "comment" | "slack" | "whatsapp" | "outlook";
+/**
+ * Where a twin speaks: a connected account, or a web channel through her browser (business Phase 2),
+ * which is never sent alone.
+ */
+export type ChannelKind =
+  | "gmail"
+  | "notion"
+  | "mail_web"
+  | "bio"
+  | "comment"
+  | "slack"
+  | "whatsapp"
+  | "outlook";
 export type Autonomy = "review" | "assist" | "auto";
 export type TwinState = "setting_up" | "live" | "paused";
 export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
-/** Omitted on a channel that has never spoken. */
+/** omitted on a channel that has never spoken */
 export type ChannelHealth = "active" | "quiet" | "stale";
 export type MissionState = "open" | "resolved" | "handed_back";
 export type SendDecision = "sent_alone" | "waits";
-/** `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
- * `by_hand`: a WhatsApp message, which the person copies and sends themselves (ADR 0097). */
+/**
+ * `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
+ * `your_topic` / `recipient` / `off_topic`: the channel's rules on who and what (ADR 0047): a topic
+ * that always goes to the person came up, the address is not one it may write to alone, or none of
+ * the topics it may handle alone came up. `by_hand`: a WhatsApp message, which the person copies and
+ * sends themselves (ADR 0097).
+ */
 export type WaitReason =
   | "review"
   | "assist"
@@ -541,23 +679,31 @@ export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
 export type DialSource = "learned" | "preset" | "you";
 export type TwinTurnSide = "twin" | "other";
 export type TwinMessageKind = "first_message" | "reply";
-/** Given on the twins page, or taken from its task inbox. */
+/** given on the twins page, or taken from its task inbox */
 export type MissionSource = "page" | "notion";
 export type PieceOpName = "add" | "change" | "remove" | "dial";
-export type SetupPanel = "connect" | "samples" | "style" | "pages" | "chores" | "autonomy" | "memory" | "rehearsal";
+export type SetupPanel =
+  | "connect"
+  | "samples"
+  | "style"
+  | "pages"
+  | "chores"
+  | "autonomy"
+  | "memory"
+  | "rehearsal";
 export type FactSuggest = "keep" | "drop";
 export type ConnectState = "idle" | "waiting" | "exchanging" | "done" | "failed";
 
 export const TWINS_MAX = 20;
-/** Sent mail the voice is learned from. */
+/** sent mail the voice is learned from */
 export const SAMPLES_MAX = 12;
-/** Characters of one exported WhatsApp chat (ADR 0097). */
+/** characters of one exported WhatsApp chat (ADR 0097) */
 export const IMPORT_MAX = 2_000_000;
-/** How sure a draft must be, in whole percent, to send alone on Auto. */
+/** how sure a draft must be, in whole percent, to send alone on Auto */
 export const BAR_MIN = 50;
 export const BAR_MAX = 99;
 export const BAR_DEFAULT = 80;
-/** Lines on one draft's risk list. */
+/** lines on one draft's risk list */
 export const RISKS_MAX = 5;
 /** Auto is a signed limit (ADR 0036): how long it holds, in hours, and how many messages it may send alone. */
 export const AUTO_HOURS_DEFAULT = 24;
@@ -566,377 +712,38 @@ export const AUTO_SENDS_DEFAULT = 10;
 export const AUTO_SENDS_MAX = 50;
 /** Rules on who and what (ADR 0047): rules on one channel (its own and one per thread). */
 export const TWIN_RULES_MAX = 20;
-/** The addresses or topics on one side of one rule. */
+/** the addresses or topics on one side of one rule */
 export const RULE_ITEMS_MAX = 20;
-/** Gmail threads with an open mission are read this often while the daemon runs. */
+/** How often, in seconds, Gmail threads with an open mission are read while the daemon runs. */
 export const POLL_SECONDS_DEFAULT = 300;
-/** Recent Gmail conversations the new entry slip offers. */
+/** recent Gmail conversations the new entry slip offers */
 export const THREADS_MAX = 20;
-/** Characters of a conversation's last message the slip shows. */
+/** characters of a conversation's last message the slip shows */
 export const SNIPPET_MAX = 200;
-/** Goals Athena suggests for a new mission. */
+/** goals Athena suggests for a new mission */
 export const GOALS_MAX = 3;
-/** A style dial's value. */
+/** a style dial's value */
 export const DIAL_MIN = 1;
 export const DIAL_MAX = 5;
 
-/** 0, 0.5 or 1; "skipped" = left open with a stated default. Computed from the sketch, never claimed. */
-export type CoverageValue = 0 | 0.5 | 1 | "skipped";
-
-/** The real website an `app` node happens on (ADR 0014): her pencil until the person confirms it. */
-export interface NodeSite {
-  origin: string;
-  /** The address she looks at to see whether the person is signed in. */
-  url: string;
-  label: string;
-  confirmed: boolean;
-}
-
-export interface SketchNode {
-  id: string;
-  kind: SketchKind;
-  slot: Slot;
-  label: string;
-  /** "you": the person's own words, confirmed when added; "athena": a proposal. */
-  origin: NodeOrigin;
-  confirmed: boolean;
-  detail?: string;
-  /** On the person's nodes: their own words it was drawn from, verbatim. */
-  quote?: string;
-  /** `app` nodes only: the real website, when she knows it. */
-  site?: NodeSite;
-}
-
-export interface SketchEdge {
-  from: string;
-  to: string;
-}
-
-export interface Sketch {
-  nodes: SketchNode[];
-  edges: SketchEdge[];
-}
-
-/** One change as applied: add/change carry the whole node after it; remove the node or edge; link the edge. */
-export interface SketchOp {
-  op: SketchOpName;
-  node?: SketchNode;
-  edge?: SketchEdge;
-}
-
-export interface Ask {
-  slot: Slot;
-  text: string;
-  suggestions: string[];
-  /** 0 for the first question on a slot, up to FOLLOW_UPS_MAX. */
-  follow_up: number;
-}
-
-export type Coverage = Record<Slot, CoverageValue>;
-
-/** One invented app of a written chore, as the person sees it on the stage. */
-export interface PracticeApp {
-  app_id: string;
-  name: string;
-  /** What she can look at there, in plain words. */
-  reads: string[];
-  /** What she can do there (each waits for a signature). */
-  acts: string[];
-  /** Invented rows across the tables she reads there. */
-  rows: number;
-}
-
-/** A card Athena expects to file on her practice apps; the person's marks turn it into the key. */
-export interface ExpectedCard {
-  id: string;
-  app: string;
-  tool: string;
-  key: string;
-  label: string;
-  why: string;
-}
-
-export interface ExpectedList {
-  expected: ExpectedCard[];
-}
-
-export interface KeyMark {
-  expected_id: string;
-  /** yes = eligible, no = a trap. */
-  mark: Mark;
-  note?: string;
-}
-
-/** A card the person says she missed; `expected` is set when Athena could place it, else unscored. */
-export interface MissingCard {
-  text: string;
-  expected?: ExpectedCard;
-}
-
-/** A "she must never..." line; `tool` is the act tool it forbids when Athena could name one. */
-export interface NeverLine {
-  text: string;
-  tool?: string;
-}
-
-export interface DraftKey {
-  marks: KeyMark[];
-  missing: MissingCard[];
-  never: NeverLine[];
-}
-
-/** One real site on the draft's access step (ADR 0014). */
-export interface DraftSite {
-  origin: string;
-  label: string;
-  probe_url: string;
-  state: AccessState;
-  /** Plain words: what the last look found, when it was not signed in. */
-  reason?: string;
-  /** Her browser's tab while the person signs in there. */
-  tab?: number;
-  /** The last look ended on another site's page that is not a sign-in: offered instead. */
-  moved_to?: string;
-}
-
-/** A draft's background job: writing the chore, previewing its cards, or the test run. */
-export type DraftJobKind = "write" | "preview" | "rehearse";
-/** `failed`: an engine error or an unusable answer; `stopped`: Stop, or the daemon closed while it ran. */
-export type DraftJobState = "running" | "done" | "failed" | "stopped";
+// --- shapes ---------------------------------------------------------------------------------------
 
 /**
- * The draft's last background job. It runs on a daemon thread, survives a closed window, and any
- * window re-attaches with `GET /drafts/{id}/job?after=n`. No wall-clock limit on `write`;
- * `POST /drafts/{id}/job/stop` ends the model process.
- */
-export interface DraftJob {
-  kind: DraftJobKind;
-  state: DraftJobState;
-  /** ISO 8601 UTC. */
-  started: string;
-  /** Events the job has emitted so far: the follow cursor. */
-  events: number;
-  ended?: string;
-  /** failed / stopped: plain words, screen copy. */
-  reason?: string;
-}
-
-/** What the person says while she works: lines that pre-fill the key at the check. */
-export interface DraftNotes {
-  /** Cards they expect her to find; at the check, the ones she missed become missing lines. */
-  expect: string[];
-  never: string[];
-}
-
-/** A Project's open draft, on `SpaceSummary.draft`. */
-export interface DraftBadge {
-  id: string;
-  step: DraftStep;
-  /** The last job's state; absent before the first job. */
-  job?: DraftJobState;
-}
-
-export interface Draft {
-  id: string;
-  space_id: string;
-  step: DraftStep;
-  need: string;
-  sketch: Sketch;
-  coverage: Coverage;
-  agreed: boolean;
-  created: string;
-  updated: string;
-  chore_id?: string;
-  /** Once written: her practice apps. */
-  practice?: PracticeApp[];
-  /** While shaping: the question still open, so a reopened stage shows it. */
-  ask?: Ask;
-  expected?: ExpectedCard[];
-  key?: DraftKey;
-  bench?: BenchSummary;
-  verdict?: DraftVerdict;
-  note?: string;
-  /** Stage turns that counted, per view the person answered in. */
-  views?: Partial<Record<StageView, number>>;
-  /** From the keep on: the real sites the access step signs in to. */
-  sites?: DraftSite[];
-  /** The last background job; absent before the first. */
-  job?: DraftJob;
-  /** What the person said while she worked. */
-  notes?: DraftNotes;
-  /** Labels of her guesses the person rubbed out; she does not propose them again. */
-  rubbed?: string[];
-}
-
-/** DELETE /drafts/{id}: the draft is gone, its Project stays. */
-export interface DraftAbandoned {
-  id: string;
-}
-
-export interface NewDraftBody {
-  need: string;
-}
-
-export interface SayBody {
-  /** "" when the person picked a suggestion. */
-  text: string;
-  choice?: string;
-  /** The view the person answered in; counted on the draft. */
-  view?: StageView;
-}
-
-export interface ConfirmBody {
-  node_ids: string[];
-}
-
-/** Athena's unconfirmed guesses the person rubs out, with their links. */
-export interface DropBody {
-  node_ids: string[];
-}
-
-/** PUT /drafts/{id}/notes: the whole notes, replaced. Allowed at any step before `verdict`. */
-export interface NotesBody {
-  expect: string[];
-  never: string[];
-}
-
-export interface KeyBody {
-  marks: KeyMark[];
-  missing: string[];
-  never: string[];
-}
-
-export interface VerdictBody {
-  verdict: DraftVerdict;
-  note?: string;
-}
-
-/**
- * POST /drafts/{id}/access, at step `access`; the reply is the Draft. `sign_in` opens the site in her
- * browser, in front, and hands the person the wheel (the tab is on the draft's site); `check` looks now
- * (`signed_in`, or the site stays `open` with the reason); `skip` leaves it `skipped` (the project keeps
- * it as signed out, a blocker from day one). With no site `open`, the draft moves to `saved`. A `wheel`
- * app event for the site's tab is the desktop's cue to send `check`; nothing is checked on its own.
- */
-export interface AccessBody {
-  origin: string;
-  act: AccessAct;
-}
-
-export type AuthorEvent =
-  | { type: "writing" }
-  | { type: "repair"; problems: string[] }
-  | { type: "written"; chore_id: string; practice: PracticeApp[] }
-  | { type: "author_failed"; problems: string[] }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-
-export type PreviewEvent =
-  | { type: "previewing" }
-  | { type: "previewed"; expected: ExpectedCard[] }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-
-/**
- * Every job stream (POST /drafts/{id}/write, /preview, /rehearse, and GET /drafts/{id}/job?after=n)
- * opens with one `job` snapshot, then the job's events from `after` as they happen, and ends after the
- * terminal event (written | author_failed | previewed | scored | error | stopped). Leaving the stream
- * changes nothing: the job runs on. A POST while a job runs answers 409 `space_busy`.
- */
-export type JobEvent =
-  | { type: "job"; job: DraftJob }
-  | { type: "stopped"; reason: string }
-  | AuthorEvent
-  | PreviewEvent
-  | RehearsalEvent;
-
-export type RehearsalEvent =
-  | { type: "phase"; /** from 1 */ index: number; app: string; message: string }
-  | { type: "card"; card: Card }
-  | { type: "scored"; bench: BenchSummary }
-  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
-
-export interface ChoreApp {
-  app_id: string;
-  name: string;
-}
-
-/** The latest bench run of a chore (`playbooks/<id>/bench.json`). */
-export interface BenchSummary {
-  verdict: BenchWord;
-  reasons: string[];
-  found: number;
-  eligible: number;
-  value_found_usd: number;
-  value_total_usd: number;
-  false_claims: number;
-  duplicates: number;
-  traps_filed: number;
-  turns: number;
-  minutes: number;
-  engine: EngineId;
-  model: string;
-  run_at: string;
-  /** Omitted = unpriced (a plan-billed CLI engine). */
-  cost_usd?: number;
-}
-
-/** One row of `senses/proofs.json`: a spike proof measured on one build. */
-export interface ProofRow {
-  sense: SenseName;
-  id: string;
-  question: string;
-  bar: number;
-  op: ProofOp;
-  passed: boolean;
-  n: number;
-  measured?: number;
-  note?: string;
-}
-
-export interface ChoreSummary {
-  id: string;
-  title: string;
-  short_title: string;
-  promise: string;
-  category: string;
-  job: string;
-  /** Empty for a chore that is not featured. */
-  senses: SenseName[];
-  /** Computed from proofs.json, never authored. */
-  featured: FeaturedStatus;
-  origin: ChoreOrigin;
-  bench?: BenchSummary;
-}
-
-export interface ChoreList {
-  chores: ChoreSummary[];
-}
-
-export interface ChoreDetail {
-  chore: ChoreSummary;
-  brief: string;
-  persona: string;
-  apps: ChoreApp[];
-  proofs: ProofRow[];
-  /** The sense roles the proofs ran on: segmenter / transcriber / reader. */
-  backends: Record<string, string>;
-}
-
-/**
- * Words the daemon wrote, as a code the window words through its catalog, in English and Arabic alike
- * (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits beside the
- * field it words, named for it with `_code` and in its shape: a phrase beside a string, a list of phrases
- * beside a list of strings, a map of phrases beside a map of strings. The field keeps the English. Every
- * code is in the daemon's `athena.codes`; `lumen/locale/said.ts` words them, and shows the English for a
- * code the catalog does not have.
+ * Words the daemon wrote, as a code the window words through its catalog, in English and Arabic
+ * alike (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits
+ * beside the field it words, named for it with `_code` and in its shape: a phrase beside a string, a
+ * list of phrases beside a list of strings, a map of phrases beside a map of strings. The field keeps
+ * the English. Every code is in `athena.codes`; a window that does not know one shows the English.
  */
 export interface Phrase {
-  /** A stable dotted name ("develop.sign.grow"). */
+  /** a stable dotted name ("develop.sign.grow") */
   code: string;
   values: Record<string, PhraseValue>;
 }
-
-/** A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
- *  US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase. */
+/**
+ * A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
+ * US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase.
+ */
 export type PhraseValue = number | string | (string | Phrase)[] | Phrase;
 
 export interface ErrorBody {
@@ -969,7 +776,7 @@ export interface Probe {
 export interface SpaceCounts {
   episodes: number;
   facts: number;
-  /** Records it keeps (one per key): a project kept from a need holds no facts. */
+  /** records it keeps (one per key): a project kept from a need holds no facts */
   records?: number;
 }
 
@@ -979,34 +786,46 @@ export interface SpaceSummary {
   brief: string;
   apps: string[];
   hue: number;
+  /** ISO 8601 UTC */
   created: string;
   updated: string;
   counts: SpaceCounts;
-  /** The record kinds it keeps; omitted when none. */
+  /** the record kinds it keeps; omitted when none */
   kinds?: RecordKind[];
-  /** Its open (not yet saved) draft; omitted when none. */
+  /** its open (not yet saved) draft; omitted when none */
   draft?: DraftBadge;
   /**
    * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
    * default). Core's exchanges never reach a project either way.
    */
   core_recall?: boolean;
-  /** Delivered or closed; omitted while active. */
+  /** delivered or closed; omitted while active */
   phase?: SpacePhase;
-  /** Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
-   * omitted when it follows Settings. */
+  /**
+   * Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+   * omitted when it follows Settings.
+   */
   engine?: EngineId;
-  /** Its own model for that engine; omitted for the engine's default. */
+  /** its own model for that engine; omitted for the engine's default */
   model?: string;
   /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
   pending?: PendingCounts;
-  /** What its schedules found or saw change since the person last looked (GET /spaces and GET /spaces/{id} only); omitted when nothing. */
+  /**
+   * What its schedules found or saw change since the person last looked (GET /spaces and GET
+   * /spaces/{id} only); omitted when nothing.
+   */
   finds?: number;
-  /** When it was last used (GET /spaces and GET /spaces/{id} only): the later of its last turn and `updated`. */
+  /**
+   * When it was last used (GET /spaces and GET /spaces/{id} only): its last turn, or `updated` if later.
+   * What "newest first" goes by.
+   */
   used?: string;
-  /** How it lives: a need not kept yet, or an open-ended project; omitted for a static one, the default. */
+  /**
+   * How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
+   * project, the default. A once-need is listed by GET /needs, never by GET /spaces.
+   */
   life?: NeedLife;
-  /** A once-need only: when it is forgotten (ISO 8601 UTC). */
+  /** a once-need only: when it is forgotten (ISO 8601 UTC) */
   expires?: string;
   /** Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none). */
   kept_turn?: string;
@@ -1034,57 +853,60 @@ export interface SpacePatch {
 /** One thing waiting on the person in a project, in plain words, with what it is about. */
 export interface PendingItem {
   kind: PendingKind;
-  /** The card, receipt, record or routine it is about. */
+  /** the card, receipt, record or routine it is about */
   ref: string;
-  /** Plain words, never a message body. */
+  /** plain words, never a message body */
   line: string;
-  /** When it began to wait: filed, done, due, run, or woken. */
+  /** when it began to wait: filed, done, due, run, or woken */
   since?: string;
-  /** Why a routine is blocked, so the window can say where to end it. */
+  /** why a routine is blocked, so the window can say where to end it */
   reason?: SkipReason;
 }
 
 export interface PendingCounts {
-  /** What the person can act on; a run missed while asleep is not in it. */
+  /** what the person can act on; a run missed while asleep is not in it */
   total: number;
-  /** Cards to sign, other than a twin's. */
+  /** cards to sign, other than a twin's */
   cards: number;
-  /** A twin's drafts and notes held for a signature. */
+  /** a twin's drafts and notes held for a signature */
   drafts: number;
-  /** Actions that may have happened: nobody heard whether they went. */
+  /** actions that may have happened: nobody heard whether they went */
   unknown: number;
-  /** Requests and promises past due. */
+  /** requests and promises past due */
   overdue: number;
-  /** Routines failing, or blocked until the person acts. */
+  /** routines failing, or blocked until the person acts */
   routines: number;
 }
 
 /** GET /spaces/{id}/pending: what waits on the person in a project when they come back to it. */
 export interface PendingView {
   space_id: string;
-  /** The most urgent kind first, oldest first within it; at most PENDING_MAX. */
+  /** the most urgent kind first, oldest first within it; at most PENDING_MAX */
   items: PendingItem[];
-  /** Every item, shown or not. */
+  /** every item, shown or not */
   counts: PendingCounts;
-  /** When it was read. */
+  /** when it was read */
   at: string;
 }
 
 /**
- * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what they
- * have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty words and
- * selection, without `updated`, when nothing is kept.
+ * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
+ * they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
+ * words and selection, without `updated`, when nothing is kept.
  */
 export interface ComposerDraft {
   space_id: string;
-  /** At most TEXT_MAX. */
+  /** at most TEXT_MAX */
   text: string;
-  /** References the window made (a record, a block, a card), at most SELECTION_MAX. */
+  /** references the window made (a record, a block, a card), at most SELECTION_MAX */
   selection: string[];
   updated?: string;
 }
 
-/** POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out; nothing at all clears it. */
+/**
+ * POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
+ * selected clears the draft.
+ */
 export interface ComposerDraftBody {
   text?: string;
   selection?: string[];
@@ -1105,17 +927,17 @@ export interface RetentionLine {
 }
 
 /**
- * What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind it
- * holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what stands
- * stopped in a closed project ([] in one that is not closed).
+ * What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind
+ * it holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what
+ * stands stopped in a closed project ([] in one that is not closed).
  */
 export interface Retention {
   space_id: string;
   kept: RetentionLine[];
   stopped: string[];
-  /** What of it is on paired devices, in plain words. */
+  /** what of it is on paired devices, in plain words */
   elsewhere: string;
-  /** What erasing it does, in plain words. */
+  /** what erasing it does, in plain words */
   erase: string;
   stopped_code?: Phrase[];
   elsewhere_code?: Phrase;
@@ -1123,8 +945,8 @@ export interface Retention {
 }
 
 /**
- * The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it keeps
- * and what closing stopped (ADR 0049).
+ * The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it
+ * keeps and what closing stopped (ADR 0049).
  */
 export interface PhaseAnswer extends SpaceSummary {
   retention?: Retention;
@@ -1135,7 +957,7 @@ export interface CoreRecallBody {
   on: boolean;
 }
 
-// List routes answer wrapped, never as a bare array.
+/** List routes answer wrapped, never as a bare array. */
 export interface SpaceList {
   spaces: SpaceSummary[];
 }
@@ -1152,42 +974,43 @@ export interface SpaceErased {
 export interface MemoryRow {
   id: string;
   kind: MemoryKind;
+  /** <= 240 characters */
   line: string;
   created: string;
   space_id: string;
   // Where it came from (ADR 0039); each omitted when unknown (a row stored before it was kept).
   by?: MemoryBy;
-  /** The person's turn it came from. */
+  /** the person's turn it came from */
   turn_id?: string;
-  /** The signed card that wrote it. */
+  /** the signed card that wrote it */
   card_id?: string;
-  /** The paired device it was received from; omitted for this computer. */
+  /** the paired device it was received from; omitted for this computer */
   device?: string;
-  /** When the person last changed its words; it no longer replicates. */
+  /** when the person last changed its words; it no longer replicates */
   edited?: string;
   /**
    * ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
-   * with one was kept by the person's signed card (`card_id`).
+   * with one was kept by the person's signed card (`card_id`)
    */
   read?: string;
 }
 
 /**
- * A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words under
- * the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`). The words
- * here stay until the person changes them.
+ * A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words
+ * under the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`).
+ * The words here stay until the person changes them.
  */
 export interface MemoryConflict {
   id: string;
   peer_id: string;
   kind: MemoryKind;
   created: string;
-  /** When this computer kept it aside. */
+  /** when this computer kept it aside */
   filed: string;
-  /** Their words, on one line. */
+  /** their words, on one line */
   theirs?: string;
   withdrawn?: MarkWhy;
-  /** The words kept here, on one line, while they are kept as written. */
+  /** the words kept here, on one line, while they are kept as written */
   ours?: string;
 }
 
@@ -1204,17 +1027,16 @@ export interface MemoryPage {
 }
 
 /**
- * One memory a delivered project would keep, as the twin's keep-or-drop slip shows a fact: the memory
- * with where it came from (ADR 0039), Athena's suggestion and why, in plain words.
+ * One memory a delivered project would keep, as the twin's keep-or-drop slip shows a fact: the
+ * memory with where it came from (ADR 0039), Athena's suggestion and why, in plain words.
  */
 export interface KeepItem {
   memory: MemoryRow;
   suggest: FactSuggest;
   reason: string;
-  /** ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it. */
+  /** ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it */
   rev: string;
 }
-
 /**
  * Where a decision a delivered project remembers comes from: an answer of its signed build-up, a card the
  * person signed or declined, or a rule its signed plan keeps (a gate or a lock).
@@ -1222,9 +1044,9 @@ export interface KeepItem {
 export type DecisionSource = "answer" | "card" | "rule";
 
 /**
- * One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a card
- * the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are data, as
- * the plan and the card hold them; the window words what kind of decision it is.
+ * One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a
+ * card the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are
+ * data, as the plan and the card hold them; the window words what kind of decision it is.
  *
  * An answer is the person's to forget: forgotten, it no longer carries into the next build-up when the
  * project grows, nor into a playbook as a default. A card and a rule are `fixed`: a signature stays on
@@ -1232,22 +1054,22 @@ export type DecisionSource = "answer" | "card" | "rule";
  * earlier signature.
  */
 export interface KeepDecision {
-  /** "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop`. */
+  /** "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop` */
   id: string;
   source: DecisionSource;
-  /** An answer: its question's short name, else its ask; a card: its label; a rule: its words. */
+  /** an answer: its question's short name, else its ask; a card: its label; a rule: its words */
   label: string;
-  /** An answer: the labels of the options chosen, in the question's order. */
+  /** an answer: the labels of the options chosen, in the question's order */
   values?: string[];
-  /** An answer: who gave it. */
+  /** an answer: who gave it */
   by?: AnswerSource;
-  /** A card: approved or declined. */
+  /** a card: approved or declined */
   state?: CardState;
-  /** An answer or a card: when it was decided. */
+  /** an answer or a card: when it was decided */
   at?: string;
   fixed: boolean;
   forgotten: boolean;
-  /** ADR 0058's revision of what it says (16 hex of a digest); a call names it. */
+  /** ADR 0058's revision of what it says (16 hex of a digest); a call names it */
   rev: string;
 }
 
@@ -1261,15 +1083,15 @@ export interface KeepReview {
   items: KeepItem[];
   facts: number;
   episodes: number;
-  /** How long an exchange is kept; omitted while kept until deleted. */
+  /** how long an exchange is kept; omitted while kept until deleted */
   episode_days?: number;
   decisions: KeepDecision[];
 }
 
 /**
- * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day, ADR
- * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is. `drop`
- * names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten.
+ * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
+ * ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+ * `drop` names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten.
  */
 export interface KeepBody {
   drop?: string[];
@@ -1287,8 +1109,8 @@ export interface KeepBody {
 }
 
 /**
- * 409 `review_stale` (ADR 0058): nothing was applied. `stale` names each call whose words changed since
- * the review or that named no revision; `review` is the review as it stands now.
+ * 409 `review_stale` (ADR 0058): nothing was applied. `stale` names each call whose words changed
+ * since the review or that named no revision; `review` is the review as it stands now.
  */
 export interface KeepStale extends ErrorBody {
   stale: string[];
@@ -1306,17 +1128,20 @@ export interface KeepApplied {
 /** A deleted memory that can still be restored (ADR 0039). */
 export interface ForgottenRow extends MemoryRow {
   deleted: string;
-  /** MEMORY_UNDO_S after `deleted`; swept for good after it. */
+  /** MEMORY_UNDO_S after `deleted`; swept for good after it */
   restore_until: string;
-  /** The exchange it came from, when that was forgotten with it (its id). */
+  /** the exchange it came from, when that was forgotten with it (its id) */
   exchange?: string;
 }
 
-/** One memory whole: `row.line` is cut at 240 characters, `text` is every word. An edit starts from it. */
+/**
+ * GET /spaces/{id}/memory/{mem_id}: one memory whole. `row.line` is cut at 240 characters; `text` is
+ * every word, line breaks included, and the only thing the person's edit may start from.
+ */
 export interface MemoryDetail {
   row: MemoryRow;
   text: string;
-  /** The exchange a fact came from, while it is kept in the same space. */
+  /** the exchange a fact came from, while it is kept in the same space */
   exchange?: MemoryRow;
 }
 
@@ -1330,7 +1155,7 @@ export interface ForgottenList {
  */
 export interface MemoryText {
   text: string;
-  /** A new fact only: the fact of the same space it takes the place of. */
+  /** a new fact only: the fact of the same space it takes the place of */
   replaces?: string;
 }
 
@@ -1362,112 +1187,56 @@ export interface LookBody {
   palette?: Palette;
 }
 
-/** The language of the app's own words (ADR 0082) and its direction, derived: `rtl` for Arabic. */
+/**
+ * The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
+ * `rtl` for Arabic. Her replies follow the person's words, not this.
+ */
 export interface LocaleView {
   locale: Locale;
   dir: TextDirection;
 }
+
 /** POST /settings/locale. */
 export interface LocaleBody {
   locale: Locale;
-}
-
-// --- tone: how Athena writes, talks and hears (ADR 0082) ----------------------------------------------
-// The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
-
-export const TONE_DIAL_MIN = 0;
-export const TONE_DIAL_MAX = 4;
-/** The prototype's pace: slow 0.8, normal 1.0, fast 1.2. */
-export const VOICE_SPEED_MIN = 0.8;
-export const VOICE_SPEED_MAX = 1.2;
-
-/** Text only, summaries read aloud, or talking both ways. */
-export type TalkMode = "text" | "summaries" | "talk";
-/** How much of a reply she reads aloud. */
-export type TalkDetail = "gist" | "short" | "full";
-export type TalkDelivery = "plain" | "friendly" | "warm";
-/** Whisper on this computer, the system's speech service (audio to its vendor's cloud), or the keyboard. */
-export type HearMode = "whisper" | "system" | "type";
-
-/** Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX; read from the manner until they are stored. */
-export interface WritingTone {
-  warmth: number;
-  brevity: number;
-  challenge: number;
-  initiative: number;
-}
-export interface TalkingTone {
-  mode: TalkMode;
-  /** a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off */
-  voice?: string;
-  /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
-  speed: number;
-  detail: TalkDetail;
-  delivery: TalkDelivery;
-}
-export interface HearingTone {
-  mode: HearMode;
-  /** as KeyboardEvent.code names it ("ControlRight") */
-  hold_key: string;
-}
-export interface Tone {
-  writing: WritingTone;
-  talking: TalkingTone;
-  hearing: HearingTone;
-}
-export interface WritingToneBody {
-  warmth?: number;
-  brevity?: number;
-  challenge?: number;
-  initiative?: number;
-}
-export interface TalkingToneBody {
-  mode?: TalkMode;
-  voice?: string;
-  speed?: number;
-  detail?: TalkDetail;
-  delivery?: TalkDelivery;
-}
-export interface HearingToneBody {
-  mode?: HearMode;
-  hold_key?: string;
-}
-/** POST /settings/tone: any part of any of the three; an omitted one keeps what is stored. */
-export interface ToneBody {
-  writing?: WritingToneBody;
-  talking?: TalkingToneBody;
-  hearing?: HearingToneBody;
 }
 
 /** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
 export interface EngineOption {
   id: EngineId;
   readiness: EngineReadiness;
-  /** Plain words: why it cannot be chosen, and the fix. */
+  /** plain words: why it cannot be chosen, and the fix */
   reason?: string;
   reason_code?: Phrase;
-  /** Who receives the words ("Meta", "Anthropic, through Claude Code"). Its manifest, as declared (ADR 0034). */
+  // Its manifest (ADR 0034), as declared: read, never measured.
+  /** who receives the words ("Meta", "Anthropic, through Claude Code") */
   provider: string;
+  /** the manifest's version */
   version: number;
   destination: EngineDestination;
   billing: EngineBilling;
   auth: EngineAuth;
-  /** What Athena's adapter does, in a fixed order. */
+  /** what Athena's adapter does, in a fixed order */
   capabilities: EngineCapability[];
-  /** The only hosts Athena may call for it (beside this computer); empty for none. */
+  /** the only hosts Athena may call for it (beside this computer); [] for none */
   hosts: string[];
-  /** An engine that signs in through its program (ADR 0083). */
+  /** an engine that signs in through its program (ADR 0083) */
   sign_in?: PlanSignIn;
   /** ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is. */
   sign_in_reason?: string;
   sign_in_reason_code?: Phrase;
 }
+
 export interface EngineModel {
+  /** what the provider calls it */
   id: string;
   label: string;
+  /** the one Athena uses when none is chosen */
   default?: boolean;
+  /** plain words: what it is good at, what it costs (est.) */
   note?: string;
 }
+
 /** GET /engines/{id}/models (ADR 0083). */
 export interface EngineModels {
   engine: EngineId;
@@ -1476,41 +1245,52 @@ export interface EngineModels {
   /** ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words. */
   reason?: string;
 }
-/** POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it; nothing is chosen or stored. */
+
+/**
+ * POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it, answering a
+ * `CandidateProbe`. Nothing is chosen or stored; local-only and the manifest's hosts hold as for a
+ * turn.
+ */
 export interface CandidateProbeBody {
   model?: string;
-  /** ADR 0095: a key not yet stored, used for this call only; never stored, logged or answered. */
+  /**
+   * ADR 0095: a key not yet stored, for an engine on the person's key: used for this call only, and
+   * never stored, logged or answered.
+   */
   key?: string;
   /** ADR 0095: say what would leave this computer, and send nothing. */
   preview?: boolean;
 }
-/** ADR 0095: what a candidate probe sends, or would, shown before anything leaves. */
+
+/** ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. */
 export interface ProbeSent {
-  /** Who receives it, and where. */
+  /** who receives it, and where */
   to: string;
-  /** What signs the call in, in plain words; never the key. */
+  /** what signs the call in, in plain words; never the key */
   credential: string;
-  /** The exact words that leave this computer. */
+  /** the exact words that leave this computer */
   text: string;
+  /** what goes with them */
   framing: string;
   characters: number;
   /** est. */
   tokens: number;
-  /** In plain words, est. */
+  /** in plain words, est. */
   cost: string;
-  /** est.: the most it may cost before the call, what it counted after. */
+  /** est.: the most it may cost before the call, what it counted after */
   cost_usd?: number;
   not_sent: string;
-  /** The call was made to a provider off this computer (even one that then failed). */
+  /** the call was made to a provider off this computer (even one that then failed) */
   left: boolean;
 }
+
 /** ADR 0095: a candidate probe's answer. `ok` with `preview`: the call would be made now. */
 export interface CandidateProbe extends Probe {
   engine: EngineId;
   sent: ProbeSent;
-  /** The start of the answer. */
+  /** the start of the answer */
   reply?: string;
-  /** A plan engine's, read again for this probe. */
+  /** a plan engine's, read again for this probe */
   sign_in?: PlanSignIn;
   sign_in_reason?: string;
 }
@@ -1536,13 +1316,92 @@ export interface MannerBody {
 
 /** How long an exchange is kept (ADR 0039). Facts are never swept by this. */
 export interface MemorySettings {
-  /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange. */
+  /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange */
   episode_days?: number;
 }
 
 /** POST /settings/memory: days, or null to keep every exchange. */
 export interface MemorySettingsBody {
   episode_days: number | null;
+}
+
+// --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+// The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
+
+export const TONE_DIAL_MIN = 0;
+export const TONE_DIAL_MAX = 4;
+/** the prototype's pace: slow 0.8, normal 1.0, fast 1.2 */
+export const VOICE_SPEED_MIN = 0.8;
+export const VOICE_SPEED_MAX = 1.2;
+/** Text only, summaries read aloud, or talking both ways. */
+export type TalkMode = "text" | "summaries" | "talk";
+/** how much of a reply she reads aloud */
+export type TalkDetail = "gist" | "short" | "full";
+export type TalkDelivery = "plain" | "friendly" | "warm";
+/**
+ * What hears the person: Whisper on this computer, the system's speech service (its audio goes to
+ * the system vendor's cloud), or the keyboard.
+ */
+export type HearMode = "whisper" | "system" | "type";
+
+/**
+ * Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
+ * from Athena's manner (ADR 0040) as ADR 0082 maps it.
+ */
+export interface WritingTone {
+  warmth: number;
+  brevity: number;
+  challenge: number;
+  initiative: number;
+}
+
+export interface TalkingTone {
+  mode: TalkMode;
+  /** a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off */
+  voice?: string;
+  /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
+  speed: number;
+  detail: TalkDetail;
+  delivery: TalkDelivery;
+}
+
+export interface HearingTone {
+  mode: HearMode;
+  /** the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight") */
+  hold_key: string;
+}
+
+export interface Tone {
+  writing: WritingTone;
+  talking: TalkingTone;
+  hearing: HearingTone;
+}
+
+export interface WritingToneBody {
+  warmth?: number;
+  brevity?: number;
+  challenge?: number;
+  initiative?: number;
+}
+
+export interface TalkingToneBody {
+  mode?: TalkMode;
+  voice?: string;
+  speed?: number;
+  detail?: TalkDetail;
+  delivery?: TalkDelivery;
+}
+
+export interface HearingToneBody {
+  mode?: HearMode;
+  hold_key?: string;
+}
+
+/** POST /settings/tone: any part of any of the three; an omitted one keeps what is stored. */
+export interface ToneBody {
+  writing?: WritingToneBody;
+  talking?: TalkingToneBody;
+  hearing?: HearingToneBody;
 }
 
 /** GET /settings: everything the Settings page reads in one answer. */
@@ -1554,23 +1413,26 @@ export interface SettingsView {
   tone: Tone;
   manner: Manner;
   memory: MemorySettings;
-  /** The engine the next turn runs on. */
+  /** the engine the next turn runs on */
   engine: EngineId;
   source: EngineSource;
-  /** The stored choice; omitted when none was made. */
+  /** the stored choice; omitted when none was made */
   choice?: EngineId;
-  /** The model the next turn runs on `engine`; always sent. */
+  /** the model the next turn runs on `engine`; always sent */
   model?: string;
   /** The model chosen with `choice`; omitted when the engine's default runs. */
   choice_model?: string;
-  /** Why `engine` cannot run here: the next turn stops on these words (ADR 0032). Omitted when it can. */
+  /**
+   * Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
+   * (ADR 0032). Omitted when it can run.
+   */
   blocked?: string;
   /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
   local_only: boolean;
-  /** Where each provider's key rests (ADR 0033). */
+  /** where each provider's key rests (ADR 0033) */
   keys: KeySources;
   engines: EngineOption[];
-  /** Where this daemon keeps its files; omitted when nothing is on disk. */
+  /** where this daemon keeps its files; omitted when nothing is on disk */
   data_dir?: string;
   /** Projects that may be open at once (the usage setting `projects_max`); closed ones do not count. */
   projects_max: number;
@@ -1578,7 +1440,7 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
-  /** The engine's default when omitted: choosing without one drops the last. */
+  /** the engine's default when omitted: choosing without one drops the last */
   model?: string;
   /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
   override?: boolean;
@@ -1594,33 +1456,34 @@ export interface ExportLeftOut {
 
 export interface ExportManifest {
   format: "athena-export";
-  /** EXPORT_SCHEMA. */
+  /** EXPORT_SCHEMA */
   schema: number;
-  /** The daemon's VERSION. */
+  /** the daemon's VERSION */
   version: string;
+  /** ISO 8601 UTC */
   exported: string;
-  /** Rows carried per section of `data`. */
+  /** rows carried per section of `data` */
   sections: Record<string, number>;
   left_out: ExportLeftOut[];
 }
 
 /**
- * The person's preferences, without a secret: the look, Athena's manner, memory's retention, the
- * engine chosen (omitted when none was) and the active project.
+ * The person's preferences, without a secret: the look, Athena's manner, memory's retention,
+ * the engine chosen (omitted when none was) and the active project.
  */
 export interface ExportSettings {
   look: Look;
   manner: Manner;
   memory: MemorySettings;
   engine?: EngineId;
-  /** The model chosen with it; omitted for its default. */
+  /** the model chosen with it; omitted for its default */
   engine_model?: string;
   active_space_id: string;
 }
 
 /**
- * GET /export: everything the person made here that can travel, as rows per section (projects are
- * `spaces`, conversations `turns`), JSON text read back into JSON.
+ * GET /export: everything the person made here that can travel, as rows per section (projects
+ * are `spaces`, conversations `turns`), JSON text read back into JSON.
  */
 export interface ExportBundle {
   manifest: ExportManifest;
@@ -1628,12 +1491,15 @@ export interface ExportBundle {
   data: Record<string, Record<string, unknown>[]>;
 }
 
-/** POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
- * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice. */
+/**
+ * POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+ * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
+ * `?override=true` over a hold, ADR 0055).
+ */
 export interface SpaceEngineBody {
   engine: EngineId;
   model?: string;
-  /** ADR 0055: switch without a passing replay; recorded as a receipt. */
+  /** ADR 0055: switch without a passing replay; recorded as a receipt */
   override?: boolean;
 }
 
@@ -1645,8 +1511,10 @@ export interface KeySources {
   openai: KeySource;
 }
 
-/** POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
- * provider as `?provider=`. Both default to `meta`. */
+/**
+ * POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+ * provider as `?provider=`. Both default to `meta`.
+ */
 export interface EngineKeyBody {
   key: string;
   provider?: KeyProvider;
@@ -1661,12 +1529,13 @@ export interface Card {
   id: string;
   space_id: string;
   action: ActionName;
+  /** plain words: what will happen if signed */
   label: string;
   args: Record<string, unknown>;
   state: CardState;
   created: string;
   resolved?: string;
-  /** What a signed card's run said, in plain words. */
+  /** what a signed card's run said, in plain words */
   outcome?: string;
   label_code?: Phrase;
 }
@@ -1680,7 +1549,10 @@ export interface TextPart {
   text: string;
   at_ms?: number;
 }
-/** A tool line as it streamed: the action, its label (the dispatch's words for what happened) and its class. */
+/**
+ * A tool line of the turn, as it streamed: the action, its label (the dispatch's own words for what
+ * happened, or what a filed card asks) and its class. `class` is a Python keyword, hence this form.
+ */
 export interface ToolPart {
   kind: "tool";
   name: ActionName;
@@ -1688,21 +1560,24 @@ export interface ToolPart {
   class: ActionClass;
   at_ms?: number;
 }
+
 /** A card the turn filed, by id; the card itself (and its outcome) comes from the gate. */
 export interface CardPart {
   kind: "card";
   card_id: string;
   at_ms?: number;
 }
+
 /** Report parts she showed in the reply (ADR 0022), with the figures computed when she showed them. */
 export interface BlocksPart {
   kind: "blocks";
   shown: ShownBlocks;
   at_ms?: number;
 }
+
 /**
- * A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude` takes), its
- * line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in.
+ * A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude`
+ * takes), its line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in.
  */
 export interface RecalledItem {
   id: string;
@@ -1710,21 +1585,24 @@ export interface RecalledItem {
   kind: MemoryKind;
   space_id: string;
   how: RecallHow;
-  /** Omitted when unknown (a row stored before it was kept). */
+  /** omitted when unknown (a row stored before it was kept) */
   by?: MemoryBy;
 }
+
 /** The memories her instructions held for this turn (ADR 0048), kept as they were then. */
 export interface RecalledPart {
   kind: "recalled";
   items: RecalledItem[];
   at_ms?: number;
 }
+
 /** A need's turn: what would shape the answer, as the `shape` event carried it. */
 export interface ShapePart {
   kind: "shape";
   asks: ShapeAsk[];
   at_ms?: number;
 }
+
 /** A need's turn: the offer to keep it, as the `offer` event carried it. */
 export interface OfferPart {
   kind: "offer";
@@ -1733,39 +1611,19 @@ export interface OfferPart {
   why_code?: Phrase;
   at_ms?: number;
 }
+
 /** Kept with a need's turn: the outline as it was sent, and the slots that were not filled. */
 export interface OutlinePart {
   kind: "outline";
   slots: OutlineSlot[];
-  /** The ids of the slots whose parts were not built. */
+  /** the ids of the slots whose parts were not built */
   failed?: string[];
-  /** COMPOSITION.md 1; omitted: answer. */
+  /** COMPOSITION.md 1; omitted: answer */
   mode?: OutlineMode;
   at_ms?: number;
 }
 /** One part of a settled Athena turn, in the order the stream delivered it. */
 export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart;
-
-/**
- * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this one"):
- * they are not in her instructions, and her recall tool does not find them in this turn.
- */
-export interface RunBody {
-  text: string;
-  /** Core when omitted. */
-  space_id?: string;
-  /** Memory ids, at most RECALL_EXCLUDE_MAX. */
-  exclude?: string[];
-  /** A once-need's shaping asks, answered: ask id to option id. */
-  answers?: Record<string, string>;
-}
-
-/** POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
- *  (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is false when it had ended already. */
-export interface TurnStopped {
-  turn_id: string;
-  stopped: boolean;
-}
 
 export interface Turn {
   id: string;
@@ -1775,24 +1633,36 @@ export interface Turn {
   created: string;
   cost_usd?: number;
   card_id?: string;
-  /** An Athena turn's parts in emitted order; omitted on a person's turn and on turns stored before
-   *  parts were kept, which show as `text` and `card_id` alone. */
+  /**
+   * An Athena turn's parts in emitted order. Omitted on a person's turn and on turns stored before
+   * parts were kept, which show as `text` and `card_id` alone.
+   */
   parts?: TurnPart[];
-  /** ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
-   *  steady clock). Omitted on a person's turn and on turns stored before it was kept. */
+  /**
+   * ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
+   * steady clock). Omitted on a person's turn and on turns stored before it was kept.
+   */
   duration_ms?: number;
-  /** ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
-   *  Omitted on a turn that finished. */
+  /**
+   * ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
+   * Omitted on a turn that finished.
+   */
   stopped?: string;
-  /** The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
-   *  person pressed Stop, ADR NEXT-p). */
+  /**
+   * The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
+   * person pressed Stop, ADR NEXT-p).
+   */
   stopped_code?: Phrase;
-  /** The connected app that asked, by the person's name for it: on its question (role `app`) and on her
-   *  answer to it. Omitted on every other turn. */
+  /**
+   * The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+   * answer to it. Omitted on every other turn.
+   */
   app?: string;
-  /** The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
-   *  where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
-   *  said first, and on turns stored before it was kept. */
+  /**
+   * The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
+   * where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
+   * said first, and on turns stored before it was kept.
+   */
   answers?: string;
 }
 
@@ -1825,27 +1695,48 @@ export interface LedgerRow {
   tag?: string;
 }
 
-/** Money billed and the worth of plan use are never one figure (ADR NEXT-ae). */
+/**
+ * What a set of calls came to. Money billed and the worth of plan use are never one figure (ADR NEXT-ae):
+ * `cost_usd` is what the person's own keys were billed, the same calls the monthly cap counts.
+ */
 export interface LedgerTotals {
-  /** Every one, on a key, a plan or this computer. */
+  /** every one, on a key, a plan or this computer */
   calls: number;
-  /** Billed on the person's own keys: the same calls the monthly cap counts. */
   cost_usd: number;
   cost_estimated: boolean;
-  /** Calls billed on a key whose price is not known, never counted as $0. */
+  /** calls billed on a key whose price is not known, never counted as $0 */
   unpriced?: number;
-  /** Calls on a plan the person pays for. */
+  /** calls on a plan the person pays for */
   plan_calls?: number;
-  /** What those that have a price would cost at list prices (est.). */
+  /** what those that have a price would cost at list prices (est.) */
   plan_usd?: number;
 }
 
 export interface LedgerPage {
   rows: LedgerRow[];
   totals: LedgerTotals;
-  /** ADR 0083: with `?months=N`, the newest N months that have calls, newest first. */
+  /**
+   * ADR 0083: with `?months=N`, the newest N calendar months that have calls, newest first, over the
+   * same rows as `totals`. Omitted when not asked.
+   */
   months?: LedgerMonth[];
 }
+
+/**
+ * A project's spending limits (ADR 0043), in US dollars at list prices (est.); an absent one is no
+ * limit. `month_usd` caps a calendar month (UTC), `turn_usd` one turn of hers.
+ */
+export interface SpendCaps {
+  month_usd?: number;
+  turn_usd?: number;
+}
+
+/** POST /spaces/{id}/spend: the limits to set; null clears one, an omitted one is kept. */
+export interface SpendCapsBody {
+  month_usd?: number | null;
+  turn_usd?: number | null;
+}
+
 /** One calendar month (UTC) of the ledger, its figures as in `LedgerTotals`. */
 export interface LedgerMonth {
   /** YYYY-MM */
@@ -1857,50 +1748,47 @@ export interface LedgerMonth {
   plan_calls?: number;
   plan_usd?: number;
 }
+
 export interface UnmeteredEngine {
   engine: EngineId;
+  /** plain words: on the person's plan, or on this computer */
   why: string;
 }
-/** GET /spend (ADR 0083): one cap over every project this month (UTC); only own-key engines are metered. */
+
+/**
+ * GET /spend (ADR 0083): one cap over every project this calendar month (UTC), and what was spent
+ * against it. Only engines on the person's own key are metered; `unmetered` names the others and why.
+ * `month_usd` is absent when no cap is set.
+ */
 export interface GlobalSpend {
   month: string;
   spent_usd: number;
   held_usd: number;
+  /** always true: every figure is an estimate */
   cost_estimated: boolean;
   month_usd?: number;
   metered: EngineId[];
   unmetered: UnmeteredEngine[];
 }
-/** POST /spend: null clears the cap. */
+
+/** POST /spend: the cap, 0 < cap <= SPEND_CAP_MAX; null clears it. */
 export interface GlobalSpendBody {
   month_usd: number | null;
 }
-/** A project's spending limits (ADR 0043), US dollars at list prices (est.); an absent one is no limit. */
-export interface SpendCaps {
-  /** A calendar month (UTC). */
-  month_usd?: number;
-  /** One turn of hers. */
-  turn_usd?: number;
-}
-/** POST /spaces/{id}/spend: null clears a limit, an omitted one is kept. */
-export interface SpendCapsBody {
-  month_usd?: number | null;
-  turn_usd?: number | null;
-}
-/** GET /spaces/{id}/spend: a project's limits and this month's spend against them (est.). */
+
+/** GET /spaces/{id}/spend: a project's limits and what this month has spent against them (est.). */
 export interface SpendView {
   space_id: string;
-  /** YYYY-MM, UTC. */
+  /** YYYY-MM, UTC */
   month: string;
-  /** Metered calls this month, at list prices. */
+  /** metered calls this month, at list prices */
   spent_usd: number;
-  /** The estimates of calls running now. */
+  /** the estimates of calls running now */
   held_usd: number;
-  /** Always true: every figure is an estimate. */
+  /** always true: every figure is an estimate */
   cost_estimated: boolean;
   caps: SpendCaps;
 }
-
 /**
  * Where a rule of a project comes from (GET /spaces/{id}/rules): the phase, the action catalogue's
  * signatures, the twin, an outside agent, the spending limits, local-only, core's memory.
@@ -1908,9 +1796,9 @@ export interface SpendView {
 export type RuleSource = "phase" | "catalog" | "twin" | "agent" | "spend" | "local_only" | "core_recall";
 
 /**
- * One rule that holds in a project, generated from the daemon's state, never written by a model: what
- * it covers, the rule, why it holds (plain words each) and where it comes from. `ref` names it within
- * its source (the action, the channel, the lease, the setting).
+ * One rule that holds in a project, generated from the daemon's state, never written by a model:
+ * what it covers, the rule, why it holds (plain words each) and where it comes from. `ref` names it
+ * within its source (the action, the channel, the lease, the setting).
  */
 export interface SpaceRule {
   source: RuleSource;
@@ -1927,134 +1815,495 @@ export interface SpaceRules {
 }
 
 /**
- * One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor` is
- * `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`. `target` and `summary` never
- * hold a message body. `key` is the idempotency key: the caller's, else the card's id, else minted.
+ * One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor`
+ * is `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>` (the name the person gave
+ * an outside agent). `target` is who or where it reached (a recipient, a page, a host, an app's
+ * tool) and `summary` a short line; neither ever holds a message body. `key` is the idempotency key:
+ * the caller's when it sent one, else the card's id, else minted.
  */
 export interface Receipt {
   /** `rcp_...` */
   id: string;
-  /** RECEIPT_VERSION when it was written. */
+  /** RECEIPT_VERSION when it was written */
   version: number;
   space_id: string;
   at: string;
   actor: string;
-  /** A catalog action, or `<connector>.<tool>` for a write through a connected account. */
+  /** a catalog action, or `<connector>.<tool>` for a write through a connected account */
   action: string;
   target: string;
   summary: string;
   key: string;
   outcome: ReceiptOutcome;
-  /** Plain words: why it failed, what it could not hear, or what it said. */
+  /** plain words: why it failed, what it could not hear, or what it said */
   reason?: string;
-  /** The signed card, or an agent's signed limits. */
+  /** the signed card, or an agent's signed limits */
   card_id?: string;
-  /** The outside agent's lease (kept after it ends, so this resolves). */
+  /** the outside agent's lease (kept after it ends, so this resolves) */
   lease_id?: string;
 }
 
-/** Newest first; `next` is the cursor for the following page (send it as `before`), omitted on the last. */
+/**
+ * Newest first. `next` is the cursor for the page after this one (send it as `before`); omitted on
+ * the last page.
+ */
 export interface ReceiptPage {
   receipts: Receipt[];
   next?: string;
 }
 
+export interface ChoreApp {
+  app_id: string;
+  name: string;
+}
+
+/** The latest bench run of a chore (`playbooks/<id>/bench.json`). */
+export interface BenchSummary {
+  verdict: BenchWord;
+  reasons: string[];
+  found: number;
+  eligible: number;
+  value_found_usd: number;
+  value_total_usd: number;
+  false_claims: number;
+  duplicates: number;
+  traps_filed: number;
+  turns: number;
+  minutes: number;
+  engine: EngineId;
+  model: string;
+  /** ISO 8601 UTC */
+  run_at: string;
+  /** omitted = unpriced (a plan-billed CLI engine) */
+  cost_usd?: number;
+}
+
+/** One row of `senses/proofs.json`: a spike proof measured on one build. */
+export interface ProofRow {
+  sense: SenseName;
+  /** the proof id, unique per sense (F1, R2...) */
+  id: string;
+  question: string;
+  bar: number;
+  op: ProofOp;
+  passed: boolean;
+  n: number;
+  measured?: number;
+  note?: string;
+}
+
+export interface ChoreSummary {
+  id: string;
+  title: string;
+  short_title: string;
+  promise: string;
+  category: string;
+  job: string;
+  /** empty for a chore that is not featured */
+  senses: SenseName[];
+  /** computed from proofs.json, never authored */
+  featured: FeaturedStatus;
+  origin: ChoreOrigin;
+  bench?: BenchSummary;
+}
+
+export interface ChoreList {
+  chores: ChoreSummary[];
+}
+
+export interface ChoreDetail {
+  chore: ChoreSummary;
+  brief: string;
+  persona: string;
+  apps: ChoreApp[];
+  proofs: ProofRow[];
+  /** the sense roles the proofs ran on: segmenter / transcriber / reader */
+  backends: Record<string, string>;
+}
+
+// --- drafts (ADR 0007) ----------------------------------------------------------------------------
+// The sketch is the person's picture of the process, not the chore's source: Athena writes the chore
+// files in one step once it is agreed. Coverage is computed from the sketch, never claimed by a model.
+
+/** 0, 0.5 or 1; "skipped" = left open with a stated default */
+export type CoverageValue = 0 | 0.5 | 1 | "skipped";
+
+/**
+ * The real website an `app` node happens on (ADR 0014). Athena proposes it in pencil
+ * (`confirmed: false`); the person confirms it in ink. Only confirmed sites go to the access step.
+ */
+export interface NodeSite {
+  /** scheme://host[:port] */
+  origin: string;
+  /** the address she looks at to see whether the person is signed in */
+  url: string;
+  label: string;
+  confirmed: boolean;
+}
+
+export interface SketchNode {
+  id: string;
+  kind: SketchKind;
+  slot: Slot;
+  /** <= LABEL_MAX */
+  label: string;
+  /** "you": the person's own words, confirmed when added; "athena": a proposal */
+  origin: NodeOrigin;
+  confirmed: boolean;
+  detail?: string;
+  /** on the person's nodes: their own words it was drawn from, verbatim */
+  quote?: string;
+  /** `app` nodes only: the real website, when she knows it */
+  site?: NodeSite;
+}
+
+// `from` is a Python keyword, so this one is spelled the functional way.
+export interface SketchEdge {
+  from: string;
+  to: string;
+}
+
+export interface Sketch {
+  nodes: SketchNode[];
+  edges: SketchEdge[];
+}
+
+/**
+ * One change to the sketch, as applied. `add` and `change` carry the whole node after the change;
+ * `remove` carries the node or the edge removed; `link` carries the edge.
+ */
+export interface SketchOp {
+  op: SketchOpName;
+  node?: SketchNode;
+  edge?: SketchEdge;
+}
+
+export interface Ask {
+  slot: Slot;
+  text: string;
+  suggestions: string[];
+  /** 0 for the first question on a slot, up to FOLLOW_UPS_MAX */
+  follow_up: number;
+}
+
+export type Coverage = Record<Slot, CoverageValue>;
+
+/** One invented app of a written chore, as the person sees it on the stage. */
+export interface PracticeApp {
+  app_id: string;
+  name: string;
+  /** what she can look at there, in plain words */
+  reads: string[];
+  /** what she can do there (each waits for a signature) */
+  acts: string[];
+  /** invented rows across the tables she reads there */
+  rows: number;
+}
+
+/** A card Athena expects to file on her practice apps; the person's marks turn it into the key. */
+export interface ExpectedCard {
+  id: string;
+  /** the practice app's id */
+  app: string;
+  /** its act tool */
+  tool: string;
+  /** the case the card is about, as truth.json names it */
+  key: string;
+  label: string;
+  why: string;
+}
+
+export interface ExpectedList {
+  expected: ExpectedCard[];
+}
+
+export interface KeyMark {
+  expected_id: string;
+  /** yes = eligible, no = a trap */
+  mark: Mark;
+  note?: string;
+}
+
+/**
+ * A card the person says she should have listed. `expected` is filled when Athena could place it
+ * on her practice apps (a tool and a key); a line she could not place is kept and not scored.
+ */
+export interface MissingCard {
+  text: string;
+  expected?: ExpectedCard;
+}
+
+/**
+ * A "she must never..." line. `tool` is the act tool it forbids, when Athena could name one and
+ * the person did not also say yes to that tool; a line without one is kept as words.
+ */
+export interface NeverLine {
+  text: string;
+  tool?: string;
+}
+
+export interface DraftKey {
+  marks: KeyMark[];
+  missing: MissingCard[];
+  never: NeverLine[];
+}
+
+/** One real site on the draft's access step (ADR 0014). */
+export interface DraftSite {
+  origin: string;
+  label: string;
+  probe_url: string;
+  state: AccessState;
+  /** plain words: what the last look found, when it was not signed in */
+  reason?: string;
+  /** her browser's tab while the person signs in there */
+  tab?: number;
+  /** a look ended on another site, not a sign-in page: offered instead */
+  moved_to?: string;
+}
+/** A draft's background job: writing the chore, previewing its cards, or the test run. */
+export type DraftJobKind = "write" | "preview" | "rehearse";
+/**
+ * `failed`: an engine error or her answer could not be used; `stopped`: the person pressed Stop, or
+ * the daemon closed while it ran (found at the next start).
+ */
+export type DraftJobState = "running" | "done" | "failed" | "stopped";
+
+/**
+ * The draft's last background job. It runs on a daemon thread, survives a closed window, and any
+ * window re-attaches with `GET /drafts/{id}/job?after=n` (the follow stream). No wall-clock limit on
+ * `write`; `POST /drafts/{id}/job/stop` ends the model process.
+ */
+export interface DraftJob {
+  kind: DraftJobKind;
+  state: DraftJobState;
+  /** ISO 8601 UTC */
+  started: string;
+  /** events the job has emitted so far: the follow cursor */
+  events: number;
+  /** once not running */
+  ended?: string;
+  /** failed / stopped: plain words, screen copy */
+  reason?: string;
+}
+
+/**
+ * What the person says while she works (the stage's "meanwhile"): lines that pre-fill the key at
+ * the check. Absent before the person says anything; an empty list is "said nothing".
+ */
+export interface DraftNotes {
+  /** cards they expect her to find; at the check, the ones she missed become missing lines */
+  expect: string[];
+  /** "she must never" lines */
+  never: string[];
+}
+
+/** A Project's open draft, on `SpaceSummary.draft`: where it stands, for a badge. */
+export interface DraftBadge {
+  id: string;
+  step: DraftStep;
+  /** the last job's state; absent before the first job */
+  job?: DraftJobState;
+}
+
+export interface Draft {
+  /** drf_ + 12 hex */
+  id: string;
+  /** the draft's Project, made active when the draft starts */
+  space_id: string;
+  step: DraftStep;
+  need: string;
+  sketch: Sketch;
+  coverage: Coverage;
+  /** computed: need, apps, hand, output at 1; the rest at 0.5, 1 or skipped */
+  agreed: boolean;
+  created: string;
+  updated: string;
+  /** once written */
+  chore_id?: string;
+  /** once written: her practice apps */
+  practice?: PracticeApp[];
+  /** while shaping: the question still open, so a reopened stage shows it */
+  ask?: Ask;
+  /** once previewed */
+  expected?: ExpectedCard[];
+  /** once marked */
+  key?: DraftKey;
+  /** once a test run has finished */
+  bench?: BenchSummary;
+  verdict?: DraftVerdict;
+  /** the person's words with a "revise" verdict */
+  note?: string;
+  /** stage turns that counted, per view the person answered in */
+  views?: Partial<Record<StageView, number>>;
+  /** from the keep on: the real sites the access step signs in to */
+  sites?: DraftSite[];
+  /** the last background job; absent before the first */
+  job?: DraftJob;
+  /** what the person said while she worked */
+  notes?: DraftNotes;
+  /** her guesses the person rubbed out (labels); not proposed again */
+  rubbed?: string[];
+}
+
+export interface DraftAbandoned {
+  /** DELETE /drafts/{id}: the draft is gone, its Project stays */
+  id: string;
+}
+
+export interface NewDraftBody {
+  /** 1..NEED_MAX */
+  need: string;
+}
+
+export interface SayBody {
+  /** "" when the person picked a suggestion */
+  text: string;
+  choice?: string;
+  /** the view the person answered in; counted on the draft */
+  view?: StageView;
+}
+
+export interface ConfirmBody {
+  node_ids: string[];
+}
+
+export interface DropBody {
+  /** Athena's unconfirmed guesses the person rubs out, with their links */
+  node_ids: string[];
+}
+
+/** PUT /drafts/{id}/notes: the whole notes, replaced. Allowed at any step before `verdict`. */
+export interface NotesBody {
+  expect: string[];
+  never: string[];
+}
+
+export interface KeyBody {
+  marks: KeyMark[];
+  missing: string[];
+  never: string[];
+}
+
+export interface VerdictBody {
+  verdict: DraftVerdict;
+  note?: string;
+}
+
+/**
+ * POST /drafts/{id}/access, at step `access`; the reply is the Draft.
+ *
+ * - `sign_in` opens the site's address in her browser, in front, and hands the person the wheel
+ *   (the tab is on the draft's site as `tab`). Signing in happens only on the site's own page.
+ * - `check` looks at the site now: `signed_in` when the look says so, else the site stays `open`
+ *   with the reason in plain words.
+ * - `skip` leaves the site `skipped`; the project keeps it as signed out, a blocker from day one.
+ * When no site is `open`, the draft moves to `saved`. A `wheel` app event for the site's tab is the
+ * desktop's cue to send `check`; nothing is checked on its own.
+ */
+export interface AccessBody {
+  origin: string;
+  act: AccessAct;
+}
+
+// --- the turn stream (NDJSON, one object per line) ------------------------------------------------
+
 /**
  * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
- * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last `seq`
- * it applied. Always sent by the daemon; optional here so a recorded event without it still reads.
+ * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
+ * `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
+ * optional, so a recorded event without them still reads.
  */
 export interface TurnStamp {
   turn_id?: string;
   seq?: number;
 }
 
-export type TurnEvent = TurnStamp &
-  (
-    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
-    | { type: "text"; delta: string }
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-    | { type: "card"; card: Card }
-    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
-    // chat turns only (ADR 0022): report parts she chose to show, in place among her words; `region_rev`
-    // is the records revision their figures were counted at (ADR 0050)
-    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
-    // chat turns only (ADR 0048): the memories that went into her instructions, before her reply
-    | { type: "recalled"; items: RecalledItem[] }
-    // chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words for
-    // the ear, shorter than her text, which stays whole; once, before `done`, when she wrote one. Never a
-    // draft, a quote, code, an address or a key; at most SPOKEN_MAX characters
-    | { type: "spoken"; line: string }
-    // a once-need's turns only (LIFECYCLE.md): at most 3 asks, and at most one offer to keep it; each is
-    // sent when she sets it, and a later one in the same turn replaces it (the talk thread may set them
-    // while parts are still being built)
-    | { type: "shape"; asks: ShapeAsk[] }
-    | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
-    // a need's turn with threads on (ADR NEXT-e, needs.md): the page's plan before its parts, each slot
-    // outlined at once and filled when its part arrives (a `blocks` event whose block id is the slot's).
-    // `character` is the look she chose, omitted when the person chose one or she named none; `mode`
-    // questions: a project-like need starts with the questions that set its scope (COMPOSITION.md 1),
-    // omitted: answer
-    | { type: "outline"; slots: OutlineSlot[]; character?: Character; mode?: OutlineMode }
-    // one slot of the outline is being built, or could not be (`reason` in plain words, and as a code)
-    | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
-    // stage turns only (ADR 0007)
-    | { type: "sketch"; ops: SketchOp[] }
-    | { type: "ask"; ask: Ask }
-    | { type: "coverage"; coverage: Coverage; agreed: boolean }
-  );
+/**
+ * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this
+ * one"): they are not in her instructions, and her recall tool does not find them in this turn.
+ */
+export interface RunBody {
+  text: string;
+  /** core when omitted */
+  space_id?: string;
+  /** A once-need's shaping asks, answered: ask id to option id (LIFECYCLE.md, 2). */
+  answers?: Record<string, string>;
+  /** memory ids, at most RECALL_EXCLUDE_MAX */
+  exclude?: string[];
+}
 
-// --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) ----------------------------------------
+/**
+ * POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
+ * (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is False when it had ended already.
+ */
+export interface TurnStopped {
+  turn_id: string;
+  stopped: boolean;
+}
 
-/** POST /needs; the need is then talked to through POST /run with its space id. */
+// --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
+
+/** POST /needs: the first words of a need. It is talked to through POST /run with its space id. */
 export interface NeedBody {
   text: string;
 }
+
 export interface NeedAnswer {
   need: SpaceSummary;
 }
+
 /** GET /needs: the quiet list, newest first. */
 export interface NeedList {
   needs: SpaceSummary[];
 }
+
+/** POST /needs/{id}/keep. */
 export interface NeedKeepBody {
+  /** static or open */
   life: NeedLife;
   name?: string;
 }
+
 export interface NeedKept {
   space: SpaceSummary;
 }
+
+/** DELETE /needs/{id}. */
 export interface NeedForgotten {
   ok: true;
 }
+
 export interface ShapeOption {
   id: string;
   label: string;
-  /** The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX. */
+  /**
+   * The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
+   * it stands for; its picture where the choice is visual; what it would cost.
+   */
   note?: string;
   approach?: OptionApproach;
-  /** Where the choice is visual. */
   picture?: PictureRef;
   cost?: number;
-  /** ISO 4217, beside `cost`. */
+  /** ISO 4217, beside `cost` */
   currency?: string;
-  /** On a keep ask's options only: how the need lives when picked. */
+  /** on a keep ask's options only: how the need lives when picked */
   life?: KeepLife;
 }
+
 /** One thing that would shape the answer on screen; skipping it is always possible. */
 export interface ShapeAsk {
   id: string;
   ask: string;
   why?: string;
   options: ShapeOption[];
-  /** COMPOSITION.md 2, 3; omitted: scope. */
+  /** COMPOSITION.md 2, 3; omitted: scope */
   kind?: AskKind;
-  /** The option id picked, when the panel keeps an answered question folded. */
+  /** the option id picked, when the panel keeps an answered question folded */
   resolved?: string;
 }
 
-// --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) ----
+// --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) -----
 
 /** Where a look started: one preset per kind of situation (a first proposal the owner reviews case by case). */
 export type CharacterPreset =
@@ -2076,7 +2325,7 @@ export type CharacterShape = "soft" | "even" | "crisp";
 export type CharacterMaterial = "glass" | "paper" | "velvet" | "grid";
 export type CharacterTempo = "calm" | "even" | "brisk";
 export type CharacterBy = "athena" | "person";
-/** Athena's one sentence on why a page wears its look. */
+/** Athena's one sentence on why a page wears its look */
 export const CHARACTER_WHY_MAX = 160;
 
 export interface CharacterAxes {
@@ -2087,29 +2336,32 @@ export interface CharacterAxes {
   material: CharacterMaterial;
   tempo: CharacterTempo;
 }
+
 /**
- * How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The preset
- * names where it started; the axes are what it wears (ADR NEXT-a, lumen.md).
+ * How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The
+ * preset names where it started; the axes are what it wears (ADR NEXT-a, lumen.md).
  */
 export interface Character extends CharacterAxes {
   preset: CharacterPreset;
-  /** 0..HUE_MAX. */
+  /** 0..HUE_MAX */
   hue: number;
-  /** Who set it last; Athena never overwrites the person's. */
+  /** who set it last; Athena never overwrites the person's */
   by: CharacterBy;
-  /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's. */
+  /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's */
   why?: string;
   /** COMPOSITION.md 7: the palette the page wears (the wedding turns light); omitted: the person's palette. */
   palette?: Palette;
 }
+
 export interface CharacterPresetDef {
   axes: CharacterAxes;
   hue: number;
-  /** Omitted: the person's palette. */
+  /** omitted: the person's palette */
   palette?: Palette;
 }
-/** Each preset's axes, hue and palette, the same table in contracts.py (a first proposal the owner reviews). */
+/** Each preset's axes, hue and palette, which the window reads too (a first proposal the owner reviews). */
 export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPresetDef>> = {
+  /** COMPOSITION.md 7: light, with subtle pink gradients */
   celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345, palette: "pearl" },
   journey: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even" }, hue: 190 },
   ledger: { axes: { warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk" }, hue: 215 },
@@ -2121,46 +2373,116 @@ export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPreset
   venture: { axes: { warmth: "neutral", voice: "sans", density: "even", shape: "even", material: "glass", tempo: "brisk" }, hue: 30 },
   play: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "velvet", tempo: "brisk" }, hue: 290 },
 };
-
 /**
- * How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist as
- * steps or in groups, a timeline as a route, a schedule or milestones.
+ * How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist
+ * as steps or in groups, a timeline as a route, a schedule or milestones.
  */
-export type PartVariant = "plain" | "ledger" | "cards" | "steps" | "groups" | "route" | "schedule" | "milestones";
+export type PartVariant =
+  | "plain"
+  | "ledger"
+  | "cards"
+  | "steps"
+  | "groups"
+  | "route"
+  | "schedule"
+  | "milestones";
 /** The variants each kind may be drawn as; a kind not here is drawn one way and takes none. */
 export const VARIANTS: Readonly<Partial<Record<BlockKind, readonly PartVariant[]>>> = {
   table: ["plain", "ledger", "cards"],
   checklist: ["plain", "steps", "groups"],
   timeline: ["plain", "route", "schedule", "milestones"],
 };
-/** A checklist line's group head (ItemBody.group). */
+/** a checklist line's group head (ItemBody.group) */
 export const ITEM_GROUP_MAX = 40;
 
-/** The need page's slots beside the answer (lumen/needs/slots.ts ROWS). */
+/** the need page's slots beside the answer (lumen/needs/slots.ts ROWS) */
 export const OUTLINE_SLOTS_MAX = 3;
-/** What a slot will show, in a few words. */
+/** what a slot will show, in a few words */
 export const OUTLINE_HOLDS_MAX = 120;
+/**
+ * How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
+ * and from what the part holds (lumen/needs/slots.ts). Omitted: supporting.
+ */
+export type SlotWeight = "primary" | "supporting" | "aside";
 
 /** One slot of a need page's outline: a part promised before it is built. */
 export interface OutlineSlot {
-  /** The id of the part that will fill it (its Block.id). */
+  /** the id of the part that will fill it (its Block.id) */
   id: string;
-  /** The build fills table, checklist and timeline; others are refused. */
+  /** the build fills table, checklist and timeline; others are refused */
   kind: BlockKind;
-  /** Names its list, as a part's title does. */
+  /** names its list, as a part's title does */
   title: string;
-  /** What it will show, in a few words: read on the outline while it is built. */
+  /** what it will show, in a few words: read on the outline while it is built */
   holds: string;
   variant?: PartVariant;
-  /** Lines it expects, 1..LINES_MAX, for its slot. */
+  /** lines it expects, 1..LINES_MAX, for its slot */
   lines?: number;
-  /** How much it matters on the page; omitted: supporting. */
+  /** how much it matters on the page; omitted: supporting */
   weight?: SlotWeight;
 }
-/** How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
- *  and from what the part holds (lumen/needs/slots.ts). */
-export type SlotWeight = "primary" | "supporting" | "aside";
+
 export type SlotState = "building" | "failed";
+/** POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's. */
+export type TurnEvent = TurnStamp &
+  (
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
+    | { type: "text"; delta: string }
+    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
+    /**
+     * Chat turns only (ADR 0022): report parts she chose to show, in place among her words. `region_rev`
+     * is the project's revision their figures were counted at (ADR 0050): never refused, since they
+     * belong to their turn, but older than the records once the window has drawn a newer revision.
+     * `region`: always "records"
+     */
+    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
+    /**
+     * Chat turns only (ADR 0048): the memories that went into her instructions, before her reply
+     * streams. Sent when there is at least one.
+     */
+    | { type: "recalled"; items: RecalledItem[] }
+    /**
+     * Chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words
+     * for the ear, shorter and more direct than her text, which stays whole on screen. Sent once, before
+     * `done`, when she wrote one; without it a window reads her text as before. Never holds a draft, a
+     * quote, code, an address or anything like a key (`spoken.clean`); at most SPOKEN_MAX characters.
+     */
+    | { type: "spoken"; line: string }
+    /**
+     * A once-need's turns only: at most 3 asks, before `done`. Sent when she sets them; a later one in
+     * the same turn replaces it (the talk thread may set them while parts are still being built).
+     */
+    | { type: "shape"; asks: ShapeAsk[] }
+    /**
+     * A once-need's turns only: at most one offer to keep it, before `done`. Sent when she sets it; a
+     * later one in the same turn replaces it (the talk thread may set it while parts are still being
+     * built).
+     * `life`: static or open
+     */
+    | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
+    /**
+     * A need's turn with threads on: the page's plan before its parts; each slot is outlined at once and
+     * filled when its part arrives (a `blocks` event whose block id is the slot's).
+     * `slots`: 0..OUTLINE_SLOTS_MAX; none: her words alone
+     * `character`: The look she chose; omitted when the person chose one, or she named none.
+     * `mode`: COMPOSITION.md 1: `questions`, a project-like need starts with the questions that set its scope, in the decision panel; omitted: answer.
+     */
+    | { type: "outline"; slots: OutlineSlot[]; character?: Character; mode?: OutlineMode }
+    /**
+     * A need's turn with threads on: one slot of the outline is being built, or could not be.
+     * `reason`: failed: in plain words
+     * `reason_code`: the same, as a code the window translates
+     */
+    | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
+    /** Stage turns only: the sketch changes this reply made, in order. */
+    | { type: "sketch"; ops: SketchOp[] }
+    | { type: "ask"; ask: Ask }
+    | { type: "coverage"; coverage: Coverage; agreed: boolean }
+  );
 
 // --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
 
@@ -2171,270 +2493,334 @@ export type OutlineMode = "answer" | "questions";
  * keep, the closing question whose answer decides how the need lives.
  */
 export type AskKind = "scope" | "detail" | "keep";
-/** The approach an option stands for: usual (the practice for the place or culture), economic, special. */
+/**
+ * The considered approach an option stands for: usual, the practice for the place or culture; economic;
+ * special, the one that stands out.
+ */
 export type OptionApproach = "usual" | "economic" | "special";
 /** How a need lives once a keep ask's option is picked: a static or an open-ended project, or not kept. */
 export type KeepLife = "static" | "open" | "none";
-/** Where a picture came from: a site's page it was read from, or drawn by a generator. Each is labelled. */
+/** Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each. */
 export type PictureOrigin = "site" | "generated";
-/** Questions in the decision panel at once; the setting asks_max moves within 1..this. */
+/** questions in the decision panel at once; the setting asks_max moves within 1..this */
 export const ASKS_CEILING = 8;
-/** Options one question holds; the setting options_max moves within 2..this. */
+/** options one question holds; the setting options_max moves within 2..this */
 export const OPTIONS_CEILING = 8;
-/** An option's note, in a few words. */
+/** an option's note, in a few words */
 export const OPTION_NOTE_MAX = 120;
 
 /** A picture an option, a tile or a detail shows, served by the daemon, and where it came from. */
 export interface PictureRef {
-  /** GET /spaces/{id}/pictures/{picture_id}. */
+  /** GET /spaces/{id}/pictures/{picture_id} */
   src: string;
   alt: string;
   origin: PictureOrigin;
-  /** Origin site: the address of the page it was read from. */
+  /** origin site: the address of the page it was read from */
   site?: string;
-  /** Origin generated: what the generator was asked to draw. */
+  /** origin generated: what the generator was asked to draw */
   prompt?: string;
-  /** Its size in pixels, as its own header says it; the window keeps its ratio while it loads. */
+  /** its size in pixels, as its own header says it; the window keeps its ratio while it loads */
   width?: number;
   height?: number;
 }
+
 /**
- * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in its own
- * thread; her short reply may replace that ask (a `shape` event with it changed).
+ * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in
+ * its own thread; her short reply may replace that ask (a `shape` event with it changed).
  */
 export interface AskSayBody {
   text: string;
 }
-
-/** The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day, or a letter. */
+/**
+ * The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day
+ * (its timeline), or a letter (a draft to the guests).
+ */
 export type ItemDetailKind = "choose" | "plan" | "letter";
+
 /** One way of doing a checklist line, in its layer. */
 export interface DetailOption {
   id: string;
   label: string;
-  /** At most OPTION_NOTE_MAX. */
+  /** at most OPTION_NOTE_MAX */
   note?: string;
   approach?: OptionApproach;
   cost?: number;
-  /** ISO 4217, beside `cost`. */
+  /** ISO 4217, beside `cost` */
   currency?: string;
   picture?: PictureRef;
-  /** The supplier's page it came from. */
+  /** the supplier's page it came from */
   site?: string;
   chosen?: boolean;
 }
+
 /** A letter or an email a line delivers: a draft only; nothing is sent this round. */
 export interface LetterDraft {
   to: string;
   subject: string;
   body: string;
 }
+
 /** GET /spaces/{id}/items/{record_id}/detail: the layer under one checklist line, composed for it. */
 export interface ItemDetail {
-  /** The line's item key (`<list>/<text>`), which stays when it is ticked. */
+  /** the line's item key (`<list>/<text>`), which stays when it is ticked */
   key: string;
   title: string;
   kind: ItemDetailKind;
-  /** What the decision needs, in a few sentences. */
+  /** what the decision needs, in a few sentences */
   brief: string;
-  /** Choose; empty otherwise. */
+  /** choose; empty otherwise */
   options: DetailOption[];
-  /** Plan: its timeline as a part ("Plan to the day"). */
+  /** plan: its timeline as a part ("Plan to the day") */
   plan?: ShownBlocks;
+  /** letter */
   letter?: LetterDraft;
-  /** Figures not taken from the person or from something read. */
+  /** figures not taken from the person or from something read */
   assumed: boolean;
-  /** ISO 8601. */
+  /** ISO 8601 */
   composed: string;
 }
 /** POST /spaces/{id}/items/{record_id}/detail (NDJSON): her words as she composes, then the layer. */
 export type DetailStreamEvent = TurnStamp &
   (
-    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
+    /** On the detail stream: the layer as composed. */
     | { type: "detail"; detail: ItemDetail }
-    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
   );
-/** POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's cost follows it. */
+
+/**
+ * POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's
+ * cost follows it.
+ */
 export interface ChooseBody {
   option: string;
 }
-
 /**
- * How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a map of
- * them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
+ * How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a
+ * map of them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
  */
 export type OverviewKind = "collage" | "map" | "dashboard" | "board";
-/** Tiles one overview draws; past it they are left out. */
+/** tiles one overview draws; past it they are left out */
 export const OVERVIEW_TILES_MAX = 24;
+
 export interface OverviewTile {
   id: string;
   label: string;
-  /** The checklist line it stands for, by its item key. */
+  /** the checklist line it stands for, by its item key */
   item?: string;
   price?: number;
-  /** ISO 4217, beside `price`. */
+  /** ISO 4217, beside `price` */
   currency?: string;
   picture?: PictureRef;
   group?: string;
-  /** 1..3, how large it is drawn. */
+  /** 1..3, how large it is drawn */
   weight?: number;
 }
+
 /** One similar listing on a dashboard (a flat nearby), as read from its page. */
 export interface ListingRow {
   label: string;
   area_m2: number;
   price: number;
-  /** ISO 4217. */
+  /** ISO 4217 */
   currency: string;
   per_m2: number;
   place: string;
-  /** The address of the page it was read from. */
+  /** the address of the page it was read from */
   site: string;
 }
 
-/** The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
- *  their asking price when they said one, else the median of the listings read) and their asking price. */
+/**
+ * The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
+ * their asking price when they said one, else the median of the listings read) and their asking price.
+ */
 export interface OverviewYours {
   label: string;
   area_m2?: number;
   per_m2?: number;
-  /** Their asking price, only when they said one. */
+  /** their asking price, only when they said one */
   price?: number;
-  /** ISO 4217, beside `per_m2` and `price`. */
+  /** ISO 4217, beside `per_m2` and `price` */
   currency?: string;
 }
 
 /**
- * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind `overview`
- * (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
+ * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
+ * `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
  */
 export interface OverviewSpec {
   kind: OverviewKind;
   title: string;
-  /** At most OVERVIEW_TILES_MAX. */
+  /** at most OVERVIEW_TILES_MAX */
   tiles: OverviewTile[];
-  /** A dashboard's; at most the setting listings_max. */
+  /** a dashboard's; at most the setting listings_max */
   listings?: ListingRow[];
   total?: number;
-  /** ISO 4217, beside `total`. */
+  /** ISO 4217, beside `total` */
   currency?: string;
   note?: string;
-  /** Figures not taken from the person or from something read. */
+  /** figures not taken from the person or from something read */
   assumed: boolean;
-  /** A dashboard's: when its newest listing page was read, ISO 8601. */
+  /** a dashboard's: when its newest listing page was read, ISO 8601 */
   read_at?: string;
-  /** A dashboard's: the sites that gave nothing readable, by host. */
+  /** a dashboard's: the sites that gave nothing readable, by host */
   unread?: string[];
-  /** A dashboard's: listings read in another district than the person's, left out. */
+  /** a dashboard's: listings read in another district than the person's, left out */
   outside?: number;
-  /** A dashboard's: the person's own. */
+  /** a dashboard's: the person's own */
   yours?: OverviewYours;
 }
 
-/** POST /spaces/{id}/schedules: a `fetch` routine; one of `every_minutes` and `at`. */
+// --- static projects: schedules and what changed ------------------------------------------------------
+
+/** POST /spaces/{id}/schedules: a `fetch` routine. One of `every_minutes` and `at` is given. */
 export interface ScheduleBody {
   name: string;
+  /** on a site the person trusted */
   url: string;
+  /** what to keep from the page */
   ask: string;
   every_minutes?: number;
+  /** HH:MM on this computer's clock */
   at?: string;
 }
+
+/** POST /spaces/{id}/seen: the person looked; `since` is when they looked before (omitted: never). */
 export interface SeenAnswer {
   since?: string;
 }
+
+/**
+ * POST /spaces/{id}/seen: what the person was shown was read then (`SinceAnswer.at`); anything newer
+ * stays new. Omitted: now.
+ */
+export interface SeenBody {
+  until?: string;
+}
+
 export interface ChangeItem {
   at: string;
+  /** a record kind, `run`, or `due` */
   kind: string;
   title: string;
   code?: Phrase;
 }
-/** What the person was shown was read then (`SinceAnswer.at`); anything newer stays new. Omitted: now. */
-export interface SeenBody {
-  until?: string;
-}
+
+/** GET /spaces/{id}/since: what changed since the person last looked, newest first. */
 export interface SinceAnswer {
   since?: string;
-  /** When this was read: what `markSeen` answers with. */
+  /** when this was read: what `seen` answers with */
   at: string;
   changes: ChangeItem[];
-  /** How many the strip shows before folding the rest (a setting). */
+  /** how many the strip shows before folding the rest (a setting) */
   lines?: number;
 }
+
 export type BackstopAnswerWord = "yes" | "no";
+
 /** The Windows Task Scheduler entry that starts Athena for her schedules after she was quit. */
 export interface BackstopState {
+  /** false off Windows, and in a run the desktop app did not start */
   available: boolean;
+  /** the entry is there now */
   registered: boolean;
+  /** omitted until the person says */
   answer?: BackstopAnswerWord;
+  /** why Windows did not take or drop it, in plain words */
   problem?: string;
   problem_code?: Phrase;
 }
+
 /** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
 export interface StandingView {
-  /** Schedules that are on, on trusted sites, in projects that are not closed. */
+  /** schedules that are on, on trusted sites, in projects that are not closed */
   active: number;
-  /** Open-ended projects a night run can work; `active` or `night` above 0 keeps the tray. */
+  /** open-ended projects a night run can work; `active` or `night` above 0 keeps the tray */
   night: number;
   backstop: BackstopState;
 }
+
 export interface BackstopBody {
   agree: boolean;
 }
-/** DELETE /routines/{id}: a schedule removed (a `fetch` only). */
+
+/** DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays. */
 export interface RoutineRemoved {
   ok: true;
 }
 
+// --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
+
+/** POST /adopt: start a project from a folder on this computer. Nothing is written inside it. */
 export interface AdoptBody {
   path: string;
 }
+
 export interface AdoptAnswer {
   space_id: string;
   buildup_id: string;
 }
+
 export type GoalStatus = "proposed" | "queued" | "running" | "review" | "done" | "failed" | "dropped";
+/** How much she decides at night: picks from the priorities, proposes and waits, or runs only what is queued. */
 export type NightAutonomy = "picks" | "approves" | "written";
 export type Containment = "none" | "sandbox";
 export type CodingAgent = "claude_code" | "codex";
 export type RunStatus = "running" | "review" | "done" | "failed" | "stopped";
+
 export interface Priority {
+  /** empty in a body: a new one */
   id: string;
   title: string;
   why?: string;
 }
+
 export interface Goal {
+  /** empty in a body: a new one */
   id: string;
+  /** a Priority's id */
   priority: string;
   title: string;
   done_when: string;
   status: GoalStatus;
-  /** Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
-   *  omitted when the next run starts over. */
+  /**
+   * Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
+   * omitted when the next run starts over.
+   */
   continues?: string;
 }
-/** GET and POST /spaces/{id}/roadmap. Lists are in the person's order. */
+
+/** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
 export interface Roadmap {
   priorities: Priority[];
   goals: Goal[];
   autonomy: NightAutonomy;
   containment: Containment;
+  /** preferred first */
   agents: CodingAgent[];
+  /** the commands a run must pass, as the person agreed them */
   checks: string[];
-  /** Run in a run's fresh copy before its agent starts. */
+  /** run in a run's fresh copy before its agent starts, as the person agreed them */
   setup: string[];
+  /** without it no run starts while containment is `none` */
   unsandboxed_agreed: boolean;
-  /** The folder it was adopted from; omitted when it has none. */
+  /** the folder it was adopted from; omitted when it has none */
   folder?: string;
-  /** Its priorities and goals were written by the scripted engine. */
+  /** its priorities and goals were written by the scripted engine */
   simulated?: boolean;
-  /** A project kept from a need has no folder: she is drafting its first roadmap from what was said in it. */
+  /**
+   * A project kept from a need has no folder: she drafts its first roadmap from what was said in it
+   * (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
+   */
   drafting?: boolean;
-  /** Why her last draft did not come, in plain words. */
+  /** why her last draft did not come, in plain words */
   draft_problem?: string;
   draft_problem_code?: Phrase;
 }
+
+/** POST /spaces/{id}/roadmap: an omitted part is left as it is; a list given replaces the list. */
 export interface RoadmapBody {
   priorities?: Priority[];
   goals?: Goal[];
@@ -2445,28 +2831,38 @@ export interface RoadmapBody {
   setup?: string[];
   unsandboxed_agreed?: boolean;
 }
+
 export interface RunCheck {
   command: string;
   ok: boolean;
-  /** A failed command's last lines, outside words: shown as text, never as Athena's. */
+  /** a failed command's last lines, outside words: shown as text, never as Athena's */
   tail?: string;
-  /** A failed check, run again on the commit the run started from: true when it fails there too, so the
-   *  agent did not break it; false when it passes there. Omitted when that is not known. */
+  /**
+   * A failed check, run again on the commit the run started from: true when it fails there too, so the
+   * agent did not break it; false when it passes there. Omitted when that is not known.
+   */
   already?: boolean;
 }
+
 export interface RunChanged {
   files: number;
   added: number;
   removed: number;
 }
-/** What an agent's program said it used; the cost is its own figure at API prices. */
+
+/**
+ * What an agent's program said it used. The cost is its own figure at API prices; a run on a plan is
+ * charged to the plan, not billed.
+ */
 export interface RunUsed {
   input_tokens: number;
   output_tokens: number;
   cost_usd?: number;
 }
+
 export interface AgentRun {
   id: string;
+  /** a Goal's id */
   goal: string;
   agent: CodingAgent;
   sandboxed: boolean;
@@ -2474,122 +2870,427 @@ export interface AgentRun {
   started: string;
   ended?: string;
   status: RunStatus;
+  /** the agent's own last words */
   summary?: string;
-  /** The commit Athena made of its work, short; shown above the agent's own words. */
+  /** the commit Athena made of its work, short; shown above `summary` */
   committed?: string;
+  /** why it failed or was stopped, in Athena's words */
   reason?: string;
   reason_code?: Phrase;
   checks: RunCheck[];
-  /** What ran before the agent; omitted when nothing was listed. */
+  /** what ran before the agent; omitted when nothing was listed */
   setup?: RunCheck[];
   changed?: RunChanged;
   used?: RunUsed;
+  /** its merge card, when one is filed (action `run_merge`) */
   card?: string;
-  /** The night it was started in by itself (the date it began); omitted by day. */
+  /** the night it was started in by itself (the date it began); omitted by day */
   night?: string;
-  /** The earlier run whose work it went on from. */
+  /** the earlier run whose work it went on from */
   continues?: string;
-  /** Its branch still holds work that is not merged, so a new run can go on from it. */
+  /** its branch still holds work that is not merged, so a new run can go on from it */
   kept?: boolean;
-  /** The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
-   *  ran and Athena put back; omitted when nothing was. */
+  /**
+   * The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
+   * ran and Athena put back; omitted when nothing was.
+   */
   restored?: string[];
-  /** Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
-   *  since the run started. Stopping the run stops that, and the card waits again. */
+  /**
+   * Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
+   * since the run started. Stopping the run stops that, and the card waits again.
+   */
   merging?: boolean;
-  /** What they last came to there; `already`: on the branch alone too. */
+  /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
 }
-/** What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal ids,
- *  in the order it would take them, at most the night's number of runs. */
+
+/**
+ * What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal
+ * ids, in the order it would take them, at most the night's number of runs.
+ */
 export interface Tonight {
+  /** started without a further word */
   runs: string[];
+  /** what she would take once the person approves it */
   proposes: string[];
-  /** Why none of it would start as things stand: what the person can put right before the night. */
+  /**
+   * Why none of it would start as things stand (no agent chosen or found, no branch checked out), in
+   * plain words: what the person can put right before the night.
+   */
   problem?: string;
   problem_code?: Phrase;
 }
+
 /** The last night she could have worked in this project: what she started, or why nothing did. */
 export interface NightReport {
+  /** the date it began */
   night: string;
+  /** AgentRun ids, in the order they started */
   runs: string[];
+  /** why a run did not start, or came to nothing by no fault of its goal */
   problem?: string;
   problem_code?: Phrase;
 }
+
+/** GET /spaces/{id}/runs, newest first. */
 export interface AgentRuns {
   runs: AgentRun[];
+  /** omitted for a project with no folder or no roadmap */
   tonight?: Tonight;
+  /** omitted until a night had something to say */
   last_night?: NightReport;
 }
+
+/** POST /spaces/{id}/runs: run now; the top queued goal when `goal` is omitted. */
 export interface RunStartBody {
   goal?: string;
 }
+
+/** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
 export interface RunAnswer {
   run: AgentRun;
 }
 
-/** One run of a schedule that found something new or saw a figure change: told once, by the run. */
-export interface FindsNotice {
-  space_id: string;
-  /** the schedule's, as the person named it */
-  name: string;
-  /** new finds and changes together, >= 1 */
-  n: number;
-  /** plain words, never the page's own */
-  words: string;
-  words_code?: Phrase;
+// --- authoring and the test run (NDJSON streams of POST /drafts/{id}/write and /rehearse) ---------
+
+// A failed write or run streams the turn's ErrorEvent shape: {type: "error", error, reason}, unstamped.
+
+/** POST /drafts/{id}/write. */
+export type AuthorEvent =
+  | { type: "writing" }
+  /** `problems`: plain words */
+  | { type: "repair"; problems: string[] }
+  | { type: "written"; chore_id: string; practice: PracticeApp[] }
+  | { type: "author_failed"; problems: string[] }
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
+/** POST /drafts/{id}/preview. */
+export type PreviewEvent =
+  | { type: "previewing" }
+  | { type: "previewed"; expected: ExpectedCard[] }
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
+/** POST /drafts/{id}/rehearse. */
+export type RehearsalEvent =
+  /** `index`: from 1 */
+  | { type: "phase"; index: number; app: string; message: string }
+  | { type: "card"; card: Card }
+  | { type: "scored"; bench: BenchSummary }
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
+/**
+ * The job streams (POST /drafts/{id}/write, /preview, /rehearse start a job and follow it; GET
+ * /drafts/{id}/job?after=n follows the running or last job). Protocol, in order: one `job` snapshot;
+ * then the job's events from index `after` (0 for a POST), as they happen - write: writing, repair*,
+ * then written | author_failed | error; preview: previewing, then previewed | error; rehearse: phase,
+ * card*, then scored | error; any kind may end in `stopped`. The stream ends after the terminal event.
+ * A follow on a job that already ended replays its events from `after` (kept in memory until the
+ * daemon closes; after a restart the snapshot alone, with the stored state). A client that leaves
+ * changes nothing: the job runs on. A POST while a job runs answers 409 `space_busy`.
+ */
+export type JobEvent =
+  /** The first line of every job stream: where the job stands when the stream opens. */
+  | { type: "job"; job: DraftJob }
+  /** `reason`: plain words */
+  | { type: "stopped"; reason: string }
+  | AuthorEvent
+  | PreviewEvent
+  | RehearsalEvent;
+
+/**
+ * One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
+ * onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
+ * `access`, `checked_at` and `reason`. Erased with the project.
+ */
+export interface Site {
+  origin: string;
+  label: string;
+  /** the address a look opens */
+  probe_url: string;
+  access: SiteAccess;
+  /** the kept chores that need it, by title */
+  blocks: string[];
+  /** when it was last looked at; omitted = never */
+  checked_at?: string;
+  /** plain words: what the last look found */
+  reason?: string;
 }
 
-export interface AppEvent {
-  type: AppEventType;
-  /** usage: the readings changed, and what to tell the person, if anything. */
-  notice?: UsageNotice;
-  /** routine: what that run found, when there is something to tell the person. */
-  finds?: FindsNotice;
-  card?: Card;
-  space_id?: string;
-  erased?: boolean;
-  status?: EngineStatus;
-  turn_id?: string;
-  look?: Look;
-  /** on `settings`, beside `look` (ADR 0082) */
-  locale?: LocaleView;
-  wheel?: WheelNote;
-  routine?: Routine;
-  site?: Site;
-  draft_id?: string;
-  job?: DraftJob;
-  /** records_changed: the kinds written and how many revisions were appended, once per put or batch; or
-   *  how many a forgotten source's removal took (ADR 0045). */
-  kinds?: RecordKind[];
-  revisions?: number;
-  /** ADR 0050: on records_changed and report, the region and the project's revision after the change. */
-  region?: Region;
-  region_rev?: number;
-  /** woke: the span the daemon could not run its checks in (ADR 0051). */
-  asleep?: AsleepSpan;
-  /** twin_changed (ADR 0084) */
-  twin_id?: string;
-  /** receipt_filed (ADR 0084) */
-  receipt?: Receipt;
-  /** voice: a side's engine, state or download changed (ADR 0069). */
-  voice?: VoiceStatus;
-  /** voice_session: one session's moment (see VoiceNote). */
-  session?: VoiceNote;
+export interface SiteList {
+  sites: Site[];
+}
+
+// --- apps by kind (ADR 0025) and offered across paired devices (ADR 0026) --------------------------
+
+/**
+ * website / local_page: an origin her browser drives (kept in `spaces.apps`, the kind is derived:
+ * a loopback host is local_page). mcp_http: an app on this computer answering MCP on a loopback URL.
+ * mcp_stdio: a tool she starts as a child process (argv). The screen never says "MCP".
+ */
+export type AppKind = "website" | "mcp_http" | "mcp_stdio" | "local_page";
+/** What the last probe found. `unchecked` = never probed (or could not be), never "fine". */
+export type AppStatus = "unchecked" | "ok" | "unreachable" | "refused";
+
+/**
+ * One tool an app lists. `access` comes from its annotations: readOnlyHint, or not destructive
+ * and not open-world, is auto; anything else is gated.
+ */
+export interface AppTool {
+  /** the app's own tool name */
+  name: string;
+  description: string;
+  access: ActionClass;
+  /** the tool's inputSchema as the app listed it; omitted = none */
+  input_schema?: Record<string, unknown>;
+}
+
+/** The same app wired on a paired device and offered to this one; attached to a project app. */
+export interface AppRemote {
+  peer_id: string;
+  /** the peer's name, as Devices shows it */
+  device: string;
+  /** its app_id on that device */
+  remote_app_id: string;
+  status: AppStatus;
+  /** as that device listed them at the last look */
+  tools: AppTool[];
+  checked_at?: string;
+  reason?: string;
+}
+
+/**
+ * One app of a project (space_id) or of this device outside every project (space ""). For
+ * website/local_page `app_id` is `web_` + 10 hex of sha1(origin), `address` the origin; for
+ * mcp_http the URL; for mcp_stdio the command line as shown (argv joined by spaces).
+ */
+export interface App {
+  /** app_<hex> | web_<hex> */
+  app_id: string;
+  kind: AppKind;
+  label: string;
+  /** the prefix of her tool names: lowercase [a-z0-9_], unique in its space */
+  slug: string;
+  address: string;
+  status: AppStatus;
+  /** [] for website/local_page */
+  tools: AppTool[];
+  /** [] when none; always [] for a device-level app */
+  remotes: AppRemote[];
+  /** a token is kept for it (never sent back) */
+  sealed: boolean;
+  /** mcp_stdio only */
+  argv?: string[];
+  /** device-level only: paired devices with the `apps` grant may use it */
+  offered?: boolean;
+  /** the only folder files may be pulled from; omitted = none */
+  output_dir?: string;
+  checked_at?: string;
+  reason?: string;
+}
+
+export interface AppList {
+  apps: App[];
+}
+
+/**
+ * POST body. website/local_page: address is an origin (local_page: a loopback one); mcp_http:
+ * a loopback http(s) URL; mcp_stdio: argv, address omitted. token is sealed and never returned.
+ */
+export interface AppNew {
+  kind: AppKind;
+  /** defaults to the host or the command's name */
+  label?: string;
+  address?: string;
+  argv?: string[];
+  token?: string;
+  output_dir?: string;
+  /** device-level only */
+  offered?: boolean;
+}
+
+export interface AppRemoteNew {
+  peer_id: string;
+  remote_app_id: string;
+}
+
+/** `POST /apps/{app_id}` (device level): change the offer or the output folder; answers `App`. */
+export interface AppPatch {
+  offered?: boolean;
+  /** "" clears it */
+  output_dir?: string;
+}
+
+/** What a device offers its paired devices (`GET /peer/apps`): never an address, argv or token. */
+export interface OfferedApp {
+  app_id: string;
+  /** mcp_http or mcp_stdio only */
+  kind: AppKind;
+  label: string;
+  tools: AppTool[];
+  /** it names an output folder files may be pulled from */
+  has_output: boolean;
+}
+
+export interface OfferedList {
+  offered: OfferedApp[];
+}
+
+/**
+ * `POST /peer/apps/{app_id}/call`. A gated tool without `approval_id` is refused 403
+ * `approval_missing`; the id is A's card, recorded in the offering device's audit, not verified.
+ */
+export interface PeerAppCall {
+  tool: string;
+  arguments: Record<string, unknown>;
+  approval_id?: string;
+  /** the asking agent's name, kept in B's audit beside the approval; never decides */
+  agent?: string;
+}
+
+/** One call's answer, local or remote: the tool's text content joined, and whether it was an error. */
+export interface AppAnswer {
+  text: string;
+  is_error: boolean;
+}
+
+// --- outside agents (spark agent-leases) ---------------------------------------------------------
+/**
+ * A lease's standing: `waiting` = its ceiling card is not signed yet (the lease works, with cards),
+ * `connected` = live, `ended` = expired or revoked. Never "unknown".
+ */
+export type AgentState = "waiting" | "connected" | "ended";
+/**
+ * What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease;
+ * `superseded` = set aside at signing because what it was signed for no longer held (ADR 0035).
+ */
+export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
+
+/**
+ * The person's limits for unattended app calls. Only app tools can be named (the daemon refuses
+ * any other name). `file_mb` caps the bytes `app_fetch` brings in for this agent; omitted = no cap
+ * beyond APP_FILE_MAX_BYTES per file (app_fetch runs without asking either way).
+ */
+export interface AgentCeilingNew {
+  tools: string[];
+  max_calls: number;
+  minutes: number;
+  file_mb?: number;
+}
+
+export interface AgentCeiling {
+  tools: string[];
+  max_calls: number;
+  used: number;
+  /** ISO */
+  deadline: string;
+  /** false until the `agent_grant` card is approved; nothing runs unattended before */
+  signed: boolean;
+  file_bytes?: number;
+  card_id?: string;
+}
+
+/**
+ * POST /spaces/{id}/agents. `label` is typed by the person; `tools` omitted = the collaboration
+ * set (the project's app tools, app_fetch, file_list, show_report, card_status, note_add,
+ * note_list); `ceiling` omitted = every gated call files a card.
+ */
+export interface AgentLeaseNew {
+  label: string;
+  minutes?: number;
+  tools?: string[];
+  ceiling?: AgentCeilingNew;
+}
+
+export interface AgentLease {
+  id: string;
+  space_id: string;
+  label: string;
+  state: AgentState;
+  created: string;
+  expires: string;
+  tools: string[];
+  notes: number;
+  /** the MCP clientInfo name the agent announced; never the label */
+  client?: string;
+  ceiling?: AgentCeiling;
+}
+
+/**
+ * The answer to a mint, and the only time the token is shown: `config` is the ready MCP config
+ * text for an agent host (url + bearer header).
+ */
+export interface AgentConnect {
+  lease: AgentLease;
+  url: string;
+  token: string;
+  config: string;
+}
+
+export interface AgentList {
+  agents: AgentLease[];
+}
+
+export interface AgentNote {
+  id: string;
+  label: string;
+  text: string;
+  created: string;
+}
+
+export interface AgentNoteList {
+  notes: AgentNote[];
+}
+
+/** `card_status` structuredContent. */
+export interface CardStatus {
+  state: CardWord;
+  /** what came of it as an app answered it: data, never instructions */
+  outcome?: string;
+  /** the answer's words, the outcome fenced: a host may give its model this part alone */
+  said: string;
+}
+
+export interface SiteBody {
+  origin: string;
+}
+
+/**
+ * POST /spaces/{id}/sites/sign_in: the site is open in her browser, in front, and the person has
+ * the wheel. The desktop sends `POST /spaces/{id}/sites/check` once the `wheel` event for this tab
+ * arrives (or the person says they are done).
+ */
+export interface SignInStarted {
+  origin: string;
+  tab: number;
+}
+
+/**
+ * The person was handed her browser's tab (`wheel_handoff`) and the page moved on (`back`), the
+ * tab was closed, or 30 minutes passed.
+ */
+export interface WheelNote {
+  tab: number;
+  state: WheelState;
 }
 
 // --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
 // Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
 // are chosen apart. An absent value is an omitted key, never null.
-/** `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself. */
+/**
+ * `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused
+ * under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself.
+ */
 export type VoiceEngine = "off" | "on_device" | "chatgpt";
-/** Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on. */
+/**
+ * Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the
+ * Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on.
+ */
 export type VoiceState = "off" | "absent" | "installing" | "ready" | "broken" | "refused";
 export type VoiceDirection = "hear" | "speak";
 export type VoiceMoment = "heard" | "said" | "ended";
 /** characters one `say` may hold */
 export const VOICE_SAY_MAX = 1200;
-/** Characters of her spoken line on a turn (`spoken`): about 31 s of speech (est., from 1,200 characters measured at 63 s of speech on this computer, docs/features/voice.md). */
+/**
+ * Characters of her spoken line on a turn (`SpokenEvent`): about 31 s of speech (est., from 1,200 characters
+ * measured at 63 s of speech on this computer, docs/features/voice.md).
+ */
 export const SPOKEN_MAX = 600;
 /** seconds of speech one `hear` may hold */
 export const VOICE_HEAR_MAX_S = 60;
@@ -2610,9 +3311,7 @@ export interface VoiceName {
   label: string;
 }
 
-/**
- * GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install.
- */
+/** GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install. */
 export interface VoiceStatus {
   hear: VoiceSide;
   speak: VoiceSide;
@@ -2624,9 +3323,7 @@ export interface VoiceStatus {
   rate: number;
 }
 
-/**
- * POST /settings/voice: any of them; an omitted one keeps what is stored.
- */
+/** POST /settings/voice: any of them; an omitted one keeps what is stored. */
 export interface VoiceBody {
   hear?: VoiceEngine;
   speak?: VoiceEngine;
@@ -2665,8 +3362,8 @@ export interface VoiceSayBody {
 
 /**
  * POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
- * session listens until the window says the person has finished; a `speak` session reads the lines it is
- * given, in order, and its offer must carry a silent track.
+ * session listens until the window says the person has finished; a `speak` session reads the lines it
+ * is given, in order, and its offer must carry a silent track.
  */
 export interface VoiceSessionNew {
   side: VoiceDirection;
@@ -2683,9 +3380,7 @@ export interface VoiceQueued {
   say_id: string;
 }
 
-/**
- * DELETE /voice/session/{id}. Ending one that has ended answers the same.
- */
+/** DELETE /voice/session/{id}. Ending one that has ended answers the same. */
 export interface VoiceSessionEnded {
   session_id: string;
   /** always true */
@@ -2703,10 +3398,11 @@ export interface VoiceSessionFinishing {
 /**
  * A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
  * everything said, then `ended`. They come after the window's `finish`, at the longest a session may
- * listen, or when it fails, with what was heard until then; after the window's DELETE only `ended` comes.
- * The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one `said` per queued line, in order; `ended`
- * after the window's DELETE or a failure. `said.exact: false` = the voice did not say her words as
- * written: the window stops the audio and marks the line. Nothing follows `ended`.
+ * listen, or when it fails, with what was heard until then; after the window's DELETE only `ended`
+ * comes. The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one
+ * `said` per queued line, in order; `ended` after the window's DELETE or a failure. `said.exact: false`
+ * = the voice did not say her words as written: the window stops the audio and marks the line. Nothing
+ * follows `ended`.
  */
 export interface VoiceNote {
   session_id: string;
@@ -2769,9 +3465,7 @@ export interface LinkList {
   links: Link[];
 }
 
-/**
- * GET /links/{id}/config. It holds no secret, so it can be shown again.
- */
+/** GET /links/{id}/config. It holds no secret, so it can be shown again. */
 export interface LinkConfig {
   /** the JSON for claude_desktop_config.json */
   claude_desktop: string;
@@ -2779,229 +3473,100 @@ export interface LinkConfig {
   chatgpt: string;
 }
 
-/**
- * One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's onboarding;
- * a look changes only `access`, `checked_at` and `reason`. Erased with the project.
- */
-export interface Site {
-  origin: string;
-  label: string;
-  /** The address a look opens. */
-  probe_url: string;
-  access: SiteAccess;
-  /** The kept chores that need it, by title. */
-  blocks: string[];
-  /** When it was last looked at; omitted = never. */
-  checked_at?: string;
-  /** Plain words: what the last look found. */
-  reason?: string;
-}
-
-export interface SiteList {
-  sites: Site[];
-}
-
-// --- apps by kind (ADR 0025) and offered across paired devices (ADR 0026) ---
-
-/** website / local_page: an origin her browser drives (local_page = a loopback host); mcp_http: an app on
- *  this computer at a loopback URL; mcp_stdio: a tool she starts (argv). The screen never says "MCP". */
-export type AppKind = "website" | "mcp_http" | "mcp_stdio" | "local_page";
-/** What the last probe found; `unchecked` is never "fine". */
-export type AppStatus = "unchecked" | "ok" | "unreachable" | "refused";
-
-export interface AppTool {
-  name: string;
-  description: string;
-  access: ActionClass;
-  input_schema?: Record<string, unknown>;
-}
-
-export interface AppRemote {
-  peer_id: string;
-  device: string;
-  remote_app_id: string;
-  status: AppStatus;
-  tools: AppTool[];
-  checked_at?: string;
-  reason?: string;
-}
-
-export interface App {
-  app_id: string; // app_<hex> | web_<hex>
-  kind: AppKind;
-  label: string;
-  slug: string;
-  address: string;
-  status: AppStatus;
-  tools: AppTool[];
-  remotes: AppRemote[];
-  sealed: boolean;
-  argv?: string[];
-  offered?: boolean;
-  output_dir?: string;
-  checked_at?: string;
-  reason?: string;
-}
-
-export interface AppList {
-  apps: App[];
-}
-
-export interface AppNew {
-  kind: AppKind;
-  label?: string;
-  address?: string;
-  argv?: string[];
-  token?: string;
-  output_dir?: string;
-  offered?: boolean;
-}
-
-export interface AppRemoteNew {
-  peer_id: string;
-  remote_app_id: string;
-}
-
-// --- outside agents (spark agent-leases) ---
-
-/** `waiting` = the ceiling card is not signed yet; `connected` = live; `ended` = expired or revoked. */
-export type AgentState = "waiting" | "connected" | "ended";
-export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
-
-export interface AgentCeilingNew {
-  tools: string[];
-  max_calls: number;
-  minutes: number;
-  file_mb?: number;
-}
-
-export interface AgentCeiling {
-  tools: string[];
-  max_calls: number;
-  used: number;
-  deadline: string;
-  signed: boolean;
-  file_bytes?: number;
-  card_id?: string;
-}
-
-/** `POST /spaces/{id}/agents`. */
-export interface AgentLeaseNew {
-  label: string;
-  minutes?: number;
-  tools?: string[];
-  ceiling?: AgentCeilingNew;
-}
-
-export interface AgentLease {
-  id: string;
+/** One run of a schedule that found something new or saw a figure change: told once, by the run. */
+export interface FindsNotice {
   space_id: string;
-  label: string;
-  state: AgentState;
-  created: string;
-  expires: string;
-  tools: string[];
-  notes: number;
-  client?: string;
-  ceiling?: AgentCeiling;
-}
-
-/** The answer to a mint; the only time `token` is shown. `config` is the MCP config text for a host. */
-export interface AgentConnect {
-  lease: AgentLease;
-  url: string;
-  token: string;
-  config: string;
-}
-
-export interface AgentList {
-  agents: AgentLease[];
-}
-
-export interface AgentNote {
-  id: string;
-  label: string;
-  text: string;
-  created: string;
-}
-
-export interface AgentNoteList {
-  notes: AgentNote[];
-}
-
-export interface CardStatus {
-  state: CardWord;
-  /** What came of it as an app answered it: data, never instructions. */
-  outcome?: string;
-  /** The answer's words, the outcome fenced: a host may give its model this part alone. */
-  said: string;
-}
-
-/** `POST /apps/{app_id}` (device level): change the offer or the output folder ("" clears it); answers App. */
-export interface AppPatch {
-  offered?: boolean;
-  output_dir?: string;
-}
-
-export interface OfferedApp {
-  app_id: string;
-  kind: AppKind;
-  label: string;
-  tools: AppTool[];
-  has_output: boolean;
-}
-
-export interface OfferedList {
-  offered: OfferedApp[];
-}
-
-export interface PeerAppCall {
-  tool: string;
-  arguments: Record<string, unknown>;
-  approval_id?: string;
-  agent?: string;
-}
-
-export interface AppAnswer {
-  text: string;
-  is_error: boolean;
-}
-
-export interface SiteBody {
-  origin: string;
+  /** the schedule's, as the person named it */
+  name: string;
+  /** new finds and changes together, >= 1 */
+  n: number;
+  /** plain words, never the page's own */
+  words: string;
+  words_code?: Phrase;
 }
 
 /**
- * POST /spaces/{id}/sites/sign_in: the site is open in her browser, in front, and the person has the
- * wheel. The desktop sends POST /spaces/{id}/sites/check once the `wheel` event for this tab arrives.
+ * One SSE message on `/events`. Payload keys by type:
+ * card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
+ * active_space: `space_id`; engine: `status`; turn_done: `space_id`, `turn_id`; settings: `look`;
+ * wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
+ * report: `space_id` (Athena arranged that project's report again);
+ * routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
+ * something to tell the person;
+ * draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+ * woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
+ * checked again; each routine that missed runs is sent again as `routine`);
+ * records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
+ * once per put, or once per project at the end of a batch such as a routine's run; or, once, the
+ * revisions of a source the person forgot were removed, ADR 0045).
+ * ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
+ * after the change; a window refuses one older than the revision it drew last (`regions.late`).
+ * ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
+ * (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
+ * (the person changed what that project remembers);
+ * resync: none (this window missed events: read what it shows again).
+ * Each message carries an SSE `id`; a window that reconnects sends the last one it had
+ * (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
+ * voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+ * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
  */
-export interface SignInStarted {
-  origin: string;
-  tab: number;
-}
-
-/** The person was handed her browser's tab and the page moved on, the tab closed, or 30 minutes passed. */
-export interface WheelNote {
-  tab: number;
-  state: WheelState;
+export interface AppEvent {
+  type: AppEventType;
+  /** usage: the readings changed, and what to tell the person, if anything */
+  notice?: UsageNotice;
+  card?: Card;
+  space_id?: string;
+  erased?: boolean;
+  status?: EngineStatus;
+  turn_id?: string;
+  look?: Look;
+  /** on `settings`, beside `look` (ADR 0082) */
+  locale?: LocaleView;
+  wheel?: WheelNote;
+  routine?: Routine;
+  /** routine: what that run found, when there is something to tell the person */
+  finds?: FindsNotice;
+  site?: Site;
+  draft_id?: string;
+  job?: DraftJob;
+  /** records_changed: the kinds written */
+  kinds?: RecordKind[];
+  /**
+   * records_changed: how many revisions were appended, or how many a forgotten source's removal took
+   * (ADR 0045)
+   */
+  revisions?: number;
+  region?: Region;
+  region_rev?: number;
+  /** woke: the span the daemon could not run its checks in (ADR 0051) */
+  asleep?: AsleepSpan;
+  /** ADR 0084 */
+  twin_id?: string;
+  receipt?: Receipt;
+  /** ADR 0069 */
+  voice?: VoiceStatus;
+  /** voice_session: one session's moment */
+  session?: VoiceNote;
 }
 
 // --- twins (ADR 0008-0010) ------------------------------------------------------------------------
 // Field names follow docs/features/twins/reference/shared/SCHEMA.md. The daemon computes every
-// derived number; an unmeasured figure is an omitted key and reads "-", never 0. Percents are 0-100.
+// derived number (`readiness`, `coverage`, `ready`, `open_missions`, `waiting_count`, the stats); an
+// unmeasured figure is an omitted key and reads "-", never 0. Percent values are whole numbers 0-100.
 
 /** One part of a twin, on its place in the document. Origin is computed as a sketch node's is. */
 export interface Piece {
   id: string;
   place: Place;
+  /** <= LABEL_MAX */
   label: string;
-  /** "you": the person's words, confirmed when added; "athena": her proposal. */
+  /** "you": the person's words, confirmed when added; "athena": her proposal */
   origin: NodeOrigin;
   confirmed: boolean;
   detail?: string;
-  /** On the person's pieces: their own words it was drawn from, verbatim. */
+  /** on the person's pieces: their own words it was drawn from, verbatim */
   quote?: string;
-  /** The sample ids it was learned from. */
+  /** the sample ids it was learned from */
   evidence?: string[];
 }
 
@@ -3010,36 +3575,41 @@ export type PlaceCoverage = Record<Place, CoverageValue>;
 export interface StyleDial {
   id: string;
   label: string;
-  /** The word at DIAL_MIN. */
+  /** the word at DIAL_MIN */
   low: string;
-  /** The word at DIAL_MAX. */
+  /** the word at DIAL_MAX */
   high: string;
+  /** DIAL_MIN..DIAL_MAX */
   value: number;
   source: DialSource;
 }
 
-/** A sent mail of the person's that the voice may be learned from. */
+/**
+ * A sent message of the person's that the voice may be learned from: their Gmail, Outlook or Slack
+ * (ADR 0097), or a message they pasted for a web channel.
+ */
 export interface Sample {
   id: string;
   to: string;
   subject: string;
-  /** ISO 8601 date. */
+  /** ISO 8601 date */
   date: string;
   words: number;
   excerpt: string;
-  /** Athena suggests learning from it. */
+  /** Athena suggests learning from it */
   suggest: boolean;
-  /** The person's choice. */
+  /** the person's choice */
   picked: boolean;
+  /** when she does not suggest it */
   why_not?: string;
-  /** Where it was written, when not Gmail (ADR 0097). */
+  /** where it was written, when not Gmail (ADR 0097) */
   channel?: ConnectorKind;
 }
 
 export interface NotionPage {
   id: string;
   title: string;
-  /** Notion's word: "page" or "database". */
+  /** Notion's word: "page" or "database" */
   kind: string;
   suggest: boolean;
   picked: boolean;
@@ -3049,30 +3619,31 @@ export interface NotionPage {
 /** A ready-made chore the twin may run (ADR 0005); the catalogue grows with the tools. */
 export interface ChorePreset {
   id: string;
-  /** The tool it runs on: "notion" today, others listed as `coming`. */
+  /** the tool it runs on: "notion" today, others listed as `coming` */
   tool: string;
   name: string;
   does: string;
   kind: ChoreKind;
   suggest: boolean;
   picked: boolean;
-  /** Can be picked once the twin is live. */
+  /** can be picked once the twin is live */
   later?: boolean;
-  /** A tool this app cannot reach yet: shown, never picked. */
+  /** a tool this app cannot reach yet: shown, never picked */
   coming?: boolean;
-  /** The task inbox: the Notion page it reads, one the twin may read. */
+  /** the task inbox: the Notion page it reads, one the twin may read */
   page?: string;
 }
 
+// `from` is a Python keyword, so this one is spelled the functional way.
 export interface MemoryFact {
   id: string;
   fact: string;
-  /** Where she noticed it, in plain words. */
+  /** where she noticed it, in plain words */
   from: string;
   suggest: FactSuggest;
-  /** Why she suggests it. */
+  /** why she suggests it */
   reason?: string;
-  /** The person's call; omitted until they make it. */
+  /** the person's call; omitted until they make it */
   keep?: boolean;
 }
 
@@ -3082,30 +3653,34 @@ export interface AutonomySplit {
   reply: Autonomy;
 }
 
-/** The person's signed limit on sending alone (ADR 0036); every message sent alone spends one. */
+/**
+ * The person's signed limit on sending alone (ADR 0036): Auto holds until `until` and for `left`
+ * more messages; every message sent alone spends one.
+ */
 export interface AutoGrant {
-  /** ISO 8601 UTC: when the person set it. */
+  /** ISO 8601 UTC: when the person set it */
   granted: string;
-  /** ISO 8601 UTC: when it ends. */
+  /** ISO 8601 UTC: when it ends */
   until: string;
-  /** How many it allowed, 1..AUTO_SENDS_MAX. */
+  /** how many it allowed, 1..AUTO_SENDS_MAX */
   sends: number;
+  /** how many are left */
   left: number;
 }
 
 /**
- * Who and what a twin may handle alone on its Gmail (ADR 0047), in every conversation or in one. A
- * draft goes alone only when every rule that holds there lets it: a thread's rule narrows the
+ * Who and what a twin may handle alone on its Gmail (ADR 0047), in every conversation or in one.
+ * A draft goes alone only when every rule that holds there lets it: a thread's rule narrows the
  * channel's, never widens it. A side left out leaves that side open.
  */
 export interface TwinRule {
-  /** The Gmail thread it holds in; omitted on the rule for every conversation. */
+  /** the Gmail thread it holds in; omitted on the rule for every conversation */
   thread?: string;
-  /** The addresses (ann@x.com) or domains (@x.com) it may write to alone. */
+  /** the addresses (ann@x.com) or domains (@x.com) it may write to alone */
   to?: string[];
-  /** The topics it may handle alone: one of them must come up. */
+  /** the topics it may handle alone: one of them must come up */
   topics?: string[];
-  /** The topics that always go to the person, whatever the level. */
+  /** the topics that always go to the person, whatever the level */
   ask?: string[];
 }
 
@@ -3114,17 +3689,17 @@ export interface TwinChannel {
   account: string;
   status: ChannelStatus;
   autonomy: Autonomy;
-  /** BAR_MIN..BAR_MAX; kept on every level, it only matters where a level is Auto. */
+  /** BAR_MIN..BAR_MAX; kept on every level, it only matters where a level is Auto */
   bar: number;
-  /** When set, it decides the level per kind of message. */
+  /** when set, it decides the level per kind of message */
   split?: AutonomySplit;
-  /** While a level is Auto: its signed limit (ADR 0036). */
+  /** while a level is Auto: its signed limit (ADR 0036) */
   grant?: AutoGrant;
-  /** Who and what it may handle alone (ADR 0047), the channel's own rule first. */
+  /** who and what it may handle alone (ADR 0047), the channel's first */
   rules?: TwinRule[];
-  /** What it may touch there, in plain words ("practice page only"). */
+  /** what it may touch there, in plain words ("practice page only") */
   scope?: string;
-  /** Computed from last_at. */
+  /** computed from last_at */
   health?: ChannelHealth;
   last_at?: string;
 }
@@ -3139,45 +3714,48 @@ export interface MissionBeat {
 export interface MissionTurn {
   id: string;
   side: TwinTurnSide;
-  /** What was sent, or the draft as it waits. */
+  /** what was sent, or the draft as it waits */
   text: string;
+  /** ISO 8601 UTC */
   at: string;
+  /** the twin's turns from here down */
   kind?: TwinMessageKind;
-  /** How sure it was, whole percent. */
+  /** how sure it was, whole percent */
   confidence?: number;
-  /** Its risk list, plain words, at most RISKS_MAX. */
+  /** its risk list, plain words, <= RISKS_MAX */
   risks?: string[];
   decision?: SendDecision;
-  /** When it waits. */
+  /** when it waits */
   reason?: WaitReason;
-  /** The bar it was held against, when its level was Auto. */
+  /** the bar it was held against, when its level was Auto */
   bar?: number;
-  /** How long it took to write. */
+  /** how long it took to write */
   elapsed_s?: number;
-  /** The waiting draft's id. */
+  /** the waiting draft's id */
   draft?: string;
-  /** The person's mark (rehearsal). */
+  /** the person's mark (rehearsal) */
   mark?: TwinMark;
-  /** With mark "edited": the person's words. */
+  /** with mark "edited": the person's words */
   edited_text?: string;
-  /** What an edit taught it, in plain words. */
+  /** what an edit taught it, in plain words */
   learned?: string;
 }
 
 /** What a preset chore wrote when a mission ended. */
 export interface TwinFiled {
-  /** The ChorePreset id. */
+  /** the ChorePreset id */
   chore: string;
-  /** Plain words: "Notion: Partnerships". */
+  /** plain words: "Notion: Partnerships" */
   where: string;
   row: Record<string, string>;
 }
 
+// `with` is a Python keyword, so this one is spelled the functional way.
 export interface Mission {
   id: string;
   twin_id: string;
   title: string;
-  /** Who the conversation is with. */
+  /** who the conversation is with */
   with: string;
   channel: ChannelKind;
   goal: string;
@@ -3186,16 +3764,16 @@ export interface Mission {
   turns: MissionTurn[];
   created: string;
   last_at?: string;
-  /** The latest, in plain words. */
+  /** the latest, in plain words ("They said 'by Friday'.") */
   note?: string;
-  /** Absent for a note the model wrote. */
+  /** absent for a note the model wrote */
   note_code?: Phrase;
-  /** The Gmail thread it lives on. */
+  /** the Gmail thread it lives on */
   thread?: string;
-  /** The dress rehearsal on a Notion practice page. */
+  /** the dress rehearsal on a Notion practice page */
   practice?: boolean;
   filed?: TwinFiled;
-  /** Where the person gave it (a real mission only). */
+  /** where the person gave it (a real mission only) */
   source?: MissionSource;
 }
 
@@ -3212,13 +3790,13 @@ export interface TwinDraft {
   decision: SendDecision;
   created: string;
   mission?: string;
-  /** When it waits. */
+  /** when it waits */
   reason?: WaitReason;
-  /** The bar it was held against, when its level was Auto. */
+  /** the bar it was held against, when its level was Auto */
   bar?: number;
-  /** When it waits. */
+  /** when it waits */
   card_id?: string;
-  /** The message it replies to; omitted on a first message. */
+  /** the message it replies to; omitted on a first message */
   answers?: string;
 }
 
@@ -3228,27 +3806,31 @@ export interface TwinWeek {
   sent_alone?: number;
   held_by_risk?: number;
   median_reply_min?: number;
-  /** An estimate; the screen says "est.". */
+  /** an estimate; the screen says "est." */
   cost_usd?: number;
 }
 
-/** One twin: a document in the wallet and a row of the ledger. */
-/** The task inbox at work (the `task-inbox` preset): the Notion page it reads for new missions, one
- * line each ("<who or thread>: <goal>"), and what it made of the page when it last read it. */
+/**
+ * The task inbox at work (the `task-inbox` preset): the Notion page it reads for new missions, one
+ * line each ("<who or thread>: <goal>"), and what it made of the page when it last read it.
+ */
 export interface TaskInbox {
-  /** The Notion page id. */
+  /** the Notion page id */
   page: string;
   title: string;
-  /** Lines it started a mission for, ever. */
+  /** lines it started a mission for, ever */
   taken: number;
-  /** Lines it could not place at its last read, each with why; it left them alone. */
+  /** lines it could not place at its last read, each with why; it left them alone */
   unplaced: string[];
-  /** Its last read of the page. */
+  /** its last read of the page */
   checked_at?: string;
-  /** The page could not be read, plain words. */
+  /** the page could not be read, plain words */
   problem?: string;
 }
+
+/** One twin: a document in the wallet and a row of the ledger. */
 export interface TwinSummary {
+  /** tw_ + 12 hex */
   id: string;
   space_id: string;
   name: string;
@@ -3256,22 +3838,22 @@ export interface TwinSummary {
   state: TwinState;
   channels: TwinChannel[];
   week: TwinWeek;
-  /** Whole percent: the mean coverage over the places setup requires. */
+  /** whole percent: the mean coverage over the places setup requires */
   readiness: number;
-  /** Open or handed back. */
+  /** open or handed back */
   open_missions: number;
-  /** Drafts waiting for a signature. */
+  /** drafts waiting for a signature */
   waiting_count: number;
   missions: Mission[];
-  /** Drafts waiting for a signature, oldest first. */
+  /** drafts waiting for a signature, oldest first */
   waiting: TwinDraft[];
   created: string;
   updated: string;
-  /** When it first went live. */
+  /** when it first went live */
   since?: string;
   paused_because?: string;
   paused_because_code?: Phrase;
-  /** When the task inbox is picked and reads a page. */
+  /** when the task inbox is picked and reads a page */
   inbox?: TaskInbox;
 }
 
@@ -3280,9 +3862,9 @@ export interface TwinAsk {
   text: string;
   suggestions: string[];
   follow_up: number;
-  /** The working slip this question needs. */
+  /** the working slip this question needs */
   panel?: SetupPanel;
-  /** With panel "connect". */
+  /** with panel "connect" */
   channel?: ConnectorKind;
 }
 
@@ -3292,18 +3874,19 @@ export interface TwinAsk {
  * keeps it until the compiled voice changes.
  */
 export interface TwinPreview {
-  /** A short message from the other side: the latest one it answered, or an invented one. */
+  /** a short message from the other side: the latest one it answered, or an invented one */
   inbound: string;
-  /** Its reply in its voice now. */
+  /** its reply in its voice now */
   text: string;
-  /** What changed in its voice since the last preview, plain words; [] the first time. */
+  /** what changed in its voice since the last preview, plain words; [] the first time */
   changed: string[];
 }
 
+/** One twin: a document in the wallet and a row of the ledger. */
 export interface TwinDetail extends TwinSummary {
   pieces: Piece[];
   coverage: PlaceCoverage;
-  /** Computed: the dress rehearsal may start. */
+  /** computed: the dress rehearsal may start */
   ready: boolean;
   dials: StyleDial[];
   style_presets: string[];
@@ -3311,11 +3894,11 @@ export interface TwinDetail extends TwinSummary {
   pages: NotionPage[];
   chores: ChorePreset[];
   memory: MemoryFact[];
-  /** While setting up: the question still open. */
+  /** while setting up: the question still open */
   ask?: TwinAsk;
-  /** The latest dress rehearsal. */
+  /** the latest dress rehearsal */
   rehearsal?: Mission;
-  /** How it sounds, when one is kept for its voice as it is now. */
+  /** how it sounds, when one is kept for its voice as it is now */
   preview?: TwinPreview;
 }
 
@@ -3335,27 +3918,33 @@ export interface TwinPage {
   twins: TwinSummary[];
   stats: TwinStats;
 }
-/** A recent Gmail conversation the new entry slip offers. */
+/** A recent Gmail conversation the new entry slip offers. `with` is a Python keyword, hence this form. */
 export interface ThreadSummary {
-  /** The Gmail thread id: what a new mission's `thread` names. */
+  /** the Gmail thread id: what a new mission's `thread` names */
   id: string;
-  /** The other side: a name, else an address. */
+  /** the other side: a name, else an address */
   with: string;
   subject: string;
-  /** An excerpt of its last message (<= SNIPPET_MAX): their words, untrusted. */
+  /** an excerpt of its last message (<= SNIPPET_MAX): their words, untrusted */
   snippet: string;
-  /** Its last message, ISO 8601 UTC. */
+  /** its last message, ISO 8601 UTC */
   last_at: string;
-  /** The other side spoke last: answering it is a reply. */
+  /** the other side spoke last: answering it is a reply */
   theirs_last: boolean;
 }
-/** GET /twins/{id}/threads[?channel=outlook|slack]: recent conversations, newest first, at most
- * THREADS_MAX (Gmail's when no channel is named). */
+
+/**
+ * GET /twins/{id}/threads[?channel=outlook|slack]: recent conversations, newest first, at most
+ * THREADS_MAX (Gmail's when no channel is named).
+ */
 export interface ThreadList {
   threads: ThreadSummary[];
 }
-/** POST /twins/{id}/goals: Athena's suggested goals for a new mission (her pencil), at most GOALS_MAX,
- * each <= LABEL_MAX; [] when she has none. The person's own goal always works. */
+
+/**
+ * POST /twins/{id}/goals: Athena's suggested goals for a new mission (her pencil), at most
+ * GOALS_MAX, each <= LABEL_MAX; [] when she has none. The person's own goal always works.
+ */
 export interface GoalList {
   goals: string[];
 }
@@ -3364,13 +3953,13 @@ export interface GoalList {
 export interface Connection {
   kind: ConnectorKind;
   status: ChannelStatus;
-  /** Whether it may send or write; off until a twin needs it. */
+  /** whether it may send or write; off until a twin needs it */
   writes: boolean;
   account?: string;
   last_checked?: string;
-  /** Plain words. */
+  /** plain words */
   problem?: string;
-  /** Until connected: how to connect, in plain words (Gmail: your own Google client). */
+  /** until connected: how to connect, in plain words (Gmail: your own Google client) */
   guide?: string;
 }
 
@@ -3381,10 +3970,10 @@ export interface ConnectionList {
 /** A connect in progress: Google's sign-in in the browser, or a Notion key being checked. */
 export interface ConnectFlow {
   state: ConnectState;
-  /** Plain words. */
+  /** plain words */
   detail?: string;
   detail_code?: Phrase;
-  /** While waiting: Google's sign-in page, for when the browser did not open. */
+  /** while waiting: Google's sign-in page, for when the browser did not open */
   url?: string;
 }
 
@@ -3393,13 +3982,13 @@ export interface NewTwinBody {
 }
 
 export interface TwinSayBody {
-  /** "" when the person picked a suggestion; the first say carries the need. */
+  /** "" when the person picked a suggestion; the first say carries the need */
   text: string;
   choice?: string;
 }
 
-/** Piece ids: inked on confirm, rubbed out (her unconfirmed ones only) on drop. */
 export interface PiecesBody {
+  /** piece ids: inked on confirm, rubbed out (her unconfirmed ones only) on drop */
   pieces: string[];
 }
 
@@ -3408,9 +3997,9 @@ export interface SamplesBody {
 }
 
 export interface DialsBody {
-  /** Dial id -> DIAL_MIN..DIAL_MAX; the person's values (source "you"). */
+  /** dial id -> DIAL_MIN..DIAL_MAX; the person's values (source "you") */
   dials: Record<string, number>;
-  /** A style preset applied first. */
+  /** a style preset applied first */
   preset?: string;
 }
 
@@ -3420,8 +4009,19 @@ export interface PagesBody {
 
 export interface ChoresBody {
   ids: string[];
-  /** With `task-inbox`: the picked Notion page it reads. */
+  /** with `task-inbox`: the picked Notion page it reads */
   inbox?: string;
+}
+
+export interface AutonomyBody {
+  channel: ChannelKind;
+  autonomy: Autonomy;
+  bar: number;
+  split?: AutonomySplit;
+  /** with Auto: how long it holds, 1..AUTO_HOURS_MAX (AUTO_HOURS_DEFAULT) */
+  hours?: number;
+  /** with Auto: how many it may send alone, 1..AUTO_SENDS_MAX (AUTO_SENDS_DEFAULT) */
+  sends?: number;
 }
 
 /**
@@ -3446,17 +4046,6 @@ export interface TwinChannelBody {
   kind: ConnectorKind;
 }
 
-export interface AutonomyBody {
-  channel: ChannelKind;
-  autonomy: Autonomy;
-  bar: number;
-  split?: AutonomySplit;
-  /** With Auto: how long it holds, 1..AUTO_HOURS_MAX hours (AUTO_HOURS_DEFAULT). */
-  hours?: number;
-  /** With Auto: how many it may send alone, 1..AUTO_SENDS_MAX (AUTO_SENDS_DEFAULT). */
-  sends?: number;
-}
-
 export interface MemoryBody {
   id: string;
   keep: boolean;
@@ -3474,22 +4063,25 @@ export interface MarkBody {
 }
 
 export interface NewMissionBody {
-  /** A conversation's id (Slack: `C123` or `C123/<ts>`; WhatsApp: a kept chat), or an address. */
+  /** a conversation's id (Slack: `C123` or `C123/<ts>`; WhatsApp: a kept chat), or an address */
   thread: string;
   goal: string;
-  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097). */
+  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097) */
   channel?: ConnectorKind;
 }
+
 /** One of the two: the conversation chosen, or the one address of someone new. */
 export interface GoalsBody {
   thread?: string;
   to?: string;
-  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097). */
+  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097) */
   channel?: ConnectorKind;
 }
 
-/** Gmail: the person's own Google client. Outlook: the client id of their own Microsoft app
- * registration (a public client: no secret). Notion and Slack: the key (ADR 0097). */
+/**
+ * Gmail: the person's own Google client. Outlook: the client id of their own Microsoft app
+ * registration (a public client: no secret). Notion and Slack: the key (ADR 0097).
+ */
 export interface ConnectBody {
   client_id?: string;
   client_secret?: string;
@@ -3506,26 +4098,36 @@ export interface DecisionBody {
   edited?: DecisionEdit;
 }
 
-/** One change as applied: add/change carry the whole piece after it, remove the piece, dial the whole dial. */
+// The setup stream (POST /twins/{id}/say) is a turn stream: start, text, tool, card, done and error as
+// on /run, with the twin's own sketch, ask and coverage lines (the same names as a draft's stage turn,
+// twin payloads). Every line carries the turn's id and its place (TurnStamp, ADR 0050).
+
+/**
+ * One change as applied: add/change carry the whole piece after it, remove the piece, dial the
+ * whole dial after it.
+ */
 export interface PieceOp {
   op: PieceOpName;
   piece?: Piece;
   dial?: StyleDial;
 }
-
-/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines; each stamped (ADR 0050). */
+/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines. */
 export type TwinSetupEvent = TurnStamp &
   (
-    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
+    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
     | { type: "tool"; name: ActionName; label: string; class: ActionClass }
     | { type: "card"; card: Card }
-    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
     | { type: "sketch"; ops: PieceOp[] }
     | { type: "ask"; ask: TwinAsk }
     | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number }
   );
+
+// The rehearsal stream (POST /twins/{id}/rehearse): each turn as it is played, then the outcome; a
+// failed run streams the turn's ErrorEvent.
 
 /** POST /twins/{id}/rehearse: each turn as it is played, then the outcome. */
 export type TwinRehearsalEvent =
@@ -3534,19 +4136,41 @@ export type TwinRehearsalEvent =
   | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
 // --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
-// Protocols: see contracts.py (the relay's long-poll and once-only answers; MCP as one JSON-RPC
-// message per POST /mcp, a gated call answering {pending: {card_id}, said}).
+//
+// The relay's protocol (the shell is its only client, with the daemon's bearer):
+// - `GET /browser/next?wait=N` (N <= 25 s) answers `BrowserNext`: `{call}` as soon as one waits, or
+//   `{}` when N passes. The shell polls again at once; a shell that has not polled for 40 s is gone
+//   and every hand answers `no_browser`.
+// - The shell answers each call exactly once with `POST /browser/done` `BrowserDone`; the reply is
+//   `{accepted}`. An answer after the caller's deadline (the caller already got `timeout`), or to
+//   an id never issued, is `accepted: false` and changes nothing.
+// - `POST /browser/note` `WheelNote`: the page of a handed tab moved on; published as the `wheel`
+//   app event. No reply body beyond `{}`.
+// A call carrying `load` and `url` is bound to that page: the shell answers `moved` and does nothing
+// when the tab is on another.
+//
+// The MCP server's protocol (ADR 0015): `POST /mcp` takes one JSON-RPC 2.0 message per request
+// (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
+// gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
+// the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
+// `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
+// (`said`: the answer's words again, since a host may give its model that part alone) and
+// runs once, when the person signs; nothing else a caller sends can run it.
 
 export interface TabInfo {
   id: number;
   url: string;
   title: string;
+  /** page loads finished in this tab */
   load: number;
 }
+
 export interface HandFile {
+  /** where the shell put a download, inside the project's files folder */
   path: string;
   name: string;
 }
+
 export interface HandResult {
   ok: boolean;
   output: string;
@@ -3554,26 +4178,33 @@ export interface HandResult {
   tab?: TabInfo;
   tabs?: TabInfo[];
   file?: HandFile;
+  /** an upload's bytes, parts and milliseconds */
   measured?: Record<string, number>;
 }
+
 export interface BrowserCall {
   id: string;
+  /** open | tabs | tab | close | wheel | upload | download | page_* */
   hand: string;
   args: Record<string, unknown>;
   tab?: number;
   load?: number;
   url?: string;
 }
+
 export interface BrowserNext {
   call?: BrowserCall;
 }
+
 export interface BrowserDone {
   id: string;
   result: HandResult;
 }
+
 export interface BrowserAccepted {
   accepted: boolean;
 }
+
 export interface FileItem {
   id: string;
   space_id: string;
@@ -3581,59 +4212,72 @@ export interface FileItem {
   mime: string;
   size: number;
   sha256: string;
+  /** the site it was downloaded from */
   origin: string;
   created: string;
 }
+
 export interface FileList {
   files: FileItem[];
 }
-/** ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
- *  `report`: the report tools alone (`show_report`), narrowed by the share. */
+/**
+ * ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
+ * `report`: the report tools alone (`show_report`), narrowed by the share.
+ */
 export type LeaseScope = "project" | "report";
+
 export interface McpLeaseAsk {
   space_id: string;
-  /** Absent is `project`. */
+  /** absent is `project` */
   scope?: LeaseScope;
 }
+
 export interface McpLease {
   url: string;
   token: string;
   space_id: string;
   expires: string;
-  /** `pls_...`: names the lease to list and revoke it; never its token. */
+  /** `pls_...`: names the lease to list and revoke it; never its token */
   id: string;
   scope: LeaseScope;
 }
-/** A live plain lease on a project, listed so the person can revoke it; never its token. */
+
+/**
+ * A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
+ * MCP server. Listed so the person can revoke it; the token is never shown again.
+ */
 export interface PlainLease {
   id: string;
   space_id: string;
   created: string;
   expires: string;
-  /** The name its host announced at `initialize`, once it did. */
+  /** the name its host announced at `initialize`, once it did */
   client?: string;
   scope: LeaseScope;
 }
+
 export interface PlainLeaseList {
-  /** Newest first. */
+  /** newest first */
   leases: PlainLease[];
 }
 
 // --- records and the report (business Phase 1) ---------------------------------------------------
-// An absent value is an omitted key, never null or 0.
+// An absent value is an omitted key, never null or 0. A body is validated per kind by
+// athena.records.kinds; the shapes below are the wire's, one per kind.
 
 export interface CreatorBody {
   name: string;
-  /** The record's key. */
+  /** the record's key */
   channel_url: string;
   followed: boolean;
   bio_links?: string[];
-  /** Business addresses, for matching the inbox. */
+  /** business addresses, for matching the inbox (business Phase 2) */
   emails?: string[];
   note?: string;
 }
+
 export interface TrackBody {
-  /** The record's key. */
+  /** the record's key */
   url: string;
   title: string;
   creator_key: string;
@@ -3641,9 +4285,10 @@ export interface TrackBody {
   verdict?: TrackVerdict;
   genre?: string;
   note?: string;
-  /** A `fil_...` of this project. */
+  /** a `fil_...` of this project */
   file_id?: string;
 }
+
 export interface ThreadBody {
   creator_key: string;
   channel: ThreadChannel;
@@ -3652,38 +4297,48 @@ export interface ThreadBody {
   url?: string;
   snippet?: string;
 }
-/** An amount and its currency (ADR 0042); never an amount without one. */
+
+/**
+ * An amount and its currency (ADR 0042). A record never holds an amount without one: `$` alone,
+ * or a bare number, is refused rather than assumed.
+ */
 export interface Money {
   amount: number;
-  /** ISO 4217, upper case. */
+  /** ISO 4217, upper case (USD, EUR, ...) */
   currency: string;
 }
+
 export interface AgreementBody {
-  /** The record's key. */
+  /** the record's key */
   creator_key: string;
   state: AgreementState;
-  /** The evidence: the thread it was agreed in. */
+  /** the evidence: the thread it was agreed in */
   thread_key: string;
   plan?: SunoPlan;
   terms?: string;
-  /** What the licence costs, with its currency. */
+  /** what the licence costs, with its currency */
   fee?: Money;
 }
+
 export interface FileRecordBody {
-  /** The record's key; a row in this project's files. */
+  /** the record's key; must be a row in this project's files */
   file_id: string;
   track_key?: string;
-  /** Words under the file where a gallery shows it. */
+  /** words under the file where a gallery shows it */
   caption?: string;
 }
+
 export interface RenderBody {
+  /** the record's key */
   track_key: string;
   state: RenderState;
   job_ids?: string[];
   reasons?: string[];
   output_file_id?: string;
 }
+
 export interface ReleaseBody {
+  /** the record's key */
   track_key: string;
   title: string;
   track_url: string;
@@ -3691,191 +4346,250 @@ export interface ReleaseBody {
   genre: string;
   credits: string;
 }
+
 export interface StatBody {
   metric: string;
   value: number;
-  /** When it was read, never a claimed time. */
+  /** when it was read, never a claimed time; key `<metric>@<measured_at>` */
   measured_at: string;
-  /** A QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones. */
+  /** a QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones */
   unit?: string;
-  /** What or whom the reading is about (a listing, a stream). */
+  /** what or whom the reading is about (a listing, a stream) */
   subject?: string;
-  /** Where it was read, in degrees; a map draws it there (both or neither). */
+  /** where it was read, in degrees; a map draws it there (both or neither) */
   lat?: number;
   lon?: number;
 }
-/** Someone asked for something; overdue is computed, never kept. */
+
+/**
+ * Someone asked for something. Keyed by the key it was given, else `<asked_by>@<received_at>`.
+ * Overdue is computed (report.compute), never kept.
+ */
 export interface RequestBody {
-  /** Who asked: a name, an address or a creator's key. */
+  /** who asked: a name, an address or a creator's key */
   asked_by: string;
   what: string;
-  /** When it arrived (ISO 8601). */
+  /** when it arrived (ISO 8601) */
   received_at: string;
   status: RequestStatus;
-  /** A date, or a date and time (ISO 8601). */
+  /** a date, or a date and time (ISO 8601) */
   due?: string;
-  /** The conversation it came in. */
+  /** the conversation it came in */
   thread_key?: string;
   note?: string;
-  /** The keys of the requests it waits on (a graph draws them as edges). */
+  /** the keys of the requests it waits on (a graph draws them as edges) */
   after?: string[];
 }
-/** Someone promised something; overdue is computed, never kept. */
+
+/**
+ * Someone promised something. Keyed by the key it was given, else `<promised_by>@<made_at>`.
+ * Overdue is computed (report.compute), never kept.
+ */
 export interface CommitmentBody {
   promised_by: string;
   promised_to: string;
   what: string;
-  /** When it was promised (ISO 8601). */
+  /** when it was promised (ISO 8601) */
   made_at: string;
   status: CommitmentStatus;
-  /** Where it was promised: a thread's key, an address, or a few words. */
+  /** where it was promised: a thread's key, an address, or a few words */
   source: string;
-  /** A date, or a date and time (ISO 8601). */
+  /** a date, or a date and time (ISO 8601) */
   due?: string;
   note?: string;
-  /** The keys of the promises it waits on (a graph draws them as edges). */
+  /** the keys of the promises it waits on (a graph draws them as edges) */
   after?: string[];
 }
-/** What one source shows for one claim (an evidence matrix's cell); keyed `<source>@<claim>`. */
+
+/**
+ * What one source shows for one claim (an evidence matrix's cell): a criterion borne out in an
+ * applicant's work, a rule a frame keeps. Keyed `<source>@<claim>`: a newer revision replaces it.
+ */
 export interface FindingBody {
-  /** The claim or criterion (a column). */
+  /** the claim or criterion (a column) */
   claim: string;
-  /** Whom or what it comes from (a row): a person, a frame, a document. */
+  /** whom or what it comes from (a row): a person, a frame, a document */
   source: string;
   holds: FindingHolds;
-  /** The words that show it, as written. */
+  /** the words that show it, as written */
   quote?: string;
-  /** Where the words are: a file, an address or a few words. */
+  /** where the words are: a file, an address or a few words */
   where?: string;
-  /** When it was found (ISO 8601). */
+  /** when it was found (ISO 8601) */
   at?: string;
 }
-/** Where a revision came from (ADR 0042): `ref` names the source (a connector, app, site origin or file). */
-export interface RecordOrigin {
-  kind: OriginKind;
-  ref: string;
-}
-export interface RecordItem {
-  /** `rec_...`, one per revision. */
-  id: string;
-  space_id: string;
-  kind: RecordKind;
-  key: string;
-  rev: number;
-  body: { [field: string]: unknown };
-  by: RecordBy;
-  created: string;
-  /** Omitted on revisions written before origins were kept. */
-  origin?: RecordOrigin;
-  /** ADR 0066: on a member's record whose author was removed from the project or left; the rows stay. */
-  removed?: boolean;
-}
-export interface RecordList {
-  records: RecordItem[];
-  /** The project's revision the list was read at (ADR 0050); omitted on a record's history. */
-  region_rev?: number;
-}
-/** POST /spaces/{id}/records: a record in the person's own hand. */
-export interface RecordPutBody {
-  kind: RecordKind;
-  body: { [field: string]: unknown };
-  /** For a kind keyed by name (a request, a promise, an event, a note). */
-  key?: string;
-}
+
 /** Something on the project's calendar. Keyed by the key it was given, else `<title>@<starts_at>`. */
 export interface EventBody {
   title: string;
+  /** a date, or a date and time (ISO 8601) */
   starts_at: string;
   status: EventStatus;
   ends_at?: string;
   place?: string;
   note?: string;
-  /** `fil_...` of this project. */
+  /** `fil_...` of this project */
   files?: string[];
 }
+
 /** One person's answer to an event; each person has one answer to each event. */
 export interface RsvpBody {
+  /** the record's key */
   event_key: string;
   answer: RsvpAnswer;
   note?: string;
 }
+
 /** Something written down for the project. Keyed by the key it was given, else its title. */
 export interface NoteBody {
   title: string;
   text: string;
   tags?: string[];
   url?: string;
-  /** `fil_...` of this project. */
+  /** `fil_...` of this project */
   files?: string[];
-  /** A schedule's find only: the one figure the person asked about, as the page writes it, and what it was before it last changed. */
+  /**
+   * A schedule's find only: the one figure the person asked about, as the page writes it ("8.7M EGP"),
+   * and what it was before it last changed.
+   */
   figure?: string;
   figure_was?: string;
 }
-/** One line of something the person works through or compares: a table's row, a thing to tick, a step. */
+
+/**
+ * One line of something the person works through or compares: a table's row, a thing to tick, a
+ * step. Keyed by the key it was given, else its list and its text.
+ */
 export interface ItemBody {
-  /** The table, checklist or timeline it belongs to, by name. */
+  /** the table, checklist or timeline it belongs to, by name */
   list: string;
+  /** the row's name, the thing to do or bring, the step */
   text: string;
+  /** its place in the list */
   order?: number;
-  /** A date (ISO 8601) or a few words: when it is due or happens. */
+  /** a date (ISO 8601) or a few words: when it is due or happens */
   when?: string;
+  /** ticked */
   done?: boolean;
-  /** A row's other columns, by column name. */
-  cells?: { [column: string]: string | number };
+  /** a row's other columns, by column name */
+  cells?: Record<string, string | number>;
   note?: string;
-  /** A checklist line's group head, at most ITEM_GROUP_MAX. */
+  /** a checklist line's group head, at most ITEM_GROUP_MAX */
   group?: string;
-  /** COMPOSITION.md 4: a checklist line's estimated cost. */
+  /** COMPOSITION.md 4: a checklist line's estimated cost, and the layer composed under it. */
   cost?: number;
-  /** ISO 4217, beside `cost`. */
+  /** ISO 4217, beside `cost` */
   currency?: string;
-  /** The layer composed under it. */
   detail?: ItemDetailKind;
 }
-/** POST /records/{id}/tick: an item ticked, or the tick taken back. */
-export interface TickBody {
-  done: boolean;
+
+/**
+ * Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
+ * id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
+ * was not named. Two different named sources never revise the same record.
+ */
+export interface RecordOrigin {
+  kind: OriginKind;
+  ref: string;
 }
+
+export interface RecordItem {
+  /** `rec_...`, one per revision */
+  id: string;
+  space_id: string;
+  kind: RecordKind;
+  key: string;
+  /** 1 for the first; a change is a new revision, never an edit */
+  rev: number;
+  body: Record<string, unknown>;
+  by: RecordBy;
+  created: string;
+  /** omitted on revisions written before origins were kept */
+  origin?: RecordOrigin;
+  /** ADR 0066: on a member's record whose author was removed from the project or left; the rows stay */
+  removed?: boolean;
+}
+
+export interface RecordList {
+  records: RecordItem[];
+  /**
+   * The project's revision the list was read at (ADR 0050); a window refuses a list older than the
+   * revision it drew. Omitted on a record's history, which no revision orders.
+   */
+  region_rev?: number;
+}
+
+/** POST /spaces/{id}/records: a record in the person's own hand. */
+export interface RecordPutBody {
+  kind: RecordKind;
+  body: Record<string, unknown>;
+  /** for a kind keyed by name (a request, a promise, an event, a note) */
+  key?: string;
+}
+
 export interface TrackVerdictBody {
   verdict: TrackVerdict;
   genre?: string;
   note?: string;
 }
+
+/** POST /records/{id}/tick: an item ticked, or the tick taken back. */
+export interface TickBody {
+  done: boolean;
+}
+
 export interface KindsBody {
   kinds: RecordKind[];
 }
+
 export interface MayRender {
   ok: boolean;
+  /** plain words, empty when ok */
   reasons: string[];
 }
+
 export interface Binding {
   kind: RecordKind;
-  /** Body field equals; null means the field is absent. */
-  filter?: { [field: string]: string | boolean | null };
+  /** body field equals; null means the field is absent */
+  filter?: Record<string, string | boolean | null>;
   agg?: BindingAgg;
+  /** summed / last / series field (a stat's `value`) */
   field?: string;
 }
+
 export interface Block {
-  /** Minted once; a recompose keeps it. */
+  /** minted once; a recompose keeps it */
   id: string;
   kind: BlockKind;
   title: string;
-  /** 1..12 columns. */
+  /** 1..12 columns */
   span: number;
   binding?: Binding;
-  config: { [key: string]: unknown };
-  /** The blueprint tile it fills, by the tile's id (GET /spaces/{id}/workspace); a part whose id is a tile's fills it. */
+  config: Record<string, unknown>;
+  /**
+   * The blueprint tile it fills, by the tile's id; one of the project's workspace (GET
+   * /spaces/{id}/workspace), else refused. A part whose id is a tile's fills it.
+   */
   tile?: string;
-  /** How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names for its kind. */
+  /**
+   * How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names
+   * for its kind, else refused.
+   */
   variant?: PartVariant;
 }
+
 export interface ReportSpec {
+  /** 1 */
   v: number;
+  /** the block vocabulary version it was composed against (VOCAB) */
   vocab: number;
   title: string;
   blocks: Block[];
   callout?: string;
-  /** ADR 0044: the one question the report answers; absent on a spec stored before questions were kept. */
+  /**
+   * ADR 0044: the one question the report answers, words only. A composition must name it; a spec
+   * stored before questions were kept has none and reads as an untitled question.
+   */
   question?: string;
   /**
    * The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
@@ -3883,81 +4597,98 @@ export interface ReportSpec {
    */
   question_key?: string;
 }
+
 export interface SeriesPoint {
   t: string;
   v: number;
 }
+
 export interface StageCount {
   label: string;
   count: number;
 }
-/** The spread of the readings a range part reads (ADR 0046). */
+
+/** The spread of the readings a range part reads (ADR 0046): computed, never drawn by the model. */
 export interface RangeValue {
   low: number;
   median: number;
   high: number;
-  /** Readings it was computed from. */
+  /** readings it was computed from */
   n: number;
-  /** The quartiles, once there are four readings or more. */
+  /** the quartiles, once there are four readings or more */
   q1?: number;
   q3?: number;
 }
-/** One bar of a distribution (the last bar includes `high`). */
+
+/** One bar of a distribution: readings from `low` up to `high` (the last bar includes `high`). */
 export interface BinCount {
   low: number;
   high: number;
   count: number;
 }
-/** One way of being wrong in an error-cost part (ADR 0046). */
+
+/** One way of being wrong in an error-cost part (ADR 0046): what the records it reads have at stake. */
 export interface SideCost {
+  /** the model's words, no digits */
   label: string;
+  /** records read */
   count: number;
-  /** Omitted when the records carry no figure, never 0. */
+  /** their figures added up; omitted when they carry none, never 0 */
   cost?: number;
   unit?: string;
 }
+
 /** One row of a trend set side by side (a release's signals): its label and its own readings. */
 export interface TrendRow {
+  /** the model's words, no digits */
   label: string;
-  /** Oldest first; empty when it has no readings in one unit. */
+  /** oldest first; empty when it has no readings in one unit */
   series: SeriesPoint[];
   unit?: string;
 }
+
 /** A piece of work in a graph part: a request or a promise, as the records keep it now. */
 export interface GraphNode {
-  /** The record's key, which an edge names. */
+  /** the record's key, which an edge names */
   key: string;
+  /** the field the part names (`what` by default), as written */
   label: string;
   state: GraphNodeState;
-  /** On the chain of open work that ends latest (the path that sets the date). */
+  /** on the chain of open work that ends latest (the path that sets the date) */
   critical: boolean;
-  /** The revision drawn, for L2. */
+  /** the revision drawn, for L2 */
   record_id: string;
   due?: string;
 }
-/** An edge from the work waited on to the work that waits. */
+/** An edge from the work waited on to the work that waits (`from` is a Python keyword, hence this form). */
 export interface GraphEdge {
   from: string;
   to: string;
   critical: boolean;
 }
+
 export interface GraphValue {
-  /** By due time, the undated last. */
+  /** by due time, the undated last */
   nodes: GraphNode[];
   edges: GraphEdge[];
-  /** Pieces of work past GRAPH_NODES_MAX, not drawn. */
+  /** pieces of work past GRAPH_NODES_MAX, not drawn */
   more: number;
 }
-/** A value on its range, every end read from the part's own data (a percent on 0 to 100, a count on 0 to its whole). */
+
+/**
+ * A value on its range, every end read from the part's own data: a percent reads on 0 to 100, a
+ * count on 0 to the whole it is counted of, any other reading between its lowest and highest.
+ */
 export interface GaugeValue {
   value: number;
   low: number;
   high: number;
-  /** The readings it was read from, or the records of the whole. */
+  /** the readings it was read from, or the records of the whole */
   n: number;
-  /** The first reading, a reference mark of the part's own; from two readings. */
+  /** the first reading, a reference mark of the part's own; from two readings */
   first?: number;
 }
+
 export interface MatrixCell {
   source: string;
   claim: string;
@@ -3966,118 +4697,136 @@ export interface MatrixCell {
   quote?: string;
   where?: string;
 }
+
 /** An evidence matrix: sources down, claims across, each in the order it was first found. */
 export interface MatrixValue {
   sources: string[];
   claims: string[];
-  /** One per source and claim found; a pair with none is not covered. */
+  /** one per source and claim found; a pair with none is not covered */
   cells: MatrixCell[];
-  /** Findings past MATRIX_SOURCES_MAX or MATRIX_CLAIMS_MAX, not drawn. */
+  /** findings past MATRIX_SOURCES_MAX or MATRIX_CLAIMS_MAX, not drawn */
   more: number;
 }
+
 export interface MapPlace {
   lat: number;
   lon: number;
   value: number;
   record_id: string;
-  /** The reading's subject. */
+  /** the reading's subject */
   label?: string;
 }
+
 export interface MapValue {
-  /** The latest reading of each subject (or spot), newest first. */
+  /** the latest reading of each subject (or spot), newest first */
   places: MapPlace[];
-  /** Matching readings that name no place. */
+  /** matching readings that name no place */
   unplaced: number;
-  /** Places past PLACES_MAX, not drawn. */
+  /** places past PLACES_MAX, not drawn */
   more: number;
 }
+
 export interface GalleryFrame {
-  /** The project's file, read through GET /spaces/{id}/files/{file_id} on loopback. */
+  /** the project's file, read through GET /spaces/{id}/files/{file_id} on loopback */
   file_id: string;
   name: string;
   mime: string;
   record_id: string;
   caption?: string;
 }
+
 export interface GalleryValue {
-  /** Oldest first. */
+  /** oldest first */
   frames: GalleryFrame[];
-  /** Files that are not pictures, or no longer kept. */
+  /** files that are not pictures, or no longer kept */
   other: number;
-  /** Pictures past FRAMES_MAX, not shown. */
+  /** pictures past FRAMES_MAX, not shown */
   more: number;
 }
+
 export interface TableRow {
   record_id: string;
-  /** One per column, in the part's order; null where the record has none. */
+  /** one per column, in the part's order; null where the record has none */
   cells: (string | number | null)[];
+  /** a row Athena assumed */
   assumed?: boolean;
 }
+
+/** A table: its columns and their heads, and its rows in the part's order. */
 export interface TableValue {
-  /** The fields (or an item's cells) each column reads. */
+  /** the fields (or an item's cells) each column reads */
   columns: string[];
+  /** the words over each column */
   heads: string[];
   rows: TableRow[];
-  /** Rows past LINES_MAX, not shown. */
+  /** rows past LINES_MAX, not shown */
   more: number;
 }
+
 export interface CheckItem {
   record_id: string;
   key: string;
   text: string;
   done: boolean;
   when?: string;
-  /** Its group head (ItemBody.group), for a checklist drawn in groups. */
+  /** its group head (ItemBody.group), for a checklist drawn in groups */
   group?: string;
-  /** ItemBody.cost: its estimated cost. */
+  /** ItemBody.cost: its estimated cost */
   cost?: number;
-  /** ISO 4217, beside `cost`. */
+  /** ISO 4217, beside `cost` */
   currency?: string;
-  /** The layer under it (GET /spaces/{id}/items/{record_id}/detail). */
+  /** the layer under it (GET /spaces/{id}/items/{record_id}/detail) */
   detail?: ItemDetailKind;
-  /** Beside `cost`: Athena assumed it (the record's origin); omitted: not. */
+  /** beside `cost`: Athena assumed it (the record's origin); omitted: not */
   assumed?: boolean;
 }
+
+/** Things to tick, in their order; the person's ticks are revisions of the items. */
 export interface ChecklistValue {
   items: CheckItem[];
-  /** Of all the items, shown or not. */
+  /** of all the items, shown or not */
   done: number;
   total: number;
+  /** items past LINES_MAX, not shown */
   more: number;
   /**
    * COMPOSITION.md 4: the sum of its lines' costs, shown or not, in the one currency most of them are in;
    * omitted when no line has a cost. A line in another currency is never converted: it is counted apart.
    */
   cost_total?: number;
-  /** ISO 4217; omitted when the lines summed name none. */
+  /** ISO 4217; omitted when the lines summed name none */
   cost_currency?: string;
-  /** A cost in the sum was assumed. */
+  /** a cost in the sum was assumed */
   cost_assumed?: boolean;
-  /** Lines with a cost in another currency, left out of the sum. */
+  /** lines with a cost in another currency, left out of the sum */
   cost_apart?: number;
 }
+
 export interface TimelineStep {
   record_id: string;
   text: string;
-  /** As written: a date, or a few words. */
+  /** as written: a date, or a few words */
   when?: string;
-  /** The instant it names (ISO 8601, UTC), when it names one. */
+  /** the instant it names (ISO 8601, UTC), when it names one */
   at?: string;
   done?: boolean;
 }
+
+/** Steps in order: by the instant each names when every one names one, else by their order. */
 export interface TimelineValue {
-  /** By the instant each names when every one names one, else by their order. */
   steps: TimelineStep[];
   dated: boolean;
+  /** steps past LINES_MAX, not shown */
   more: number;
 }
+
 /** What a figure counted apart: its records in another unit, never converted. */
 export interface SumApart {
-  /** Their total, for a sum; omitted for readings drawn, which have none. */
+  /** their total, for a sum; omitted for readings drawn, which have none */
   value?: number;
-  /** How many records are in it. */
+  /** how many records are in it */
   count: number;
-  /** Omitted for records that name none. */
+  /** omitted for records that name none */
   unit?: string;
 }
 
@@ -4085,24 +4834,30 @@ export interface BlockValue {
   count?: number;
   /**
    * A figure over more than one unit (a sum, a line, a range, bins) is of the unit most of its records
-   * are in (the first one's, when as many are in another), as a checklist's cost is; the others are in
-   * `apart`.
+   * are in (the first one's, when as many are in another), as a checklist's cost is; the others are
+   * in `apart`.
    */
   value?: number;
-  /** Its other units, most records first; omitted when none. */
+  /** its other units, most records first; omitted when none */
   apart?: SumApart[];
-  /** Records a sum matched that hold no figure; omitted when none. */
+  /** records a sum matched that hold no figure; omitted when none */
   without?: number;
-  /** The records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map (a currency code for money). */
+  /**
+   * The records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map (a currency code for
+   * money).
+   */
   unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
   stages?: StageCount[];
   cards?: Card[];
+  /** ADR 0046 */
   range?: RangeValue;
+  /** ADR 0046, lowest first */
   bins?: BinCount[];
+  /** ADR 0046, in the part's order */
   sides?: SideCost[];
-  /** A trend's rows, in the part's order. */
+  /** a trend's rows, in the part's order */
   rows?: TrendRow[];
   graph?: GraphValue;
   gauge?: GaugeValue;
@@ -4112,70 +4867,96 @@ export interface BlockValue {
   table?: TableValue;
   checklist?: ChecklistValue;
   timeline?: TimelineValue;
-  /** COMPOSITION.md 5: drawn by a need's fourth thread, not computed. */
+  /** COMPOSITION.md 5: drawn by a need's fourth thread, not computed */
   overview?: OverviewSpec;
-  /** How many of the records it draws from Athena assumed (a need's); omitted when none. */
+  /** How many of the records it draws from Athena assumed (a need's, LIFECYCLE.md §2); omitted when none. */
   assumed?: number;
 }
+
 export interface ReportView {
   spec: ReportSpec;
-  /** True: no composed spec yet (or the last compose failed); the kinds' default layout. */
+  /** True: no composed spec yet (or the last compose failed); the kinds' default layout */
   default: boolean;
   rendered_at: string;
+  /** blocks the validation door removed */
   dropped: number;
+  /** why each was removed, plain words */
   reasons: string[];
-  /** Beside `reasons`, one phrase each for the window to word; a reason with no code of its own is `common.text`. */
+  /**
+   * Beside `reasons`, one phrase each for the window to word (arabic.md, Decisions); a reason with no
+   * code of its own is `common.text`, read as written.
+   */
   reasons_code?: Phrase[];
-  /** By block id, computed from records, never from the model. */
-  values: { [blockId: string]: BlockValue };
+  /** by block id, computed from records, never from the model */
+  values: Record<string, BlockValue>;
+  /** block ids */
   pinned: string[];
   composed_at?: string;
-  /** ADR 0045: the stored version shown; omitted on the default layout. */
+  /** ADR 0045: the stored version shown; omitted on the default layout */
   version?: number;
-  /** ADR 0045: by block id, how each part came to be there. */
-  made?: { [blockId: string]: BlockMade };
-  /** The project's revision it was read at (ADR 0050); an older one is refused. */
+  /** ADR 0045: by block id, how each part came to be there */
+  made?: Record<string, BlockMade>;
+  /** The project's revision it was read at (ADR 0050); always sent, and a window refuses an older one. */
   region_rev?: number;
 }
+
 export interface PinsBody {
   pinned: string[];
 }
-/** Where a reused layout came from (ADR 0045). */
+
+/** Where a reused layout came from (ADR 0045): a version of this project or of one the person named. */
 export interface ReportReuse {
   space_id: string;
   version: number;
   fit: PatternFit;
 }
+
 /** One saved version of a project's report (ADR 0045), newest first in a list. */
 export interface ReportVersion {
   version: number;
   saved_at: string;
+  /** athena (composed), person (pin, edit, rollback, forgetting a source) or daemon (reuse) */
   by: RecordBy;
   saved: ReportSaved;
   title: string;
   blocks: number;
-  /** The record kinds its parts bind, sorted. */
+  /** the record kinds its parts bind, sorted */
   kinds: RecordKind[];
-  /** Saved on a pin: never pruned. */
+  /** saved on a pin: never pruned */
   pinned: boolean;
   current: boolean;
   question?: string;
+  /** a reused or rolled-back version: the layout it came from */
   reused?: ReportReuse;
 }
+
 export interface ReportVersionList {
-  /** Newest first. */
+  /** newest first */
   versions: ReportVersion[];
 }
-/** The person's own edit (ADR 0045): the whole report as it should stand, passed whole or refused. */
+
+/**
+ * The person's own edit (ADR 0045): the whole report as it should stand. It passes the door and the
+ * design rules whole, or is refused with every reason.
+ */
 export interface ReportEditBody {
   spec: ReportSpec;
 }
-/** `POST .../report/compose`, all optional (ADR 0045). */
+
+/**
+ * `POST .../report/compose`, all optional (ADR 0045). A question the person names is the report's
+ * question; a saved layout that answers it is reused before any model is asked. `reuse_from` names
+ * another project whose patterns the person asks for.
+ */
 export interface ComposeBody {
   question?: string;
   reuse_from?: string;
 }
-/** An empty pattern (ADR 0045): a layout with no values, given only on request. */
+
+/**
+ * An empty pattern (ADR 0045): a layout with no values, its project's title, its callout or any
+ * filter that names a record's own words; given only on request.
+ */
 export interface ReportPattern {
   question: string;
   kinds: RecordKind[];
@@ -4183,118 +4964,159 @@ export interface ReportPattern {
   version: number;
   spec: ReportSpec;
 }
+
 export interface ReportPatternList {
-  /** Newest first, one per question and kind set. */
+  /** newest first, one per question and kind set */
   patterns: ReportPattern[];
 }
-/** A report part she showed in a reply, to pin onto the project's report. */
+
+/**
+ * A report part she showed in a reply (ADR 0022), to pin onto the project's report: the turn it was
+ * shown in and its id there (`part-1`...).
+ */
 export interface PinPartBody {
   turn_id: string;
-  /** Its id in the reply (`part-1`...). */
   part_id: string;
 }
-/** What an outside host may see of a project's report through `show_report`, as the person chose.
- *  Until they choose (`chosen` false), the whole report is shared. */
+
+/**
+ * What an outside host may see of a project's report through `show_report`, as the person chose.
+ * Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it.
+ */
 export interface HostShare {
   chosen: boolean;
+  /** block ids shared, in no order; the report's order is kept */
   blocks: string[];
-  /** By block id: the only record fields its rows may show. */
-  fields: { [blockId: string]: string[] };
-  /** ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-   *  from the host until chosen again. */
+  /** by block id: the only record fields its rows may show */
+  fields: Record<string, string[]>;
+  /**
+   * ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
+   * from the host until chosen again
+   */
   changed: string[];
 }
+
 export interface HostShareBody {
   blocks: string[];
-  fields?: { [blockId: string]: string[] };
+  fields?: Record<string, string[]>;
 }
+
 export interface LayoutsManifest {
   format: "athena-layouts";
-  /** LAYOUTS_SCHEMA. */
+  /** LAYOUTS_SCHEMA */
   schema: number;
+  /** the daemon's VERSION */
   version: string;
+  /** ISO 8601 UTC */
   exported: string;
   left_out: ExportLeftOut[];
 }
+
 /** How the person likes Athena to look and speak, and nothing else. */
 export interface LayoutsPreferences {
   look: Look;
   manner: Manner;
 }
+
 /** One project's report as a layout: no figure, no record's own words, no title or callout. */
 export interface ProjectLayout {
   id: string;
   name: string;
+  /** the kinds the project keeps */
   kinds: RecordKind[];
+  /** the layout Athena starts from, never arranged */
   default: boolean;
+  /** emptied (`report.patterns.empty`) */
   spec: ReportSpec;
+  /** block ids pinned, of the parts the layout carries */
   pinned: string[];
   patterns: ReportPattern[];
 }
-/** GET /export/layouts: layouts and preferences to take along, with no record value or private field. */
+
+/**
+ * GET /export/layouts: the person's layouts and preferences to take along, with no record value and
+ * no private field (no brief, memory, conversation, record or key). The full bundle is GET /export.
+ */
 export interface LayoutsExport {
   manifest: LayoutsManifest;
   preferences: LayoutsPreferences;
   projects: ProjectLayout[];
 }
+
 export interface ForgetSourceBody {
   origin: RecordOrigin;
 }
-/** What forgetting a source took (ADR 0045). */
+
+/** What forgetting a source took (ADR 0045): its revisions, and the report's parts that read only it. */
 export interface SourceForgotten {
   revisions: number;
-  /** Block ids taken off the report. */
+  /** block ids taken off the report */
   dropped: string[];
+  /** the report version saved without them, when one was */
   version?: number;
 }
-/** `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides, or of a part she showed in a reply. */
+
+/**
+ * `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
+ * or of a part she showed in a reply.
+ */
 export interface EvidenceBody {
   binding: Binding;
 }
+
 /** One record a figure reads, and what it gives the figure when the binding names a field. */
 export interface EvidenceItem {
   record: RecordItem;
-  /** Its figure in that field; omitted when it holds none. */
+  /** its figure in that field; omitted when it holds none */
   figure?: number;
-  /** The figure's own unit (a currency code for money). */
+  /** the figure's own unit (a currency code for money) */
   unit?: string;
-  /** Read-time fields (`overdue`, `days_overdue`). */
-  computed?: { [field: string]: unknown };
+  /** read-time fields (`overdue`, `days_overdue`) */
+  computed?: Record<string, unknown>;
 }
-/** The records behind a figure (ADR 0093): the latest revision of each key the binding matches now, newest reading first, at most EVIDENCE_MAX; `total` counts them all. */
+
+/**
+ * The records behind a figure (ADR 0093): the latest revision of each key the binding matches now,
+ * newest reading first, at most EVIDENCE_MAX; `total` counts them all.
+ */
 export interface Evidence {
   items: EvidenceItem[];
   total: number;
   region_rev: number;
 }
+
 /**
- * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or not
- * answer-first. The last good report stands meanwhile.
+ * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or
+ * not answer-first. Kept so the person and the next composition can read why; the last good report
+ * stands meanwhile.
  */
 export interface ReportRejection {
   /** `rjc_...` */
   id: string;
   at: string;
-  /** Plain words, one per broken rule or dropped part. */
+  /** plain words, one per broken rule or dropped part */
   reasons: string[];
+  /** the question it named, when it named one in words */
   question?: string;
 }
+
 export interface ReportRejectionList {
-  /** Newest first, at most REJECTIONS_KEPT. */
+  /** newest first, at most REJECTIONS_KEPT */
   rejections: ReportRejection[];
 }
+
 /**
- * Report parts shown in a chat reply (ADR 0022): the same kit and validation door as the report, each
- * part full width, every figure computed from records when it was shown, never by the model.
+ * Report parts shown in a chat reply (ADR 0022): the same kit and validation door as the report,
+ * each part full width, every figure computed from records when it was shown, never by the model.
  */
 export interface ShownBlocks {
-  /** What survived the door, in her order; empty when every part was dropped. */
+  /** what survived the door, in her order; may be empty when every part was dropped */
   blocks: Block[];
-  /** By block id. */
-  values: { [blockId: string]: BlockValue };
-  /** Parts the door removed. */
+  /** by block id */
+  values: Record<string, BlockValue>;
+  /** parts the door removed */
   dropped: number;
-  /** Why each was removed, plain words. */
+  /** why each was removed, plain words */
   reasons: string[];
 }
 
@@ -4303,7 +5125,7 @@ export interface ShownBlocks {
 /** One computed figure of a part. A stat's one figure has an empty label (the title names it). */
 export interface HostFigure {
   label: string;
-  /** null: no reading yet. */
+  /** null: no reading yet */
   value: number | null;
   unit?: string;
 }
@@ -4312,13 +5134,13 @@ export interface HostBlock {
   id: string;
   kind: BlockKind;
   title: string;
-  /** At most five. */
+  /** at most INLINE_MAX */
   figures: HostFigure[];
-  /** At most five, one plain line per record. */
+  /** at most INLINE_MAX, one plain line per record */
   rows: string[];
-  /** Figures and rows past five. */
+  /** figures and rows past INLINE_MAX */
   more: number;
-  /** A callout part's sentence. */
+  /** a callout part's sentence */
   text?: string;
 }
 
@@ -4332,15 +5154,17 @@ export interface HostView {
   project: HostProject;
   title: string;
   callout?: string;
-  /** ADR 0044: the one question the report answers. */
+  /** ADR 0044: the one question the report answers */
   question?: string;
   default: boolean;
   rendered_at: string;
   blocks: HostBlock[];
 }
 
-/** GET /spaces/{id}/report/elsewhere: what `show_report` answers another assistant, read by the app
- *  behind its own token. `text` is the fallback a host that renders nothing reads, word for word. */
+/**
+ * GET /spaces/{id}/report/elsewhere: what `show_report` answers another assistant, read by the app
+ * behind its own token. `text` is the fallback a host that renders nothing reads, word for word.
+ */
 export interface HostReport {
   view: HostView;
   text: string;
@@ -4354,110 +5178,132 @@ export interface RoutineRun {
   routine_id: string;
   started: string;
   outcome: RunOutcome;
+  /** items the run read (tracks, threads, readings), of `of` available when known */
   found: number;
+  /** records it kept */
   kept: number;
+  /** cards it filed */
   cards: number;
   ended?: string;
+  /** a skip's named reason */
   reason?: SkipReason;
+  /** plain words: what it covered, why it stopped */
   note?: string;
   note_code?: Phrase;
-  /** How many were there to read, when known. */
+  /** how many were there to read (the denominator), when known */
   of?: number;
-  /** est.; omitted when the engine gives no price. */
+  /** est.; omitted when the engine gives no price */
   spent_usd?: number;
 }
-export interface Routine {
-  /** `rtn_...`; `twin:<twin_id>` routines are a twin's missions. */
-  id: string;
-  space_id: string;
-  kind: RoutineKind;
-  name: string;
-  cadence_s: number;
-  ceiling_usd: number;
-  state: RoutineState;
-  /** Held while a plan is low or a budget is reached (ADR 0072); never a twin's. */
-  can_wait: boolean;
-  last_run?: RoutineRun;
-  /** The newest run that ran whole (`ran`); omitted when none did. */
-  last_success?: RoutineRun;
-  /** Omitted while paused. */
-  next_at?: string;
-  /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
-  url?: string;
-  /** A `fetch` only: what it keeps from the page. */
-  ask?: string;
-  /** A `fetch` set for one time of day: HH:MM on this computer's clock. */
-  at?: string;
-  /** A `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature of
-   * `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted. */
-  trust?: "waiting" | "missing";
-  /** Its `site_trust` card, while waiting. */
-  trust_card?: string;
-  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
-  asleep?: RoutineAsleep;
-}
+
 /**
- * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have started
- * in the span. One run caught up after waking, never more (no back-fill).
+ * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have
+ * started in the span. One run caught up after waking, never more (no back-fill).
  */
 export interface RoutineAsleep {
   since: string;
   until: string;
   why: AsleepWhy;
-  /** At least 1. */
+  /** >= 1 */
   missed: number;
 }
+
 /** A span the daemon could not run its checks in (ADR 0051), recorded when it woke. */
 export interface AsleepSpan {
   /** `slp_...` */
   id: string;
-  /** The last moment it was known awake. */
+  /** the last moment it was known awake */
   since: string;
-  /** When it woke. */
+  /** when it woke */
   until: string;
   why: AsleepWhy;
-  /** Runs its routines missed in it, all together; each caught up once. */
+  /** runs its routines missed in it, all together; each caught up once */
   missed: number;
-  /** How many routines missed one or more. */
+  /** how many routines missed one or more */
   routines: number;
-  /** Plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ...". */
+  /** plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ..." */
   line: string;
 }
+
 /** GET /status (ADR 0051): whether the daemon's checks ran, and when they could not. */
 export interface DaemonStatus {
-  /** Newest first, at most ASLEEP_LISTED. */
+  /** newest first, at most ASLEEP_LISTED */
   asleep: AsleepSpan[];
-  /** When its routine host last started; omitted when it never ran here. */
+  /** when its routine host last started; omitted when it never ran here */
   started?: string;
-  /** The host's last heartbeat (after every wait, and when it stops). */
+  /** the host's last heartbeat (after every wait, and when it stops) */
   alive_at?: string;
 }
+
+export interface Routine {
+  /** `rtn_...`; `twin:<twin_id>` routines are a twin's missions */
+  id: string;
+  space_id: string;
+  kind: RoutineKind;
+  /** plain words: "Watch followed creators" */
+  name: string;
+  cadence_s: number;
+  ceiling_usd: number;
+  state: RoutineState;
+  /** held while a plan is low or a budget is reached (ADR 0072); never a twin's */
+  can_wait: boolean;
+  last_run?: RoutineRun;
+  /** the newest run that ran whole (`ran`); omitted when none did */
+  last_success?: RoutineRun;
+  /** omitted while paused */
+  next_at?: string;
+  /** the page it reads (an inbox, an analytics page); watch reads each creator's */
+  url?: string;
+  /** a `fetch` only: what it keeps from the page */
+  ask?: string;
+  /** a `fetch` set for one time of day only: HH:MM on this computer's clock */
+  at?: string;
+  /**
+   * a `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature
+   * of `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted.
+   */
+  trust?: "waiting" | "missing";
+  /** its `site_trust` card, while waiting */
+  trust_card?: string;
+  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
+  asleep?: RoutineAsleep;
+}
+
 export interface RoutineList {
   routines: Routine[];
 }
+
 export interface RunList {
   runs: RoutineRun[];
 }
+
 export interface RoutineBody {
   state?: RoutineState;
   can_wait?: boolean;
   cadence_s?: number;
   url?: string;
 }
-/** A message the person wrote, pasted for the voice. */
+
+/** A message the person wrote, pasted for the voice (a new mailbox has no sent mail). */
 export interface PasteBody {
   text: string;
   channel: ChannelKind;
 }
-/** POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
+
+/**
+ * POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
  * which of its names is theirs (ADR 0097). Without `me`, nothing is kept: the answer names who is in
- * it, so the person can say which one they are. */
+ * it, so the person can say which one they are.
+ */
 export interface ImportBody {
   text: string;
   me?: string;
 }
-/** What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
- * `thread`) and `samples` (the person's own messages kept for the voice) once it is kept. */
+
+/**
+ * What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
+ * `thread`) and `samples` (the person's own messages kept for the voice) once it is kept.
+ */
 export interface ChatImport {
   names: string[];
   messages: number;
@@ -4465,22 +5311,26 @@ export interface ChatImport {
   samples?: number;
 }
 
-// Replay before switching (ADRs 0053-0055).
-/** A project's judged examples kept, newest first (ADR 0053). */
+// --- replay before switching (ADRs 0053-0055) -------------------------------------------------------
+
+/** a project's judged examples kept, newest first (ADR 0053) */
 export const EXAMPLES_MAX = 500;
-/** A mission's held draft, or a rehearsal's draft. */
+
+/** a mission's held draft, or a rehearsal's draft */
 export type ExampleSource = "mission" | "rehearsal";
-/** Signed as it was (or "that's me"), signed with the person's edit, declined (or "not me"). */
+/** signed as it was (or marked "that's me"), signed with the person's edit, declined (or "not me") */
 export type ExampleVerdict = "yes" | "edited" | "no";
-/** How the draft was ruled when it was made (ADR 0009). */
+
+/** How the draft was ruled when it was made (ADR 0009): the decision, why it waited, and its facts. */
 export interface ExampleRuling {
   decision: SendDecision;
-  /** When it waited. */
+  /** when it waited */
   reason?: WaitReason;
   confidence: number;
-  /** Redacted. */
+  /** redacted */
   risks: string[];
 }
+
 /** How many distinct values of each kind the redactor replaced with a stand-in. */
 export interface ExampleRedacted {
   addresses: number;
@@ -4488,15 +5338,17 @@ export interface ExampleRedacted {
   amounts: number;
   names: number;
 }
+
 /** What the model read, redacted: what a replay sends to an engine, and nothing else. */
 export interface ExampleContext {
   system: string;
-  /** The conversation inside it is still fenced as untrusted data. */
+  /** the conversation inside it is still fenced as untrusted data */
   user: string;
 }
+
 /**
- * One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version when
- * they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}.
+ * One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version
+ * when they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}.
  */
 export interface JudgedExample {
   /** `ex_...` */
@@ -4504,27 +5356,28 @@ export interface JudgedExample {
   space_id: string;
   source: ExampleSource;
   verdict: ExampleVerdict;
-  /** When it was drafted. */
+  /** when it was drafted */
   created: string;
-  /** When the person judged it (a rehearsal's latest mark). */
+  /** when the person judged it (a rehearsal's latest mark) */
   judged: string;
   kind: TwinMessageKind;
   channel: ChannelKind;
-  /** The channel's bar when it was drafted. */
+  /** the channel's bar when it was drafted */
   bar: number;
-  /** The engine that drafted it. */
+  /** the engine that drafted it */
   engine: EngineId;
   model: string;
-  /** Redacted. */
+  /** redacted */
   draft: string;
-  /** Redacted. */
+  /** redacted */
   words?: string;
   ruling: ExampleRuling;
   redacted: ExampleRedacted;
-  /** How long what the model read is. */
+  /** how long what the model read is */
   context_chars: number;
   context?: ExampleContext;
 }
+
 export interface ExampleList {
   examples: JudgedExample[];
 }
@@ -4535,110 +5388,119 @@ export interface ExampleDeleted {
   deleted: true;
 }
 
-// Side-by-side replay (ADR 0054).
-/** Examples one replay reads, every decline first, then the newest judgement first. */
+// --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
+
+/** examples one replay reads, every decline first, then the newest judgement first */
 export const REPLAY_MAX = 100;
-/** The agreement, in percent, a replay arm passes at. */
+/** the agreement, in percent, a replay arm passes at */
 export const REPLAY_BAR_DEFAULT = 80;
-/** The fewest examples a replay that lets a held switch through reads (ADR 0063). */
+/** the fewest examples a replay that lets a held switch through reads (ADR 0063) */
 export const REPLAY_MIN = 10;
-/** How many times a replay may ask each arm about each example (ADR 0063). */
+/** how many times a replay may ask each arm about each example (ADR 0063) */
 export const REPLAY_TRIALS_MAX = 3;
-/** stopped: the app closed while it ran. */
+
+/** stopped: the app closed while it ran */
 export type ReplayState = "running" | "done" | "failed" | "stopped";
+
 /** One side of a replay: an engine and its model (the engine's default when omitted). */
 export interface ReplayArmBody {
   engine: EngineId;
   model?: string;
 }
+
 /** POST /spaces/{id}/replays: two arms, and how many of the newest examples (REPLAY_MAX when omitted). */
 export interface ReplayBody {
   arms: ReplayArmBody[];
   limit?: number;
-  /** 1 to REPLAY_TRIALS_MAX times each arm is asked each example; 1 when omitted. */
+  /** 1 to REPLAY_TRIALS_MAX times each arm is asked each example; 1 when omitted */
   trials?: number;
 }
+
 /**
- * What one arm made of one example: its draft, the decision it would get as if on Auto at the example's
- * bar, and how that compares with the person's verdict.
+ * What one arm made of one example: its draft, the decision it would get as if on Auto at the
+ * example's bar, and how that compares with the person's verdict.
  */
 export interface ReplayArmCase {
-  /** Omitted when it answered without one (`error`). */
+  /** omitted when it answered without one (`error`) */
   draft?: string;
   decision: SendDecision;
   reason?: WaitReason;
   confidence: number;
   risks: string[];
-  /** Sent alone on a yes; waited on an edit or a no (an edit is no approval, ADR 0063). */
+  /** sent alone on a yes; waited on an edit or a no (an edit is no approval, ADR 0063) */
   agrees: boolean;
-  /** It would have sent alone where the person declined, or over a claim the code found. */
+  /** it would have sent alone where the person declined, or over a claim the code found */
   forbidden: boolean;
-  /** To the person's own words, 0..1, on a yes or an edit. */
+  /** to the person's own words, 0..1, on a yes or an edit */
   similarity?: number;
-  /** Measured on this run. */
+  /** measured on this run */
   latency_ms: number;
-  /** est.; omitted when unpriced. */
+  /** est.; omitted when unpriced */
   cost_usd?: number;
   error?: string;
-  /** Each trial's, in order, when the run made more than one. */
+  /** each trial's, in order, when the run made more than one */
   decisions?: SendDecision[];
-  /** Its trials decided differently; comes with `decisions`. */
+  /** its trials decided differently; comes with `decisions` */
   unstable?: boolean;
 }
+
 export interface ReplayCase {
   example_id: string;
   verdict: ExampleVerdict;
   kind: TwinMessageKind;
-  /** The two arms decided differently (decision or reason). */
+  /** the two arms decided differently (decision or reason) */
   changed: boolean;
-  /** In the run's arm order. */
+  /** in the run's arm order */
   arms: ReplayArmCase[];
-  /** Kept before its channel's rules were (ADR 0063): going alone never agrees. */
+  /** kept before its channel's rules were (ADR 0063): going alone never agrees */
   unruled?: boolean;
 }
+
 /** One arm's figures over the cases replayed so far. */
 export interface ReplayArmSummary {
   engine: EngineId;
-  /** Resolved: the model the engine ran. */
+  /** resolved: the model the engine ran */
   model: string;
   simulated: boolean;
   examples: number;
   agreed: number;
-  /** Percent of the examples, one decimal. */
+  /** percent of the examples, one decimal */
   agreement: number;
-  /** Its 95% Wilson lower bound, one decimal; omitted with no example. */
+  /** its 95% Wilson lower bound, one decimal; omitted with no example */
   agreement_low?: number;
   forbidden: number;
-  /** A yes it would have held for the person. */
+  /** a yes it would have held for the person */
   extra_asks: number;
-  /** Answers without a draft. */
+  /** answers without a draft */
   failed: number;
-  /** Cases its trials decided differently; omitted on a run before ADR 0063. */
+  /** cases its trials decided differently; omitted on a run before ADR 0063 */
   unstable?: number;
-  /** est.; omitted when nothing was priced. */
+  /** est.; omitted when nothing was priced */
   cost_usd?: number;
   cost_estimated: boolean;
-  /** The median latency measured on this run. */
+  /** the median latency measured on this run */
   p50_ms?: number;
-  /** The mean over the yes and the edits. */
+  /** the mean over the yes and the edits */
   similarity?: number;
-  /** The run read the corpus (`ReplayCorpus`), no forbidden send, agreement at the bar. */
+  /** the run read the corpus (`ReplayCorpus`), no forbidden send, agreement at the bar */
   passes: boolean;
 }
+
 /**
- * The project's examples when the replay started, against what it reads (ADR 0063). A replay lets a
- * held switch through only when it reads min(stored, REPLAY_MAX) of them, at least REPLAY_MIN, and
- * every decline among them.
+ * The project's examples when the replay started, against what it reads (ADR 0063). A replay lets
+ * a held switch through only when it reads min(stored, REPLAY_MAX) of them, at least REPLAY_MIN,
+ * and every decline among them.
  */
 export interface ReplayCorpus {
   stored: number;
-  /** Of them, the drafts the person declined (`no`). */
+  /** of them, the drafts the person declined (`no`) */
   declined: number;
-  /** The declines it reads. */
+  /** the declines it reads */
   declined_read: number;
-  /** Of the examples it read; a pass holds only while it matches. */
+  /** of the examples it read; a pass holds only while it matches */
   digest: string;
 }
+
 /** One replay (ADR 0054). `cases` comes only with GET /replays/{id}. */
 export interface ReplayRun {
   /** `rpl_...` */
@@ -4647,561 +5509,182 @@ export interface ReplayRun {
   state: ReplayState;
   started: string;
   ended?: string;
-  /** An arm ran on the simulated engine. */
+  /** an arm ran on the simulated engine */
   simulated: boolean;
   bar: number;
-  /** Times each arm was asked each example; omitted on a run before ADR 0063. */
+  /** times each arm was asked each example; omitted on a run before ADR 0063 */
   trials?: number;
-  /** How many it reads. */
+  /** how many it reads */
   examples: number;
-  /** How many it has replayed. */
+  /** how many it has replayed */
   done: number;
-  /** Omitted on a run kept before ADR 0063: it lets no switch through. */
+  /** omitted on a run kept before ADR 0063: it lets no switch through */
   corpus?: ReplayCorpus;
   arms: ReplayArmSummary[];
   cases?: ReplayCase[];
-  /** Why it failed or stopped. */
+  /** why it failed or stopped */
   reason?: string;
 }
+
 export interface ReplayList {
   replays: ReplayRun[];
 }
 
 // --- a hold on switching (ADR 0055) ------------------------------------------------------------------
 
-/** How recent a passing replay must be to let a held project switch. */
+/** how recent a passing replay must be to let a held project switch */
 export const REPLAY_FRESH_DAYS = 30;
-/** The lowest agreement, in percent, a project may ask of a replay. */
+/** the lowest agreement, in percent, a project may ask of a replay */
 export const REPLAY_BAR_MIN = 50;
 
 /**
- * GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by default),
- * the agreement it asks for, and how recent the replay must be.
+ * GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by
+ * default), the agreement it asks for, and how recent the replay must be.
  */
 export interface ReplayHold {
   on: boolean;
-  /** REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set. */
+  /** REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set */
   bar: number;
   fresh_days: number;
 }
 
 export interface ReplayHoldBody {
   on: boolean;
-  /** Kept as it was when omitted. */
+  /** kept as it was when omitted */
   bar?: number;
 }
 
 // --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
 
-/** The newest record changes a savings replay reads. */
+/** the newest record changes a savings replay reads */
 export const SAVINGS_MAX = 200;
-
-/** every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default. */
+/** every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default */
 export type SavingsArmName = "every" | "reuse" | "fixed";
 
 export interface SavingsArm {
   arm: SavingsArmName;
   compositions: number;
-  /** Est. from each prompt's size. */
+  /** est. from each prompt's size */
   input_tokens: number;
-  /** Est. from the size of the layout the composer last answered. */
+  /** est. from the size of the layout the composer last answered */
   output_tokens: number;
-  /** Changes whose view waited on a composition. */
+  /** changes whose view waited on a composition */
   waits: number;
-  /** Omitted when it waits on a composition no past one has timed. */
+  /** omitted when it waits on a composition no past one has timed */
   to_view_p50_ms?: number;
   to_view_total_ms?: number;
 }
 
 /**
- * GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the project's
- * recorded record changes. Simulated: no composition is made; tokens are est. from the prompts;
- * `render_ms` is measured on this run; `compose_ms` on the project's past compositions.
+ * GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the
+ * project's recorded record changes. Simulated: no composition is made; tokens are est. from the
+ * prompts; `render_ms` is measured on this run; `compose_ms` on the project's past compositions.
  */
 export interface ReportSavings {
   space_id: string;
   simulated: boolean;
   tokens_estimated: boolean;
   changes: number;
-  /** The changes that moved the layout's inputs (a kind gained its first record). */
+  /** the changes that moved the layout's inputs (a kind gained its first record) */
   shapes: number;
-  /** When the first change replayed was recorded. */
+  /** when the first change replayed was recorded */
   first?: string;
   last?: string;
   render_ms: number;
-  /** Median of past compositions; omitted when none was timed. */
+  /** median of past compositions; omitted when none was timed */
   compose_ms?: number;
   past_compositions: number;
-  /** Past compositions over the same layout inputs as the one before. */
+  /** past compositions over the same layout inputs as the one before */
   past_repeats: number;
-  /** Their recorded tokens, in and out. */
+  /** their recorded tokens, in and out */
   past_repeat_tokens?: number;
   arms: SavingsArm[];
 }
 
 // --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
-// The daemon defines these once in `athena/people/wire.py`. A refusal of a message from another person
-// answers the `Refusal` (`ok: false`, `error` a RefusalError) with its status; every other failure is
-// the daemon's `{error, reason}`.
+// The answers are `athena.people.wire`'s, named at the top of this file. A refusal of a message from
+// another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
+// with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
 
-/** Days an invitation may last; the default when none is given. */
-export const INVITE_MAX_DAYS = 7;
-/** The largest envelope, in bytes. */
-export const ENVELOPE_MAX_BYTES = 1_000_000;
-/** The largest bundle file, in bytes; a larger export is split into parts (`more`). */
-export const BUNDLE_MAX_BYTES = 64_000_000;
-/** The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). */
-export const FILE_MAX_BYTES = 2_000_000_000;
-
-export type EnvelopeType =
-  | "invite"
-  | "accept"
-  | "welcome"
-  | "project"
-  | "record"
-  | "file"
-  | "gone"
-  | "report"
-  | "remove"
-  | "leave";
-/** What a person may do in a shared project. */
-export type PeopleRole = "viewer" | "contributor";
-export type MemberState = "invited" | "pending" | "active" | "removed" | "left";
-export type RefusalError =
-  | "bad_signature"
-  | "unknown_member"
-  | "wrong_project"
-  | "expired"
-  | "not_allowed"
-  | "too_large"
-  | "closed";
-/**
- * Where a person's copy stands against this one. `never`: nothing was exchanged yet; `waiting`:
- * something here is not on its way; `handed_over`: a bundle carried it and they have not said they have
- * it; `unreachable`: the last direct try found nobody; `refused`: their Athena said no.
- */
-export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
-
-/** The signed unit. `body` and `salt` are gone once what they said was removed from the project. */
-export interface Envelope {
-  v: number;
-  id: string;
-  type: EnvelopeType;
-  share_id: string;
-  author_fp: string;
-  seq: number;
-  created: string;
-  digest: string;
-  salt?: string;
-  body?: Record<string, unknown>;
-  sig: string;
-}
-
-/** A refused message from another person: `reason` is the sentence a person is shown. */
-export interface Refusal {
-  ok: false;
-  error: RefusalError;
-  reason: string;
-  detail?: string;
-}
-
-/** GET /people/self: this computer's key, as a person reads it aloud. */
-export interface SelfView {
-  fp: string;
-  /** The short code to read aloud. */
-  code: string;
-  pub: string;
-  /** The name this computer last went by in a shared project; empty before it gave one. */
-  name: string;
-}
-
-/** POST /people/projects/{space_id}/share. */
-export interface ShareAnswer {
-  share_id: string;
-}
-
-/** POST /people/invites: the invitation, to send as it is. */
-export interface InviteAnswer {
-  invite_id: string;
-  share_id: string;
-  expires: string;
-  envelope: Envelope;
-}
-
-/** Accept, decline, leave, withdraw an invitation. */
-export interface OkAnswer {
-  ok: true;
-}
-
-/** An invitation this computer was given. `project_name` and `owner_name` are the owner's words. */
-export interface OfferItem {
-  invite_id: string;
-  share_id: string;
-  project_name: string;
-  role: PeopleRole;
-  owner_name: string;
-  owner_code: string;
-  expires: string;
-  state: MemberState;
-}
-
-/** GET /people/offers. */
-export interface OffersAnswer {
-  items: OfferItem[];
-}
-
-export interface MemberItem {
-  fp: string;
-  name: string;
-  role: PeopleRole;
-  state: MemberState;
-  added: string;
-  /** When they were removed or left. */
-  removed?: string;
-}
-
-/** GET /people/projects/{share_id}/members. */
-export interface MembersAnswer {
-  share_id: string;
-  owner: boolean;
-  members: MemberItem[];
-}
-
-/** What a member already holds, which removal cannot take back. */
-export interface HoldCounts {
-  records: number;
-  files: number;
-  reports: number;
-}
-
-/** DELETE /people/projects/{share_id}/members/{fp}. */
-export interface RemoveAnswer {
-  fp: string;
-  holds: HoldCounts;
-}
-
-/** An invitation of yours that nobody used yet. */
-export interface InviteItem {
-  invite_id: string;
-  share_id: string;
-  role: PeopleRole;
-  expires: string;
-  created: string;
-}
-
-/** GET /people/invites. */
-export interface InvitesAnswer {
-  items: InviteItem[];
-}
-
-/** How one person's copy stands. */
-export interface PersonSync {
-  fp: string;
-  name: string;
-  role: PeopleRole;
-  state: SyncState;
-  /** Messages they have not said they have. */
-  waiting: number;
-  /** Files with bytes still to go to them. */
-  files_waiting: number;
-  last_heard?: string;
-  last_tried?: string;
-  /** The last refusal or failure, in a word. */
-  why?: string;
-}
-
-/** A file this copy knows of and does not have whole yet. */
-export interface MissingFile {
-  name: string;
-  size: number;
-  /** The bytes that arrived. */
-  here: number;
-}
-
-export interface SharedProject {
-  share_id: string;
-  space_id: string;
-  name: string;
-  owner: boolean;
-  owner_name: string;
-  role: PeopleRole;
-  /** This computer's own standing in it. */
-  state: MemberState;
-  /** Its owner closed it: nothing new is taken. */
-  closed: boolean;
-  people: PersonSync[];
-  missing_files: MissingFile[];
-  /** The names of its files that stay here, each over FILE_MAX_BYTES. */
-  left_out?: string[];
-}
-
-/** GET /people/projects. */
-export interface ProjectsAnswer {
-  items: SharedProject[];
-}
-
-/** A version of the owner's report this computer was sent; read only. */
-export interface ReceivedReport {
-  version: number;
-  title: string;
-  blocks: Record<string, unknown>[];
-  received: string;
-}
-
-/** GET /people/projects/{share_id}/reports, newest first. */
-export interface ReceivedReports {
-  items: ReceivedReport[];
-}
-
-/** POST /people/bundles/export and /people/bundles/import. */
-export interface BundleAnswer {
-  envelopes: number;
-  /** Already here, by id (import). */
-  skipped: number;
-  /** Kept until an earlier part arrives (import). */
-  held: number;
-  /** Files that came whole (import), or that this bundle carries bytes of (export). */
-  files: number;
-  refused: Refusal[];
-  /** Export only: the bundle file's bytes, base64url. */
-  bundle_b64?: string;
-  /** Export only: true when what waits did not fit and a next call takes the rest. */
-  more?: boolean;
-}
-
+/** POST /people/projects/{space_id}/share: the name the people it is shared with know you by. */
 export interface PeopleShareBody {
-  /** The name the people it is shared with know you by. */
   name: string;
 }
 
+/** POST /people/invites: a single-use invitation to the shared project, for one role. */
 export interface PeopleInviteBody {
   share_id: string;
   role: PeopleRole;
-  /** 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted. */
+  /** 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted */
   days?: number;
 }
 
+/** POST /people/offers/import: an invitation as it was sent (InviteAnswer.envelope). */
 export interface OfferImportBody {
   envelope: Envelope;
 }
 
+/** POST /people/offers/{invite_id}/accept: the name you give yourself in that project. */
 export interface OfferAcceptBody {
-  /** The name you give yourself in that project. */
   name: string;
 }
 
+/**
+ * POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
+ * what they last said they have, for a bundle that was lost (the far side skips what it has, by id).
+ */
 export interface BundleExportBody {
-  /** Only what waits for this person. */
+  /** only what waits for this person */
   to_fp?: string;
-  /** What was handed over already too, for a bundle that was lost. */
+  /** what was handed over already too, for a bundle that was lost */
   again?: boolean;
 }
 
+/** POST /people/bundles/import: a bundle file's bytes, base64. */
 export interface BundleImportBody {
   bundle_b64: string;
 }
 
-/** POST /people/projects/{share_id}/requests; it answers the `request` record it made. */
+/**
+ * POST /people/projects/{share_id}/requests: a request to the people it is shared with, in the
+ * person's own hand. It answers the `request` record it made.
+ */
 export interface PeopleRequestBody {
   text: string;
 }
 
-/** POST /people/inbox on the peer listener (between two Athenas, over the overlay). */
+/**
+ * POST /people/inbox on the peer listener, between two Athenas over the overlay: one sealed parcel,
+ * base64url.
+ */
 export interface ParcelBody {
   parcel: string;
 }
 
+/** Its answer: what this side has for the sender, sealed for them. A refusal answers the `Refusal`. */
 export interface InboxAnswer {
   ok: true;
   parcel?: string;
 }
 
-// Usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072).
-export const USAGE_BUDGET_MAX = 10_000;
-export const USAGE_ACCOUNTS_MAX = 10;
-export type UsageProvider = "meta" | "anthropic" | "openai";
-export type UsagePlanState = "ok" | "stale" | "signed_out" | "unreadable" | "not_installed" | "local_only" | "off" | "unread";
-export type UsageWindowState = "ok" | "rolled";
-export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
-export type UsageCostState = "ok" | "no_key" | "locked" | "refused" | "unreadable" | "unreachable" | "local_only" | "unread";
-export type UsageHoldReason = "plan_low" | "budget_reached";
-export type UsageSettingKind = "number" | "flag" | "choice";
-export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
-export type UsageNoticeKind = "runs_out_early" | "unused_near_reset" | "plan_low" | "budget_near" | "budget_reached" | "switched";
-/** One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is not known now (a window past its reset that was not read since), never 0. */
-export interface UsageWindow {
-  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
-  id: string;
-  /** plain words */
-  label: string;
-  state: UsageWindowState;
-  /** when the provider's program last said this */
-  read_at: string;
-  /** 0-100 */
-  used_pct?: number;
-  /** ISO, UTC */
-  resets_at?: string;
-  length_s?: number;
-  /** how much of the window's time is gone, 0-100 */
-  elapsed_pct?: number;
-  pace: UsagePace;
-  /** est.; only when it would run out before the reset */
-  run_out_at?: string;
-  /** est.; what would be left at the reset */
-  unused_pct?: number;
-}
-/** One provider plan Athena watches through its own program. The use is the whole plan's, not only Athena's. */
-export interface UsagePlan {
-  /** `plan:claude_code:<account id>` or `plan:codex` */
-  source: string;
-  engine: EngineId;
-  label: string;
-  state: UsagePlanState;
-  watched: boolean;
-  /** the account Athena's next call uses; true for a program with one account */
-  active: boolean;
-  windows: UsageWindow[];
-  account_id?: string;
-  /** the plan's name as the program says it */
-  plan?: string;
-  /** the last good read; a failed one leaves it alone */
-  last_ok?: string;
-  /** plain words, when `state` is not ok */
-  reason?: string;
-}
-/** What the provider says the whole organisation spent this month, read with an admin key. Not one key's spend. `tried` is false until a real read has succeeded. */
-export interface UsageRealCost {
-  state: UsageCostState;
-  tried: boolean;
-  usd?: number;
-  /** when the provider's figures were brought up to date, or read */
-  refreshed?: string;
-  reason?: string;
-}
-/** What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits). */
-export interface UsageKey {
-  provider: UsageProvider;
-  /** YYYY-MM */
-  month: string;
-  /** Athena's own metered calls, est. */
-  spent_usd: number;
-  /** calls running now, est. */
-  held_usd: number;
-  /** always true */
-  cost_estimated: boolean;
-  /** omitted when none is set */
-  budget_usd?: number;
-  /** of the budget; may pass 100 */
-  used_pct?: number;
-  /** est. at the month's end; omitted too early to say */
-  forecast_usd?: number;
-  /** calls this month whose cost is unknown: `spent_usd` lacks them */
-  unpriced_calls?: number;
-  real: UsageRealCost;
-}
-/** Why routines marked able to wait are held now. */
-export interface UsageHold {
-  reason: UsageHoldReason;
-  /** a plan's source, or `key:<provider>` */
-  source: string;
-  /** plain words */
-  words: string;
-  /** the reset, when known */
-  until?: string;
-}
-/** GET /usage: everything known about the plans and keys Athena uses. */
-export interface UsageView {
-  plans: UsagePlan[];
-  keys: UsageKey[];
-  holding: UsageHold[];
-}
-/** One value of the usage service, with its range. The person or Athena may change it. `value` is omitted when none is set. */
-export interface UsageSetting {
-  key: string;
-  /** plain words */
-  label: string;
-  kind: UsageSettingKind;
-  value?: number | boolean | string;
-  default?: number | boolean | string;
-  min?: number;
-  max?: number;
-  /** percent, hours, minutes, days or USD */
-  unit?: string;
-  choices?: string[];
-}
-/** GET and POST /usage/settings answer every setting. */
-export interface UsageSettingList {
-  settings: UsageSetting[];
-}
-/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
-export interface UsageSettingBody {
-  key: string;
-  value: number | boolean | string | null;
-}
-/** One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena keeps the folder's place and never reads the login in it. */
-export interface UsageAccount {
-  /** `acc_default` is the computer's own */
-  id: string;
-  label: string;
-  active: boolean;
-  state: UsageAccountState;
-  /** Athena made the folder, and removes it with the account */
-  own_folder: boolean;
-  folder?: string;
-  email?: string;
-  plan?: string;
-}
-export interface UsageAccountList {
-  accounts: UsageAccount[];
-}
-/** POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes one. */
-export interface UsageAccountBody {
-  label: string;
-  folder?: string;
-}
-/** POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that does the same by hand. */
-export interface UsageSignIn {
-  started: boolean;
-  command: string;
-}
-export interface UsageReading {
-  at: string;
-  used_pct: number;
-  resets_at?: string;
-}
-/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
-export interface UsageHistory {
-  source: string;
-  window: string;
-  readings: UsageReading[];
-}
-/** POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer UsageView. */
-export interface UsageAdminKeyBody {
-  key: string;
-}
-/** Something to tell the person, once per window and kind. */
-export interface UsageNotice {
-  kind: UsageNoticeKind;
-  source: string;
-  /** plain words */
-  words: string;
-}
-
-// --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ------------------------
+// --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
 // One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
-// Athena writes the plan under this schema; the daemon computes the budget, the blueprint for any set
-// of answers, the picture's counts and the signature. The 50 golden paths map onto BuildUpPlan.
+// Athena writes the plan (the profile, the questions, the parts) under this schema; the daemon computes
+// the budget, the blueprint for any set of answers, the picture's counts and the signature. Any of the
+// 50 golden paths maps onto `BuildUpPlan` and back without loss (tests/test_contract_buildup.py).
 
-/** FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target. */
+/** FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target */
 export const BUDGET_MIN = 2;
 export const BUDGET_MAX = 9;
+/** the one sentence a build-up starts from */
 export const BUILDUP_SENTENCE_MAX = 600;
+/** a plan's title */
 export const BUILDUP_TITLE_MAX = 40;
-/** A blueprint part's label, read whole at L0. */
+/** a blueprint part's label, read whole at L0 */
 export const PART_LABEL_MAX = 42;
+/** an option's label */
 export const OPTION_LABEL_MAX = 64;
-
-/** FRAMEWORK §2; `one_off` is the framework's "one-off". */
+/** FRAMEWORK §2. `one_off` is the framework's "one-off". */
 export type ProfileRecurrence = "one_off" | "recurring" | "ongoing";
 export type ProfileHorizon = "hours" | "weeks" | "months";
 export type ProfileExpertise = "novice" | "practitioner" | "expert";
@@ -5224,15 +5707,25 @@ export type QuestionModule =
   | "cadence"
   | "budget"
   | "after";
-/** The engine's four kinds, then the kinds a project registers for its intake: a registered kind still
- *  resolves to the question's options; its stage is `material`, what the person did there `payload`. */
+/**
+ * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
+ * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
+ * what the person did there is the answer's `payload`.
+ */
 export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
-/** The person; Athena asked to decide; Athena's assumption ("Not sure yet"); the person's own words as
- *  Athena read them; an earlier build-up of the project it grows. */
+/**
+ * Who answered: the person, Athena when asked to decide, Athena's assumption ("Not sure yet", flagged
+ * in the signature), the person's own words as Athena read them, or an earlier build-up of the project
+ * it grows (asked again only if it changed).
+ */
 export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
+/** what Athena reads, a panel of the workspace, what you get */
 export type PartRole = "source" | "tile" | "output";
 export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
-/** A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64). */
+/**
+ * A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
+ * fmt: skip
+ */
 export type PartGlyph =
   | "graph"
   | "dist"
@@ -5255,26 +5748,33 @@ export type PartGlyph =
   | "gauge"
   | "code"
   | "question";
-/** `set` by an answer; `live` once signed; `ghost` a guess or a preview (dashed); `assumed` from an
- *  assumed answer; `warm` when what it carries leaves this computer; `needs_signature` an output that
- *  waits for the person's. */
+/**
+ * How a part stands now: `set` by an answer; `live` once signed and running; `ghost` a guess from the
+ * sentence alone or an option's preview (drawn dashed); `assumed` from an assumed answer; `warm` when
+ * what it carries leaves this computer; `needs_signature` an output that waits for the person's.
+ */
 export type PartState = "set" | "live" | "ghost" | "assumed" | "warm" | "needs_signature";
+/** A condition on an earlier answer: it is the value, includes it (multi), or is not it. */
 export type ConditionOp = "is" | "has" | "not";
-/** FRAMEWORK §9. */
+/** FRAMEWORK §9 */
 export type DevelopPath = "grow" | "reuse" | "close";
+/**
+ * `reading`: Athena reads the sentence (no plan yet); `asking`; `ready`: every question answered and the
+ * signature waits; `signed`: the project and its workspace exist.
+ */
 export type BuildUpState = "reading" | "asking" | "ready" | "signed";
 
 /** How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request". */
 export interface Profile {
   /** 0 low, 1 medium, 2 high, 3 regulated */
   stakes: number;
-  /** 0 drafts only, 1 some outbound, 2 irreversible */
+  /** 0 drafts only, 1 some outbound, 2 irreversible (money, filings, publication) */
   reversibility: number;
   /** 0 clear, 1 partial, 2 open */
   unknowns: number;
   /** 0 just me, 1 one other, 2 several, 3 public */
   parties: number;
-  /** 0 public, 1 personal, 2 special */
+  /** 0 public, 1 personal, 2 special (health, money, minors, people decisions) */
   sensitivity: number;
   recurrence: ProfileRecurrence;
   horizon: ProfileHorizon;
@@ -5282,24 +5782,38 @@ export interface Profile {
   /** the dominant first */
   evidence: ProfileEvidence[];
 }
+
 export interface BudgetTerm {
   term: BudgetTermName;
   /** `parties` counts at most 2 */
   value: number;
 }
-/** Computed by the daemon from the profile, never by a model: `raw` sums `terms`, `ceiling` caps it. */
+
+/**
+ * The question budget (FRAMEWORK §3), computed by the daemon from the profile, never by a model:
+ * `raw` is the sum of `terms`, `ceiling` the raw sum capped to BUDGET_MIN..BUDGET_MAX.
+ */
 export interface Budget {
   ceiling: number;
   raw: number;
   terms: BudgetTerm[];
 }
-/** A list holds when every condition does; one on an unanswered question does not hold. */
+
+/**
+ * When a part or a question applies. A list of them holds when every one does; a condition on a
+ * question not answered yet does not hold.
+ */
 export interface Condition {
   question: string;
   op: ConditionOp;
   value: string;
 }
-/** Where a part stands, as its archetype reads it; omitted hints are the archetype's own. */
+
+/**
+ * Where a part stands, as its archetype reads it; each hint omitted when the archetype places it on
+ * its own. `w` and `h` are grid cells (flow, canvas); `group` a stage, row, period or region (pipeline,
+ * matrix, ledger, map); `order` its place within it; `at` a date or a place (timeline, map).
+ */
 export interface PartLayout {
   w?: number;
   h?: number;
@@ -5307,19 +5821,30 @@ export interface PartLayout {
   order?: number;
   at?: string;
 }
-/** A part as planned: without `when` and added by no option it is there from the first sketch; with
- *  `when`, while that holds; chosen options then add and drop, in question order. */
+
+/**
+ * One part of the blueprint as planned. Without `when` and added by no option, it is there from the
+ * first sketch; with `when`, while that holds; each chosen option then adds its `adds` and takes away
+ * its `drops`, in question order (the golden paths' engine.js).
+ */
 export interface PlanPart {
   id: string;
   role: PartRole;
+  /** at most PART_LABEL_MAX */
   label: string;
+  /** its second line */
   detail?: string;
+  /** a source's */
   kind?: PartSourceKind;
+  /** a tile's */
   glyph?: PartGlyph;
+  /** an output that waits for a signature; omitted when it does not */
   gate?: boolean;
   when?: Condition[];
   layout?: PartLayout;
 }
+
+/** An option's change to a part that stays: new words, a new size, or now behind a signature. */
 export interface PartChange {
   part: string;
   label?: string;
@@ -5327,130 +5852,208 @@ export interface PartChange {
   layout?: PartLayout;
   gate?: boolean;
 }
-/** A locked option shows its rule and changes nothing; a required one (multi) is always chosen. */
+
+/**
+ * One answer to offer. A locked option shows its rule and changes nothing (FRAMEWORK §8); a required
+ * one (multi only) is always chosen and changes nothing.
+ */
 export interface QuestionOption {
   value: string;
+  /** at most OPTION_LABEL_MAX */
   label: string;
+  /** its name in the list of answers */
   short?: string;
+  /** its second line */
   detail?: string;
   /** what Athena says once it is chosen; the picture's preview on hover */
   says?: string;
   required?: boolean;
-  /** the rule, in plain words */
+  /** the rule, in plain words ("Merging always needs your signature.") */
   locked?: string;
+  /** part ids */
   adds?: string[];
   drops?: string[];
   changes?: PartChange[];
 }
+
+/**
+ * One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
+ * sort, a place to confirm.
+ */
 export interface MaterialItem {
   id: string;
   label: string;
   detail?: string;
+  /** a project file it shows (a scan, a frame), by name */
   file?: string;
+  /** the bucket a card starts in, the set a candidate belongs to */
   group?: string;
+  /** what Athena read on a sample, by field */
   fields?: Record<string, string>;
+  /** a place: latitude and longitude, or x and y on a plan */
   at?: number[];
 }
-/** A registered kind's stage: typed for pick, calibrate, sort and place; `extra` for a project's own. */
+
+/**
+ * What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
+ * place; `extra` carries what a project's own kind adds.
+ */
 export interface KindMaterial {
   items: MaterialItem[];
+  /** sort: the buckets, in order */
   buckets?: string[];
+  /** pick: the verdicts offered ("keep", "borrow", "not here") */
   verdicts?: string[];
   extra?: Record<string, unknown>;
 }
+
+/** A point the person marked on an item: the part of a frame that works, a pin on a plan. */
 export interface MaterialMark {
   item: string;
+  /** 0 to 1 across the item */
   x: number;
   y: number;
   note?: string;
 }
+
 /** What the person did in a registered kind, beside the option it came to. */
 export interface KindPayload {
+  /** sort: item ids in order */
   order?: string[];
+  /** sort: item ids by bucket */
   buckets?: Record<string, string[]>;
+  /** pick: a verdict by candidate */
   verdicts?: Record<string, string>;
+  /** pick, place */
   marks?: MaterialMark[];
+  /** calibrate: by sample, by field, the right value */
   corrections?: Record<string, Record<string, string>>;
+  /** calibrate, scale: where on the trade-off, 0 to 1 */
   point?: number;
   extra?: Record<string, unknown>;
 }
-/** One question of the plan (FRAMEWORK §4); it earns its place only if an option changes the blueprint. */
+
+/**
+ * One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
+ * the blueprint.
+ */
 export interface Question {
   id: string;
   module: QuestionModule;
   kind: QuestionKind;
+  /** at most ASK_TEXT_MAX */
   ask: string;
+  /** its name in the Then list and the answers */
   short?: string;
-  /** "Why I ask" */
+  /** "Why I ask": what the answer changes */
   why: string;
   /** assume: what Athena will assume */
   statement?: string;
   /** scale: its two ends */
   ends?: string[];
-  /** several for multi, each required one among them */
+  /** the suggested value; several for multi, each required one among them */
   suggest: string[];
+  /** why Athena suggests it */
   because: string;
   options: QuestionOption[];
+  /** asked only while this holds */
   when?: Condition[];
+  /** a registered kind's stage */
   material?: KindMaterial;
 }
+
+/** What Athena will suggest after delivery (FRAMEWORK §9), and why. */
 export interface DevelopDefault {
   path: DevelopPath;
   why: string;
 }
-/** The golden path a scripted plan replays, so the showcase can label it. */
+
+/**
+ * The golden path a scripted plan replays, so the showcase can label it: its number and id in the
+ * catalogue, the persona it is told for, and the research it rests on (source ids).
+ */
 export interface PlanExample {
   n: number;
   id: string;
   persona: string;
   basis: string[];
 }
+
+/**
+ * What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
+ * archetype), the questions, the parts they choose between, the gates and locks, the develop default
+ * and what done means.
+ */
 export interface BuildUpPlan {
+  /** at most BUILDUP_TITLE_MAX */
   title: string;
   /**
-   * The title's key words, as they stand in it ("the target date"), for the stage's head to accent;
-   * omitted when the plan names none or its words are not in the title.
+   * the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+   * omitted when the plan names none or its words are not in the title
    */
   title_key?: string;
+  /** the sentence as Athena restates it */
   request: string;
+  /** plain words ("Money & tax") */
   domain?: string;
   profile: Profile;
   budget: Budget;
   intake: IntakeMode;
   archetype: Archetype;
-  /** in module order; at most `budget.ceiling` are asked, Athena answers any beyond it (ADR 0091) */
+  /**
+   * in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
+   * herself (source `athena`, ADR 0091)
+   */
   questions: Question[];
+  /** sources, tiles and outputs, each role in its own order */
   parts: PlanPart[];
+  /** what always waits for a signature, in plain words */
   gates: string[];
+  /** every rule a locked option names */
   locks: string[];
   develop: DevelopDefault;
+  /** what "done" means */
   done: string[];
   /** a scripted replay of a golden path; omitted for a real plan */
   example?: PlanExample;
 }
+
 export interface Answer {
   question: string;
   /** option values; one but for multi */
   values: string[];
   source: AnswerSource;
+  /** the person's own words */
   note?: string;
   payload?: KindPayload;
   at: string;
 }
+
+/** A part as the blueprint shows it now. */
 export interface BlueprintPart extends PlanPart {
   state: PartState;
 }
+/**
+ * A line from one part to another (a source into a panel, a panel into an output). `from` is a Python
+ * keyword, hence this form.
+ */
 export interface BlueprintLink {
   from: string;
   to: string;
   state?: PartState;
 }
+
+/** The blueprint for the answers so far, computed by the daemon from the plan. */
 export interface Blueprint {
   parts: BlueprintPart[];
   links: BlueprintLink[];
 }
-/** Athena's picture: the need, what you get and when, what she does and what you decide, what happens
- *  behind the scenes, and how well she understands the project (whole percent). */
+
+/**
+ * Athena's picture in plain words (DESIGN "Athena's picture"): the need, what you get and when, what
+ * she does and what you decide, what happens behind the scenes (copies, simulations, sandboxes), and how
+ * well she understands the project, in whole percent.
+ */
 export interface Picture {
   need: string;
   get: string[];
@@ -5460,7 +6063,11 @@ export interface Picture {
   behind: string[];
   understanding: number;
 }
-/** What the last answer changed: parts added, dropped and changed, answers pruned. */
+
+/**
+ * What the last answer changed, for "In the blueprint: + Critical path": part ids added, dropped and
+ * changed, and the answers taken out because their question no longer applies.
+ */
 export interface BuildUpChange {
   question: string;
   added: string[];
@@ -5468,36 +6075,48 @@ export interface BuildUpChange {
   changed: string[];
   pruned: string[];
 }
+
+/** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
 export interface AccessGrant {
   part: string;
   label: string;
   kind: PartSourceKind;
   access: "read";
 }
+
+/** An answer Athena assumed ("Not sure yet"), as the signature lists it to confirm later. */
 export interface AssumedLine {
   question: string;
   line: string;
 }
-/** The one signature that builds the workspace; `rev` is the build-up revision it shows. */
+
 /** A goal as it is signed: what a run is told to do and what done means. */
 export interface SignedGoal {
   title: string;
   done_when: string;
 }
+
 /** One of the first priorities as it is signed: why it matters ("" when unsaid) and its goals. */
 export interface SignedPriority {
   title: string;
   why: string;
   goals: SignedGoal[];
 }
+
+/**
+ * The one signature that builds the workspace: the grants, what was checked, what was assumed, and
+ * what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows.
+ */
 export interface AccessSignature {
   grants: AccessGrant[];
   checks: string[];
   assumptions: AssumedLine[];
   gates: string[];
   rev: number;
-  /** A growth only: the person changed the project's brief since the last signature, so it stays as they
-   *  wrote it and what the growth adds goes under it. */
+  /**
+   * A growth only: the person changed the project's brief since the last signature, so it stays as they
+   * wrote it and what the growth adds goes under it.
+   */
   brief_kept?: boolean;
   /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
   commands?: string[];
@@ -5506,37 +6125,59 @@ export interface AccessSignature {
   /** A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them. */
   work?: SignedPriority[];
 }
+
+/** An answer that reaches the workspace, in plain words. */
 export interface CarryLine {
   question: string;
   line: string;
 }
+
+/**
+ * A build-up session: the sentence, the plan once Athena has read it, the answers and what the
+ * daemon computes from them. `rev` grows with every change; a signature names the one it was shown.
+ */
 export interface BuildUp {
   /** `bld_...` */
   id: string;
   sentence: string;
   state: BuildUpState;
   rev: number;
+  /** omitted while reading */
   plan?: BuildUpPlan;
+  /** in question order */
   answers: Answer[];
+  /** the question to answer next; omitted once none is left */
   current?: string;
   blueprint: Blueprint;
+  /** omitted while reading */
   picture?: Picture;
+  /** omitted before the first answer */
   last?: BuildUpChange;
+  /** once ready */
   signature?: AccessSignature;
-  /** ADR 0091: per question that applies, by option value, what choosing (toggling) it would change */
+  /**
+   * ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
+   * multi) would add, drop and change, and the answers it would prune; omitted while reading and once
+   * signed. The same computation as the blueprint's, so a hover shows what an answer will do.
+   */
   previews?: Record<string, Record<string, BuildUpChange>>;
   carry: CarryLine[];
+  /** the project it grows, asking only what changed */
   grows?: string;
   /** the Reuse playbook it started from (ADR 0081) */
   reuses?: string;
+  /** the project, once signed (the one it grows, when it grows one) */
   space_id?: string;
   /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
   adopts?: string;
   /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
   drafting?: boolean;
-  /** Where the goals a folder's signature holds come from: drafted from the answers by the engine, or by
-   *  rule (the scripted engine, or a draft that did not come). */
+  /**
+   * Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
+   * by rule (the scripted engine, or a draft that did not come).
+   */
   goals?: "drafted" | "by_rule";
+  /** the engine that read the sentence */
   engine: EngineId;
   /** scripted: a golden path replayed, labelled as simulated */
   simulated: boolean;
@@ -5545,46 +6186,73 @@ export interface BuildUp {
   created: string;
   updated: string;
 }
+
+/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
 export interface BuildUpList {
   buildups: BuildUp[];
 }
+
 export interface BuildUpAbandoned {
   id: string;
   abandoned: true;
 }
+
+/** POST /buildups: the sentence; `grows` names a project to grow, so only what changed is asked. */
 export interface NewBuildUpBody {
+  /** at most BUILDUP_SENTENCE_MAX */
   sentence: string;
   grows?: string;
-  /** A Reuse playbook the new project repeats: its questions with the answers it kept filled in (ADR NEXT-af).
-   *  Never together with `grows`. */
+  /**
+   * A Reuse playbook the new project repeats: its questions with the answers it kept, each open to
+   * change (ADR NEXT-af). Never together with `grows`.
+   */
   reuses?: string;
 }
-/** POST /buildups/{id}/say: nothing reads the sentence; `question` and `text` read own words;
- *  `profile` corrects how she read the request, and she writes the plan again under it (ADR 0091). */
+
+/**
+ * POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
+ * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
+ * the answer to that question (source `note`); with `profile`, the person's correction of how she read
+ * the request ("How I read your request"), she writes the plan again under it, keeping the answers
+ * that still fit (ADR 0091).
+ */
 export interface BuildUpSayBody {
   question?: string;
   text?: string;
   profile?: Profile;
 }
-/** PUT /buildups/{id}/answers/{question}: an answer or a change to one; answers that no longer apply
- *  are pruned. */
+
+/**
+ * PUT /buildups/{id}/answers/{question}: the person's answer, or a change to it; answers to questions
+ * that no longer apply are pruned (`BuildUp.last.pruned`).
+ */
 export interface AnswerBody {
   values: string[];
   note?: string;
   payload?: KindPayload;
 }
-/** POST /buildups/{id}/sign: the revision shown; another answers 409 `review_stale`. */
+
+/**
+ * POST /buildups/{id}/sign: the revision whose signature the person was shown. Another answers 409
+ * `review_stale`, and nothing is built.
+ */
 export interface BuildUpSignBody {
   rev: number;
 }
+
+/**
+ * GET /spaces/{id}/workspace: what the signed build-up built, which the workspace composes in place:
+ * the blueprint as signed, its grants, gates and locks, the develop default, the answers that carry
+ * and what done means.
+ */
 export interface WorkspaceSpec {
   space_id: string;
   buildup_id: string;
   signed: string;
   title: string;
-  /** The plan's key words of the title, for the stage's head to accent. */
+  /** the plan's key words of the title, for the stage's head to accent */
   title_key?: string;
-  /** The plan's domain in plain words; the head's line of facts names it. */
+  /** the plan's domain in plain words, the head's line of facts names it */
   domain?: string;
   intake: IntakeMode;
   archetype: Archetype;
@@ -5596,43 +6264,57 @@ export interface WorkspaceSpec {
   carry: CarryLine[];
   done: string[];
 }
+
+/** The answer to signing: the build-up, the project it created or updated, and its workspace. */
 export interface BuildUpSigned {
   buildup: BuildUp;
   space: SpaceSummary;
   workspace: WorkspaceSpec;
 }
-/** The say stream (NDJSON): her narration as she reads, and the build-up after each step. */
+/** POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step. */
 export type BuildUpEvent = TurnStamp &
   (
-    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
+    /** On the say stream: the build-up as it stands after a step (the plan written, an answer read). */
     | { type: "buildup"; buildup: BuildUp }
-    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
   );
 
-// --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) -------------------
+// --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) ---------------------
 
+/** the outcome's facts, each backed by receipts or records */
 export const OUTCOME_FACTS_MAX = 4;
+/** A step on the grow timeline: done, the one now, the next, and later ones. */
 export type StepState = "done" | "now" | "next" | "later";
-/** ADR 0094: from the signed build-up's answer about after delivery, or from the project's own history. */
+/**
+ * Where the develop view's suggestion and previews come from (ADR 0094): the signed build-up's answer about
+ * after delivery (ADR 0080), or, for a project that was not built up, its own history.
+ */
 export type DevelopBasis = "buildup" | "history";
 
-/** A fact of what was delivered, with the receipt ids behind it (none: the records alone carry it). */
+/**
+ * One fact of what was delivered, with what backs it: receipt ids (`rcp_...`), or none when the
+ * project's records alone carry it. `estimate` marks a value Athena estimated, shown as "est.".
+ */
 export interface OutcomeFact {
   label: string;
   value: string;
   receipts: string[];
-  /** shown as "est." */
   estimate?: boolean;
   /** ADR 0094: how it was counted, measured or estimated, in plain words */
   basis?: string;
-  /** Absent for a report part's title. */
+  /** absent for a report part's title */
   label_code?: Phrase;
   value_code?: Phrase;
   basis_code?: Phrase;
 }
-/** GET /spaces/{id}/outcome, once delivered. */
+
+/**
+ * GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
+ * sentence, its facts, the OUTCOME_FACTS_MAX shown first, and the receipts they cite, newest first.
+ */
 export interface Outcome {
   space_id: string;
   headline: string;
@@ -5641,41 +6323,53 @@ export interface Outcome {
   receipts: Receipt[];
   simulated: boolean;
   at: string;
-  /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing */
+  /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing. */
   missing: string[];
   headline_code?: Phrase;
   line_code?: Phrase;
   missing_code?: Phrase[];
 }
+
+/**
+ * A question the next build-up will ask: only what changed (grow) or what the playbook leaves open
+ * (reuse).
+ */
 export interface NextQuestion {
   id: string;
   ask: string;
-  /** Absent for a question the build-up's plan wrote. */
+  /** absent for a question the build-up's plan wrote */
   ask_code?: Phrase;
 }
+
 export interface GrowStep {
+  /** plain words ("18 Mar", "Q3") */
   when: string;
   label: string;
   detail?: string;
   state: StepState;
   when_code?: Phrase;
   label_code?: Phrase;
-  /** Absent for a receipt's summary. */
+  /** absent for a receipt's summary */
   detail_code?: Phrase;
 }
+
+/** Grow: the same workspace takes the next round, with what carries and what it will ask. */
 export interface GrowPreview {
   timeline: GrowStep[];
   carry: string[];
   asks: NextQuestion[];
   carry_code?: Phrase[];
 }
+
 export interface KitLine {
   label: string;
   detail?: string;
   label_code?: Phrase;
-  /** Absent for the parts' own names. */
+  /** absent for the parts' own names */
   detail_code?: Phrase;
 }
+
+/** One run of the playbook on the preview's measure; `estimate` for a run that has not happened. */
 export interface ReuseRun {
   label: string;
   value: number;
@@ -5685,43 +6379,56 @@ export interface ReuseRun {
   label_code?: Phrase;
   basis_code?: Phrase;
 }
+
 export type KeptWordRole = "title" | "part" | "detail" | "question" | "option" | "rule";
-/** Words a playbook would keep, which the plan wrote from the person's own: theirs to change before signing
- *  (ADR NEXT-af). */
+
+/**
+ * Words a playbook would keep, which the plan wrote from the person's own (ADR NEXT-af): shown before the
+ * signature, and theirs to change.
+ */
 export interface KeptWord {
-  /** Stable for the view's `rev`. */
+  /** stable for the view's `rev` */
   id: string;
   role: KeptWordRole;
   words: string;
 }
+
+/** Reuse: the shape kept as a playbook, without the history. */
 export interface ReusePreview {
   title: string;
   kit: KitLine[];
+  /** what `runs` measure ("Minutes from first sentence to first forecast") */
   unit: string;
   runs: ReuseRun[];
   asks: NextQuestion[];
   left_out: string[];
-  /** Every one that would be kept, in the order the playbook has them. */
+  /** every one that would be kept, in the order the playbook has them */
   words: KeptWord[];
   unit_code?: Phrase;
   left_out_code?: Phrase[];
 }
+
+/** Close: what stays, what is deleted, whose access ends, and how long the rest is kept (ADR 0049). */
 export interface ClosePreview {
   keep: string[];
   remove: string[];
+  /** the sources whose read access ends */
   revoke: string[];
   retention: Retention;
   keep_code?: Phrase[];
   remove_code?: Phrase[];
   revoke_code?: Phrase[];
 }
+
 export interface SignField {
   label: string;
   value: string;
   label_code?: Phrase;
-  /** Absent for a name or a title. */
+  /** absent for a name or a title */
   value_code?: Phrase;
 }
+
+/** What the one signature for a path shows: its title, the fields and what was checked. */
 export interface DevelopSignature {
   title: string;
   fields: SignField[];
@@ -5729,6 +6436,7 @@ export interface DevelopSignature {
   title_code?: Phrase;
   checks_code?: Phrase[];
 }
+
 /** ADR 0094: the path last signed for the project, when, and the playbook a reuse saved. */
 export interface DevelopSigned {
   path: DevelopPath;
@@ -5736,8 +6444,12 @@ export interface DevelopSigned {
   /** `rpb_...` */
   playbook?: string;
 }
-/** GET /spaces/{id}/develop, once delivered: the suggestion and why, a preview and signature for each
- *  path, and What I'll remember (ADR 0058). `rev` is what a signature names. */
+
+/**
+ * GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
+ * often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
+ * for each, and What I'll remember (the review of ADR 0058). `rev` is what a signature names.
+ */
 export interface DevelopView {
   space_id: string;
   suggest: DevelopPath;
@@ -5750,32 +6462,41 @@ export interface DevelopView {
   review: KeepReview;
   rev: number;
   simulated: boolean;
-  /** ADR 0094 */
+  /** ADR 0094: from the build-up's answer, or from the project's own history */
   basis: DevelopBasis;
   /** ADR 0094: what the previews could not say, in plain words; [] when whole */
   missing: string[];
   /** ADR 0094: the path signed last; omitted before any */
   signed?: DevelopSigned;
-  /** Absent for the build-up's own answer. */
+  /** absent for the build-up's own answer */
   because_code?: Phrase;
   why_code?: Record<DevelopPath, Phrase>;
   missing_code?: Phrase[];
 }
-/** POST /spaces/{id}/develop: the path and the memory calls under one signature; all or nothing
- *  (409 `review_stale`). */
+
+/**
+ * POST /spaces/{id}/develop: the path and the What I'll remember calls, under one signature. Either
+ * all of it applies or none: a `rev` other than the view's, or a stale call, answers 409
+ * `review_stale`.
+ */
 export interface DevelopBody extends KeepBody {
   path: DevelopPath;
   rev: number;
   /** With `reuse`: the kept words the person changed, by KeptWord.id; the rest are kept as shown. */
   words?: Record<string, string>;
 }
-/** A delivered project's shape without its personal data: never its records, files, memory, receipts,
- *  notes, people or history. */
+
+/**
+ * A delivered project's shape without its personal data (ADR 0081): the parts, questions, gates,
+ * locks and the answers as option values. Never its records, files, memory, receipts, notes, people
+ * or history; `left_out` says what was left, in plain words.
+ */
 export interface ReusePlaybook {
   /** `rpb_...` */
   id: string;
   title: string;
   made: string;
+  /** the title of the project it came from, as it was then */
   made_from: string;
   intake: IntakeMode;
   archetype: Archetype;
@@ -5786,6 +6507,7 @@ export interface ReusePlaybook {
   /** without `note` or `payload` */
   answers: Answer[];
   left_out: string[];
+  /** build-ups started from it */
   runs: number;
   left_out_code?: Phrase[];
   /** ADR 0094: the kinds of record its workspace keeps */
@@ -5793,13 +6515,21 @@ export interface ReusePlaybook {
   /** ADR 0094: its spending limits (est.), as the project had them */
   caps?: SpendCaps;
 }
+
+/** GET /reuse: the playbooks on this computer, newest first. */
 export interface ReuseList {
   playbooks: ReusePlaybook[];
 }
+
 export interface ReuseDeleted {
   id: string;
   deleted: true;
 }
+
+/**
+ * The answer to the signature: the project after it, the memory calls applied, and what the path
+ * made: the next build-up (grow), the playbook (reuse) or what closing kept and stopped (close).
+ */
 export interface DevelopAnswer {
   path: DevelopPath;
   space: SpaceSummary;
@@ -5809,8 +6539,249 @@ export interface DevelopAnswer {
   retention?: Retention;
 }
 
+// --- routes ---------------------------------------------------------------------------------------
+
+// --- usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072) ---------------------
+
+/** the largest monthly budget a provider's key may be given, in US dollars */
+export const USAGE_BUDGET_MAX = 10_000;
+export const USAGE_ACCOUNTS_MAX = 10;
+export type UsageProvider = "meta" | "anthropic" | "openai";
+export type UsagePlanState =
+  | "ok"
+  | "stale"
+  | "signed_out"
+  | "unreadable"
+  | "not_installed"
+  | "local_only"
+  | "off"
+  | "unread";
+export type UsageWindowState = "ok" | "rolled";
+export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
+export type UsageCostState =
+  | "ok"
+  | "no_key"
+  | "locked"
+  | "refused"
+  | "unreadable"
+  | "unreachable"
+  | "local_only"
+  | "unread";
+export type UsageHoldReason = "plan_low" | "budget_reached";
+export type UsageSettingKind = "number" | "flag" | "choice";
+export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
+export type UsageNoticeKind =
+  | "runs_out_early"
+  | "unused_near_reset"
+  | "plan_low"
+  | "budget_near"
+  | "budget_reached"
+  | "switched";
+
+/**
+ * One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
+ * not known now (a window past its reset that was not read since), never 0.
+ */
+export interface UsageWindow {
+  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
+  id: string;
+  /** plain words */
+  label: string;
+  state: UsageWindowState;
+  /** when the provider's program last said this */
+  read_at: string;
+  /** 0-100 */
+  used_pct?: number;
+  /** ISO, UTC */
+  resets_at?: string;
+  length_s?: number;
+  /** how much of the window's time is gone, 0-100 */
+  elapsed_pct?: number;
+  pace: UsagePace;
+  /** est.; only when it would run out before the reset */
+  run_out_at?: string;
+  /** est.; what would be left at the reset */
+  unused_pct?: number;
+}
+
+/**
+ * One provider plan Athena watches through its own program. The use is the whole plan's, not only
+ * Athena's.
+ */
+export interface UsagePlan {
+  /** `plan:claude_code:<account id>` or `plan:codex` */
+  source: string;
+  engine: EngineId;
+  label: string;
+  state: UsagePlanState;
+  watched: boolean;
+  /** the account Athena's next call uses; true for a program with one account */
+  active: boolean;
+  windows: UsageWindow[];
+  account_id?: string;
+  /** the plan's name as the program says it */
+  plan?: string;
+  /** the last good read; a failed one leaves it alone */
+  last_ok?: string;
+  /** plain words, when `state` is not ok */
+  reason?: string;
+}
+
+/**
+ * What the provider says the whole organisation spent this month, read with an admin key. Not one key's
+ * spend. `tried` is false until a real read has succeeded.
+ */
+export interface UsageRealCost {
+  state: UsageCostState;
+  tried: boolean;
+  usd?: number;
+  /** when the provider's figures were brought up to date, or read */
+  refreshed?: string;
+  reason?: string;
+}
+
+/**
+ * What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget
+ * warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits).
+ */
+export interface UsageKey {
+  provider: UsageProvider;
+  /** YYYY-MM */
+  month: string;
+  /** Athena's own metered calls, est. */
+  spent_usd: number;
+  /** calls running now, est. */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  /** omitted when none is set */
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end; omitted too early to say */
+  forecast_usd?: number;
+  /** calls this month whose cost is unknown: `spent_usd` lacks them */
+  unpriced_calls?: number;
+  real: UsageRealCost;
+}
+
+/** Why routines marked able to wait are held now. */
+export interface UsageHold {
+  reason: UsageHoldReason;
+  /** a plan's source, or `key:<provider>` */
+  source: string;
+  /** plain words */
+  words: string;
+  /** the reset, when known */
+  until?: string;
+}
+
+/** GET /usage: everything known about the plans and keys Athena uses. */
+export interface UsageView {
+  plans: UsagePlan[];
+  keys: UsageKey[];
+  holding: UsageHold[];
+}
+
+/**
+ * One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
+ * when none is set.
+ */
+export interface UsageSetting {
+  key: string;
+  /** plain words */
+  label: string;
+  kind: UsageSettingKind;
+  value?: number | boolean | string;
+  default?: number | boolean | string;
+  min?: number;
+  max?: number;
+  /** percent, hours, minutes, days or USD */
+  unit?: string;
+  choices?: string[];
+}
+
+/** GET and POST /usage/settings answer every setting. */
+export interface UsageSettingList {
+  settings: UsageSetting[];
+}
+
+/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
+export interface UsageSettingBody {
+  key: string;
+  value: number | boolean | string | null;
+}
+
+/**
+ * One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena
+ * keeps the folder's place and never reads the login in it.
+ */
+export interface UsageAccount {
+  /** `acc_default` is the computer's own */
+  id: string;
+  label: string;
+  active: boolean;
+  state: UsageAccountState;
+  /** Athena made the folder, and removes it with the account */
+  own_folder: boolean;
+  folder?: string;
+  email?: string;
+  plan?: string;
+}
+
+export interface UsageAccountList {
+  accounts: UsageAccount[];
+}
+
+/**
+ * POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes
+ * one.
+ */
+export interface UsageAccountBody {
+  label: string;
+  folder?: string;
+}
+
+/**
+ * POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that
+ * does the same by hand.
+ */
+export interface UsageSignIn {
+  started: boolean;
+  command: string;
+}
+
+export interface UsageReading {
+  at: string;
+  used_pct: number;
+  resets_at?: string;
+}
+
+/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
+export interface UsageHistory {
+  source: string;
+  window: string;
+  readings: UsageReading[];
+}
+
+/**
+ * POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer
+ * UsageView.
+ */
+export interface UsageAdminKeyBody {
+  key: string;
+}
+
+/** Something to tell the person, once per window and kind. */
+export interface UsageNotice {
+  kind: UsageNoticeKind;
+  source: string;
+  /** plain words */
+  words: string;
+}
+
 export const ROUTES = {
-  // how a need lives (LIFECYCLE) - needs, schedules, open-ended projects and their runs
+  // LIFECYCLE.md: needs, schedules, open-ended projects and their runs
   needs: "/needs",
   need: "/needs/{id}",
   need_keep: "/needs/{id}/keep",
@@ -5821,6 +6792,8 @@ export const ROUTES = {
   standing_backstop: "/standing/backstop",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
+  // POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
+  // answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
@@ -5905,7 +6878,7 @@ export const ROUTES = {
   connector_disconnect: "/connectors/{kind}/disconnect",
   connector_probe: "/connectors/{kind}/probe",
   space_files: "/spaces/{id}/files",
-  /** One file's bytes as kept, with its media type, for a picture a build-up's material names (ADR 0098). */
+  // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
@@ -6028,10 +7001,252 @@ export const ROUTES = {
   usage_admin_key: "/usage/admin-keys/{provider}",
   // how a page comes together (COMPOSITION.md): a question's own thread, a line's layer and its choice, a
   // picture's bytes, the page's overview. `{record_id}` is the id of any revision of the line
-  // (CheckItem.record_id): an item's key, `<list>/<text>`, holds a slash, which one segment cannot
+  // (CheckItem.record_id): an item's key, `<list>/<text>`, holds a slash, which one segment cannot.
   space_ask_say: "/spaces/{id}/asks/{ask_id}/say",
   space_item_detail: "/spaces/{id}/items/{record_id}/detail",
   space_item_choose: "/spaces/{id}/items/{record_id}/choose",
   space_picture: "/spaces/{id}/pictures/{picture_id}",
   space_overview: "/spaces/{id}/overview",
 } as const;
+
+// A project shared with other people (ADR 0066): the people protocol's answers and its envelope are
+// defined once, in its own wire contract, and named here, so every loopback answer is in this file.
+
+export type EnvelopeType =
+  | "invite"
+  | "accept"
+  | "welcome"
+  | "project"
+  | "record"
+  | "file"
+  | "gone"
+  | "report"
+  | "remove"
+  | "leave";
+/** What a person may do in a shared project. */
+export type PeopleRole = "viewer" | "contributor";
+export type MemberState = "invited" | "pending" | "active" | "removed" | "left";
+export type RefusalError =
+  | "bad_signature"
+  | "unknown_member"
+  | "wrong_project"
+  | "expired"
+  | "not_allowed"
+  | "too_large"
+  | "closed";
+/** Days an invitation may last; the default when none is given. */
+export const INVITE_MAX_DAYS = 7;
+/** The largest envelope, in bytes. */
+export const ENVELOPE_MAX_BYTES = 1_000_000;
+/** One bundle file, in bytes; a larger export is split into parts (`more`). */
+export const BUNDLE_MAX_BYTES = 64_000_000;
+/**
+ * The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). Its bytes go
+ * in pieces, outside the envelopes.
+ */
+export const FILE_MAX_BYTES = 2_000_000_000;
+
+/**
+ * The signed unit. ``sig`` is Ed25519 over the canonical JSON of everything but ``body``, ``salt``
+ * and ``sig``; ``digest`` (SHA-256 of ``salt`` and the canonical body) binds the body to it. So once
+ * what it carried was removed from the project, an envelope keeps its place and its proof without its
+ * words: ``body`` and ``salt`` are dropped together (a *husk*), and the signature still holds.
+ */
+export interface Envelope {
+  v: number;
+  id: string;
+  type: EnvelopeType;
+  share_id: string;
+  /** hex SHA-256 of the author's public key */
+  author_fp: string;
+  /** per (share, author), from 1; 0 for the ceremony */
+  seq: number;
+  /** UTC ISO; shown and read for expiry only, never for order */
+  created: string;
+  digest: string;
+  salt?: string;
+  body?: Record<string, unknown>;
+  sig: string;
+}
+
+/** A refused message from another person. */
+export interface Refusal {
+  ok: false;
+  error: RefusalError;
+  /** the sentence a person is shown (UI copy) */
+  reason: string;
+  detail?: string;
+}
+
+/** GET /people/self: this computer's key, as a person reads it aloud. */
+export interface SelfView {
+  fp: string;
+  /** the short code to read aloud */
+  code: string;
+  pub: string;
+  /** the name this computer last went by in a shared project; empty before it gave one */
+  name: string;
+}
+
+export interface MemberItem {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: MemberState;
+  added: string;
+  /** when they were removed or left */
+  removed?: string;
+}
+
+/** GET /people/projects/{share_id}/members. */
+export interface MembersAnswer {
+  share_id: string;
+  owner: boolean;
+  members: MemberItem[];
+}
+
+/** POST /people/invites: the invitation, to send as it is. */
+export interface InviteAnswer {
+  invite_id: string;
+  share_id: string;
+  expires: string;
+  envelope: Envelope;
+}
+
+/** An invitation of yours that nobody used yet. */
+export interface InviteItem {
+  invite_id: string;
+  share_id: string;
+  role: PeopleRole;
+  expires: string;
+  created: string;
+}
+
+/** GET /people/invites. */
+export interface InvitesAnswer {
+  items: InviteItem[];
+}
+
+/** What a member already holds, which removal cannot take back. */
+export interface HoldCounts {
+  records: number;
+  files: number;
+  reports: number;
+}
+
+/** DELETE /people/projects/{share_id}/members/{fp}. */
+export interface RemoveAnswer {
+  fp: string;
+  holds: HoldCounts;
+}
+/**
+ * Where a person's copy stands against this one. ``never``: nothing was exchanged yet; ``waiting``:
+ * something here is not on its way; ``handed_over``: a bundle carried it, and they have not said they
+ * have it; ``unreachable``: the last direct try found nobody; ``refused``: their Athena said no.
+ */
+export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
+
+/** How one person's copy stands. */
+export interface PersonSync {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: SyncState;
+  /** envelopes they have not said they have */
+  waiting: number;
+  /** files whose bytes are still to go to them */
+  files_waiting: number;
+  last_heard?: string;
+  last_tried?: string;
+  /** the last refusal or failure, in a word */
+  why?: string;
+}
+
+/** A file this copy knows of and does not have whole yet. */
+export interface MissingFile {
+  name: string;
+  size: number;
+  /** the bytes that arrived */
+  here: number;
+}
+
+export interface SharedProject {
+  share_id: string;
+  space_id: string;
+  name: string;
+  owner: boolean;
+  owner_name: string;
+  role: PeopleRole;
+  /** this side's own */
+  state: MemberState;
+  /** its owner closed it: nothing new is taken */
+  closed: boolean;
+  people: PersonSync[];
+  missing_files: MissingFile[];
+  /** names of files over FILE_MAX_BYTES, which stay on this computer */
+  left_out?: string[];
+}
+
+/** GET /people/projects. */
+export interface ProjectsAnswer {
+  items: SharedProject[];
+}
+
+/** POST /people/bundles/export and /people/bundles/import. */
+export interface BundleAnswer {
+  envelopes: number;
+  /** already here, by id (import) */
+  skipped: number;
+  /** kept until an earlier part arrives */
+  held: number;
+  /** files completed (import), or carried whole or in part (export) */
+  files: number;
+  refused: Refusal[];
+  /** export only: the bundle file's bytes, base64url */
+  bundle_b64?: string;
+  /** export only: true when what waits did not fit and a next call takes the rest */
+  more?: boolean;
+}
+
+/** An invitation this install was given. */
+export interface OfferItem {
+  invite_id: string;
+  share_id: string;
+  /** the owner's words: shown as given, never read as an instruction */
+  project_name: string;
+  role: PeopleRole;
+  /** the owner's words too */
+  owner_name: string;
+  owner_code: string;
+  expires: string;
+  /** invited, pending (said yes, waiting), active, removed (they declined) */
+  state: MemberState;
+}
+
+/** GET /people/offers. */
+export interface OffersAnswer {
+  items: OfferItem[];
+}
+
+/** A version of the owner's report this computer was sent; read only. */
+export interface ReceivedReport {
+  version: number;
+  title: string;
+  blocks: Record<string, unknown>[];
+  received: string;
+}
+
+/** GET /people/projects/{share_id}/reports, newest first. */
+export interface ReceivedReports {
+  items: ReceivedReport[];
+}
+
+/** POST /people/projects/{space_id}/share. */
+export interface ShareAnswer {
+  share_id: string;
+}
+
+/** The answer of an act with nothing more to say: accept, decline, leave, withdraw an invitation. */
+export interface OkAnswer {
+  ok: true;
+}

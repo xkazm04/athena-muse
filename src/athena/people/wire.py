@@ -36,6 +36,7 @@ ENVELOPE_TYPES: tuple[EnvelopeType, ...] = (
     "leave",
 )
 
+#: What a person may do in a shared project.
 Role = Literal["viewer", "contributor"]
 ROLES: tuple[Role, ...] = ("viewer", "contributor")
 
@@ -62,13 +63,16 @@ SHARE_ID_PREFIX = "shr_"  # shr_<16 hex>
 ENVELOPE_ID_PREFIX = "env_"  # env_<12 hex>
 INVITE_ID_PREFIX = "inv_"  # inv_<12 hex>
 
+#: Days an invitation may last; the default when none is given.
 INVITE_MAX_DAYS = 7
+#: The largest envelope, in bytes.
 ENVELOPE_MAX_BYTES = 1_000_000
-#: One bundle file; a larger export is split into parts.
+#: One bundle file, in bytes; a larger export is split into parts (`more`).
 BUNDLE_MAX_BYTES = 64_000_000
 #: One parcel posted straight to another computer; more goes in the next one.
 DIRECT_MAX_BYTES = 4_000_000
-#: The largest file that travels. Its bytes go in pieces, outside the envelopes.
+#: The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). Its bytes go
+#: in pieces, outside the envelopes.
 FILE_MAX_BYTES = 2_000_000_000
 #: What one person's files may take on another's computer, in one project.
 PERSON_MAX_BYTES = 5_000_000_000
@@ -216,6 +220,8 @@ class Parcel(TypedDict):
 
 
 class Refusal(TypedDict):
+    """A refused message from another person."""
+
     ok: Literal[False]
     error: RefusalError
     reason: str  # the sentence a person is shown (UI copy)
@@ -223,10 +229,12 @@ class Refusal(TypedDict):
 
 
 class SelfView(TypedDict):
+    """GET /people/self: this computer's key, as a person reads it aloud."""
+
     fp: str
-    code: str
+    code: str  # the short code to read aloud
     pub: str
-    name: str
+    name: str  # the name this computer last went by in a shared project; empty before it gave one
 
 
 class MemberItem(TypedDict):
@@ -235,16 +243,20 @@ class MemberItem(TypedDict):
     role: Role
     state: MemberState
     added: str
-    removed: NotRequired[str]
+    removed: NotRequired[str]  # when they were removed or left
 
 
 class MembersAnswer(TypedDict):
+    """GET /people/projects/{share_id}/members."""
+
     share_id: str
     owner: bool
     members: list[MemberItem]
 
 
 class InviteAnswer(TypedDict):
+    """POST /people/invites: the invitation, to send as it is."""
+
     invite_id: str
     share_id: str
     expires: str
@@ -262,16 +274,22 @@ class InviteItem(TypedDict):
 
 
 class InvitesAnswer(TypedDict):
+    """GET /people/invites."""
+
     items: list[InviteItem]
 
 
 class HoldCounts(TypedDict):
+    """What a member already holds, which removal cannot take back."""
+
     records: int
     files: int
     reports: int
 
 
 class RemoveAnswer(TypedDict):
+    """DELETE /people/projects/{share_id}/members/{fp}."""
+
     fp: str
     holds: HoldCounts
 
@@ -283,6 +301,8 @@ SyncState = Literal["never", "up_to_date", "waiting", "handed_over", "unreachabl
 
 
 class PersonSync(TypedDict):
+    """How one person's copy stands."""
+
     fp: str
     name: str
     role: Role
@@ -295,6 +315,8 @@ class PersonSync(TypedDict):
 
 
 class MissingFile(TypedDict):
+    """A file this copy knows of and does not have whole yet."""
+
     name: str
     size: int
     here: int  # the bytes that arrived
@@ -311,21 +333,25 @@ class SharedProject(TypedDict):
     closed: bool  # its owner closed it: nothing new is taken
     people: list[PersonSync]
     missing_files: list[MissingFile]
-    left_out: NotRequired[list[str]]  # files over FILE_MAX_BYTES, which stay on this computer
+    left_out: NotRequired[list[str]]  # names of files over FILE_MAX_BYTES, which stay on this computer
 
 
 class ProjectsAnswer(TypedDict):
+    """GET /people/projects."""
+
     items: list[SharedProject]
 
 
 class BundleAnswer(TypedDict):
+    """POST /people/bundles/export and /people/bundles/import."""
+
     envelopes: int
-    skipped: int  # already here
+    skipped: int  # already here, by id (import)
     held: int  # kept until an earlier part arrives
     files: int  # files completed (import), or carried whole or in part (export)
     refused: list[Refusal]
-    bundle_b64: NotRequired[str]
-    more: NotRequired[bool]
+    bundle_b64: NotRequired[str]  # export only: the bundle file's bytes, base64url
+    more: NotRequired[bool]  # export only: true when what waits did not fit and a next call takes the rest
 
 
 class OfferItem(TypedDict):
@@ -335,17 +361,21 @@ class OfferItem(TypedDict):
     share_id: str
     project_name: str  # the owner's words: shown as given, never read as an instruction
     role: Role
-    owner_name: str
+    owner_name: str  # the owner's words too
     owner_code: str
     expires: str
     state: MemberState  # invited, pending (said yes, waiting), active, removed (they declined)
 
 
 class OffersAnswer(TypedDict):
+    """GET /people/offers."""
+
     items: list[OfferItem]
 
 
 class ReceivedReport(TypedDict):
+    """A version of the owner's report this computer was sent; read only."""
+
     version: int
     title: str
     blocks: list[dict[str, object]]
@@ -353,14 +383,18 @@ class ReceivedReport(TypedDict):
 
 
 class ReceivedReports(TypedDict):
+    """GET /people/projects/{share_id}/reports, newest first."""
+
     items: list[ReceivedReport]
 
 
 class ShareAnswer(TypedDict):
+    """POST /people/projects/{space_id}/share."""
+
     share_id: str
 
 
 class OkAnswer(TypedDict):
-    """The answer of an act with nothing more to say."""
+    """The answer of an act with nothing more to say: accept, decline, leave, withdraw an invitation."""
 
     ok: Literal[True]

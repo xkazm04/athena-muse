@@ -100,8 +100,8 @@ connection is built and waits for a key ([facts](docs/hackathon/meta-api-facts.m
 
 ## Under the hood
 
-For developers. A Tauri + React desktop app over a local Python service, with one wire contract kept
-in step by tests ([ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md)). Safety rules live
+For developers. A Tauri + React desktop app over a local Python service, with one wire contract,
+written in Python and generated for the desktop ([ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md)). Safety rules live
 in code, not in the model: models propose, code decides. Tasks are stored as data and rehearsed
 headless against invented sites ([ADR 0005](docs/adr/0005-chores-are-data-rehearsed-on-a-bench.md)).
 Every feature ships with its tests and a decision record.

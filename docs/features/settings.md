@@ -271,8 +271,8 @@ and the stored choice is shown again.
   installed, unknown), a choice beating `ATHENA_ENGINE`, a choice that cannot run staying the choice (ADR 0032), a key saved making Muse choosable, the data folder and a
   look surviving a reopen. `tests/test_engine_choice.py` also checks no silent switch: a blocked
   choice stops the turn, the probe and the report's compose with one reason while Settings and
-  `/engine` still answer, a pin, the defaults with and without a key, and a CLI on PATH left unused. `tests/test_contract_parity.py::test_settings_match` covers every new
-  enum and shape. `tests/test_engine_choice.py` checks every route hands over the stored choice.
+  `/engine` still answer, a pin, the defaults with and without a key, and a CLI on PATH left unused. `tests/test_contract_parity.py` covers every enum and
+  shape. `tests/test_engine_choice.py` checks every route hands over the stored choice.
 - `tests/test_engine_manifest.py`: one frozen manifest per engine id, the declarations, Settings
   showing them in the contract's order, the Muse allow-list (its host over https, loopback, look-alike
   hosts, plain http, non-URLs), loopback read never resolved, a refused base URL never sending, and a

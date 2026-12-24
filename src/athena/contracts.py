@@ -1,8 +1,9 @@
 """The wire contract between the daemon and the desktop.
 
-Every identifier that crosses the loopback lives here and in `apps/desktop/src/lib/contract.ts`,
-key for key. JSON keys are snake_case. Absent values: the key is omitted (never null); core is the
-empty string `""`; `cost_usd` omitted means unpriced.
+Every identifier that crosses the loopback lives here. The desktop reads the same contract as
+`apps/desktop/src/lib/contract.ts`, which `scripts/contract_ts.py` writes from this side, comments
+included (ADR 0100): change it here, then run the script. JSON keys are snake_case. Absent values: the
+key is omitted (never null); core is the empty string `""`; `cost_usd` omitted means unpriced.
 
 Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `proj_` stays free for
 a chore's case.
@@ -57,7 +58,7 @@ NAME_MAX = 60
 BRIEF_MAX = 1600
 APPS_MAX = 24
 SITES_MAX = 24  # a project's sites (ADR 0014)
-SITE_FRESH_S = 300  # a look at a site stands this long before the overview or a hand looks again
+SITE_FRESH_S = 300  # seconds a look at a site stands before the overview or a hand looks again
 # Apps by kind (ADR 0025) and apps offered to paired devices (ADR 0026).
 APP_LABEL_MAX = 60
 APP_TOOLS_MAX = 64  # tools one app lists; the rest are dropped with a reason
@@ -87,7 +88,7 @@ RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
 #: 4: table, checklist and timeline, over `item` records (what a real model wrote as markdown).
 VOCAB = 4
 BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
-BINS_DEFAULT = 5
+BINS_DEFAULT = 5  # and by default
 SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
 TREND_ROWS_MAX = 6  # readings a trend sets side by side as rows (a release's signals), each its own series
 GRAPH_NODES_MAX = 24  # pieces of work a graph part draws; past it they are counted
@@ -97,7 +98,7 @@ PLACES_MAX = 60  # places a map part draws; past it they are counted
 LINES_MAX = 30  # rows a table, things a checklist or steps a timeline shows; past it they are counted
 COLUMNS_MAX = 6  # columns a table part shows
 FRAMES_MAX = 12  # pictures a gallery part shows; past it they are counted
-EVIDENCE_MAX = 60  # records one answer about a figure lists; its total counts them all (ADR 0093)
+EVIDENCE_MAX = 60  # records an answer about a figure lists, newest first; its total counts all (ADR 0093)
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
 VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
@@ -152,11 +153,11 @@ ErrorWord = Literal[
 EngineId = Literal[
     "muse", "muse_code", "claude_code", "claude_api", "openai_api", "codex", "local", "scripted"
 ]
-# Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
-# (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
-# `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
+#: Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
+#: (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
+#: `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
 KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
-# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
+#: Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
 KeyProvider = Literal["meta", "anthropic", "openai"]
 MemoryKind = Literal["episode", "fact"]
 #: docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time.
@@ -401,14 +402,14 @@ MannerLength = Literal["brief", "balanced", "detailed"]
 MannerWarmth = Literal["plain", "friendly", "warm"]
 MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
 MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
-# `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
-# `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+#: `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
+#: `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
 EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated", "planned"]
 #: Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read.
 PlanSignIn = Literal["signed_in", "signed_out", "unknown"]
 #: Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked.
 ModelListSource = Literal["provider", "declared"]
-# An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
+#: An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
 EngineDestination = Literal["device", "cloud"]
 EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
 EngineAuth = Literal["api_key", "cli_sign_in", "none"]
@@ -508,7 +509,8 @@ SenseName = Literal["paper", "call", "walk", "circle"]
 FeaturedStatus = Literal["proven", "rehearsed", "failing", "unproven"]
 BenchWord = Literal["exceeds", "meets", "short"]
 ProofOp = Literal[">=", "<="]
-ChoreOrigin = Literal["library", "yours"]  # the app's playbooks/ or the person's <data_dir>/chores/
+#: The app's playbooks/, or the person's own library: <data_dir>/chores/ under the data folder.
+ChoreOrigin = Literal["library", "yours"]
 
 # --- drafts: a chore written in conversation (ADR 0007) ------------------------------------------
 
@@ -586,16 +588,16 @@ BAR_MIN = 50  # how sure a draft must be, in whole percent, to send alone on Aut
 BAR_MAX = 99
 BAR_DEFAULT = 80
 RISKS_MAX = 5  # lines on one draft's risk list
-#: Auto is a signed limit (ADR 0036): how long it holds and how many messages it may send alone.
+#: Auto is a signed limit (ADR 0036): how long it holds, in hours, and how many messages it may send alone.
 AUTO_HOURS_DEFAULT = 24
 AUTO_HOURS_MAX = 168
 AUTO_SENDS_DEFAULT = 10
 AUTO_SENDS_MAX = 50
-#: Rules on who and what (ADR 0047): rules on one channel (its own and one per thread), and the
-#: addresses or topics on one side of one rule.
+#: Rules on who and what (ADR 0047): rules on one channel (its own and one per thread).
 TWIN_RULES_MAX = 20
-RULE_ITEMS_MAX = 20
-POLL_SECONDS_DEFAULT = 300  # Gmail threads with an open mission, while the daemon runs
+RULE_ITEMS_MAX = 20  # the addresses or topics on one side of one rule
+#: How often, in seconds, Gmail threads with an open mission are read while the daemon runs.
+POLL_SECONDS_DEFAULT = 300
 THREADS_MAX = 20  # recent Gmail conversations the new entry slip offers
 SNIPPET_MAX = 200  # characters of a conversation's last message the slip shows
 GOALS_MAX = 3  # goals Athena suggests for a new mission
@@ -666,8 +668,8 @@ class SpaceSummary(TypedDict):
     counts: SpaceCounts
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
     draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
-    # ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
-    # default). Core's exchanges never reach a project either way.
+    #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
+    #: default). Core's exchanges never reach a project either way.
     core_recall: NotRequired[bool]
     phase: NotRequired[SpacePhase]  # delivered or closed; omitted while active
     #: Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
@@ -798,6 +800,8 @@ class CoreRecallBody(TypedDict):
 
 
 class SpaceList(TypedDict):
+    """List routes answer wrapped, never as a bare array."""
+
     spaces: list[SpaceSummary]
 
 
@@ -822,8 +826,8 @@ class MemoryRow(TypedDict):
     card_id: NotRequired[str]  # the signed card that wrote it
     device: NotRequired[str]  # the paired device it was received from; omitted for this computer
     edited: NotRequired[str]  # when the person last changed its words; it no longer replicates
-    # ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
-    # with one was kept by the person's signed card (`card_id`)
+    #: ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
+    #: with one was kept by the person's signed card (`card_id`)
     read: NotRequired[str]
 
 
@@ -912,11 +916,11 @@ class KeepBody(TypedDict):
 
     drop: NotRequired[list[str]]
     core: NotRequired[list[str]]
-    # Every exchange of the project goes, those past the listed ones too: how many the person was shown
-    # (KeepReview.episodes). Another number now refuses the whole decision as stale.
+    #: Every exchange of the project goes, those past the listed ones too: how many the person was shown
+    #: (KeepReview.episodes). Another number now refuses the whole decision as stale.
     drop_exchanges: NotRequired[int]
-    # ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
-    # or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
+    #: ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
+    #: or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
     revs: NotRequired[dict[str, str]]
 
 
@@ -1221,7 +1225,7 @@ class SettingsView(TypedDict):
 class EngineChoiceBody(TypedDict):
     engine: EngineId
     model: NotRequired[str]  # the engine's default when omitted: choosing without one drops the last
-    # ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded.
+    #: ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded.
     override: NotRequired[bool]
 
 
@@ -1412,24 +1416,24 @@ class Turn(TypedDict):
     created: str
     cost_usd: NotRequired[float]
     card_id: NotRequired[str]
-    # An Athena turn's parts in emitted order. Omitted on a person's turn and on turns stored before
-    # parts were kept, which show as `text` and `card_id` alone.
+    #: An Athena turn's parts in emitted order. Omitted on a person's turn and on turns stored before
+    #: parts were kept, which show as `text` and `card_id` alone.
     parts: NotRequired[list[TurnPart]]
-    # ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
-    # steady clock). Omitted on a person's turn and on turns stored before it was kept.
+    #: ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
+    #: steady clock). Omitted on a person's turn and on turns stored before it was kept.
     duration_ms: NotRequired[int]
-    # ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
-    # Omitted on a turn that finished.
+    #: ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
+    #: Omitted on a turn that finished.
     stopped: NotRequired[str]
-    # The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
-    # person pressed Stop, ADR NEXT-p).
+    #: The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
+    #: person pressed Stop, ADR NEXT-p).
     stopped_code: NotRequired[Phrase]
-    # The connected app that asked, by the person's name for it: on its question (role `app`) and on her
-    # answer to it. Omitted on every other turn.
+    #: The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+    #: answer to it. Omitted on every other turn.
     app: NotRequired[str]
-    # The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
-    # where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
-    # said first, and on turns stored before it was kept.
+    #: The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
+    #: where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
+    #: said first, and on turns stored before it was kept.
     answers: NotRequired[str]
 
 
@@ -1455,8 +1459,8 @@ class LedgerRow(TypedDict):
     latency_ms: int
     ok: bool
     error: NotRequired[str]
-    # What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
-    # where the key changes only with the kinds that hold records, the pins or the brief.
+    #: What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
+    #: where the key changes only with the kinds that hold records, the pins or the brief.
     tag: NotRequired[str]
 
 
@@ -1914,7 +1918,8 @@ class AccessBody(TypedDict):
 class TurnStamp(TypedDict):
     """On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
     `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
-    `seq` it applied (`regions.turn_late`)."""
+    `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
+    optional, so a recorded event without them still reads."""
 
     turn_id: str
     seq: int
@@ -2061,8 +2066,8 @@ class NeedForgotten(TypedDict):
 class ShapeOption(TypedDict):
     id: str
     label: str
-    # The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
-    # it stands for; its picture where the choice is visual; what it would cost.
+    #: The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
+    #: it stands for; its picture where the choice is visual; what it would cost.
     note: NotRequired[str]
     approach: NotRequired[OptionApproach]
     picture: NotRequired[PictureRef]
@@ -2145,7 +2150,7 @@ class CharacterPresetDef(TypedDict):
     palette: NotRequired[Palette]  # omitted: the person's palette
 
 
-#: Each preset's axes, hue and palette, the same table in contract.ts (a first proposal the owner reviews).
+#: Each preset's axes, hue and palette, which the window reads too (a first proposal the owner reviews).
 CHARACTER_PRESETS: dict[CharacterPreset, CharacterPresetDef] = {
     "celebration": {
         "axes": {
@@ -2318,6 +2323,27 @@ class SlotEvent(TurnStamp):
     reason_code: NotRequired[Phrase]  # the same, as a code the window translates
 
 
+#: POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's.
+TurnEvent = (
+    StartEvent
+    | TextEvent
+    | ToolEvent
+    | CardEvent
+    | DoneEvent
+    | ErrorEvent
+    | BlocksEvent
+    | RecalledEvent
+    | SpokenEvent
+    | ShapeEvent
+    | OfferEvent
+    | OutlineEvent
+    | SlotEvent
+    | SketchEvent
+    | AskEvent
+    | CoverageEvent
+)
+
+
 # --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
 
 #: How a need's reply starts (COMPOSITION.md 1): answered first, or with the questions that set its scope.
@@ -2345,7 +2371,8 @@ class PictureRef(TypedDict):
     origin: PictureOrigin
     site: NotRequired[str]  # origin site: the address of the page it was read from
     prompt: NotRequired[str]  # origin generated: what the generator was asked to draw
-    width: NotRequired[int]  # its size in pixels, as its own header says it; the window keeps its ratio
+    #: its size in pixels, as its own header says it; the window keeps its ratio while it loads
+    width: NotRequired[int]
     height: NotRequired[int]
 
 
@@ -2469,7 +2496,7 @@ class OverviewSpec(TypedDict):
     assumed: bool  # figures not taken from the person or from something read
     read_at: NotRequired[str]  # a dashboard's: when its newest listing page was read, ISO 8601
     unread: NotRequired[list[str]]  # a dashboard's: the sites that gave nothing readable, by host
-    outside: NotRequired[int]  # a dashboard's: listings read in another district, left out
+    outside: NotRequired[int]  # a dashboard's: listings read in another district than the person's, left out
     yours: NotRequired[OverviewYours]  # a dashboard's: the person's own
 
 
@@ -2758,16 +2785,6 @@ class JobStopped(TypedDict):
     reason: str  # plain words
 
 
-# The job streams (POST /drafts/{id}/write, /preview, /rehearse start a job and follow it; GET
-# /drafts/{id}/job?after=n follows the running or last job). Protocol, in order: one `job` snapshot;
-# then the job's events from index `after` (0 for a POST), as they happen - write: writing, repair*,
-# then written | author_failed | error; preview: previewing, then previewed | error; rehearse: phase,
-# card*, then scored | error; any kind may end in `stopped`. The stream ends after the terminal event.
-# A follow on a job that already ended replays its events from `after` (kept in memory until the
-# daemon closes; after a restart the snapshot alone, with the stored state). A client that leaves
-# changes nothing: the job runs on. A POST while a job runs answers 409 `space_busy`.
-
-
 class RehearsalPhase(TypedDict):
     type: Literal["phase"]
     index: int  # from 1
@@ -2785,7 +2802,23 @@ class RehearsalScored(TypedDict):
     bench: BenchSummary
 
 
-# A failed write or run streams the turn's ErrorEvent shape: {type: "error", error, reason}.
+# A failed write or run streams the turn's ErrorEvent shape: {type: "error", error, reason}, unstamped.
+
+#: POST /drafts/{id}/write.
+AuthorEvent = AuthorWriting | AuthorRepair | AuthorWritten | AuthorFailed | ErrorEvent
+#: POST /drafts/{id}/preview.
+PreviewEvent = PreviewStarted | PreviewDone | ErrorEvent
+#: POST /drafts/{id}/rehearse.
+RehearsalEvent = RehearsalPhase | RehearsalCard | RehearsalScored | ErrorEvent
+#: The job streams (POST /drafts/{id}/write, /preview, /rehearse start a job and follow it; GET
+#: /drafts/{id}/job?after=n follows the running or last job). Protocol, in order: one `job` snapshot;
+#: then the job's events from index `after` (0 for a POST), as they happen - write: writing, repair*,
+#: then written | author_failed | error; preview: previewing, then previewed | error; rehearse: phase,
+#: card*, then scored | error; any kind may end in `stopped`. The stream ends after the terminal event.
+#: A follow on a job that already ended replays its events from `after` (kept in memory until the
+#: daemon closes; after a restart the snapshot alone, with the stored state). A client that leaves
+#: changes nothing: the job runs on. A POST while a job runs answers 409 `space_busy`.
+JobEvent = JobSnapshot | JobStopped | AuthorEvent | PreviewEvent | RehearsalEvent
 
 
 def tool_event(name: ActionName, label: str) -> dict[str, Any]:
@@ -3255,19 +3288,22 @@ class AppEvent(TypedDict):
     locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
     wheel: NotRequired[WheelNote]
     routine: NotRequired[Routine]
+    #: routine: what that run found, when there is something to tell the person
     finds: NotRequired[FindsNotice]
     site: NotRequired[Site]
     draft_id: NotRequired[str]
     job: NotRequired[DraftJob]
-    kinds: NotRequired[list[RecordKind]]
+    kinds: NotRequired[list[RecordKind]]  # records_changed: the kinds written
+    #: records_changed: how many revisions were appended, or how many a forgotten source's removal took
+    #: (ADR 0045)
     revisions: NotRequired[int]
     region: NotRequired[Region]
     region_rev: NotRequired[int]
-    asleep: NotRequired[AsleepSpan]
+    asleep: NotRequired[AsleepSpan]  # woke: the span the daemon could not run its checks in (ADR 0051)
     twin_id: NotRequired[str]  # ADR 0084
     receipt: NotRequired[Receipt]
     voice: NotRequired[VoiceStatus]  # ADR 0069
-    session: NotRequired[VoiceNote]
+    session: NotRequired[VoiceNote]  # voice_session: one session's moment
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -3550,6 +3586,8 @@ class TwinPreview(TypedDict):
 
 
 class TwinDetail(TwinSummary):
+    """One twin: a document in the wallet and a row of the ledger."""
+
     pieces: list[Piece]
     coverage: PlaceCoverage
     ready: bool  # computed: the dress rehearsal may start
@@ -3581,7 +3619,7 @@ class TwinPage(TypedDict):
     stats: TwinStats
 
 
-# `with` is a Python keyword, so this one is spelled the functional way.
+#: A recent Gmail conversation the new entry slip offers. `with` is a Python keyword, hence this form.
 ThreadSummary = TypedDict(
     "ThreadSummary",
     {
@@ -3775,6 +3813,20 @@ class TwinCoverageEvent(TurnStamp):
     readiness: int
 
 
+#: POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines.
+TwinSetupEvent = (
+    StartEvent
+    | TextEvent
+    | ToolEvent
+    | CardEvent
+    | DoneEvent
+    | ErrorEvent
+    | TwinSketchEvent
+    | TwinAskEvent
+    | TwinCoverageEvent
+)
+
+
 # The rehearsal stream (POST /twins/{id}/rehearse): each turn as it is played, then the outcome; a
 # failed run streams the turn's ErrorEvent.
 
@@ -3788,6 +3840,10 @@ class TwinOutcomeEvent(TypedDict):
     type: Literal["outcome"]
     state: MissionState
     filed: NotRequired[TwinFiled]
+
+
+#: POST /twins/{id}/rehearse: each turn as it is played, then the outcome.
+TwinRehearsalEvent = TwinTurnEvent | TwinOutcomeEvent | ErrorEvent
 
 
 # --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
@@ -4045,7 +4101,7 @@ class EventBody(TypedDict):
 
 
 class RsvpBody(TypedDict):
-    """One person's answer to an event."""
+    """One person's answer to an event; each person has one answer to each event."""
 
     event_key: str  # the record's key
     answer: RsvpAnswer
@@ -4078,7 +4134,7 @@ class ItemBody(TypedDict):
     cells: NotRequired[dict[str, str | float]]  # a row's other columns, by column name
     note: NotRequired[str]
     group: NotRequired[str]  # a checklist line's group head, at most ITEM_GROUP_MAX
-    # COMPOSITION.md 4: a checklist line's estimated cost, and the layer composed under it.
+    #: COMPOSITION.md 4: a checklist line's estimated cost, and the layer composed under it.
     cost: NotRequired[float]
     currency: NotRequired[str]  # ISO 4217, beside `cost`
     detail: NotRequired[ItemDetailKind]
@@ -4103,7 +4159,7 @@ class RecordItem(TypedDict):
     by: RecordBy
     created: str
     origin: NotRequired[RecordOrigin]  # omitted on revisions written before origins were kept
-    # ADR 0066: on a member's record whose author was removed from the project or left; the rows stay
+    #: ADR 0066: on a member's record whose author was removed from the project or left; the rows stay
     removed: NotRequired[bool]
 
 
@@ -4115,11 +4171,11 @@ class RecordList(TypedDict):
 
 
 class RecordPutBody(TypedDict):
-    """POST /spaces/{id}/records: a record in the person's own hand. `key`: for a kind keyed by name."""
+    """POST /spaces/{id}/records: a record in the person's own hand."""
 
     kind: RecordKind
     body: dict[str, Any]
-    key: NotRequired[str]
+    key: NotRequired[str]  # for a kind keyed by name (a request, a promise, an event, a note)
 
 
 class TrackVerdictBody(TypedDict):
@@ -4145,7 +4201,7 @@ class MayRender(TypedDict):
 
 class Binding(TypedDict):
     kind: RecordKind
-    filter: NotRequired[dict[str, str | bool | None]]  # body field equals; None means the field is absent
+    filter: NotRequired[dict[str, str | bool | None]]  # body field equals; null means the field is absent
     agg: NotRequired[BindingAgg]
     field: NotRequired[str]  # summed / last / series field (a stat's `value`)
 
@@ -4157,11 +4213,11 @@ class Block(TypedDict):
     span: int  # 1..12 columns
     binding: NotRequired[Binding]
     config: dict[str, Any]
-    # The blueprint tile it fills, by the tile's id; one of the project's workspace (GET
-    # /spaces/{id}/workspace), else refused. A part whose id is a tile's fills it.
+    #: The blueprint tile it fills, by the tile's id; one of the project's workspace (GET
+    #: /spaces/{id}/workspace), else refused. A part whose id is a tile's fills it.
     tile: NotRequired[str]
-    # How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names
-    # for its kind, else refused.
+    #: How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names
+    #: for its kind, else refused.
     variant: NotRequired[PartVariant]
 
 
@@ -4171,11 +4227,11 @@ class ReportSpec(TypedDict):
     title: str
     blocks: list[Block]
     callout: NotRequired[str]
-    # ADR 0044: the one question the report answers, words only. A composition must name it; a spec
-    # stored before questions were kept has none and reads as an untitled question.
+    #: ADR 0044: the one question the report answers, words only. A composition must name it; a spec
+    #: stored before questions were kept has none and reads as an untitled question.
     question: NotRequired[str]
-    # The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
-    # when the composition names none or its words are not in the question.
+    #: The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
+    #: when the composition names none or its words are not in the question.
     question_key: NotRequired[str]
 
 
@@ -4305,7 +4361,7 @@ class GalleryValue(TypedDict):
 
 class TableRow(TypedDict):
     record_id: str
-    cells: list[str | float | None]  # one per column, in the part's order; None where the record has none
+    cells: list[str | float | None]  # one per column, in the part's order; null where the record has none
     assumed: NotRequired[bool]  # a row Athena assumed
 
 
@@ -4338,8 +4394,8 @@ class ChecklistValue(TypedDict):
     done: int  # of all the items, shown or not
     total: int
     more: int  # items past LINES_MAX, not shown
-    # COMPOSITION.md 4: the sum of its lines' costs, shown or not, in the one currency most of them are in;
-    # omitted when no line has a cost. A line in another currency is never converted: it is counted apart.
+    #: COMPOSITION.md 4: the sum of its lines' costs, shown or not, in the one currency most of them are in;
+    #: omitted when no line has a cost. A line in another currency is never converted: it is counted apart.
     cost_total: NotRequired[float]
     cost_currency: NotRequired[str]  # ISO 4217; omitted when the lines summed name none
     cost_assumed: NotRequired[bool]  # a cost in the sum was assumed
@@ -4378,7 +4434,9 @@ class BlockValue(TypedDict):
     value: NotRequired[float]
     apart: NotRequired[list[SumApart]]  # its other units, most records first; omitted when none
     without: NotRequired[int]  # records a sum matched that hold no figure; omitted when none
-    unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map
+    #: The records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map (a currency code for
+    #: money).
+    unit: NotRequired[str]
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]
@@ -4406,15 +4464,16 @@ class ReportView(TypedDict):
     rendered_at: str
     dropped: int  # blocks the validation door removed
     reasons: list[str]  # why each was removed, plain words
-    # Beside `reasons`, one phrase each for the window to word (arabic.md, Decisions); a reason with no
-    # code of its own is `common.text`, read as written.
+    #: Beside `reasons`, one phrase each for the window to word (arabic.md, Decisions); a reason with no
+    #: code of its own is `common.text`, read as written.
     reasons_code: NotRequired[list[Phrase]]
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
     version: NotRequired[int]  # ADR 0045: the stored version shown; omitted on the default layout
     made: NotRequired[dict[str, BlockMade]]  # ADR 0045: by block id, how each part came to be there
-    region_rev: NotRequired[int]  # the project's revision it was read at (ADR 0050); always sent
+    #: The project's revision it was read at (ADR 0050); always sent, and a window refuses an older one.
+    region_rev: NotRequired[int]
 
 
 class PinsBody(TypedDict):
@@ -4495,8 +4554,8 @@ class HostShare(TypedDict):
     chosen: bool
     blocks: list[str]  # block ids shared, in no order; the report's order is kept
     fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
-    # ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
-    # from the host until chosen again
+    #: ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
+    #: from the host until chosen again
     changed: list[str]
 
 
@@ -4610,7 +4669,7 @@ class HostFigure(TypedDict):
     """One computed figure of a part. A stat's one figure has an empty label (the title names it)."""
 
     label: str
-    value: float | None  # None: no reading yet
+    value: float | None  # null: no reading yet
     unit: NotRequired[str]
 
 
@@ -4767,7 +4826,7 @@ class ChatImport(TypedDict):
 EXAMPLES_MAX = 500  # a project's judged examples kept, newest first (ADR 0053)
 
 ExampleSource = Literal["mission", "rehearsal"]  # a mission's held draft, or a rehearsal's draft
-# signed as it was (or marked "that's me"), signed with the person's edit, declined (or "not me")
+#: signed as it was (or marked "that's me"), signed with the person's edit, declined (or "not me")
 ExampleVerdict = Literal["yes", "edited", "no"]
 
 
@@ -4962,7 +5021,7 @@ class ReplayHoldBody(TypedDict):
 
 SAVINGS_MAX = 200  # the newest record changes a savings replay reads
 
-# every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default
+#: every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default
 SavingsArmName = Literal["every", "reuse", "fixed"]
 
 
@@ -5032,8 +5091,8 @@ class BundleExportBody(TypedDict):
     """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
     what they last said they have, for a bundle that was lost (the far side skips what it has, by id)."""
 
-    to_fp: NotRequired[str]
-    again: NotRequired[bool]
+    to_fp: NotRequired[str]  # only what waits for this person
+    again: NotRequired[bool]  # what was handed over already too, for a bundle that was lost
 
 
 class BundleImportBody(TypedDict):
@@ -5050,7 +5109,8 @@ class PeopleRequestBody(TypedDict):
 
 
 class ParcelBody(TypedDict):
-    """POST /people/inbox on the peer listener, between two Athenas: one sealed parcel, base64url."""
+    """POST /people/inbox on the peer listener, between two Athenas over the overlay: one sealed parcel,
+    base64url."""
 
     parcel: str
 
@@ -5303,8 +5363,8 @@ class BuildUpPlan(TypedDict):
     and what done means."""
 
     title: str  # at most BUILDUP_TITLE_MAX
-    # the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
-    # omitted when the plan names none or its words are not in the title
+    #: the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+    #: omitted when the plan names none or its words are not in the title
     title_key: NotRequired[str]
     request: str  # the sentence as Athena restates it
     domain: NotRequired[str]  # plain words ("Money & tax")
@@ -5312,8 +5372,8 @@ class BuildUpPlan(TypedDict):
     budget: Budget
     intake: IntakeMode
     archetype: Archetype
-    # in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
-    # herself (source `athena`, ADR 0091)
+    #: in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
+    #: herself (source `athena`, ADR 0091)
     questions: list[Question]
     parts: list[PlanPart]  # sources, tiles and outputs, each role in its own order
     gates: list[str]  # what always waits for a signature, in plain words
@@ -5448,9 +5508,9 @@ class BuildUp(TypedDict):
     picture: NotRequired[Picture]  # omitted while reading
     last: NotRequired[BuildUpChange]  # omitted before the first answer
     signature: NotRequired[AccessSignature]  # once ready
-    # ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
-    # multi) would add, drop and change, and the answers it would prune; omitted while reading and once
-    # signed. The same computation as the blueprint's, so a hover shows what an answer will do.
+    #: ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
+    #: multi) would add, drop and change, and the answers it would prune; omitted while reading and once
+    #: signed. The same computation as the blueprint's, so a hover shows what an answer will do.
     previews: NotRequired[dict[str, dict[str, BuildUpChange]]]
     carry: list[CarryLine]
     grows: NotRequired[str]  # the project it grows, asking only what changed

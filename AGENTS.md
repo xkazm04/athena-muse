@@ -57,8 +57,10 @@ one that leaves no TIME_WAIT and cannot hang a run when suites sharing the machi
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).
-The wire contract is `src/athena/contracts.py` + `apps/desktop/src/lib/contract.ts`; change both
-in one commit (the parity test fails otherwise).
+The wire contract is `src/athena/contracts.py`. The desktop's `apps/desktop/src/lib/contract.ts` is
+generated from it, comments included: change the Python side, run `uv run python scripts/contract_ts.py`
+and commit both (`--check` and the parity test fail otherwise). What only TypeScript can say is in that
+script's tables ([ADR 0100](docs/adr/0100-the-desktops-contract-is-generated-from-the-daemons.md)).
 
 A connected app's words are stored under role `app`; whatever reads the person's words must read role
 `person` (ADR 0068). An MCP answer with a structured part repeats its words there as `said`, because a

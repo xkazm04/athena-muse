@@ -1622,6 +1622,7 @@
         "src/athena/contracts.py",
         "src/athena/routes_planned.py",
         "src/athena/server.py",
+        "scripts/contract_ts.py",
         "tests/codes_kit.py",
         "tests/test_codes.py",
         "tests/test_contract_audit.py",
