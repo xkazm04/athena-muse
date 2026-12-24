@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import * as api from "../../lib/api";
-import type { EngineId, KeyProvider, KeySource, Probe } from "../../lib/contract";
+import type { EngineId, KeyProvider, KeySource, Probe, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { wordsOf } from "../locale/said";
@@ -20,6 +20,8 @@ import {
   CELL_ENGINE,
   cellClosed,
   cellOf,
+  cellOfEngine,
+  engineInForce,
   engineOption,
   notBuilt,
   providerOf,
@@ -33,8 +35,9 @@ import { Brand, Glyph } from "./marks";
 import { answer, currentStep, decideRest, lm, sleep, speak, useRun } from "./run";
 import { line } from "../voice/lines";
 import { Icon } from "../shell/parts";
+import { engineName } from "../settings/engine";
 import type { KindProps, LinkDef, Opt, PartDef, PhaseDef, StepDef } from "./types";
-import { has, isPv, stateOf, useWalk, val } from "./walk";
+import { has, isPv, stateOf, useWalk, val, type Walk } from "./walk";
 
 export const CAPS = [5, 10, 20, 50] as const;
 export const CAP_SUGGESTED = 10;
@@ -64,7 +67,44 @@ const CELL_LABEL: Record<Cell, () => string> = {
 };
 const PROGRAM: Partial<Record<EngineId, string>> = { claude_code: "Claude Code", codex: "Codex" };
 export const cellLabel = (c: Cell | null) => (c ? CELL_LABEL[c]() : "");
-export const engineName = () => (useWalk.getState().walk.done.engine ? cellLabel(cellOf(E().account)) : t("setup.engine.none"));
+
+/** The engine in force by the name the setup gives it; "" when none is. */
+export function inForceName(view: SettingsView | null = useMain.getState().settings): string {
+  const id = engineInForce(view);
+  if (!id) return "";
+  const c = cellOfEngine(id);
+  return c ? cellLabel(c) : engineName(id);
+}
+
+/** Whether the account picked in the walk is the engine already in force: nothing there is left to sign. */
+export function pickInForce(): boolean {
+  const c = cellOf(E().account);
+  return !!c && engineInForce(useMain.getState().settings) === CELL_ENGINE[c];
+}
+
+/** Writes what is in force over the walk's answers, so a setup opened again starts from it. With nothing in
+ *  force the walk keeps its picks: they are how far the person got. */
+export function engineFromDaemon(w: Walk): void {
+  const id = engineInForce(useMain.getState().settings);
+  if (!id) return;
+  const spend = useSetupData.getState().spend;
+  const c = cellOfEngine(id);
+  const a = w.a.engine;
+  if (a.account !== (c ?? undefined)) {
+    for (const k of Object.keys(a)) delete a[k];
+    w.how.engine = {};
+    delete w.signed.engine;
+  }
+  if (!c) return;
+  a.account = c;
+  a.store = w.signed.engine ?? "in force";
+  if (accessOf(c) === "plan") a.signin = "signed";
+  else {
+    a.key ??= "kept";
+    if (spend?.month_usd !== undefined) a.cap = spend.month_usd;
+    else delete a.cap;
+  }
+}
 
 /** What a test call sends, exactly, for each engine (the record a click on a result opens). */
 export function probeSends(id: EngineId | null, model?: string): string {
@@ -364,6 +404,8 @@ export function engineSign(): SignItem {
     action: held ? t("setup.engine.sign.actionHeld") : t("setup.engine.sign.action"),
     simulated: false,
     onSign: async () => {
+      // the limit first: a refused one chooses nothing, so no key engine runs without the limit signed for
+      if (key && useSetupData.getState().spend?.month_usd !== cap) await storeCap(cap);
       try {
         // the same engine signed again keeps the model chosen for it in Settings
         putView(await api.chooseEngine(id, held ? true : undefined, view?.choice === id ? view.choice_model : undefined));
@@ -376,15 +418,6 @@ export function engineSign(): SignItem {
         }
         throw e;
       }
-      let spendWords = "";
-      if (key) {
-        try {
-          const spend = await api.setGlobalSpend(cap);
-          if (spend) useSetupData.setState({ spend, spendProblem: "" });
-        } catch (e) {
-          spendWords = ` ${t("setup.engine.sign.capNot", { why: notBuilt(e) ?? reasonOf(e, t("setup.problem.unknown")) })}`;
-        }
-      }
       const at = new Date().toISOString();
       useWalk.getState().set((w) => {
         w.signed.engine = at;
@@ -394,9 +427,15 @@ export function engineSign(): SignItem {
       const P = enginePhase();
       const s = P.steps.find((x) => x.id === "store");
       if (s && useRun.getState().phase === "engine") void answer(P, s, at, "you");
-      return t("setup.engine.sign.receipt", { name: cellLabel(c) }) + spendWords;
+      return t("setup.engine.sign.receipt", { name: cellLabel(c) });
     },
   };
+}
+
+/** Sets the monthly limit over every project; a refusal throws with the daemon's reason. */
+async function storeCap(n: number): Promise<void> {
+  const spend = await api.setGlobalSpend(n);
+  if (spend) useSetupData.setState({ spend, spendProblem: "" });
 }
 
 function testWords(): string {
@@ -469,6 +508,11 @@ function accountStep(): StepDef {
   };
 }
 
+function capOptions(): number[] {
+  const now = useSetupData.getState().spend?.month_usd;
+  return [...new Set<number>([...CAPS, ...(now === undefined ? [] : [now])])].sort((a, b) => a - b);
+}
+
 export function enginePhase(): PhaseDef {
   const c = cellOf(E().account);
   const program = c ? (PROGRAM[CELL_ENGINE[c]] ?? "") : "";
@@ -507,11 +551,16 @@ export function enginePhase(): PhaseDef {
       cols: true,
       q: t("setup.engine.cap.q"),
       why: t("setup.engine.cap.why"),
-      opts: CAPS.map((n) => ({ v: n, label: t("setup.engine.cap.opt", { n }), short: t("setup.engine.cap.short", { n }), sub: t("setup.engine.cap.sub", { n: n * 50 }) })),
+      // a limit set elsewhere is one of the options, so it can be kept
+      opts: capOptions().map((n) => ({ v: n, label: t("setup.engine.cap.opt", { n }), short: t("setup.engine.cap.short", { n }), sub: t("setup.engine.cap.sub", { n: n * 50 }) })),
       rec: CAP_SUGGESTED,
       because: t("setup.engine.cap.because"),
       label: (v) => t("setup.engine.cap.short", { n: Number(v) }),
       said: (v) => line("setup.engine.cap.said", { n: Number(v) }),
+      // with this engine already in force the limit is stored as it is picked; else the signature stores it
+      commit: async (v) => {
+        if (pickInForce() && useSetupData.getState().spend?.month_usd !== v) await storeCap(Number(v));
+      },
     },
     {
       id: "test",
@@ -607,7 +656,7 @@ export const engineCurrent = () => currentStep(enginePhase());
 // ---------- the blueprint's engine parts: two rows each; the rest opens on click ----------
 
 export function engineParts(): PartDef[] {
-  const done = () => !!useWalk.getState().walk.done.engine;
+  const done = () => !!engineInForce(useMain.getState().settings);
   const c = () => cellNow(true);
   const spendView = () => useSetupData.getState().spend;
   return [
@@ -628,8 +677,8 @@ export function engineParts(): PartDef[] {
       at: { all: [50, 29], engine: [35, 30], tone: [80, 46], "engine@center": [12, 31], "tone@center": [12, 22] },
       title: t("setup.part.athena"),
       state: () => (done() ? "live" : isPv("engine", "account") ? "ghost" : has("engine", "account") ? "set" : "empty"),
-      draw: () => ({ mark: "seal", label: t("setup.part.athena.label"), value: c() ? cellLabel(c()) : t("setup.part.athena.none") }),
-      open: () => <p>{done() ? t("setup.part.athena.open.done", { name: cellLabel(cellOf(E().account)) }) : t("setup.part.athena.open.none")}</p>,
+      draw: () => ({ mark: "seal", label: t("setup.part.athena.label"), value: c() ? cellLabel(c()) : inForceName() || t("setup.part.athena.none") }),
+      open: () => <p>{done() ? t("setup.part.athena.open.done", { name: inForceName() }) : t("setup.part.athena.open.none")}</p>,
     },
     {
       id: "cloud",
@@ -758,7 +807,7 @@ export function engineParts(): PartDef[] {
 }
 
 export function engineLinks(): LinkDef[] {
-  const done = () => !!useWalk.getState().walk.done.engine;
+  const done = () => !!engineInForce(useMain.getState().settings);
   const chosen = () => has("engine", "account");
   return [
     { id: "you-a", from: "you", to: "athena", modes: ["engine"], state: () => "faint" },

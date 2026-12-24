@@ -133,17 +133,18 @@ function MatrixRow({ r, children }: { r: Matrix["rows"][number]; children: React
 }
 
 /** The trusted frame: anything that stores a credential or lets Athena write as the person waits for a signature. */
-export function SignKind({ item, phase, cur, show = 4, button, pick }: { item: SignItem; phase: KindProps["phase"]; cur: Json | undefined; show?: number; button?: string; pick: (v: Json) => void }) {
+export function SignKind({ item, phase, cur, show = 4, button, already, pick }: { item: SignItem; phase: KindProps["phase"]; cur: Json | undefined; show?: number; button?: string; /** Why nothing is left to sign, when what would be signed is already so. */ already?: string; pick: (v: Json) => void }) {
   const signed = useWalk((s) => s.walk.signed[phase]);
+  const done = cur !== undefined && (!!signed || !!already);
   useEffect(() => {
-    if (signed && cur !== undefined) return;
+    if (done) return;
     lm().sign(item);
-  }, [item, signed, cur]);
-  if (signed && cur !== undefined)
+  }, [item, done]);
+  if (done)
     return (
       <div className="lm-su-sign">
         <p className="lm-su-status" data-s="ok">
-          {t("setup.sign.done", { at: stampOf(signed) })}
+          {signed ? t("setup.sign.done", { at: stampOf(signed) }) : already}
         </p>
         <div className="lm-su-row">
           <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick(cur)}>

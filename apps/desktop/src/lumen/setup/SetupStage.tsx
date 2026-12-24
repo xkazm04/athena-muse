@@ -3,7 +3,7 @@
 // twin (optional, after the tone), then the summary. `#setup/<step>` names the phase; the greeting comes
 // first on a first visit. B, the Blueprint button or the bar's chip give the blueprint the whole stage.
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMain } from "../../main/store";
 import { markSkipped } from "../../main/firstRun";
 import { t, useLocale } from "../locale/t";
@@ -11,12 +11,12 @@ import { useLumen, useKeyHandler, usePrompts, useStageHead } from "../shell/api"
 import type { Prompt, StageProps, StageStep } from "../shell/types";
 import { ARABIC, type ArabicStep } from "./arabic";
 import { Hello, Layer, openLayer, Pill, QuestionCard, rememberShorts, Summary } from "./card";
-import { loadSetup, useSetupData, cellOf } from "./daemon";
+import { engineInForce, loadSetup, useSetupData } from "./daemon";
 import { loadVoice } from "./voice";
-import { cellLabel, engineLinks, engineParts, enginePhase } from "./engine";
+import { engineFromDaemon, engineLinks, engineParts, enginePhase, inForceName } from "./engine";
 import { bindLumen, currentStep, finishOrSave, speak, startRun, stepsOf, useRun } from "./run";
 import { line } from "../voice/lines";
-import { toneLinks, toneName, toneParts, tonePhase, dials } from "./tone";
+import { toneLinks, toneName, toneParts, tonePhase, dials, toneFromDaemon } from "./tone";
 import { Mirror, twinLinks, twinParts, twinPhase, chans } from "./twin";
 import type { Mode, PartDef, PhaseDef } from "./types";
 import { SETUP_PHASES, useWalk, type SetupPhase } from "./walk";
@@ -38,8 +38,9 @@ export function viewOf(step: string | null, seen: boolean, engineDone: boolean):
 /** The stepper's steps: each with what it holds now. */
 export function setupSteps(): StageStep[] {
   const w = useWalk.getState().walk;
+  const engine = inForceName();
   return [
-    { id: "engine", label: t("setup.engine"), sub: w.done.engine ? cellLabel(cellOf(w.a.engine.account)) : t("setup.required"), done: !!w.done.engine },
+    { id: "engine", label: t("setup.engine"), sub: engine || t("setup.required"), done: !!engine },
     { id: "tone", label: t("setup.tone"), sub: w.done.tone ? toneName(dials()) : t("setup.optional"), done: !!w.done.tone },
     {
       id: "twin",
@@ -47,8 +48,16 @@ export function setupSteps(): StageStep[] {
       sub: w.done.twin ? chans(false).map((c) => t(c === "chat" ? "setup.twin.ch.chat" : "setup.twin.ch.email")).join(" + ") : w.twinSkipped ? t("setup.ready.notNow") : t("setup.optional"),
       done: !!w.done.twin,
     },
-    { id: "ready", label: t("setup.ready"), sub: w.done.engine ? t("setup.ready.yours") : t("setup.summary") },
+    { id: "ready", label: t("setup.ready"), sub: engine ? t("setup.ready.yours") : t("setup.summary") },
   ];
+}
+
+/** What is in force, written over the walk's answers. */
+function fromDaemon(): void {
+  useWalk.getState().set((w) => {
+    engineFromDaemon(w);
+    toneFromDaemon(w);
+  });
 }
 
 /** A title with its emphasised word (`{em}` in the words). */
@@ -74,42 +83,54 @@ export function SetupStage({ step }: StageProps) {
   useWalk((s) => s.pv);
   useWalk((s) => s.landed);
   useRun();
-  useMain((s) => s.settings);
+  const settings = useMain((s) => s.settings);
+  const spend = useSetupData((d) => d.spend);
   useSetupData();
-  const view = viewOf(step, walk.seen, !!walk.done.engine);
+  const engineIn = !!engineInForce(settings);
+  const view = viewOf(step, walk.seen, engineIn);
+  /** The daemon has been asked since this page opened. */
+  const [read, setRead] = useState(false);
   const phase: SetupPhase | null = view === "hello" || view === "ready" ? null : view;
   const P = phase ? PHASES[phase]() : null;
   const mode: Mode = phase ?? "all";
 
   useEffect(() => {
-    void loadSetup();
+    void loadSetup().then(() => setRead(true));
     void loadVoice();
   }, []);
 
-  // A phase opened anew: from its first open question, or a review of every one when it is finished.
+  // Between the phases the walk follows what is in force: Settings may have changed it.
+  useEffect(() => {
+    if (read && !phase) fromDaemon();
+  }, [read, phase, settings, spend]);
+
+  // A phase opened anew: from its first open question, or a review of every one when it is finished (the
+  // engine's: when one is in force). What is in force is read first.
   useEffect(() => {
     if (!phase) {
       startRun(null, false);
       return;
     }
+    if (!read) return;
+    fromDaemon();
     const def = PHASES[phase]();
     const w = useWalk.getState().walk;
-    const review = !!w.done[phase] && stepsOf(def).every((s) => w.a[phase][s.id] !== undefined);
+    const review = phase === "engine" ? !!engineInForce(useMain.getState().settings) : !!w.done[phase] && stepsOf(def).every((s) => w.a[phase][s.id] !== undefined);
     startRun(phase, review);
     const cur = currentStep(def);
     if (cur) void speak(def.hi(cur.id === stepsOf(def)[0]?.id && !review, cur));
     else void finishOrSave(def);
     useWalk.setState({ exposed: false, layer: null });
     // a new phase starts once; she speaks through the runner (`speak`), which reads the shell's api then
-  }, [phase]);
+  }, [phase, read]);
 
   useEffect(() => {
-    if (view !== "ready") return;
+    if (view !== "ready" || !read) return;
     useWalk.setState({ exposed: false, layer: null });
-    void speak(walk.done.engine ? (walk.done.twin ? line("setup.ready.say.all") : line("setup.ready.say.one")) : line("setup.ready.say.first"));
+    void speak(engineIn ? (walk.done.twin ? line("setup.ready.say.all") : line("setup.ready.say.one")) : line("setup.ready.say.first"));
     // said once when the summary opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+  }, [view, read]);
 
   // Leaving the setup withdraws what it held for a signature and was not signed.
   useEffect(
@@ -129,7 +150,7 @@ export function SetupStage({ step }: StageProps) {
       view === "hello"
         ? { kicker: [t("setup.kicker"), t("setup.firstRun")], title: t("setup.hello.title"), em: t("setup.hello.title.em") }
         : view === "ready"
-          ? walk.done.engine
+          ? engineIn
             ? { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.ready.yours")], title: t("setup.ready.title"), em: t("setup.ready.title.em") }
             : { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.ready.needed")], title: t("setup.ready.titleFirst"), em: t("setup.ready.titleFirst.em") }
           : PHASES[view]().head;
@@ -145,20 +166,20 @@ export function SetupStage({ step }: StageProps) {
           </span>
         ),
     };
-  }, [view, arabic, walk.done.engine, locale]);
+  }, [view, arabic, engineIn, locale]);
   useStageHead(head);
 
   const prompts: Prompt[] | null = useMemo(() => {
     if (view === "ready")
       return [
-        ...(walk.done.engine ? [{ label: t("setup.ready.start"), run: () => startProject() }] : [{ label: t("setup.setUp"), run: () => lm.goSetup("engine") }]),
+        ...(engineIn ? [{ label: t("setup.ready.start"), run: () => startProject() }] : [{ label: t("setup.setUp"), run: () => lm.goSetup("engine") }]),
         ...(walk.done.twin ? [] : [{ label: t("setup.ready.twin"), run: () => openTwin() }]),
       ];
     if (view === "hello") return [{ label: t("setup.hello.begin"), run: () => begin() }];
     return P?.prompts ?? [];
     // the list changes with the view
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, walk.done.engine, walk.done.twin]);
+  }, [view, engineIn, walk.done.twin]);
   usePrompts(prompts);
 
   const begin = () => {
@@ -246,7 +267,7 @@ export function SetupStage({ step }: StageProps) {
       />
       {view === "hello" ? <Hello onBegin={begin} onSkip={skipAll} /> : null}
       {view === "ready" ? <Summary onChange={change} onTwin={openTwin} onStart={startProject} onSkip={skipAll} /> : null}
-      {P ? <QuestionCard P={P} /> : null}
+      {P && read ? <QuestionCard P={P} /> : null}
       <Layer body={layerBody} />
       <Pill text={pillText} />
     </div>

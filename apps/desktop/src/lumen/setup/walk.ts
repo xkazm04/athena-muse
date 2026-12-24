@@ -11,7 +11,7 @@ export type SetupPhase = "engine" | "tone" | "twin";
 export const SETUP_PHASES: readonly SetupPhase[] = ["engine", "tone", "twin"];
 
 /** How an answer came: the person's own, Athena's (Decide for me), Not sure yet, or a default. */
-export type How = "you" | "athena" | "assumed" | "default" | "skipped";
+export type How = "you" | "athena" | "assumed" | "default";
 
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 export type Answers = Record<string, Json>;

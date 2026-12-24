@@ -36,10 +36,11 @@ export const useSetupData = create<SetupData>()(() => ({
   loaded: false,
 }));
 
-/** Reads what the setup shows; each part that cannot be read says why and the rest still shows. */
+/** Reads what the setup shows, afresh each time it opens: another page may have changed it since. Each part
+ *  that cannot be read says why and the rest still shows. */
 export async function loadSetup(): Promise<void> {
-  const main = useMain.getState();
-  const reads: Promise<unknown>[] = [main.settings ? Promise.resolve() : main.loadSettings()];
+  useSetupData.setState({ loaded: false });
+  const reads: Promise<unknown>[] = [useMain.getState().loadSettings()];
   reads.push(
     (async () => {
       try {
@@ -72,6 +73,15 @@ export async function readTwin(id: string): Promise<TwinDetail | null> {
     useSetupData.setState({ twin: twin ?? null, twinProblem: "" });
     return twin ?? null;
   } catch (e) {
+    // the twin's project was erased: the twin phase starts afresh
+    if (e instanceof DaemonError && e.error === "unknown_ref" && useWalk.getState().walk.twinId === id) {
+      useWalk.getState().reset("twin");
+      useWalk.getState().set((w) => {
+        delete w.twinId;
+      });
+      useSetupData.setState({ twin: null, twinProblem: "" });
+      return null;
+    }
     useSetupData.setState({ twin: null, twinProblem: reasonOf(e, "") });
     return null;
   }
@@ -105,6 +115,14 @@ export function cellClosed(view: SettingsView | null, cell: Cell): string | null
   if (!o) return null;
   if (o.readiness === "planned" || o.readiness === "refused") return o.reason ?? o.readiness;
   return null;
+}
+
+/** The engine Athena would run her next turn on, as the daemon answers it; null while it is not read, while it
+ *  cannot run, and while nothing but the simulated engine stands in for a choice nobody made. */
+export function engineInForce(view: SettingsView | null): EngineId | null {
+  if (!view || view.blocked) return null;
+  if (view.engine === "scripted" && view.source === "default") return null;
+  return engineOption(view, view.engine)?.sign_in === "signed_out" ? null : view.engine;
 }
 
 /** The cell the daemon's own choice already stands for, so a second run starts from it. */

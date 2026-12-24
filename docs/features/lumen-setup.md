@@ -84,6 +84,16 @@ again" opens it too; nothing already set changes.
 
 ## Decisions
 
+**The setup shows what is in force (ADR NEXT-ah).** The walk in the window is how far the person got; what Athena
+runs on is the daemon's answer. The summary's engine, limit, tone and voice are drawn from `GET /settings` and `GET
+/spend`, read afresh each time the setup opens, and say "Reading…" until they are. Settled on opening: the walk's
+answers are overwritten by what is in force, so a setup opened again starts from it, an engine chosen in Settings
+counts as the engine phase done, and confirming without a change writes nothing (not even a pace between two of
+the setup's five). A monthly limit changed with the engine already in force is stored when it is picked, a refusal
+keeping the question open; at a first signature the limit is stored before the engine is chosen, so a refused one
+chooses nothing. Skipping the tone stores and forgets nothing, and says what stays. A twin whose project was erased
+is forgotten by the walk.
+
 **Her voice lines are her own, shorter than her text** ([voice](voice.md#decisions) holds the whole
 decision). In the setup:
 
@@ -123,6 +133,9 @@ decision). In the setup:
 - `lumen/setup/setup.test.tsx`, her voice lines: the voice line spoken and the text shown whole with
   "Said in short"; full and warm, gist and plain; every line said in a walk with a voice line no longer
   than its text.
+- `lumen/setup/setup.test.tsx`, what is in force: the summary against a walk that says otherwise, the reading
+  state, an engine chosen in Settings, a second opening that writes nothing, a refused limit in a review and at the
+  signature, the tone skipped after a choice, an erased twin. Not tried in a browser.
 - `lumen/setup/setup.test.tsx`: the greeting, the engine matrix with a planned cell and its reason,
   Decide for me, B and the pill, hearing through the tone, stored once in the voice, with the system
   service planned, voice's

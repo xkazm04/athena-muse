@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
-import type { TalkDelivery, TalkDetail, TalkMode, HearMode, TalkingTone, WritingTone } from "../../lib/contract";
+import type { TalkDelivery, TalkDetail, TalkMode, HearMode, TalkingTone, Tone, WritingTone } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { getLocale, t, translate, type MessageKey, type Vars } from "../locale/t";
@@ -19,7 +19,7 @@ import { OptButton } from "./kinds";
 import { lm, sleep, speak, useRun, decideRest } from "./run";
 import { line } from "../voice/lines";
 import type { KindProps, LinkDef, PartDef, PhaseDef, StepDef } from "./types";
-import { has, isPv, pulse, useWalk, val, type Json } from "./walk";
+import { has, isPv, pulse, useWalk, val, type Json, type Walk } from "./walk";
 import { holdKey, keyLabel } from "../voice/keys";
 import { cancelVoice, installVoice, loadVoice, sampleVoice, sideWhy, useVoice, type VoiceDirection, type VoiceEngine } from "./voice";
 
@@ -54,10 +54,13 @@ function isWriting(v: unknown): v is WritingTone {
   return !!v && typeof v === "object" && DIALS.every(({ k }) => typeof (v as Record<string, unknown>)[k] === "number");
 }
 
-/** The dials as they stand: the walk's, else what the daemon stores, else a calm colleague. */
+/** The tone's own picks, not yet stored, count only while the tone is being asked. */
+const picking = () => useRun.getState().phase === "tone";
+
+/** The dials as they stand: the picks being made, else what the daemon stores, else a calm colleague. */
 export function dials(): WritingTone {
   const x = X()["tone.dials"];
-  if (isWriting(x)) return x;
+  if (picking() && isWriting(x)) return x;
   const stored = useMain.getState().settings?.tone?.writing;
   return isWriting(stored) ? stored : CALM;
 }
@@ -155,13 +158,18 @@ const TALK0: Talk = { pace: 2, detail: 1, warmth: 1 };
 function isTalk(v: unknown): v is Talk {
   return !!v && typeof v === "object" && ["pace", "detail", "warmth"].every((k) => typeof (v as Record<string, unknown>)[k] === "number");
 }
+/** The nearest of the five paces: the voice's own rate may stand between two of them. */
+const paceOf = (speed: number) => PACE.reduce((best, [, s], i) => (Math.abs(s - speed) < Math.abs(PACE[best]![1] - speed) ? i : best), 0);
+const talkOf = (stored: TalkingTone): Talk => ({
+  pace: paceOf(stored.speed),
+  detail: Math.max(0, DETAIL.findIndex(([d]) => d === stored.detail)),
+  warmth: Math.max(0, DELIVERY.findIndex(([d]) => d === stored.delivery)),
+});
 export function talkDials(): Talk {
   const x = X()["tone.talk"];
-  if (isTalk(x)) return x;
+  if (picking() && isTalk(x)) return x;
   const stored = useMain.getState().settings?.tone?.talking;
-  if (!stored) return TALK0;
-  const pace = PACE.findIndex(([, s]) => Math.abs(s - stored.speed) < 0.001);
-  return { pace: pace < 0 ? 2 : pace, detail: Math.max(0, DETAIL.findIndex(([d]) => d === stored.detail)), warmth: Math.max(0, DELIVERY.findIndex(([d]) => d === stored.delivery)) };
+  return stored ? talkOf(stored) : TALK0;
 }
 function setTalk(d: Talk): void {
   useWalk.getState().set((w) => {
@@ -189,10 +197,12 @@ function voiceOptions(): { v: string; label: string; sub: string }[] {
 export function talkingBody(): TalkingTone {
   const d = talkDials();
   const voice = T().voice;
+  const stored = useMain.getState().settings?.tone?.talking;
   return {
     mode: talkMode(T().talk),
     ...(typeof voice === "string" ? { voice } : {}),
-    speed: PACE[d.pace]![1],
+    // a pace left where it was keeps the voice's own rate
+    speed: stored && paceOf(stored.speed) === d.pace ? stored.speed : PACE[d.pace]![1],
     detail: DETAIL[d.detail]![0],
     delivery: DELIVERY[d.warmth]![0],
   };
@@ -200,19 +210,48 @@ export function talkingBody(): TalkingTone {
 
 /** Stores the tone; talking and hearing land in the voice (the daemon's seam), so the voice is read again. */
 async function storeTone(body: Parameters<typeof api.setTone>[0]): Promise<void> {
+  const now = useMain.getState().settings?.tone as Record<string, object> | undefined;
+  const same = Object.entries(body).every(([part, values]) =>
+    Object.entries(values as object).every(([k, v]) => (now?.[part] as Record<string, unknown> | undefined)?.[k] === v),
+  );
+  if (same) return; // confirming what is in force writes nothing
   putView(await api.setTone(body));
   if (body.talking || body.hearing) void loadVoice();
 }
 
-export const talkLine = () => {
-  const m = talkMode(T().talk);
-  if (!T().talk || m === "text") return t("setup.tone.talk.text.short");
-  const d = talkDials();
-  const parts = [t(m === "talk" ? "setup.tone.talk.talk.short" : "setup.tone.talk.summaries.short"), voiceLabel(T().voice) || t("setup.tone.voice.none"), t(PACE[d.pace]![0]).toLowerCase()];
-  const hear = HEAR.find((h) => h.v === T().hear);
-  if (m === "talk" && hear) parts.push(t("setup.tone.hears", { how: t(hear.short).toLowerCase() }));
+/** How she talks and hears, from what the daemon stores. */
+export function talkLine({ talking, hearing }: Tone): string {
+  if (talking.mode === "text") return t("setup.tone.talk.text.short");
+  const d = talkOf(talking);
+  const parts = [t(talking.mode === "talk" ? "setup.tone.talk.talk.short" : "setup.tone.talk.summaries.short"), voiceLabel(talking.voice) || t("setup.tone.voice.none"), t(PACE[d.pace]![0]).toLowerCase()];
+  const hear = HEAR.find((h) => h.mode === hearing.mode);
+  if (talking.mode === "talk" && hear) parts.push(t("setup.tone.hears", { how: t(hear.short).toLowerCase() }));
   return parts.join(" · ");
-};
+}
+
+/** Writes what is in force over the walk's answers, so a setup opened again starts from it. What was never
+ *  asked is filled in only once the tone is done. */
+export function toneFromDaemon(w: Walk): void {
+  const tone = useMain.getState().settings?.tone;
+  if (!tone?.writing || !tone.talking || !tone.hearing) return;
+  const a = w.a.tone;
+  const all = !!w.done.tone;
+  const put = (id: string, v: Json | undefined) => {
+    if (v === undefined) delete a[id];
+    else if (all || a[id] !== undefined) a[id] = v;
+  };
+  const { mode, voice } = tone.talking;
+  if (all) a.write ??= "default";
+  // picks made before the stored ones are no longer picks
+  if (all || a.style !== undefined) delete w.x["tone.dials"];
+  if (all || a.speech !== undefined) delete w.x["tone.talk"];
+  put("style", { ...tone.writing });
+  put("talk", mode);
+  // with speaking on and no voice named, the walk keeps the one picked
+  if (mode === "text" || voice) put("voice", mode === "text" ? undefined : voice);
+  put("speech", mode === "text" ? undefined : ({ ...talkOf(tone.talking) } as unknown as Json));
+  put("hear", mode === "talk" ? HEAR.find((h) => h.mode === tone.hearing.mode)?.v : undefined);
+}
 
 /** A sample spoken by voice on this computer; nothing plays while it cannot. */
 async function speakSample(text: string, voice: string | undefined, speed: number, onEnd: () => void): Promise<void> {
@@ -838,15 +877,25 @@ export function tonePhase(): PhaseDef {
   };
 }
 
-/** Skip tone: nothing is stored, so the daemon keeps its defaults; the summary says so. */
+/** Skip tone: nothing more is stored or forgotten; she says what stays as it is. */
 export async function skipTone(): Promise<void> {
+  if (useRun.getState().busy) return;
+  const a = T();
+  const stored = a.style !== undefined || a.talk !== undefined;
+  const unstored = !stored && a.write !== undefined;
   useWalk.getState().set((w) => {
-    w.x["tone.dials"] = { ...dials() } as unknown as Json;
-    w.a.tone = { write: "default", talk: "text" };
-    w.how.tone = { write: "skipped", talk: "skipped" };
+    delete w.x["tone.dials"];
+    delete w.x["tone.talk"];
+    delete w.x["tone.round"];
     w.done.tone = true;
   });
-  lm().goSetup(useWalk.getState().walk.done.twin ? "ready" : "twin");
+  useRun.setState({ busy: true });
+  const kept = useMain.getState().settings?.tone?.writing;
+  const name = toneName(isWriting(kept) ? kept : CALM);
+  void speak(stored ? line("setup.tone.skip.kept", { name }) : unstored ? line("setup.tone.skip.unstored") : line("setup.tone.skip.none"));
+  await sleep(1400);
+  useRun.setState({ busy: false });
+  if (useRun.getState().phase === "tone") lm().goSetup(useWalk.getState().walk.done.twin ? "ready" : "twin");
 }
 
 // ---------- the blueprint's three lanes between the person and Athena ----------
@@ -914,7 +963,10 @@ export function toneParts(): PartDef[] {
           extra: talks() && mode !== "all" ? <Wave n={14} seed={4} /> : null,
         };
       },
-      open: () => <p>{talks() ? talkLine() : t("setup.part.talks.open.text")}</p>,
+      open: () => {
+        const stored = useMain.getState().settings?.tone;
+        return <p>{talks() && stored ? talkLine(stored) : t("setup.part.talks.open.text")}</p>;
+      },
     },
     {
       id: "hears",

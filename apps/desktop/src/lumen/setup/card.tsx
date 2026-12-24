@@ -5,17 +5,19 @@
 // stage; B gives the blueprint the whole stage and the pill names the way back.
 
 import { useRef, type ReactNode } from "react";
+import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
+import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Icon, Seal, useCutTip } from "../shell/parts";
 import { VoiceSlot } from "../shell/Voice";
 import { ARABIC } from "./arabic";
-import { cellOf, useSetupData } from "./daemon";
-import { ApiKeyKind, SignInKind, TestKind, cellLabel, engineSign } from "./engine";
+import { engineInForce, engineOption, useSetupData } from "./daemon";
+import { ApiKeyKind, SignInKind, TestKind, engineSign, inForceName, pickInForce } from "./engine";
 import { ChoiceKind, MatrixKind, SignKind } from "./kinds";
 import { Glyph } from "./marks";
 import { answer, currentStep, decideOne, goBack, labelOf, stepsOf, useRun } from "./run";
-import { ToneAbKind, ToneHearKind, ToneListenKind, ToneStyleKind, ToneVoiceKind, talkLine, toneName, dials } from "./tone";
+import { ToneAbKind, ToneHearKind, ToneListenKind, ToneStyleKind, ToneVoiceKind, talkLine, toneName } from "./tone";
 import { AccountKind, ExamplesKind, LimitsKind, VoiceKind, twinSign, twinSummary } from "./twin";
 import type { KindName, KindProps, PhaseDef, StepDef } from "./types";
 import { assumed, setPreview, useWalk, type How, type Json, type SetupPhase } from "./walk";
@@ -130,6 +132,7 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
               phase={P.id}
               cur={cur}
               show={P.id === "engine" ? 5 : 4}
+              already={P.id === "engine" && pickInForce() ? t("setup.engine.sign.inForce") : undefined}
               pick={(v) => pick(v)}
             />
           ) : (
@@ -296,14 +299,17 @@ function WhyLine({ why }: { why: string }) {
 
 export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: SetupPhase) => void; onTwin: () => void; onStart: () => void; onSkip: () => void }) {
   const walk = useWalk((s) => s.walk);
-  const spend = useSetupData((d) => d.spend);
-  const ok = !!walk.done.engine;
+  const view = useMain((s) => s.settings);
+  const unread = useMain((s) => s.settingsProblem);
+  const ok = !!engineInForce(view);
+  const engine = useEngineRow();
+  const tone = view?.tone;
   const twinDone = !!walk.done.twin;
-  const key = typeof walk.a.engine.cap === "number";
+  const done = { ...walk.done, engine: ok };
   const notSure = assumed(walk);
   const row = (id: SetupPhase, mark: ReactNode, name: string, need: string, value: string, sub: string, act: ReactNode) => (
-    <div key={id} className="lm-su-orow" data-id={id} data-done={walk.done[id] ? "" : undefined}>
-      <span className="lm-su-oic">{walk.done[id] ? Glyph.check : mark}</span>
+    <div key={id} className="lm-su-orow" data-id={id} data-done={done[id] ? "" : undefined}>
+      <span className="lm-su-oic">{done[id] ? Glyph.check : mark}</span>
       <span className="lm-su-otx" title={sub ? `${value} · ${sub}` : undefined}>
         <small>{`${name} · ${need}`}</small>
         <b>{value}</b>
@@ -312,7 +318,6 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
       {act}
     </div>
   );
-  const toneSkipped = walk.how.tone.write === "skipped";
   return (
     <section className="lm-su-card" data-over="">
       <div className="lm-su-cin" data-over="">
@@ -334,8 +339,8 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             Glyph.engine,
             t("setup.engine"),
             t("setup.required").toLowerCase(),
-            ok ? cellLabel(cellOf(walk.a.engine.account)) : t("setup.ready.notSet"),
-            ok ? (key ? t("setup.ready.cap", { n: Number(walk.a.engine.cap), spent: (spend?.spent_usd ?? 0).toFixed(2) }) : t("setup.ready.plan")) : t("setup.ready.engineNeed"),
+            engine.value,
+            engine.sub,
             <button type="button" className="lm-su-mini" onClick={() => onChange("engine")}>
               {ok ? t("setup.change") : t("setup.setUp")}
             </button>,
@@ -345,8 +350,8 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             Glyph.tone,
             t("setup.tone"),
             t("setup.optional").toLowerCase(),
-            walk.done.tone && !toneSkipped ? toneName(dials()) : t("setup.ready.toneDefault"),
-            walk.done.tone ? talkLine() : t("setup.tone.talk.text.short"),
+            tone?.writing ? toneName(tone.writing) : unread || t("setup.ready.reading"),
+            tone?.talking && tone.hearing ? talkLine(tone) : "",
             <button type="button" className="lm-su-mini" onClick={() => onChange("tone")}>
               {walk.done.tone ? t("setup.change") : t("setup.set")}
             </button>,
@@ -398,6 +403,28 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
       </div>
     </section>
   );
+}
+
+/** The engine row, from what the daemon answers: never from the walk. */
+function useEngineRow(): { value: string; sub: string } {
+  const view = useMain((s) => s.settings);
+  const unread = useMain((s) => s.settingsProblem);
+  const { spend, spendProblem } = useSetupData();
+  if (!view) return { value: unread || t("setup.ready.reading"), sub: "" };
+  const id = engineInForce(view);
+  if (!id) {
+    const chosen = engineOption(view, view.engine);
+    const why = view.blocked ?? (chosen?.sign_in === "signed_out" ? wordsOf(chosen, "sign_in_reason") : undefined);
+    return { value: t("setup.ready.notSet"), sub: why ?? t("setup.ready.engineNeed") };
+  }
+  const billing = engineOption(view, id)?.billing;
+  const value = inForceName(view);
+  if (id === "scripted") return { value, sub: t("setup.ready.simulated") };
+  if (billing === "plan") return { value, sub: t("setup.ready.plan") };
+  if (billing !== "own_key") return { value, sub: t("setup.ready.local") };
+  if (!spend) return { value, sub: spendProblem || t("setup.ready.reading") };
+  const spent = spend.spent_usd.toFixed(2);
+  return { value, sub: spend.month_usd === undefined ? t("setup.ready.capNone", { spent }) : t("setup.ready.cap", { n: spend.month_usd, spent }) };
 }
 
 const SHORTS: Record<SetupPhase, Record<string, string>> = { engine: {}, tone: {}, twin: {} };

@@ -13,10 +13,11 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice, spokenOf, useVoice as useWords } from "../shell/words";
 import { resetReading, useReading } from "../voice/readout";
 import { resetVoiceStatus } from "../voice/status";
-import { useSetupData } from "./daemon";
+import { readTwin, useSetupData } from "./daemon";
+import { engineSign } from "./engine";
 import { useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
-import { blank, useWalk, type Walk } from "./walk";
+import { blank, useWalk, type Json, type Walk } from "./walk";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -65,10 +66,18 @@ function setWalk(fn: (w: Walk) => void) {
   useWalk.setState({ walk: w, exposed: false, layer: null, landed: null, pv: null, pulse: null });
 }
 
-async function open(hash: string) {
+/** What the daemon stores once a test says the tone was chosen that way. */
+const spoken = (mode: string, hear = "type") =>
+  ({ ...view, tone: { ...view.tone, talking: { ...view.tone.talking, mode, ...(mode === "text" ? {} : { voice: "af_heart" }) }, hearing: { ...view.tone.hearing, mode: hear } } }) as unknown as SettingsView;
+/** A daemon with an engine chosen: what the summary and a second run read. */
+const chosen = (id: EngineOption["id"], over: Partial<SettingsView> = {}) =>
+  ({ ...view, engine: id, source: "setting", choice: id, keys: { anthropic: "sealed" }, engines: view.engines.map((o) => (o.id === "claude_api" ? { ...o, billing: "own_key" } : o)), ...over }) as SettingsView;
+const spend = (month_usd?: number) => ({ month: "2026-12", spent_usd: 1.5, held_usd: 0, cost_estimated: true, metered: [], unmetered: [], ...(month_usd === undefined ? {} : { month_usd }) });
+
+async function open(hash: string, settings: SettingsView | null = view) {
   window.location.hash = hash;
   resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings: view, active: undefined, waiting: [] });
+  useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings, active: undefined, waiting: [] });
   await act(async () => {
     render(<Shell />);
   });
@@ -89,6 +98,7 @@ beforeEach(() => {
   useSetupData.setState({ spend: null, spendProblem: "", connections: null, twin: null, twinProblem: "", loaded: false });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.settings).mockImplementation(async () => useMain.getState().settings!);
   vi.mocked(api.setTone).mockImplementation(async () => view);
   // the voice cannot be read unless a test says it can
   vi.mocked(api.voiceStatus).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
@@ -138,7 +148,7 @@ describe("the setup", () => {
       w.done.engine = true;
       w.a.tone = { write: "default", style: { warmth: 2, brevity: 2, challenge: 2, initiative: 2 }, talk: "talk", voice: "af_heart", speech: { pace: 2, detail: 1, warmth: 1 } };
     });
-    await open("#setup/tone");
+    await open("#setup/tone", spoken("talk", "whisper"));
     expect(within(card()).getByRole("heading", { name: "How should I hear you?" })).toBeTruthy();
     const system = within(card()).getByRole("button", { name: /speech service/ });
     expect(system.getAttribute("aria-disabled")).toBe("true");
@@ -164,7 +174,7 @@ describe("the setup", () => {
       w.done.engine = true;
       w.a.tone = { write: "default", style: { warmth: 2, brevity: 2, challenge: 2, initiative: 2 }, talk: "summaries" };
     });
-    await open("#setup/tone");
+    await open("#setup/tone", spoken("summaries"));
     await waitFor(() => expect(within(card()).getByRole("button", { name: "Download 357 MB" })).toBeTruthy());
     // the voices are voice's own list: the two it has, not the prototype's four
     expect(within(card()).getAllByRole("button", { name: /George/ }).length).toBeGreaterThan(0);
@@ -180,13 +190,149 @@ describe("the setup", () => {
       w.a.engine = { account: "anthropic:plan", signin: "signed", test: "after", store: "signed" };
       w.how.engine = { account: "you", test: "assumed" };
     });
-    await open("#setup/ready");
+    await open("#setup/ready", chosen("claude_code"));
     expect(within(card()).getByText("Revisit later")).toBeTruthy();
     expect(card().textContent).toMatch(/Engine: /);
     expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Start your first project" })));
     expect(window.location.hash).toBe("#start");
     expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
+  });
+});
+
+describe("the setup shows what is in force", () => {
+  const row = (id: string) => card().querySelector<HTMLElement>(`.lm-su-orow[data-id="${id}"]`)!;
+  const signedOnPlan = () =>
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.done.tone = true;
+      w.signed.engine = "2026-12-20T10:00:00Z";
+      w.a.engine = { account: "anthropic:plan", signin: "signed", cap: 5, test: "ok", store: "signed" };
+    });
+  const nothingWritten = () => {
+    expect(api.chooseEngine).not.toHaveBeenCalled();
+    expect(api.setGlobalSpend).not.toHaveBeenCalled();
+    expect(api.setTone).not.toHaveBeenCalled();
+  };
+
+  it("sums up the engine, limit, tone and voice the daemon answers, whatever the walk holds", async () => {
+    signedOnPlan();
+    vi.mocked(api.globalSpend).mockResolvedValue(spend(50));
+    await open("#setup/ready", chosen("claude_api", { tone: { ...spoken("summaries").tone, writing: { warmth: 1, brevity: 4, challenge: 4, initiative: 2 } } }));
+    expect(row("engine").textContent).toContain("Anthropic key");
+    expect(row("engine").textContent).toContain("Monthly limit $50 over every project");
+    expect(row("tone").textContent).toContain("Straight talker");
+    expect(row("tone").textContent).toContain("Spoken summaries");
+  });
+
+  it("says it is reading while the daemon has not answered", async () => {
+    signedOnPlan();
+    vi.mocked(api.settings).mockReturnValue(new Promise(() => undefined));
+    await open("#setup/ready", null);
+    expect(row("engine").textContent).toContain("Reading…");
+    expect(row("tone").textContent).toContain("Reading…");
+  });
+
+  it("counts an engine chosen in Settings: the phase is done and Ready can start", async () => {
+    setWalk((w) => void (w.seen = true));
+    await open("#setup/ready", chosen("codex"));
+    expect(row("engine").hasAttribute("data-done")).toBe(true);
+    expect(row("engine").textContent).toContain("ChatGPT plan");
+    expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("opened again starts from what is in force, and confirming changes nothing", async () => {
+    signedOnPlan();
+    vi.mocked(api.globalSpend).mockResolvedValue(spend(30));
+    await open("#setup/engine", chosen("claude_api"));
+    // the walk's old plan sign-in is gone: the key engine in force is what stands selected
+    expect(useWalk.getState().walk.a.engine).toMatchObject({ account: "anthropic:key", cap: 30 });
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Anthropic key/ })));
+    await waitFor(() => expect(within(card()).getByRole("button", { name: "Keep this key" })).toBeTruthy());
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Keep this key" })));
+    // a limit set elsewhere is one of the options, already selected
+    await waitFor(() => expect(within(card()).getByRole("button", { name: /\$30 a month/ }).getAttribute("aria-pressed")).toBe("true"));
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /\$30 a month/ })));
+    await waitFor(() => expect(useRun.getState().last).toBe("cap"));
+    nothingWritten();
+  });
+
+  it("confirming the tone as it stands writes nothing, a change made in Settings included", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.done.tone = true;
+      w.a.tone = { write: "default", style: { warmth: 4, brevity: 1, challenge: 2, initiative: 2 }, talk: "text" };
+      w.x["tone.dials"] = { warmth: 4, brevity: 1, challenge: 2, initiative: 2 };
+    });
+    await open("#setup/tone");
+    expect(useWalk.getState().walk.a.tone.style).toEqual(view.tone.writing);
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Either/ })));
+    useRun.setState({ forced: "style" });
+    await act(async () => void useWalk.getState().set(() => undefined));
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "That's right" })));
+    nothingWritten();
+  });
+
+  it("stores a limit changed in a review as it is picked, and keeps the question open on a refusal", async () => {
+    signedOnPlan();
+    vi.mocked(api.globalSpend).mockResolvedValue(spend(50));
+    vi.mocked(api.setGlobalSpend).mockRejectedValue(new DaemonError(400, "bad_request", "the cap is too high"));
+    await open("#setup/engine", chosen("claude_api"));
+    useRun.setState({ forced: "cap" });
+    await act(async () => void useWalk.getState().set(() => undefined));
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /\$20 a month/ })));
+    expect(api.setGlobalSpend).toHaveBeenCalledWith(20);
+    expect(within(card()).getByRole("alert").textContent).toContain("the cap is too high");
+    expect(useWalk.getState().walk.a.engine.cap).toBe(50);
+    cleanup();
+    await open("#setup/ready", chosen("claude_api"));
+    expect(row("engine").textContent).toContain("$50");
+  });
+
+  it("chooses nothing at the signature when the limit is refused", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.a.engine = { account: "anthropic:key", cap: 20 };
+    });
+    vi.mocked(api.setGlobalSpend).mockRejectedValue(new DaemonError(400, "bad_request", "the cap is too high"));
+    await open("#setup/engine", chosen("claude_code", { engine: "scripted", source: "default", choice: undefined }));
+    const item = engineSign();
+    await expect(item.onSign!(item)).rejects.toThrow("the cap is too high");
+    expect(api.chooseEngine).not.toHaveBeenCalled();
+  });
+
+  it("says what stays when the tone is skipped after a choice, and keeps it", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.a.tone = { write: ["a", "a", "a"], style: view.tone.writing as unknown as Json };
+    });
+    await open("#setup/tone");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Skip tone" })));
+    await waitFor(() => expect(document.querySelector(".lm-line")?.textContent).toContain("What you already chose is stored and stays"));
+    expect(useWalk.getState().walk.a.tone.write).toEqual(["a", "a", "a"]);
+    nothingWritten();
+  });
+
+  it("forgets a twin whose project was erased, and keeps one that only could not be read", async () => {
+    const withTwin = () =>
+      setWalk((w) => {
+        w.seen = true;
+        w.twinId = "tw_1";
+        w.done.twin = true;
+        w.signed.twin = "2026-12-20T10:00:00Z";
+        w.a.twin = { channels: "email" };
+      });
+    withTwin();
+    vi.mocked(api.twin).mockRejectedValue(new DaemonError(500, "bad_request", "broke"));
+    await readTwin("tw_1");
+    expect(useWalk.getState().walk.twinId).toBe("tw_1");
+    vi.mocked(api.twin).mockRejectedValue(new DaemonError(404, "unknown_ref", "no such twin"));
+    await readTwin("tw_1");
+    const w = useWalk.getState().walk;
+    expect([w.twinId, w.done.twin, w.signed.twin, w.twinSkipped, w.a.twin]).toEqual([undefined, false, undefined, false, {}]);
   });
 });
 
