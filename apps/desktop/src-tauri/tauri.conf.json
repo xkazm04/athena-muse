@@ -5,7 +5,7 @@
   "identifier": "ai.athena.meta",
   "build": {
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "node node_modules/vite/bin/vite.js",
     "frontendDist": "../dist",
     "beforeBuildCommand": "pnpm build"
   },
