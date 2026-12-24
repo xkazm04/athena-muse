@@ -99,6 +99,22 @@ describe("money", () => {
     expect(moneyInText("ABC 12 is not money")).toBe("ABC 12 is not money");
   });
 
+  it("writes a money column's nil as a dash and leaves an amount not known empty, never CZK 0 for either", () => {
+    // played (UI night, critic): the flat's effects assumed none and the ones not known both read "CZK 0"
+    const block: Block = { id: "b-price", kind: "table", title: "What sets its price", span: 6, config: {} };
+    const rows = [
+      { record_id: "r1", cells: ["Base", 8900000, "54 m²"] },
+      { record_id: "r2", cells: ["Building", 0, "Brick (assumed)"] },
+      { record_id: "r3", cells: ["Street", null, "Not known yet"] },
+    ];
+    const value: BlockValue = { table: { columns: ["what", "effect", "flat"], heads: ["What", "Effect on price (CZK)", "Your flat"], rows, more: 0 } };
+    const { container } = render(<Scoped scope={scope}>{RENDERERS.table.body(block, value)}</Scoped>);
+    const effect = [...container.querySelectorAll("tbody tr")].map((r) => r.querySelectorAll("td")[1]!.textContent);
+    expect(effect).toEqual(["CZK\u00a08,900,000", "–", ""]);
+    // a column that is not money keeps an empty cell empty
+    expect(container.querySelectorAll("tbody tr")[2]!.querySelectorAll("td")[2]!.textContent).toBe("Not known yet");
+  });
+
   it("sets a checklist's costs in one style, the sum with them", () => {
     vi.mocked(api.spaceRecords).mockResolvedValue([]);
     const block: Block = { id: "b-shop", kind: "checklist", title: "Shopping", span: 6, config: {} };

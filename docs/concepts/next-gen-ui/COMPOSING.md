@@ -263,6 +263,11 @@ the mistake whatever the model writes.
   option**, because after an answer the café's panel, scrolled to its next question, stopped on half of
   "In my own words". Café, `h-cafe-1-open` → `i-cafe-scrolled`. Layout (`needs.css`, scroll snapping on
   the parts `useWholeEnd` counts).
+- **When a money column holds nothing, it says nothing: its nil is a dash, as a ledger writes it, and an
+  amount not known stays empty**, because the flat's effects assumed none and the ones not known both
+  read "CZK 0", a figure no one gave. An empty cell is also a line a column does not apply to (a venue's
+  cost per guest), so it is never written "not known". Flat, `k-flat-small` → `m-flat-small`. Part
+  (`use/lines.tsx`, a table's money cell).
 - **When an overview carries a figure, the figure outranks the person's title over it**, because the
   flat's 28 px estimate stood under a 32 px title and read as a footnote to it (the critic). Flat,
   `e-flat-small` → `g-flat-small`. Token-level CSS (`--lm-fs-answer`, 36 px, in `tokens.css`).

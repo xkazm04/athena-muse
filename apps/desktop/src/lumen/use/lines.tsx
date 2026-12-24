@@ -148,7 +148,17 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   // a money column writes its amounts in one style, and an amount in words is written as the page writes
   // money (UI night, critic: "170,000 CZK" in a cell beside "CZK 9,200,000")
   const cents = money.map((m, i) => !!m && centsIn(body.map((r) => r.cells[i])));
-  const said = (c: Cell, i: number) => (typeof c === "number" && money[i] ? figure(c, money[i], undefined, cents[i]) : moneyInText(cellText(c)));
+  // its nil is a dash, as a ledger writes it; an amount not known (null) stays empty, never 0, since an
+  // empty cell is also a line the column does not apply to (UI night, critic: the flat's effects assumed
+  // none and the ones not known both read "CZK 0")
+  const said = (c: Cell, i: number): ReactNode =>
+    money[i] && c === 0 ? (
+      <span title={figure(0, money[i])}>–</span>
+    ) : typeof c === "number" && money[i] ? (
+      figure(c, money[i], undefined, cents[i])
+    ) : (
+      moneyInText(cellText(c))
+    );
   const sumCell = (s: number | null, i: number): string => {
     if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
     if (s === null) return "";
