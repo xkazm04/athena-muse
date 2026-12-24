@@ -103,3 +103,10 @@ export function leadOf(text: string, most = LEAD): string | null {
   }
   return out.trim().length < text.trim().length ? out : null;
 }
+
+/** A short answer as it is set large: one sentence drops its full stop, as a display figure does (UI
+ *  night, critic: "391." on the page); a question, an exclamation or two sentences stand as written. */
+export function displayed(text: string): string {
+  const t = text.trim();
+  return /^[^\n]*[^.\s]\.$/.test(t) && !/[.!?]\s/.test(t) ? t.slice(0, -1) : text;
+}

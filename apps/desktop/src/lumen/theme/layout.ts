@@ -1,7 +1,7 @@
 // The layout constants of a page the model composes (COMPOSING.md "Layout constants"). Each is a design
 // rule learnt from a played page, not a person's setting: none changes what is spent or decided, only how
-// what is there is laid out, so none is in the settings catalogue. The widths reach the sheets as custom
-// properties set on the frame (LumenShell), so this module is their one home.
+// what is there is laid out, so none is in the settings catalogue. The widths and sizes reach the sheets as
+// custom properties set on the frame (LumenShell), so this module is their one home.
 
 import type { CSSProperties } from "react";
 
@@ -30,5 +30,20 @@ export const READING = {
   range: "40em",
 } as const;
 
-/** The reading widths as the sheets read them (`var(--lm-read-table)` and so on). */
-export const READING_VARS: CSSProperties = Object.fromEntries(Object.entries(READING).map(([k, v]) => [`--lm-read-${k}`, v])) as CSSProperties;
+/** Sizes a part keeps whatever its place: a route's stop has a floor, past which the route wraps onto more
+ *  rows (nine 120 px stops wrapped to four lines each, the trip); a collage is as tall as a handful of
+ *  figures read, and gives way below it (nine figures took 1190 x 640 px, the wedding at 1920). */
+export const SIZES = {
+  stop: "13em",
+  collage: "18em",
+} as const;
+
+/** What a card may leave empty of its place before the room goes to a part with more to show: a quarter
+ *  (the critic's rule; the trip's map card stood 60% empty beside a checklist hiding a step). */
+export const SLACK = 0.25;
+
+/** The widths and sizes as the sheets read them (`var(--lm-read-table)`, `var(--lm-size-stop)`). */
+export const LAYOUT_VARS: CSSProperties = Object.fromEntries([
+  ...Object.entries(READING).map(([k, v]) => [`--lm-read-${k}`, v]),
+  ...Object.entries(SIZES).map(([k, v]) => [`--lm-size-${k}`, v]),
+]) as CSSProperties;

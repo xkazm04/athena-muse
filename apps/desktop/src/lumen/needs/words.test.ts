@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { leadOf } from "./page";
+import { displayed, leadOf } from "./page";
 
 const sheet = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 /** The block of the rule whose whole selector is `selector`. */
@@ -34,5 +34,16 @@ describe("her words beside a question", () => {
     expect(leadOf("A first long sentence here. And a second.", 10)).toBe("A first long sentence here.");
     expect(leadOf("Short. Words.")).toBeNull();
     expect(leadOf("هذا تقدير أولي؟ نعم.", 12)).toBe("هذا تقدير أولي؟");
+  });
+});
+
+describe("a short answer set large", () => {
+  // played (UI night, critic): "391." set as a display figure, its full stop the page's last mark
+  it("drops the full stop of one sentence, never a question's mark or a number's point", () => {
+    expect(displayed("17 × 23 = 391.")).toBe("17 × 23 = 391");
+    expect(displayed("About 3.5 km.")).toBe("About 3.5 km");
+    expect(displayed("Is it 391?")).toBe("Is it 391?");
+    expect(displayed("It is 391. Check it.")).toBe("It is 391. Check it.");
+    expect(displayed("Line one.\nLine two.")).toBe("Line one.\nLine two.");
   });
 });

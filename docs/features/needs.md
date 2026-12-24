@@ -238,13 +238,25 @@ in capitals. A part is told its heads are a few words with the unit in the head,
 currency on the whole page, in whole amounts (`needs/part_prompts.py`, `BUILD_FRAME`); a head that counts
 in thousands or millions gives its numbers no currency, in the window and in the overview (played: 9.2
 under "Price (million CZK)" set as "CZK 9.20"). A column holds what is known, never the same words in
-every row (played: "Not booked yet" in each of the appointments' rows).
+every row (played: "Not booked yet" in each of the appointments' rows), a cell not known is null, never 0
+("CZK 0" for the flat's unknown effects), an amount's number goes in a money column rather than in a
+cell's words, the column that answers the need comes right after the first (the café's reorder points),
+and one table holds one kind of row (the sale's factors and example flats). A part's amounts keep their
+cents all or none (`centsIn`; played: "€4" beside "€7.50"), and an amount written in a cell's words after
+its code is written as the page writes money ("170,000 CZK" becomes "CZK 170,000", `moneyInText`). A
+number and its unit, a currency and its amount, a day and its month never part across lines in her words
+and the person's title (`heldTogether`; played: "54 / m²").
 
 What she wrote is the page (UI night, the job ad): with no part drawn and questions to ask, her words that
 run past their lead stand as a part, "What she wrote", whole at a reading width, and the questions dock
 beside it; beside parts, so do her words past her note from 600 characters on. Her first paragraph, which
-says what she wrote, stays with the questions. A page that stands one part, or two side by side, sets
-each as tall as what it holds. A milestone in a narrow panel sets its
+says what she wrote, stays with the questions; where its card holds two measures it runs in two columns.
+Every card ends with what it holds, up to its place (ADR NEXT-ad in lumen.md): an overview across the
+page has rows as tall as it draws, an overview and her writing give way inside their card, and a column
+that hides lines beside a side that ends early, or beside an overview, takes half the page, measured. A
+table across the page takes the table's width; beside another part it fills its card. Opened, a part
+shows every line; a part that shows all of them at L0 is not offered open. A slot drawn after the answers
+says what it will hold and its tag says when, once. A milestone in a narrow panel sets its
 date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
 cost ("Options ›") rather than a pill beside it.
 

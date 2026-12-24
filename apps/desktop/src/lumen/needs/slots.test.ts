@@ -21,6 +21,16 @@ describe("the places of a need's page", () => {
     ]);
     expect(pagePlan([part("table", 3), part("checklist", 3), part("timeline", 3)]).map((p) => p.span)).toEqual([4, 4, 4]);
     expect(pagePlan([])).toEqual([]);
+    // played (UI night, critic): a three-row table took two thirds of the page while the checklist beside
+    // it hid three of its seven steps; a wide table with fewer lines than the list beside it shares halves
+    expect(sizes(pagePlan([part("table", 3, { columns: 3 }), part("checklist", 7)]))).toEqual([
+      [0, 6, 3],
+      [1, 6, 3],
+    ]);
+    expect(sizes(pagePlan([part("table", 9, { columns: 3 }), part("checklist", 7)]))).toEqual([
+      [0, 8, 3],
+      [1, 4, 3],
+    ]);
   });
 
   it("gives the part that matters most the lead, and a long list the column beside it", () => {
@@ -64,6 +74,16 @@ describe("the places of a need's page", () => {
     expect(sizes(pagePlan([overview("board", 15), part("timeline", 5)]))).toEqual([
       [0, 8, 3],
       [1, 4, 3],
+    ]);
+    // measured roomy (the column hides lines beside a side that ends early): halves, the rest under
+    expect(sizes(pagePlan([overview("board", 15), part("checklist", 14)], true))).toEqual([
+      [0, 6, 3],
+      [1, 6, 3],
+    ]);
+    expect(sizes(pagePlan([overview("collage", 16), part("checklist", 12), part("timeline", 3)], true))).toEqual([
+      [0, 6, 2],
+      [1, 6, 3],
+      [2, 6, 1],
     ]);
     // a wide table stays under it
     expect(sizes(pagePlan([overview("board", 15), part("table", 5, { columns: 4 })]))).toEqual([

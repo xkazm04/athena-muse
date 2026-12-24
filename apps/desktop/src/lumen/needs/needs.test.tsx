@@ -426,7 +426,7 @@ describe("a need that starts with its questions", () => {
     for (const title of ["The route", "Book first"]) {
       const slot = panel(title);
       expect(within(slot).getByText("Drawn after your answers")).toBeTruthy();
-      expect(within(slot).getByText("Waits for your answers")).toBeTruthy();
+      expect(within(slot).queryByText("Waits for your answers")).toBeNull(); // its tag says it, once
       expect(within(slot).queryByText("The reply ended before this part was built.")).toBeNull();
     }
     expect(screen.getAllByText("Draft project")).toHaveLength(2); // in the head, and on the decision panel
@@ -470,7 +470,7 @@ describe("the decision panel on a need's page", () => {
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "17 × 23 is 391.", parts: [] }]);
     await open("#p/spc_n/use");
     expect(screen.queryByRole("dialog", { name: "Decisions" })).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Her answer" })).getByText("17 × 23 is 391.")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Her answer" })).getByText("17 × 23 is 391")).toBeTruthy(); // set large, its full stop dropped
     expect(panel("Price my flat").querySelectorAll(".lm-panel:not([data-spare])")).toHaveLength(0);
   });
 

@@ -8,7 +8,6 @@ export const decision = {
   // questions first (COMPOSITION.md 1): a project-like need begins as a draft, its parts drawn after the answers
   "decision.draft": "Draft project",
   "decision.slot.later": "Drawn after your answers",
-  "decision.slot.laterLine": "Waits for your answers",
 
   // the panel
   "decision.title": "Decisions",

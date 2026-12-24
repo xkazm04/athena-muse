@@ -76,6 +76,9 @@ function band(parts: readonly PagePart[], rows: number, width = 12): Place[] {
     const narrow = width === 12 ? 4 : width / 2;
     const broad = width - narrow;
     const figure = parts.findIndex((p) => ONE_FIGURE.has(p.kind));
+    // a wide table leads unless the list beside it has more lines to show: then they share halves
+    const roomier = wide(a) !== wide(b) && (wide(a) ? b : a).lines > (wide(a) ? a : b).lines;
+    if (figure < 0 && roomier) return [{ span: width / 2, rows }, { span: width / 2, rows }];
     const lead = figure >= 0 ? 1 - figure : wide(a) !== wide(b) ? (wide(a) ? 0 : 1) : RANK[a.weight ?? "supporting"] !== RANK[b.weight ?? "supporting"] ? (RANK[a.weight ?? "supporting"] < RANK[b.weight ?? "supporting"] ? 0 : 1) : -1;
     if (lead < 0) return [{ span: width / 2, rows }, { span: width / 2, rows }];
     return parts.map((_, n) => ({ span: n === lead ? broad : narrow, rows }));
@@ -95,8 +98,10 @@ export interface Placed extends Place {
  * parts share the rows it leaves, the more they matter the sooner (`pageOrder`); when it takes two and a
  * list beside it is long, the overview takes eight columns and the list a column the page's height, the
  * rest under the overview. With no overview, the part that matters most and a long list share the page so.
+ * `roomy`: the page measured the column hiding lines while the side beside it ends early; with one part
+ * or none under the lead, the column takes half the page (NeedStage's useRoomy).
  */
-export function pagePlan(parts: readonly PagePart[]): Placed[] {
+export function pagePlan(parts: readonly PagePart[], roomy = false): Placed[] {
   if (!parts.length) return [];
   const top = parts[0]!.kind === OVERVIEW ? 0 : -1;
   const ranked = pageOrder(parts.slice(top + 1)).map((n) => n + top + 1);
@@ -116,10 +121,19 @@ export function pagePlan(parts: readonly PagePart[]): Placed[] {
     const others = ranked.filter((n) => n !== column);
     // the lead (the overview, or the part that matters most), the column beside it, the rest under the lead
     const lead = top === 0 ? 0 : others.shift()!;
-    const under = band(of(others), 1, 8);
+    // two parts alone, the list with more lines than the lead: they share halves (UI night, critic: a
+    // three-row table took two thirds of the page while the checklist beside it hid three of seven)
+    if (top < 0 && !others.length && parts[lead]!.lines < parts[column]!.lines)
+      return [
+        { at: lead, span: 6, rows: PAGE_ROWS },
+        { at: column, span: 6, rows: PAGE_ROWS },
+      ];
+    // `roomy`, the page measured the column hiding lines beside a side that ends early: they share halves
+    const half = roomy && others.length <= 1;
+    const under = band(of(others), 1, half ? 6 : 8);
     return [
-      { at: lead, span: 8, rows: others.length ? 2 : PAGE_ROWS },
-      { at: column, span: 4, rows: PAGE_ROWS },
+      { at: lead, span: half ? 6 : 8, rows: others.length ? 2 : PAGE_ROWS },
+      { at: column, span: half ? 6 : 4, rows: PAGE_ROWS },
       ...others.map((n, i) => ({ at: n, ...under[i]! })),
     ];
   }

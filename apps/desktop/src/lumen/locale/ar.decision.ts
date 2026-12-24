@@ -20,7 +20,6 @@ export const decision = {
 
   "decision.draft": "مشروع مسودة",
   "decision.slot.later": "يُرسم بعد إجاباتك",
-  "decision.slot.laterLine": "ينتظر إجاباتك",
 
   "decision.title": "القرارات",
   "decision.open": {

@@ -214,8 +214,12 @@ tile that says how many lines it holds and what they cost ("3 smaller lines €2
 (UI night: tiles showed a price with no words). The lines with no cost are one link, "N more to do", that opens their list at L1
 (with no line priced, every line is a tile of one size). One row tall (three parts under it), the
 overview sets its figure and words beside its graphic, its sentence whole. A closed route shows the stops
-that fit its room whole, each at least ten letters wide, then "N more stops", which opens the route; the
-bookings hung on them stand in their own list until it is opened. Past the tiles'
+that fit its room whole, each at least thirteen letters wide (about 160 px; the critic: nine 120 px
+columns wrapped each stop to four lines), the route wrapping onto more rows, then "N more stops", which
+opens the route; the bookings hung on them stand in their own list until it is opened. A collage's tiles
+take a step of the page's accent that each palette sets (`--lm-tile-step`; at 8% a light look's tiles read
+blank, 1.04:1), its words the ink a step darker. A total says what it totals ("Total of 24 priced lines"),
+and the overview's money keeps its cents in every amount or in none (`centsIn`). Past the tiles'
 ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
 change alone; a map draws the stops in order joined by legs, each booking under its stop
@@ -245,6 +249,23 @@ part whose lines the overview draws stands aside at L0** (ADR NEXT-aa). The need
 was kept with).
 
 ## Decisions
+
+- **ADR NEXT-ad: a need's cards are sized by what they hold, measured, and money is set once a part**
+  (UI night, 24 December 2026; the independent critic's re-shoot, 17 of 52 passing, and the Director's
+  rulings). The page plan works each part's place out from what the model says it holds (`pagePlan`), but
+  a count cannot know what a page renders at a size: cards stretched to their tracks held empty space
+  while a neighbour hid rows behind "N more", and one part set "€4" beside "€7.50". Now every card on a
+  need's page ends with what it holds, up to its place (an overview and her writing give way inside it);
+  an overview across the page has rows as tall as it draws; the window measures the plan it drew, and a
+  column that hides lines beside a side that ends a quarter short, or two lines beside an overview, takes
+  half the page for that plan at that size (`useRoomy`, `pagePlan(…, roomy)`); an opened part shows every
+  line, and a part that shows all of them is not offered open. A part's money keeps cents in all of its
+  amounts or in none (`centsIn`), and an amount the model wrote in a table's words is written as the page
+  writes money (`moneyInText`). The design rules these lean on (the reading widths, `STRIP_MIN`, `LEAD`,
+  `WRITTEN`, `SLACK`) live in `lumen/theme/layout.ts`, not in the settings catalogue: they change only
+  how what is there is laid out. Reversible: `roomy` is one flag, the fit is one sheet rule, `cents` is an
+  optional argument (unset, `figure` writes as before). Rules learnt on the way are in
+  `docs/concepts/next-gen-ui/COMPOSING.md`.
 
 - **ADR NEXT-aa: the overview stands for the part it draws** (UI night, 24 December 2026; the critic's
   rule "never draw the same lines twice at L0", the Director's brief). The collage drew the budget table's

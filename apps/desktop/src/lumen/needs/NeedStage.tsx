@@ -7,7 +7,7 @@
 // first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-m)
 // keeps its outlines until the person has answered.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -28,11 +28,11 @@ import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
 import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
-import { leadOf, pageOf } from "./page";
-import { linesOf, OVERVIEW, pagePlan, type PagePart } from "./slots";
+import { displayed, leadOf, pageOf } from "./page";
+import { linesOf, OVERVIEW, PAGE_ROWS, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
-import { WRITTEN } from "../theme/layout";
+import { SLACK, WRITTEN } from "../theme/layout";
 import { heldTogether } from "../locale/format";
 
 const ADD = "need-add";
@@ -215,6 +215,9 @@ export function NeedStage({ project }: StageProps) {
   useStageHead(head);
   usePrompts(NO_PROMPTS);
 
+  // the page measures what it drew at the size it is given: a column that hides lines beside a side that
+  // ends early takes half the page (useRoomy)
+  const roomy = useRoomy();
   const panels = useMemo<PanelDef[]>(() => {
     if (!project) return [];
     // An outline's places first, in its order, each keeping its panel from outline to part; then any part
@@ -239,7 +242,12 @@ export function NeedStage({ project }: StageProps) {
     const rest = all.filter((p) => !graphic.includes(p) && !drawn.includes(p));
     // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
     const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
-    const plan = pagePlan(shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p)))));
+    const key = `${shown.map((p) => p.id).join("|")}@${pill ? "pill" : place}`;
+    const plan = pagePlan(
+      shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p)))),
+      roomy.at === key,
+    );
+    roomy.plan.current = { key, ids: plan.map((x) => shown[x.at]!.id), column: plan.findIndex((x, n) => n > 0 && x.span === 4 && x.rows === PAGE_ROWS && plan[0]!.span === 8) };
     const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
@@ -259,7 +267,8 @@ export function NeedStage({ project }: StageProps) {
     });
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
     return [...defs, add];
-  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote]);
+  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, roomy.at, roomy.plan, pill, place]);
+  useRoomyMeasure(roomy, panels);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
   const stopped = live ? "" : page.stopped || (here && failed ? words : "");
@@ -282,7 +291,7 @@ export function NeedStage({ project }: StageProps) {
     </p>
   ) : text ? (
     <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
-      <Prose text={heldTogether(text)} live={live} />
+      <Prose text={heldTogether(text.length <= SHORT && !live && place === "answer" ? displayed(text) : text)} live={live} />
     </div>
   ) : (
     <p className="lm-dc__wait">
@@ -373,6 +382,67 @@ export function NeedStage({ project }: StageProps) {
   );
 }
 
+/**
+ * The page's column measured: when the list standing as a column beside the lead hides lines while the
+ * side beside it ends a quarter of the column's height or more short of its foot (its cards end with what
+ * they hold), or hides two or more beside an overview, whose graphic reflows at any width, the column
+ * takes half the page for that plan and that size (UI night, critic: the trip's checklist hid a step
+ * beside a map card 60% empty; the wedding's timeline hid five of eleven beside nine figures; the room
+ * goes to the part with more to show). `at` is the plan it was measured for; a new width measures again.
+ */
+interface Roomy {
+  at: string | null;
+  setAt: (key: string | null) => void;
+  plan: { current: { key: string; ids: string[]; column: number } | null };
+}
+
+function useRoomy(): Roomy {
+  const [at, setAt] = useState<string | null>(null);
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  const plan = useRef<Roomy["plan"]["current"]>(null);
+  useEffect(() => {
+    const on = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  useEffect(() => setAt(null), [width]);
+  return { at, setAt, plan };
+}
+
+/** Measures the plan `roomy` was last given, once its panels are drawn (useRoomy). */
+function useRoomyMeasure({ at, setAt, plan }: Roomy, panels: unknown): void {
+  useLayoutEffect(() => {
+    const p = plan.current;
+    if (!p || p.column < 1 || at === p.key || typeof CSS === "undefined") return;
+    const card = (id: string) => document.querySelector<HTMLElement>(`[data-lm-panel="${CSS.escape(id)}"]`);
+    const measure = () => {
+      const column = card(p.ids[p.column]!);
+      const hidden = column?.querySelectorAll("[data-line][data-aside]").length ?? 0;
+      if (!column || !hidden) return;
+      const c = column.getBoundingClientRect();
+      const side = p.ids.filter((_, n) => n !== p.column).map((id) => card(id)?.getBoundingClientRect().bottom ?? c.bottom);
+      // an overview's graphic reflows at any width: beside it, a column that hides two lines or more widens
+      const graphic = p.column === 1 && !!card(p.ids[0]!)?.querySelector(".lm-ov");
+      if (c.height > 0 && ((c.bottom - Math.max(...side)) / c.height >= SLACK || (graphic && hidden >= 2))) setAt(p.key);
+    };
+    measure();
+    // its lines step aside as their sizes settle (fonts, pictures, a new width): measured again when the
+    // cards resize and when a line of the column steps aside
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
+    for (const id of p.ids) {
+      const el = card(id);
+      if (el) ro?.observe(el);
+    }
+    const column = card(p.ids[p.column]!);
+    if (column) mo?.observe(column, { subtree: true, attributes: true, attributeFilter: ["data-aside"] });
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+    };
+  }, [panels, at, setAt, plan]);
+}
+
 /** Her words as the page: what she wrote when nothing else is drawn, whole, at a reading width. */
 function wordsPanel(text: string): PanelDef {
   return {
@@ -414,15 +484,19 @@ function slotPanel(id: string, place: Place, size: { span: number; rows: number 
     state: "ready",
     tag: building ? t("threads.slot.building") : later ? t("decision.slot.later") : t("threads.slot.waiting"),
     focusable: false,
+    // drawn after the answers, the slot says what it will hold and its tag says when, once: no second
+    // status line and no drawing of its kind, which read as noise in a short card (UI night, critic)
     body: (
-      <div className="lm-on-slot" data-building={building ? "" : undefined} data-kind={slot.kind}>
-        <Ghost glyph={glyphOf(slot)} />
+      <div className="lm-on-slot" data-building={building ? "" : undefined} data-later={later ? "" : undefined} data-kind={slot.kind}>
+        {later ? null : <Ghost glyph={glyphOf(slot)} />}
         <p className="lm-on-slot-holds" dir="auto">
           {slot.holds}
         </p>
-        <p className="lm-on-slot-state" role="status">
-          {building ? t("threads.slot.buildingLine", { kind: t(KIND[slot.kind] ?? "threads.kind.table") }) : later ? t("decision.slot.laterLine") : t("threads.slot.waitingLine")}
-        </p>
+        {later ? null : (
+          <p className="lm-on-slot-state" role="status">
+            {building ? t("threads.slot.buildingLine", { kind: t(KIND[slot.kind] ?? "threads.kind.table") }) : t("threads.slot.waitingLine")}
+          </p>
+        )}
       </div>
     ),
   };

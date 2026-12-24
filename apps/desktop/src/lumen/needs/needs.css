@@ -155,6 +155,16 @@
   min-block-size: 40px;
 }
 
+/* slots drawn after the answers stand at one height side by side, what they will hold at the top */
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-pb__body > .lm-on-slot[data-later]):not([data-focus]) {
+  min-block-size: min(100%, 7.5em);
+}
+
+[data-lumen] .lm-on-slot[data-later] {
+  grid-template-rows: auto;
+  align-content: start;
+}
+
 [data-lumen] .lm-on-slot-holds {
   margin: 0;
   font-size: var(--lm-fs-body);
@@ -250,6 +260,25 @@
   text-wrap: balance;
 }
 
+/* her page's tools (its look, its questions, keep and forget) stand on the eyebrow row, so the person's
+   words keep the head's width (UI night, critic: "5 questions open" squeezed the title at 1366) */
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-head {
+  grid-template-rows: auto auto;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-hrow {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-tools {
+  grid-area: 1 / 2 / 2 / 4;
+  justify-self: end;
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-title {
+  grid-area: 2 / 1 / 3 / 4;
+}
+
 /* opened (L1), a part keeps the stage's width: a pane that holds only its lead and where it came from
    stands under it as one line, and a line's layer (L2) takes the part's place. Beside the part the pane
    held the same lines again, cut at its edge (UI night, every L1 shot). A pane with lines of its own (the
@@ -326,10 +355,23 @@
   }
 }
 
-/* a dashboard's figure and sentence are a band, not a third of the page: its row is as tall as they are
-   and the parts under it take the rest (UI night: the flat at 1920, an empty band under the estimate) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows]:has(> .lm-panel:first-child .lm-ov-dash) {
-  grid-template-rows: auto repeat(2, minmax(0, 1fr));
+/* an overview across the page is as tall as what it draws, up to its rows, and the parts under it take
+   the rest: a dashboard's figure and sentence are a band, not a third of the page (UI night: the flat at
+   1920, an empty band under the estimate), and a board or a route ends with its lines (the mortgage's
+   board, the trip's map, two thirds empty at 1920). */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows]:has(> .lm-panel:first-child[data-wide] .lm-ov) {
+  grid-template-rows: fit-content(34%) fit-content(34%) minmax(0, 1fr);
+}
+
+/* a part that shows every one of its lines is not offered open: opened, it would show the same lines
+   again in a bigger frame (UI night, critic: the appointments' and the café's three rows, opened onto
+   the same three). An overview and her writing open onto more than they show. */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]):has(> .lm-pb [data-line]):not(:has([data-line][data-aside], .lm-ov, .lm-on-page)) {
+  cursor: default;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]):has(> .lm-pb [data-line]):not(:has([data-line][data-aside], .lm-ov, .lm-on-page)) > .lm-ph > .lm-px {
+  display: none;
 }
 
 /* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
@@ -337,12 +379,51 @@
   display: none;
 }
 
-/* a page that stands one part, or two side by side, sets each as tall as what it holds, up to its place:
-   three rows of stock stood in a panel the page's height, nine tenths of it empty (UI night, the café; the
-   appointments' three rows beside their checklist). A graphic that fills its panel keeps its place. */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas:not(:has(> .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]) ~ .lm-panel:not([data-spare]))) > .lm-panel:not([data-spare], [data-focus]):not(:has(.lm-ov:not([data-kind="dashboard"]), .lm-on-page)) {
+/* a card ends with what it holds, up to its place: no card holds more than a quarter of itself empty
+   (UI night: three rows of stock in a panel the page's height, the café; the trip's map card 60% empty
+   at 1920 and the dinners' board stretched to the foot of the page). */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-spare], [data-focus]) {
   align-self: start;
   max-block-size: 100%;
+}
+
+/* a collage is as tall as a handful of figures read, and gives way when its place is shorter: nine
+   figures took a 1190 x 640 area while the timeline beside it hid six steps (UI night, critic) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ov[data-kind="collage"]:not([data-open]) .lm-tm-area {
+  flex: 0 1 var(--lm-size-collage);
+}
+
+/* a card that ends with what it holds is held at its place's foot: an overview and her writing then give
+   way inside its body, the overview's stops and lines stepping aside whole and her words scrolling past
+   their faded edge (UI night: the trip's route cut mid-stop at its card's foot; the job ad's draft, a
+   630 px column in a card the page's height) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]) > .lm-pb:has(> .lm-pb__body > :is(.lm-ov, .lm-on-page)) {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas > .lm-panel:not([data-focus]) .lm-on-page {
+  block-size: auto;
+  flex: 0 1 auto;
+}
+
+/* where its card is wide enough for two measures, her writing runs in two columns rather than leave half
+   the card beside it empty (UI night: the opened draft scrolled beside an empty right half) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-on-page {
+  container-type: inline-size;
+}
+
+/* two measures and their gap (theme/layout.ts READING.prose, 68ch, is about 34em) */
+@container (min-width: 72em) {
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-on-page > .prose {
+    max-inline-size: none;
+    columns: 2;
+    column-gap: 40px;
+  }
+
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-on-page > .prose > * {
+    break-inside: avoid;
+  }
 }
 
 /* a part across the page whose table is narrower than the page takes the table's width: the room is
@@ -355,9 +436,11 @@
   max-inline-size: 100%;
 }
 
-/* a table keeps a reading width on a wide page, so a row's words and its figures stay one glance apart
-   (UI night: the café's stock at 1920, "Coffee (kg)" 600 px from its 8) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-table > table {
+/* a table keeps a reading width across the page and opened, so a row's words and its figures stay one
+   glance apart (UI night: the café's stock at 1920, "Coffee (kg)" 600 px from its 8), and its card takes
+   the table's width (above); in a card beside another part it fills its card, never stopping short of
+   it (UI night: the appointments' table ending at 987 px in a card to 1265) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel:is([data-wide], [data-focus]) .lm-l-table > table {
   max-inline-size: var(--lm-read-table);
 }
 
@@ -537,6 +620,14 @@
   mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
 }
 
+/* ended on a whole option (Decision.tsx useWholeEnd), the body says the rest is below with a rule, not a
+   fade over the next option's head */
+[data-lumen] .lm-dc__body[data-whole] {
+  padding-block-end: 0;
+  mask-image: none;
+  border-block-end: 1px solid var(--lm-line);
+}
+
 [data-lumen] .lm-dc__said {
   display: grid;
   justify-items: start;
@@ -645,7 +736,8 @@
 
 [data-lumen] .lm-dc-q__ask {
   margin: 0;
-  font: 500 var(--lm-fs-read) / 1.35 var(--lm-heading);
+  /* the open question is the panel's largest words, her note a step below it (UI night, critic) */
+  font: 500 var(--lm-fs-lead) / 1.3 var(--lm-heading);
   letter-spacing: normal;
   color: var(--lm-ink);
 }
