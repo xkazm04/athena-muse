@@ -192,6 +192,17 @@
     grid-row: 1 / -1;
     min-block-size: 0;
   }
+  /* a head with nothing to show closed (a board of unpriced lines) gives its column to the graphic: its
+     17em stood empty beside the sources and the situations (UI night, zm-lit-small, zm-span-small) */
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > .lm-ov-head {
+    display: none;
+  }
+  [data-lumen] .lm-ov:not([data-open]):not(:has(> .lm-ov-head > :is(.lm-figure, .lm-ov-cap), > .lm-ov-assumed)) > :not(.lm-ov-head) {
+    grid-column: 1;
+  }
 }
 
 /* closed, the route holds the stops that fit its room whole, each at least thirteen of its letters wide, the
@@ -474,6 +485,16 @@
 
 [data-lumen] .lm-ov-range__you[data-end]::after {
   inset-inline-start: 100%;
+}
+
+/* near the start, to the mark's end: centred on a mark at 10%, "Your flat" ran off the narrowed sale's
+   panel (UI night, zz-sell-open, D1) */
+[data-lumen] .lm-ov-range__you[data-start] {
+  translate: 0 0;
+}
+
+[data-lumen] .lm-ov-range__you[data-start]::after {
+  inset-inline-start: 0;
 }
 
 [data-lumen] .lm-ov-range__scale {

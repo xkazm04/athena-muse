@@ -297,6 +297,13 @@ describe("a dashboard", () => {
     expect(screen.queryByText("Energy certificate")).toBeNull(); // the checklist's lines stay in the checklist
   });
 
+  it("names her flat to its mark's end when the mark stands near the range's start, so the name never runs off the panel (UI night, zz-sell-open)", () => {
+    const listings = [136531, 150000, 160000, 170000, 185000, 200000].map((per, n) => ({ ...SALE.listings![0]!, label: `2+kk ${n}`, per_m2: per, price: per * 54 }));
+    body({ ...SALE, listings, yours: { ...SALE.yours!, per_m2: 138000 } });
+    const you = document.querySelector<HTMLElement>(".lm-ov-range__you")!;
+    expect(you.hasAttribute("data-start") && !you.hasAttribute("data-end")).toBe(true);
+  });
+
   it("says one listing as one, not as a range from it to itself", () => {
     expect(plain(dashboardLine({ ...SALE, listings: [SALE.listings![0]!], unread: [] }))).toBe("One listing read, asking CZK 145,536/m², from reality.example.cz, read Dec 23.");
   });

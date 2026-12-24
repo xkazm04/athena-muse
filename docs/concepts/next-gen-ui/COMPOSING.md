@@ -140,6 +140,12 @@ beside it.
   - A graphic's floor is its head and a band of it, and a map's band holds its first stop whole, its date
     with it: the trip's first stop stood cut through "Apr 1" (`zm-trip-open`, D1; `NeedStage.tsx`
     `measureCard`).
+  - An overview one row tall whose head has nothing to show closed (a board of unpriced lines) gives its
+    figure column to the graphic: its 17em stood empty beside the literature's sources and the Spanish
+    plan's situations (`zm-lit-small`, `zm-span-small`; `use/overview.css`, one hunk).
+  - On a dashboard's range, her flat's name stands to its mark's end near the start, as it stands to its
+    start near the end: centred on a mark at 10% of the narrowed sale's panel, "Your flat" ran off it
+    (`zz-sell-open`, D1; `use/overview.tsx` `Range`).
   - When the floors alone overflow, the last parts give way first, each to its least, whole. A card given
     a height between its least and its floor shows no more than its least: the Spanish plan's timeline
     across the page, 3 px short of its floor, stepped every step aside.

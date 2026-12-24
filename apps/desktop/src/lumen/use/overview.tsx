@@ -343,12 +343,12 @@ function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | und
         ))}
         <i className="lm-ov-range__mid" style={pos(mid)} title={t("overview.dash.median", { v: perM2(mid, currency) })} />
         {mine !== undefined ? (
-          <span className="lm-ov-range__you" style={pos(mine)} data-end={at(mine, lo, hi) > 70 ? "" : undefined} title={perM2(mine, currency)}>
+          <span className="lm-ov-range__you" style={pos(mine)} data-end={at(mine, lo, hi) > 70 ? "" : undefined} data-start={at(mine, lo, hi) < 30 ? "" : undefined} title={perM2(mine, currency)}>
             <b>{t("overview.dash.you")}</b> {own ? t("overview.dash.median", { v: said(mine) }) : said(mine)}
           </span>
         ) : (
           // no flat of theirs on it: the median is named above its tick, where nothing else stands
-          <span className="lm-ov-range__you" style={pos(mid)} data-end={at(mid, lo, hi) > 70 ? "" : undefined} data-mid="" title={perM2(mid, currency)}>
+          <span className="lm-ov-range__you" style={pos(mid)} data-end={at(mid, lo, hi) > 70 ? "" : undefined} data-start={at(mid, lo, hi) < 30 ? "" : undefined} data-mid="" title={perM2(mid, currency)}>
             {t("overview.dash.median", { v: said(mid) })}
           </span>
         )}
