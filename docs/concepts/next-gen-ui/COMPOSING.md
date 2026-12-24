@@ -33,7 +33,7 @@ the mistake whatever the model writes.
   all"**, because four clamped lines ended mid-phrase ("…ask venues whether Sunday rates are lower an…").
   Wedding and flat, `r1-wed-open` → `b1x-wed-open`. Panel (`page.ts leadOf`).
 - **When the panel's options run past its foot, end the body on the last whole option and fade the edge
-  under it**, so no option stands half under the pager or the fade; the rest is a scroll away. The fade
+  under it; when all it holds fits, no edge fades**, so no option stands half under the pager or the fade; the rest is a scroll away. The fade
   alone left the next option sliced (the critic, `fin2-wed-open`, D1). Wedding, `r4-wed-open`. Panel
   (`Decision.tsx useWholeEnd`, `needs.css .lm-dc__body`).
 - **When a question is open, it is the panel's largest words, her note a step below**, because her note
@@ -58,8 +58,8 @@ the mistake whatever the model writes.
   side the question was cut to "Where will the weddin…". Wedding, `b1-wedding-old-after`. Panel CSS.
 - **When the panel is docked, the parts beside it stand in two columns at most**: as the page without it
   while that draws two, a list that is the page's column sharing halves with its lead; three parts or
-  more, the overview a row across, the column one side and the others a row each beside it; each row a
-  third of the page. Because three columns of about 460 px stood beside the panel, the survey's
+  more, the overview a row across, the column one side and the others a row each beside it; rows as
+  tall as what stands in them, as elsewhere. Because three columns of about 460 px stood beside the panel, the survey's
   checklist wrapped every step to four lines in 303 px, and a stack of one-row parts laid the Spanish
   plan's milestones across, "6 more" alone. Survey, Spanish plan, `k-surv-open`, `k-span-open` →
   `m-surv-open`, `m-span-open`. Layout (`slots.ts dockPlan`, `needs.css`).

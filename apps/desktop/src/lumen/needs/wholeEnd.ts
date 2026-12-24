@@ -1,7 +1,8 @@
 // A box that ends on a whole line (UI night, critics b2 and b3): when what it holds runs past it, its height
 // stops at the foot of the last part it shows whole, so no line stands half under its edge, a fade, a pager
 // or a footer. The rest is a scroll away (or behind "Read all"); its edge says so with a rule, not a fade
-// (`data-whole`, needs.css), and scrolled, its top fades (`data-scrolled`).
+// (`data-whole`, needs.css), and scrolled, its top fades (`data-scrolled`); when it all fits, no edge
+// fades (`data-fits`).
 import { useLayoutEffect, type RefObject } from "react";
 
 /** The room left under the last whole part: less than the gap before the next, so none peeks in. */
@@ -18,7 +19,10 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
   const fit = () => {
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
-    if (el.scrollHeight <= el.clientHeight + 1) return;
+    // what it holds fits: no edge fades, so no line stands faded at the foot of a box that has no more
+    // (UI night: "Add what you have" faded at the centred panel's foot)
+    el.toggleAttribute("data-fits", el.scrollHeight <= el.clientHeight + 1);
+    if (el.hasAttribute("data-fits")) return;
     const top = el.getBoundingClientRect().top - el.scrollTop;
     const room = el.clientHeight - AIR;
     let end = 0;
@@ -54,6 +58,7 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
     el.removeAttribute("data-scrolled");
+    el.removeAttribute("data-fits");
   };
 }
 

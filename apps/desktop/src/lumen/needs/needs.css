@@ -371,13 +371,6 @@
   align-self: stretch;
 }
 
-/* beside the docked panel, a third of the page each row (dockPlan): a row sized by its content would be
-   sized by the lines it had already stepped aside, and keep them aside (UI night: the Spanish plan's
-   timeline, "6 more" alone in its row) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-place="dock"]) > .lm-canvas[data-rows] {
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-}
-
 /* her answer over a lone part stands whole, its row as tall as it is: it is short (under WRITTEN), and a
    row sized up to a third cut its last line under a fade (UI night, critic: the café's rule) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-lead]) > .lm-canvas[data-rows] {
@@ -606,6 +599,13 @@
   padding-block-end: 0;
   mask-image: none;
   scroll-snap-type: y proximity;
+}
+
+/* all of it fits: no edge fades (wholeEnd.ts) */
+[data-lumen] .lm-on-page[data-fits],
+[data-lumen] .lm-dc__body[data-fits],
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-fits] {
+  mask-image: none;
 }
 
 [data-lumen] .lm-on-page[data-scrolled],
