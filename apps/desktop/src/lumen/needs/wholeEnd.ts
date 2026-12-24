@@ -2,10 +2,9 @@
 // stops at the foot of the last part it shows whole, so no line stands half under its edge, a fade, a pager
 // or a footer. The rest is a scroll away (or behind "Read all"); its edge says so with a rule, not a fade
 // (`data-whole`, needs.css). Scrolled (`data-scrolled`), it comes to rest with a whole part at its top (the
-// sheet snaps to each part's start) and ends again on the last part whole below it, so no line is sliced
-// at either edge (the critic b4: the panels of the appointments, the dinners, the Spanish plan and the
-// wedding, scrolled to their question, sliced a heading at the top); when it all fits, no edge fades
-// (`data-fits`).
+// sheet snaps to each part's start), so no heading is sliced at the top (the critic b4: the panels of the
+// appointments, the dinners, the Spanish plan and the wedding, scrolled to their question); when it all
+// fits, no edge fades (`data-fits`).
 import { useLayoutEffect, type RefObject } from "react";
 
 /** The room left under the last whole part: less than the gap before the next, so none peeks in. */
@@ -21,6 +20,16 @@ export const LINE_PARTS = "[data-line], tr, li, h4, h5, h6, p, .lm-ov-stop, .lm-
 export function wholeEnd(el: HTMLElement, parts: string): () => void {
   // the room it has uncapped, read when it or its box resizes
   let room = 0;
+  // a resize its own cap caused is not heard: re-fitting it reset the cap, clamped the scroll and cut
+  // again, and the decision panel never came to rest (UI night, the final pass: the trip's panel moved
+  // every second and no option could be picked)
+  let own = 0;
+  const cap = (v: string) => {
+    if (el.style.maxBlockSize === v) return;
+    own += 1;
+    el.style.maxBlockSize = v;
+    requestAnimationFrame(() => requestAnimationFrame(() => (own -= 1)));
+  };
   const fit = () => {
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
@@ -44,20 +53,16 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
       if (foot > room) next = Math.min(next, box.top - top);
     }
     if (end <= 0) return;
-    el.style.maxBlockSize = `${Math.floor(Math.max(end, Math.min(end + AIR, next)))}px`;
+    cap(`${Math.floor(Math.max(end, Math.min(end + AIR, next)))}px`);
     el.setAttribute("data-whole", "");
   };
   // scrolled, its top says there is more above with a rule, a whole part under it (UI night: the café's
   // panel, scrolled to its next question, cut her words at a hard top edge)
   const scrolled = () => el.toggleAttribute("data-scrolled", el.scrollTop > 1);
-  const rested = () => {
-    if (el.hasAttribute("data-whole")) cut();
-  };
   fit();
   scrolled();
   el.addEventListener("scroll", scrolled, { passive: true });
-  el.addEventListener("scrollend", rested, { passive: true });
-  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => own || fit());
   // the box it stands in, past any that draws no box of its own (a panel body is display: contents,
   // which a ResizeObserver never hears), and the card, whose room is what it fits
   let box = el.parentElement;
@@ -68,7 +73,6 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
   return () => {
     ro?.disconnect();
     el.removeEventListener("scroll", scrolled);
-    el.removeEventListener("scrollend", rested);
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
     el.removeAttribute("data-scrolled");

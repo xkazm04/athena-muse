@@ -59,11 +59,13 @@ the mistake whatever the model writes.
   1366 showed a question's first option only. Wedding, flat, `k-wed-open` → `m-wed-open`. Panel
   (`Decision.tsx`).
 - **When the panel scrolls, it comes to rest with a whole part at its top (a question's heading, an
-  answered line, an option) under a rule, and ends on the last part whole below it**: every whole part
-  is a snap point at its start, and the end is reckoned again where a scroll rests. Because snapped by
-  their ends, the panels of the appointments, the dinners, the Spanish plan and the wedding sliced a
-  heading at their top under a fade (the critic b4, cause 3). Panel (`needs.css` `scroll-snap-align:
-  start`, `needs/wholeEnd.ts` on `scrollend`).
+  answered line, an option) under a rule**: every whole part is a snap point at its start, and its end
+  is reckoned from the parts whole under its top when it is fitted. Because snapped by their ends, the
+  panels of the appointments, the dinners, the Spanish plan and the wedding sliced a heading at their top
+  under a fade (the critic b4, cause 3). Its end is not reckoned again each time a scroll rests, and a
+  resize its own cap causes is not heard: either fed the snap, and the trip's panel moved every second
+  with no option to pick (the final pass). Panel (`needs.css` `scroll-snap-align: start`,
+  `needs/wholeEnd.ts`).
 - **When a question is answered, it folds into one whole line: what was asked, cut short, and what was
   picked**, because folded in two lines each the answered questions pushed the open one under the
   panel's foot. Panel CSS (`.lm-dc-q__fold`).
