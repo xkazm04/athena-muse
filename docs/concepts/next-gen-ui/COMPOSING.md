@@ -312,6 +312,10 @@ reads them.
 - **When a plain ask is answered, the sentence opens with what was asked for (the figure, the time or the
   word), and the why comes after it**, because "6 minutes" stood mid-sentence in the egg's answer (the
   critic b4). Prompt (`TALK_FRAME`; its example is one that no case asks).
+- **When nothing waits for a signature, the dock's signing place is a quiet line, not a card around
+  nothing**, because "Nothing to sign yet" stood in a card beside every page (the critic b4). The line
+  keeps its place and still opens the sheet; a card filed makes it a card again. Shell (`dock.css`, one
+  hunk).
 - **When she wrote something (a draft), it is the page**: with nothing drawn, words that run past their
   lead; beside parts, words past her note from 600 characters on (`WRITTEN`). Her first paragraph, which
   says what she wrote, stays with the questions. Because the job ad stood behind "Read all", first in the

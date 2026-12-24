@@ -653,6 +653,34 @@
   opacity: var(--lm-sigcard-empty);
 }
 
+/* nothing waits: a quiet line, not a card around nothing (UI night, critic b4: "Nothing to sign yet" in a
+   card beside every page). It still opens the sheet, keeps its place beside the ask, and a card filed
+   makes it a card again. */
+[data-lumen] .lm-sigdock:has(> .lm-sigcard[data-empty]) > .lm-siglabel {
+  visibility: hidden;
+}
+
+[data-lumen] .lm-sigcard[data-empty]:not([aria-expanded="true"], :hover) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-lumen] .lm-sigcard[data-empty] .lm-sigcard__m {
+  display: none;
+}
+
+[data-lumen] .lm-sigcard[data-empty] .lm-lock {
+  background: none;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-sigcard[data-empty] .lm-sigcard__t {
+  font-weight: 400;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
 [data-lumen] .lm-sigcard[aria-expanded="true"] {
   border-color: var(--lm-sigcard-line-hover);
 }
