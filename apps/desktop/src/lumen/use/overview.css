@@ -176,6 +176,12 @@
   [data-lumen] .lm-ov > .lm-ov-head .lm-ov-line {
     font-size: var(--lm-fs-meta);
   }
+  /* one row tall, its sentence waits for the opened overview: in a column beside the graphic it ran four
+     lines and pushed the foot under the card's edge (UI night, critic: the wedding's, the trip's and the
+     dinners' heads beside the docked panel) */
+  [data-lumen] .lm-ov:not([data-open]) > .lm-ov-head .lm-ov-line {
+    display: none;
+  }
   [data-lumen] .lm-ov > .lm-ov-assumed {
     grid-column: 1;
     align-self: end;

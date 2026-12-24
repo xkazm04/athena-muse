@@ -462,6 +462,7 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
       const cols = [...el.querySelectorAll<HTMLElement>(".lm-ov-col")];
       const rows = cols.map((col) => [...col.querySelectorAll<HTMLElement>(".lm-ov-tile")]);
       for (const row of rows.flat()) row.hidden = false;
+      for (const col of cols) col.hidden = false;
       const over = () => el.scrollHeight > el.clientHeight + 1;
       let hid = 0;
       if (over()) {
@@ -476,6 +477,12 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
           if (at < 0) break;
           rows[at]!.filter((r) => !r.hidden).pop()!.hidden = true;
           hid++;
+        }
+        // one line each still runs past the box: the last groups step aside whole, never a head cut at
+        // its foot (UI night, critic: the Spanish plan's "Neighbours" sliced under the board's edge)
+        for (let n = cols.length - 1; n > 0 && over(); n--) {
+          cols[n]!.hidden = true;
+          hid += rows[n]!.filter((r) => !r.hidden).length;
         }
       } else delete el.dataset.more;
       setLeft(hid);
