@@ -8,7 +8,7 @@
 import type { Phrase, PhraseValue } from "../../lib/contract";
 import { DaemonError, UNREACHABLE } from "../../lib/daemon";
 import { en, type MessageKey } from "./en";
-import { comma, dateFormat, usdOf } from "./format";
+import { comma, dateFormat, dollarsOf, usdOf } from "./format";
 import { dirOf, getLocale, isolated, ISOLATE, t, type Vars } from "./t";
 
 /** The catalog key a code is worded by. */
@@ -47,8 +47,11 @@ const RLI = "\u2067";
 /** A value as the slot reads it: a number stays a number (`t()` formats it, and `n` chooses the plural). A
  *  phrase inside, or a list holding one, is already in the reader's words (`words: true`). */
 function valueOf(name: string, v: PhraseValue): { text: string | number; words: boolean } {
-  if (typeof v === "number")
-    return { text: name === "usd" || name.endsWith("_usd") ? usdOf(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v, words: false };
+  if (typeof v === "number") {
+    if (name !== "usd" && !name.endsWith("_usd")) return { text: v, words: false };
+    // as the daemon writes it: a sum that was billed is never $0.00
+    return { text: v > 0 && v < 0.005 ? dollarsOf("<$0.01") : usdOf(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), words: false };
+  }
   if (typeof v === "string") return { text: DAY.test(v) ? dayOf(v) : v, words: false };
   if (Array.isArray(v)) {
     if (v.every((item) => typeof item === "string")) return { text: v.join(name === "sentences" ? " " : comma()), words: false };

@@ -131,7 +131,7 @@ def _value(name: str, value: PhraseValue) -> str:
         raise TypeError(f"{name} is a bool")
     if isinstance(value, int | float):
         if name == "usd" or name.endswith("_usd"):
-            return f"${value:,.2f}"
+            return "<$0.01" if 0 < value < 0.005 else f"${value:,.2f}"  # a sum that was billed is never $0.00
         return f"{value:,}" if isinstance(value, int) else _amount(value)
     if DAY.fullmatch(value):
         d = date.fromisoformat(value)

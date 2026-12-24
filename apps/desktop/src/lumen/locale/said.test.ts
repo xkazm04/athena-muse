@@ -63,6 +63,7 @@ describe("a phrase in the reader's words", () => {
   it("formats its values: a day, dollars, a list, sentences and a phrase inside a phrase", () => {
     expect(said("", p("develop.outcome.line.made", { day: "2026-03-01" }))).toBe("Made on Mar 1, 2026.");
     expect(said("", p("develop.kit.limit.month", { usd: 1234.5 }))).toBe("$1,234.50 a month");
+    expect(said("", p("develop.outcome.cost.billed", { usd: 0.0004 }))).toBe("<$0.01 billed"); // billed, so never $0.00
     const done = p("common.list", {
       items: [p("develop.outcome.done.ok", { n: 2 }), p("develop.outcome.done.failed", { n: 1 })],
     });

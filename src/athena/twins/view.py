@@ -29,6 +29,7 @@ from athena.contracts import (
     TwinSummary,
     TwinWeek,
 )
+from athena.ledger import money_columns, totals_of
 from athena.twins import catalogue, chats, grants, preview, rules, style, web
 from athena.twins.rubric import coverage, piece, readiness, ready
 from athena.twins.store import Twins
@@ -127,11 +128,11 @@ def missions(twins: Twins, twin_id: str) -> list[Mission]:
 def week(daemon: Daemon, space_id: str, found: list[Mission]) -> TwinWeek:
     """The last seven days. What it sent is counted from its missions' turns (the rehearsal's are
     never sent), measured once it ruled a draft this week; the cost is its Project's ledger rows on
-    surface `twin`, omitted until one of them was priced."""
+    surface `twin`, omitted until it is known: what the person's keys were billed, never the worth
+    of plan use (ADR NEXT-ae)."""
     since = (_now() - timedelta(days=WEEK_DAYS)).isoformat(timespec="seconds").replace("+00:00", "Z")
     row = daemon.store.query(
-        "SELECT COUNT(cost_usd) AS n, COALESCE(SUM(cost_usd), 0.0) AS cost FROM ledger"
-        " WHERE surface = 'twin' AND space_id = ? AND ts >= ?",
+        f"SELECT {money_columns()} FROM ledger WHERE surface = 'twin' AND space_id = ? AND ts >= ?",
         (space_id, since),
     )[0]
     out: TwinWeek = {}
@@ -147,8 +148,9 @@ def week(daemon: Daemon, space_id: str, found: list[Mission]) -> TwinWeek:
         out["sent"] = len(sent)
         out["sent_alone"] = sum(t.get("decision") == "sent_alone" for t in sent)
         out["held_by_risk"] = sum(t.get("reason") == "risk" for t in ruled)
-    if row["n"]:
-        out["cost_usd"] = round(float(row["cost"]), 4)
+    money = totals_of(row)
+    if money["cost_usd"] or (money["plan_calls"] and not money["unpriced"]):  # a plan alone: nothing billed
+        out["cost_usd"] = round(money["cost_usd"], 4)
     return out
 
 

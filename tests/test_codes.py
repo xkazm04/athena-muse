@@ -80,6 +80,7 @@ def test_values_read_as_the_window_formats_them() -> None:
     assert said("develop.outcome.headline.actions", n=1234).text == "1,234 actions done on your behalf"
     assert said("span.hours", n=1.5).text == "1.5 hours"
     assert said("develop.kit.limit.month", usd=1234.5).text == "$1,234.50 a month"
+    assert said("develop.outcome.cost.billed", usd=0.0004).text == "<$0.01 billed"  # billed, so never $0.00
     assert said("develop.outcome.line.made", day="2026-03-01").text == "Made on 1 Mar 2026."
     two = [phrase("develop.outcome.done.ok", n=2), phrase("develop.outcome.done.failed", n=1)]
     assert said("common.list", items=list(two)).text == "2 done, 1 failed"

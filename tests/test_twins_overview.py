@@ -34,11 +34,19 @@ def twin(daemon: Daemon, client: TestClient, name: str, state: str, missions: li
     return twin_id, space
 
 
-def cost(daemon: Daemon, space: str, usd: float, *, surface: str = "twin", ts: str | None = None) -> None:
+def cost(
+    daemon: Daemon,
+    space: str,
+    usd: float,
+    *,
+    surface: str = "twin",
+    ts: str | None = None,
+    engine: str = "muse",
+) -> None:
     row = daemon.ledger.record(
         surface=surface,  # type: ignore[arg-type]
         space_id=space,
-        engine="muse",
+        engine=engine,  # type: ignore[arg-type]
         model="m",
         latency_ms=1,
         ok=True,
@@ -63,6 +71,7 @@ def test_the_stat_strip_follows_the_schemas_formulas(daemon: Daemon, client: Tes
     cost(daemon, desk_space, 5.0, surface="turn")  # not the twin's
     cost(daemon, desk_space, 9.0, ts="2026-01-01T00:00:00Z")  # older than a week
     cost(daemon, partners_space, 0.06)
+    cost(daemon, partners_space, 3.0, engine="claude_code")  # on the person's plan: worth it, not billed
 
     page: TwinPage = client.get(contracts.ROUTES["twins"]).json()
     conforms(page, TwinPage)
