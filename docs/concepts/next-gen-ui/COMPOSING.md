@@ -142,10 +142,14 @@ beside it.
   - a table takes its natural width, up to the frame (opened tables had stopped at 960 of 1318 px);
   - her writing stands in one column at its reading measure and ends on a whole paragraph (the opened
     draft had run in two newspaper columns);
-  - a list in groups runs in balanced columns of a reading width; a group may go on in the next column,
-    but its head never stands alone at a column's foot (unbroken groups had left the dinners' third column
-    holding one item while two groups stood cut, the critic b4, D3);
-  - a long list of steps runs in two columns.
+  - a list in groups stands as its groups whole, in a grid of reading-width columns, row by row, the frame
+    scrolling past them: in balanced columns taller than the frame, lines stood under a column's foot
+    with no cue (the dinners' opened board, 5 of 7 vegetables, `z-dinner-L1-1`, D1);
+  - a long list of steps runs in two columns;
+  - while rows stand below its end, a line at its foot says so ("More below"), its room kept under the
+    last whole row (`wholeEnd` `cue`): the wedding's eleventh step stood under the footer with no cue;
+  - a line's door and its cost stand on one row, the cost last, so the rows keep one height ("Options ›"
+    had wrapped under the cost, rows of three heights; `use/lines.css`).
 - **A part whose L0 shows all of it is not offered open.** This holds for her writing too, once all of it
   stands: the café's five lines had opened onto the same five lines.
 

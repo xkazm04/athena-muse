@@ -26,6 +26,7 @@ export const once = {
   "once.offer.open": "Keep as open-ended",
   "once.offer.no": "Not now",
   "once.add": "Add what you have",
+  "once.more.below": "More below ↓",
   "once.words": "What she wrote",
   "once.add.file": "A text file",
   "once.add.file.help": "Text, CSV, Markdown or JSON. Other files cannot be read here yet.",

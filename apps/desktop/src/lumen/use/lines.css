@@ -598,18 +598,23 @@
 [data-lumen] .lm-l-door:focus-visible {
   text-decoration: underline;
 }
+/* one row: the words, the door, the cost last where every line's cost stands, so the rows keep one height
+   (UI night, z- pass: "Options ›" wrapped under the cost, rows of three heights) */
 [data-lumen] .lm-l-checks li[data-costed]:has(> .lm-l-door) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   column-gap: 0.8em;
   align-items: baseline;
 }
 [data-lumen] .lm-l-checks li[data-costed]:has(> .lm-l-door) > label {
-  grid-row: span 2;
+  grid-area: 1 / 1;
 }
 [data-lumen] .lm-l-checks li[data-costed] > .lm-l-door {
-  justify-self: end;
-  margin-block-end: var(--lm-row);
+  grid-area: 1 / 2;
+  white-space: nowrap;
+}
+[data-lumen] .lm-l-checks li[data-costed]:has(> .lm-l-door) > .lm-l-cost {
+  grid-area: 1 / 3;
 }
 
 /* the layer under a line, at L2: its brief, its options as a grid of cards, its plan, its letter */

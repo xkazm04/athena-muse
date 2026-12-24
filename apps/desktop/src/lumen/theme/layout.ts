@@ -68,6 +68,10 @@ export const MIN_GAIN = 24;
  *  counted in its floor and its least. */
 export const MORE_LINE = 28;
 
+/** Px of the cue at an opened part's foot that says more stands below (wholeEnd.ts `cue`, needs.css
+ *  `[data-more]`): its line and its padding, kept free under the last whole row. */
+export const CUE = 26;
+
 /** Px of an overview's graphic it keeps while it can, under its head: a band of figures, stops or columns
  *  (at 160 the Spanish plan's board was given 200 px and drew 156, the steps under it losing theirs). */
 export const GRAPHIC_FLOOR = 116;

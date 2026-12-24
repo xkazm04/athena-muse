@@ -6,6 +6,7 @@
 // appointments, the dinners, the Spanish plan and the wedding, scrolled to their question); when it all
 // fits, no edge fades (`data-fits`).
 import { useLayoutEffect, type RefObject } from "react";
+import { CUE } from "../theme/layout";
 
 /** The room left under the last whole part: less than the gap before the next, so none peeks in. */
 const AIR = 4;
@@ -16,8 +17,11 @@ export const PROSE_PARTS = ".prose > :not(ul, ol), .prose li";
 /** An opened part's lines: rows, items, steps, stops, tiles and a sum, each whole. */
 export const LINE_PARTS = "[data-line], tr, li, h4, h5, h6, p, .lm-ov-stop, .lm-ov-tile, .lm-ov-head, .lm-l-total, .lm-tm-area";
 
-/** Fits `el` to end on a whole part of `parts`, now and as it resizes; answers the undoing. */
-export function wholeEnd(el: HTMLElement, parts: string): () => void {
+/** Fits `el` to end on a whole part of `parts`, now and as it resizes; answers the undoing. With `cue`,
+ *  while parts stand below its end it says so in a line of its own at its foot (`data-more`, needs.css),
+ *  the room for it kept under the last whole part: an opened list's last row was hidden under its
+ *  footer with no cue (UI night, z- pass: the wedding's eleventh step). */
+export function wholeEnd(el: HTMLElement, parts: string, cue?: string): () => void {
   // the room it has uncapped, read when it or its box resizes
   let room = 0;
   // a resize its own cap caused is not heard: re-fitting it reset the cap, clamped the scroll and cut
@@ -30,14 +34,31 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
     el.style.maxBlockSize = v;
     requestAnimationFrame(() => requestAnimationFrame(() => (own -= 1)));
   };
+  // the card's size at the last fit: a card the page's layout resized is heard even while its own cap
+  // settles, so a card given a new height never keeps the cap of the old (UI night, z- pass: the job
+  // ad's draft cut through a line above "Read all")
+  const card = el.closest<HTMLElement>(".lm-panel");
+  const sizeOf = () => {
+    const r = card?.getBoundingClientRect();
+    return r ? `${Math.round(r.width)}x${Math.round(r.height)}` : "";
+  };
+  let seen = "";
   const fit = () => {
+    seen = sizeOf();
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
     // what it holds fits: no edge fades, so no line stands faded at the foot of a box that has no more
     // (UI night: "Add what you have" faded at the centred panel's foot)
     el.toggleAttribute("data-fits", el.scrollHeight <= el.clientHeight + 1);
-    room = el.clientHeight - AIR;
+    room = el.clientHeight - AIR - (cue ? CUE : 0);
     if (!el.hasAttribute("data-fits")) cut();
+    more();
+  };
+  // the cue stands while parts are below, and goes at the end of the scroll
+  const more = () => {
+    const below = !!cue && el.hasAttribute("data-whole") && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    if (below) el.setAttribute("data-more", cue);
+    else el.removeAttribute("data-more");
   };
   // the end, where it is scrolled to: the last part whole under its top
   const cut = () => {
@@ -58,17 +79,19 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
   };
   // scrolled, its top says there is more above with a rule, a whole part under it (UI night: the café's
   // panel, scrolled to its next question, cut her words at a hard top edge)
-  const scrolled = () => el.toggleAttribute("data-scrolled", el.scrollTop > 1);
+  const scrolled = () => {
+    el.toggleAttribute("data-scrolled", el.scrollTop > 1);
+    more();
+  };
   fit();
   scrolled();
   el.addEventListener("scroll", scrolled, { passive: true });
-  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => own || fit());
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (own && sizeOf() === seen) || fit());
   // the box it stands in, past any that draws no box of its own (a panel body is display: contents,
   // which a ResizeObserver never hears), and the card, whose room is what it fits
   let box = el.parentElement;
   while (box && getComputedStyle(box).display === "contents") box = box.parentElement;
   ro?.observe(box ?? el);
-  const card = el.closest<HTMLElement>(".lm-panel");
   if (card && card !== box) ro?.observe(card);
   return () => {
     ro?.disconnect();
@@ -77,6 +100,7 @@ export function wholeEnd(el: HTMLElement, parts: string): () => void {
     el.removeAttribute("data-whole");
     el.removeAttribute("data-scrolled");
     el.removeAttribute("data-fits");
+    el.removeAttribute("data-more");
   };
 }
 

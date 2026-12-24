@@ -304,7 +304,7 @@ export function NeedStage({ project }: StageProps) {
   const opened = useLayers((s) => s.focused);
   useLayoutEffect(() => {
     const pb = opened && opened !== WORDS ? document.querySelector<HTMLElement>(".lm-stage__body .lm-panel[data-focus] > .lm-pb") : null;
-    return pb ? wholeEnd(pb, LINE_PARTS) : undefined;
+    return pb ? wholeEnd(pb, LINE_PARTS, t("once.more.below")) : undefined;
   }, [opened, panels]);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));

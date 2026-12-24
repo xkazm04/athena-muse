@@ -484,10 +484,20 @@
    mortgage's opened documents in one column, the right third empty); a group may go on in the next
    column, its head never left alone at a column's foot, because unbroken groups left the dinners' third
    column holding one item while two groups stood cut (the critic, D3). A long list of steps runs in two. */
+/* ... and now its groups whole in a grid of reading-width columns, row by row: in balanced columns taller
+   than the frame, lines stood under a column's foot with no cue (UI night, z- pass: the dinners' opened
+   board showed 5 of 7 vegetables and 3 of 5 from the cupboard); the frame scrolls past its rows */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) {
   max-inline-size: none;
-  columns: 3 22em;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr));
+  align-items: start;
   column-gap: 40px;
+  row-gap: 18px;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:has(> .lm-l-group + .lm-l-group) > :not(.lm-l-group) {
+  grid-column: 1 / -1;
 }
 
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] .lm-l-checks:not(:has(> .lm-l-group + .lm-l-group)):has(li:nth-child(8)) {
@@ -583,6 +593,22 @@
 [data-lumen] .lm-on-page[data-scrolled],
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-scrolled] {
   mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
+}
+
+/* opened, while rows stand below its end, a line at its foot says so (wholeEnd.ts `cue`): never the last
+   row hidden under the footer with no cue (UI night, z- pass: the wedding's eleventh step) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-more]::after {
+  content: attr(data-more);
+  position: sticky;
+  inset-block-end: 0;
+  display: block;
+  block-size: 26px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--lm-line);
+  background: var(--lm-bg2);
+  font: 500 var(--lm-fs-meta) / 1.3 var(--lm-sans);
+  color: var(--lm-a1);
+  box-sizing: border-box;
 }
 
 [data-lumen] .lm-on-page[data-whole] :is(.prose > :not(ul, ol), .prose li),
