@@ -19,6 +19,8 @@ export interface Opt {
   lock?: string;
   /** Not built yet: the reason, verbatim from the daemon where it came from there. */
   later?: string;
+  /** What stands in the way of an option that can still be picked, shown under it. */
+  note?: string;
   tag?: string;
 }
 
@@ -81,7 +83,8 @@ export interface Matrix {
   rows: { id: string; label: string; sub?: string; mark?: BrandId }[];
   cols: { id: string; label: string; sub?: string }[];
   cells: Record<string, Opt>;
-  later?: { label: string; title: string; sub: string };
+  /** One option across the columns, in a row of its own. */
+  wide?: { label: string; opt: Opt };
 }
 
 export interface PhaseDef {
@@ -93,8 +96,8 @@ export interface PhaseDef {
   steps: StepDef[];
   /** L1 for the phase as a whole. */
   more?: () => ReactNode;
-  /** A way out of the whole phase (Skip tone, Not now). */
-  skip?: { label: string; run: () => void | Promise<void> };
+  /** A way out of the whole phase (Skip tone, Not now), and what taking it means where that needs saying. */
+  skip?: { label: string; means?: string; run: () => void | Promise<void> };
   /** Her first line when the phase opens on its first question, with its voice line (`line()`). */
   hi: (first: boolean, cur: StepDef | undefined) => Line;
   /** Every step answered: what happens next. */

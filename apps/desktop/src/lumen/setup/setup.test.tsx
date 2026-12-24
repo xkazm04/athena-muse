@@ -394,6 +394,99 @@ describe("the test call", () => {
   });
 });
 
+describe("the setup does not trap", () => {
+  const signedOut = "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan";
+  const listed = { engine: "local" as const, source: "provider" as const, models: [{ id: "qwen3:8b", label: "qwen3:8b" }] };
+  const withEngines = (over: Partial<Record<EngineOption["id"], Partial<EngineOption>>>, extra: Partial<SettingsView> = {}) =>
+    ({ ...view, engines: [...view.engines, option("local", { billing: "none", destination: "device" })].map((o) => ({ ...o, ...over[o.id] })), ...extra }) as SettingsView;
+  const gone = (reason: string) => ({ readiness: "not_installed" as const, reason });
+  const noKey = { readiness: "no_key" as const, reason: "There is no key" };
+  const begun = (a: Record<string, Json> = {}) =>
+    setWalk((w) => {
+      w.seen = true;
+      w.a.engine = a;
+    });
+  const suggestedCell = () => card().querySelector("[data-opt][data-sug]")?.querySelector("b")?.textContent;
+
+  it("shows the command of a signed-out program, copies it, and Check again asks the program afresh", async () => {
+    begun({ account: "anthropic:plan" });
+    const copy = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText: copy } });
+    vi.mocked(api.probeCandidate).mockReturnValue(new Promise(() => undefined));
+    await open("#setup/engine", withEngines({ claude_code: { sign_in: "signed_out", sign_in_reason: signedOut } }));
+    expect(card().textContent).toContain("claude auth login");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Copy claude auth login" })));
+    expect(copy).toHaveBeenCalledWith("claude auth login");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Check again" })));
+    expect(api.probeCandidate).toHaveBeenCalledWith("claude_code", { preview: true });
+    expect(within(card()).getByRole("status").textContent).toBe("Checking…");
+    expect((within(card()).getByRole("button", { name: "Checking…" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it.each([
+    ["a plan that is ready", withEngines({ claude_code: gone("Claude Code is not installed") }), "ChatGPT plan"],
+    ["then a key already kept", withEngines({ claude_code: gone("x"), codex: gone("y") }), "Anthropic key"],
+    ["then the model on this computer", withEngines({ claude_code: gone("x"), codex: gone("y"), claude_api: noKey, openai_api: noKey }), "Local model"],
+  ])("suggests %s", async (_, settings, name) => {
+    begun();
+    vi.mocked(api.engineModels).mockResolvedValue(listed);
+    await open("#setup/engine", settings);
+    expect(suggestedCell()).toBe(name);
+  });
+
+  it("with nothing ready suggests nothing, says why beside each, and offers no Decide for me", async () => {
+    begun();
+    vi.mocked(api.engineModels).mockResolvedValue({ engine: "local", source: "declared", models: [], reason: "Athena could not reach the local model server" });
+    await open("#setup/engine", withEngines({ claude_code: gone("Claude Code is not installed"), codex: gone("Codex is not installed"), claude_api: noKey, openai_api: noKey }));
+    expect(suggestedCell()).toBeUndefined();
+    expect(within(card()).queryByRole("button", { name: "Decide for me" })).toBeNull();
+    for (const why of ["Claude Code is not installed", "Codex is not installed", "No key kept yet", "could not reach the local model server"]) expect(card().textContent).toContain(why);
+  });
+
+  it("under local-only the model on this computer is the way through, and a closed account answers with its reason", async () => {
+    begun();
+    const refused = { readiness: "refused" as const, reason: "Local-only is on" };
+    vi.mocked(api.engineModels).mockResolvedValue(listed);
+    await open("#setup/engine", withEngines({ claude_code: refused, codex: refused, claude_api: refused, openai_api: refused }, { local_only: true }));
+    expect(card().textContent).toContain("Runs on this computer · qwen3:8b");
+    await press("2");
+    expect(useWalk.getState().walk.a.engine.account).toBeUndefined();
+    expect(within(card()).getByRole("alert").textContent).toBe("Local-only is on");
+    await press("5");
+    await waitFor(() => expect(useWalk.getState().walk.a.engine.account).toBe("local"));
+  });
+
+  it("leaves the engine for later in one press, saying what that means", async () => {
+    begun({ account: "anthropic:key" });
+    await open("#setup/engine");
+    expect(card().textContent).toContain("no project can start until an engine is in");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Leave for later" })));
+    expect(useMain.getState().route).toEqual({ view: "projects" });
+    cleanup();
+    await open("#setup/engine", chosen("claude_code"));
+    expect(card().textContent).toContain("Claude plan stays in force");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Leave for later" })));
+    expect(window.location.hash).toBe("#setup/ready");
+  });
+
+  it("Enter presses what has the focus, and the main button only when nothing has", async () => {
+    setWalk(() => undefined);
+    await open("#setup/engine");
+    const skip = within(card()).getByRole("button", { name: "Skip for now" });
+    await act(async () => void fireEvent.keyDown(skip, { key: "Enter" }));
+    expect(useWalk.getState().walk.seen).toBe(false);
+    await press("Enter");
+    expect(useWalk.getState().walk.seen).toBe(true);
+  });
+
+  it("puts the focus on the next question after a step", async () => {
+    begun();
+    await open("#setup/engine");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Claude plan/ })));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Sign in with your Claude plan"));
+  });
+});
+
 describe("the twin's channels (ADR 0097, through channels.ts)", () => {
   const twin = (samples: Sample[]): TwinDetail => ({ id: "tw_1", samples, pieces: [] }) as unknown as TwinDetail;
   const sample = (id: string, channel?: Sample["channel"]): Sample => ({ id, to: "", subject: "", date: "2026-12-20T10:00:00Z", words: 9, excerpt: `message ${id}`, suggest: true, picked: false, ...(channel ? { channel } : {}) }) as Sample;

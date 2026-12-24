@@ -1,12 +1,13 @@
 // The question kinds every phase shares: a choice, a matrix (provider by how you pay), and the trusted
 // frame's signature. An option previews into the blueprint while it is hovered or focused; a locked one
-// shows its rule and a planned one its reason, and neither can be picked then. Digits pick by position.
+// shows its rule and a planned one its reason, and picking either answers with that reason. A digit picks the
+// option shown with it.
 
 import { useEffect, type ReactNode } from "react";
 import { stampOf } from "../locale/format";
 import { t } from "../locale/t";
 import { Icon } from "../shell/parts";
-import { lm } from "./run";
+import { lm, useRun } from "./run";
 import { Mark } from "./marks";
 import type { KindProps, Matrix, Opt } from "./types";
 import type { Json } from "./walk";
@@ -27,7 +28,7 @@ export function OptButton({ o, n, on, rec, onPick, preview }: { o: Opt; n?: numb
       aria-disabled={closed || undefined}
       aria-pressed={on}
       title={o.lock ?? o.later ?? (o.sub ? `${o.label} · ${o.sub}` : o.label)}
-      onClick={() => !closed && onPick()}
+      onClick={() => (closed ? useRun.setState({ problem: (o.lock ?? o.later)! }) : onPick())}
       onMouseEnter={() => !closed && preview(o.v)}
       onMouseLeave={() => preview(undefined)}
       onFocus={() => !closed && preview(o.v)}
@@ -46,7 +47,7 @@ export function OptButton({ o, n, on, rec, onPick, preview }: { o: Opt; n?: numb
       <span className="lm-su-ot">
         <b>{o.label}</b>
         {o.sub ? <small>{o.sub}</small> : null}
-        {o.later ? <small className="lm-su-why">{o.later}</small> : null}
+        {o.later || o.lock || o.note ? <small className="lm-su-why">{o.later ?? o.lock ?? o.note}</small> : null}
       </span>
       {o.lock ? (
         <span className="lm-su-lk">{Icon.lock}</span>
@@ -96,20 +97,15 @@ export function MatrixKind({ s, cur, rec, pick, preview }: KindProps) {
           })}
         </MatrixRow>
       ))}
-      {m.later ? (
+      {m.wide ? (
         <>
-          <span className="lm-su-mxr" data-later="">
+          <span className="lm-su-mxr" data-wide="">
             <span>
-              <b>{m.later.label}</b>
+              <b>{m.wide.label}</b>
             </span>
           </span>
-          <div className="lm-su-mxl" style={{ gridColumn: `span ${m.cols.length}` }}>
-            <Mark id="chip" />
-            <span>
-              <b>{m.later.title}</b>
-              <small>{m.later.sub}</small>
-            </span>
-            <em className="lm-su-tag">{t("setup.tag.later")}</em>
+          <div className="lm-su-mxw" style={{ gridColumn: `span ${m.cols.length}` }}>
+            <OptButton o={m.wide.opt} n={n} on={cur === m.wide.opt.v} rec={rec === m.wide.opt.v} onPick={() => pick(m.wide!.opt.v)} preview={preview} />
           </div>
         </>
       ) : null}

@@ -504,7 +504,8 @@ export function ToneVoiceKind({ cur, rec, pick, preview }: KindProps) {
             aria-pressed={cur === o.v}
             onClick={() => pick(o.v)}
             onKeyDown={(e) => {
-              if (e.key === " ") {
+              // a key on the play button inside is that button's own
+              if (e.target === e.currentTarget && (e.key === " " || e.key === "Enter")) {
                 e.preventDefault();
                 pick(o.v);
               }
@@ -620,7 +621,7 @@ export function ToneListenKind({ s, pick }: KindProps) {
           data-opt=""
           onClick={() => choose(side)}
           onKeyDown={(e) => {
-            if (e.key === " ") {
+            if (e.target === e.currentTarget && (e.key === " " || e.key === "Enter")) {
               e.preventDefault();
               choose(side);
             }

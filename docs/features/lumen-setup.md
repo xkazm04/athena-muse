@@ -11,14 +11,15 @@ again" opens it too; nothing already set changes.
 - **One question at a time, Athena's blueprint behind it.** The question stands mid-stage and the parts
   it fills stand beside it, wired to Athena. A hovered option previews into its part; an answer lands
   there, and "Show" puts the blueprint forward to see it. B gives the blueprint the whole stage, and the
-  pill (or B again) brings the question back. Digits pick an option, Enter takes the main button, and a
+  pill (or B again) brings the question back. Digits pick the option that shows them, Enter and Space press what has the focus (Enter the main button
+  when nothing pressable has it), and a
   part opens its details on a click.
 - **Every question can be decided for you.** "Decide for me" takes the suggestion, "Not sure yet" takes
   it and lists it under Revisit later on the summary, Back returns one question, and each phase can be
   skipped. Details explain each question.
 - **Engine (required).** Which account she thinks with, a provider (Anthropic, OpenAI) by how you pay
-  (a plan you sign in to, or a key). A cell the daemon cannot offer shows its reason. A plan signs in
-  through its program; a key is kept in the keystore and never shown again; a key asks for one monthly
+  (a plan you sign in to, or a key), or a model on this computer. A cell the daemon cannot offer shows its
+  reason. A plan signs in through its program (a signed-out one names its command, to copy); a key is kept in the keystore and never shown again; a key asks for one monthly
   cap over every project. The test call shows the daemon's own preview first (what is sent, to whom, its cost,
   est.) for the model that will run, and after it what was sent and the reply; only the person sends it. The
   trusted frame signs the choice before anything is stored.
@@ -96,6 +97,11 @@ chooses nothing. Skipping the tone stores and forgets nothing, and says what sta
 is forgotten by the walk. A test result, and a held switch, belong to the engine, account, key and model they
 were for and go when one changes; a test that failed or was not run is said on the signature and stays on the
 summary until one passes. A key replaced in Settings, not here, looks the same to the setup: not told apart.
+The setup does not trap: the suggestion is an account ready here (a plan, then a kept key, then the model on this
+computer when its server lists one), and with none ready there is none and no Decide for me; every engine step can
+be left for later in one press, which skips the setup or keeps the engine in force; "Check again" asks the program
+itself through a preview, past the answer the daemon keeps 15 s; the focus moves to each new question. A plan
+account switched among several in Settings looks the same to a kept test result: not told apart.
 
 **Her voice lines are her own, shorter than her text** ([voice](voice.md#decisions) holds the whole
 decision). In the setup:
@@ -139,6 +145,10 @@ decision). In the setup:
 - `lumen/setup/setup.test.tsx`, what is in force: the summary against a walk that says otherwise, the reading
   state, an engine chosen in Settings, a second opening that writes nothing, a refused limit in a review and at the
   signature, the tone skipped after a choice, an erased twin. Not tried in a browser.
+- `lumen/setup/setup.test.tsx` and `short.test.ts`, the way through: the sign-in command copied and checked
+  again, the suggestion with a plan, a key, only the local model or nothing ready, local-only, leaving for later,
+  Enter and the digits, the focus, the greeting's two faults (read from the sheet). Not tried in a browser, with a
+  screen reader or a model server.
 - `lumen/setup/setup.test.tsx`: the greeting, the engine matrix with a planned cell and its reason,
   Decide for me, B and the pill, hearing through the tone, stored once in the voice, with the system
   service planned, voice's

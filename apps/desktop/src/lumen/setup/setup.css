@@ -533,6 +533,15 @@
   backdrop-filter: blur(8px);
 }
 
+/* the greeting's card holds no long question: its foot stands where it is */
+[data-lumen] .lm-su-cin[data-hello] > .lm-su-cc:last-child {
+  position: static;
+  margin-block-end: 0;
+  padding-block: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
 [data-lumen] .lm-su[data-exposed] .lm-su-card {
   opacity: 0;
   visibility: hidden;
@@ -697,6 +706,34 @@
   font: 500 var(--fs-read-head) / 1.25 var(--lm-heading);
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+
+/* the question takes the focus after a step, to be read out; it is nothing to press */
+[data-lumen] .lm-su-cin h3:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-su-means {
+  margin-block: 8px 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-su-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+
+[data-lumen] .lm-su-cmd code {
+  padding-block: 5px;
+  padding-inline: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+  font: var(--lm-fs-label) / 1.4 var(--lm-mono);
+  overflow-wrap: anywhere;
 }
 
 [data-lumen] .lm-su-whyl {
@@ -1103,7 +1140,7 @@
   min-inline-size: 0;
 }
 
-[data-lumen] .lm-su-mxr[data-later] b {
+[data-lumen] .lm-su-mxr[data-wide] b {
   font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
   letter-spacing: var(--lm-track-label);
   text-transform: uppercase;
@@ -1145,38 +1182,8 @@
   justify-self: start;
 }
 
-[data-lumen] .lm-su-mxl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-block: 7px;
-  padding-inline: 12px;
-  border: 1px dashed var(--lm-line2);
-  border-radius: 14px;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-mxl > .lm-su-gl {
-  inline-size: 18px;
-  block-size: 18px;
-}
-
-[data-lumen] .lm-su-mxl > span:nth-child(2) {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-su-mxl b {
-  font-weight: 500;
-  font-size: var(--lm-fs-ui);
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-su-mxl small {
-  font-size: var(--lm-fs-label);
+[data-lumen] .lm-su-mxw {
+  display: grid;
 }
 
 /* ---------- sign-in, key, test, the trusted frame ---------- */
@@ -2666,7 +2673,6 @@
   }
 
   [data-lumen] .lm-su-hihead {
-    gap: 2px;
     margin-block-end: 8px;
   }
 

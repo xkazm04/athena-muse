@@ -203,6 +203,8 @@ export function SetupStage({ step }: StageProps) {
   useKeyHandler((e) => {
     const target = e.target as Element | null;
     if (target?.closest?.("input, textarea, select")) return false;
+    // what has the focus is what Enter presses
+    if (e.key === "Enter" && target?.closest?.('button, a[href], summary, [role="button"]')) return false;
     const s = useWalk.getState();
     if (e.key === "Escape" && s.layer) {
       useWalk.setState({ layer: null });
@@ -232,7 +234,7 @@ export function SetupStage({ step }: StageProps) {
       return false;
     }
     if (/^[1-9]$/.test(e.key)) {
-      const opts = [...card.querySelectorAll<HTMLElement>("[data-opt]:not([aria-disabled])")];
+      const opts = card.querySelectorAll<HTMLElement>("[data-opt]");
       opts[Number(e.key) - 1]?.click();
       return true;
     }

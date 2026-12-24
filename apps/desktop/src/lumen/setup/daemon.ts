@@ -5,9 +5,9 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { Connection, EngineId, EngineOption, GlobalSpend, SettingsView, TwinDetail } from "../../lib/contract";
+import type { Connection, EngineId, EngineModels, EngineOption, GlobalSpend, SettingsView, TwinDetail } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { refusal } from "../locale/said";
+import { refusal, wordsOf } from "../locale/said";
 import { useMain } from "../../main/store";
 import { useWalk } from "./walk";
 
@@ -24,6 +24,8 @@ interface SetupData {
   connections: Connection[] | null;
   twin: TwinDetail | null;
   twinProblem: string;
+  /** What the model server on this computer lists; null until it is asked. */
+  localModels: EngineModels | null;
   loaded: boolean;
 }
 
@@ -33,6 +35,7 @@ export const useSetupData = create<SetupData>()(() => ({
   connections: null,
   twin: null,
   twinProblem: "",
+  localModels: null,
   loaded: false,
 }));
 
@@ -65,6 +68,16 @@ export async function loadSetup(): Promise<void> {
   if (twinId) reads.push(readTwin(twinId));
   await Promise.all(reads);
   useSetupData.setState({ loaded: true });
+  void loadLocalModels(); // the page does not wait on a server that may not be there
+}
+
+async function loadLocalModels(): Promise<void> {
+  if (engineOption(useMain.getState().settings, "local")?.readiness !== "ready") return;
+  try {
+    useSetupData.setState({ localModels: (await api.engineModels("local")) ?? null });
+  } catch {
+    useSetupData.setState({ localModels: null });
+  }
 }
 
 export async function readTwin(id: string): Promise<TwinDetail | null> {
@@ -89,21 +102,23 @@ export async function readTwin(id: string): Promise<TwinDetail | null> {
 
 // ---------- the engines ----------
 
-/** The matrix: who (a provider) by how (a plan you sign in with, or a key you pay per use). */
+/** The matrix: who (a provider) by how (a plan you sign in with, or a key you pay per use), and the model
+ *  on this computer. */
 export type Provider = "anthropic" | "openai";
 export type Access = "plan" | "key";
-export type Cell = `${Provider}:${Access}`;
+export type Cell = `${Provider}:${Access}` | "local";
 
 export const CELL_ENGINE: Record<Cell, EngineId> = {
   "anthropic:plan": "claude_code",
   "anthropic:key": "claude_api",
   "openai:plan": "codex",
   "openai:key": "openai_api",
+  local: "local",
 };
 
 export const cellOf = (v: unknown): Cell | null => (typeof v === "string" && v in CELL_ENGINE ? (v as Cell) : null);
-export const providerOf = (c: Cell): Provider => c.split(":")[0] as Provider;
-export const accessOf = (c: Cell): Access => c.split(":")[1] as Access;
+export const providerOf = (c: Exclude<Cell, "local">): Provider => c.split(":")[0] as Provider;
+export const accessOf = (c: Cell): Access | "local" => (c === "local" ? "local" : (c.split(":")[1] as Access));
 
 export function engineOption(view: SettingsView | null, id: EngineId): EngineOption | null {
   return view?.engines?.find((o) => o.id === id) ?? null;
@@ -113,7 +128,7 @@ export function engineOption(view: SettingsView | null, id: EngineId): EngineOpt
 export function cellClosed(view: SettingsView | null, cell: Cell): string | null {
   const o = engineOption(view, CELL_ENGINE[cell]);
   if (!o) return null;
-  if (o.readiness === "planned" || o.readiness === "refused") return o.reason ?? o.readiness;
+  if (o.readiness === "planned" || o.readiness === "refused") return wordsOf(o, "reason") ?? o.readiness;
   return null;
 }
 

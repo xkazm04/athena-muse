@@ -51,3 +51,15 @@ describe("the setup at 768 px tall and less", () => {
     expect(foot).toContain(`inset-block-end: -${pad}px`);
   });
 });
+
+describe("the greeting's card", () => {
+  it("keeps the gap beside her seal on a short window", () => {
+    for (const r of rules(block("(max-height: 800px)"))) if (r.sel === "[data-lumen] .lm-su-hihead") expect(r.decl).not.toContain("gap");
+  });
+
+  it("has no sticky foot painted over it", () => {
+    const foot = rules(css).find((r) => r.sel === "[data-lumen] .lm-su-cin[data-hello] > .lm-su-cc:last-child")!.decl;
+    expect(foot).toMatch(/position:\s*static/);
+    expect(foot).toMatch(/background:\s*none/);
+  });
+});

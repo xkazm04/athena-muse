@@ -5,6 +5,7 @@
 // test call sends exactly what the record shows. One signature chooses the engine and stores the cap.
 
 import { useEffect, useState } from "react";
+import { markSkipped } from "../../main/firstRun";
 import * as api from "../../lib/api";
 import type { CandidateProbe, EngineId, KeyProvider, KeySource, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
@@ -64,6 +65,7 @@ const CELL_LABEL: Record<Cell, () => string> = {
   "anthropic:key": () => t("setup.engine.cell.anthropicKey"),
   "openai:plan": () => t("setup.engine.cell.chatgptPlan"),
   "openai:key": () => t("setup.engine.cell.openaiKey"),
+  local: () => t("setup.engine.cell.local"),
 };
 const PROGRAM: Partial<Record<EngineId, string>> = { claude_code: "Claude Code", codex: "Codex" };
 export const cellLabel = (c: Cell | null) => (c ? CELL_LABEL[c]() : "");
@@ -100,11 +102,35 @@ export function engineFromDaemon(w: Walk): void {
   if (!testFor(id)) delete a.test;
   a.store = w.signed.engine ?? "in force";
   if (accessOf(c) === "plan") a.signin = "signed";
-  else {
+  else if (accessOf(c) === "key") {
     a.key ??= "kept";
     if (spend?.month_usd !== undefined) a.cap = spend.month_usd;
     else delete a.cap;
   }
+}
+
+/** The model on this computer can be run now: Settings would offer it and its server listed a model. */
+function localRuns(view: SettingsView | null): boolean {
+  const { localModels } = useSetupData.getState();
+  return engineOption(view, "local")?.readiness === "ready" && localModels?.source === "provider" && localModels.models.length > 0;
+}
+
+/** The account to suggest, among those ready here: a plan, then a key already kept, then the model on this
+ *  computer. Undefined when none is ready. */
+export function suggested(view: SettingsView | null = useMain.getState().settings): Cell | undefined {
+  const ready = (c: Cell) => {
+    const o = engineOption(view, CELL_ENGINE[c]);
+    return o?.readiness === "ready" && o.sign_in !== "signed_out";
+  };
+  const order: Cell[] = ["anthropic:plan", "openai:plan", "anthropic:key", "openai:key"];
+  return order.find(ready) ?? (localRuns(view) ? "local" : undefined);
+}
+
+/** The model the engine on this computer runs, as far as it is known. */
+function localModel(): string {
+  const view = useMain.getState().settings;
+  const named = view?.engine === "local" && view.choice !== "local" ? view.model : willRun("local", view);
+  return named || (useSetupData.getState().localModels?.models.find((m) => m.default)?.id ?? "");
 }
 
 function keySourceWords(src: KeySource | undefined): string {
@@ -128,21 +154,65 @@ const hasKey = (src: KeySource | undefined) => src === "sealed" || src === "env"
 
 // ---------- kinds ----------
 
+/** A command the daemon's reason names, to be copied into a terminal. */
+function Command({ text }: { text: string }) {
+  const [copied, setCopied] = useState<"yes" | "no" | "">("");
+  return (
+    <div className="lm-su-cmd">
+      <code dir="ltr">{text}</code>
+      <button
+        type="button"
+        className="lm-su-mini"
+        aria-label={t("setup.engine.signin.copyOf", { command: text })}
+        onClick={() =>
+          void (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error("no clipboard"))).then(
+            () => setCopied("yes"),
+            () => setCopied("no"),
+          )
+        }
+      >
+        {copied === "yes" ? t("setup.engine.signin.copied") : copied === "no" ? t("setup.engine.signin.copyFailed") : t("setup.engine.signin.copy")}
+      </button>
+    </div>
+  );
+}
+
 export function SignInKind({ pick }: KindProps) {
   const view = useMain((s) => s.settings);
   const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState("");
   const c = cellNow(false);
-  if (!c) return null;
+  if (!c || c === "local") return null;
   const id = CELL_ENGINE[c];
   const o = engineOption(view, id);
   const program = PROGRAM[id] ?? id;
   const ready = o?.readiness === "ready";
   const state = !o ? "unknown" : o.readiness !== "ready" ? "closed" : o.sign_in === "signed_out" ? "out" : o.sign_in === "signed_in" ? "in" : "unread";
+  const why = o && (state === "out" || state === "unread") ? wordsOf(o, "sign_in_reason") : undefined;
+  const commands = why ? [...(o!.sign_in_reason ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]!) : [];
+  /** A preview asks the program now, whatever was kept, and the daemon keeps its answer. */
   const check = async () => {
     setChecking(true);
+    setFailed("");
+    try {
+      await api.probeCandidate(id, { preview: true });
+    } catch (e) {
+      setFailed(reasonOf(e, t("setup.problem.unknown")));
+    }
     await useMain.getState().loadSettings();
     setChecking(false);
   };
+  const said = checking
+    ? t("setup.engine.signin.checking")
+    : state === "in"
+      ? t("setup.engine.signin.in", { program })
+      : state === "unread"
+        ? (why ?? t("setup.engine.signin.unread", { program }))
+        : state === "out"
+          ? (why ?? t("setup.engine.signin.out", { program }))
+          : state === "closed"
+            ? ((o && wordsOf(o, "reason")) ?? t("setup.engine.signin.closed", { program }))
+            : t("setup.engine.signin.unknown");
   return (
     <div className="lm-su-signin">
       <div className="lm-su-frame">
@@ -156,17 +226,17 @@ export function SignInKind({ pick }: KindProps) {
         <span className="lm-su-lk">{Icon.lock}</span>
       </div>
       <p>{t("setup.engine.signin.how", { program, provider: PROVIDER_LABEL[providerOf(c)]() })}</p>
-      <p className="lm-su-status" data-s={state === "in" ? "ok" : state === "closed" || state === "out" ? "warn" : undefined} role="status">
-        {state === "in"
-          ? t("setup.engine.signin.in", { program })
-          : state === "unread"
-            ? t("setup.engine.signin.unread", { program })
-            : state === "out"
-              ? t("setup.engine.signin.out", { program })
-              : state === "closed"
-                ? ((o && wordsOf(o, "reason")) ?? t("setup.engine.signin.closed", { program }))
-                : t("setup.engine.signin.unknown")}
+      <p className="lm-su-status" data-s={!checking && state === "in" ? "ok" : !checking && (state === "closed" || state === "out") ? "warn" : undefined} role="status">
+        {said}
       </p>
+      {commands.map((x) => (
+        <Command key={x} text={x} />
+      ))}
+      {failed ? (
+        <p className="lm-su-status" data-s="warn" role="alert">
+          {failed}
+        </p>
+      ) : null}
       <div className="lm-su-row">
         <button type="button" className="lm-su-btn" data-primary="" data-enter={ready && state !== "out" ? "" : undefined} disabled={!ready || state === "out"} onClick={() => pick("signed")}>
           {Glyph.key}
@@ -187,7 +257,7 @@ export function ApiKeyKind({ pick }: KindProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const c = cellNow(false);
-  if (!c) return null;
+  if (!c || c === "local") return null;
   const provider = providerOf(c) as KeyProvider;
   const src = view?.keys?.[provider];
   const save = async () => {
@@ -263,8 +333,14 @@ export function ApiKeyKind({ pick }: KindProps) {
   );
 }
 
-/** The model the engine will run once signed: the one kept for it in Settings, "" for its default. */
-const willRun = (id: EngineId, view: SettingsView | null = useMain.getState().settings) => (view?.choice === id ? (view.choice_model ?? "") : "");
+/** The model the engine will run once signed: the one kept for it in Settings, "" for its default. On this
+ *  computer a default the server does not have gives way to the first it lists. */
+function willRun(id: EngineId, view: SettingsView | null = useMain.getState().settings): string {
+  if (view?.choice === id) return view.choice_model ?? "";
+  if (id !== "local") return "";
+  const models = useSetupData.getState().localModels?.models ?? [];
+  return models.some((m) => m.default) ? "" : (models[0]?.id ?? "");
+}
 const KEY_PROVIDER: Partial<Record<EngineId, KeyProvider>> = { claude_api: "anthropic", openai_api: "openai", muse: "meta" };
 
 /** What a test or a held switch was for: the engine, its account, its key and its model. A change to any of
@@ -425,25 +501,32 @@ export function TestKind({ pick }: KindProps) {
 
 export function engineSign(): SignItem {
   const view = useMain.getState().settings;
-  const c = cellOf(E().account) ?? "anthropic:plan";
-  const key = accessOf(c) === "key";
+  const c = cellOf(E().account) ?? suggested(view) ?? "anthropic:plan";
   const id = CELL_ENGINE[c];
+  const key = accessOf(c) === "key";
   const cap = typeof E().cap === "number" ? (E().cap as number) : CAP_SUGGESTED;
   const held = heldWhy(id);
   const tested = testFor(id);
+  const program = PROGRAM[id] ?? id;
+  const [engineWords, storedWords, spendWords, keptCheck, spendCheck] =
+    c === "local"
+      ? [t("setup.engine.sign.v.local", { name: cellLabel(c), model: localModel() }), t("setup.engine.sign.v.localStored"), t("setup.engine.sign.v.localSpend"), t("setup.engine.sign.c.local"), t("setup.engine.sign.c.localSpend")]
+      : key
+        ? [t("setup.engine.sign.v.key", { name: cellLabel(c) }), keySourceWords(view?.keys?.[providerOf(c) as KeyProvider]), t("setup.engine.sign.v.cap", { n: cap }), t("setup.engine.sign.c.key"), t("setup.engine.sign.c.cap")]
+        : [t("setup.engine.sign.v.plan", { name: cellLabel(c), program }), t("setup.engine.sign.v.program", { program }), t("setup.engine.sign.v.plan.spend"), t("setup.engine.sign.c.plan", { program }), t("setup.engine.sign.c.planSpend")];
   const fields: [string, string][] = [
-    [t("setup.engine.sign.f.engine"), key ? t("setup.engine.sign.v.key", { name: cellLabel(c) }) : t("setup.engine.sign.v.plan", { name: cellLabel(c), program: PROGRAM[id] ?? id })],
-    [t("setup.engine.sign.f.stored"), key ? keySourceWords(view?.keys?.[providerOf(c) as KeyProvider]) : t("setup.engine.sign.v.program", { program: PROGRAM[id] ?? id })],
-    [t("setup.engine.sign.f.spend"), key ? t("setup.engine.sign.v.cap", { n: cap }) : t("setup.engine.sign.v.plan.spend")],
+    [t("setup.engine.sign.f.engine"), engineWords],
+    [t("setup.engine.sign.f.stored"), storedWords],
+    [t("setup.engine.sign.f.spend"), spendWords],
     [t("setup.engine.sign.f.private"), t("setup.engine.sign.v.private")],
     [t("setup.engine.sign.f.test"), testWords(tested)],
   ];
   const checks: SignItem["checks"] = [
-    { text: key ? t("setup.engine.sign.c.key") : t("setup.engine.sign.c.plan", { program: PROGRAM[id] ?? id }) },
-    { text: key ? t("setup.engine.sign.c.cap") : t("setup.engine.sign.c.planSpend") },
+    { text: keptCheck },
+    { text: spendCheck },
     { text: t("setup.engine.sign.c.change") },
     { text: t("setup.engine.sign.c.private"), warn: true },
-    ...(key ? [] : [{ text: t("setup.engine.sign.c.terms"), warn: true }]),
+    ...(accessOf(c) === "plan" ? [{ text: t("setup.engine.sign.c.terms"), warn: true }] : []),
     ...(tested?.ok ? [] : [{ text: tested?.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone"), warn: true }]),
     ...(held ? [{ text: t("setup.engine.sign.c.held", { why: held }), warn: true }] : []),
   ];
@@ -507,14 +590,27 @@ const testNow = () => {
 
 function accountStep(): StepDef {
   const view = useMain.getState().settings;
-  const cell = (c: Cell, sub: string): Opt => ({
-    v: c,
-    label: CELL_LABEL[c](),
-    sub,
-    short: CELL_LABEL[c](),
-    later: cellClosed(view, c) ?? undefined,
-  });
-  const local = engineOption(view, "local");
+  const rec = suggested(view);
+  /** What stands in the way of an account that can still be picked, in the daemon's words. */
+  const note = (c: Cell): string | undefined => {
+    const o = engineOption(view, CELL_ENGINE[c]);
+    if (!o) return undefined;
+    if (accessOf(c) === "key") return o.readiness === "no_key" ? t("setup.engine.cell.noKey") : undefined;
+    if (o.readiness === "not_installed") return wordsOf(o, "reason");
+    return o.sign_in === "signed_out" ? wordsOf(o, "sign_in_reason") : undefined;
+  };
+  const cell = (c: Cell, sub: string): Opt => {
+    const closed = cellClosed(view, c) ?? undefined;
+    const planned = engineOption(view, CELL_ENGINE[c])?.readiness === "planned";
+    return { v: c, label: CELL_LABEL[c](), sub, short: CELL_LABEL[c](), ...(closed ? (planned ? { later: closed } : { lock: closed }) : { note: note(c) }) };
+  };
+  const localNote = () => {
+    const listed = useSetupData.getState().localModels;
+    if (listed && !localRuns(view)) return listed.reason ?? t("setup.engine.local.noModels");
+    const model = localModel();
+    return model ? t("setup.engine.local.model", { model }) : undefined;
+  };
+  const local = cell("local", t("setup.engine.local.sub"));
   return {
     id: "account",
     short: t("setup.engine.s.account"),
@@ -522,8 +618,9 @@ function accountStep(): StepDef {
     q: t("setup.engine.account.q"),
     why: t("setup.engine.account.why"),
     slot: "cloud",
-    rec: "anthropic:plan",
-    because: t("setup.engine.account.because"),
+    rec,
+    because: rec === "local" ? t("setup.engine.account.because.local") : rec && accessOf(rec) === "key" ? t("setup.engine.account.because.key") : t("setup.engine.account.because"),
+    ...(rec ? {} : { noDecide: t("setup.engine.account.noneReady") }),
     resets: ["signin", "key", "cap", "test", "store"],
     matrix: {
       rows: [
@@ -540,12 +637,13 @@ function accountStep(): StepDef {
         "openai:plan": cell("openai:plan", t("setup.engine.cell.chatgptPlan.sub")),
         "openai:key": cell("openai:key", t("setup.engine.cell.key.sub")),
       },
-      later: { label: t("setup.tag.later"), title: t("setup.engine.local"), sub: (local && wordsOf(local, "reason")) ?? t("setup.engine.local.sub") },
+      wide: { label: t("setup.engine.local.row"), opt: local.lock || local.later ? local : { ...local, note: localNote() } },
     },
     label: (v) => cellLabel(cellOf(v)),
     said: (v) => {
       const c = cellOf(v);
       if (!c) return null;
+      if (c === "local") return line("setup.engine.account.said.local");
       return accessOf(c) === "plan"
         ? line("setup.engine.account.said.plan", { name: cellLabel(c), program: PROGRAM[CELL_ENGINE[c]] ?? "" })
         : line("setup.engine.account.said.key", { provider: PROVIDER_LABEL[providerOf(c)]() });
@@ -562,6 +660,14 @@ function accountStep(): StepDef {
       </>
     ),
   };
+}
+
+/** Leaving the engine for later: with one in force it stays, else the setup is skipped. */
+function leaveForLater(): void {
+  lm().unsign("lm-su-engine");
+  if (engineInForce(useMain.getState().settings)) return lm().goSetup("ready");
+  markSkipped();
+  useMain.getState().navigate({ view: "projects" });
 }
 
 function capOptions(): number[] {
@@ -593,7 +699,7 @@ export function enginePhase(): PhaseDef {
       when: (a) => cellOf(a.account) !== null && accessOf(cellOf(a.account)!) === "key",
       slot: "vault",
       noDecide: t("setup.engine.key.noDecide"),
-      q: t("setup.engine.key.q", { provider: c ? PROVIDER_LABEL[providerOf(c)]() : "" }),
+      q: t("setup.engine.key.q", { provider: c && c !== "local" ? PROVIDER_LABEL[providerOf(c)]() : "" }),
       why: t("setup.engine.key.why"),
       label: () => t("setup.engine.key.label.done"),
       said: () => line("setup.engine.key.said"),
@@ -656,6 +762,11 @@ export function enginePhase(): PhaseDef {
     head: { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.engine.kicker")], title: t("setup.engine.title"), em: t("setup.engine.title.em") },
     steps,
     hi: (first, cur) => (first ? line("setup.engine.hi") : line("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
+    skip: {
+      label: t("setup.engine.later"),
+      means: inForceName() ? t("setup.engine.later.kept", { name: inForceName() }) : t("setup.engine.later.none"),
+      run: leaveForLater,
+    },
     more: () => (
       <>
         <p className="lm-su-lead">{t("setup.engine.more.lead")}</p>
@@ -719,9 +830,10 @@ export function engineParts(): PartDef[] {
       state: () => (done() ? "live" : stateOf("engine", "account")),
       draw: () => {
         const cc = c();
+        if (cc === "local") return { mark: "cloud", label: t("setup.part.cloud"), value: t("setup.part.cloud.unused") };
         return { mark: cc ? providerOf(cc) : "cloud", label: cc ? PROVIDER_LABEL[providerOf(cc)]() : t("setup.part.cloud"), value: cc ? cellLabel(cc) : t("setup.part.cloud.value") };
       },
-      open: () => <p>{c() ? (done() ? t("setup.part.cloud.open.done", { name: cellLabel(c()) }) : t("setup.part.cloud.open.chosen", { name: cellLabel(c()) })) : t("setup.part.notChosen")}</p>,
+      open: () => <p>{c() === "local" ? t("setup.part.cloud.open.unused") : c() ? (done() ? t("setup.part.cloud.open.done", { name: cellLabel(c()) }) : t("setup.part.cloud.open.chosen", { name: cellLabel(c()) })) : t("setup.part.notChosen")}</p>,
     },
     {
       id: "test",
@@ -743,13 +855,17 @@ export function engineParts(): PartDef[] {
       ph: "engine",
       at: { all: [50, 50], engine: [35, 54], "engine@center": [12, 53] },
       title: t("setup.part.vault"),
-      state: () => stateOf("engine", isKey() ? "key" : "signin"),
+      state: () => (c() === "local" ? "default" : stateOf("engine", isKey() ? "key" : "signin")),
       draw: () => ({
         mark: "vault",
         label: t("setup.part.vault"),
-        value: has("engine", "signin") ? t("setup.part.vault.program", { program: PROGRAM[engineNow() ?? "claude_code"] ?? "" }) : has("engine", "key") ? t("setup.part.vault.key") : t("setup.part.vault.none"),
+        value: c() === "local" ? t("setup.part.vault.unused") : has("engine", "signin") ? t("setup.part.vault.program", { program: PROGRAM[engineNow() ?? "claude_code"] ?? "" }) : has("engine", "key") ? t("setup.part.vault.key") : t("setup.part.vault.none"),
       }),
-      open: () => <p>{isKey() ? keySourceWords(useMain.getState().settings?.keys?.[providerOf(cellOf(E().account)!) as KeyProvider]) : t("setup.part.vault.open.plan")}</p>,
+      open: () => {
+        const cc = cellOf(E().account);
+        if (cc === "local") return <p>{t("setup.engine.sign.v.localStored")}</p>;
+        return <p>{cc && accessOf(cc) === "key" ? keySourceWords(useMain.getState().settings?.keys?.[providerOf(cc) as KeyProvider]) : t("setup.part.vault.open.plan")}</p>;
+      },
     },
     {
       id: "privacy",
@@ -785,7 +901,9 @@ export function engineParts(): PartDef[] {
           label: t("setup.part.spend"),
           value: !cc
             ? "?"
-            : accessOf(cc) === "plan"
+            : accessOf(cc) === "local"
+              ? t("setup.part.spend.local")
+              : accessOf(cc) === "plan"
               ? t("setup.part.spend.plan")
               : typeof cap === "number"
                 ? sp?.month_usd !== undefined && done()
@@ -799,7 +917,7 @@ export function engineParts(): PartDef[] {
         const problem = useSetupData.getState().spendProblem;
         return (
           <>
-            <p>{c() && accessOf(c()!) === "plan" ? t("setup.part.spend.open.plan") : t("setup.part.spend.open.key")}</p>
+            <p>{c() === "local" ? t("setup.ready.local") : c() && accessOf(c()!) === "plan" ? t("setup.part.spend.open.plan") : t("setup.part.spend.open.key")}</p>
             {sp ? <p className="lm-su-note">{t("setup.part.spend.month", { spent: sp.spent_usd.toFixed(2), held: sp.held_usd.toFixed(2) })}</p> : null}
             {sp?.unmetered.length ? (
               <ul>
@@ -829,8 +947,8 @@ export function engineParts(): PartDef[] {
       ph: "engine",
       at: { engine: [60, 90], "engine@center": [12, 92] },
       title: t("setup.part.local"),
-      state: () => "later",
-      draw: () => ({ mark: "chip", label: t("setup.part.local"), value: t("setup.tag.later") }),
+      state: () => (c() === "local" ? (done() ? "live" : "set") : "faint"),
+      draw: () => ({ mark: "chip", label: t("setup.part.local"), value: c() === "local" ? localModel() || cellLabel("local") : t("setup.part.local.unused") }),
       open: () => <p>{wordsOfOption(engineOption(useMain.getState().settings, "local")) ?? t("setup.engine.local.sub")}</p>,
     },
   ];
@@ -848,7 +966,7 @@ export function engineLinks(): LinkDef[] {
     { id: "v-priv", from: "vault", to: "privacy", modes: ["all", "engine"], state: () => "faint" },
     { id: "c-spend", from: "cloud", to: "spend", modes: ["all", "engine"], state: () => (chosen() ? "set" : "faint") },
     { id: "s-second", from: "spend", to: "second", modes: ["engine"], state: () => "later" },
-    { id: "t-local", from: "test", to: "local", modes: ["engine"], state: () => "later" },
+    { id: "t-local", from: "test", to: "local", modes: ["engine"], state: () => (cellNow(true) === "local" ? "set" : "faint") },
   ];
 }
 

@@ -4,7 +4,8 @@
 // and the phase's way out. The greeting and the summary are cards of their own. Details open over the
 // stage; B gives the blueprint the whole stage and the pill names the way back.
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { typingIn } from "../../ui/keys";
 import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { wordsOf } from "../locale/said";
@@ -42,6 +43,15 @@ const KINDS: Record<KindName, (p: KindProps) => ReactNode> = {
 
 export function openLayer(from: string, title: string): void {
   useWalk.setState({ layer: { from, title } });
+}
+
+/** After a step the focus is on the next question, so a screen reader says it and Enter has a place to start. */
+function useAsked(asked: string) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!typingIn(document.activeElement)) head.current?.focus({ preventScroll: true });
+  }, [asked]);
+  return head;
 }
 
 /** The Blueprint button in the panel's header: B does the same. */
@@ -87,6 +97,7 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
   const walk = useWalk((s) => s.walk);
   const run = useRun();
   const s = currentStep(P);
+  const head = useAsked(`${P.id}.${s?.id ?? ""}`);
   if (!s) return null;
   const list = stepsOf(P);
   const n = list.findIndex((x) => x.id === s.id);
@@ -99,7 +110,7 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
   const sug = rec !== undefined && s.because ? labelOf(s, rec) : null;
   const more = s.more ?? P.more;
   return (
-    <section className="lm-su-card" data-kind={s.kind} data-sent={run.busy ? "" : undefined} aria-live="polite">
+    <section className="lm-su-card" data-kind={s.kind} data-sent={run.busy ? "" : undefined}>
       <div className="lm-su-cin" key={s.id}>
         <div className="lm-su-ca">
           <Top />
@@ -122,7 +133,9 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
             ) : null}
             <BlueprintButton />
           </header>
-          <h3>{s.q}</h3>
+          <h3 ref={head} tabIndex={-1}>
+            {s.q}
+          </h3>
           {s.why ? <WhyLine why={s.why} /> : null}
         </div>
         <div className="lm-su-body">
@@ -186,6 +199,7 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
               </button>
             ) : null}
           </footer>
+          {P.skip?.means ? <p className="lm-su-means">{P.skip.means}</p> : null}
         </div>
       </div>
     </section>
@@ -299,6 +313,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
   const twinDone = !!walk.done.twin;
   const done = { ...walk.done, engine: ok };
   const notSure = assumed(walk);
+  const head = useAsked("ready");
   const row = (id: SetupPhase, mark: ReactNode, name: string, need: string, value: string, sub: string, act: ReactNode) => (
     <div key={id} className="lm-su-orow" data-id={id} data-done={done[id] ? "" : undefined}>
       <span className="lm-su-oic">{done[id] ? Glyph.check : mark}</span>
@@ -323,7 +338,9 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
             <span className="lm-su-sp" />
             <BlueprintButton />
           </header>
-          <h3>{ok ? (twinDone ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}</h3>
+          <h3 ref={head} tabIndex={-1}>
+            {ok ? (twinDone ? t("setup.ready.all") : t("setup.ready.one")) : t("setup.ready.first")}
+          </h3>
         </div>
         <div className="lm-su-orows">
           {row(
@@ -414,7 +431,7 @@ function useEngineRow(): { value: string; sub: string } {
   const value = inForceName(view);
   if (id === "scripted") return { value, sub: t("setup.ready.simulated") };
   if (billing === "plan") return { value, sub: t("setup.ready.plan") };
-  if (billing !== "own_key") return { value, sub: t("setup.ready.local") };
+  if (billing !== "own_key") return { value, sub: view.model ? t("setup.ready.localModel", { model: view.model }) : t("setup.ready.local") };
   if (!spend) return { value, sub: spendProblem || t("setup.ready.reading") };
   const spent = spend.spent_usd.toFixed(2);
   return { value, sub: spend.month_usd === undefined ? t("setup.ready.capNone", { spent }) : t("setup.ready.cap", { n: spend.month_usd, spent }) };
