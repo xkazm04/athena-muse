@@ -290,3 +290,12 @@
   --dur-rise: 520ms;
   --dur-pulse: 1.4s;
 }
+
+/* Motion that says nothing (a drift, an orbit at rest) plays by this, and stops while the window is not
+ * the one the person is in (away.ts). */
+:root {
+  --ambient: running;
+}
+:root[data-away] {
+  --ambient: paused;
+}

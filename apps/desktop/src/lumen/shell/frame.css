@@ -91,6 +91,7 @@
   border-radius: 50%;
   mix-blend-mode: var(--lm-aurora-blend);
   animation: lm-drift calc(38s * var(--lm-tempo)) steps(152) infinite alternate;
+  animation-play-state: var(--ambient);
 }
 
 [data-lumen] .lm-aurora i:nth-child(1) {

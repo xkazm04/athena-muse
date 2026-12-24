@@ -4,6 +4,7 @@ import "./base.css";
 import "./coat.css";
 import "./seal.css";
 
+export { watchAway } from "./away";
 export { Backdrop, type BackdropProps } from "./Backdrop";
 export { Seal, SETTLE_MS, type SealProps, type SealState } from "./Seal";
 export { SPEED_REST, SPEED_WORKING } from "./current";

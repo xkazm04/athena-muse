@@ -7,6 +7,7 @@
 //   node scripts/perf/probe.mjs --dist DIR          a build already made (else one is made in a temporary folder)
 //   node scripts/perf/probe.mjs --css FILE          a sheet added to every page: what a rule costs, before writing it
 //   node scripts/perf/probe.mjs --only idle --places home,use-relay --seconds 15
+//   node scripts/perf/probe.mjs --only idle --away  the same with the person in another window
 //   node scripts/perf/probe.mjs --lens FEATURE:METRIC   one JSON line {metric, feature, samples} for the lens
 //   node scripts/perf/probe.mjs --rows              the Running cost lens's rows, as `/lens-scan` reads them
 //
@@ -204,6 +205,9 @@ const WATCH = `(() => {
   try { localStorage.setItem("athena.firstRun.skipped", "1"); } catch {}
 })();`;
 
+/** `--away`: the page is told another window has the keyboard. A headless page always believes it has it. */
+const AWAY = process.argv.includes("--away") ? "Document.prototype.hasFocus = () => false;" : "";
+
 class Page {
   static async open(browser, css) {
     const { browserContextId } = await browser.send("Target.createBrowserContext");
@@ -212,9 +216,10 @@ class Page {
     const page = new Page();
     Object.assign(page, { browser, browserContextId, sessionId, requests: [] });
     for (const domain of ["Page", "Runtime", "Network", "Performance"]) await page.send(`${domain}.enable`);
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=${JSON.stringify(css)};document.head.append(s)});` : "";
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + style });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + AWAY + style });
     page.off = browser.on((m) => {
       if (m.sessionId !== sessionId) return;
       if (m.method === "Network.requestWillBeSent" && m.params.request.method !== "OPTIONS")
@@ -350,7 +355,8 @@ function summary(readings) {
 async function idle(browser, d, hash, css, seconds, window) {
   const others = new Set((await browserCpu(browser)).map((p) => p.id));
   const { page } = await boot(browser, d, hash, css, window);
-  await sleep(4000); // the entrance motion ends
+  await sleep(4000); // the entrance motion ends, and then whatever else ends by itself (a seal's few calls)
+  await page.until(`document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity)`);
   const raf0 = await page.eval("window.__perf.raf");
   const calls0 = page.requests.length;
   const [before, m0, own0] = [await browserCpu(browser), await page.metrics(), processOf(d.pid)];
@@ -366,6 +372,7 @@ async function idle(browser, d, hash, css, seconds, window) {
   // the page's own process: the heaviest one that came with it
   const own = after.filter((p) => p.type === "renderer" && !others.has(p.id)).map((p) => processOf(p.id).mb);
   const reading = {
+    away: await page.eval(`document.documentElement.hasAttribute("data-away")`),
     windowMb: own.length ? Math.max(...own) : null,
     rendererPct: share("renderer"),
     gpuPct: share("GPU"),

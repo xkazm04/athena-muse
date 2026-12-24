@@ -207,6 +207,7 @@ textarea.field {
     radial-gradient(closest-side at 64% 40%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 80%);
   opacity: 0.75;
   animation: lt-bloom 11s ease-in-out infinite alternate;
+  animation-play-state: var(--ambient);
 }
 .backdrop__shafts {
   position: absolute;
@@ -223,6 +224,7 @@ textarea.field {
   mask-image: linear-gradient(#000, transparent 78%);
   transform-origin: 50% 0;
   animation: lt-sway 14s ease-in-out infinite alternate;
+  animation-play-state: var(--ambient);
   will-change: transform;
 }
 .backdrop__shafts i:nth-child(1) {

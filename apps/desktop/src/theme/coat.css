@@ -34,6 +34,7 @@
     transparent 360deg
   );
   animation: lt-orbit 9s linear infinite;
+  animation-play-state: var(--ambient);
   will-change: transform;
   pointer-events: none;
 }

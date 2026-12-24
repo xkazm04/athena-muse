@@ -34,6 +34,7 @@ button.seal {
   stroke-width: 2;
   stroke-dasharray: 22 78;
   animation: seal-orbit 9s linear infinite;
+  animation-play-state: var(--ambient);
   transition: opacity 0.4s ease;
 }
 .seal__orbit--human {
@@ -42,10 +43,21 @@ button.seal {
   stroke-dasharray: 64 36;
   opacity: 0;
   animation: seal-orbit 9s linear infinite;
+  animation-play-state: var(--ambient);
   transition: opacity 0.4s ease;
 }
 .seal--working .seal__orbit--arc {
   animation-duration: 2.5s;
+  animation-play-state: running;
+}
+.seal--waiting .seal__orbit--human {
+  animation-play-state: running;
+}
+/* the one that has stepped aside holds where it is: nobody sees it turn */
+.seal:not(.seal--waiting) .seal__orbit--human,
+.seal--waiting .seal__orbit--arc,
+.seal--signed .seal__orbit--arc {
+  animation-play-state: paused;
 }
 .seal--waiting .seal__orbit--arc,
 .seal--signed .seal__orbit--arc {
