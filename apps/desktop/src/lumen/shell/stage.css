@@ -682,6 +682,11 @@
   animation-delay: -1.2s;
 }
 
+/* At rest the lens is not seen: its halo stops where it is, so it fades out without a jump. */
+[data-lumen] .lm-lens[data-rest] .lm-lens__halo {
+  animation-play-state: paused;
+}
+
 @keyframes lm-breathe {
   0% {
     transform: scale(0.4);

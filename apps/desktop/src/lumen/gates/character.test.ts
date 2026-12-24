@@ -98,7 +98,7 @@ describe("the core look, with no character", () => {
     ["stage", "[data-lumen] .lm-pt", "text-transform", "uppercase"],
     ["stage", "[data-lumen] .lm-tag", "border-radius", "6px"],
     ["stage", "[data-lumen] .lm-pb", "padding", "10px 18px 14px"],
-    ["frame", "[data-lumen] .lm-aurora i", "animation", "lm-drift 38s ease-in-out infinite alternate"],
+    ["frame", "[data-lumen] .lm-aurora i", "animation", "lm-drift 38s steps(152) infinite alternate"],
     ["lines", "[data-lumen] .lm-l-table th, [data-lumen] .lm-l-table td", "padding-block", "0.35em"],
     ["lines", "[data-lumen] .lm-l-table th, [data-lumen] .lm-l-table td", "border-block-end", "1px solid var(--lm-line)"],
     ["lines", "[data-lumen] .lm-l-checks li + li", "border-block-start", "1px solid var(--lm-line)"],

@@ -83,11 +83,14 @@
   opacity: var(--lm-aurora-opacity);
 }
 
+/* One slow clock: each step redraws the blur, and the panels' own blur over it, so the three lights step
+ * together, eight times a second (a leg is half a duration: 19 s in 152 steps, 23 s in 184, 26 s in 208).
+ * A duration or delay off that beat gives a light a clock of its own, and the window draws that much more. */
 [data-lumen] .lm-aurora i {
   position: absolute;
   border-radius: 50%;
   mix-blend-mode: var(--lm-aurora-blend);
-  animation: lm-drift calc(38s * var(--lm-tempo)) ease-in-out infinite alternate;
+  animation: lm-drift calc(38s * var(--lm-tempo)) steps(152) infinite alternate;
 }
 
 [data-lumen] .lm-aurora i:nth-child(1) {
@@ -105,7 +108,8 @@
   inset-block-start: -8%;
   background: radial-gradient(closest-side, var(--lm-aurora-2), transparent);
   animation-duration: calc(46s * var(--lm-tempo));
-  animation-delay: -12s;
+  animation-timing-function: steps(184);
+  animation-delay: calc(-12s * var(--lm-tempo));
 }
 
 [data-lumen] .lm-aurora i:nth-child(3) {
@@ -115,7 +119,8 @@
   inset-block-end: -24%;
   background: radial-gradient(closest-side, var(--lm-aurora-3), transparent);
   animation-duration: calc(52s * var(--lm-tempo));
-  animation-delay: -20s;
+  animation-timing-function: steps(208);
+  animation-delay: calc(-20s * var(--lm-tempo));
 }
 
 @keyframes lm-drift {
@@ -225,8 +230,10 @@
   animation: lm-spin 2.6s linear infinite reverse;
 }
 
+/* Waiting, it calls five times and then stays larger: still seen, and nothing left moving. */
 [data-lumen] .lm-seal[data-state="waiting"] i:nth-child(3) {
-  animation: lm-pulse 1.6s ease-in-out infinite;
+  transform: scale(1.3);
+  animation: lm-pulse 1.6s ease-in-out 5;
 }
 
 @keyframes lm-spin {
@@ -237,7 +244,7 @@
 
 @keyframes lm-pulse {
   50% {
-    transform: scale(1.5);
+    transform: scale(1.7);
     opacity: 0.6;
   }
 }
@@ -1161,7 +1168,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-aurora i,
-  [data-lumen] .lm-seal i,
+  [data-lumen] .lm-seal[data-state] i:nth-child(n),
   [data-lumen] .lm-src i,
   [data-lumen] .lm-pop {
     animation: none;
