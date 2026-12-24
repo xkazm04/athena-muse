@@ -39,14 +39,14 @@
   overflow: hidden;
   padding: 8px 10px;
   border-radius: min(var(--lm-tag-r), 8px);
-  background: color-mix(in oklab, var(--lm-a1) calc(8% + var(--lm-tm-k, 0) * 5%), var(--lm-wash));
+  background: color-mix(in oklab, var(--lm-a1) calc(var(--lm-tile-step, 8%) + var(--lm-tm-k, 0) * 5%), var(--lm-wash)); /* each look's step off its card (palettes.css) */
   color: var(--lm-ink);
   cursor: pointer;
   transition: background calc(160ms * var(--lm-tempo)) var(--lm-ease);
 }
 
 [data-lumen] .lm-tm-tile:hover {
-  background: color-mix(in oklab, var(--lm-a1) calc(16% + var(--lm-tm-k, 0) * 5%), var(--lm-wash));
+  background: color-mix(in oklab, var(--lm-a1) calc(var(--lm-tile-step, 8%) + 8% + var(--lm-tm-k, 0) * 5%), var(--lm-wash));
 }
 
 [data-lumen] .lm-tm-tile:focus-visible {
@@ -91,13 +91,13 @@
   overflow: hidden;
   font-size: var(--lm-fs-label);
   white-space: nowrap;
-  color: var(--lm-ink3);
+  color: var(--lm-ink2); /* on a tile that stands off its card, a step darker than the card's own (4.5:1) */
 }
 
 [data-lumen] .lm-tm-label {
   font-size: var(--lm-fs-meta);
   line-height: 1.3;
-  color: var(--lm-ink2);
+  color: var(--lm-ink);
   overflow-wrap: normal;
 }
 
