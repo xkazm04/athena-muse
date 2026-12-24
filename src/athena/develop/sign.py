@@ -64,6 +64,8 @@ def _rev(body: dict[str, Any]) -> int:
 def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
     path, rev = _path(body), _rev(body)
     calls: dict[str, Any] = {k: body[k] for k in CALLS if k in body}
+    if "words" in body and path != "reuse":
+        raise ApiError("bad_request", "words are changed only when a playbook is saved")
     book: ReusePlaybook | None = None
     with daemon.store.tx():
         h = history.gather(daemon, space_id)
@@ -85,6 +87,7 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
                     i.removeprefix(decisions.ANSWER) for i in kept["dropped"] if decisions.is_decision(i)
                 )
                 made = playbook.make(h, playbook_id=clock.mint(playbook.PREFIX), made=signed, forget=gone)
+                playbook.reword(made, body.get("words", {}))
                 book = playbook.Playbooks(daemon).save(made)
             archived = outcome.build(h)
             daemon.spaces.set_phase(space_id, "closed")  # first, so nothing recomposes over the removal

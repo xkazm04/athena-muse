@@ -38,7 +38,8 @@ from athena.contracts import (
     RecordKind,
     WorkspaceSpec,
 )
-from athena.develop import decisions
+from athena.develop import decisions, playbook
+from athena.develop.history import put_state
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -141,12 +142,43 @@ def _engine_id(daemon: Daemon, keys: KeyStore, space_id: str) -> EngineId:
         return "scripted"
 
 
-def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None) -> BuildUp:
+def _carry(kept: Kept, plan: Any, answers: list[Answer], first: dict[str, str]) -> None:
+    """An earlier plan and its answers, for this build-up to start from. Who first gave an answer the
+    person did not is kept: carried over, it says so (decided.py), for as long as it is carried."""
+    kept["earlier"], kept["memory"] = plan, answers
+    gave: dict[str, str] = {a["question"]: a["source"] for a in answers}
+    by = {q: first.get(q) if how == "memory" else how for q, how in gave.items()}
+    kept["was"] = {q: how for q, how in by.items() if how in ("athena", "assumed")}
+
+
+def _from_playbook(daemon: Daemon, kept: Kept, reuses: Any) -> None:
+    """A build-up that repeats a playbook (ADR NEXT-af): its plan is the earlier one, its answers come in
+    as remembered, and the run is counted. What the signature gives the project is kept here, so a
+    playbook deleted meanwhile changes nothing."""
+    if not isinstance(reuses, str):
+        raise ApiError("bad_request", "reuses names a playbook by its id")
+    books = playbook.Playbooks(daemon)
+    book = books.get(reuses)  # unknown_ref for one that is not there
+    shape = {k: book[k] for k in ("intake", "archetype", "parts", "questions", "gates", "locks")}
+    _carry(kept, shape, book["answers"], {})
+    kept["reuses"] = book["id"]
+    kept["playbook"] = {
+        "title": book["title"],
+        "kinds": book.get("kinds", []),
+        "caps": book.get("caps", {}),
+    }
+    books.ran(book["id"])
+
+
+def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None, reuses: Any = None) -> BuildUp:
     """Keeps the sentence; nothing runs until the first `say`. `grows` names a project to grow: the
-    earlier build-up's plan and answers come along, so only what changed is asked."""
+    earlier build-up's plan and answers come along, so only what changed is asked. `reuses` names a
+    playbook the new project repeats, never together with `grows`."""
     if not isinstance(sentence, str) or not 1 <= len(sentence.strip()) <= BUILDUP_SENTENCE_MAX:
         raise ApiError("bad_request", f"say what you need in 1 to {BUILDUP_SENTENCE_MAX} characters")
     kept: Kept = {"sentence": " ".join(sentence.split()), "state": "reading", "answers": []}
+    if grows is not None and reuses is not None:
+        raise ApiError("bad_request", "a build-up grows a project or repeats a playbook, not both")
     if grows is not None:
         if not isinstance(grows, str):
             raise ApiError("bad_request", "grows names a project by its id")
@@ -160,19 +192,16 @@ def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None) -> B
             except ApiError:
                 earlier = None
             if earlier is not None and earlier.get("plan") is not None:
-                kept["earlier"] = earlier["plan"]
                 # an answer the person forgot at delivery is asked again, never carried (develop/decisions.py)
                 gone = decisions.forgotten(daemon, grows, spec["buildup_id"])
-                kept["memory"] = [a for a in earlier.get("answers", []) if a["question"] not in gone]
-                # who first gave an answer the person did not: carried over, it says so (decided.py), for
-                # as long as it is carried; one the person has given since is theirs
-                first = earlier.get("was", {})
-                gave = {a["question"]: a["source"] for a in kept["memory"]}
-                gave = {q: first.get(q) if how == "memory" else how for q, how in gave.items()}
-                kept["was"] = {q: how for q, how in gave.items() if how in ("athena", "assumed")}
+                answers = [a for a in earlier.get("answers", []) if a["question"] not in gone]
+                _carry(kept, earlier["plan"], answers, earlier.get("was", {}))
     engine_id = _engine_id(daemon, keys, grows or "")
     kept.update(engine=engine_id, simulated=engine_id == "scripted")
-    return view(store(daemon).create(kept))
+    with daemon.store.tx():
+        if reuses is not None:
+            _from_playbook(daemon, kept, reuses)
+        return view(store(daemon).create(kept))
 
 
 # --- what Athena reads -------------------------------------------------------------------------------
@@ -381,6 +410,7 @@ def _read(
                 earlier=earlier,
                 memory=kept.get("memory"),
                 about=about,
+                repeats="reuses" in kept,
             )
         except EngineError as e:
             _stopped(daemon, buildup_id, e.reason)
@@ -638,8 +668,16 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         kept["space_id"] = space_id
         kept = store(daemon).put(kept)
         signed = view(kept)
-        kinds = _kinds(plan, signed, daemon.records.kinds(space_id))
+        # a repeated playbook gives its kinds of record and limits, never access, a file, a record, a
+        # fact or a schedule of the project it came from
+        repeated = kept.get("playbook", {})
+        had = [*daemon.records.kinds(space_id), *repeated.get("kinds", [])]
+        kinds = _kinds(plan, signed, list(dict.fromkeys(had)))
         daemon.records.set_kinds(space_id, {"kinds": kinds})
+        if repeated:
+            if repeated["caps"]:
+                daemon.spend.set_caps(space_id, dict(repeated["caps"]))
+            put_state(daemon, space_id, {"reuses": {"id": kept["reuses"], "title": repeated["title"]}})
         spec: WorkspaceSpec = {
             "space_id": space_id,
             "buildup_id": buildup_id,

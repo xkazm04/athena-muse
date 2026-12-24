@@ -68,7 +68,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             listed = await run_in_threadpool(lambda: [session.view(k) for k in session.store(daemon).open()])
             return JSONResponse({"buildups": listed})
         body = await _body(request)
-        made = await run_in_threadpool(session.start, daemon, keys, body.get("sentence"), body.get("grows"))
+        made = await run_in_threadpool(
+            session.start, daemon, keys, body.get("sentence"), body.get("grows"), body.get("reuses")
+        )
         return JSONResponse(made, status_code=201)
 
     async def buildup(request: Request) -> Response:

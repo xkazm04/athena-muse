@@ -175,6 +175,6 @@ def test_the_signature_forgets_the_answers_it_names_and_the_playbook_has_them_as
     assert signed.status_code == 200, signed.text
     answer = signed.json()
     assert answer["kept"]["dropped"] == ["answer:send"]
-    assert [a["question"] for a in answer["playbook"]["answers"]] == ["goal", "read"]
+    assert [a["question"] for a in answer["playbook"]["answers"]] == ["q1", "q2"]  # the playbook's own ids
     after = {d["id"]: d for d in answer["kept"]["review"]["decisions"]}
     assert after["answer:send"]["forgotten"]

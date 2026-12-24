@@ -16,10 +16,7 @@ from athena.develop import history, outcome, playbook, sign, view
 from athena.errors import ApiError
 
 
-async def _body(request: Request, *, optional: bool = False) -> dict[str, Any]:
-    raw = await request.body()
-    if optional and not raw.strip():
-        return {}
+async def _body(request: Request) -> dict[str, Any]:
     try:
         body = await request.json()
     except ValueError:
@@ -77,17 +74,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         await run_in_threadpool(books.delete, playbook_id)
         return JSONResponse({"id": playbook_id, "deleted": True})
 
-    async def reuse_start(request: Request) -> Response:
-        """The next run from a playbook: a new project from its shape (ADR 0094)."""
-        body = await _body(request, optional=True)
-        started = await run_in_threadpool(playbook.start, daemon, str(request.path_params["id"]), body)
-        events.publish({"type": "space_changed", "space_id": started["space"]["id"]})
-        return JSONResponse(started)
-
     return [
         Route(ROUTES["space_outcome"], space_outcome, methods=["GET"]),
         Route(ROUTES["space_develop"], space_develop, methods=["GET", "POST"]),
         Route(ROUTES["reuse"], reuse, methods=["GET"]),
         Route(ROUTES["reuse_one"], reuse_one, methods=["GET", "DELETE"]),
-        Route(ROUTES["reuse_start"], reuse_start, methods=["POST"]),
     ]

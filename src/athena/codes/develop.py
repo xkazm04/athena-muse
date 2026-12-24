@@ -107,12 +107,12 @@ CODES: dict[str, Entry] = {
         "asks only what changed."
     ),
     "develop.why.reuse": (
-        "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records "
-        "or people, and archive this one."
+        "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records, "
+        "and archive this one. You see every word it keeps before you sign."
     ),
     "develop.why.reuse.gates": (
         "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) "
-        "without its records or people, and archive this one."
+        "without its records, and archive this one. You see every word it keeps before you sign."
     ),
     "develop.why.close": (
         "If it is done for good: the decisions and receipts stay, nothing copied needs removing."
@@ -189,7 +189,9 @@ CODES: dict[str, Entry] = {
     "develop.left.turns": ("The conversation: {n} message.", "The conversation: {n} messages."),
     "develop.left.notes": "Your notes on each answer, and what you marked on the samples.",
     "develop.left.history": "Who did what, and when: the playbook keeps no history.",
-    "develop.left.people": "The people in it and anything they wrote.",
+    "develop.left.people": (
+        "The people in it and what they wrote; a name stays only where a word listed to keep has it."
+    ),
     # The three signatures (develop/view.py `signatures`).
     "develop.sign.grow": "Grow this project",
     "develop.sign.reuse": "Save as a playbook and archive",
@@ -201,10 +203,10 @@ CODES: dict[str, Entry] = {
     "develop.sign.access.value": "The same sources, read-only",
     "develop.sign.playbook": "Playbook",
     "develop.sign.keeps": "Keeps",
-    "develop.sign.keeps.reuse": "Sources, panels, signatures, limits",
+    "develop.sign.keeps.reuse": "Sources, panels, signatures, limits, questions and your answers",
     "develop.sign.keeps.close": "{decisions}, {receipts}",
     "develop.sign.leaves": "Leaves out",
-    "develop.sign.leaves.value": "Records, files, memory, receipts, people",
+    "develop.sign.leaves.value": "Records, files, memory, receipts, notes, history, access",
     "develop.sign.archive": "Archive",
     "develop.sign.archive.value": "{kinds} of copy and cache removed, {accesses} ended",
     "develop.sign.removes": "Removes",
@@ -216,7 +218,8 @@ CODES: dict[str, Entry] = {
     "develop.check.grow.active": "The project is active again, with its memory, receipts and report.",
     "develop.check.grow.access": "Nothing new is connected: access stays as it was.",
     "develop.check.grow.asks": "The next build-up asks only what changed.",
-    "develop.check.reuse.empty": "The playbook holds no record, file, memory, receipt or person.",
+    "develop.check.reuse.empty": "The playbook holds no record, file, memory or receipt.",
+    "develop.check.reuse.words": "The words it keeps stay as they are listed when you sign.",
     "develop.check.reuse.archived": "This project is archived: its decisions and receipts stay.",
     "develop.check.reuse.deleted": "Copies and caches are deleted from this computer, and its access ends.",
     "develop.check.reuse.closed": "A closed project stays closed; the next run starts from the playbook.",

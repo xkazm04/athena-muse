@@ -5,7 +5,7 @@ The outcome states only what the project holds, each fact with how it was counte
 and says what it lacks. The view suggests from the build-up's answer, else from the project's history,
 unless something still waits. One signature applies the path and the memory calls together or not at
 all. Close keeps the decisions and receipts, removes the copies and caches and ends every access; reuse
-saves a playbook that holds nothing of the person; a playbook starts a new project from its shape."""
+saves a playbook whose words the person saw and could change; a build-up repeats it."""
 
 from __future__ import annotations
 
@@ -302,8 +302,8 @@ def test_a_project_built_up_follows_its_answer_about_after_delivery(
         answer = signature(client, space, "reuse").json()
         book = answer["playbook"]
         assert book["intake"] == "calibrate" and book["questions"][0].get("material") is None
-        assert book["answers"] == [
-            {"question": "goal", "values": ["march"], "source": "you", "at": "2026-03-01T09:00:00Z"}
+        assert book["answers"] == [  # under the playbook's own ids
+            {"question": "q1", "values": ["o1"], "source": "you", "at": "2026-03-01T09:00:00Z"}
         ]
         assert all("state" not in p for p in book["parts"])
     finally:
@@ -452,34 +452,18 @@ def test_a_playbook_keeps_the_shape_and_nothing_of_the_person(
     assert daemon.receipts.page(space, 1)["receipts"][0]["action"] == "develop_reuse"
 
 
-def test_playbooks_are_listed_read_started_from_and_deleted(
+def test_playbooks_are_listed_read_and_deleted(
     reused: tuple[str, dict[str, Any]], client: TestClient, daemon: Daemon
 ) -> None:
     _, answer = reused
     book = answer["playbook"]
     assert [b["id"] for b in client.get(ROUTES["reuse"]).json()["playbooks"]] == [book["id"]]
     assert client.get(ROUTES["reuse_one"].format(id=book["id"])).json()["title"] == book["title"]
-    started = client.post(
-        ROUTES["reuse_start"].format(id=book["id"]), json={"sentence": "Quotes for the attic"}
-    )
-    assert started.status_code == 200, started.text
-    run = started.json()
-    assert run["space"]["name"] == "Quotes for the attic" and run["space"]["kinds"] == ["creator", "thread"]
-    assert run["playbook"]["runs"] == 1
-    assert daemon.spend.caps(run["space"]["id"]) == {"month_usd": 20}
-    assert daemon.sites.list(run["space"]["id"]) == []  # no access is carried over
-    daemon.spaces.set_phase(run["space"]["id"], "delivered")
-    v = view(client, run["space"]["id"])
-    assert v["suggest"] == "reuse" and book["title"] in v["because"]
-    blank = client.post(ROUTES["reuse_start"].format(id=book["id"]))
-    assert blank.status_code == 200 and blank.json()["space"]["name"] == "Window quotes"
     assert client.delete(ROUTES["reuse_one"].format(id=book["id"])).json() == {
         "id": book["id"],
         "deleted": True,
     }
     assert client.get(ROUTES["reuse_one"].format(id=book["id"])).status_code == 404
-    assert client.delete(ROUTES["reuse_one"].format(id=book["id"])).status_code == 404
-    assert client.post(ROUTES["reuse_start"].format(id=book["id"])).status_code == 404
 
 
 def test_erasing_a_project_leaves_its_playbook_and_takes_its_develop_state(

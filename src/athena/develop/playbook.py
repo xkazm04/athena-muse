@@ -8,35 +8,43 @@ question showed), gates, locks and the answers as option values, without the per
 they marked. It never holds a record, a file, a memory, a receipt, the conversation, the people in it or
 when anything happened, and says so in `left_out`, in plain words.
 
+The plan wrote its words from the person's own sentence, so every one that is kept is listed (`words`,
+ADR NEXT-af): shown before the signature, each theirs to change (`reword`). Its ids are renumbered and the
+dates and places a part stood at are dropped, so nothing of theirs stays where it is not shown.
+
 `Playbooks` keeps them on this computer (`reuse_playbooks`, no project's id, so a playbook outlives the
-project it came from). `start` makes the next run: a new project from the shape (its name, kinds of
-record and limits), with no access: its sources are asked for again, as a build-up asks for them.
+project it came from). A build-up starts from one (`POST /buildups` with `reuses`, `athena.buildup.session`).
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any, cast
 
+from athena.buildup import plan as plans
+from athena.buildup import rules
 from athena.codes import Said, codes, said, texts
 from athena.contracts import (
-    BRIEF_MAX,
+    ASK_TEXT_MAX,
     BUILDUP_TITLE_MAX,
     CATALOG,
     NAME_MAX,
+    OPTION_LABEL_MAX,
     PART_LABEL_MAX,
     Answer,
     Block,
+    KeptWord,
+    KeptWordRole,
     PartGlyph,
     PartSourceKind,
     PlanPart,
     Question,
     ReusePlaybook,
-    ReuseStarted,
 )
-from athena.develop import words
+from athena.develop import words as said_words
 from athena.develop.decisions import ANSWER
-from athena.develop.history import History, put_state
+from athena.develop.history import History
 from athena.errors import ApiError
 from athena.rulebook import SIGNED
 
@@ -123,7 +131,7 @@ def _sources(h: History) -> list[PlanPart]:
         if origin not in refs:
             continue
         n = len(refs[origin]) if origin != "file" else h.files
-        detail = words.count(n, "file") if origin == "file" else words.count(n, "source")
+        detail = said_words.count(n, "file") if origin == "file" else said_words.count(n, "source")
         out.append(
             {"id": f"source-{origin}", "role": "source", "label": label, "kind": kind, "detail": detail}
         )
@@ -205,6 +213,75 @@ def title_of(h: History) -> str:
     return _cut(f"{h.space['name']} playbook", BUILDUP_TITLE_MAX)
 
 
+def _placed(part: dict[str, Any]) -> dict[str, Any]:
+    """A part or an option's change without the date or place it stood at (`layout.at`)."""
+    layout = {k: v for k, v in part.pop("layout", {}).items() if k != "at"}
+    return {**part, "layout": layout} if layout else part
+
+
+def _renumbered(
+    parts: list[dict[str, Any]], questions: list[dict[str, Any]], answers: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """The plan under ids of its own (`p1`, `q1`, `o1`): the model wrote its ids from the person's words
+    too. The values that say how a project lives on (`rules.AFTER_PATHS`) keep their meaning."""
+    part = {p["id"]: f"p{i}" for i, p in enumerate(parts, start=1)}
+    asked = {q["id"]: f"q{i}" for i, q in enumerate(questions, start=1)}
+    value = {
+        q["id"]: {
+            o["value"]: o["value"]
+            if q.get("module") == "after" and o["value"] in rules.AFTER_PATHS
+            else f"o{i}"
+            for i, o in enumerate(q["options"], start=1)
+        }
+        for q in questions
+    }
+
+    def when(item: dict[str, Any]) -> dict[str, Any]:
+        if "when" not in item:
+            return item
+        conditions = [
+            {**c, "question": asked[c["question"]], "value": value[c["question"]].get(c["value"], c["value"])}
+            for c in item["when"]
+            if c["question"] in asked
+        ]
+        return {**item, "when": conditions}
+
+    def option(qid: str, o: dict[str, Any]) -> dict[str, Any]:
+        out = {**o, "value": value[qid][o["value"]]}
+        for key in ("adds", "drops"):
+            if key in o:
+                out[key] = [part[x] for x in o[key] if x in part]
+        if "changes" in o:
+            out["changes"] = [
+                _placed({**c, "part": part[c["part"]]}) for c in o["changes"] if c["part"] in part
+            ]
+        return out
+
+    return (
+        [when(_placed({**p, "id": part[p["id"]]})) for p in parts],
+        [
+            when(
+                {
+                    **q,
+                    "id": asked[q["id"]],
+                    "suggest": [value[q["id"]].get(v, v) for v in q["suggest"]],
+                    "options": [option(q["id"], o) for o in q["options"]],
+                }
+            )
+            for q in questions
+        ],
+        [
+            {
+                **a,
+                "question": asked[a["question"]],
+                "values": [value[a["question"]].get(v, v) for v in a["values"]],
+            }
+            for a in answers
+            if a["question"] in asked
+        ],
+    )
+
+
 def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = frozenset()) -> ReusePlaybook:
     """The project's shape, from its signed build-up when it has one, else from its own history. Pure.
     An answer the person forgot (`forget`, question ids, besides those the review marks forgotten) is
@@ -212,9 +289,18 @@ def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = fr
     out: ReusePlaybook
     left = left_out(h)
     if h.spec is not None:
-        plan = h.buildup.get("plan") if h.buildup is not None else None
+        plan: dict[str, Any] = dict(h.buildup.get("plan") or {}) if h.buildup is not None else {}
         carried = h.review["decisions"] if h.review is not None else []
         gone = forget | {d["id"].removeprefix(ANSWER) for d in carried if d["forgotten"]}
+        planned = plan.get("parts") or [
+            {k: v for k, v in p.items() if k != "state"} for p in h.spec["blueprint"]["parts"]
+        ]
+        given = h.buildup["answers"] if h.buildup is not None else []
+        parts, questions, answers = _renumbered(
+            cast("list[dict[str, Any]]", planned),
+            [cast("dict[str, Any]", _question(q)) for q in plan.get("questions", [])],
+            [cast("dict[str, Any]", _answer(a)) for a in given if a["question"] not in gone],
+        )
         out = {
             "id": playbook_id,
             "title": title_of(h),
@@ -222,16 +308,11 @@ def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = fr
             "made_from": h.space["name"],
             "intake": h.spec["intake"],
             "archetype": h.spec["archetype"],
-            "parts": [
-                cast("PlanPart", {k: v for k, v in p.items() if k != "state"})
-                for p in h.spec["blueprint"]["parts"]
-            ],
-            "questions": [_question(q) for q in plan["questions"]] if plan is not None else [],
+            "parts": cast("list[PlanPart]", parts),
+            "questions": cast("list[Question]", questions),
             "gates": list(h.spec["gates"]),
             "locks": list(h.spec["locks"]),
-            "answers": [_answer(a) for a in h.buildup["answers"] if a["question"] not in gone]
-            if h.buildup is not None
-            else [],
+            "answers": cast("list[Answer]", answers),
             "left_out": texts(left),
             "runs": 0,
             "left_out_code": codes(left),
@@ -257,7 +338,85 @@ def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = fr
         out["kinds"] = list(h.kinds)
     if h.caps:
         out["caps"] = dict(h.caps)  # type: ignore[typeddict-item]
+    # a copy: rewording it never writes into the project's plan or workspace
+    return cast("ReusePlaybook", json.loads(json.dumps(out)))
+
+
+#: Where one string is kept: its id, its role, its most characters, and the holder and key that hold it.
+Slot = tuple[str, KeptWordRole, int, Any, Any]
+
+
+def _slots(book: ReusePlaybook) -> Iterator[Slot]:
+    """Every string of the playbook that was written for this project, in the order it has them."""
+
+    def at(holder: Any, key: Any, where: str, role: KeptWordRole, limit: int) -> Iterator[Slot]:
+        if isinstance(key, int) or holder.get(key):
+            yield where, role, limit, holder, key
+
+    def part(p: Any, where: str) -> Iterator[Slot]:
+        yield from at(p, "label", f"{where}.label", "part", PART_LABEL_MAX)
+        yield from at(p, "detail", f"{where}.detail", "detail", plans.TEXT_MAX)
+        yield from at(p.get("layout", {}), "group", f"{where}.group", "detail", plans.SHORT_MAX)
+
+    raw = cast("dict[str, Any]", book)
+    yield from at(raw, "title", "title", "title", BUILDUP_TITLE_MAX)
+    yield from at(raw, "made_from", "from", "title", NAME_MAX)
+    for p in raw["parts"]:
+        yield from part(p, f"part.{p['id']}")
+    for q in raw["questions"]:
+        where = f"q.{q['id']}"
+        yield from at(q, "ask", f"{where}.ask", "question", ASK_TEXT_MAX)
+        yield from at(q, "short", f"{where}.short", "question", plans.SHORT_MAX)
+        for key in ("why", "because", "statement"):
+            yield from at(q, key, f"{where}.{key}", "question", plans.TEXT_MAX)
+        for i in range(len(q.get("ends", []))):
+            yield from at(q["ends"], i, f"{where}.end{i}", "option", plans.SHORT_MAX)
+        for o in q["options"]:
+            here = f"{where}.{o['value']}"
+            yield from at(o, "label", f"{here}.label", "option", OPTION_LABEL_MAX)
+            yield from at(o, "short", f"{here}.short", "option", plans.SHORT_MAX)
+            yield from at(o, "detail", f"{here}.detail", "detail", plans.TEXT_MAX)
+            yield from at(o, "says", f"{here}.says", "detail", plans.TEXT_MAX)
+            yield from at(o, "locked", f"{here}.locked", "rule", plans.TEXT_MAX)
+            for i, change in enumerate(o.get("changes", [])):
+                yield from part(change, f"{here}.change{i}")
+    for key in ("gates", "locks"):
+        for i in range(len(raw[key])):
+            yield from at(raw[key], i, f"{key}.{i}", "rule", plans.TEXT_MAX)
+
+
+def _shown(book: ReusePlaybook) -> dict[str, tuple[str, KeptWordRole, int]]:
+    """Each kept string once, by its words: its first id and role, and the narrowest of its limits, so a
+    change reaches every place the same words stand."""
+    out: dict[str, tuple[str, KeptWordRole, int]] = {}
+    for where, role, limit, holder, key in _slots(book):
+        word = holder[key]
+        first = out.get(word, (where, role, limit))
+        out[word] = (first[0], first[1], min(first[2], limit))
     return out
+
+
+def words(book: ReusePlaybook) -> list[KeptWord]:
+    """Every word the playbook would keep, with its role."""
+    return [{"id": where, "role": role, "words": word} for word, (where, role, _) in _shown(book).items()]
+
+
+def reword(book: ReusePlaybook, changes: object) -> None:
+    """The person's words in place of the shown ones, by KeptWord.id, wherever each stands."""
+    if not isinstance(changes, dict):
+        raise ApiError("bad_request", "send the changed words by their ids")
+    known = {where: (word, limit) for word, (where, _, limit) in _shown(book).items()}
+    new: dict[str, str] = {}
+    for where, value in changes.items():
+        if where not in known:
+            raise ApiError("bad_request", "one of the changed words is not one the playbook keeps")
+        old, limit = known[where]
+        text = " ".join(value.split()) if isinstance(value, str) else ""
+        if not 1 <= len(text) <= max(limit, len(old)):
+            raise ApiError("bad_request", f"each kept word takes 1 to {limit} characters")
+        new[old] = text
+    for _, _, _, holder, key in list(_slots(book)):
+        holder[key] = new.get(holder[key], holder[key])
 
 
 class Playbooks:
@@ -298,38 +457,3 @@ class Playbooks:
 
     def ran(self, playbook_id: str) -> None:
         self._daemon.store.run("UPDATE reuse_playbooks SET runs = runs + 1 WHERE id = ?", (playbook_id,))
-
-
-def _name_from(sentence: str, fallback: str) -> str:
-    text = " ".join(sentence.split())
-    if not text:
-        return _cut(fallback, NAME_MAX)
-    if len(text) <= NAME_MAX:
-        return text
-    cut = text[: NAME_MAX - 1].rsplit(" ", 1)[0] or text[: NAME_MAX - 1]
-    return cut.rstrip(" ,.;:") + "…"
-
-
-def start(daemon: Daemon, playbook_id: str, body: dict[str, Any]) -> ReuseStarted:
-    """The next run: a new project from the playbook's shape (its name from the new sentence, the kinds of
-    record it keeps and its limits), in one transaction with the run counted on the playbook. No access
-    is carried over: the new project asks for its sources again."""
-    sentence = body.get("sentence", "")
-    if not isinstance(sentence, str):
-        raise ApiError("bad_request", "the sentence must be text")
-    if len(sentence) > BRIEF_MAX:
-        raise ApiError("bad_request", f"the sentence is over {BRIEF_MAX} characters")
-    books = Playbooks(daemon)
-    with daemon.store.tx():
-        playbook = books.get(playbook_id)  # unknown_ref first
-        space = daemon.spaces.create(
-            {"name": _name_from(sentence, playbook["made_from"]), "brief": " ".join(sentence.split())}
-        )
-        if playbook.get("kinds"):
-            daemon.records.set_kinds(space["id"], {"kinds": list(playbook.get("kinds", []))})
-        caps = playbook.get("caps")
-        if caps:
-            daemon.spend.set_caps(space["id"], dict(caps))
-        put_state(daemon, space["id"], {"reuses": {"id": playbook["id"], "title": playbook["title"]}})
-        books.ran(playbook_id)
-    return {"space": daemon.spaces.get(space["id"]), "playbook": books.get(playbook_id)}

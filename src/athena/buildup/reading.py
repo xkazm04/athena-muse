@@ -140,6 +140,7 @@ def _frame(
     earlier: BuildUpPlan | None,
     memory: list[Answer] | None,
     about: str | None = None,
+    repeats: bool = False,
     locale: Locale = "en",
 ) -> str:
     lines = [RULES, ""]
@@ -161,9 +162,14 @@ def _frame(
             about,
         ]
     if earlier is not None:
+        opening = (
+            "This build-up repeats a project kept as a playbook. Ask what the person's sentence changes:"
+            if repeats
+            else "This build-up grows a project that was built up before. Ask only what changed:"
+        )
         lines += [
             "",
-            "This build-up grows a project that was built up before. Ask only what changed: keep the",
+            opening + " keep the",
             f"ids of parts and questions that still hold, and list under `{KEEP_KEY}` the questions whose",
             "earlier answer still holds; they are not asked again.",
             "The earlier plan:",
@@ -184,10 +190,17 @@ def plan_messages(
     earlier: BuildUpPlan | None = None,
     memory: list[Answer] | None = None,
     about: str | None = None,
+    repeats: bool = False,
     locale: Locale = "en",
 ) -> list[dict[str, Any]]:
     frame = _frame(
-        connected=connected, profile=profile, earlier=earlier, memory=memory, about=about, locale=locale
+        connected=connected,
+        profile=profile,
+        earlier=earlier,
+        memory=memory,
+        about=about,
+        repeats=repeats,
+        locale=locale,
     )
     return [{"role": "system", "content": frame}, {"role": "user", "content": sentence}]
 
@@ -209,6 +222,7 @@ def write_plan(
     earlier: BuildUpPlan | None = None,
     memory: list[Answer] | None = None,
     about: str | None = None,
+    repeats: bool = False,
 ) -> tuple[plans.Read, list[str]]:
     """The plan, and for a grown one the questions it keeps; EngineError when the engine fails or the
     door refuses the plan after the repair round."""
@@ -219,6 +233,7 @@ def write_plan(
         earlier=earlier,
         memory=memory,
         about=about,
+        repeats=repeats,
         locale=language.of(daemon.settings),
     )
     for attempt in range(REPAIRS + 1):

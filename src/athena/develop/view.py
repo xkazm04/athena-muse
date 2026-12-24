@@ -24,8 +24,10 @@ from datetime import datetime
 from typing import Any, cast
 
 from athena import clock
+from athena.buildup import blueprint as bp
 from athena.codes import Said, codes, day, phrase, said, texts
 from athena.contracts import (
+    BuildUpPlan,
     DevelopBasis,
     DevelopPath,
     DevelopSignature,
@@ -45,6 +47,7 @@ from athena.contracts import (
 from athena.develop import close, words
 from athena.develop.history import History
 from athena.develop.playbook import gated, make
+from athena.develop.playbook import words as kept_words
 from athena.errors import ApiError
 from athena.rulebook import SIGNED
 
@@ -203,7 +206,11 @@ def _kit(label: Said, detail: Said | str) -> KitLine:
 
 def kit(book: ReusePlaybook) -> list[KitLine]:
     roles = {"source": [], "tile": [], "output": []}  # type: dict[str, list[str]]
-    for p in book["parts"]:
+    shown: list[Any] = book["parts"]
+    if book["questions"]:  # the parts its kept answers choose, not every one the plan knows
+        planned = cast("BuildUpPlan", {"parts": book["parts"], "questions": book["questions"]})
+        shown = bp.blueprint(planned, book["answers"])["parts"]
+    for p in shown:
         roles[p["role"]].append(p["label"])
     out: list[KitLine] = []
     if roles["source"]:
@@ -242,7 +249,7 @@ def reuse(h: History, book: ReusePlaybook) -> ReusePreview:
         "runs": measured,
         "asks": ask,
         "left_out": book["left_out"],
-        "words": [],
+        "words": kept_words(book),
     }
     if unit is not None:
         out["unit_code"] = unit.code
@@ -304,6 +311,7 @@ def signatures(h: History, view: dict[str, Any], book: ReusePlaybook) -> dict[De
             ],
             [
                 said("develop.check.reuse.empty"),
+                said("develop.check.reuse.words"),
                 said("develop.check.reuse.archived"),
                 said("develop.check.reuse.deleted"),
                 said("develop.check.reuse.closed"),
@@ -386,6 +394,7 @@ def rev_of(view: dict[str, Any]) -> int:
         "revoke": view["close"]["revoke"],
         "kit": view["reuse"]["kit"],
         "left_out": view["reuse"]["left_out"],
+        "words": view["reuse"]["words"],
     }
     digest = hashlib.sha256(json.dumps(shown, sort_keys=True).encode("utf-8")).hexdigest()
     return int(digest[:12], 16)
