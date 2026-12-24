@@ -605,8 +605,10 @@ const Done = ({ s }: { s: TimelineStep }) => (s.done ? <small className="lm-l-wh
 function Plain({ value }: { value: TimelineValue }) {
   const { ref, more } = useSteps(value);
   const now = Date.now();
-  // Among dated steps, today stands before the first step still to come.
-  const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
+  // Among dated steps, today stands before the first step still to come; a step dated today is to come
+  // (UI night: tonight's dinner stood above "Today", faded as past)
+  const ahead = (at: string) => (/^\d{4}-\d{2}-\d{2}(T00:00(:00)?(\.0+)?(Z|\+00:00))?$/.test(at) ? daysTo(at) >= 0 : Date.parse(at) >= now);
+  const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && ahead(s.at)) : -1;
   // steps in order with no when at all keep no column for one
   const undated = !value.steps.some((s) => whenOf(s));
   const items: ReactNode[] = [];
@@ -618,7 +620,7 @@ function Plain({ value }: { value: TimelineValue }) {
         </li>,
       );
     }
-    const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
+    const past = value.dated && s.at !== undefined && !ahead(s.at);
     items.push(
       <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
         {undated ? null : (

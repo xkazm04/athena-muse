@@ -124,6 +124,25 @@ describe("a timeline", () => {
     render(body(block("timeline"), { timeline: { dated: false, more: 0, steps: [{ record_id: "s", text: "Book flights", when: "Now to January" }] } }));
     expect(screen.getByText("Now to January")).toBeTruthy();
     expect(screen.queryByText("Today")).toBeNull();
+    cleanup();
+    // a step dated today is still to come: it stands after the mark, not faded above it (UI night: tonight's
+    // dinner shown as past)
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const tonight: BlockValue = {
+      timeline: {
+        dated: true,
+        more: 0,
+        steps: [
+          { record_id: "y", text: "Shop", when: "2020-01-10", at: "2020-01-10T00:00:00Z" },
+          { record_id: "t", text: "Tonight's dinner", when: iso, at: `${iso}T00:00:00Z` },
+        ],
+      },
+    };
+    render(body(block("timeline"), tonight));
+    const marked = screen.getAllByRole("listitem");
+    expect(marked.map((l) => l.textContent)[1]).toBe("Today");
+    expect(marked[2]!.hasAttribute("data-past")).toBe(false);
   });
 
   it("keeps no room for a when that no step has", () => {
