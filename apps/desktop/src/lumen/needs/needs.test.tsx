@@ -501,6 +501,19 @@ describe("the decision panel on a need's page", () => {
     expect(within(decisions()).getByText("Where will you marry?")).toBeTruthy();
   });
 
+  it("marks the panel's body scrolled, so its top fades rather than cut her words (UI night: the café's panel after an answer)", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, asking]);
+    await open("#p/spc_n/use");
+    const body = decisions().querySelector<HTMLElement>(".lm-dc__body")!;
+    expect(body.hasAttribute("data-scrolled")).toBe(false);
+    Object.defineProperty(body, "scrollTop", { configurable: true, value: 40 });
+    body.dispatchEvent(new Event("scroll"));
+    expect(body.hasAttribute("data-scrolled")).toBe(true);
+    Object.defineProperty(body, "scrollTop", { configurable: true, value: 0 });
+    body.dispatchEvent(new Event("scroll"));
+    expect(body.hasAttribute("data-scrolled")).toBe(false);
+  });
+
   it("keeps a note of two paragraphs with the questions, never as the page (UI night: the Spanish plan's note as \"What she wrote\")", async () => {
     const note = "You want enough Spanish for daily life. I'll ask a few things first.\n\nThe questions beside this message cover your level and your time, so the plan can be sized to your answers.";
     vi.mocked(api.conversation).mockResolvedValue([person, { ...asking, text: note }]);

@@ -261,8 +261,10 @@ the mistake whatever the model writes.
   checklist stopped mid-line under its total. Sale, `h-sell-L1-2` → `i-sell-L1-2`. Layout (`needs.css`).
 - **When the decision panel is scrolled, by the person or by a focus, it comes to rest on a whole
   option**, because after an answer the café's panel, scrolled to its next question, stopped on half of
-  "In my own words". Café, `h-cafe-1-open` → `i-cafe-scrolled`. Layout (`needs.css`, scroll snapping on
-  the parts `useWholeEnd` counts).
+  "In my own words"; and its top fades while it is scrolled, because the words above are reached by
+  scrolling back, not cut (the same scrolled panel cut her words at a hard top edge). Café,
+  `h-cafe-1-open` → `i-cafe-scrolled` → `n-cafe-scrolled`. Layout (`needs.css`, scroll snapping on the
+  parts `useWholeEnd` counts; `data-scrolled`).
 - **When a money column holds nothing, it says nothing: its nil is a dash, as a ledger writes it, and an
   amount not known stays empty**, because the flat's effects assumed none and the ones not known both
   read "CZK 0", a figure no one gave. An empty cell is also a line a column does not apply to (a venue's

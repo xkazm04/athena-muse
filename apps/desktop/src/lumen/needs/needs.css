@@ -654,6 +654,15 @@
   scroll-padding-block-end: 4px;
 }
 
+/* scrolled, its top fades: the words above are reached by scrolling back, not cut */
+[data-lumen] .lm-dc__body[data-scrolled] {
+  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
+}
+
+[data-lumen] .lm-dc__body[data-scrolled]:not([data-whole]) {
+  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
 [data-lumen] .lm-dc__body[data-whole] :is(.lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot) {
   scroll-snap-align: end;
 }

@@ -162,11 +162,18 @@ function useWholeEnd(ref: RefObject<HTMLDivElement>, key: unknown): void {
       el.style.maxBlockSize = `${Math.ceil(end + AIR)}px`;
       el.setAttribute("data-whole", "");
     };
+    // scrolled, its top says there is more above with a fade, as a list's edge does (UI night: the café's
+    // panel, scrolled to its next question, cut her words at a hard top edge)
+    const scrolled = () => el.toggleAttribute("data-scrolled", el.scrollTop > 1);
     fit();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(fit);
-    ro.observe(el.parentElement ?? el);
-    return () => ro.disconnect();
+    scrolled();
+    el.addEventListener("scroll", scrolled, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(el.parentElement ?? el);
+    return () => {
+      ro?.disconnect();
+      el.removeEventListener("scroll", scrolled);
+    };
   }, [ref, key]);
 }
 
