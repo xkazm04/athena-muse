@@ -169,11 +169,11 @@ describe("live events", () => {
         { id: 1, ts: "2026-10-26T12:00:00Z", surface: "turn", space_id: "", engine: "muse", model: "muse-spark",
           input_tokens: 1200, output_tokens: 80, cost_usd: 0.00123, cost_estimated: true, latency_ms: 940, ok: true },
       ],
-      totals: { calls: 1, cost_usd: 0.00123, cost_estimated: true },
+      totals: { calls: 1, cost_usd: 0, cost_estimated: false, plan_calls: 1, plan_usd: 0.00123 },
     });
     await act(async () => emit({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
-    expect(within(costs()).getByText("$0.0012")).toBeTruthy();
-    expect(within(costs()).getByText("1 call, estimated by the daemon")).toBeTruthy();
+    expect(within(costs()).getByText("Nothing billed")).toBeTruthy();
+    expect(within(costs()).getByText(/worth \$0\.0012 at list prices/)).toBeTruthy();
   });
 });
 

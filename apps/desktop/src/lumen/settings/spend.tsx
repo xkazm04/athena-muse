@@ -15,6 +15,16 @@ import type { ItemDef, Standing } from "./types";
 
 export const useSpend = createRead(() => api.globalSpend());
 
+/** The share of a cap from which it reads as near: the person's own setting for budgets (percent). */
+const useNearPct = createRead(async () => (await api.usageSettings()).find((s) => s.key === "notify_budget_pct")?.value as number | undefined);
+
+function useNear(spent: number, cap: number | undefined): boolean {
+  const pct = useNearPct((r) => r.value);
+  // read again each time it is shown: the share is changed elsewhere
+  useEffect(() => void useNearPct.getState().load(), []);
+  return cap !== undefined && cap > 0 && pct != null && spent * 100 >= cap * pct;
+}
+
 const NONE = "none";
 const OWN = "own";
 
@@ -26,7 +36,7 @@ export function useSpendItem(): ItemDef {
   const s = r.value;
   const cap = s?.month_usd;
   const spent = s ? s.spent_usd + s.held_usd : 0;
-  const near = cap !== undefined && cap > 0 && spent >= cap * 0.8;
+  const near = useNear(spent, cap);
   const standing: Standing | undefined = !s ? undefined : cap === undefined ? "todo" : near ? "missing" : "done";
   return {
     id: "spend",
@@ -61,6 +71,7 @@ function SpendDetail() {
   const s = useSpend((r) => r.value);
   const writes = useWrites();
   const [own, setOwn] = useState("");
+  const near = useNear(s ? s.spent_usd + s.held_usd : 0, s?.month_usd);
   if (!s) return null;
   const cap = s.month_usd;
   const spent = s.spent_usd + s.held_usd;
@@ -82,7 +93,7 @@ function SpendDetail() {
           <b>{usd(spent, true)}</b>
           <span>{cap !== undefined ? t("settings.spend.ofCapLong", { cap: usd(cap), month: s.month }) : t("settings.spend.noCapLong", { month: s.month })}</span>
         </p>
-        {cap !== undefined && cap > 0 ? <Meter value={spent / cap} warn={spent >= cap * 0.8} label={t("settings.spend.meter", { spent: usd(spent), cap: usd(cap) })} /> : null}
+        {cap !== undefined && cap > 0 ? <Meter value={spent / cap} warn={near} label={t("settings.spend.meter", { spent: usd(spent), cap: usd(cap) })} /> : null}
         {s.held_usd > 0 ? <p className="lm-st-hint">{t("settings.spend.held", { held: usd(s.held_usd, true) })}</p> : null}
       </Section>
       <Section title={t("settings.spend.cap")} hint={t("settings.spend.capHint")}>
@@ -142,6 +153,7 @@ function SpendAbout() {
       <p className="lm-lead">{t("settings.spend.about.lead")}</p>
       <p>{t("settings.spend.about.stop")}</p>
       <p>{t("settings.spend.about.est")}</p>
+      <p>{t("settings.spend.about.near")}</p>
       <p>{t("settings.spend.about.project")}</p>
     </>
   );

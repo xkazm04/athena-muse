@@ -51,6 +51,25 @@ A project may cap what Athena spends on engines billed per token on the person's
   - `src/athena/spend.py`: `guess`, `refusal`, `Spend`, `Budget`.
   - The doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), `routines/context.py` (`call`), and `engine/candidate.py` (`try_engine`). Each passes the engine's answer through `Hold.watch`; the hold writes the ledger row.
 
+## What it came to, told truthfully
+
+- **Billed and plan use.** `GET /ledger`'s totals and months carry `cost_usd`, what the person's own keys were
+  billed (`spend.METERED`, the calls the monthly cap counts), `plan_calls` and `plan_usd` (what plan use
+  would cost at list prices, est.) and `unpriced` (billed calls with no known price; a call that failed before
+  any answer and a check of a key are not counted). `ledger.money_columns` is the one definition; a project's
+  outcome reads it too.
+- **In words** (`lumen/locale/cost.ts`): the billed figure first, then plan use as worth at list prices and the
+  unpriced calls; "Nothing billed" when all is on a plan, never $0 for a call with no price. Costs (glance,
+  months, the total with what it covers, each call), the book's costs panel and the outcome say it so.
+- **Near the cap** follows the share of a budget the person asked to be told about (`notify_budget_pct`,
+  10 to 100 percent, default 80).
+- **ADR NEXT-ae: money billed and the worth of plan use are never one figure** (24 December 2026). Claude
+  Code reports its list price as a cost, so Costs showed dollars nobody was billed, beside a cap that did not
+  count them; a call with no price read as $0. One figure with a footnote was the other way: the number a
+  person reads first would still not be what they pay.
+- **Tests.** `tests/test_spend_global.py` (the Costs month and the cap agree over one ledger),
+  `tests/test_develop.py`, `lumen/settings/settings.test.tsx`, `lumen/places/book.test.tsx`.
+
 ## Tests
 
 - `tests/test_spend.py`:

@@ -126,6 +126,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.engine).mockResolvedValue(engine);
   vi.mocked(api.globalSpend).mockResolvedValue(spend);
+  vi.mocked(api.usageSettings).mockResolvedValue([{ key: "notify_budget_pct", label: "", kind: "number", value: 80 }]);
   vi.mocked(api.voiceStatus).mockResolvedValue(voice);
   vi.mocked(api.connections).mockResolvedValue(connections);
   vi.mocked(api.links).mockResolvedValue([]);
@@ -361,6 +362,23 @@ describe("costs and data", () => {
     expect(screen.getAllByText("$0.004 est.").length).toBeGreaterThan(0);
     expect(screen.getByText("1,200 / 300")).toBeTruthy();
     expect(screen.getByText("812 ms")).toBeTruthy();
+  });
+
+  it("says of a month on a plan that nothing was billed, with the plan use apart", async () => {
+    const month = new Date().toISOString().slice(0, 7);
+    const planned = { calls: 3, cost_usd: 0, cost_estimated: false, unpriced: 0, plan_calls: 3, plan_usd: 1.25 };
+    vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: planned, months: [{ month, ...planned }] });
+    await open("#settings/costs");
+    expect(screen.getAllByText("Nothing billed").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("plan use worth $1.25 at list prices").length).toBeGreaterThan(0);
+    expect(screen.getByText("Every project, 3 calls so far: Nothing billed, plan use worth $1.25 at list prices.")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("$0.00");
+  });
+
+  it("reads as near the cap from the share the person set for budgets", async () => {
+    vi.mocked(api.usageSettings).mockResolvedValue([{ key: "notify_budget_pct", label: "", kind: "number", value: 30 }]);
+    await open("#settings");
+    expect(within(panel("Monthly cap")).getByText("Near the cap")).toBeTruthy();
   });
 
   it("says why a read failed, and reads again", async () => {

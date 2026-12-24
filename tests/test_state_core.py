@@ -285,19 +285,20 @@ def test_gate_list_filters_newest_first(daemon: Daemon) -> None:
 
 def test_ledger_rows_and_totals(daemon: Daemon) -> None:
     empty = daemon.ledger.page(10)
-    assert empty["totals"] == {"calls": 0, "cost_usd": 0.0, "cost_estimated": False}
+    nothing = {"unpriced": 0, "plan_calls": 0, "plan_usd": 0.0}
+    assert empty["totals"] == {"calls": 0, "cost_usd": 0.0, "cost_estimated": False, **nothing}
     unpriced = daemon.ledger.record(
         surface="probe", space_id="", engine="scripted", model="m", latency_ms=3, ok=True
     )
     assert "cost_usd" not in unpriced and "error" not in unpriced and unpriced["ok"] is True
     daemon.ledger.record(
-        surface="turn", space_id="", engine="muse", model="m", latency_ms=9, ok=True,
+        surface="turn", space_id="", engine="claude_api", model="m", latency_ms=9, ok=True,
         input_tokens=10, output_tokens=5, cost_usd=0.25, cost_estimated=True,
     )  # fmt: skip
     daemon.ledger.record(
         surface="turn",
         space_id="",
-        engine="muse",
+        engine="claude_api",
         model="m",
         latency_ms=9,
         ok=False,
@@ -306,7 +307,7 @@ def test_ledger_rows_and_totals(daemon: Daemon) -> None:
     )
     page = daemon.ledger.page(2)
     assert len(page["rows"]) == 2 and page["rows"][0]["error"] == "boom"
-    assert page["totals"] == {"calls": 3, "cost_usd": 0.75, "cost_estimated": True}
+    assert page["totals"] == {"calls": 3, "cost_usd": 0.75, "cost_estimated": True, **nothing}
 
 
 def test_conversation_last_n_oldest_first(daemon: Daemon) -> None:

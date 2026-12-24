@@ -8,10 +8,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LivePart } from "../../athena/store";
 import * as api from "../../lib/api";
-import { CORE, type Card, type LedgerPage, type SpaceSummary, type Turn } from "../../lib/contract";
+import { CORE, type Card, type GlobalSpend, type LedgerPage, type SpaceSummary, type Turn } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { exchangesOf, type Exchange } from "../../spread/model";
 import { Prose } from "../../ui/Prose";
+import { apartWords, billedFigure, callCost } from "../locale/cost";
 import { said, titleOf } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
@@ -274,8 +275,8 @@ function useDecided(ref: string): PanelDef {
 function useCosts(project: SpaceSummary | null): PanelDef {
   const ref = project?.id ?? CORE;
   const done = useMain((s) => s.turnDone.n);
-  const [ledger, retry] = useRead<LedgerPage>(() => api.ledger(COST_CALLS, ref, COST_MONTHS), `${ref}:${done}`, t("places.book.costs.problem"));
-  const page = ledger.state === "ready" ? ledger.data : null;
+  const [ledger, retry] = useRead<[LedgerPage, GlobalSpend]>(() => Promise.all([api.ledger(COST_CALLS, ref, COST_MONTHS), api.globalSpend()]), `${ref}:${done}`, t("places.book.costs.problem"));
+  const [page, spend] = ledger.state === "ready" ? ledger.data : [null, null];
   return {
     id: "costs",
     title: t("places.book.costs"),
@@ -288,8 +289,9 @@ function useCosts(project: SpaceSummary | null): PanelDef {
     empty: t("places.book.costs.none"),
     body: page ? (
       <div className="lm-pl-stack">
-        <span className="lm-figure">{usd(page.totals.cost_usd)}</span>
-        <p className="lm-pl-meta">{page.totals.cost_estimated ? t("places.book.costs.est", { n: page.totals.calls }) : t("places.book.costs.calls", { n: page.totals.calls })}</p>
+        <span className="lm-figure">{billedFigure(page.totals)}</span>
+        <p className="lm-pl-meta">{t("places.book.costs.all", { n: page.totals.calls })}</p>
+        {apartWords(page.totals) ? <p className="lm-pl-meta">{apartWords(page.totals)}</p> : null}
       </div>
     ) : null,
     more: () =>
@@ -300,8 +302,11 @@ function useCosts(project: SpaceSummary | null): PanelDef {
             <ul className="lm-pl-list">
               {page.months.map((m) => (
                 <li key={m.month}>
-                  {m.month} · {usd(m.cost_usd)}
-                  <small>{t(m.cost_estimated ? "places.book.costs.est" : "places.book.costs.calls", { n: m.calls })}</small>
+                  {m.month} · {billedFigure(m)}
+                  <small>
+                    {t("places.book.costs.calls", { n: m.calls })}
+                    {apartWords(m) ? ` · ${apartWords(m)}` : ""}
+                  </small>
                 </li>
               ))}
             </ul>
@@ -311,8 +316,7 @@ function useCosts(project: SpaceSummary | null): PanelDef {
               <li key={r.id}>
                 {r.surface} · {r.model || r.engine}
                 <small>
-                  {ago(r.ts)} · {r.cost_usd !== undefined ? usd(r.cost_usd) : t("places.book.costs.unpriced")}
-                  {r.cost_estimated ? ` ${t("places.est")}` : ""}
+                  {ago(r.ts)} · {callCost(r, spend?.metered ?? [])}
                   {r.ok ? "" : ` · ${r.error ?? t("places.book.costs.failed")}`}
                 </small>
               </li>

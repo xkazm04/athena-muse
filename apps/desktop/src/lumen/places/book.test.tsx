@@ -91,6 +91,7 @@ beforeEach(() => {
   useSheet.setState({ open: false });
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue(LEDGER);
+  vi.mocked(api.globalSpend).mockResolvedValue({ month: "2026-12", spent_usd: 0, held_usd: 0, cost_estimated: true, metered: ["muse", "claude_api", "openai_api"], unmetered: [] });
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   // what a turn's end reads besides the book: the projects, the ledger and core's counts
@@ -234,15 +235,34 @@ describe("beside the pages", () => {
     await open("#athena");
     expect(api.ledger).toHaveBeenCalledWith(50, "", 6);
     const costs = panel("What it cost");
-    expect(within(costs).getByText("$0.0123")).toBeTruthy();
-    expect(within(costs).getByText("2 calls, estimated by the daemon")).toBeTruthy();
+    expect(within(costs).getByText("$0.0123 est.")).toBeTruthy();
+    expect(within(costs).getByText("All 2 calls so far, in this book")).toBeTruthy();
     await act(async () => void fireEvent.click(within(costs).getByRole("button", { name: "Open What it cost" })));
     const column = screen.getByRole("complementary", { name: "About What it cost" });
     const lines = [...column.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    expect(lines[0]).toBe("2026-12 · $0.01232 calls, estimated by the daemon");
+    expect(lines[0]).toBe("2026-12 · $0.0123 est.2 calls");
     expect(lines[1]).toBe("2026-11 · $2.504 calls");
     expect(lines[2]).toMatch(/^turn · muse-spark.* · \$0\.0123 est\.$/);
-    expect(lines[3]).toMatch(/^routine · claude_code.* · no price · engine_unavailable$/);
+    expect(lines[3]).toMatch(/^routine · claude_code.* · Not billed · engine_unavailable$/);
+  });
+
+  it("says money billed, plan use and unpriced calls apart, and never $0 for a call with no price", async () => {
+    vi.mocked(api.ledger).mockResolvedValue({
+      rows: [
+        { id: 1, ts: "2026-12-20T10:00:05Z", surface: "turn", space_id: "", engine: "claude_code", model: "opus", cost_usd: 0.4, cost_estimated: true, latency_ms: 940, ok: true },
+        { id: 2, ts: "2026-12-20T11:00:05Z", surface: "turn", space_id: "", engine: "muse", model: "muse-new", input_tokens: 9, output_tokens: 9, cost_estimated: false, latency_ms: 5, ok: true },
+      ],
+      totals: { calls: 2, cost_usd: 0, cost_estimated: false, unpriced: 1, plan_calls: 1, plan_usd: 0.4 },
+    });
+    await open("#athena");
+    const costs = panel("What it cost");
+    expect(within(costs).getByText("No known price")).toBeTruthy();
+    expect(within(costs).getByText("plan use worth $0.40 at list prices, 1 call with no known price")).toBeTruthy();
+    expect(costs.textContent).not.toContain("$0.00");
+    await act(async () => void fireEvent.click(within(costs).getByRole("button", { name: "Open What it cost" })));
+    const lines = [...screen.getByRole("complementary", { name: "About What it cost" }).querySelectorAll("li")].map((li) => li.textContent ?? "");
+    expect(lines[0]).toMatch(/ · worth \$0\.40 at list prices$/);
+    expect(lines[1]).toMatch(/ · No known price$/);
   });
 
   it("formats money as estimates: four decimals under a dollar, two above, and a floor for the tiniest", () => {

@@ -1,15 +1,17 @@
 // Settings · Costs: the ledger (ADR 0014, 0083), every engine call Athena made, newest first, with its
-// tokens, its cost at list prices and how long it took, month by month and project by project. A cost the
-// engine did not report is an estimate and says so; a call on a plan or on this computer costs nothing here.
+// tokens, its cost and how long it took, month by month and project by project. Sums say what was billed on
+// the person's keys, with plan use and unpriced calls apart (ADR NEXT-ae, locale/cost.ts).
 
 import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
-import type { LedgerPage, LedgerRow, Surface } from "../../lib/contract";
+import type { EngineId, LedgerPage, LedgerRow, Surface } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { apartWords, billedFigure, callCost, costWords } from "../locale/cost";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { engineName } from "./engine";
-import { Field, Glance, Refused, Section, usd, when } from "./parts";
+import { Field, Glance, Refused, Section, when } from "./parts";
 import { createRead, panelState, reasonOf } from "./reads";
+import { useSpend } from "./spend";
 import type { ItemDef } from "./types";
 
 /** Months shown on the overview and in the table. */
@@ -30,6 +32,9 @@ const SURFACE: Record<Surface, MessageKey> = {
   replay: "settings.costs.surface.replay",
   run: "runs.surface",
 };
+
+/** A month with no calls. */
+const NONE = { calls: 0, cost_usd: 0, cost_estimated: false };
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -57,19 +62,22 @@ export function useCostsItem(): ItemDef {
       <Glance
         figure={
           <>
-            <b>{usd(now?.cost_usd ?? 0, !!now?.cost_estimated)}</b>
+            <b>{billedFigure(now ?? NONE)}</b>
             <small>{t("settings.costs.calls", { n: now?.calls ?? 0 })}</small>
           </>
         }
         line={t("settings.costs.thisMonth", { month: thisMonth() })}
         extra={
-          months.length > 1 ? (
+          <>
+          {now && apartWords(now) ? <p className="lm-st-line">{apartWords(now)}</p> : null}
+          {months.length > 1 ? (
             <span className="lm-st-bars" aria-hidden="true">
               {[...months].reverse().map((m) => (
                 <i key={m.month} data-now={m.month === thisMonth() ? "" : undefined} style={{ blockSize: `${Math.max(4, (m.cost_usd / most) * 100)}%` }} />
               ))}
             </span>
-          ) : null
+          ) : null}
+          </>
         }
       />
     ) : null,
@@ -104,6 +112,12 @@ function CostsDetail() {
       live = false;
     };
   }, [space, limit]);
+  // which engines are billed on a key is the daemon's to say; no row is priced as billed before it has
+  const metered = useSpend((r) => r.value)?.metered;
+  const spend = useSpend((r) => r.state);
+  useEffect(() => {
+    if (spend === "idle") void useSpend.getState().load();
+  }, [spend]);
   const shown = page ?? all;
   if (!shown) return null;
   const nameOf = (id: string) => (id === "core" ? t("settings.costs.core") : !id ? t("settings.costs.noProject") : (spaces.find((s) => s.id === id)?.name ?? id));
@@ -130,7 +144,7 @@ function CostsDetail() {
               <tr>
                 <th scope="col">{t("settings.costs.month")}</th>
                 <th scope="col" data-num="">{t("settings.costs.callsHead")}</th>
-                <th scope="col" data-num="">{t("settings.costs.cost")}</th>
+                <th scope="col" data-num="">{t("settings.costs.billed")}</th>
               </tr>
             </thead>
             <tbody>
@@ -138,7 +152,10 @@ function CostsDetail() {
                 <tr key={m.month}>
                   <td>{m.month}</td>
                   <td data-num="">{m.calls}</td>
-                  <td data-num="">{usd(m.cost_usd, m.cost_estimated)}</td>
+                  <td data-num="">
+                    {billedFigure(m)}
+                    {apartWords(m) ? <small>{apartWords(m)}</small> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -148,7 +165,12 @@ function CostsDetail() {
         )}
         <Refused reason={problem} />
       </Section>
-      <Section title={t("settings.costs.recent")} hint={t("settings.costs.recent.hint", { n: shown.rows.length, cost: usd(shown.totals.cost_usd, shown.totals.cost_estimated) })}>
+      <Section title={t("settings.costs.recent")} hint={t("settings.costs.recent.hint", { n: shown.rows.length })}>
+        {shown.totals.calls ? (
+          <p className="lm-st-hint">
+            {t("settings.costs.all", { n: shown.totals.calls, where: space ? (space === "core" ? t("settings.costs.core") : nameOf(space)) : t("settings.costs.every"), cost: costWords(shown.totals) })}
+          </p>
+        ) : null}
         {shown.rows.length ? (
           <table className="lm-st-table">
             <thead>
@@ -163,7 +185,7 @@ function CostsDetail() {
             </thead>
             <tbody>
               {shown.rows.map((row) => (
-                <Row key={row.id} row={row} where={nameOf(row.space_id)} />
+                <Row key={row.id} row={row} where={nameOf(row.space_id)} metered={metered} />
               ))}
             </tbody>
           </table>
@@ -182,7 +204,7 @@ function CostsDetail() {
   );
 }
 
-function Row({ row, where }: { row: LedgerRow; where: string }) {
+function Row({ row, where, metered }: { row: LedgerRow; where: string; metered: readonly EngineId[] | undefined }) {
   const tokens = row.input_tokens !== undefined || row.output_tokens !== undefined ? t("settings.costs.inOut", { i: row.input_tokens ?? 0, o: row.output_tokens ?? 0 }) : "—";
   return (
     <tr data-failed={row.ok ? undefined : ""}>
@@ -197,7 +219,7 @@ function Row({ row, where }: { row: LedgerRow; where: string }) {
         {!row.ok && row.error ? <small className="lm-st-warnText" dir={wordsDir(row.error)}>{row.error}</small> : null}
       </td>
       <td data-num="">{tokens}</td>
-      <td data-num="">{row.cost_usd !== undefined ? usd(row.cost_usd, row.cost_estimated) : "—"}</td>
+      <td data-num="">{metered ? callCost(row, metered) : "—"}</td>
       <td data-num="">{t("settings.costs.ms", { n: row.latency_ms })}</td>
     </tr>
   );
