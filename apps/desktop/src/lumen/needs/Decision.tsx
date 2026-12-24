@@ -66,6 +66,9 @@ export interface DecisionProps {
   words: ReactNode;
   /** Their first whole sentences, when her words are longer: shown while a question stands under them. */
   lead?: ReactNode;
+  /** Her first sentence alone: above a question whose options would run past the foot, in place of the
+   *  lead. */
+  brief?: ReactNode;
   /** Under her words: what was assumed, adding what the person has. */
   foot?: ReactNode;
   /** What was said in each question's thread, by the question's words, oldest first. */
@@ -150,19 +153,20 @@ export function Decision(props: DecisionProps): ReactNode {
   const [at, setAt] = useState<string | null>(null);
   useWholeEnd(body, [at, reopened, picked, words, asks], WHOLE);
   // the open question's options get the panel's height first: when they would run past its foot, her
-  // words above it stand as their first lines, "Read all" under them (UI night, critic: the sale's panel
-  // showed no option of its open question; the café's only the first). It never opens scrolled: scrolled
-  // to the question, her words stood sliced under the header's rule (UI night, z- pass: the dinners', the
-  // survey's and the job ad's panels)
+  // words above it stand as their first sentence, whole, "Read all" under it (UI night, critic: the
+  // sale's panel showed no option of its open question; the café's only the first). It never opens
+  // scrolled: scrolled to the question, her words stood sliced under the header's rule (UI night, z- pass:
+  // the dinners', the survey's and the job ad's panels); clamped to two lines, they ended in "…" (zz-)
+  const [tight, setTight] = useState(false);
+  useLayoutEffect(() => setTight(false), [at, asks, words]);
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
-    delete el.dataset.tight;
     el.scrollTop = 0;
     const last = el.querySelector<HTMLElement>("section.lm-dc-q .lm-dc-opts > :last-child");
-    if (!last) return;
-    if (last.getBoundingClientRect().bottom > el.getBoundingClientRect().top + el.clientHeight + 1) el.dataset.tight = "";
-  }, [at, asks, words]);
+    if (tight || !last || !props.brief) return;
+    if (last.getBoundingClientRect().bottom > el.getBoundingClientRect().top + el.clientHeight + 1) setTight(true);
+  }, [at, asks, words, tight, props.brief]);
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
@@ -240,7 +244,7 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div ref={body} className="lm-dc__body">
-        {words ? <Words lead={current ? props.lead : undefined}>{words}</Words> : null}
+        {words ? <Words lead={current ? (tight ? props.brief : props.lead) : undefined}>{words}</Words> : null}
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
             {folded.map((ask) => (

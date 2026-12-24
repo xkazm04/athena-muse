@@ -344,6 +344,13 @@ export function NeedStage({ project }: StageProps) {
       <Prose text={heldTogether(short)} />
     </div>
   ) : undefined;
+  // her first sentence alone, for a panel whose question would otherwise run past its foot
+  const first = text && !live && !stopped && !written ? leadOf(text, 0) : null;
+  const brief = first ? (
+    <div className="lm-on-words" dir="auto">
+      <Prose text={heldTogether(first)} />
+    </div>
+  ) : undefined;
   const foot = (
     <>
       {assumed ? <p className="lm-on-quiet">{t("once.assumed.note")}</p> : null}
@@ -403,6 +410,7 @@ export function NeedStage({ project }: StageProps) {
                 )
               }
               lead={lead}
+              brief={brief}
               foot={foot}
               threads={page.threads}
               saying={sayLive ? saying : null}

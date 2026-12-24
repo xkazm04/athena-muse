@@ -790,18 +790,6 @@
   scroll-snap-align: start;
 }
 
-/* when the open question's options would run past its foot (Decision.tsx), her words above it stand as
-   their first two lines, whole, "Read all" under them: the panel opens at its top, never scrolled to
-   the question with her words sliced under the header's rule (UI night, z- pass: the dinners', the
-   survey's and the job ad's panels) */
-[data-lumen] .lm-dc__body[data-tight] .lm-dc__said:has(> .lm-dc__whole[aria-expanded="false"]) > .lm-dc__words {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
 [data-lumen] .lm-dc__said {
   display: grid;
   justify-items: start;

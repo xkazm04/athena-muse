@@ -55,12 +55,12 @@ the mistake whatever the model writes.
   because two columns sent the third option under the foot, and a tag beside the words left the label
   three words wide. Wedding, `b1-wedding-1-after`. Panel CSS (`needs.css`, a container query).
 - **When a question opens whose options run past the panel's foot, her words above it stand as their
-  first two lines, whole, with "Read all" under them, and the panel opens at its top, never scrolled**,
+  first sentence, whole, with "Read all" under it, and the panel opens at its top, never scrolled**,
   so its options get the panel's height first: the docked panel at 1366 had shown a question's first
   option only (`k-wed-open`). Scrolled to the question instead, her words stood sliced under the header's
   rule, and where too little stood under the question it could not even reach the top (the z- pass:
-  `z-dinner-first`, `z-surv-first`, `z-job-first`, D1). Panel (`Decision.tsx` `data-tight`, `needs.css`,
-  `decision.test.tsx`).
+  `z-dinner-first`, `z-surv-first`, `z-job-first`, D1); clamped to two lines instead, they ended in "…"
+  (`zz-*-open`, D1). Panel (`Decision.tsx` `brief`, `decision.test.tsx`).
 - **When the panel scrolls, it comes to rest with a whole part at its top (a question's heading, an
   answered line, an option) under a rule**: every whole part is a snap point at its start, and its end
   is reckoned from the parts whole under its top when it is fitted. Because snapped by their ends, the

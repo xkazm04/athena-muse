@@ -112,7 +112,7 @@ describe("the decision panel", () => {
     expect(props.onPick).not.toHaveBeenCalled();
   });
 
-  it("opens at its top, her words as their first lines when the options would run past its foot, never scrolled to the question", () => {
+  it("opens at its top, her words as their first sentence when the options would run past its foot, never scrolled to the question", () => {
     // the body 300 px tall; the open question's last option ends 560 px down. Scrolled to the question,
     // her words stood sliced under the header's rule (UI night, z- pass: the dinners', the survey's)
     const at = (el: Element) => (el.matches(".lm-dc__body") ? "body" : el.matches(".lm-dc-opts > :last-child") ? "last" : "");
@@ -124,10 +124,11 @@ describe("the decision panel", () => {
     const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
     Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.matches(".lm-dc__body") ? 300 : 0; } });
     try {
-      panel({ lead: <p>A September wedding.</p> });
+      panel({ lead: <p>A September wedding. For ninety guests.</p>, brief: <p>A September wedding.</p> });
       const body = document.querySelector<HTMLElement>(".lm-dc__body")!;
       expect(body.scrollTop).toBe(0);
-      expect(body.dataset.tight).toBe("");
+      expect(screen.getByText("A September wedding.")).toBeTruthy();
+      expect(screen.queryByText("A September wedding. For ninety guests.")).toBeNull();
       // her words keep the way to all of them
       expect(screen.getByRole("button", { name: "Read all" }).getAttribute("aria-expanded")).toBe("false");
     } finally {
