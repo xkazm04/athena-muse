@@ -54,7 +54,7 @@ from athena.engine.prices import PRICES
 from athena.engine.sign_in import program_env
 from athena.keys import KeyStore
 
-TIMEOUT = httpx.Timeout(20.0, connect=5.0)
+TIMEOUT = (5.0, 20.0, 20.0, 20.0)
 PAGE_SIZE = 100
 PAGES_MAX = 5
 #: Words in an OpenAI model's name that mark one Chat Completions does not serve for a turn.

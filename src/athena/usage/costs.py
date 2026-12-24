@@ -60,7 +60,7 @@ BETA = "analytics-usage-cost-2026-08-24"
 PAGE_ROWS = 31
 #: The most pages one read follows; a month's days need one.
 PAGES_MAX = 10
-TIMEOUT = httpx.Timeout(30.0, connect=10.0)
+TIMEOUT = (10.0, 30.0, 30.0, 30.0)
 #: The longest a provider's `retry-after` is honoured for, so a nonsense one cannot stop the reads for good.
 WAIT_MAX_S = 86_400.0
 CENTS = Decimal(100)

@@ -15,8 +15,7 @@ import base64
 import hashlib
 from pathlib import Path
 
-from nacl.public import SealedBox
-from nacl.signing import SigningKey, VerifyKey
+from nacl import public, signing
 
 from athena.connectors.seal import MemorySeal, SealPort, select_seal
 from athena.people.wire import FINGERPRINT_CODE_GROUPS
@@ -40,7 +39,7 @@ def fingerprint_of(public_b64: str) -> str:
 
 def seal_for(public_b64: str, data: bytes) -> bytes:
     """``data`` sealed so only the holder of ``public_b64``'s signing key can read it."""
-    return SealedBox(VerifyKey(unb64(public_b64)).to_curve25519_public_key()).encrypt(data)
+    return public.SealedBox(signing.VerifyKey(unb64(public_b64)).to_curve25519_public_key()).encrypt(data)
 
 
 def code_of(fp: str) -> str:
@@ -55,7 +54,7 @@ class Keys:
     """The install's signing key. The seed stays inside; ``repr`` shows only the fingerprint."""
 
     def __init__(self, seed: bytes) -> None:
-        self.__key = SigningKey(seed)
+        self.__key = signing.SigningKey(seed)
         self.public_b64 = b64(bytes(self.__key.verify_key))
         self.fingerprint = fingerprint_of(self.public_b64)
 
@@ -70,7 +69,7 @@ class Keys:
     def unseal(self, sealed: bytes) -> bytes:
         """What was sealed for this install; ``CryptoError`` when it was sealed for someone else or
         altered."""
-        return SealedBox(self.__key.to_curve25519_private_key()).decrypt(sealed)
+        return public.SealedBox(self.__key.to_curve25519_private_key()).decrypt(sealed)
 
     def __repr__(self) -> str:
         return f"Keys(fp={self.fingerprint[:8]})"
@@ -84,6 +83,6 @@ def load_or_mint(data_dir: Path | None, *, seal: SealPort | None = None) -> Keys
     held = seal.unseal(SEAL_NAME)
     if held:
         return Keys(unb64(held))
-    seed = SigningKey.generate().encode()
+    seed = signing.SigningKey.generate().encode()
     seal.seal(SEAL_NAME, b64(seed))
     return Keys(seed)

@@ -22,7 +22,8 @@ from athena.engine.cli import watched as unstopped
 from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
 from athena.engine.wire import watched
 
-TIMEOUT = httpx.Timeout(60.0, connect=10.0)
+#: Seconds to connect, read, write and wait for a free connection.
+TIMEOUT = (10.0, 60.0, 60.0, 60.0)
 MAX_TOKENS = 8192  # the most one reply may run to; a spend estimate reserves this much output
 
 
@@ -36,7 +37,7 @@ def _host(url: str) -> str:
 def http_client(
     base: str,
     *,
-    timeout: httpx.Timeout,
+    timeout: tuple[float, float, float, float],
     transport: httpx.BaseTransport | None = None,
     on_request: Callable[[httpx.Request], None] | None = None,
 ) -> httpx.Client:

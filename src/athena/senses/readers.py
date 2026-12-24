@@ -28,7 +28,7 @@ from athena.senses.contract import Media, Read, Reader, ReadField, Usage
 MODEL = "muse-spark-1.3"
 MUSE_ENV = "ATHENA_MUSE"
 MUSE_TIMEOUT_S = 180
-API_TIMEOUT = httpx.Timeout(120.0, connect=10.0)
+API_TIMEOUT = (10.0, 120.0, 120.0, 120.0)
 
 RULES = (
     "You are reading one photographed piece of paper or one printed label for a family's records.\n"

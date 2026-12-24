@@ -52,7 +52,7 @@ DEFAULT_MODEL = "gpt-6.2-sol"
 #: Room for reasoning as well as the reply: reasoning counts toward `max_completion_tokens`.
 MAX_TOKENS = 16000
 #: A reasoning model can be quiet for a while before its first words.
-TIMEOUT = httpx.Timeout(120.0, connect=10.0)
+TIMEOUT = (10.0, 120.0, 120.0, 120.0)
 WHO = "OpenAI"
 REFUSED = ending.refused(WHO).reason
 FILTERED = ending.filtered(WHO).reason

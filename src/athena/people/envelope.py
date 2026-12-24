@@ -17,8 +17,8 @@ import json
 import secrets
 from typing import Any, cast
 
+from nacl import signing
 from nacl.exceptions import CryptoError
-from nacl.signing import VerifyKey
 
 from athena import clock
 from athena.people import keys as keymod
@@ -166,7 +166,7 @@ def check(env: object, pub_b64: str) -> Refusal | None:
         e = cast(dict[str, Any], env)
         if keymod.fingerprint_of(pub_b64) != e["author_fp"]:
             return refuse("bad_signature", "author key mismatch")
-        VerifyKey(keymod.unb64(pub_b64)).verify(_head(e), keymod.unb64(e["sig"]))
+        signing.VerifyKey(keymod.unb64(pub_b64)).verify(_head(e), keymod.unb64(e["sig"]))
         if "body" in e:
             if not _shallow(e["body"]):
                 return refuse("bad_signature", MALFORMED)

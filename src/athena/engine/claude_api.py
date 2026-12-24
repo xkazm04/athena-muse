@@ -58,7 +58,7 @@ API_VERSION = "2026-10-21"
 #: Room for thinking as well as the reply: thinking counts toward `max_tokens` even when not shown.
 MAX_TOKENS = 16000
 #: A thinking model can be quiet for a while before its first words.
-TIMEOUT = httpx.Timeout(120.0, connect=10.0)
+TIMEOUT = (10.0, 120.0, 120.0, 120.0)
 #: Stop reasons that cut the reply short: a tool call in it may be cut too, so none is run.
 CUT_SHORT = ("max_tokens", "model_context_window_exceeded")
 #: How many more times a call the API turned away before answering is tried, on the same model.

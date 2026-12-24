@@ -16,8 +16,8 @@ import hashlib
 import json
 from typing import Any, cast
 
+from nacl import signing
 from nacl.exceptions import CryptoError
-from nacl.signing import VerifyKey
 
 from athena import clock
 from athena.people import envelope
@@ -149,7 +149,7 @@ def _shaped(p: Any, raw: bytes, me: str) -> bool:
 def proven(parcel: Parcel, raw: bytes, pub: str) -> bool:
     """Whether ``pub``'s holder made this parcel, raw bytes included."""
     try:
-        VerifyKey(unb64(pub)).verify(
+        signing.VerifyKey(unb64(pub)).verify(
             canonical({k: v for k, v in parcel.items() if k != "sig"}), unb64(parcel["sig"])
         )
     except (*BROKEN, CryptoError):
