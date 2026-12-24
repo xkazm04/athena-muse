@@ -12,6 +12,7 @@ import type { Block, BlockValue, ListingRow, OverviewSpec, OverviewTile, Overvie
 import { andList } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { drill, focusPanel, useLayers } from "../shell/state";
+import { STRIP_MIN } from "../theme/layout";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
 import { day, figure, num, rough } from "./format";
@@ -342,9 +343,6 @@ function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | und
   );
 }
 
-/** Fewer listings than this are said in a sentence, not drawn on a range: a strip of three to five dots
- *  across the panel is a widget around one line (UI night, the flat and the sale). */
-export const STRIP_MIN = 6;
 
 /** The listings read, by price per m², the place and the site under each one's name: four columns, so a
  *  narrow width holds them all; the rows that do not fit step aside whole with their count. */

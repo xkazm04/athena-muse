@@ -192,6 +192,28 @@ the mistake whatever the model writes.
 - **When dates appear on one page, they share one style ("Apr 1")**, because the route set "APR 1" in
   capitals beside "Apr 1". Trip. Renderer (`lines.css`, `RouteMap` uses the timeline's `whenOf`).
 
+## Layout constants
+
+Design rules, not a person's settings: each changes only how what is there is laid out, never what is
+spent or decided, so none is in the settings catalogue. Their one home is the window's
+`lumen/theme/layout.ts`, with a line each on why; the widths reach the sheets as custom properties set on
+the frame (`--lm-read-*`), and `theme/layout.test.ts` holds every sheet to them.
+
+| Constant | Value | Why (the case that taught it) |
+| --- | --- | --- |
+| `STRIP_MIN` | 6 listings | fewer are a sentence, not a range: three dots across 700 px (flat, sale) |
+| `LEAD` | 220 letters | her whole first sentences above a question; four clamped lines ended mid-phrase (wedding) |
+| `WRITTEN` | 600 letters | beside parts, her words past her note are a part of the page (job ad redrawn) |
+| `READING.list` | 64em | an opened list: a step and "in 22 days" stood 1,100 px apart (wedding) |
+| `READING.table` | 72em | a table: "Coffee (kg)" stood 600 px from its 8 (café at 1920) |
+| `READING.board` | 80em | an opened board: a line and its price one glance apart (dinners) |
+| `READING.prose` | 68ch | her writing and her plain answer: a line of prose (job ad, plain asks) |
+| `READING.range` | 40em | a range of listings: a scale of a handful, not a rule across the stage (flat) |
+
+Two stay in the sheets because CSS cannot read a custom property there: a part's head lets its count go
+under 340 px (a container query, the flat), and a scrolling edge fades over 28 px (a gradient stop).
+`PARTS_SHOWN` (3) and `PAGE_ROWS` (3) are the page plan's own, in `needs/slots.ts`.
+
 ## What is still open
 
 - At 1366 × 768 the docked panel holds her words, an answered question and one or two options; the rest

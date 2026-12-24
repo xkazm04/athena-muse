@@ -348,7 +348,7 @@
 /* a table keeps a reading width on a wide page, so a row's words and its figures stay one glance apart
    (UI night: the café's stock at 1920, "Coffee (kg)" 600 px from its 8) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-table > table {
-  max-inline-size: 72em;
+  max-inline-size: var(--lm-read-table);
 }
 
 /* opened, a part whose body runs past the stage scrolls past a faded edge, never stopping mid-line at a
@@ -361,7 +361,7 @@
 /* opened, a list keeps a reading width, so a line's words and its cost or its day stay one glance apart
    (UI night: a step's words and "in 22 days" 1,100 px apart across the stage) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-checks, .lm-l-steps) {
-  max-inline-size: 64em;
+  max-inline-size: var(--lm-read-list);
 }
 
 /* the page's grid leaves the docked panel its column */
@@ -407,7 +407,7 @@
 }
 
 [data-lumen] .lm-on-page > * {
-  max-inline-size: 68ch;
+  max-inline-size: var(--lm-read-prose);
 }
 
 [data-lumen] .lm-on-page .prose > * + * {
@@ -417,7 +417,7 @@
 /* a plain answer: her words are the page's own, set large where they are short */
 [data-lumen] .lm-dc[data-place="answer"] {
   display: block;
-  inline-size: min(68ch, 100%);
+  inline-size: min(var(--lm-read-prose), 100%);
   border: 0;
   background: none;
   box-shadow: none;

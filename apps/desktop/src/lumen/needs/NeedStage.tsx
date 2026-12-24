@@ -32,12 +32,10 @@ import { leadOf, pageOf } from "./page";
 import { linesOf, OVERVIEW, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
+import { WRITTEN } from "../theme/layout";
 
 const ADD = "need-add";
 const WORDS = "need-words";
-/** Beside parts, her words past her note are a piece of writing, and a part of the page, from this many
- *  characters on (a layout rule, not a setting: shorter, they are a note and stay with the questions). */
-const WRITTEN = 600;
 /** Her answer at most this long is set as a figure is, when it is the page's only words (a sum, a word). */
 const SHORT = 80;
 /** Parts on the page beside its overview; the rest open from their own place at L1. */

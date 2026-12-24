@@ -33,6 +33,7 @@ import "./frame.css";
 import "./stage.css";
 import "./dock.css";
 import "./sheet.css";
+import { READING_VARS } from "../theme/layout";
 
 const SETUP_FIRST = "engine";
 
@@ -309,7 +310,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
         {...wornBy(project?.character)}
-        style={project ? ({ "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : undefined}
+        style={project ? ({ ...READING_VARS, "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : READING_VARS}
         data-pointing={pointing ? "" : undefined}
         data-blueprint={blueprint ? "" : undefined}
         onClickCapture={onClickCapture}

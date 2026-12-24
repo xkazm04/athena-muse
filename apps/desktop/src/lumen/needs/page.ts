@@ -5,6 +5,7 @@
 
 import type { OfferPart, OutlineMode, OutlineSlot, ShapeAsk, ShownBlocks, Turn, TurnPart } from "../../lib/contract";
 import type { ThreadLine } from "./Decision";
+import { LEAD } from "../theme/layout";
 
 /** Her reply in a question's own thread begins with a tool line of this name, labelled with the question
  *  (`needs.turn.THREAD`); it is no answer of the page's. */
@@ -89,8 +90,6 @@ export function pageOf(turns: Turn[]): Page {
   };
 }
 
-/** Beside a question, her words show their first whole sentences up to about this many letters. */
-const LEAD = 220;
 
 /** The first whole sentences of words' first paragraph, up to `most` letters (one at least); null when
  *  that is all of them. */

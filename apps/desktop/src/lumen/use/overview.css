@@ -365,7 +365,7 @@
 
 /* the range: a track with a mark per listing, the median a tick, the person's flat named above its mark */
 [data-lumen] .lm-ov-range {
-  max-inline-size: 40em; /* a scale of a handful of listings, not a rule across the stage */
+  max-inline-size: var(--lm-read-range); /* a scale of a handful of listings (theme/layout.ts) */
   padding-block-start: 26px;
   padding-inline: 4px;
 }
@@ -474,7 +474,7 @@
 
 [data-lumen] .lm-ov-board[data-open] {
   overflow: visible;
-  max-inline-size: 80em; /* opened, a line's words and its price stay one glance apart */
+  max-inline-size: var(--lm-read-board); /* opened, a line and its price one glance apart (theme/layout.ts) */
 }
 
 [data-lumen] .lm-ov-board__more {
