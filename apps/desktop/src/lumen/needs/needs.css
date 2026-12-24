@@ -375,6 +375,12 @@
   display: none;
 }
 
+/* an overview's figure is the page's answer: it outranks the person's title over it at every size (UI
+   night, critic: the flat's 28 px estimate under a 32 px title at 1920) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ov .lm-figure {
+  font-size: calc(var(--lm-fs-title) + 4px);
+}
+
 /* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-progress {
   display: none;
