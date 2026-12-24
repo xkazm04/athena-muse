@@ -146,7 +146,13 @@ beside it.
     over 150 px, the last critic), and a board given the page's height ran its groups in two columns
     (`zm-dinner-small`, 7 of 24 lines aside where `m-dinner-small` stood whole). Above a band, it drew
     "23 more lines" over its foot (`zm-dinner-open`). It is measured as it is drawn: above for its
-    heights, beside for its floor (`measureCard`, `Sized.overview`).
+    heights, beside for its floor (`measureCard`, `Sized.overview`). Above, the head wraps: its caption
+    and sentence go under the figure in a narrow card, never squeezed beside it into a sliver cut at the
+    card's edge (`zz2-dinner-open`, "€10.50 under the €90.00 you"; `use/overview.css`). What its figures
+    rest on is one paragraph under it: a note a line, the dinners' board lost three lines to a second
+    note (`zm2-dinner-small`).
+  - Her words that fit their card keep no room for a fade under them (`zz2-cafe-small`, 28 px of nothing
+    under three lines once the wrong figures went; `needs/needs.css`).
   - **A timeline beside another part stands upright**, its steps one under another, and stands beside its
     neighbour: alone in its row, the ground its steps leave weighs as empty (compose `weigh`). Laid
     across in a grid of narrow columns under the board, the mortgage's dated steps lost the deadline's

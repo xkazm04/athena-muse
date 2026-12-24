@@ -606,6 +606,11 @@ export function OverviewBody({ block, value }: Props) {
   else if (spec.kind === "map") graphic = <RouteMap spec={spec} open={open} />;
   else graphic = <Board spec={spec} open={open} />;
   const head = headOf(spec, need);
+  const notes = [
+    ...(counted?.left.length ? [t("overview.total.left", { lines: andList(counted.left.map((x) => `${x.label} (${money(x.price, x.currency)})`)) })] : []),
+    ...(counted?.said !== undefined ? [t("overview.total.said", { said: money(counted.said, spec.currency, specCents(spec)) })] : []),
+    ...(spec.assumed ? [t("overview.assumed")] : []),
+  ];
   return (
     <div className="lm-ov" data-kind={spec.kind} data-open={open ? "" : undefined} style={look}>
       <div className="lm-ov-head">
@@ -620,9 +625,15 @@ export function OverviewBody({ block, value }: Props) {
         </span>
       </div>
       <Cents.Provider value={specCents(spec)}>{graphic}</Cents.Provider>
-      {counted?.left.length ? <p className="lm-ov-assumed">{t("overview.total.left", { lines: andList(counted.left.map((x) => `${x.label} (${money(x.price, x.currency)})`)) })}</p> : null}
-      {counted?.said !== undefined ? <p className="lm-ov-assumed">{t("overview.total.said", { said: money(counted.said, spec.currency, specCents(spec)) })}</p> : null}
-      {spec.assumed ? <p className="lm-ov-assumed">{t("overview.assumed")}</p> : null}
+      {/* what the figures rest on, in one paragraph: a line each, the dinners' board lost three of its lines
+          to a second note (UI night, zm2-dinner-small) */}
+      {notes.length ? (
+        <p className="lm-ov-assumed">
+          {notes.map((note) => (
+            <span key={note}>{note} </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }

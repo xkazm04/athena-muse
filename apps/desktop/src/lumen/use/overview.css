@@ -13,16 +13,28 @@
   line-height: var(--lm-leading);
 }
 
+/* above its graphic, the head wraps: its caption and its sentence go under the figure when the card is
+   narrow, never squeezed beside it into a column off the card's edge (UI night, zz2-dinner-open: "€10.50
+   under the €90.00 you" cut, the sentence a tall sliver pushing the board down); a dashboard's head
+   stays one line, its band measured across (zz2-flat-open: wrapped, it was laid a narrow tall card) */
 [data-lumen] .lm-ov-head {
   display: flex;
   align-items: baseline;
-  gap: 0.75em;
+  gap: 2px 0.75em;
   min-inline-size: 0;
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head {
+  flex-wrap: wrap;
 }
 
 [data-lumen] .lm-ov-line {
   color: var(--lm-ink2);
   min-inline-size: 0;
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head > .lm-ov-line {
+  flex: 1 1 16em;
 }
 
 /* the figure is never the one to give way to the line beside it */
@@ -35,6 +47,11 @@
   flex: none;
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov:not([data-kind="dashboard"]) > .lm-ov-head > .lm-ov-cap {
+  flex: 0 1 auto;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-ov-assumed,

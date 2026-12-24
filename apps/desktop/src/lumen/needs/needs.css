@@ -590,6 +590,12 @@
   mask-image: none;
 }
 
+/* nor the room kept for one: her short words under 28 px of nothing (UI night, zz2-cafe-small, the card
+   30% empty once its wrong figures went) */
+[data-lumen] .lm-panel:not([data-focus]) .lm-on-page[data-fits] {
+  padding-block-end: 0;
+}
+
 [data-lumen] .lm-on-page[data-scrolled],
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pb[data-scrolled] {
   mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
