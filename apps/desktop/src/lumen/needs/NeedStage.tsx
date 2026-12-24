@@ -549,7 +549,14 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean):
     for (const e of lines.slice(1)) put(e, "display", "none");
     for (const g of card.querySelectorAll<HTMLElement>("[data-line-group], [data-line-mark]")) if (!g.contains(lines[0]!)) put(g, "display", "none");
     floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > 1 ? MORE_LINE : 0);
-  } else floor = Math.ceil((card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0) + GRAPHIC_FLOOR);
+  } else {
+    floor = Math.ceil((card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0) + GRAPHIC_FLOOR);
+    // a map keeps its first stop whole, its date with it: at its head and the band, the trip's first stop
+    // stood cut through "Apr 1" (UI night, zm-trip-open, D1)
+    const stop = card.querySelector<HTMLElement>(".lm-ov-stop");
+    const end = card.querySelector<HTMLElement>(":scope > .lm-pb");
+    if (stop) floor = Math.max(floor, Math.ceil(stop.getBoundingClientRect().bottom - card.getBoundingClientRect().top + (end ? parseFloat(getComputedStyle(end).paddingBlockEnd) || 0 : 0) + 2));
+  }
   floor = Math.min(heights[heights.length - 1]!, floor);
   // its least: its head, its padding and the line that says how many more
   const head = card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0;

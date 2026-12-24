@@ -124,14 +124,22 @@ beside it.
   columns, a list its lines. Because cards at their content's width left holes beside the panel,
   staircases of 734, 675 and 496 px, and at 1920 the 1366 layout in a corner (the critic, the z- pass,
   cause 1). Prose keeps its measure and its card (the café's 1864 px card around 630 px of text): a row
-  of prose alone leaves the rest the page's ground (`--lm-fit-rest`).
-- **Beside the docked panel, the first part stands alone across the width left, the others under it**,
-  never two half-width cards.
+  of prose alone leaves the rest the page's ground (`--lm-fit-rest`). Beside the docked panel prose
+  reaches its row's end too, since the ground there is a hole before the panel (the flat's words at
+  634 px, 300 px empty before it, `zz-flat-open`). The px a card at its measure leaves go to the row's
+  last card that reaches its end (the flat's table had stopped 20 px short).
+- **Beside the docked panel, the same rule holds in the width left**: its layouts weighed as the page's,
+  so a table hiding rows under her words goes beside them when that shows it whole (the flat's opened
+  page: "7 more" under 300 px of empty ground, then all 9 rows beside her words, `zz-flat-open`). A
+  first part alone across the width, the others under it, had been fixed.
 - **The page's height is shared by need.** When every row fits, each gets its full height. Otherwise each
   gets its floor, and what is left goes in reading order to the rows that hold lines, then to a row of
   graphics, so the answer keeps its lines and a list across the page is not left with its head alone
   under a collage (the wedding's road, "11 more" under its collage). A graphic's hidden lines weigh as
   any part's: a board given less shows fewer of them (the dinners' board, 2 of 24 under the dinners).
+  - A graphic's floor is its head and a band of it, and a map's band holds its first stop whole, its date
+    with it: the trip's first stop stood cut through "Apr 1" (`zm-trip-open`, D1; `NeedStage.tsx`
+    `measureCard`).
   - When the floors alone overflow, the last parts give way first, each to its least, whole. A card given
     a height between its least and its floor shows no more than its least: the Spanish plan's timeline
     across the page, 3 px short of its floor, stepped every step aside.

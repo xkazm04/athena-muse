@@ -10,8 +10,8 @@
 //   - a row's leftover columns go to a part that hides rows there, so no card stands with slack beside
 //     one that cuts; a graphic that reflows into any width (a collage, a map, a board) takes them else;
 //   - no card is wider than its content needs, its padding with it;
-//   - beside the docked panel, the first part (the answer) stands alone across the width left, the
-//     others under it, never narrowed;
+//   - beside the docked panel the same rule holds in the width left, her words reaching their row's end
+//     too (the ground there is a hole before the panel);
 //   - the page's height is shared by need: every row its full height when all fit; else each row its
 //     floor (a head and a line), then the parts that hide lines in reading order, then a graphic, which
 //     gives way first (the wedding's timeline, 1 of 11 steps under its collage);
@@ -53,7 +53,7 @@ export interface Room {
   width: number;
   height: number;
   gap: number;
-  /** Beside the docked panel: the first part alone across the width left, the others under it. */
+  /** Beside the docked panel: prose reaches its row's end too. */
   docked?: boolean;
 }
 
@@ -126,7 +126,6 @@ const TRIES = 3125;
 export function compose(parts: readonly Sized[], room: Room): Spot[] {
   if (!parts.length) return [];
   const own = parts.map((p) => spanFor(p.width, room));
-  if (room.docked) return lay(parts, room, own).spots;
   const options = parts.map((p) => spansOf(p, room));
   let best = lay(parts, room, own);
   let least = weigh(parts, best, room);
@@ -170,13 +169,13 @@ function weigh(parts: readonly Sized[], laid: Laid, room: Room): number {
   return cost;
 }
 
-/** The parts laid out at `spans`: each in the first row with room for it (beside the docked panel, the
- *  first alone), the leftover given, the height shared. */
+/** The parts laid out at `spans`: each in the first row with room for it, the leftover given, the height
+ *  shared. */
 function lay(parts: readonly Sized[], room: Room, spans: readonly number[]): Laid {
   const rows: Row[] = [];
   parts.forEach((_, i) => {
     const span = spans[i]!;
-    const into = rows.find((r, n) => !(room.docked && n === 0) && sum(r.spans) + span <= 12);
+    const into = rows.find((r) => sum(r.spans) + span <= 12);
     if (into) {
       into.at.push(i);
       into.spans.push(span);
