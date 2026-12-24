@@ -24,6 +24,7 @@
       },
       {
         "label": "athena",
+        "create": false,
         "title": "Athena",
         "url": "athena.html",
         "width": 400,

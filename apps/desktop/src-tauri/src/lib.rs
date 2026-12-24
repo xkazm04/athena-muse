@@ -5,19 +5,58 @@ mod browser;
 mod daemon;
 mod tray;
 
-use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+
+use tauri::webview::PageLoadEvent;
+use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use daemon::{Daemon, DaemonInfo, Refusal};
 
-/// Show and focus her window, or hide it when it is already up.
+/// Held while her window is looked for and made, so two calls at once make one.
+static SUMMONING: Mutex<()> = Mutex::new(());
+
+fn front(window: &WebviewWindow) {
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+/// Brings her window to the front. It is made the first time it is called for, so a day without it
+/// costs no page of its own, and kept from then on; the first time it shows once its page has loaded.
+/// Never on the main thread: on Windows a window made there waits for itself.
+fn summon(app: &AppHandle) {
+    let _one = SUMMONING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(window) = app.get_webview_window("athena") {
+        return front(&window);
+    }
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "athena") else { return };
+    let shown = AtomicBool::new(false);
+    let made = WebviewWindowBuilder::from_config(app, config).and_then(|window| {
+        window
+            .on_page_load(move |window, load| {
+                // only its first load: a page that loads again leaves a window she put away alone
+                if load.event() == PageLoadEvent::Finished && !shown.swap(true, Ordering::SeqCst) {
+                    front(&window);
+                }
+            })
+            .build()
+    });
+    if let Err(e) = made {
+        eprintln!("could not open her window: {e}");
+    }
+}
+
+/// Hide her window when it is up, else bring it to the front.
 fn toggle(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("athena") else { return };
-    if window.is_visible().unwrap_or(false) {
-        let _ = window.hide();
-    } else {
-        let _ = window.show();
-        let _ = window.set_focus();
+    match app.get_webview_window("athena") {
+        Some(window) if window.is_visible().unwrap_or(false) => {
+            let _ = window.hide();
+        }
+        _ => {
+            let app = app.clone();
+            std::thread::spawn(move || summon(&app));
+        }
     }
 }
 
@@ -40,6 +79,12 @@ fn daemon_retry(state: State<'_, Daemon>) {
 #[tauri::command]
 fn toggle_athena(app: AppHandle) {
     toggle(&app);
+}
+
+/// Her window in front, for the main window to hand it something (`lib/windows.ts`).
+#[tauri::command]
+async fn show_athena(app: AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || summon(&app)).await;
 }
 
 pub fn run() {
@@ -75,6 +120,7 @@ pub fn run() {
             daemon_info,
             daemon_retry,
             toggle_athena,
+            show_athena,
             browser::browser_reply,
             tray::tray_words
         ])
@@ -172,6 +218,15 @@ mod tests {
             assert!(declared.contains(&command), "{command} is not declared in build.rs");
             assert!(UNGRANTED.contains(&command) || !granted_to(command).is_empty(), "no capability grants {command}");
         }
+    }
+
+    #[test]
+    fn her_window_is_made_when_it_is_first_called_for() {
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = config["app"]["windows"].as_array().unwrap();
+        let made: Vec<_> = windows.iter().filter(|w| w["create"] != false).map(|w| w["label"].as_str().unwrap()).collect();
+        assert_eq!(made, ["main"]);
+        assert!(windows.iter().any(|w| w["label"] == "athena"), "`summon` makes it from here");
     }
 
     #[test]

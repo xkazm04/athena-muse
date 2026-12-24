@@ -18,6 +18,7 @@
     "notification:allow-request-permission",
     "notification:allow-notify",
     "allow-daemon-info",
-    "allow-toggle-athena"
+    "allow-toggle-athena",
+    "allow-show-athena"
   ]
 }
