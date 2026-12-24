@@ -176,6 +176,32 @@ describe("a part's lines at L0 and at L1", () => {
     expect([...cards.container.querySelectorAll("li[data-line]")].filter((l) => !asideOf(l))).toHaveLength(2);
   });
 
+  it("never stands a wide table's rows without their head, and its last row goes with it (UI night, critic: a practice row of bare numbers)", () => {
+    const wide: Block = { ...block, id: "b-w", kind: "table" };
+    const practice: BlockValue = {
+      table: {
+        columns: ["text", "min", "sessions", "length"],
+        heads: ["Practice", "Time (min)", "Sessions", "Length (min)"],
+        rows: [
+          { record_id: "a", cells: ["Tutor", 90, 2, 45] },
+          { record_id: "b", cells: ["Alone", 30, 3, 10] },
+          { record_id: "c", cells: ["Listening", 100, 5, 20] },
+        ],
+        more: 0,
+      },
+    };
+    const rows = (c: HTMLElement) => [...c.querySelectorAll("tbody tr")].filter((r) => !asideOf(r)).length;
+    room = 50; // the head (30) and one row (30) do not fit: neither stands
+    const { container } = render(<Scoped scope={scope}>{RENDERERS.table.body(wide, practice)}</Scoped>);
+    expect(rows(container)).toBe(0);
+    expect(asideOf(container.querySelector("thead")!)).toBe(true);
+    cleanup();
+    room = 75; // the head and one row
+    const one = render(<Scoped scope={scope}>{RENDERERS.table.body(wide, practice)}</Scoped>);
+    expect(rows(one.container)).toBe(1);
+    expect(asideOf(one.container.querySelector("thead")!)).toBe(false);
+  });
+
   it("draws every line where nothing measures, and in every timeline variant marks its lines", () => {
     room = 1000;
     for (const variant of ["plain", "route", "schedule", "milestones"] as const) {

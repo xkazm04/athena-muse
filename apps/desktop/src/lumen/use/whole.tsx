@@ -47,15 +47,20 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
     for (const m of marks) if (!standing.some((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) aside(m, true);
     for (const g of groups) if (![...g.querySelectorAll("[data-line]")].some(stands)) aside(g, true);
   };
+  // a label and its figure read without their heads, so a narrow table's head gives way before its last
+  // row; a wider table's rows never stand without it, and its last row goes with it (UI night, critic:
+  // "Speaking with a tutor 90 2 45", no way to tell minutes from sessions)
+  const headless = !!head && head.querySelectorAll("th").length <= 2;
   let gone = 0;
   for (let i = lines.length - 1; i >= 0; i--) {
     if (gone && !over()) break;
-    if (i === 0 && head && stands(head)) {
+    if (i === 0 && head && stands(head) && headless) {
       aside(head, true);
       if (gone && !over()) break;
     }
     aside(lines[i]!, true);
     gone++;
+    if (i === 0 && head && !headless) aside(head, true);
     tidy();
   }
   return gone;
