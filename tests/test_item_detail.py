@@ -6,6 +6,7 @@ a scripted fake by frame; the sites a mock transport; the generator the scripted
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -425,3 +426,22 @@ def test_a_page_that_cannot_be_read_gives_way_to_the_next_the_search_found(
     ]
     assert sorted(reads) == [("https://bakery.example/cakes", "ok"), ("https://gone.example/cakes", "failed")]
     assert detail.FOUND_MAX > detail.SUPPLIERS_MAX
+
+
+def test_a_layer_left_mid_compose_is_still_composed_and_kept_and_its_line_never_stays_busy(
+    disk: Daemon,
+) -> None:
+    """UI night: the window was closed on a layer after its first line; the server left the stream where it
+    stood, so the layer was never kept and its line answered "being composed already" until a restart."""
+    need = _need(disk)
+    key = _key("Order the cake")
+    lines = detail.stream(disk, Layered(), need, key)
+    assert json.loads(next(lines))["type"] == "start"
+    # nobody reads on, and nobody closes the stream: as a server leaves the stream of a window that went
+    deadline = time.monotonic() + 5
+    while detail.get(disk, need, key) is None and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert detail.get(disk, need, key) is not None
+    assert (need, key) not in detail._COMPOSING
+    again = list(detail.stream(disk, Layered(), need, key))
+    assert "space_busy" not in b"".join(again).decode()
