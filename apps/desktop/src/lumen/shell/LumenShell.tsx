@@ -361,7 +361,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           <span ref={captionRef} className="lm-caption" />
         </div>
         {reply === "float" ? <Bubble /> : null}
-        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={reply} />
+        {/* on a need's page her words are the page's own (its panel, or its answer): the dock's corner
+            keeps no second copy of them (UI night: her words twice) */}
+        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={once && reply === "corner" ? "float" : reply} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>

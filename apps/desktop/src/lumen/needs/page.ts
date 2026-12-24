@@ -88,3 +88,19 @@ export function pageOf(turns: Turn[]): Page {
     asked: said || asked,
   };
 }
+
+/** Beside a question, her words show their first whole sentences up to about this many letters. */
+const LEAD = 220;
+
+/** The first whole sentences of words' first paragraph, up to `most` letters (one at least); null when
+ *  that is all of them. */
+export function leadOf(text: string, most = LEAD): string | null {
+  const first = text.trim().split(/\n\s*\n/)[0] ?? "";
+  const sentences = first.split(/(?<=[.!?؟…])\s+/);
+  let out = sentences[0] ?? "";
+  for (const s of sentences.slice(1)) {
+    if (out.length + 1 + s.length > most) break;
+    out += " " + s;
+  }
+  return out.trim().length < text.trim().length ? out : null;
+}

@@ -62,16 +62,23 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
 }
 
 /**
- * The lines in the element `ref` is given step aside whole when they do not fit, at L0; at L1, or with no
- * panel to open, every line stands. `more` goes after the lines, inside that element; `inline`, it is set
- * in a line that stands (a ledger's foot), takes no room of its own and is drawn only while a line is
- * aside. `key` is what is drawn: when it changes the lines are measured again.
+ * The lines in the element `ref` is given step aside whole when they do not fit, at L0 and at L1; at L0 the
+ * count opens the panel, at L1 it shows every line, and the body scrolls (UI night: a list at L1 was cut
+ * at its pane's edge with no count). With no panel to open, every line stands. `more` goes after the
+ * lines, inside that element; `inline`, it is set in a line that stands (a ledger's foot), takes no room
+ * of its own and is drawn only while a line is aside. `key` is what is drawn: when it changes the lines
+ * are measured again.
  */
 export function useWhole<T extends HTMLElement>(panelId: string | undefined, key: unknown, inline = false): { ref: RefObject<T>; more: ReactNode } {
   const ref = useRef<T>(null);
   const tail = useRef<HTMLButtonElement>(null);
-  const all = useLayers((s) => !panelId || s.focused === panelId);
+  const focused = useLayers((s) => !!panelId && s.focused === panelId);
+  const [asked, setAsked] = useState(false); // at L1, the person asked for every line
+  const all = !panelId || (focused && asked);
   const [gone, setGone] = useState(0);
+  useLayoutEffect(() => {
+    if (!focused) setAsked(false);
+  }, [focused]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -84,17 +91,18 @@ export function useWhole<T extends HTMLElement>(panelId: string | undefined, key
     const body = el.closest(".lm-pb");
     if (body) ro.observe(body);
     return () => ro.disconnect();
-  }, [all, key, inline]);
+  }, [all, focused, key, inline]);
   const more = panelId && (!inline || gone > 0) ? (
     <button
       ref={tail}
       type="button"
       className="lm-whole-more"
       data-whole-more={inline ? "inline" : ""}
-      title={t("gaps.whole.more.title")}
+      title={t(focused ? "gaps.whole.all.title" : "gaps.whole.more.title")}
       onClick={(e) => {
         e.stopPropagation();
-        focusPanel(panelId, e.currentTarget.closest(".lm-panel")?.getBoundingClientRect() ?? null);
+        if (focused) setAsked(true);
+        else focusPanel(panelId, e.currentTarget.closest(".lm-panel")?.getBoundingClientRect() ?? null);
       }}
     >
       {t("gaps.whole.more", { n: gone })}

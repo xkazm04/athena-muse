@@ -9,6 +9,7 @@ export const decision = {
   "decision.answer": "إجابتها",
   "decision.done": "تمت الإجابة",
   "decision.step": "السؤال {n}: {ask}",
+  "decision.step.keep": "الاحتفاظ",
   "decision.pick": "اختر إجابة: ترسلها كلها معًا",
   "decision.picked": "{n} من {of} مختارة",
   "decision.send": { one: "أرسل إجابة واحدة", other: "أرسل {n} إجابة", zero: "أرسل الإجابات", two: "أرسل إجابتين", few: "أرسل {n} إجابات", many: "أرسل {n} إجابة" },

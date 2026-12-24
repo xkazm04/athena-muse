@@ -148,6 +148,7 @@ export const use = {
   "use.agg.sum": "{field} added up",
   "use.agg.last": "the latest {field}",
   "use.agg.series": "{field} over time",
+  "use.from.assumed": "Lines Athena assumed, to check; their counts and sums are worked out on this computer.",
   "use.from.records": "Computed from your records on this computer, never by the model.",
 
   // charts

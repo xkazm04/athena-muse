@@ -231,6 +231,60 @@
   flex-shrink: 0;
 }
 
+/* a need's title is the person's own words: it wraps, balanced, rather than being cut ("…4th fl…", UI
+   night); the stage under it takes what is left */
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) {
+  grid-template-rows: minmax(var(--lm-head), auto) minmax(0, 1fr);
+}
+
+[data-lumen] .lm-stage:has(> .lm-stage__body > .lm-dc-layer) .lm-title {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* opened (L1), a part keeps the stage's width: a pane that holds only its lead and where it came from
+   stands under it as one line, and a line's layer (L2) takes the part's place. Beside the part the pane
+   held the same lines again, cut at its edge (UI night, every L1 shot). A pane with lines of its own (the
+   overview's listings) stays beside. (A :has() holds no :has(), so "only its lead and its source" is
+   said by the pane's children.) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus][data-column]:has(> .lm-pm:not([data-drilled]) > .lm-from:only-child, > .lm-pm:not([data-drilled]) > .lm-lead:first-child + .lm-from:last-child) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm:not([data-drilled]):not(:has(> :not(.lm-lead, .lm-from))) {
+  grid-column: 1;
+  grid-row: 3;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  overflow: visible;
+  mask-image: none;
+  padding: 10px 24px 14px;
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm:not([data-drilled]) > .lm-lead {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus][data-column]:has(> .lm-pm[data-drilled]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus]:has(> .lm-pm[data-drilled]) > .lm-pb {
+  display: none;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] > .lm-pm[data-drilled] {
+  grid-column: 1;
+  border-inline-start: 0;
+}
+
 /* opened, the trail names the model's own titles too: in their case, not a line of capitals */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-crumbs {
   font-family: var(--lm-pt-face);
@@ -238,12 +292,27 @@
   text-transform: var(--lm-pt-case);
 }
 
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-tag {
-  flex: 0 1 auto;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* a part's head on a need's page cuts nothing: its title wraps, and its count and its tag move under it
+   when the head is too narrow for them (UI night: "Assu…" in a narrow part's head) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-pt {
+  max-inline-size: none;
+  overflow: visible;
+  white-space: normal;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > :is(.lm-tag, .lm-ps) {
+  flex: none;
   white-space: nowrap;
+}
+
+/* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel:not([data-focus]) .lm-l-progress {
+  display: none;
 }
 
 /* the page's grid leaves the docked panel its column */
@@ -399,14 +468,6 @@
 }
 
 /* docked, with a question under them: their first lines, the rest on asking */
-[data-lumen] .lm-dc__words[data-clamp] {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-}
-
 [data-lumen] .lm-dc__whole {
   margin-inline-start: -4px;
 }
@@ -785,7 +846,13 @@
   color: var(--lm-ink);
 }
 
-/* the closing question's step: dashed until the questions before it are answered */
+/* the closing question's step: its word, not a number, dashed until the questions before it are answered */
+[data-lumen] .lm-dc-step[data-keep] {
+  inline-size: auto;
+  padding-inline: 10px;
+  border-radius: 999px;
+}
+
 [data-lumen] .lm-dc-step[data-keep]:not([data-done]) {
   border-style: dashed;
 }

@@ -26,6 +26,7 @@ export const decision = {
   "decision.answer": "Her answer",
   "decision.done": "Answered",
   "decision.step": "Question {n}: {ask}",
+  "decision.step.keep": "Keep",
   "decision.pick": "Pick an answer: you send them together",
   "decision.picked": "{n} of {of} picked",
   "decision.send": { one: "Send {n} answer", other: "Send {n} answers" },

@@ -160,6 +160,9 @@ describe("a need's page", () => {
     await open("#p/spc_n/use");
     const answer = decisions();
     expect(within(answer).getByText("€80").tagName).toBe("STRONG");
+    // beside a question, her first whole sentence; the rest on asking (UI night)
+    expect(within(answer).queryByText("No fish")).toBeNull();
+    await click(within(answer).getByRole("button", { name: "Read all" }));
     expect(within(answer).getByText("No fish").tagName).toBe("LI");
     expect(within(answer).getByRole("columnheader", { name: "Dinner" })).toBeTruthy();
     expect(answer.querySelector(".lm-on-words")!.textContent).not.toMatch(/\*\*|\||^- /m);
@@ -280,7 +283,7 @@ describe("a need's page", () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");
     // one question at a time: the closing one is the last step
-    await click(within(decisions()).getByRole("button", { name: "Question 2: Shall I keep this as a project?" }));
+    await click(within(decisions()).getByRole("button", { name: "Shall I keep this as a project?" }));
     const asked = within(decisions()).getByRole("group", { name: "Shall I keep this as a project?" });
     await click(within(asked).getByRole("button", { name: /^Not now/ }));
     expect(api.keepNeed).not.toHaveBeenCalled();

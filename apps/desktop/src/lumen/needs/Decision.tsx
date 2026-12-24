@@ -10,7 +10,7 @@
 // is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
 // package owns this file.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
@@ -62,6 +62,8 @@ export interface DecisionProps {
   onClose: () => void;
   /** Her words at the head of the conversation, as the page draws them (streaming, loading, stopped). */
   words: ReactNode;
+  /** Their first whole sentences, when her words are longer: shown while a question stands under them. */
+  lead?: ReactNode;
   /** Under her words: what was assumed, adding what the person has. */
   foot?: ReactNode;
   /** What was said in each question's thread, by the question's words, oldest first. */
@@ -216,7 +218,7 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div className="lm-dc__body">
-        <Words clamp={!!current}>{words}</Words>
+        <Words lead={current ? props.lead : undefined}>{words}</Words>
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
             {folded.map((ask) => (
@@ -243,10 +245,12 @@ export function Decision(props: DecisionProps): ReactNode {
                   data-keep={ask.kind === "keep" ? "" : undefined}
                   data-done={ask.kind === "keep" && open === 0 ? "" : undefined}
                   title={keepWords(ask) ? t(keepWords(ask)!.ask) : ask.ask}
-                  aria-label={t("decision.step", { n: n + 1, ask: keepWords(ask) ? t(keepWords(ask)!.ask) : ask.ask })}
+                  aria-label={ask.kind === "keep" ? t(keepWords(ask)?.ask ?? "decision.step.keep") : t("decision.step", { n: n + 1, ask: ask.ask })}
                   onClick={() => setAt(ask.id)}
                 >
-                  <span aria-hidden="true">{n + 1}</span>
+                  {/* the closing question is no question counted open: its step says what it is, not a
+                      sixth number beside "5 questions open" (UI night, the wedding) */}
+                  <span aria-hidden="true">{ask.kind === "keep" ? t("decision.step.keep") : n + 1}</span>
                 </button>
               ))}
             </nav>
@@ -263,28 +267,15 @@ export function Decision(props: DecisionProps): ReactNode {
   );
 }
 
-/** Her words in the docked panel while a question stands under them: their first lines, and the rest on
- *  asking, so the question is in view without scrolling. Short words show whole. */
-function Words({ clamp, children }: { clamp: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** Her words in the docked panel while a question stands under them: their first whole sentences, and the
+ *  rest on asking, so the question is in view without scrolling and nothing is cut mid-line (UI night: her
+ *  words clamped at four lines mid-phrase). Short words show whole. */
+function Words({ lead, children }: { lead: ReactNode | undefined; children: ReactNode }) {
   const [whole, setWhole] = useState(false);
-  const [over, setOver] = useState(false);
-  const clamped = clamp && !whole;
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || !clamped || typeof ResizeObserver === "undefined") return setOver(false);
-    const fit = () => setOver(el.scrollHeight > el.clientHeight + 2);
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [clamped, children]);
   return (
     <div className="lm-dc__said">
-      <div ref={ref} className="lm-dc__words" data-clamp={clamped ? "" : undefined}>
-        {children}
-      </div>
-      {clamp && (over || whole) ? (
+      <div className="lm-dc__words">{lead && !whole ? lead : children}</div>
+      {lead ? (
         <button type="button" className="lm-link lm-dc__whole" aria-expanded={whole} onClick={() => setWhole(!whole)}>
           {whole ? t("decision.words.less") : t("decision.words.all")}
         </button>

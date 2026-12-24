@@ -125,10 +125,22 @@ describe("a part's lines at L0 and at L1", () => {
     expect(more.title).toBe("Open the panel to read every line");
     expect(screen.getByText("Family rooms").closest("[data-aside]")).toBeNull();
     expect(screen.getByText("Rail pass").closest("[data-aside]")).not.toBeNull();
+    room = 1000; // opened, the stage gives the part its room
     await act(async () => void fireEvent.click(more));
     expect(useLayers.getState().focused).toBe("booking");
     expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
     expect(more.hasAttribute("data-aside")).toBe(true);
+  });
+
+  it("at L1 still steps aside what the stage cannot hold, and its count shows every line (UI night: a list cut at its pane's edge)", async () => {
+    room = 75;
+    useLayers.setState({ focused: "booking" });
+    render(<Scoped scope={scope}>{RENDERERS.checklist.body(block, value)}</Scoped>);
+    const more = screen.getByRole("button", { name: "2 more" });
+    expect(more.title).toBe("Show every line; the part scrolls");
+    await act(async () => void fireEvent.click(more));
+    expect(useLayers.getState().focused).toBe("booking");
+    expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
   });
 
   it("keeps a ledger's rows before its head in a short slot, and its sum to the last (threads shot 12)", () => {

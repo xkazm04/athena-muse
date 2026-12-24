@@ -292,14 +292,16 @@ function TableBody({ block, value }: Props) {
   return value?.table ? <Table value={value.table} all={false} variant={block.variant} /> : null;
 }
 
-function TableMore({ block, value }: Props) {
+/** Where a part's lines came from: Athena's assumptions to check, or the person's own records. The sums
+ *  are always worked out here; the words never say "never by the model" of lines the model assumed. */
+const fromOf = (value: BlockValue | undefined) => (value?.assumed ? t("use.from.assumed") : FROM());
+
+// Opened, a part's lines stand in its body at the stage's width; beside them only what the body cannot
+// say, never the same lines again (UI night: every L1 drew its lines twice, the copy cut at its edge).
+function TableMore({ value }: Props) {
   const tb = value?.table;
   if (!tb) return null;
-  return (
-    <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={FROM()}>
-      <Table value={tb} all variant={block.variant} />
-    </Column>
-  );
+  return <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={fromOf(value)} />;
 }
 
 // ---------- checklist ----------
@@ -385,9 +387,10 @@ function CostTotal({ value, more }: { value: NonNullable<BlockValue["checklist"]
   const sum = figure(value.cost_total, value.cost_currency);
   return (
     <p className="lm-l-total" role="status" aria-label={t(value.cost_assumed ? "detail.total.assumed" : "detail.total.label", { sum })} data-assumed={value.cost_assumed ? "" : undefined} title={value.cost_assumed ? t("detail.total.title") : undefined}>
+      {/* the count of the lines aside first, the total's word beside its sum: never "Total 6 more" (UI night) */}
       <span className="lm-l-total-label">
-        <span aria-hidden="true">{t("detail.total")}</span>
         {more}
+        <span aria-hidden="true">{t("detail.total")}</span>
       </span>
       {value.cost_apart ? (
         <small className="lm-l-when" dir="auto">
@@ -527,14 +530,10 @@ function ChecklistBody({ block, value }: Props) {
   return value?.checklist ? <Checks value={value.checklist} variant={block.variant} block={block} /> : null;
 }
 
-function ChecklistMore({ block, value }: Props) {
+function ChecklistMore({ value }: Props) {
   const cl = value?.checklist;
   if (!cl) return null;
-  return (
-    <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={FROM()}>
-      <Checks value={cl} variant={block.variant} block={block} />
-    </Column>
-  );
+  return <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={fromOf(value)} />;
 }
 
 // ---------- timeline ----------
@@ -571,7 +570,7 @@ const DAYS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZ
 const daysText = ({ from, to }: { from: Date; to: Date | null }): string => (to ? dateFormat(DAYS).formatRange(from, to) : dateFormat(DAYS).format(from));
 
 /** When a step happens, in the reader's words: the days it names, a date as a day, a few words as written. */
-const whenOf = (s: TimelineStep): string => {
+export const whenOf = (s: TimelineStep): string => {
   const days = isoDays(s.when);
   if (days) return daysText(days);
   return readsAsDate(s) ? day(s.at) : (s.when ?? "");
@@ -750,15 +749,11 @@ function TimelineBody({ block, value }: Props) {
   return value?.timeline ? <Steps value={value.timeline} variant={block.variant} /> : null;
 }
 
-function TimelineMore({ block, value }: Props) {
+function TimelineMore({ value }: Props) {
   const tl = value?.timeline;
   if (!tl) return null;
   const n = tl.steps.length + tl.more;
-  return (
-    <Column lead={t(tl.dated ? "figures.steps.dated" : "figures.steps.listed", { n })} from={FROM()}>
-      <Steps value={tl} variant={block.variant} />
-    </Column>
-  );
+  return <Column lead={t(tl.dated ? "figures.steps.dated" : "figures.steps.listed", { n })} from={fromOf(value)} />;
 }
 
 // ---------- the renderers ----------
