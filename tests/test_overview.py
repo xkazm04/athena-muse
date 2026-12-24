@@ -178,6 +178,43 @@ def test_with_a_checklist_its_lines_are_the_tiles_and_its_own_costs_the_total(da
     assert (spec.get("total"), spec.get("currency")) == (100000.0, "CZK")
 
 
+def test_a_line_that_is_the_lines_own_total_is_no_tile_and_not_summed(daemon: Daemon) -> None:
+    """Played (the wedding, UI night z- pass): the budget table held a row "Total" of 18,000 and the head
+    said 36,000, the budget drawn as the collage's largest tile. A line labelled as a total, or equal to
+    the sum of all the others, is not one of them: no tile, not in the sum, and logged."""
+    need = lifecycle.start(daemon, WEDDING)["id"]
+    for text, eur in (("Venue", 6000), ("Food and drink", 9000), ("Band", 3000), ("Total", 18000)):
+        _line(daemon, need, "Budget", text, cells={"EUR": eur})
+    budget = {
+        "kind": "table",
+        "title": "Budget",
+        "config": {"columns": ["text", "EUR"], "heads": ["Item", "EUR"]},
+    }
+    shown = _shown(daemon, need, budget)
+    spec = ov.draw(
+        daemon, None, need, _context(WEDDING, [_slot("table", "Budget")], shown, Model({"kind": "collage"}))
+    )  # type: ignore[arg-type]
+    assert spec is not None
+    assert {t["label"] for t in spec["tiles"]} == {"Venue", "Food and drink", "Band"}
+    assert (spec.get("total"), spec.get("currency")) == (18000.0, "EUR")
+    # unlabelled, a line equal to the others' sum is the same total
+    need = lifecycle.start(daemon, WEDDING)["id"]
+    for text, eur in (("Flights", 900), ("Hotels", 1100), ("What the trip costs", 2000)):
+        _line(daemon, need, "Costs", text, cells={"EUR": eur})
+    costs = {
+        "kind": "table",
+        "title": "Costs",
+        "config": {"columns": ["text", "EUR"], "heads": ["Item", "EUR"]},
+    }
+    spec = ov.draw(
+        daemon,
+        None,
+        need,
+        _context(WEDDING, [_slot("table", "Costs")], _shown(daemon, need, costs), Model({"kind": "collage"})),
+    )  # type: ignore[arg-type]
+    assert spec is not None and spec.get("total") == 2000.0 and len(spec["tiles"]) == 2
+
+
 def test_a_total_needs_one_currency_and_a_page_without_costs_has_none(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Our wedding in Vienna and Bratislava")["id"]
     _line(daemon, need, "Wedding", "Hall", cost=4000, currency="EUR")
@@ -436,6 +473,41 @@ def test_a_sale_is_a_dashboard_of_listings_read_from_pages_with_the_flat_marked(
     assert spec["assumed"] is False  # the person's figures and the pages' own
 
 
+def test_only_listings_in_the_flats_district_are_comparables_and_too_few_make_no_estimate(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Played (the flat, UI night z- pass): the estimate of a flat in Prague 7 rested on one listing, and
+    that one in Praha 8. A listing whose place names another district is no comparable: it is left out and
+    counted; with fewer than three left there is no estimate and no price per m² of the person's."""
+    Web(monkeypatch)
+    need, slots, shown = _sale(daemon)
+    rows = {"rows": [dict(r) for r in ROWS["rows"]]}
+    rows["rows"][1]["place"] = "V zahradách, Praha 8 - Libeň"  # the 56 m² one
+    sale = {**SALE, "search": {**SALE["search"], "district": "Prague 7"}}
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(sale, rows)))  # type: ignore[arg-type]
+    assert spec is not None
+    assert [(r["area_m2"], r["place"]) for r in spec.get("listings", [])] == [
+        (52, "Praha 7 - Holešovice"),
+        (49, "Praha 7 - Holešovice"),
+    ]
+    assert spec.get("outside") == 1
+    assert ov.ESTIMATE not in {t["id"] for t in spec["tiles"]}
+    assert "per_m2" not in spec.get("yours", {})
+    # three in the district: the estimate stands, and nothing is said left out
+    spec = ov.draw(
+        daemon, None, lifecycle.start(daemon, FLAT)["id"], _context(FLAT, slots, shown, Model(sale, ROWS))
+    )  # type: ignore[arg-type]
+    assert spec is not None and ov.ESTIMATE in {t["id"] for t in spec["tiles"]} and "outside" not in spec
+
+
+def test_a_district_is_matched_by_its_number_or_its_name() -> None:
+    assert ov.in_district("Praha 7 - Holešovice", "Prague 7 Letná / Bubeneč")
+    assert not ov.in_district("V zahradách, Praha 8 - Libeň", "2+kk, 54 m², Prague 7")
+    assert not ov.in_district("Praha", "Prague 7")  # it does not say it is in the district
+    assert ov.in_district("Holešovice, Praha", "Holesovice")
+    assert ov.in_district("anywhere", "")  # no district named: every listing compares
+
+
 def test_a_dashboard_sums_nothing_and_says_nothing_of_listings_it_never_saw(
     daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -583,14 +655,25 @@ def test_the_flats_price_per_m2_is_the_median_the_dashboard_says(
     """Played (the flat on Sonnet): four listings, a median of 205 766.5 per m²; the summary said 205 767
     and the flat 205 766, as Python rounds a half to even and the window half up. Both say one figure."""
     url = "https://reality.example.cz/prodej/byty/praha-7"
-    text = "Prodej bytu 2+kk 50 m² Praha 7 7 000 000 Kč\nProdej bytu 2+kk 50 m² Praha 7 7 000 050 Kč\n"
+    text = (
+        "Prodej bytu 2+kk 50 m² Praha 7 7 000 000 Kč\nProdej bytu 2+kk 50 m² Praha 7 7 000 050 Kč\n"
+        "Prodej bytu 1+kk 40 m² Praha 7 5 600 000 Kč\nProdej bytu 1+kk 40 m² Praha 7 5 600 040 Kč\n"
+    )
     Web(monkeypatch, {url: {**PAGES[url], "text": text}})
     row = {"page": 1, "label": "2+kk", "area_m2": 50, "currency": "CZK", "place": "Praha 7"}
-    rows = {"rows": [{**row, "price": 7000000}, {**row, "price": 7000050}]}
+    small = {**row, "area_m2": 40}
+    rows = {
+        "rows": [
+            {**row, "price": 7000000},
+            {**row, "price": 7000050},
+            {**small, "price": 5600000},
+            {**small, "price": 5600040},
+        ]
+    }
     need, slots, shown = _sale(daemon)
     spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(SALE, rows)))  # type: ignore[arg-type]
     assert spec is not None
-    assert [r["per_m2"] for r in spec.get("listings", [])] == [140000, 140001]
+    assert [r["per_m2"] for r in spec.get("listings", [])] == [140000, 140001, 140000, 140001]
     assert spec.get("yours", {}).get("per_m2") == 140001  # the median 140 000.5, half up, as the window
     assert next(t for t in spec["tiles"] if t["id"] == ov.ESTIMATE)["price"] == 7560027
 
@@ -707,3 +790,22 @@ def test_the_report_door_admits_the_overview_only_as_the_daemons_own_part(
     assert other.default  # any other id is a model's, and a model never draws one
     offered = chat.shown(daemon, need, [{"kind": "overview", "title": "Mine"}])
     assert offered["blocks"] == [] and offered["dropped"] == 1  # nor shows one in a reply
+
+
+def test_a_head_that_scales_its_money_gives_its_numbers_no_currency() -> None:
+    # UI night: 9.2 under "Price (million CZK)" was drawn as CZK 9 beside the page's CZK 10,700,000
+    from athena.needs import overview as need_overview
+
+    read = need_overview._currency_in
+    assert read("Price (million CZK)") is None
+    assert read("Cost, CZK m") is None
+    assert read("Budget ('000 EUR)") is None
+    assert read("Budget (\u2019000 EUR)") is None
+    assert read("Cost (CZK)") == "CZK"
+    assert read("Amount (€)") == "EUR"
+
+
+def test_the_sentence_leaves_the_total_to_the_daemon() -> None:
+    # the daemon sums the lines and shows the total beside the sentence: a total in the sentence was a
+    # second figure for one quantity (UI night: "about €67" beside €67.40, the dinners' shopping list)
+    assert "Never a total, a sum or a figure the lines add up to" in ov.DRAW_FRAME

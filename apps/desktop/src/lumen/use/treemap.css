@@ -1,0 +1,122 @@
+/* The collage as a treemap (treemap.tsx): flat tiles on the panel's own ground, one tint per group from the
+   page's accent, parted by a gap; a tile's figure set as the page sets figures. Lumen tokens only. */
+
+[data-lumen] .lm-tm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-tm-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 64px;
+}
+
+[data-lumen] .lm-tm-tiles {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-lumen] .lm-tm-cell {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 2px;
+}
+
+[data-lumen] .lm-tm-tile {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  padding: 8px 10px;
+  border-radius: min(var(--lm-tag-r), 8px);
+  background: color-mix(in oklab, var(--lm-a1) calc(var(--lm-tile-step, 8%) + var(--lm-tm-k, 0) * 5%), var(--lm-wash)); /* each look's step off its card (palettes.css) */
+  color: var(--lm-ink);
+  cursor: pointer;
+  transition: background calc(160ms * var(--lm-tempo)) var(--lm-ease);
+}
+
+[data-lumen] .lm-tm-tile:hover {
+  background: color-mix(in oklab, var(--lm-a1) calc(var(--lm-tile-step, 8%) + 8% + var(--lm-tm-k, 0) * 5%), var(--lm-wash));
+}
+
+[data-lumen] .lm-tm-tile:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 1px;
+}
+
+/* a chosen option's picture at the tile's head, as wide as the tile; it steps aside first for want of room */
+[data-lumen] .lm-tm-pic {
+  flex: none;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-tm-pic img {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 5.5em;
+  object-fit: cover;
+  border-radius: min(var(--lm-piece-r), 6px);
+}
+
+[data-lumen] .lm-tm-pic figcaption {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* the words sit at the tile's foot; what does not fit runs off its end, where it is measured and set aside */
+[data-lumen] .lm-tm-sp {
+  flex: 1 1 auto;
+}
+
+[data-lumen] .lm-tm-tile[data-tiny] {
+  padding: 0;
+}
+
+/* none of them shrinks: what does not fit runs past the tile's end, so it is measured and set aside whole */
+[data-lumen] :is(.lm-tm-group, .lm-tm-label, .lm-tm-price) {
+  flex: none;
+}
+
+[data-lumen] .lm-tm-group {
+  overflow: hidden;
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  color: var(--lm-ink2); /* on a tile that stands off its card, a step darker than the card's own (4.5:1) */
+}
+
+[data-lumen] .lm-tm-label {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.3;
+  color: var(--lm-ink);
+  overflow-wrap: normal;
+}
+
+[data-lumen] .lm-tm-price {
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tm-rest {
+  align-self: flex-start;
+  margin-inline-start: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-tm-tile {
+    transition: none;
+  }
+}

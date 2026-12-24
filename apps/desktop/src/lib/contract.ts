@@ -2137,7 +2137,12 @@ export interface OutlineSlot {
   variant?: PartVariant;
   /** Lines it expects, 1..LINES_MAX, for its slot. */
   lines?: number;
+  /** How much it matters on the page; omitted: supporting. */
+  weight?: SlotWeight;
 }
+/** How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
+ *  and from what the part holds (lumen/needs/slots.ts). */
+export type SlotWeight = "primary" | "supporting" | "aside";
 export type SlotState = "building" | "failed";
 
 // --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
@@ -2305,6 +2310,8 @@ export interface OverviewSpec {
   read_at?: string;
   /** A dashboard's: the sites that gave nothing readable, by host. */
   unread?: string[];
+  /** A dashboard's: listings read in another district than the person's, left out. */
+  outside?: number;
   /** A dashboard's: the person's own. */
   yours?: OverviewYours;
 }

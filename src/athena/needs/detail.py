@@ -23,6 +23,7 @@ import copy
 import hashlib
 import json
 import logging
+import queue
 import threading
 import time
 import typing
@@ -636,6 +637,43 @@ def _line_bytes(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def stream(daemon: Daemon, engine: Engine, space_id: str, key: str) -> Iterator[bytes]:
+    """The NDJSON lines the route answers a compose with. The layer is composed on a thread of its own and
+    the lines are handed over as they come, so it is composed to its end and kept, and its line let go,
+    even when the window goes away mid-way and the server leaves this stream where it stood (UI night: the
+    line answered "being composed already" until the daemon restarted)."""
+    events = compose(daemon, engine, space_id, key)  # no such line, or no layer under it: raised here
+    lines: queue.Queue[bytes | None] = queue.Queue()
+
+    def run() -> None:
+        try:
+            for event in events:
+                lines.put(_line_bytes(event))
+        except Exception as e:  # a fault the compose did not word: the window still hears that it ended
+            log.exception("detail: composing a layer failed")
+            failed = said("detail.engine", why=type(e).__name__)
+            lines.put(
+                _line_bytes(
+                    {
+                        "type": "error",
+                        "error": "engine_unavailable",
+                        "reason": failed.text,
+                        "reason_code": failed.code,
+                    }
+                )
+            )
+        finally:
+            lines.put(None)
+
+    threading.Thread(target=run, name="detail-compose", daemon=True).start()
+
+    def read() -> Iterator[bytes]:
+        while (line := lines.get()) is not None:
+            yield line
+
+    return read()
+
+
 #: Tests put a mock transport here for an API engine; nothing else does.
 TRANSPORT: Any = None
 
@@ -660,8 +698,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
-        events = compose(daemon, engine, space_id, key)
-        return StreamingResponse((_line_bytes(e) for e in events), media_type="application/x-ndjson")
+        return StreamingResponse(stream(daemon, engine, space_id, key), media_type="application/x-ndjson")
 
     async def choose_one(request: Request) -> Response:
         space_id, key = _key_of(daemon, request)

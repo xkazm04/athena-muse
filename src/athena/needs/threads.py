@@ -67,6 +67,7 @@ from athena.contracts import (
     OverviewSpec,
     Palette,
     ShownBlocks,
+    SlotWeight,
 )
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
@@ -115,6 +116,8 @@ SLOT_PREFIX = "slot-"
 #: The kinds of part the fourth thread draws the overview from (COMPOSITION.md 5).
 OVERVIEW_FROM = ("checklist", "table")
 _PALETTES: tuple[str, ...] = typing.get_args(Palette)
+#: How much a slot may matter (ADR NEXT-n); a second primary is read as supporting.
+WEIGHTS: tuple[str, ...] = typing.get_args(SlotWeight)
 _DIGIT = re.compile(r"\d")
 
 
@@ -200,7 +203,8 @@ OUTLINE_FRAME = (
     "You plan the page that stands beside Athena's answer to a person's need. Another writer answers in "
     "words at the same time; you only say which parts the page holds, and how it looks. Answer with one "
     "JSON object and nothing else:\n"
-    '{"slots": [{"kind": "...", "title": "...", "holds": "...", "lines": 8, "variant": "..."}], '
+    '{"slots": [{"kind": "...", "title": "...", "holds": "...", "lines": 8, "variant": "...", '
+    '"weight": "..."}], '
     '"character": {"preset": "...", "hue": 200, "why": "..."}}\n\n'
     "## Slots\n"
     "A slot is only for what the person would sort, tick, compare or come back to:\n"
@@ -209,7 +213,10 @@ OUTLINE_FRAME = (
     "- timeline: steps by date or in order\n"
     "None for a plain question, a definition, a sum, a translation, a rewrite or anything a few sentences "
     f'answer: then "slots": []. At most {OUTLINE_SLOTS_MAX}, the most useful first, never two that '
-    "would hold the same lines. Each slot:\n"
+    "would hold the same lines. Most pages need one or two; a third only for what neither holds. A "
+    "checklist whose lines carry their costs is the budget already (the page adds them up and draws "
+    "them), so never add a table of the same money beside it; a route's steps are its map, so never add a "
+    "table of the same stops or days beside it: no line is shown twice. Each slot:\n"
     "- kind: table, checklist or timeline\n"
     "- title: a few words, no digits; it names the part\n"
     f"- holds: what it will show, at most {OUTLINE_HOLDS_MAX} characters; the person reads it while the part "
@@ -217,7 +224,14 @@ OUTLINE_FRAME = (
     f"- lines: how many lines it will hold, 1 to {LINES_MAX}\n"
     "- variant, only when one fits: a table as ledger (money in and out) or cards (options to compare); a "
     "checklist as steps (done in order) or groups (things by kind); a timeline as route (legs of a "
-    "journey), schedule (a day by the hour) or milestones (dated deadlines)\n\n"
+    "journey), schedule (a day by the hour) or milestones (dated deadlines)\n"
+    "- weight: primary for the one part that answers the need (at most one), supporting for what helps "
+    "act on it, aside for what is only good to know. When the answer is words (what is known, a draft, a "
+    "rule to follow), the words beside the page are its primary: give no slot primary, and the page "
+    "leads with them. When the need has a deadline, the steps dated toward it are the primary. The page "
+    "gives the primary the most room and decides every part's size and place itself, by what it holds\n"
+    "No slot whose rows or columns stay empty until the person sends their material (a tally sheet to "
+    "fill in, a template): give the steps to get it instead, the first move first, as the primary\n\n"
     "## Character\n"
     "With no slots, leave the character out: a page of words keeps the look it has. "
     "How the page looks: start from the preset that fits the need's nature, and name an axis only where "
@@ -259,7 +273,9 @@ BUILD_FRAME = (
     "## Its lines\n{lines}\n"
     f"At most {LINES_MAX} lines, each short. Fill it from the person's words; where something is missing, "
     'use what is usual: the page marks what was assumed. Add "source": "you" only when every figure in '
-    "it is in the person's own words. No markdown, no title, no comment."
+    "it is in the person's own words. Money is in one currency on the whole page: the one the person "
+    "used, else the one of the place the need is in; every part says it the same way. No markdown, no "
+    "title, no comment."
 )
 # The lines each kind answers and what each variant asks of them: needs/part_prompts.py.
 OTHERS = "## The other parts of this page (never repeat their lines)\n{others}"
@@ -273,7 +289,12 @@ TALK_FRAME = (
     "and timelines are built there by others. So never write a table, a checklist, a list of steps or a "
     "schedule in your words, and never repeat what such a part holds.\n"
     "Write your answer first, and short: a few sentences on what matters most and what to do first. Let "
-    "the depth follow the question: a fact gets a sentence, and words alone is a fine answer. When "
+    "the depth follow the question: a fact gets a sentence that opens with it, the figure, the time or the "
+    "word they asked for first and the why after it (“About 40 minutes by train: …”, never a sentence "
+    "that reaches it halfway), and words alone is a fine answer. The figures of the page's lines (a "
+    "quantity, a price, a reorder point, a date) are said there, never in your words, so the two never "
+    "disagree: name what drives them, and leave them to the page. When the person has nothing yet to "
+    "work from, your first sentence says what to do first. When "
     "something the answer needs is missing (their file, their figures, a detail of their situation), answer "
     "anyway from what is usual, and say in a sentence what you assumed and what of theirs would replace "
     "it. Never answer only with what you would need.\n"
@@ -298,10 +319,15 @@ TALK_QUESTIONS = (
 TALK_WORTH = (
     "## What something is worth\n"
     "When they ask what something is worth (a flat, a house, a car): if its basic facts are missing (for a "
-    "flat its size, its rooms and where it is), say in a sentence that you need them for a range, and ask "
-    "them with shape_need (kind scope). With them, give a first range, say it is from general knowledge, "
-    "and that the page's dashboard estimates from the asking prices of similar listings you are reading, "
-    "which may differ: never present the two as one estimate."
+    "flat its size, its rooms and where it is), say in a sentence that you need them, and ask them with "
+    "shape_need (kind scope). With them, give no figure or range of your own for what it is worth: the "
+    "page's dashboard works out the one estimate it shows, from the asking prices of similar listings it "
+    "reads. Say what it rests on and what of theirs would move it, and point them to it."
+)
+TALK_FIGURE = (
+    "## The page's figure\nThe page shows {what}, worked out again from the lines this turn draws. When "
+    "you speak of that quantity, point to the page's figure by what it is; never give a figure or range "
+    "for it yourself, not even the one it showed before."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
@@ -392,15 +418,36 @@ def build_messages(
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(asked)}]
 
 
-def talk_frame(system: str, slots: list[OutlineSlot] | None, *, ask_first: bool = False) -> str:
+def talk_frame(
+    system: str,
+    slots: list[OutlineSlot] | None,
+    *,
+    ask_first: bool = False,
+    drawn: OverviewSpec | None = None,
+) -> str:
     """Her instructions for the talk: the single run's frame for a need replaced by the talk's, what to do
-    with a project at first glance (`ask_first`, as the outline is told), and the slots when she waited
-    for them."""
+    with a project at first glance (`ask_first`, as the outline is told), the slots when she waited for
+    them, and what the page's figure is when its overview was drawn, so one quantity has one figure (UI
+    night: her "8.5 to 10.5 million" beside the page's estimate). Never its number: the talk runs while the
+    parts are drawn again, so the number it read is the last turn's (played: her "EUR 66.70" beside the
+    redrawn "€67.40")."""
     frame = TALK_FRAME + "\n\n" + TALK_WORTH + ("\n\n" + TALK_QUESTIONS if ask_first else "")
     out = system.replace(need_turn.FRAME, frame, 1)
     if slots:
         out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
+    if drawn is not None and (what := page_quantity(drawn)) is not None:
+        out += "\n\n" + TALK_FIGURE.format(what=what)
     return out
+
+
+def page_quantity(spec: OverviewSpec) -> str | None:
+    """What the figure an overview shows as its head is: a dashboard's estimate, or the total of the lines;
+    None when it shows none."""
+    if any(x["id"] == need_overview.ESTIMATE and "price" in x for x in spec["tiles"]):
+        return "the estimate from asking prices read"
+    if "total" in spec:
+        return "the total of the page's lines"
+    return None
 
 
 # --- reading what a call answered ------------------------------------------------------------------------
@@ -458,6 +505,9 @@ def slots_of(raw: Any) -> tuple[list[OutlineSlot], list[str]]:
         lines = item.get("lines")
         if isinstance(lines, int | float) and not isinstance(lines, bool):
             slot["lines"] = max(1, min(LINES_MAX, int(lines)))
+        weight = item.get("weight")
+        if weight in WEIGHTS and (weight != "primary" or not any(s.get("weight") == "primary" for s in out)):
+            slot["weight"] = weight
         variant = item.get("variant")
         if isinstance(variant, str) and variant in VARIANTS.get(kind, ()):
             slot["variant"] = variant
@@ -664,7 +714,9 @@ def run(
 
     def talking(slots: list[OutlineSlot] | None) -> None:
         told = [dict(m) for m in messages]
-        told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots, ask_first=ask_first)
+        drawn = need_overview.latest(daemon, space_id)
+        system = str(told[0].get("content") or "")
+        told[0]["content"] = talk_frame(system, slots, ask_first=ask_first, drawn=drawn)
         words = talk(told, talk_tools)
         try:
             while True:

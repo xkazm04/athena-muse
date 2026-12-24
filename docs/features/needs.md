@@ -13,10 +13,13 @@ approach it stands for (the usual practice for the place or culture, an economic
 out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
 a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
 one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
-car) is answered first, with a first range, or with the questions for its basic facts when they are
-missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
-overview draws its listings from. Her first range says it is from general knowledge, and the dashboard's
-estimate that it is from the asking prices read, so the page never shows the two as one estimate.
+car) is answered first, or with the questions for its basic facts when they are missing (for a flat its
+size, rooms and place); its page holds a table "What sets its price", which the overview draws its
+listings from. Her words give no figure or range of their own for it: the dashboard's estimate, from the
+asking prices read, is the one figure the page shows (UI night: her "8.5 to 10.5 million" beside the
+page's estimate). Once the page has an overview, she is told what its figure is (`TALK_FIGURE`) and points to it, never its
+number: she talks while the parts are drawn again, so the number she could read is the last turn's
+(played: her "EUR 66.70" beside the redrawn €67.40). The overview's own sentence never says the total.
 
 | Route | Does |
 |---|---|
@@ -84,20 +87,32 @@ page, so a floating reply rests in the corner there. Forgetting a need takes its
 ## The decision panel
 
 The owner's words: "Starting from center Q&A interface", "we should be able to split per question thread
-and reduce resolved", "UI cards should be informative". A need's page only informs: its grid holds the
-parts, an overview first across the page when there is one (two rows, the others side by side in the
-row left), and no card of her answer, her asks or her offer. Her words and her questions are on a
-centred overlay over the stage, in the panel's own material, so it wears the page's character
-(`needs/Decision.tsx`).
+and reduce resolved", "UI cards should be informative", and on the night of UI work "Athena's decision
+panel is overcrowded, cannot batch questions". A need's page only informs: its grid holds the parts and
+no card of her answer, her asks or her offer. Her words and her questions are on a panel in the page's
+own material, so it wears the page's character (`needs/Decision.tsx`): centred over the stage while
+nothing is drawn yet or every part waits for the answers, docked at the stage's end once a part is (the
+page keeps the rest of the width),
+and none at all for a plain ask, whose answer is the page's own words, set large when it is a line.
 
-- **Her words first**, streaming as she writes, then **each question as its own thread**: the question,
-  why she asks it, and its options in a grid, as many as she gave (`options_max`), each with its label,
-  note, approach tag, cost and picture (with where it came from: "Generated", or the site's host).
-- **A pick** is sent as the person's words with `answers`; she may still be writing, and the pick stops
-  that turn and asks again (ADR NEXT-f). The question then **folds to one line**, "Where will you marry?
-  In the country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it
-  can be answered again.
-- **Words about one question** go from its own input (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
+- **Where each part stands** is the page's, not the model's (ADR NEXT-n): the outline gives each part a
+  `weight` (primary, supporting or aside; one primary at most), and `needs/slots.ts pagePlan` gives it a
+  size and a place from that and what it holds: the overview the rows its drawing needs (a dashboard one,
+  a collage of seven tiles or more two, one row across when three parts stand under it), a long list a
+  column the page's height, the part that matters most the lead. Three parts at most stand at L0.
+
+- **Her words first**, streaming as she writes, held to four lines with "Read all" while a question is
+  in front, then **one question at a time**: the question, why she asks it, and its options in a list,
+  as many as she gave (`options_max`), each with its label, note, approach tag, cost and picture (with
+  where it came from: "Generated", or the site's host). Numbered steps at the panel's foot move between
+  the questions and mark the ones picked.
+- **Picks are kept, then sent together** (ADR NEXT-n): a pick marks its option and brings the next
+  question not picked forward; "Send 2 answers" sends them as one turn, the person's words one line a
+  question with every `answers` entry; she may still be writing, and sending stops that turn and asks
+  again (ADR NEXT-f). An answered question **folds to one line**, "Where will you marry? In the
+  country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it can be
+  answered again. The closing question (keeping) is answered on its own pick, as before.
+- **Words about one question** go from its own input, a link "In my own words" under its options (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
   characters): one call with no tools, held against a turn's budget and kept on the ledger (`tag` ask).
   She answers in a sentence or two in that thread, and may change that question's options or settle it
   with a JSON line after her words, which never reaches the screen; the other questions stand. The
@@ -114,7 +129,7 @@ centred overlay over the stage, in the panel's own material, so it wears the pag
   is "Shall I keep this as a project to sell your flat?": plan the sale (static), keep watching the
   prices (open), or the estimate is enough. The person's words about it are refused: it is answered by
   keeping or not.
-- **Small and open again.** Escape or its button makes it a pill at the stage's foot that says how many
+- **Small and open again.** Escape or its button makes it a pill in the page's head that says how many
   questions are open, and the pill opens it again; focus goes with it. It opens itself when a turn starts
   or brings new open questions, and steps aside while a part is open over the page.
 - Arabic mirrors it (logical properties), nothing is under 12 px, motion stops under reduced motion, and
@@ -216,6 +231,35 @@ part's title, marked assumed as `record_put` marks it; drawn again, the list hol
 line with the same words keeps its tick. In a project the part ties to records kept the usual way. She is
 told these go in a part, never in her words, and her words then say only what the parts do not show.
 
+Every figure on a page is set the one way (UI night): a column whose head names its currency ("Amount
+(€)", "Cost, CZK") or "%" sets its numbers so, its sum too, as a checklist's costs are set, and a column of
+figures stands at the end under its head in every variant; heads and totals are in the page's words, never
+in capitals. A part is told its heads are a few words with the unit in the head, and that money is in one
+currency on the whole page, in whole amounts (`needs/part_prompts.py`, `BUILD_FRAME`); a head that counts
+in thousands or millions gives its numbers no currency, in the window and in the overview (played: 9.2
+under "Price (million CZK)" set as "CZK 9.20"). A column holds what is known, never the same words in
+every row (played: "Not booked yet" in each of the appointments' rows), a cell not known is null, never 0
+("CZK 0" for the flat's unknown effects), an amount's number goes in a money column rather than in a
+cell's words, the column that answers the need comes right after the first (the café's reorder points),
+and one table holds one kind of row (the sale's factors and example flats). A part's amounts keep their
+cents all or none (`centsIn`; played: "€4" beside "€7.50"), and an amount written in a cell's words after
+its code is written as the page writes money ("170,000 CZK" becomes "CZK 170,000", `moneyInText`). A
+number and its unit, a currency and its amount, a day and its month never part across lines in her words
+and the person's title (`heldTogether`; played: "54 / m²").
+
+What she wrote is the page (UI night, the job ad): with no part drawn and questions to ask, her words that
+run past their lead stand as a part, "What she wrote", whole at a reading width, and the questions dock
+beside it; beside parts, so do her words past her note from 600 characters on. Her first paragraph, which
+says what she wrote, stays with the questions; where its card holds two measures it runs in two columns.
+Every card ends with what it holds, up to its place (ADR NEXT-ad in lumen.md): an overview across the
+page has rows as tall as it draws, an overview and her writing give way inside their card, and a column
+that hides lines beside a side that ends early, or beside an overview, takes half the page, measured. A
+table across the page takes the table's width; beside another part it fills its card. Opened, a part
+shows every line; a part that shows all of them at L0 is not offered open. A slot drawn after the answers
+says what it will hold and its tag says when, once. A milestone in a narrow panel sets its
+date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
+cost ("Options ›") rather than a pill beside it.
+
 ## A reply in three threads
 
 A need's reply is three threads at once (`src/athena/needs/threads.py`): her words, a plan of the page
@@ -271,7 +315,9 @@ the line. A step from outside the part (an overview's tile) opens the same L2 by
 (`LineAtL2` in `use/lines.tsx`): the layer when the line has one, else the line's record. The layer is composed the first time it is opened (`POST /spaces/{id}/items/{record_id}/detail`,
 streamed: her brief first, then the layer) and kept by the line's key, so opening it again reads it
 (`GET`) and a redraw of the checklist that keeps the line's words keeps the layer, the choice and the
-cost chosen, as a tick is kept. Its routes take any revision's record id. Three kinds:
+cost chosen, as a tick is kept. The layer is composed on its own thread and the stream only reads it, so
+a window that goes before the stream ends still leaves it composed and kept, never "being composed" for
+good (UI night). Its routes take any revision's record id. Three kinds:
 
 - **Choose**: a brief, then the ways of doing it: always the usual practice for the place, an economic
   one and one that stands out, each with an estimated cost. Where a supplier near the person would help,
@@ -378,6 +424,20 @@ estimated $0.03, Claude Code reading the results on Haiku inside it.
   unchanged, and the head's Keep stays for a person who would keep it before it is asked. What something
   is worth is answered first, as the owner's flat sale asks ("Athena should require basic parameters"),
   and its keeping plans the sale.
+
+- **ADR NEXT-n: answers sent together, and the page places what the model weighs** (24 December 2026;
+  the builder's, by the UI night's lens, reversible). The owner on the wedding's first answer: "Athena's
+  decision panel is overcrowded, cannot batch questions", and on the flat: "Dashboard focuses on empty
+  timeline whereas the tables around have no space". Played at 1366 x 768, five questions stood in one
+  scroll over the page, and each pick sent a turn of its own; the flat's strip of five dots took two
+  thirds of the page and its table showed two rows of nine. So the panel shows one question at a time
+  and sends the picks as one turn (the daemon already took several `answers`), and it docks beside a
+  drawn page instead of covering it. The model says only what each part is and how much it matters
+  (`weight`, kept by `threads.slots_of`, a second primary dropped); the size and place are worked out in
+  the window from that and what the part holds (`pagePlan`), as the registry's composition-region
+  technique holds: the model chooses, the layout places. Undone by sending on pick (`Decision` with one
+  step) and by `pagePlan` giving every part an equal band; the weight is optional on the wire, so an old
+  outline draws as before. Rules learnt on the way are in `docs/concepts/next-gen-ui/COMPOSING.md`.
 
 ## Open
 

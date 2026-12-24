@@ -15,6 +15,8 @@ export interface PartScope {
   panelId: string;
   /** Read the report again (a verdict changed what a part counts). */
   reload: () => void;
+  /** On a need's page, her words for it: a cap she set is said beside a total (use/totals.ts). */
+  need?: string;
 }
 
 export const PartContext = createContext<PartScope | null>(null);
