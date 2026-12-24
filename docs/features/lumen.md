@@ -209,29 +209,49 @@ tile and no pill round a price (the owner, UI night: "Card inside cards just don
 the wedding's tiles cut "€16,15" and left a large tile empty), a picture at a tile's head only when the
 chosen option has one, saying where it came from. A tile shows what fits it whole, its group stepping
 aside first, then its words, then its price, measured again once the faces load; what steps aside is its
-tooltip and its name. The lines with no cost are one link, "N more to do", that opens their list at L1
+tooltip and its name; a tile that cannot show its words and its price folds with the smallest into one
+tile that says how many lines it holds and what they cost ("3 smaller lines €2,300") and opens their list
+(UI night: tiles showed a price with no words). The lines with no cost are one link, "N more to do", that opens their list at L1
 (with no line priced, every line is a tile of one size). One row tall (three parts under it), the
-overview sets its figure and words beside its graphic, and a map its route in one scrolling line. Past the tiles'
+overview sets its figure and words beside its graphic, its sentence whole. A closed route shows the stops
+that fit its room whole, each at least ten letters wide, then "N more stops", which opens the route; the
+bookings hung on them stand in their own list until it is opened. Past the tiles'
 ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
 change alone; a map draws the stops in order joined by legs, each booking under its stop
-and the rest beside; a dashboard leads with the estimate said to its precision (CZK 11.1M, the exact
-figure its tooltip; played: "CZK 11,111,391" from four asking prices), or the person's own price per m²,
+and the rest beside; a dashboard leads with the estimate said to its precision, three significant figures in the page's one
+money style (CZK 11,100,000, the exact figure its tooltip; played: "CZK 11,111,391" from four asking prices,
+then "CZK 11.1M" beside a table's "CZK 180,000"), or the person's own price per m²,
 else the median read (played: the sale's dashboard stood with no figure);
-beside it a range of the listings by price per m², its ends and median named and the person's flat named
+beside it, from six listings on (`STRIP_MIN`), a range of the listings by price per m², its ends and median named and the person's flat named
 on its mark, rounded (the median said once when the flat stands on it); under it one line of how many
 listings from which sites and when, and the sites that gave nothing (listings are asking prices, and the
-estimate and the L1 column say so); with no range drawn, the line says the median and the range too; the steps to sell stay in their
+estimate and the L1 column say so); with no range drawn, the line says the median and the range too (not the median when it is the figure;
+one listing as one, never "from it to itself"); the steps to sell stay in their
 checklist, never repeated as chips. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
 has one, else its record.
-L1 lists the rows: the listings by price per m² in four columns, each place and site under its name, or the lines with their group or stop,
-their cost and the total. The need's page draws it first, full width, and so does the project it is kept as
+Opened (L1), the graphic takes the stage's width with only its source beside it, never its lines again (UI
+night: the lines copied into the pane and cut at its edge, Reserve with them): a dashboard's listings stand
+under its range by price per m² in four columns, each place and site under its name, stepping aside whole
+with their count; a collage shows every tile, a map every stop and what hangs on it. **On a need's page the
+part whose lines the overview draws stands aside at L0** (ADR NEXT-aa). The need's page draws it first, full width, and so does the project it is kept as
 (two rows of the stage's three, its checklists first in the row left, then its other parts and the answer it
 was kept with).
 
 ## Decisions
+
+- **ADR NEXT-aa: the overview stands for the part it draws** (UI night, 24 December 2026; the critic's
+  rule "never draw the same lines twice at L0", the Director's brief). The collage drew the budget table's
+  nine lines over the table, and the route map the route's fourteen stops over the route: each copy had
+  half the room and both were cut. On a need's page the part whose lines the overview's tiles name (a
+  collage, a board), or the route its stops are (a map), now stands aside at L0, as the spare parts do, and
+  opens from the overview: a tile opens its line, "N smaller lines" and "N more stops" open the list. A
+  map's bookings stay at L0 in their checklist and hang on the stops only when the map is opened. A
+  dashboard reads its listings from pages, so nothing stands aside for it. The outline is told the same
+  (`OUTLINE_FRAME`). Reversible: the window's `drawnBy` alone decides it, and the spec still carries every
+  line.
 
 - **ADR NEXT-i: her answer follows the person** (23 December 2026). Changing page mid-reply left half a
   sentence in the dock, drawn and read aloud as finished. Now the window keeps reading the turn, one a

@@ -27,8 +27,18 @@ the mistake whatever the model writes.
 - **When the answer is a plain ask (no part, no question), let her words be the page, set large when
   they are one line**, because a "Decisions" panel around "17 × 23 = 391." is a widget around a one-line
   answer. Plain asks, `b1-plain-sum-before` → `b1-plain-sum-after`. Panel (`place="answer"`).
-- **When a question stands in front, hold her words above it to four lines with "Read all"**, because her
-  preamble pushed the options under the panel's foot. Wedding. Panel.
+- **When a question stands in front, show her first whole sentences above it, and the rest on "Read
+  all"**, because four clamped lines ended mid-phrase ("…ask venues whether Sunday rates are lower an…").
+  Wedding and flat, `r1-wed-open` → `b1x-wed-open`. Panel (`page.ts leadOf`).
+- **When the panel's options run past its foot, fade its edge**, so the last option reads as more to
+  scroll to, not as cut text. Wedding, `r4-wed-open`. Panel (`needs.css .lm-dc__body`).
+- **When the panel stands centred over parts that wait for the answers, let the questions stand alone**,
+  because half covered, the outlines' heads read as cut. Made small, the outlines show what will be drawn.
+  Wedding, first turn, `r3-wedq-open` → `r4-wedq-open`. Layout (`needs.css`).
+- **When the closing question is a step, name it ("Keep"), not a sixth number**, because six dots beside
+  "5 questions open" disagreed. Wedding. Panel (`Decision.tsx`).
+- **When her words are the page's, the dock's corner keeps no copy of them**, because they stood twice.
+  Every case. Shell (`LumenShell.tsx`, one hunk).
 - **When words about a question are optional, put them a link away ("In my own words")**, because an
   input under every question is one more box in a crowded panel. Panel.
 - **When the panel is centred, let three options stand in one row, each tag under its option's words**,
@@ -77,9 +87,23 @@ the mistake whatever the model writes.
 - **When the page's parts are built in separate calls, tell each one the page's money is in one
   currency**, because the trip drew "€8,110" beside "$13,000". Trip, `b1-trip-2-before` →
   `b1-trip-2-after-small`. Prompt (`BUILD_FRAME`).
-- **When a figure is an estimate, say it to its precision (three figures, compact) and keep the exact one
-  as its tooltip**, because "CZK 11,111,391" from four asking prices claims a precision it does not have.
-  Flat. Renderer (`format.ts rough`).
+- **When a figure is an estimate, say it to three significant figures in the page's one money style
+  (CZK 11,100,000) and keep the exact one as its tooltip**, because "CZK 11,111,391" from four asking
+  prices claims a precision it does not have, and "CZK 11.1M" beside a table's "CZK 180,000" is one
+  quantity in two styles. Flat, `b1-flat-2-after-small` → `b1z-flat-small`. Renderer (`format.ts rough`).
+- **When the page computes a quantity, her words cite its figure and give no other**, because her "8.5 to
+  10.5 million" stood beside the dashboard's estimate. Her first words come before the figure, so for
+  what something is worth she gives none. Flat and sale, `b1z-flat-open`. Prompt (`TALK_WORTH`,
+  `TALK_FIGURE`).
+- **When a table counts money, it writes whole amounts, and a head that counts in millions gives its
+  numbers no currency**, because "Price (million CZK)" set 9.2 as "CZK 9.20" beside CZK 10,700,000.
+  Flat, `b1y-flat-small` → `b1z-flat-small`. Prompt (`part_prompts.py`) and renderer (`currencyOfHead`,
+  `overview._currency_in`).
+- **When a dashboard has fewer than six listings, say them in a sentence; one listing is one, not a
+  range**, because three dots across 700 px is a widget around one line, and "CZK 198,148 to CZK 198,148"
+  says nothing. Flat and sale. Renderer (`STRIP_MIN`, `overview.dash.single`).
+- **When the median is the dashboard's figure, its sentence does not say it again.** Sale,
+  `r1-sell-L1-0`. Renderer.
 - **When a chart stands beside a figure, label it: its ends, its median, the person's own mark; and let
   the sentence under it say only what the chart cannot (its sources)**, because five unlabelled dots are
   decoration, and a line repeating the chart's numbers is the page saying everything twice. When nothing
@@ -95,6 +119,29 @@ the mistake whatever the model writes.
   words under them at the panel's width**, because three columns wrapped each step to four lines and none
   fitted. Wedding timeline. Renderer (`use/lines.css`, a container query).
 
+- **When the overview draws a part's lines, that part stands aside at L0 and opens from the overview**,
+  because the collage drew the budget table's nine lines over the table, and the hero route the route's
+  fourteen stops over the route: each copy had half the room and both were cut. Wedding and trip,
+  `b1-wedding-2-after-small` → `r1-wed-small`, `b1-trip-1-after` → `b1x-trip-small`. Layout
+  (`NeedStage.tsx drawnBy`) and prompt (`OUTLINE_FRAME`: no line shown twice).
+- **When collage tiles are too small for their words and price, fold the smallest into one tile that says
+  how many lines it holds and what they cost**, because tiles showed "EUR 500" with no words, or nothing.
+  Wedding, `r1-wed-small` ("3 smaller lines €2,300"). Renderer (`treemap.tsx folded`).
+- **When a route stands closed, show the stops that fit its room whole, then "N more stops"**, because
+  stop names were clamped at three lines. Trip, `b1x-trip-small`. Renderer (`RouteMap`, measured).
+- **When a part is opened (L1), it takes the stage's width and its source stands under it as one line; a
+  list still steps aside whole with its count**, because the side pane copied the part at 425 px and cut
+  it with no count, Reserve with it. Every case, `b1-wedding-after-L1-0` → `r1-wed-L1-0`. Layout
+  (`needs.css`; a :has() cannot hold a :has(), so the pane is read by its children).
+- **When a list is opened, keep it at a reading width**, because a step's words and "in 22 days" stood
+  1,100 px apart. Wedding, `r4-wed-L1-1`. Layout (`needs.css`).
+- **When an overview is a dashboard, its row is as tall as its band**, because at 1920 its third of the
+  page held 60 px of figures. Flat, `b1x-flat-1920` → `b1y-flat-1920`. Layout (`needs.css`).
+- **When a head counts ticks, the list does not count them again**, because "0 of 11 ticked" stood over
+  a "0 of 11" bar. Sale. Layout (`needs.css`).
+- **When the lines aside are counted in a total's row, the count stands first and the word beside the
+  sum**, because "Total 6 more" read as one phrase. Sale and trip. Renderer (`lines.tsx CostTotal`).
+
 ## Type
 
 - **When words come from the model (titles, heads, totals), never set them in capitals**, because they
@@ -103,22 +150,22 @@ the mistake whatever the model writes.
 - **When a part is opened, its trail of titles follows the titles' case**, because the trail repeats the
   model's titles, and "BOOK FAMILY ROOMS FOR 14 NIGHTS NOW, AS BLOSSOM SEASON FILLS EARLY" is a shout.
   Trip, `b1-trip-after-L2`. Token-level CSS on a need's page (`needs.css`).
-- **When a panel's title and its tag share a head, the title keeps its width first**, because "Wh…"
-  beside "Drawn after your answers" named nothing. Wedding, first turn. Token-level CSS (`needs.css`).
+- **When a panel's title and its tag share a head, neither is cut: the tag, the count and the button keep
+  their width, the title wraps in what is left, and a narrow head lets its count go**, because "Wh…" and
+  then "Assu…" named nothing. Wedding and flat. Layout (`needs.css`).
+- **When a need's title is long, it wraps, and the head grows**, because the person's own sentence was cut
+  mid-word ("4th fl…", "Help us …"). Every case. Layout (`needs.css`).
+- **When muted words stand on any surface of any look, they read 4.5:1**, because Celebration's rose and
+  Ledger's part surface held them at 3.6 to 4.4:1. Every case. Token (`palettes.css`, guarded by
+  `gates/tint.test.ts`).
+- **When dates appear on one page, they share one style ("Apr 1")**, because the route set "APR 1" in
+  capitals beside "Apr 1". Trip. Renderer (`lines.css`, `RouteMap` uses the timeline's `whenOf`).
 
 ## What is still open
 
-- A need's page shows her words twice: in the panel and again in the dock's corner, because the shell
-  sends a need page's floating reply to the corner (`shell/LumenShell.tsx`). A shell rule, reported, not
-  changed here.
-- At L1 a table part shows its table twice: in the body and again, narrower, in the aside
-  (`b1-flat-after-L1-1`). The aside should hold what the body cannot: its explanation and its source.
-  `use/lines.tsx`, another session's file, so not changed tonight.
-- At L1 a dashboard's body stands its figure and range at the top and leaves the rest empty, while its
-  listings scroll in the narrow aside (`b1-flat-after-L1-0`): the listings belong under the range.
-- On a tall window the page's rows are equal thirds, so a one-row dashboard holds half its row empty and
-  an eight-row table a third of its two (`b1-flat-2-after-1920`): a row should be sized by what it holds.
-- A treemap of many small costs still has slivers that carry no words (`b1-wedding-old-after`).
-- The overview repeats its parts' lines (a collage of the budget table beside the table; a route map
-  beside the route). Whether the overview should be drawn when one part already holds the same lines is a
-  prompt and product question, not settled here.
+- At 1366 × 768 the docked panel holds her words, an answered question and one or two options; the rest
+  scroll past a faded edge. A shorter option (its description on one line) would hold three.
+- Outlines that wait for the answers fill the page with two full-height dashed boxes once the panel is
+  made small (`b1x-wedq-small`). One quiet line per waiting part would say as much.
+- A layer left mid-compose is now composed on its own thread; whether the window should show that it is
+  still being composed when it comes back is not settled.

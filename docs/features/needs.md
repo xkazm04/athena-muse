@@ -13,10 +13,11 @@ approach it stands for (the usual practice for the place or culture, an economic
 out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
 a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
 one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
-car) is answered first, with a first range, or with the questions for its basic facts when they are
-missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
-overview draws its listings from. Her first range says it is from general knowledge, and the dashboard's
-estimate that it is from the asking prices read, so the page never shows the two as one estimate.
+car) is answered first, or with the questions for its basic facts when they are missing (for a flat its
+size, rooms and place); its page holds a table "What sets its price", which the overview draws its
+listings from. Her words give no figure or range of their own for it: the dashboard's estimate, from the
+asking prices read, is the one figure the page shows (UI night: her "8.5 to 10.5 million" beside the
+page's estimate). Once the page has an overview, she is told its figure (`TALK_FIGURE`) and cites it.
 
 | Route | Does |
 |---|---|
@@ -232,7 +233,9 @@ Every figure on a page is set the one way (UI night): a column whose head names 
 (€)", "Cost, CZK") or "%" sets its numbers so, its sum too, as a checklist's costs are set, and a column of
 figures stands at the end under its head in every variant; heads and totals are in the page's words, never
 in capitals. A part is told its heads are a few words with the unit in the head, and that money is in one
-currency on the whole page (`needs/part_prompts.py`, `BUILD_FRAME`). A milestone in a narrow panel sets its
+currency on the whole page, in whole amounts (`needs/part_prompts.py`, `BUILD_FRAME`); a head that counts
+in thousands or millions gives its numbers no currency, in the window and in the overview (played: 9.2
+under "Price (million CZK)" set as "CZK 9.20"). A milestone in a narrow panel sets its
 date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
 cost ("Options ›") rather than a pill beside it.
 
@@ -291,7 +294,9 @@ the line. A step from outside the part (an overview's tile) opens the same L2 by
 (`LineAtL2` in `use/lines.tsx`): the layer when the line has one, else the line's record. The layer is composed the first time it is opened (`POST /spaces/{id}/items/{record_id}/detail`,
 streamed: her brief first, then the layer) and kept by the line's key, so opening it again reads it
 (`GET`) and a redraw of the checklist that keeps the line's words keeps the layer, the choice and the
-cost chosen, as a tick is kept. Its routes take any revision's record id. Three kinds:
+cost chosen, as a tick is kept. The layer is composed on its own thread and the stream only reads it, so
+a window that goes before the stream ends still leaves it composed and kept, never "being composed" for
+good (UI night). Its routes take any revision's record id. Three kinds:
 
 - **Choose**: a brief, then the ways of doing it: always the usual practice for the place, an economic
   one and one that stands out, each with an estimated cost. Where a supplier near the person would help,

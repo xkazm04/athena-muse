@@ -220,6 +220,13 @@
   padding: 8px 2px;
 }
 
+/* centred over a page whose parts wait for the answers, the questions stand alone: the outlines behind
+   them are placeholders, and half covered they read as cut (UI night, the wedding's first turn); made
+   small, the outlines show what will be drawn */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer[data-place="centre"]) > .lm-canvas {
+  visibility: hidden;
+}
+
 /* a need's page is composed by the model, so its titles run as long as its words: never in capitals, and
    a panel's title keeps its width before its tag does (played: "Wh…" beside "Drawn after your answers") */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) {
@@ -292,14 +299,11 @@
   text-transform: var(--lm-pt-case);
 }
 
-/* a part's head on a need's page cuts nothing: its title wraps, and its count and its tag move under it
-   when the head is too narrow for them (UI night: "Assu…" in a narrow part's head) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph {
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-
+/* a part's head on a need's page cuts nothing: its count, its tag and its button keep their width, and
+   its title wraps in what is left (UI night: "Assu…" in a narrow part's head) */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-pt {
+  flex: 0 1 auto;
+  min-inline-size: 5em;
   max-inline-size: none;
   overflow: visible;
   white-space: normal;
@@ -310,9 +314,33 @@
   white-space: nowrap;
 }
 
+/* a narrow part's head keeps its title and its tag, and lets its count go: the title read in three lines
+   beside "0 of 7 ticked" (UI night, the flat) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel:not([data-focus]) > .lm-ph {
+  container-type: inline-size;
+}
+
+@container (max-width: 340px) {
+  [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-ps {
+    display: none;
+  }
+}
+
+/* a dashboard's figure and sentence are a band, not a third of the page: its row is as tall as they are
+   and the parts under it take the rest (UI night: the flat at 1920, an empty band under the estimate) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) > .lm-canvas[data-rows]:has(> .lm-panel:first-child .lm-ov-dash) {
+  grid-template-rows: auto repeat(2, minmax(0, 1fr));
+}
+
 /* a part's head counts its ticks already ("0 of 11 ticked"): its steps do not say it again (UI night) */
-[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel:not([data-focus]) .lm-l-progress {
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-l-progress {
   display: none;
+}
+
+/* opened, a list keeps a reading width, so a line's words and its cost or its day stay one glance apart
+   (UI night: a step's words and "in 22 days" 1,100 px apart across the stage) */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-panel[data-focus] :is(.lm-l-checks, .lm-l-steps) {
+  max-inline-size: 64em;
 }
 
 /* the page's grid leaves the docked panel its column */
@@ -453,6 +481,9 @@
   min-block-size: 0;
   overflow-y: auto;
   padding: 14px var(--lm-pad-x) 16px;
+  /* the options run on past its foot as a list does: it fades there, so the edge reads as more to scroll
+     to, not as a cut */
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
 }
 
 [data-lumen] .lm-dc__said {
