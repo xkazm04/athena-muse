@@ -34,6 +34,7 @@ import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from
 import "./needs.css";
 
 const ADD = "need-add";
+const WORDS = "need-words";
 /** Her answer at most this long is set as a figure is, when it is the page's only words (a sum, a word). */
 const SHORT = 80;
 /** Parts on the page beside its overview; the rest open from their own place at L1. */
@@ -164,7 +165,15 @@ export function NeedStage({ project }: StageProps) {
   // the panel docks beside a page that holds something; parts that wait for the answers hold nothing yet,
   // so the questions stand in the centre (the owner: "Starting from center Q&A interface")
   const drawnAny = blocks.some((shown) => shown.blocks.length > 0) || ((slots?.length ?? 0) > 0 && !later);
-  const place: DecisionPlace = drawnAny ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
+  // with nothing drawn and questions to ask, words that run past their lead are what she wrote (a draft):
+  // they are the page, and the questions dock beside it (UI night: the job ad behind "Read all")
+  const doneText = live ? "" : page.answer;
+  const written = !drawnAny && !live && !page.stopped && !!doneText && (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null;
+  // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
+  const paras = doneText.trim().split(/\n\s*\n/);
+  const about = written && paras.length > 1 ? paras[0]! : null;
+  const wrote = about ? paras.slice(1).join("\n\n") : doneText;
+  const place: DecisionPlace = drawnAny || written ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
   const pill = small && place !== "answer";
   const toOpen = useCallback(() => {
     setSmallAt(null);
@@ -277,7 +286,7 @@ export function NeedStage({ project }: StageProps) {
       </button>
     </p>
   );
-  const short = text && !live && !stopped ? leadOf(text) : null;
+  const short = text && !live && !stopped && !written ? leadOf(text) : null;
   const lead = short ? (
     <div className="lm-on-words" dir="auto">
       <Prose text={short} />
@@ -317,7 +326,7 @@ export function NeedStage({ project }: StageProps) {
 
   return (
     <>
-      <PanelGrid panels={panels} label={project?.name} rows={3} />
+      <PanelGrid panels={written ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels} label={project?.name} rows={3} />
       {project ? (
         <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
           {pill ? null : (
@@ -330,7 +339,17 @@ export function NeedStage({ project }: StageProps) {
               onSend={send}
               onSay={(ask, words) => void sayAbout(id, ask, words)}
               onClose={toSmall}
-              words={herWords}
+              words={
+                written ? (
+                  about ? (
+                    <div className="lm-on-words" dir="auto">
+                      <Prose text={about} />
+                    </div>
+                  ) : undefined
+                ) : (
+                  herWords
+                )
+              }
               lead={lead}
               foot={foot}
               threads={page.threads}
@@ -346,6 +365,22 @@ export function NeedStage({ project }: StageProps) {
       ) : null}
     </>
   );
+}
+
+/** Her words as the page: what she wrote when nothing else is drawn, whole, at a reading width. */
+function wordsPanel(text: string): PanelDef {
+  return {
+    id: WORDS,
+    title: t("once.words"),
+    span: 12,
+    rows: 3,
+    state: "ready",
+    body: (
+      <div className="lm-on-page" dir="auto">
+        <Prose text={text} />
+      </div>
+    ),
+  };
 }
 
 /** What the page's layout reads of one entry: its kind, its lines (the outline's promise until its part is

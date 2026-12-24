@@ -486,6 +486,21 @@ describe("the decision panel on a need's page", () => {
     ]);
   });
 
+  it("makes what she wrote the page when nothing is drawn, and docks the questions beside it (UI night: the job ad behind \"Read all\")", async () => {
+    const ad = "Here is a draft. Fill in the brackets.\n\n**Be our first marketing person**\n\n[Company] makes [product] for [customer].";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...asking, text: ad }]);
+    await open("#p/spc_n/use");
+    const page = panel("Price my flat").querySelector<HTMLElement>('[data-lm-panel="need-words"]')!;
+    expect(page.getAttribute("aria-label")).toBe("What she wrote");
+    expect(within(page).getByText(/makes \[product\]/)).toBeTruthy();
+    expect(decisions().closest("[data-place]")!.getAttribute("data-place")).toBe("dock");
+    // her first paragraph says what she wrote: it stays with the questions, and the page is the draft
+    expect(within(decisions()).getByText("Here is a draft. Fill in the brackets.")).toBeTruthy();
+    expect(within(page).queryByText(/Here is a draft/)).toBeNull();
+    expect(within(decisions()).queryByText(/makes \[product\]/)).toBeNull();
+    expect(within(decisions()).getByText("Where will you marry?")).toBeTruthy();
+  });
+
   it("lets a board that holds only its part's words stand aside, and the part stands (UI night: the café's three items over a table)", async () => {
     const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
     const words = { kind: "board" as const, title: "When to reorder", assumed: false, tiles: [{ id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats" }] };

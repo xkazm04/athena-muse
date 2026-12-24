@@ -387,6 +387,26 @@
   animation-name: lm-dc-side;
 }
 
+/* what she wrote, as the page: whole, at a reading width, scrolling past a faded edge (UI night: the job
+   ad stood behind "Read all" in the centred questions) */
+[data-lumen] .lm-on-page {
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  padding-block-end: 28px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.6;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+[data-lumen] .lm-on-page > * {
+  max-inline-size: 68ch;
+}
+
+[data-lumen] .lm-on-page .prose > * + * {
+  margin-block-start: 0.9em;
+}
+
 /* a plain answer: her words are the page's own, set large where they are short */
 [data-lumen] .lm-dc[data-place="answer"] {
   display: block;

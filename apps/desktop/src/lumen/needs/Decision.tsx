@@ -60,7 +60,8 @@ export interface DecisionProps {
   onSay: (ask: ShapeAsk, text: string) => void;
   /** The panel is put aside; the page stays as it is. */
   onClose: () => void;
-  /** Her words at the head of the conversation, as the page draws them (streaming, loading, stopped). */
+  /** Her words at the head of the conversation, as the page draws them (streaming, loading, stopped);
+   *  none when they are the page's own (a draft she wrote). */
   words: ReactNode;
   /** Their first whole sentences, when her words are longer: shown while a question stands under them. */
   lead?: ReactNode;
@@ -218,7 +219,7 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div className="lm-dc__body">
-        <Words lead={current ? props.lead : undefined}>{words}</Words>
+        {words ? <Words lead={current ? props.lead : undefined}>{words}</Words> : null}
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
             {folded.map((ask) => (
