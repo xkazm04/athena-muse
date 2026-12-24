@@ -14,7 +14,7 @@ import type { OverviewSpec, OverviewTile, PictureRef } from "../../lib/contract"
 import { andList } from "../locale/format";
 import { t } from "../locale/t";
 import { useSize } from "./fit";
-import { figure } from "./format";
+import { centsIn, figure } from "./format";
 import "./treemap.css";
 
 export interface Box {
@@ -92,7 +92,7 @@ const TINTS = 5;
 /** A tile narrower or lower than this (px) shows nothing but its tooltip. */
 const TINY = 34;
 
-const money = (tile: OverviewTile) => (tile.price === undefined ? "" : figure(tile.price, tile.currency));
+const money = (tile: OverviewTile, cents?: boolean) => (tile.price === undefined ? "" : figure(tile.price, tile.currency, undefined, cents));
 
 /** Each tile shows what fits it whole: its picture steps aside first, then its group, then its words, then
  *  its price. Answers how many tiles lost their words or their price (or are too small for either). */
@@ -143,6 +143,7 @@ interface TreemapProps {
 
 export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
   const lines = spec.tiles.filter((x) => !!x.item);
+  const cents = centsIn([...spec.tiles.map((x) => x.price), spec.total]); // the collage's money in one style
   const costed = lines.filter((x) => x.price !== undefined && x.price > 0);
   const priced = costed.length ? costed : lines;
   const rest = lines.filter((x) => !priced.includes(x));
@@ -184,7 +185,7 @@ export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
             const tiny = b.w < TINY || b.h < TINY;
             const other = tile.id === OTHER;
             const style = { insetInlineStart: b.x, insetBlockStart: b.y, inlineSize: b.w, blockSize: b.h, "--lm-tm-k": (laid.tint[k] ?? 0) % TINTS } as CSSProperties;
-            const said = [tile.label, money(tile)].filter(Boolean).join(" · ");
+            const said = [tile.label, money(tile, cents)].filter(Boolean).join(" · ");
             const title = other ? t("overview.tile.other.title", { names: andList(into.map((x) => x.label)) }) : t("overview.tile.open", { name: tile.label });
             return (
               <div key={tile.id} role="listitem" className="lm-tm-cell" style={style}>
@@ -216,7 +217,7 @@ export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
                       </span>
                       {tile.price !== undefined ? (
                         <b className="lm-tm-price" data-gives="1">
-                          {money(tile)}
+                          {money(tile, cents)}
                         </b>
                       ) : null}
                     </>

@@ -14,6 +14,7 @@ export const overview = {
   "overview.sub": { one: "{kind} of {n} line", other: "{kind} of {n} lines" },
   "overview.sub.listings": { one: "{n} listing read", other: "{n} listings read" },
   "overview.count": { one: "{n} line, {priced} with a cost", other: "{n} lines, {priced} with a cost" },
+  "overview.total.of": { one: "Total of {n} priced line", other: "Total of {n} priced lines" },
   "overview.total.none": { one: "{n} cost in more than one currency: no total", other: "{n} costs in more than one currency: no total" },
   "overview.assumed": "Figures assumed by Athena, to check.",
   "overview.tile.open": "Open “{name}” in its list",

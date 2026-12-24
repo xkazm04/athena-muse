@@ -6,7 +6,7 @@
 // worn in the page's character; a picture only where a line's chosen option has one. Every figure is the
 // daemon's (needs/overview.py); this only says it. L1 lists its rows; a tile opens its checklist line.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, ListingRow, OverviewSpec, OverviewTile, OverviewYours, PictureRef } from "../../lib/contract";
 import { andList } from "../locale/format";
@@ -15,7 +15,7 @@ import { drill, focusPanel, useLayers } from "../shell/state";
 import { STRIP_MIN } from "../theme/layout";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
-import { day, figure, num, rough } from "./format";
+import { centsIn, day, figure, num, rough } from "./format";
 import { Column, Glance } from "./pieces";
 import { LineAtL2, whenOf } from "./lines";
 import { Said, useLoad } from "./records";
@@ -79,7 +79,10 @@ function LineRecord({ spaceId, item, panelId }: { spaceId: string; item: string;
 
 // ---------- words ----------
 
-const money = (n: number | undefined, currency: string | undefined): string => (n === undefined ? "" : figure(n, currency));
+const money = (n: number | undefined, currency: string | undefined, cents?: boolean): string => (n === undefined ? "" : figure(n, currency, undefined, cents));
+/** Whether the overview's money keeps its cents: its lines' prices and its total, in one style. */
+const specCents = (spec: OverviewSpec): boolean => centsIn([...spec.tiles.map((x) => x.price), spec.total]);
+const Cents = createContext<boolean | undefined>(undefined);
 const perM2 = (n: number, currency: string | undefined): string => t("overview.dash.per_m2", { v: money(n, currency) });
 const host = (url: string): string => {
   try {
@@ -164,8 +167,9 @@ function Picture({ picture }: { picture: PictureRef }) {
 // ---------- the tiles ----------
 
 function Tag({ tile }: { tile: OverviewTile }) {
+  const cents = useContext(Cents);
   if (tile.price === undefined) return null;
-  return <b className="lm-ov-tag">{money(tile.price, tile.currency)}</b>;
+  return <b className="lm-ov-tag">{money(tile.price, tile.currency, cents)}</b>;
 }
 
 /** One line's tile: its words, its group, its price tag; opens its line. */
@@ -509,13 +513,15 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
 
 // ---------- L0 and L1 ----------
 
-/** What the graphic says at a glance: the total, or a dashboard's estimate, and one line. */
-function headOf(spec: OverviewSpec): { figure: string | null; line: string } {
+/** What the graphic says at a glance: the total with what it is the total of, or a dashboard's estimate,
+ *  and one line (UI night, critic: "¥1,515,400" beside "Book flights and family rooms now", never named). */
+function headOf(spec: OverviewSpec): { figure: string | null; caption: string | null; line: string } {
   const n = lines(spec).length;
   const priced = lines(spec).filter((x) => x.price !== undefined).length;
-  const total = spec.total !== undefined ? money(spec.total, spec.currency) : null;
-  const counted = priced && total === null ? t("overview.total.none", { n: priced }) : t("overview.count", { n, priced });
-  return { figure: total, line: spec.note ?? counted };
+  const total = spec.total !== undefined ? money(spec.total, spec.currency, specCents(spec)) : null;
+  if (total !== null) return { figure: total, caption: t("overview.total.of", { n: priced }), line: spec.note ?? "" };
+  const counted = priced ? t("overview.total.none", { n: priced }) : t("overview.count", { n, priced });
+  return { figure: null, caption: null, line: spec.note ?? counted };
 }
 
 export function OverviewBody({ block, value }: Props) {
@@ -538,11 +544,12 @@ export function OverviewBody({ block, value }: Props) {
             {head.figure}
           </b>
         ) : null}
+        {head.caption ? <small className="lm-ov-cap">{head.caption}</small> : null}
         <span className="lm-ov-line" dir="auto">
           {head.line}
         </span>
       </div>
-      {graphic}
+      <Cents.Provider value={specCents(spec)}>{graphic}</Cents.Provider>
       {spec.assumed ? <p className="lm-ov-assumed">{t("overview.assumed")}</p> : null}
     </div>
   );

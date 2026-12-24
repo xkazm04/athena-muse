@@ -23,7 +23,7 @@ import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
 import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
-import { day, fieldWord, figure, num, unitOfHead } from "./format";
+import { centsIn, day, fieldWord, figure, moneyInText, num, unitOfHead } from "./format";
 import { RecordCard, Said, useLoad } from "./records";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
@@ -145,11 +145,14 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   const figured = ledger?.aligned ?? value.columns.map((_, i) => body.some((r) => typeof r.cells[i] === "number") && body.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
   // a column whose head names its currency (or "%") sets its numbers so, as the rest of the page does
   const money = heads.map(unitOfHead);
-  const said = (c: Cell, i: number) => (typeof c === "number" && money[i] ? figure(c, money[i]) : cellText(c));
+  // a money column writes its amounts in one style, and an amount in words is written as the page writes
+  // money (UI night, critic: "170,000 CZK" in a cell beside "CZK 9,200,000")
+  const cents = money.map((m, i) => !!m && centsIn(body.map((r) => r.cells[i])));
+  const said = (c: Cell, i: number) => (typeof c === "number" && money[i] ? figure(c, money[i], undefined, cents[i]) : moneyInText(cellText(c)));
   const sumCell = (s: number | null, i: number): string => {
     if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
     if (s === null) return "";
-    const n = money[i] ? figure(s, money[i]) : num(s);
+    const n = money[i] ? figure(s, money[i], undefined, cents[i]) : num(s);
     return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: n }) : n;
   };
   return (
@@ -371,20 +374,20 @@ export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | n
 
 /** A line's cost at its end, as a ledger's figure stands (COMPOSITION.md 4): the option chosen in its layer
  *  once one is, else her estimate, said so when she assumed it. */
-function Cost({ item }: { item: CheckItem }) {
+function Cost({ item, cents }: { item: CheckItem; cents: boolean }) {
   if (typeof item.cost !== "number") return null;
   return (
     <span className="lm-l-cost" data-assumed={item.assumed ? "" : undefined} title={item.assumed ? t("detail.cost.assumed") : undefined}>
-      {figure(item.cost, item.currency)}
+      {figure(item.cost, item.currency, undefined, cents)}
     </span>
   );
 }
 
 /** The checklist's cost, last: the sum of its lines' costs in one currency, and the lines in another one
  *  counted apart, never converted (compute.py). `more` is the "N more" while lines step aside. */
-function CostTotal({ value, more }: { value: NonNullable<BlockValue["checklist"]>; more: ReactNode }) {
+function CostTotal({ value, more, cents }: { value: NonNullable<BlockValue["checklist"]>; more: ReactNode; cents: boolean }) {
   if (typeof value.cost_total !== "number") return null;
-  const sum = figure(value.cost_total, value.cost_currency);
+  const sum = figure(value.cost_total, value.cost_currency, undefined, cents);
   return (
     <p className="lm-l-total" role="status" aria-label={t(value.cost_assumed ? "detail.total.assumed" : "detail.total.label", { sum })} data-assumed={value.cost_assumed ? "" : undefined} title={value.cost_assumed ? t("detail.total.title") : undefined}>
       {/* the count of the lines aside first, the total's word beside its sum: never "Total 6 more" (UI night) */}
@@ -456,6 +459,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
   const { done, tick, now, problem } = useTicks(value.items);
   const costed = { ...value, items: value.items.map(now), ...retotal(value, value.items, now) };
   const totalled = typeof costed.cost_total === "number";
+  const cents = centsIn([...costed.items.map((i) => i.cost), costed.cost_total]); // one style for the part's money
   const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value, totalled);
   const line = (i: CheckItem, n?: number) => (
     <li key={i.key} data-line="" data-done={done(i) ? "" : undefined} data-costed={typeof i.cost === "number" || i.detail ? "" : undefined}>
@@ -473,7 +477,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
           </small>
         ) : null}
       </label>
-      <Cost item={i} />
+      <Cost item={i} cents={cents} />
       <Door item={i} block={block} />
     </li>
   );
@@ -511,7 +515,7 @@ function Checks({ value, variant, block }: { value: NonNullable<BlockValue["chec
   return (
     <div ref={ref} className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
       {body}
-      {totalled ? <CostTotal value={costed} more={more} /> : more}
+      {totalled ? <CostTotal value={costed} more={more} cents={cents} /> : more}
       {value.more ? (
         <p className="lm-from" data-line-first="">
           {t("figures.more", { n: value.more })}

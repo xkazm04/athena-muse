@@ -71,14 +71,26 @@ const UNIT_WORDS: Record<string, MessageKey> = {
   bytes: "use.unit.bytes",
 };
 
+/** An amount under a thousand with cents in it (a thousand and over is written whole). */
+const hasCents = (n: unknown): boolean => typeof n === "number" && Math.abs(n) < 1000 && !Number.isInteger(Math.round(n * 100) / 100);
+
+/** Whether a part's amounts are written with their currency's minor digits: when one of them has cents,
+ *  every one does, so a part never sets €4 beside €7.50 (UI night, the dinners' board). Give the answer to
+ *  `figure` for each amount of the part. */
+export function centsIn(amounts: readonly unknown[]): boolean {
+  return amounts.some(hasCents);
+}
+
 /**
  * One figure with its unit: money in its currency, a quantity in its own words, a count bare. `word` is
  * the part's own word (a stat's `unit`, "views"), said only where the records name no unit (ADR 0060).
+ * `cents` is the part's (`centsIn`): given, every amount of it keeps its minor digits or none does.
  */
-export function figure(n: number, unit?: string, word?: string): string {
+export function figure(n: number, unit?: string, word?: string, cents?: boolean): string {
   if (isCurrency(unit)) {
-    // A whole amount (or a thousand and over) has no decimals, €700; one with cents keeps its currency's, €12.50.
-    const whole = Math.abs(n) >= 1000 || Number.isInteger(Math.round(n * 100) / 100);
+    // Alone, a whole amount (or a thousand and over) has no decimals, €700; one with cents keeps its
+    // currency's, €12.50. Among a part's amounts, as the part's are.
+    const whole = cents === undefined ? Math.abs(n) >= 1000 || !hasCents(n) : !cents;
     try {
       return nf({ style: "currency", currency: unit, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) }).format(n);
     } catch {
@@ -89,6 +101,20 @@ export function figure(n: number, unit?: string, word?: string): string {
   if (unit && unit !== "count") return t("use.unit.word", { v: num(n), word: unit });
   if (word) return t("use.unit.word", { v: num(n), word });
   return num(n);
+}
+
+/** An amount and a currency code after it ("170,000 CZK", "12.5 EUR"): the code is a word of its own. */
+const CODE_AFTER = /(?<![\p{L}\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\u00a0?\s?([A-Z]{3})(?![\p{L}\d])/gu;
+
+/** Her words with every amount written after its currency code set as the page writes money, the code
+ *  before it (UI night, critic: the flat's table read "54 m² × 170,000 CZK" beside "CZK 9,200,000"). An
+ *  amount already written so, or with its sign, stands as it is; a code that names no currency is a word. */
+export function moneyInText(text: string): string {
+  return text.replace(CODE_AFTER, (whole, int: string, frac: string | undefined, code: string) => {
+    if (!CODES.has(code)) return whole;
+    const n = Number(int.replace(/,/g, "") + (frac ? `.${frac}` : ""));
+    return Number.isFinite(n) ? figure(n, code) : whole;
+  });
 }
 
 /** The figure a stat part shows, or null when its value has none (a sum or a reading of nothing). */
