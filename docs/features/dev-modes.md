@@ -72,6 +72,22 @@ critical path's tile while the reply does. Any other question gets the scripted
 engine's usual reply. `browser` serves the daemon on loopback port 8790 and the window's dev server on
 1420, and prints the window's address with the daemon's token.
 
+## Look at a place in one line
+
+`node scripts/look.mjs use-relay --size 1280x800 --theme dark --locale ar` seeds the showcase, opens the place in a
+headless browser, waits until its reads and its entrance motion are over, writes the picture under `runs/look/` and
+says what the console said and which words do not fit. No waiting time has to be guessed, and nothing has to be running.
+
+- A place is a name (`node scripts/look.mjs nowhere` lists them) or an address, `'#projects/{relay}/memory'`.
+- `--keep`, run in the background, leaves the app up: the next looks use it, and an edit shows at the next look.
+  `--stop` ends it. `--css` tries a rule before it is written.
+- It exits 1 when the page threw or logged an error. The showcase has no other devices, so what a page asks of
+  `/devices` is refused there and is not reported.
+- The window comes from the dev server, unbuilt; `scripts/perf/probe.mjs` measures the built one. Both stand on
+  `scripts/stage.mjs`, which gives each run free ports and a folder of its own, so several can run beside each other.
+
+A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
+
 ## How it works
 
 - **The inspect pass.** `apps/desktop/scripts/inspect/source-loc.mjs` is a Babel pass, run as a Vite

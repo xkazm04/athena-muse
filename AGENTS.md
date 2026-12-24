@@ -22,6 +22,10 @@ pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desk
 shards by each file's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
 output stays in `runs/gates/`.
 
+`node scripts/look.mjs <place>` opens a place of the seeded app, waits until it is ready, writes its picture and
+says what the console said and which words do not fit ([features/dev-modes](docs/features/dev-modes.md)): use it instead of a
+browser script and a guessed sleep.
+
 Dev modes ([features/dev-modes](docs/features/dev-modes.md), ADR 0065): `pnpm -C apps/desktop app:inspect`
 stamps each element with its source (`;` then `i`, right-click copies `apps/desktop/src/...:LINE`);
 `app:empty` runs on a fresh data folder and window storage, without the shell's model keys.

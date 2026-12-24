@@ -1,0 +1,220 @@
+// A look at one place of the app, in one line: the seeded showcase in a headless browser, opened there, waited
+// for until its reads and its entrance motion are over, and a picture written. Says what the console said and
+// which words do not fit. The window comes from the dev server, so it is the code as it stands, unbuilt.
+//
+//   node scripts/look.mjs use-relay                 one place (any of the names below); several give several
+//   node scripts/look.mjs use-relay --size 1280x800 --theme dark --locale ar
+//   node scripts/look.mjs her                       her small window
+//   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
+//   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
+//   node scripts/look.mjs home --out FILE.png       else runs/look/<place>-<size>-<theme>-<locale>.png
+//   node scripts/look.mjs --keep                    leaves the app up (run it in the background): the next looks
+//                                                   use it and skip the start, and an edit shows at the next look
+//   node scripts/look.mjs --stop                    ends that one
+//
+// Places: home, use-relay, use-forma, use-vinohrady, develop, project, memory, book, chores, twins, settings, her.
+// Exit 1 when the page threw or logged an error. What is started, and that it touches nothing of the person's
+// and costs nothing, is `scripts/stage.mjs`.
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { HER, Page, ROOT, SHOWN, cleanEnv, endAll, endTree, freePort, placesOf, sleep, start, startBrowser, startDaemon, windowUrl } from "./stage.mjs";
+
+const OUT = join(ROOT, "runs", "look");
+const KEPT = join(OUT, "kept.json");
+const THEMES = ["auto", "light", "dark"];
+
+/** `1280x800` as [1280, 800]. */
+export function sizeOf(text) {
+  const found = /^(\d{2,4})x(\d{2,4})$/.exec(text);
+  if (!found) throw new Error(`--size takes WIDTHxHEIGHT, such as 1280x800, not ${text}`);
+  return [Number(found[1]), Number(found[2])];
+}
+
+/** The [name, address] of a place asked for by name or by address. */
+export function placeOf(asked, d) {
+  if (asked.startsWith("#")) {
+    const ids = Object.fromEntries(Object.entries(d.projects).map(([name, id]) => [name.split(" ")[0].toLowerCase(), id]));
+    const hash = asked.replace(/\{(\w+)\}/g, (_, name) => {
+      if (!ids[name]) throw new Error(`no project called ${name}: ${Object.keys(ids).join(", ")}`);
+      return ids[name];
+    });
+    return [asked.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, ""), hash];
+  }
+  const places = [...placesOf(d), ["her", ""]];
+  const found = places.find(([name]) => name === asked);
+  if (!found) throw new Error(`no place called ${asked}: ${places.map(([name]) => name).join(", ")}, or an address that starts with #`);
+  return found;
+}
+
+// In the page: words wider than what holds them. `cut` hides the rest with no sign of it, `out` runs over its
+// neighbours or past the window. An ellipsis is a sign, and a box one pixel wide is words for a screen reader.
+// Words drawn in an SVG are not judged: they have no box of their own.
+const MISFITS = `(() => {
+  const found = [];
+  for (const el of document.querySelectorAll("body *")) {
+    const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => n.data.trim()).join(" ");
+    if (!words || !(el instanceof HTMLElement) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const css = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1 || css.display === "inline") continue;
+    const wide = el.scrollWidth > el.clientWidth + 1;
+    const hides = css.overflowX === "hidden" || css.overflowX === "clip";
+    const signed = css.textOverflow === "ellipsis" || css.webkitLineClamp !== "none";
+    const kind = wide && hides && !signed ? "cut" : (wide && css.overflowX === "visible") || box.right > innerWidth + 1 || box.left < -1 ? "out" : null;
+    if (kind) found.push({ kind, words: words.slice(0, 60), at: el.tagName.toLowerCase() + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\\s+/).join(".") : ""), by: Math.max(el.scrollWidth - el.clientWidth, Math.round(box.right - innerWidth), Math.round(-box.left)) });
+  }
+  return found;
+})()`;
+
+/** What the console said, each thing once with how often, the token left out. The showcase is served with the
+ * multi-device surface off, so what a page asks of `/devices` is refused there and says nothing about the page. */
+export function heard(said, token) {
+  const times = new Map();
+  for (const [kind, text] of said) {
+    if (/status of 404.*\/devices\b/.test(text)) continue;
+    const line = `${kind}: ${text.replaceAll(token, "(token)").split("\n").slice(0, 6).join("\n    ")}`;
+    times.set(line, (times.get(line) ?? 0) + 1);
+  }
+  return [...times].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
+}
+
+async function up(base) {
+  const window = await freePort();
+  const vite = start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(window), "--strictPort"], {
+    cwd: join(ROOT, "apps/desktop"),
+    env: cleanEnv(),
+  });
+  let said = "";
+  for (const stream of [vite.stdout, vite.stderr]) stream.on("data", (b) => (said += b));
+  const d = await startDaemon(join(base, "data"), window);
+  for (let i = 0; !(await fetch(d.origin).then((r) => r.ok, () => false)); i++) {
+    if (vite.exitCode !== null || i > 300) throw new Error(`the window's dev server did not start:\n${said}`);
+    await sleep(100);
+  }
+  return d;
+}
+
+/** The app an earlier `--keep` left up, if it still answers. */
+async function kept() {
+  if (!existsSync(KEPT)) return null;
+  const d = JSON.parse(readFileSync(KEPT, "utf8"));
+  const there = await Promise.all([d.origin, `${d.url}/health`].map((at) => fetch(at).then((r) => r.ok, () => false)));
+  return there.every(Boolean) ? d : null;
+}
+
+/** The theme and the language are the daemon's settings: each look sets both, so none inherits the last one's. */
+async function dress(d, theme, locale) {
+  for (const [path, body] of [["/settings/look", { theme }], ["/settings/locale", { locale }]]) {
+    const answer = await fetch(d.url + path, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!answer.ok) throw new Error(`${path} said ${answer.status}: ${await answer.text()}`);
+  }
+}
+
+async function look(browser, d, [name, hash], { css, size, theme, locale, out }) {
+  const page = await Page.open(browser, { css, size });
+  const said = [];
+  const off = browser.on((m) => {
+    if (m.sessionId !== page.sessionId) return;
+    const p = m.params;
+    if (m.method === "Runtime.exceptionThrown") said.push(["error", p.exceptionDetails.exception?.description ?? p.exceptionDetails.text]);
+    if (m.method === "Runtime.consoleAPICalled" && (p.type === "error" || p.type === "warning"))
+      said.push([p.type, p.args.map((a) => a.value ?? a.description ?? "").join(" ")]);
+    if (m.method === "Log.entryAdded" && (p.entry.level === "error" || p.entry.level === "warning")) said.push([p.entry.level, `${p.entry.text} ${p.entry.url ?? ""}`.trim()]);
+  });
+  await page.send("Log.enable");
+  const her = name === "her";
+  await page.send("Page.navigate", { url: windowUrl(d, hash, her ? HER.file : "") });
+  await page.until(her ? HER.shown : SHOWN).catch(async () => said.push(["error", `nothing was drawn in 30 s; the page says: ${(await page.eval("document.body.innerText")).slice(0, 200)}`]));
+  await page.settle();
+  await page.still().catch(() => said.push(["warning", "motion that should end was still running after 30 s"]));
+  await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  const file = out ? resolve(out) : join(OUT, `${name}-${size.join("x")}-${theme}-${locale}.png`);
+  writeFileSync(file, Buffer.from(data, "base64"));
+  const misfits = await page.eval(MISFITS);
+  off();
+  await page.close();
+  const inside = relative(ROOT, file);
+  console.log(`${name}: ${inside.startsWith("..") ? file : inside.replaceAll("\\", "/")}`);
+  const lines = heard(said, d.token);
+  for (const line of lines) console.log(`  ${line}`);
+  for (const m of misfits.slice(0, 20)) console.log(`  words ${m.kind === "cut" ? "cut" : "out of their box"} by ${m.by}px: "${m.words}" ${m.at}`);
+  if (misfits.length > 20) console.log(`  and ${misfits.length - 20} more`);
+  if (!lines.length && !misfits.length) console.log("  nothing said on the console, every word fits");
+  return lines.some((line) => line.startsWith("error"));
+}
+
+async function main() {
+  const { values: v, positionals: places } = parseArgs({
+    allowPositionals: true,
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, css: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+  });
+  mkdirSync(OUT, { recursive: true });
+  const standing = await kept();
+  if (v.stop) {
+    if (standing) endTree(standing.keeper);
+    if (existsSync(KEPT)) {
+      const { base } = JSON.parse(readFileSync(KEPT, "utf8"));
+      rmSync(KEPT);
+      await clear(base);
+    }
+    console.log(standing ? "ended" : "nothing was left up");
+    return 0;
+  }
+  if (!THEMES.includes(v.theme)) throw new Error(`--theme takes one of: ${THEMES.join(", ")}`);
+  if (v.out && places.length > 1) throw new Error("--out names one picture: ask for one place");
+  if (!places.length && !v.keep) throw new Error("name a place, such as home, use-relay, settings or her");
+  if (v.keep && standing) throw new Error("one is up already: look at it, or end it with --stop");
+  const size = sizeOf(v.size);
+  const css = v.css && !v.css.includes("{") ? readFileSync(v.css, "utf8") : (v.css ?? null);
+  const base = mkdtempSync(join(tmpdir(), "athena-look-"));
+  let browser;
+  let failed = false;
+  const down = async () => {
+    // Edge's launcher hands over to another process and ends, so the browser itself is what is ended.
+    if (browser?.pid) endTree(browser.pid);
+    endAll();
+    await clear(base);
+  };
+  try {
+    const d = standing ?? (await up(base));
+    const asked = places.map((p) => placeOf(p, d));
+    if (asked.length) {
+      await dress(d, v.theme, v.locale);
+      browser = await startBrowser(join(base, "profile"));
+      for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out })) || failed;
+    }
+    if (v.keep) {
+      writeFileSync(KEPT, JSON.stringify({ ...d, keeper: process.pid, base }));
+      console.log(`up, until node scripts/look.mjs --stop: ${windowUrl(d, "#home")}`);
+      await new Promise((done) => ["SIGINT", "SIGTERM"].forEach((s) => process.on(s, done)));
+      rmSync(KEPT, { force: true });
+    }
+  } finally {
+    await down();
+  }
+  return failed ? 1 : 0;
+}
+
+async function clear(base) {
+  await sleep(500);
+  try {
+    rmSync(base, { recursive: true, force: true, maxRetries: 12, retryDelay: 500 });
+  } catch {
+    console.error(`left behind: ${base}`);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  main().then(
+    (code) => process.exit(code),
+    (e) => {
+      console.error(e.message ?? String(e));
+      endAll();
+      process.exit(2);
+    },
+  );

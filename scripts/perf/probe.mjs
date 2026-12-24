@@ -11,28 +11,23 @@
 //   node scripts/perf/probe.mjs --lens FEATURE:METRIC   one JSON line {metric, feature, samples} for the lens
 //   node scripts/perf/probe.mjs --rows              the Running cost lens's rows, as `/lens-scan` reads them
 //
-// Everything it starts is on ports of its own and in a temporary folder, and is ended with it: the person's
-// app, data and browser are never touched. No model key reaches the daemon and the engine is the scripted
-// one, so a run costs nothing. The readings are this computer's, taken headless: compare two runs made here,
+// What it starts, and that it touches nothing of the person's, is `scripts/stage.mjs`; a run costs nothing. The
+// readings are this computer's, taken headless: compare two runs made here,
 // side by side, and never with another machine's. CPU is a share of ONE core.
 
-import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
-import { extname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { ENGINE_ENV } from "../../apps/desktop/scripts/app.mjs";
+import { join, resolve } from "node:path";
+import { HER, Page, ROOT, SHOWN, WIN, cleanEnv, endAll, endTree, freePort, placesOf, python, serve, sleep, start, startBrowser, startDaemon, windowUrl } from "../stage.mjs";
 
-const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const WIN = process.platform === "win32";
 const PARTS = ["boot", "her", "idle", "routes", "soak", "daemon"];
-const PORTS = { daemon: 8890, window: 4199 };
+/** The person is in another window. */
+const AWAY = process.argv.includes("--away");
 const arg = (name) => {
   const at = process.argv.indexOf(`--${name}`);
   return at < 0 ? null : (process.argv[at + 1] ?? "");
 };
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // ---- numbers ---------------------------------------------------------------------------------------
 
@@ -45,236 +40,6 @@ export function percentile(values, p) {
 const median = (values) => percentile(values, 50);
 const r1 = (n) => (n === null ? null : Math.round(n * 10) / 10);
 const mb = (bytes) => r1(bytes / 1024 / 1024);
-
-// ---- what is started, and ended --------------------------------------------------------------------
-
-const children = [];
-function start(command, args, options) {
-  const child = spawn(command, args, { windowsHide: true, ...options });
-  children.push(child);
-  return child;
-}
-/** Ends a process this run started, and everything under it. */
-function endTree(pid) {
-  if (WIN) spawnSync("taskkill", ["/pid", String(pid), "/t", "/f"], { stdio: "ignore" });
-  else process.kill(pid, "SIGTERM");
-}
-function endAll() {
-  for (const child of children.splice(0)) if (child.exitCode === null) endTree(child.pid);
-}
-
-/** The environment without the person's keys, engine choices and addresses, on the scripted engine. */
-function cleanEnv() {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !ENGINE_ENV.includes(k.toUpperCase())));
-  return { ...env, ATHENA_ENGINE: "scripted" };
-}
-
-const python = () => join(ROOT, ".venv", ...(WIN ? ["Scripts", "python.exe"] : ["bin", "python"]));
-
-/** Until the daemon answers: it says its address a moment before it takes a connection. */
-async function answers(url, token) {
-  for (let i = 0; i < 400; i++) {
-    if (await fetch(`${url}/health`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.arrayBuffer(), () => null)) return;
-    await sleep(10);
-  }
-  throw new Error(`the daemon never answered at ${url}`);
-}
-
-async function startDaemon(data) {
-  const origin = `http://localhost:${PORTS.window}`;
-  const child = start(python(), ["scripts/showcase_fixture.py", data, "--serve", String(PORTS.daemon), "--origin", origin], {
-    cwd: ROOT,
-    env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" },
-  });
-  let out = "";
-  child.stdout.on("data", (d) => (out += d));
-  child.stderr.on("data", (d) => (out += d));
-  for (let i = 0; i < 1200; i++) {
-    if (child.exitCode !== null) throw new Error(`the daemon did not start:\n${out}`);
-    if (/listening on/.test(out)) break;
-    await sleep(100);
-  }
-  const address = /open (http\S+)/.exec(out)?.[1];
-  if (!address) throw new Error(`the daemon gave no address:\n${out}`);
-  const url = new URL(address);
-  const projects = JSON.parse(/^\{"projects".*$/m.exec(out)[0]).projects;
-  const { pid } = JSON.parse(readFileSync(join(data, "daemon.json"), "utf8"));
-  const d = { url: url.searchParams.get("daemon"), token: url.searchParams.get("token"), projects, pid, origin };
-  await answers(d.url, d.token);
-  return d;
-}
-
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
-function serve(dist) {
-  const server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const file = join(dist, path === "/" ? "index.html" : path);
-    if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
-    createReadStream(file).pipe(res);
-  });
-  return new Promise((done, failed) => server.once("error", failed).listen(PORTS.window, "localhost", () => done(server)));
-}
-
-function browserPath() {
-  if (process.env.ATHENA_PERF_BROWSER) return process.env.ATHENA_PERF_BROWSER;
-  const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  const names = ["Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe"];
-  const found = [
-    ...names.flatMap((n) => roots.map((r) => join(r, n))),
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-  ].find((p) => existsSync(p));
-  if (!found) throw new Error("no Edge or Chrome found: name one in ATHENA_PERF_BROWSER");
-  return found;
-}
-
-// ---- the DevTools protocol -------------------------------------------------------------------------
-
-class Cdp {
-  #id = 0;
-  #waiting = new Map();
-  #hear = new Set();
-  constructor(ws) {
-    this.ws = ws;
-    ws.addEventListener("message", (m) => {
-      const msg = JSON.parse(m.data);
-      if (msg.id) {
-        const [done, failed] = this.#waiting.get(msg.id) ?? [];
-        this.#waiting.delete(msg.id);
-        if (msg.error) failed?.(new Error(`${msg.error.message}`));
-        else done?.(msg.result);
-      } else for (const f of this.#hear) f(msg);
-    });
-  }
-  static open(url) {
-    return new Promise((done, failed) => {
-      const ws = new WebSocket(url);
-      ws.addEventListener("open", () => done(new Cdp(ws)));
-      ws.addEventListener("error", () => failed(new Error("the browser did not answer")));
-    });
-  }
-  send(method, params = {}, sessionId = undefined) {
-    const id = ++this.#id;
-    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((done, failed) => this.#waiting.set(id, [done, failed]));
-  }
-  on(f) {
-    this.#hear.add(f);
-    return () => this.#hear.delete(f);
-  }
-}
-
-async function startBrowser(profile) {
-  const child = start(browserPath(), [
-    "--headless=new",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profile}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-extensions",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--disable-sync",
-    "--window-size=1440,900",
-    "about:blank",
-  ]);
-  let err = "";
-  child.stderr.on("data", (d) => (err += d));
-  for (let i = 0; i < 300; i++) {
-    const at = /DevTools listening on (ws:\S+)/.exec(err)?.[1];
-    if (at) {
-      const cdp = await Cdp.open(at);
-      const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
-      cdp.pid = processInfo.find((p) => p.type === "browser")?.id;
-      return cdp;
-    }
-    await sleep(100);
-  }
-  throw new Error("the browser did not start");
-}
-
-/** Counted in the page from its first script: long tasks, layout shifts, frames asked for, fetches. */
-const WATCH = `(() => {
-  const p = (window.__perf = { long: [], raf: 0, shift: 0, paints: [] });
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => p.long.push([e.startTime, e.duration]))).observe({ type: "longtask", buffered: true });
-  new PerformanceObserver((l) => l.getEntries().forEach((e) => (p.shift += e.value))).observe({ type: "layout-shift", buffered: true });
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (f) => (p.raf++, raf(f));
-  try { localStorage.setItem("athena.firstRun.skipped", "1"); } catch {}
-})();`;
-
-/** `--away`: the page is told another window has the keyboard. A headless page always believes it has it. */
-const AWAY = process.argv.includes("--away") ? "Document.prototype.hasFocus = () => false;" : "";
-
-class Page {
-  static async open(browser, css) {
-    const { browserContextId } = await browser.send("Target.createBrowserContext");
-    const { targetId } = await browser.send("Target.createTarget", { url: "about:blank", browserContextId, width: 1440, height: 900 });
-    const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
-    const page = new Page();
-    Object.assign(page, { browser, browserContextId, sessionId, requests: [] });
-    for (const domain of ["Page", "Runtime", "Network", "Performance"]) await page.send(`${domain}.enable`);
-    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-    const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=${JSON.stringify(css)};document.head.append(s)});` : "";
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + AWAY + style });
-    page.off = browser.on((m) => {
-      if (m.sessionId !== sessionId) return;
-      if (m.method === "Network.requestWillBeSent" && m.params.request.method !== "OPTIONS")
-        page.requests.push({ id: m.params.requestId, url: m.params.request.url, method: m.params.request.method, at: m.params.timestamp });
-      const r = m.params && page.requests.findLast((x) => x.id === m.params.requestId);
-      if (r && m.method === "Network.loadingFinished") Object.assign(r, { bytes: m.params.encodedDataLength, ms: (m.params.timestamp - r.at) * 1000 });
-    });
-    return page;
-  }
-  send(method, params) {
-    return this.browser.send(method, params, this.sessionId);
-  }
-  async eval(expression) {
-    const { result, exceptionDetails } = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-    return result.value;
-  }
-  async until(expression, ms = 30_000) {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-      if (await this.eval(`!!(${expression})`).catch(() => false)) return;
-      await sleep(25);
-    }
-    throw new Error(`never became true: ${expression}`);
-  }
-  /** Nothing asked of the daemon for `quiet` ms, or `cap` ms gone. */
-  async settle(quiet = 600, cap = 8000) {
-    const end = Date.now() + cap;
-    let count = -1;
-    let since = Date.now();
-    while (Date.now() < end) {
-      if (this.requests.length !== count) [count, since] = [this.requests.length, Date.now()];
-      else if (Date.now() - since > quiet) return;
-      await sleep(50);
-    }
-  }
-  /** The daemon's routes this page called, without the shell's own files. */
-  calls(from = 0) {
-    return this.requests.slice(from).filter((r) => r.url.includes(`:${PORTS.daemon}`) && !r.url.includes("/events?"));
-  }
-  async heap() {
-    await this.send("HeapProfiler.collectGarbage");
-    const { metrics } = await this.send("Performance.getMetrics");
-    const of = (name) => metrics.find((m) => m.name === name)?.value ?? 0;
-    return { heapMb: mb(of("JSHeapUsedSize")), nodes: of("Nodes"), listeners: of("JSEventListeners") };
-  }
-  async metrics() {
-    const { metrics } = await this.send("Performance.getMetrics");
-    return Object.fromEntries(metrics.map((m) => [m.name, m.value]));
-  }
-  async close() {
-    this.off();
-    await this.browser.send("Target.disposeBrowserContext", { browserContextId: this.browserContextId });
-  }
-}
 
 // ---- processes -------------------------------------------------------------------------------------
 
@@ -301,15 +66,9 @@ function processOf(pid) {
 
 // ---- the parts -------------------------------------------------------------------------------------
 
-const windowUrl = (d, hash, file = "") => `${d.origin}/${file}?daemon=${encodeURIComponent(d.url)}&token=${d.token}${hash}`;
-const SHOWN = `document.querySelector(".lm-bar") && document.querySelector(".lm-panel, .lm-dock")`;
-
-/** Her window (athena.html), in place of the main one. */
-const HER = { file: "athena.html", shown: `document.querySelector(".her-app")` };
-
 /** Opened cold, as a first window is: its own storage and cache. Answers what it took. */
 async function boot(browser, d, hash, css, { file = "", shown = SHOWN } = {}) {
-  const page = await Page.open(browser, css);
+  const page = await Page.open(browser, { css, away: AWAY });
   await page.send("Page.navigate", { url: windowUrl(d, hash, file) });
   await page.until(shown);
   const shownMs = await page.eval("performance.now()");
@@ -324,7 +83,7 @@ async function boot(browser, d, hash, css, { file = "", shown = SHOWN } = {}) {
       blockingMs: r1(long.reduce((sum, [, dur]) => sum + Math.max(0, dur - 50), 0)),
       scriptMs: r1(m.ScriptDuration * 1000),
       layoutMs: r1((m.LayoutDuration + m.RecalcStyleDuration) * 1000),
-      calls: page.calls().length,
+      calls: page.calls(d).length,
     },
   };
 }
@@ -335,7 +94,7 @@ async function coldBoots(browser, d, css, runs, hash, options) {
   for (let i = 0; i < runs; i++) {
     const { page, reading } = await boot(browser, d, hash, css, options);
     readings.push(reading);
-    first ??= { ...(await page.heap()), routes: page.calls().map((r) => new URL(r.url)).map((u) => u.pathname + u.search) };
+    first ??= { ...(await page.heap()), routes: page.calls(d).map((r) => new URL(r.url)).map((u) => u.pathname + u.search) };
     await page.close();
   }
   return { runs, ...summary(readings), ...first, samples: readings.map((r) => r.shownMs), blocking: readings.map((r) => r.blockingMs) };
@@ -356,7 +115,7 @@ async function idle(browser, d, hash, css, seconds, window) {
   const others = new Set((await browserCpu(browser)).map((p) => p.id));
   const { page } = await boot(browser, d, hash, css, window);
   await sleep(4000); // the entrance motion ends, and then whatever else ends by itself (a seal's few calls)
-  await page.until(`document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity)`);
+  await page.still();
   const raf0 = await page.eval("window.__perf.raf");
   const calls0 = page.requests.length;
   const [before, m0, own0] = [await browserCpu(browser), await page.metrics(), processOf(d.pid)];
@@ -401,7 +160,7 @@ async function routes(browser, d, css, passes) {
         await new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(() => d()))); return performance.now() - t; })()`);
       await page.settle(400);
       const long = await page.eval("window.__perf.long.reduce((s, [, d]) => s + Math.max(0, d - 50), 0)");
-      const calls = page.calls(from);
+      const calls = page.calls(d, from);
       const count = {};
       for (const c of calls) count[`${c.method} ${new URL(c.url).pathname}`] = (count[`${c.method} ${new URL(c.url).pathname}`] ?? 0) + 1;
       seen[name].push({ paintMs: ms, blockingMs: long, calls: calls.length, repeated: Object.values(count).filter((n) => n > 1).reduce((a, n) => a + n - 1, 0), slowestMs: Math.max(0, ...calls.map((c) => c.ms ?? 0)), bytes: calls.reduce((s, c) => s + (c.bytes ?? 0), 0) });
@@ -430,23 +189,6 @@ async function soak(browser, d, css, laps) {
   await page.close();
   return { laps, marks };
 }
-
-const placesOf = (d) => {
-  const [relay, , papertrail, forma, vinohrady] = Object.values(d.projects);
-  return [
-    ["home", "#home"],
-    ["use-relay", `#p/${relay}/use`],
-    ["use-forma", `#p/${forma}/use`],
-    ["use-vinohrady", `#p/${vinohrady}/use`],
-    ["develop", `#p/${papertrail}/develop`],
-    ["project", `#projects/${relay}`],
-    ["memory", `#projects/${relay}/memory`],
-    ["book", "#athena"],
-    ["chores", "#chores"],
-    ["twins", "#twins"],
-    ["settings", "#settings"],
-  ];
-};
 
 /** What a page's own reads take of the daemon, one after another, and together as a window sends them. */
 async function daemonReads(d, runs) {
@@ -520,13 +262,14 @@ async function main() {
       if (built.status !== 0) throw new Error(built.stderr || built.stdout);
     }
     say("seeding the showcase…");
-    const d = await startDaemon(join(base, "data"));
+    const window = await freePort();
+    const d = await startDaemon(join(base, "data"), window);
     if (wanted.includes("daemon")) {
       say("daemon…");
       out.daemon = { ...(await daemonReads(d, 30)), start: await daemonStarts(base, 7) };
     }
     if (wanted.some((p) => p !== "daemon")) {
-      server = await serve(dist);
+      server = await serve(dist, window);
       browser = await startBrowser(join(base, "profile"));
       const { gpu } = await browser.send("SystemInfo.getInfo").catch(() => ({ gpu: null }));
       out.gpu = gpu?.devices?.[0]?.deviceString || gpu?.auxAttributes?.glRenderer || "unknown";
