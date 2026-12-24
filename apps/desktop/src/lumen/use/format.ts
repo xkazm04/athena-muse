@@ -59,6 +59,10 @@ export function currencyOfHead(head: string): string | undefined {
   return named.size === 1 ? [...named][0] : undefined;
 }
 
+/** Whether a column's head names a year, an id or a code: its numbers are written as they are, never
+ *  grouped or summed (UI night, z- pass: the literature review's sources, "2,019"). */
+export const plainHead = (head: string): boolean => /^\s*(?:year|years|yr|rok|jahr|année|año|anno|سنة|العام|id|code|kód|no\.?|number|číslo|#)(?![\p{L}\d])/iu.test(head);
+
 /** The unit a column's head gives its numbers: its currency, else percent when it says "%". */
 export const unitOfHead = (head: string): string | undefined => currencyOfHead(head) ?? (head.includes("%") ? "percent" : undefined);
 

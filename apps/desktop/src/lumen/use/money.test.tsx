@@ -8,7 +8,7 @@ import { setLocale } from "../locale/t";
 import { resetShell } from "../shell/state";
 import * as api from "../../lib/api";
 import type { PartScope } from "./context";
-import { centsIn, figure, moneyInText } from "./format";
+import { centsIn, figure, moneyInText, plainHead } from "./format";
 import { RENDERERS } from "./parts";
 import { Scoped } from "./panel";
 
@@ -115,6 +115,25 @@ describe("money", () => {
     expect(effect).toEqual(["CZK\u00a08,900,000", "–", ""]);
     // a column that is not money keeps an empty cell empty
     expect(container.querySelectorAll("tbody tr")[2]!.querySelectorAll("td")[2]!.textContent).toBe("Not known yet");
+  });
+
+  it("writes a year, an id or a code as it is, never grouped and never summed (UI night, z- pass: the sources' \"2,019\")", () => {
+    const block: Block = { id: "b-src", kind: "table", title: "Sources to cite", span: 6, config: {}, variant: "ledger" };
+    const rows = [
+      { record_id: "r1", cells: ["Qian et al.", 2019, 1200] },
+      { record_id: "r2", cells: ["EU Decision", 2024, 30] },
+    ];
+    const value: BlockValue = { table: { columns: ["what", "year", "n"], heads: ["Source", "Year", "Sample size"], rows, more: 0 } };
+    const { container } = render(<Scoped scope={scope}>{RENDERERS.table.body(block, value)}</Scoped>);
+    const years = [...container.querySelectorAll("tbody tr")].map((r) => r.querySelectorAll("td")[1]!.textContent);
+    expect(years).toEqual(["2019", "2024"]);
+    // its foot sums the sample sizes, never the years
+    const foot = [...container.querySelectorAll("tfoot td")].map((d) => d.textContent);
+    expect(foot[1]).toBe("");
+    expect(foot[2]).toBe("1,230");
+    expect(plainHead("Year")).toBe(true);
+    expect(plainHead("ID")).toBe(true);
+    expect(plainHead("Yearly cost (EUR)")).toBe(false);
   });
 
   it("sets a checklist's costs in one style, the sum with them", () => {

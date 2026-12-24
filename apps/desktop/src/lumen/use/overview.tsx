@@ -19,11 +19,15 @@ import { centsIn, day, figure, num, rough } from "./format";
 import { Column, Glance } from "./pieces";
 import { LineAtL2, whenOf } from "./lines";
 import { Said, useLoad } from "./records";
+import { capIn, withoutTotals } from "./totals";
 import { Treemap } from "./treemap";
 import { useWhole } from "./whole";
 import "./overview.css";
 
 type Props = { block: Block; value: BlockValue | undefined };
+
+/** Listings in her district an estimate rests on at least, as needs/overview.py COMPARABLES_MIN. */
+const COMPARABLES_MIN = 3;
 
 /** The ids of the tiles that are not lines (needs/overview.py). */
 export const ESTIMATE = "estimate";
@@ -130,7 +134,8 @@ export function dashboardLine(spec: OverviewSpec, drawn = false): string {
   const rows = spec.listings ?? [];
   const read = spec.read_at;
   const unread = spec.unread ?? [];
-  const nothing = unread.length ? t("overview.dash.unread", { sites: andList(unread) }) : "";
+  // the listings read in another district, left out, are said with the sites that gave nothing
+  const nothing = [unread.length ? t("overview.dash.unread", { sites: andList(unread) }) : "", spec.outside ? t("overview.dash.outside", { n: spec.outside }) : ""].filter(Boolean).join(" ");
   if (!rows.length) return [t("overview.dash.none"), nothing].filter(Boolean).join(" ");
   const per = rows.map((r) => r.per_m2);
   const currency = rows[0]!.currency;
@@ -417,10 +422,13 @@ function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean 
         : mid !== undefined
           ? perM2(mid, rows[0]!.currency)
           : null;
-  const byMedian = estimate?.price === undefined && yours?.per_m2 === undefined && mid !== undefined;
+  // fewer comparables than an estimate rests on (needs/overview.py COMPARABLES_MIN): no figure, and it
+  // says why (UI night, z- pass: the flat's estimate on one listing, in another district)
+  const few = estimate?.price === undefined && yours?.per_m2 === undefined && yours?.area_m2 !== undefined && rows.length < COMPARABLES_MIN;
+  const byMedian = estimate?.price === undefined && yours?.per_m2 === undefined && mid !== undefined && !few;
   // the estimate to its precision; a median read is a figure of the listings', said as they are
-  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
-  const named = estimate?.price !== undefined ? t("overview.dash.head") : byMedian ? t("overview.dash.head.median") : spec.title;
+  const head = few ? null : estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
+  const named = few ? t("overview.dash.few") : estimate?.price !== undefined ? t("overview.dash.head") : byMedian ? t("overview.dash.head.median") : spec.title;
   const figs = dashboardFigures(spec, rows.length >= STRIP_MIN);
   const said = dashboardLine(spec, rows.length >= STRIP_MIN);
   return (
@@ -554,19 +562,24 @@ function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
 
 /** What the graphic says at a glance: the total with what it is the total of, or a dashboard's estimate,
  *  and one line (UI night, critic: "¥1,515,400" beside "Book flights and family rooms now", never named). */
-function headOf(spec: OverviewSpec): { figure: string | null; caption: string | null; line: string } {
+function headOf(spec: OverviewSpec, need?: string): { figure: string | null; caption: string | null; line: string } {
   const n = lines(spec).length;
   const priced = lines(spec).filter((x) => x.price !== undefined).length;
   const total = spec.total !== undefined ? money(spec.total, spec.currency, specCents(spec)) : null;
-  if (total !== null) return { figure: total, caption: t("overview.total.of", { n: priced }), line: spec.note ?? "" };
+  // the total against the cap she set (UI night, critic: the dinners' €79.50, never set against her €90)
+  const cap = spec.total !== undefined && need ? capIn(need, spec.currency) : null;
+  const against = cap === null ? "" : t(spec.total! <= cap ? "overview.total.under" : "overview.total.over", { cap: money(cap, spec.currency), by: money(Math.abs(cap - spec.total!), spec.currency, specCents(spec)) });
+  if (total !== null) return { figure: total, caption: [t("overview.total.of", { n: priced }), against].filter(Boolean).join(" · "), line: spec.note ?? "" };
   const counted = priced ? t("overview.total.none", { n: priced }) : t("overview.count", { n, priced });
   return { figure: null, caption: null, line: spec.note ?? counted };
 }
 
 export function OverviewBody({ block, value }: Props) {
-  const { spaceId, panelId } = usePart();
+  const { spaceId, panelId, need } = usePart();
   const open = useLayers((s) => s.focused === panelId);
-  const spec = value?.overview;
+  // a line that is the lines' own total is not one of them (UI night, z- pass: the wedding's €36,000)
+  const counted = value?.overview ? withoutTotals(value.overview) : null;
+  const spec = counted?.spec;
   if (!spec) return <Glance figure={null} title={block.title} line={t("overview.drawing")} />;
   const look: CSSProperties = {};
   let graphic: ReactNode;
@@ -574,7 +587,7 @@ export function OverviewBody({ block, value }: Props) {
   if (spec.kind === "collage") graphic = <Treemap spec={spec} onOpen={(tile) => openLine(tile, spaceId)} onRest={openList} picture={(p) => <Picture picture={p} />} />;
   else if (spec.kind === "map") graphic = <RouteMap spec={spec} open={open} />;
   else graphic = <Board spec={spec} open={open} />;
-  const head = headOf(spec);
+  const head = headOf(spec, need);
   return (
     <div className="lm-ov" data-kind={spec.kind} data-open={open ? "" : undefined} style={look}>
       <div className="lm-ov-head">
@@ -589,6 +602,7 @@ export function OverviewBody({ block, value }: Props) {
         </span>
       </div>
       <Cents.Provider value={specCents(spec)}>{graphic}</Cents.Provider>
+      {counted?.left.length ? <p className="lm-ov-assumed">{t("overview.total.left", { lines: andList(counted.left.map((x) => `${x.label} (${money(x.price, x.currency)})`)) })}</p> : null}
       {spec.assumed ? <p className="lm-ov-assumed">{t("overview.assumed")}</p> : null}
     </div>
   );
@@ -613,7 +627,7 @@ export const OVERVIEW = {
       const spec = value?.overview;
       if (!spec) return undefined;
       if (spec.kind === "dashboard") return t("overview.sub.listings", { n: spec.listings?.length ?? 0 });
-      return t("overview.sub", { kind: t(KIND_WORDS[spec.kind]), n: lines(spec).length });
+      return t("overview.sub", { kind: t(KIND_WORDS[spec.kind]), n: lines(withoutTotals(spec).spec).length });
     },
   },
 } satisfies Record<"overview", BlockRenderer>;

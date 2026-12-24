@@ -2451,6 +2451,7 @@ class OverviewSpec(TypedDict):
     assumed: bool  # figures not taken from the person or from something read
     read_at: NotRequired[str]  # a dashboard's: when its newest listing page was read, ISO 8601
     unread: NotRequired[list[str]]  # a dashboard's: the sites that gave nothing readable, by host
+    outside: NotRequired[int]  # a dashboard's: listings read in another district, left out
     yours: NotRequired[OverviewYours]  # a dashboard's: the person's own
 
 

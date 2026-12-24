@@ -20,16 +20,18 @@ LINES_OF: dict[str, str] = {
     "the need (the reorder point, the price to ask) comes right after the first, the working after it. "
     "One table holds one kind of row: leave rows of another kind out (examples with their prices are "
     "another part, not rows under the factors); a column only some rows fill is the sign of two kinds. "
-    "Rows that build a figure (a base and what is added to it) add up to it, the figure in a row of its "
-    'own; amounts that each move a figure without making it up say so in their head, as "Effect on '
-    'price (CZK, not a sum)".',
+    "Rows that build a figure (a base and what is added to it) add up to it, and the page sums them: "
+    "give no row of their total, subtotal or budget, which would be counted as one more line; amounts "
+    'that each move a figure without making it up say so in their head, as "Effect on price (CZK, not a '
+    'sum)".',
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "
     "`currency`, its code like EUR: what the person named, else your estimate for their place. On a line "
     'that needs more than a tick give `detail`: "choose" where they pick between ways of doing it (a '
     'venue, a cake, the music), "plan" on the line that is the plan of the day itself, "letter" on a line '
-    "that is a letter or an email to write (to the guests). Most lines have neither. When the person "
+    "that is a letter or an email to write (to the guests). Most lines have neither. No line is the "
+    "list's total or its budget: the page sums the costs. When the person "
     'named how many there are ("a list of 14 documents"), give that many lines, one each.',
     "timeline": '{"steps": [{"when": "...", "text": "..."}]}: `when` a date like 2027-04-01, a time like '
     "08:30, or a few words, in order.",

@@ -2308,6 +2308,8 @@ export interface OverviewSpec {
   read_at?: string;
   /** A dashboard's: the sites that gave nothing readable, by host. */
   unread?: string[];
+  /** A dashboard's: listings read in another district than the person's, left out. */
+  outside?: number;
   /** A dashboard's: the person's own. */
   yours?: OverviewYours;
 }

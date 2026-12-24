@@ -15,6 +15,9 @@ export const overview = {
   "overview.sub.listings": { one: "{n} listing read", other: "{n} listings read" },
   "overview.count": { one: "{n} line, {priced} with a cost", other: "{n} lines, {priced} with a cost" },
   "overview.total.of": { one: "Total of {n} priced line", other: "Total of {n} priced lines" },
+  "overview.total.under": "{by} under the {cap} you set",
+  "overview.total.over": "{by} over the {cap} you set",
+  "overview.total.left": "Not counted: {lines}, the sum of the other lines.",
   "overview.total.none": { one: "{n} cost in more than one currency: no total", other: "{n} costs in more than one currency: no total" },
   "overview.assumed": "Figures assumed by Athena, to check.",
   "overview.tile.open": "Open “{name}” in its list",
@@ -46,6 +49,8 @@ export const overview = {
   "overview.dash.single.source": "One listing read, from {sites}, read {when}.",
   "overview.dash.none": "No listings were read: these are your own figures.",
   "overview.dash.unread": "Nothing readable from {sites}.",
+  "overview.dash.few": "Too few listings in your district to estimate",
+  "overview.dash.outside": { one: "{n} listing read in another district, left out.", other: "{n} listings read in other districts, left out." },
   "overview.dash.yours": "Your flat:",
   "overview.dash.estimate": "estimate from asking prices {v}",
   // the estimate's figure, named for a reader: her first words' range is general knowledge, this is read

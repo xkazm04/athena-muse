@@ -23,7 +23,7 @@ import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
 import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
-import { centsIn, day, fieldWord, figure, moneyInText, num, unitOfHead } from "./format";
+import { centsIn, day, fieldWord, figure, moneyInText, num, plainHead, unitOfHead } from "./format";
 import { RecordCard, Said, useLoad } from "./records";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
@@ -94,7 +94,8 @@ const ABOVE_INNER = 3;
 
 export function ledgerOf(value: TableValue): Ledger | null {
   const rows = value.rows;
-  const figures = value.columns.map((_, i) => rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
+  // a year, an id or a code is no figure: never summed
+  const figures = value.columns.map((_, i) => !plainHead(value.heads[i] ?? "") && rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
   const aligned = value.columns.map((_, i) => rows.some((r) => r.cells[i] !== null) && rows.every((r) => r.cells[i] === null || figureLike(r.cells[i] ?? null)));
   if (!aligned.some(Boolean)) return null;
   const sum = (list: TableRow[], i: number): number | null =>
@@ -151,8 +152,12 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   // its nil is a dash, as a ledger writes it; an amount not known (null) stays empty, never 0, since an
   // empty cell is also a line the column does not apply to (UI night, critic: the flat's effects assumed
   // none and the ones not known both read "CZK 0")
+  // a year, an id or a code is written as it is: 2019, never 2,019
+  const plain = heads.map(plainHead);
   const said = (c: Cell, i: number): ReactNode =>
-    money[i] && c === 0 ? (
+    typeof c === "number" && plain[i] ? (
+      String(c)
+    ) : money[i] && c === 0 ? (
       <span title={figure(0, money[i])}>–</span>
     ) : typeof c === "number" && money[i] ? (
       figure(c, money[i], undefined, cents[i])
@@ -282,7 +287,7 @@ function Cards({
                   <div key={j}>
                     <dt dir="auto">{heads[j + 1]}</dt>
                     <dd dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                      {cellText(c)}
+                      {typeof c === "number" && plainHead(heads[j + 1] ?? "") ? String(c) : cellText(c)}
                     </dd>
                   </div>
                 ),

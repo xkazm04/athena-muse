@@ -301,6 +301,25 @@ describe("a dashboard", () => {
     expect(plain(dashboardLine({ ...SALE, listings: [SALE.listings![0]!], unread: [] }))).toBe("One listing read, asking CZK 145,536/m², from reality.example.cz, read Dec 23.");
   });
 
+  it("counts no line that is the lines' own total, says it left it out, and sets the total against the cap she set (UI night, z- pass: the wedding's €36,000; the dinners' €79.50 never set against €90)", () => {
+    const tile = (id: string, label: string, price: number) => ({ id: `slot-b~${id}`, label, item: `Budget/${label}`, price, currency: "EUR", weight: 1 });
+    const spec: OverviewSpec = { kind: "board", title: "The week", tiles: [tile("1", "Meat", 30), tile("2", "Vegetables", 29.5), tile("3", "Cupboard", 20), tile("4", "Total", 79.5)], total: 159, currency: "EUR", assumed: false };
+    render(
+      <Scoped scope={{ ...scope, need: "Plan a week of dinners for the four of us, under €90 and no fish." }}>{RENDERERS.overview.body(block, { overview: spec })}</Scoped>,
+    );
+    expect(plain(document.querySelector(".lm-ov-head .lm-figure")!.textContent)).toBe("€79.50");
+    expect(plain(document.querySelector(".lm-ov-cap")!.textContent)).toBe("Total of 3 priced lines · €10.50 under the €90 you set");
+    expect(screen.getByText("Not counted: Total (€79.50), the sum of the other lines.")).toBeTruthy();
+  });
+
+  it("with fewer than three listings in her district says it is too few to estimate, and what was left out (UI night, z- pass: the flat's estimate on one listing in Praha 8)", () => {
+    const few: OverviewSpec = { ...SALE, tiles: [SALE.tiles[1]!], listings: [SALE.listings![0]!], yours: { label: "2+kk, 54 m², Praha 7", area_m2: 54 }, unread: [], outside: 1 };
+    body(few);
+    expect(screen.getByText("Too few listings in your district to estimate")).toBeTruthy();
+    expect(document.querySelector("[data-lm-figure]")).toBeNull();
+    expect(plain(dashboardLine(few))).toContain("1 listing read in another district, left out.");
+  });
+
   it("draws six listings or more on a range, each figure as the page writes it", () => {
     const six = [...SALE.listings!, ...SALE.listings!.map((r) => ({ ...r, label: `${r.label} II`, per_m2: r.per_m2 + 1000 }))];
     body({ ...SALE, listings: six });

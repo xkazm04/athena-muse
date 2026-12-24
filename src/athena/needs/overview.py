@@ -31,6 +31,7 @@ import re
 import statistics
 import threading
 import typing
+import unicodedata
 import weakref
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, cast
@@ -100,6 +101,7 @@ or a figure the lines add up to: the daemon works the total out and shows it bes
 - search (dashboard only): {"query": "the thing and the place in a few words, as a listing site is \
 searched; never a name, an email, a phone or a street address", "label": "the person's own thing in a few \
 words as a listing names it, like 2+kk, 54 m², Prague 7; never with your or my: the window says Your flat", \
+"district": "the district or part of town their own thing is in, as they wrote it, like Prague 7", \
 "area_m2": their area if they said it, "price": their own asking price if they said it, \
 "currency": "the code of the place's currency, like CZK"}. Leave out any figure the person did not say. \
 Never invent a figure."""
@@ -184,6 +186,8 @@ def draw(daemon: Daemon, engine: Engine, space_id: str, context: OverviewContext
             spec["read_at"] = listed.read_at
         if listed.unread:
             spec["unread"] = listed.unread
+        if listed.outside:
+            spec["outside"] = listed.outside
     hung = _hung(said.get("stops"), steps) if kind == "map" else {}
     tiles.extend(_line_tiles(lines, hung))
     _ceiling(tiles)
@@ -251,7 +255,30 @@ def _lines(daemon: Daemon, space_id: str, context: OverviewContext) -> list[_Lin
                 cost, currency = _row_cost(row["cells"], table["heads"])
                 guessed = assumed or bool(row.get("assumed"))
                 out.append(_Line(block, key, text.strip(), None, cost, currency, guessed))
-    return out
+    return _without_totals(out)
+
+
+#: A line labelled as the lines' total: "Total", "Grand total", "Sum", "Celkem", "المجموع".
+_TOTAL = re.compile(
+    r"^\s*(?:grand\s+|sub)?(?:total|sum|celkem|celkov[áéý]|součet|المجموع|الإجمالي|إجمالي)(?![^\W\d_])", re.I
+)
+
+
+def _without_totals(lines: list[_Line]) -> list[_Line]:
+    """The lines less those that are their own total (UI night, z- pass: the wedding's budget row "Total"
+    drawn as its largest tile and summed again, 36,000 for 18,000): labelled as one, or equal to the sum
+    of all the others in its currency. The window leaves out the same (use/totals.ts)."""
+    priced = [ln for ln in lines if ln.cost is not None]
+
+    def is_sum(line: _Line) -> bool:
+        rest = [ln.cost or 0.0 for ln in priced if ln is not line and ln.currency == line.currency]
+        figure = line.cost or 0.0
+        return len(rest) >= 2 and abs(sum(rest) - figure) <= max(0.01, abs(figure) * 0.005)
+
+    left = [ln for ln in priced if _TOTAL.match(ln.text) or is_sum(ln)]
+    if left:
+        log.info("overview: %d line(s) left out as the lines' own total", len(left))
+    return [ln for ln in lines if not any(ln is x for x in left)]
 
 
 def _checked(block: Block, item: CheckItem, assumed: bool) -> _Line:
@@ -404,6 +431,31 @@ class _Listed(NamedTuple):
     rows: list[ListingRow]
     read_at: str | None
     unread: list[str]
+    outside: int  # listings read in another district, left out
+
+
+#: Listings in the person's district an estimate rests on at least: one or two are anecdotes, not a market
+#: (UI night, z- pass: the flat's estimate stood on one listing, and that one in another district).
+COMPARABLES_MIN = 3
+
+#: A district's number as a place writes it: "Praha 7", "Prague 7", "Praha-Holešovice 7"; never an area
+#: ("54 m²") or a layout ("2+kk").
+_DISTRICT_NO = re.compile(r"[^\W\d_]{3,}[\s\-]*(\d{1,2})(?![\d+]|\s*(?:m²|m2|\+|kk))", re.I)
+
+
+def _folded(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c))
+
+
+def in_district(place: str, district: str) -> bool:
+    """Whether a listing's place is in the person's district: the same number where the district has one
+    (Prague 7 is Praha 7, never Praha 8, and a place with no number does not show it is in it); else a
+    word of the district's name in it, accents aside. With no district named, every listing compares."""
+    want = {m.group(1) for m in _DISTRICT_NO.finditer(district)}
+    if want:
+        return bool(want & {m.group(1) for m in _DISTRICT_NO.finditer(place)})
+    words = [w for w in re.findall(r"[^\W\d_]{4,}", _folded(district))]
+    return not words or any(w in _folded(place) for w in words)
 
 
 class _Read(NamedTuple):
@@ -420,16 +472,24 @@ def _dashboard(daemon: Daemon, engine: Engine, space_id: str, context: OverviewC
     person = _persons(context["need"])
     area = _said_figure(search.get("area_m2"), person)
     asking = _said_figure(search.get("price"), person)
+    label = _own(_words(search.get("label"), LABEL_MAX) or _words(search.get("query"), LABEL_MAX), area)
+    district = _words(search.get("district"), LABEL_MAX) or label
     prior = latest(daemon, space_id)
-    if prior is not None and prior["kind"] == "dashboard" and prior.get("listings"):
-        read = _Read(list(prior.get("listings", [])), prior.get("read_at"), list(prior.get("unread", [])))
+    kept = list(prior.get("listings", [])) if prior is not None and prior["kind"] == "dashboard" else []
+    # what was read before is read again only when too few of it are comparables
+    if sum(in_district(r["place"], district) for r in kept) >= COMPARABLES_MIN:
+        read = _Read(
+            kept, prior.get("read_at") if prior else None, list(prior.get("unread", [])) if prior else []
+        )
     else:
         read = _read_listings(daemon, engine, space_id, context, search)
-    rows = read.rows
+    rows = [r for r in read.rows if in_district(r["place"], district)]
+    outside = len(read.rows) - len(rows)
+    if outside:
+        log.info("overview: %d listing(s) outside the district left out", outside)
     currency = rows[0]["currency"] if rows else str(search.get("currency") or "").upper()
-    label = _own(_words(search.get("label"), LABEL_MAX) or _words(search.get("query"), LABEL_MAX), area)
     yours: OverviewYours = {"label": label}
-    median = statistics.median(r["per_m2"] for r in rows) if rows else None
+    median = statistics.median(r["per_m2"] for r in rows) if len(rows) >= COMPARABLES_MIN else None
     if area:
         yours["area_m2"] = area
     if asking:
@@ -445,7 +505,7 @@ def _dashboard(daemon: Daemon, engine: Engine, space_id: str, context: OverviewC
         estimate = {"id": ESTIMATE, "label": label, "price": whole(median * area), "weight": 3}
         if currency in money.CURRENCIES:
             estimate["currency"] = currency
-    return _Listed(yours, estimate, rows, read.read_at, read.unread)
+    return _Listed(yours, estimate, rows, read.read_at, read.unread, outside)
 
 
 def _own(label: str, area: float | None) -> str:

@@ -176,6 +176,32 @@ reads them.
 
 ## Figures and surfaces
 
+- **When a line of a part is its lines' own total (labelled so, or the sum of all the others), it is not
+  one of them**: no tile, not in the total, and the overview says it left it out. Because the wedding's
+  budget row "Total €18,000" was drawn as the collage's largest tile and summed again: "€36,000, total of
+  13 priced lines" (the director, `z-wed-open`). Prompt (`part_prompts.py`: no row or line of the total),
+  daemon (`needs/overview.py` `_without_totals`) and renderer (`use/totals.ts` `withoutTotals`), so a page
+  drawn before stays right.
+- **When her words set a cap ("under €90"), the overview's total says how far under or over it is**,
+  because the dinners' €79.50 was never set against her €90 (the critic, `z-dinner-open`). Renderer
+  (`use/totals.ts` `capIn`, the need's words in the part's scope).
+- **When a flat's worth is drawn, only listings in its district are comparables, and fewer than three
+  make no estimate**: the dashboard says "Too few listings in your district to estimate", and how many
+  were read elsewhere and left out. Because the flat in Prague 7 was valued on one listing, and that one
+  in Praha 8 (the director, `z-flat-*`). A district's number must match (Prague 7 is Praha 7); with none,
+  a word of its name. Daemon (`needs/overview.py` `in_district`, `COMPARABLES_MIN`), prompt (`DRAW_FRAME`
+  `district`), renderer (`use/overview.tsx`).
+- **When a column's head names a year, an id or a code, its numbers are written as they are and never
+  summed**, because the sources table printed "2,019" beside "Qian 2024" (the critic, `z-lit-*`, D7).
+  Renderer (`use/format.ts` `plainHead`, `use/lines.tsx`).
+- **When her words answer beside the page, the figures of the page's lines are said there, never in her
+  words**, because the café's rule said "about 2 kg" of coffee where its table said 1.5 (the critic,
+  `z-cafe-small`). Prompt (`TALK_FRAME`); not played yet.
+- **When a need has a deadline, its dated steps are the primary; a part that stays empty until the person
+  sends their material is no part, the steps to get it are**, because the mortgage's dated plan was the
+  smallest part and the survey's page was a tally sheet of empty columns (the critic, `z-mort-*`,
+  `z-surv-*`). Prompt (`OUTLINE_FRAME` weight, `TALK_FRAME` first sentence); not played yet.
+
 - **When figures sit in tiles, draw the tiles flat on the panel's ground, one tint per group, with no
   border and no pill round a price, and a step of the accent each look sets**, because a priced pill in a
   bordered tile in a panel is three surfaces deep (the owner: "Card inside cards just don't work well"),
