@@ -14,7 +14,7 @@
   --lm-bg2: #0a0c13;
   --lm-ink: #eef1f8;
   --lm-ink2: #b3bacb;
-  --lm-ink3: #7a8297;
+  --lm-ink3: #aeb5c5; /* muted words read 4.5:1 on every panel over the page's light (gates/tint.test.ts) */
   --lm-ink4: #636b82;
   --lm-ink5: #2a2f3d;
   --lm-line: rgba(255, 255, 255, 0.07);
@@ -186,7 +186,7 @@
   --lm-bg2: #ebe4d6;
   --lm-ink: #1c2523;
   --lm-ink2: #46504c;
-  --lm-ink3: #6b746f;
+  --lm-ink3: #59615d;
   --lm-ink4: #7b827a;
   --lm-ink5: #d3cfc3;
   --lm-line: rgba(28, 37, 35, 0.08);
@@ -247,12 +247,12 @@
   --lm-sigcard-line-hover: rgba(160, 100, 20, 0.4);
   --lm-sigcard-shadow: 0 16px 40px -24px rgba(80, 60, 25, 0.4);
   --lm-sigcard-ink: #1c2523;
-  --lm-sigcard-ink2: #6b746f;
+  --lm-sigcard-ink2: #626b66; /* 4.5:1 on its card at the card's rest opacity (UI night) */
   --lm-sigcard-lock-bg: rgba(160, 100, 20, 0.1);
   --lm-sigcard-lock-ink: #8a5a14;
   --lm-sigcard-n-bg: #8a5a14;
   --lm-sigcard-n-ink: #fffaf0;
-  --lm-sigcard-label: #776d5c;
+  --lm-sigcard-label: #6d6455; /* 4.9:1 on the page's ground (UI night, Celebration) */
   --lm-sigcard-pulse: rgba(160, 100, 20, 0.16);
   --lm-sigcard-empty: 0.92;
 
@@ -309,7 +309,7 @@
   --lm-bg2: #130e0a;
   --lm-ink: #f7efe1;
   --lm-ink2: #d3c4aa;
-  --lm-ink3: #9d8d74;
+  --lm-ink3: #bfb19a;
   --lm-ink4: #7c6d5b;
   --lm-ink5: #30281f;
   --lm-line: rgba(240, 212, 165, 0.08);
@@ -408,9 +408,11 @@
 [data-lumen] {
   --lm-warm-ink: #f6efe6;
   --lm-warm-ink2: #c6bcac;
+  --lm-warm-ink3: #beb5a6;
   --lm-warm-lean: #ff8a4c;
   --lm-cool-ink: #eaf1fc;
   --lm-cool-ink2: #aab7cd;
+  --lm-cool-ink3: #a6b3c8;
   --lm-cool-lean: #3f6bff;
 
   --lm-paper-fill: linear-gradient(180deg, rgba(31, 34, 45, 0.9), rgba(24, 27, 37, 0.93));
@@ -432,9 +434,11 @@
 [data-lumen][data-palette="pearl"] {
   --lm-warm-ink: #2a221b;
   --lm-warm-ink2: #574a3e;
+  --lm-warm-ink3: #695d51; /* a warm grey on a rose page, not a green one (UI night, Celebration) */
   --lm-warm-lean: #e0a060;
   --lm-cool-ink: #18222b;
   --lm-cool-ink2: #435059;
+  --lm-cool-ink3: #566168;
   --lm-cool-lean: #7fa6d8;
 
   --lm-paper-fill: linear-gradient(180deg, rgba(255, 253, 248, 0.97), rgba(250, 246, 237, 0.97));
@@ -456,9 +460,11 @@
 [data-lumen][data-palette="dune"] {
   --lm-warm-ink: #fbefdc;
   --lm-warm-ink2: #dcc6a4;
+  --lm-warm-ink3: #c5b193;
   --lm-warm-lean: #ff9a4a;
   --lm-cool-ink: #eef0ea;
   --lm-cool-ink2: #c6c8bd;
+  --lm-cool-ink3: #b5b7ad;
   --lm-cool-lean: #3fb5a6;
 
   --lm-paper-fill: linear-gradient(180deg, rgba(43, 32, 22, 0.9), rgba(32, 23, 15, 0.93));
