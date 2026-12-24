@@ -205,7 +205,7 @@ export function SetupStage({ step }: StageProps) {
     if (target?.closest?.("input, textarea, select")) return false;
     const s = useWalk.getState();
     if (e.key === "Escape" && s.layer) {
-      useWalk.setState({ layer: s.layer.record ? { ...s.layer, record: null } : null });
+      useWalk.setState({ layer: null });
       return true;
     }
     if (e.key === "b" || e.key === "B") {

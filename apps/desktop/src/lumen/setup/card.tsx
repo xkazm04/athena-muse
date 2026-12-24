@@ -1,7 +1,7 @@
 // The front layer: one question at a time, in three blocks. At the top, her words when replies float and
 // what the last answer changed in the blueprint (with Show); then the question, why she asks, and the
 // answer's own kind; at the foot, her suggestion with its reason, Decide for me, Not sure yet, Details
-// and the phase's way out. The greeting and the summary are cards of their own. L1 and L2 open over the
+// and the phase's way out. The greeting and the summary are cards of their own. Details open over the
 // stage; B gives the blueprint the whole stage and the pill names the way back.
 
 import { useRef, type ReactNode } from "react";
@@ -13,7 +13,7 @@ import { Icon, Seal, useCutTip } from "../shell/parts";
 import { VoiceSlot } from "../shell/Voice";
 import { ARABIC } from "./arabic";
 import { engineInForce, engineOption, useSetupData } from "./daemon";
-import { ApiKeyKind, SignInKind, TestKind, engineSign, inForceName, pickInForce } from "./engine";
+import { ApiKeyKind, SignInKind, TestKind, engineSign, inForceName, pickInForce, testFor } from "./engine";
 import { ChoiceKind, MatrixKind, SignKind } from "./kinds";
 import { Glyph } from "./marks";
 import { answer, currentStep, decideOne, goBack, labelOf, stepsOf, useRun } from "./run";
@@ -41,7 +41,7 @@ const KINDS: Record<KindName, (p: KindProps) => ReactNode> = {
 };
 
 export function openLayer(from: string, title: string): void {
-  useWalk.setState({ layer: { from, title, record: null } });
+  useWalk.setState({ layer: { from, title } });
 }
 
 /** The Blueprint button in the panel's header: B does the same. */
@@ -192,31 +192,21 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
   );
 }
 
-/** What Details or a part opens: L1, and a record (L2) opened from it. */
+/** What Details or a part opens, over the stage. */
 export function Layer({ body }: { body: ReactNode }) {
   const layer = useWalk((s) => s.layer);
   if (!layer) return null;
   return (
-    <aside className="lm-su-layer" role="dialog" aria-label={layer.record?.title ?? layer.title}>
+    <aside className="lm-su-layer" role="dialog" aria-label={layer.title}>
       <header>
         <nav className="lm-su-crumbs">
-          {layer.record ? (
-            <>
-              <button type="button" onClick={() => useWalk.setState({ layer: { ...layer, record: null } })}>
-                {layer.title}
-              </button>
-              <span aria-hidden="true">›</span>
-              <b>{layer.record.title}</b>
-            </>
-          ) : (
-            <b>{layer.title}</b>
-          )}
+          <b>{layer.title}</b>
         </nav>
         <button type="button" className="lm-su-x" aria-label={t("pop.close")} title={t("pop.close")} onClick={() => useWalk.setState({ layer: null })}>
           {Icon.x}
         </button>
       </header>
-      <div className="lm-su-lbody">{layer.record ? <pre className="lm-su-record">{layer.record.id}</pre> : body}</div>
+      <div className="lm-su-lbody">{body}</div>
     </aside>
   );
 }
@@ -304,6 +294,8 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
   const ok = !!engineInForce(view);
   const engine = useEngineRow();
   const tone = view?.tone;
+  const inForce = engineInForce(view);
+  const tested = inForce ? testFor(inForce) : undefined;
   const twinDone = !!walk.done.twin;
   const done = { ...walk.done, engine: ok };
   const notSure = assumed(walk);
@@ -373,6 +365,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
         <div className="lm-su-cc">
           <div className="lm-su-later">
             <b>{t("setup.later.head")}</b>
+            {tested && !tested.ok ? <span data-test="">{tested.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone")}</span> : null}
             <span>{t("setup.later.private")}</span>
             {notSure.length ? <span>{t("setup.later.unsure", { list: notSure.map(([p, id]) => `${t(`setup.${p}` as const)}: ${stepShort(p, id)}`).join(comma()) })}</span> : null}
           </div>

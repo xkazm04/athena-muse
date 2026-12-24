@@ -12,15 +12,16 @@ again" opens it too; nothing already set changes.
   it fills stand beside it, wired to Athena. A hovered option previews into its part; an answer lands
   there, and "Show" puts the blueprint forward to see it. B gives the blueprint the whole stage, and the
   pill (or B again) brings the question back. Digits pick an option, Enter takes the main button, and a
-  part opens its details on a click (L1), a record from those details (L2).
+  part opens its details on a click.
 - **Every question can be decided for you.** "Decide for me" takes the suggestion, "Not sure yet" takes
   it and lists it under Revisit later on the summary, Back returns one question, and each phase can be
   skipped. Details explain each question.
 - **Engine (required).** Which account she thinks with, a provider (Anthropic, OpenAI) by how you pay
   (a plan you sign in to, or a key). A cell the daemon cannot offer shows its reason. A plan signs in
   through its program; a key is kept in the keystore and never shown again; a key asks for one monthly
-  cap over every project. The first call is tried and its record opens. The trusted frame signs the
-  choice before anything is stored.
+  cap over every project. The test call shows the daemon's own preview first (what is sent, to whom, its cost,
+  est.) for the model that will run, and after it what was sent and the reply; only the person sends it. The
+  trusted frame signs the choice before anything is stored.
 - **Tone (optional).** Three rounds of "which reply sounds right?" set four writing dials, a sample
   reply shows them, and the dials can be adjusted by hand. Whether she talks, in which voice and at what
   pace, and what hears you (this computer, your ChatGPT plan, or typing only) follow; your computer's own
@@ -92,7 +93,9 @@ counts as the engine phase done, and confirming without a change writes nothing 
 the setup's five). A monthly limit changed with the engine already in force is stored when it is picked, a refusal
 keeping the question open; at a first signature the limit is stored before the engine is chosen, so a refused one
 chooses nothing. Skipping the tone stores and forgets nothing, and says what stays. A twin whose project was erased
-is forgotten by the walk.
+is forgotten by the walk. A test result, and a held switch, belong to the engine, account, key and model they
+were for and go when one changes; a test that failed or was not run is said on the signature and stays on the
+summary until one passes. A key replaced in Settings, not here, looks the same to the setup: not told apart.
 
 **Her voice lines are her own, shorter than her text** ([voice](voice.md#decisions) holds the whole
 decision). In the setup:

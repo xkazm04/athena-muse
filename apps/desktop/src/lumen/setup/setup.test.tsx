@@ -14,7 +14,7 @@ import { resetVoice, spokenOf, useVoice as useWords } from "../shell/words";
 import { resetReading, useReading } from "../voice/readout";
 import { resetVoiceStatus } from "../voice/status";
 import { readTwin, useSetupData } from "./daemon";
-import { engineSign } from "./engine";
+import { engineSign, keepTest, testFor, testOf } from "./engine";
 import { useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
 import { blank, useWalk, type Json, type Walk } from "./walk";
@@ -333,6 +333,64 @@ describe("the setup shows what is in force", () => {
     await readTwin("tw_1");
     const w = useWalk.getState().walk;
     expect([w.twinId, w.done.twin, w.signed.twin, w.twinSkipped, w.a.twin]).toEqual([undefined, false, undefined, false, {}]);
+  });
+});
+
+describe("the test call", () => {
+  const sent = { to: "Anthropic (api.anthropic.com)", credential: "Your Anthropic key from the key store", text: "Summarise this note in one sentence:", framing: "As one message.", characters: 36, tokens: 9, cost: "At most est. $0.02", cost_usd: 0.02, not_sent: "Your files", left: false };
+  const preview = { ok: true, engine: "claude_api" as const, model: "claude-haiku", sent };
+  const answered = { ...preview, latency_ms: 640, reply: "The review moves to Thursday.", sent: { ...sent, left: true } };
+  const onTest = () =>
+    setWalk((w) => {
+      w.seen = true;
+      w.a.engine = { account: "anthropic:key", key: "kept", cap: 20 };
+    });
+  const settings = (over: Partial<SettingsView> = {}) => chosen("claude_api", { engine: "scripted", source: "default", ...over });
+
+  it("shows the daemon's preview before anything is sent, for the model that will run, then the reply", async () => {
+    onTest();
+    vi.mocked(api.probeCandidate).mockResolvedValueOnce(preview).mockResolvedValueOnce(answered);
+    await open("#setup/engine", settings({ choice_model: "claude-haiku" }));
+    expect(vi.mocked(api.probeCandidate).mock.calls).toEqual([["claude_api", { model: "claude-haiku", preview: true }]]);
+    expect(card().textContent).toContain("Anthropic (api.anthropic.com)");
+    expect(card().textContent).toContain("Summarise this note in one sentence:");
+    expect(card().textContent).toContain("billed to your key: about $0.02");
+    expect(within(card()).queryByRole("button", { name: "Decide for me" })).toBeNull();
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Run the test call" })));
+    expect(api.probeCandidate).toHaveBeenLastCalledWith("claude_api", { model: "claude-haiku" });
+    expect(card().textContent).toContain("The review moves to Thursday.");
+    expect(testFor("claude_api")?.ok).toBe(true);
+  });
+
+  it("drops a result when the model or the key it was for changes", async () => {
+    onTest();
+    await open("#setup/engine", settings());
+    keepTest({ of: testOf("claude_api"), ran: true, ok: true });
+    expect(testFor("claude_api")?.ok).toBe(true);
+    useMain.setState({ settings: settings({ choice_model: "claude-opus" }) });
+    expect(testFor("claude_api")).toBeUndefined();
+    useMain.setState({ settings: settings() });
+    useWalk.getState().set((w) => void (w.x["engine.key.anthropic"] = 1));
+    expect(testFor("claude_api")).toBeUndefined();
+  });
+
+  it("says a skipped or failed test on the signature and on the summary until one passes", async () => {
+    onTest();
+    vi.mocked(api.probeCandidate).mockResolvedValue({ ...preview, ok: false, error: "Claude Code is signed out" });
+    await open("#setup/engine", settings());
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Go on anyway" })));
+    await waitFor(() => expect(within(card()).getByText("Not run")).toBeTruthy());
+    cleanup();
+    await open("#setup/ready", chosen("claude_api"));
+    expect(card().querySelector("[data-test]")?.textContent).toBe("No test call has passed on this engine yet.");
+    cleanup();
+    keepTest({ of: testOf("claude_api"), ran: true, ok: false, error: "the key was refused" });
+    await open("#setup/ready", chosen("claude_api"));
+    expect(card().querySelector("[data-test]")?.textContent).toContain("the key was refused");
+    cleanup();
+    keepTest({ of: testOf("claude_api"), ran: true, ok: true });
+    await open("#setup/ready", chosen("claude_api"));
+    expect(card().querySelector("[data-test]")).toBeNull();
   });
 });
 

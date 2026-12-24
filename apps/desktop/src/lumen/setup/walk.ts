@@ -94,7 +94,7 @@ interface WalkState {
   pulse: { slot: string; n: number } | null;
   /** The blueprint has the whole stage (B). */
   exposed: boolean;
-  /** L1 and L2: what a part or Details opened, over the stage. */
+  /** What a part or Details opened, over the stage. */
   layer: Layer | null;
   set: (fn: (w: Walk) => void) => void;
   reset: (phase: SetupPhase) => void;
@@ -105,8 +105,6 @@ export interface Layer {
   /** The part or step it opened from. */
   from: string;
   title: string;
-  /** L2: a record opened from L1. */
-  record: { title: string; id: string } | null;
 }
 
 export const useWalk = create<WalkState>()((set, get) => ({

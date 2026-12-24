@@ -1311,75 +1311,21 @@
   white-space: pre-line;
 }
 
-[data-lumen] .lm-su-tests {
+/* the test call: the daemon's preview and answer (settings/sent.tsx) */
+[data-lumen] .lm-su-test {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-block-end: 12px;
+  gap: 10px;
 }
 
-[data-lumen] .lm-su-tr {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  inline-size: 100%;
-  padding-block: 10px;
-  padding-inline: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--lm-line2);
-  background: var(--lm-su-surface);
-  color: var(--lm-ink);
-  text-align: start;
+[data-lumen] .lm-su-cin .lm-su-test .lm-st-sec > h3 {
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
 }
 
-[data-lumen] .lm-su-tr > i {
-  flex: none;
-  inline-size: 9px;
-  block-size: 9px;
-  border-radius: 50%;
-  background: var(--lm-ink4);
-}
-
-[data-lumen] .lm-su-tr[data-sent="true"] > i {
-  background: var(--lm-a1);
-  box-shadow: 0 0 8px var(--lm-a1);
-}
-
-[data-lumen] .lm-su-tr[data-sent="bad"] > i {
-  background: var(--lm-su-warm);
-}
-
-[data-lumen] .lm-su-tr > span {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-su-tr b {
-  font-weight: 500;
-  font-size: var(--lm-fs-body);
-}
-
-[data-lumen] .lm-su-tr small {
-  overflow-wrap: anywhere;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-tr > em {
-  font-style: normal;
-  color: var(--lm-ink3);
-}
-
-[data-lumen] .lm-su-tr[data-wait] {
-  opacity: 0.62;
-  border-style: dashed;
-}
-
-[data-lumen] button.lm-su-tr:hover {
-  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+[data-lumen] .lm-su-test .lm-st-code {
+  max-block-size: 120px;
 }
 
 [data-lumen] .lm-su-dl {
@@ -2516,19 +2462,6 @@
 [data-lumen] .lm-su-lbody ul {
   margin-block: 0 10px;
   padding-inline-start: 18px;
-}
-
-[data-lumen] .lm-su-record {
-  margin: 0;
-  padding-block: 10px;
-  padding-inline: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--lm-line);
-  background: var(--lm-record-bg);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: var(--lm-fs-label) / 1.55 var(--lm-mono);
-  color: var(--lm-ink2);
 }
 
 /* ---------- the way back from the whole blueprint ---------- */

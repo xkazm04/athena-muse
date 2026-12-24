@@ -4,9 +4,9 @@
 // a key goes to this computer's key vault at once; a key asks for a monthly cap over every project. The
 // test call sends exactly what the record shows. One signature chooses the engine and stores the cap.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
-import type { EngineId, KeyProvider, KeySource, Probe, SettingsView } from "../../lib/contract";
+import type { CandidateProbe, EngineId, KeyProvider, KeySource, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { wordsOf } from "../locale/said";
@@ -23,7 +23,6 @@ import {
   cellOfEngine,
   engineInForce,
   engineOption,
-  notBuilt,
   providerOf,
   putView,
   reasonOf,
@@ -36,8 +35,9 @@ import { answer, currentStep, decideRest, lm, sleep, speak, useRun } from "./run
 import { line } from "../voice/lines";
 import { Icon } from "../shell/parts";
 import { engineName } from "../settings/engine";
+import { costWords, Sent } from "../settings/sent";
 import type { KindProps, LinkDef, Opt, PartDef, PhaseDef, StepDef } from "./types";
-import { has, isPv, stateOf, useWalk, val, type Walk } from "./walk";
+import { has, isPv, stateOf, useWalk, val, type Json, type Walk } from "./walk";
 
 export const CAPS = [5, 10, 20, 50] as const;
 export const CAP_SUGGESTED = 10;
@@ -97,6 +97,7 @@ export function engineFromDaemon(w: Walk): void {
   }
   if (!c) return;
   a.account = c;
+  if (!testFor(id)) delete a.test;
   a.store = w.signed.engine ?? "in force";
   if (accessOf(c) === "plan") a.signin = "signed";
   else {
@@ -104,14 +105,6 @@ export function engineFromDaemon(w: Walk): void {
     if (spend?.month_usd !== undefined) a.cap = spend.month_usd;
     else delete a.cap;
   }
-}
-
-/** What a test call sends, exactly, for each engine (the record a click on a result opens). */
-export function probeSends(id: EngineId | null, model?: string): string {
-  if (id === "claude_api") return t("setup.engine.test.sends.card", { model: model ?? t("setup.engine.test.model") });
-  if (id === "muse") return t("setup.engine.test.sends.ping");
-  if (id === "scripted") return t("setup.engine.test.sends.scripted");
-  return t("setup.engine.test.sends.cli", { program: (id && PROGRAM[id]) ?? id ?? "" });
 }
 
 function keySourceWords(src: KeySource | undefined): string {
@@ -205,6 +198,10 @@ export function ApiKeyKind({ pick }: KindProps) {
     try {
       await api.saveKey(v, provider);
       setKey("");
+      useWalk.getState().set((w) => {
+        w.x[`engine.key.${provider}`] = Number(w.x[`engine.key.${provider}`] ?? 0) + 1;
+        delete w.a.engine.test;
+      });
       await useMain.getState().loadSettings();
       pick("saved");
     } catch (e) {
@@ -266,109 +263,162 @@ export function ApiKeyKind({ pick }: KindProps) {
   );
 }
 
-type TestState = { s: "idle" } | { s: "running" } | { s: "done"; probe: Probe } | { s: "after"; why: string };
+/** The model the engine will run once signed: the one kept for it in Settings, "" for its default. */
+const willRun = (id: EngineId, view: SettingsView | null = useMain.getState().settings) => (view?.choice === id ? (view.choice_model ?? "") : "");
+const KEY_PROVIDER: Partial<Record<EngineId, KeyProvider>> = { claude_api: "anthropic", openai_api: "openai", muse: "meta" };
+
+/** What a test or a held switch was for: the engine, its account, its key and its model. A change to any of
+ *  them leaves what was kept behind. */
+export function testOf(id: EngineId): string {
+  const view = useMain.getState().settings;
+  const provider = KEY_PROVIDER[id];
+  const key = provider ? `${view?.keys?.[provider] ?? ""}#${Number(X()[`engine.key.${provider}`] ?? 0)}` : "";
+  return JSON.stringify([id, willRun(id, view), key]);
+}
+
+export interface TestRecord {
+  of: string;
+  /** A call was made; false when it was left unrun. */
+  ran: boolean;
+  ok: boolean;
+  error?: string;
+  /** The daemon's answer: what it sent and the reply. */
+  probe?: CandidateProbe;
+}
+
+export function testFor(id: EngineId): TestRecord | undefined {
+  const kept = X()["engine.test"] as unknown as TestRecord | undefined;
+  return kept?.of === testOf(id) ? kept : undefined;
+}
+
+export function keepTest(record: TestRecord | null): void {
+  useWalk.getState().set((w) => {
+    if (record) w.x["engine.test"] = record as unknown as Json;
+    else delete w.x["engine.test"];
+  });
+}
+
+function heldWhy(id: EngineId): string | undefined {
+  const held = X()["engine.held"] as { of: string; why: string } | undefined;
+  return held?.of === testOf(id) ? held.why : undefined;
+}
+
+type Call = { s: "asking" } | { s: "shown"; probe: CandidateProbe } | { s: "sending"; probe: CandidateProbe } | { s: "refused"; why: string };
 
 export function TestKind({ pick }: KindProps) {
-  const saved = X()["engine.test"] as { ok: boolean; model?: string; latency_ms?: number; error?: string } | undefined;
-  const [st, setSt] = useState<TestState>(saved ? { s: "done", probe: saved as Probe } : { s: "idle" });
+  const view = useMain((s) => s.settings);
+  useWalk((s) => s.walk.x["engine.test"]);
   const id = engineNow();
-  const run = async () => {
+  const of = id ? testOf(id) : "";
+  const done = id ? testFor(id) : undefined;
+  const [st, setSt] = useState<Call>({ s: "asking" });
+  const body = id && willRun(id) ? { model: willRun(id) } : {};
+
+  /** The daemon's own preview: nothing is sent. */
+  const preview = async () => {
     if (!id) return;
-    setSt({ s: "running" });
+    setSt({ s: "asking" });
+    try {
+      setSt({ s: "shown", probe: await api.probeCandidate(id, { ...body, preview: true }) });
+    } catch (e) {
+      setSt({ s: "refused", why: reasonOf(e, t("setup.problem.unknown")) });
+    }
+  };
+  useEffect(() => {
+    if (!done) void preview();
+    // what it would send changes with what it is for
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [of, !done]);
+
+  const send = async (shown: CandidateProbe) => {
+    if (!id) return;
+    setSt({ s: "sending", probe: shown });
     void speak(line("setup.engine.test.saying"));
     useWalk.setState({ pulse: { slot: "test", n: (useWalk.getState().pulse?.n ?? 0) + 1 } });
     try {
-      const probe = await api.probeCandidate(id);
-      const p: Probe = probe ?? { ok: false, error: t("setup.problem.unknown") };
-      useWalk.getState().set((w) => {
-        w.x["engine.test"] = { ok: p.ok, ...(p.model ? { model: p.model } : {}), ...(p.latency_ms !== undefined ? { latency_ms: p.latency_ms } : {}), ...(p.error ? { error: p.error } : {}) };
-      });
-      setSt({ s: "done", probe: p });
+      const probe = await api.probeCandidate(id, body);
+      keepTest({ of, ran: true, ok: probe.ok, probe, ...(probe.error ? { error: probe.error } : {}) });
     } catch (e) {
-      const why = notBuilt(e);
-      if (why) setSt({ s: "after", why });
-      else setSt({ s: "done", probe: { ok: false, error: reasonOf(e, t("setup.problem.unknown")) } });
+      keepTest({ of, ran: true, ok: false, error: reasonOf(e, t("setup.problem.unknown")) });
     }
   };
-  const record = (title: string, body: string) => () => openRecord(title, body);
-  const sent = st.s === "done" ? st.probe : null;
+
+  const option = id ? engineOption(view, id) : null;
+  const shown = st.s === "shown" || st.s === "sending" ? st.probe : null;
+  const goOn = (words: string, primary: boolean) => (
+    <button
+      type="button"
+      className={primary ? "lm-su-btn" : "lm-su-mini"}
+      data-primary={primary ? "" : undefined}
+      data-enter={primary ? "" : undefined}
+      onClick={() => {
+        if (id && !done) keepTest({ of, ran: false, ok: false, ...(shown?.error ? { error: shown.error } : {}) });
+        pick(done?.ok ? "ok" : "failed");
+      }}
+    >
+      {primary ? Glyph.check : null}
+      <span>{words}</span>
+    </button>
+  );
+  const again = (words: string) => (
+    <button
+      type="button"
+      className="lm-su-mini"
+      onClick={() => {
+        keepTest(null);
+        void preview();
+      }}
+    >
+      {words}
+    </button>
+  );
   return (
     <div className="lm-su-test">
-      <div className="lm-su-tests">
-        {sent ? (
-          <button type="button" className="lm-su-tr" data-sent={sent.ok ? "true" : "bad"} onClick={record(t("setup.engine.test.record.title"), testRecord(id, sent))}>
-            <i />
-            <span>
-              <b>{sent.ok ? t("setup.engine.test.ok", { provider: cellLabel(cellNow(false)) }) : t("setup.engine.test.bad")}</b>
-              <small>
-                {sent.ok
-                  ? [sent.model, sent.latency_ms !== undefined ? t("setup.engine.test.ms", { n: sent.latency_ms }) : null].filter(Boolean).join(" · ")
-                  : (sent.error ?? "")}
-              </small>
-            </span>
-            <em aria-hidden="true">›</em>
-          </button>
-        ) : (
-          <div className="lm-su-tr" data-wait="">
-            <i />
-            <span>
-              <b>{t("setup.engine.test.writing")}</b>
-              <small>{st.s === "running" ? t("setup.engine.test.running") : st.s === "after" ? st.why : t("setup.engine.test.notRun")}</small>
-            </span>
+      {done ? (
+        <>
+          <div className="lm-su-row">
+            {goOn(done.ok ? t("setup.engine.test.right") : t("setup.engine.test.goOn"), true)}
+            {again(t("setup.engine.test.again"))}
           </div>
-        )}
-        <div className="lm-su-tr" data-wait="" data-later="">
-          <i />
-          <span>
-            <b>{t("setup.engine.test.private")}</b>
-            <small>{t("setup.engine.test.private.sub")}</small>
-          </span>
-          <em className="lm-su-tag">{t("setup.tag.later")}</em>
-        </div>
-      </div>
-      <div className="lm-su-row">
-        {st.s === "after" ? (
-          <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick("after")}>
-            {Glyph.check}
-            <span>{t("setup.engine.test.afterSign")}</span>
-          </button>
-        ) : sent ? (
-          <>
-            <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick(sent.ok ? "ok" : "failed")}>
-              {Glyph.check}
-              <span>{sent.ok ? t("setup.engine.test.right") : t("setup.engine.test.goOn")}</span>
-            </button>
-            <button type="button" className="lm-su-mini" onClick={() => void run()}>
-              {t("setup.engine.test.again")}
-            </button>
-          </>
-        ) : (
-          <button type="button" className="lm-su-btn" data-primary="" data-enter="" disabled={st.s === "running" || !id} onClick={() => void run()}>
-            {Glyph.bolt}
-            <span>{st.s === "running" ? t("setup.engine.test.running") : t("setup.engine.test.run")}</span>
-          </button>
-        )}
-        <button type="button" className="lm-su-mini" data-ghost="" onClick={record(t("setup.engine.test.sends.title"), probeSends(id, sent?.model))}>
-          {t("setup.engine.test.what")}
-        </button>
-      </div>
+          {done.probe ? <Sent probe={done.probe} after /> : <p className="lm-su-status" data-s="warn" role="alert">{done.error}</p>}
+        </>
+      ) : st.s === "refused" ? (
+        <>
+          <p className="lm-su-status" data-s="warn" role="alert">
+            {st.why}
+          </p>
+          <div className="lm-su-row">
+            {again(t("setup.engine.signin.check"))}
+            {goOn(t("setup.engine.test.goOn"), false)}
+          </div>
+        </>
+      ) : shown ? (
+        <>
+          <p className="lm-su-status" data-s={shown.ok ? undefined : "warn"} role="status">
+            {shown.ok && option ? costWords(option, shown) : (shown.error ?? t("settings.try.wouldFail"))}
+          </p>
+          <div className="lm-su-row">
+            {shown.ok ? (
+              <button type="button" className="lm-su-btn" data-primary="" data-enter="" disabled={st.s === "sending"} onClick={() => void send(shown)}>
+                {Glyph.bolt}
+                <span>{st.s === "sending" ? t("settings.try.sending") : t("setup.engine.test.run")}</span>
+              </button>
+            ) : (
+              <>
+                {again(t("setup.engine.signin.check"))}
+                {goOn(t("setup.engine.test.goOn"), false)}
+              </>
+            )}
+          </div>
+          <Sent probe={shown} after={false} />
+        </>
+      ) : (
+        <p className="lm-su-status" role="status">
+          {t("settings.try.previewing")}
+        </p>
+      )}
     </div>
   );
-}
-
-function testRecord(id: EngineId | null, p: Probe): string {
-  return [
-    t("setup.engine.test.rec.to", { to: cellLabel(cellNow(false)) }),
-    t("setup.engine.test.rec.sent", { what: probeSends(id, p.model) }),
-    p.ok ? t("setup.engine.test.rec.ok", { model: p.model ?? "", ms: p.latency_ms ?? 0 }) : t("setup.engine.test.rec.bad", { why: p.error ?? "" }),
-    t("setup.engine.test.rec.not"),
-  ].join("\n");
-}
-
-/** L2: a record opened over the stage (a test call, the key vault). */
-export function openRecord(title: string, body: string): void {
-  const layer = useWalk.getState().layer;
-  useWalk.setState({ layer: { from: layer?.from ?? "record", title: layer?.title ?? title, record: { title, id: body } } });
 }
 
 // ---------- the signature ----------
@@ -379,13 +429,14 @@ export function engineSign(): SignItem {
   const key = accessOf(c) === "key";
   const id = CELL_ENGINE[c];
   const cap = typeof E().cap === "number" ? (E().cap as number) : CAP_SUGGESTED;
-  const held = X()["engine.held"] as string | undefined;
+  const held = heldWhy(id);
+  const tested = testFor(id);
   const fields: [string, string][] = [
     [t("setup.engine.sign.f.engine"), key ? t("setup.engine.sign.v.key", { name: cellLabel(c) }) : t("setup.engine.sign.v.plan", { name: cellLabel(c), program: PROGRAM[id] ?? id })],
     [t("setup.engine.sign.f.stored"), key ? keySourceWords(view?.keys?.[providerOf(c) as KeyProvider]) : t("setup.engine.sign.v.program", { program: PROGRAM[id] ?? id })],
     [t("setup.engine.sign.f.spend"), key ? t("setup.engine.sign.v.cap", { n: cap }) : t("setup.engine.sign.v.plan.spend")],
     [t("setup.engine.sign.f.private"), t("setup.engine.sign.v.private")],
-    [t("setup.engine.sign.f.test"), testWords()],
+    [t("setup.engine.sign.f.test"), testWords(tested)],
   ];
   const checks: SignItem["checks"] = [
     { text: key ? t("setup.engine.sign.c.key") : t("setup.engine.sign.c.plan", { program: PROGRAM[id] ?? id }) },
@@ -393,6 +444,7 @@ export function engineSign(): SignItem {
     { text: t("setup.engine.sign.c.change") },
     { text: t("setup.engine.sign.c.private"), warn: true },
     ...(key ? [] : [{ text: t("setup.engine.sign.c.terms"), warn: true }]),
+    ...(tested?.ok ? [] : [{ text: tested?.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone"), warn: true }]),
     ...(held ? [{ text: t("setup.engine.sign.c.held", { why: held }), warn: true }] : []),
   ];
   return {
@@ -406,13 +458,15 @@ export function engineSign(): SignItem {
     onSign: async () => {
       // the limit first: a refused one chooses nothing, so no key engine runs without the limit signed for
       if (key && useSetupData.getState().spend?.month_usd !== cap) await storeCap(cap);
+      // signing without a test call is remembered until one passes
+      if (!testFor(id)) keepTest({ of: testOf(id), ran: false, ok: false });
       try {
         // the same engine signed again keeps the model chosen for it in Settings
-        putView(await api.chooseEngine(id, held ? true : undefined, view?.choice === id ? view.choice_model : undefined));
+        putView(await api.chooseEngine(id, held ? true : undefined, willRun(id, view) || undefined));
       } catch (e) {
         if (e instanceof DaemonError && e.error === "switch_held") {
           useWalk.getState().set((w) => {
-            w.x["engine.held"] = e.reason;
+            w.x["engine.held"] = { of: testOf(id), why: e.reason };
           });
           lm().sign(engineSign());
         }
@@ -438,14 +492,16 @@ async function storeCap(n: number): Promise<void> {
   if (spend) useSetupData.setState({ spend, spendProblem: "" });
 }
 
-function testWords(): string {
-  const v = E().test;
-  const p = X()["engine.test"] as { ok: boolean } | undefined;
-  if (v === "after") return t("setup.engine.sign.v.testAfter");
-  if (v === "failed" || (p && !p.ok)) return t("setup.engine.sign.v.testBad");
-  if (v === "ok") return t("setup.engine.sign.v.testOk");
-  return t("setup.engine.sign.v.testNone");
+function testWords(tested: TestRecord | undefined): string {
+  if (tested?.ok) return t("setup.engine.sign.v.testOk");
+  return tested?.ran ? t("setup.engine.sign.v.testBad") : t("setup.engine.sign.v.testNone");
 }
+
+/** The test of the account picked in the walk. */
+const testNow = () => {
+  const id = engineNow();
+  return id ? testFor(id) : undefined;
+};
 
 // ---------- the phase ----------
 
@@ -568,28 +624,15 @@ export function enginePhase(): PhaseDef {
       kind: "test",
       slot: "test",
       noUnsure: true,
+      noDecide: t("setup.engine.test.noDecide"),
       q: t("setup.engine.test.q"),
       why: t("setup.engine.test.why"),
-      decide: async () => {
-        const id = engineNow();
-        if (!id) return undefined;
-        try {
-          const p = await api.probeCandidate(id);
-          useWalk.getState().set((w) => {
-            w.x["engine.test"] = { ok: !!p?.ok, ...(p?.model ? { model: p.model } : {}), ...(p?.error ? { error: p.error } : {}) };
-          });
-          return p?.ok ? "ok" : "failed";
-        } catch (e) {
-          return notBuilt(e) ? "after" : "failed";
-        }
-      },
-      label: (v) => (v === "ok" ? t("setup.engine.test.label.ok") : v === "after" ? t("setup.engine.test.label.after") : t("setup.engine.test.label.bad")),
-      said: (v) => (v === "after" ? line("setup.engine.test.said.after") : line("setup.engine.test.said")),
+      label: (v) => (v === "ok" ? t("setup.engine.test.label.ok") : t("setup.engine.test.label.bad")),
+      said: () => line("setup.engine.test.said"),
       more: () => (
         <>
           <p className="lm-su-lead">{t("setup.engine.test.more.lead")}</p>
           <ul>
-            <li>{t("setup.engine.test.more.writing")}</li>
             <li>{t("setup.engine.test.more.private")}</li>
           </ul>
         </>
@@ -624,19 +667,6 @@ export function enginePhase(): PhaseDef {
         w.done.engine = true;
       });
       await useMain.getState().loadEngine();
-      if (E().test === "after") {
-        try {
-          const p = await api.probe();
-          useWalk.getState().set((w) => {
-            w.x["engine.test"] = { ok: !!p?.ok, ...(p?.model ? { model: p.model } : {}), ...(p?.latency_ms !== undefined ? { latency_ms: p.latency_ms } : {}), ...(p?.error ? { error: p.error } : {}) };
-          });
-          void speak(p?.ok ? line("setup.engine.finish.tested", { name: cellLabel(cellOf(E().account)) }) : line("setup.engine.finish.testBad", { why: p?.error ?? "" }));
-          await sleep(1800);
-        } catch (e) {
-          void speak(line("setup.engine.finish.testBad", { why: reasonOf(e, t("setup.problem.unknown")) }));
-          await sleep(1800);
-        }
-      }
       const done = useWalk.getState().walk.done;
       void speak(line("setup.engine.finish"));
       await sleep(1500);
@@ -699,13 +729,13 @@ export function engineParts(): PartDef[] {
       ph: "engine",
       at: { engine: [60, 30], "engine@center": [88, 12] },
       title: t("setup.part.test"),
-      state: () => (E().test === "ok" ? "set" : E().test === "after" ? "default" : E().test === "failed" ? "warm" : has("engine", "account") ? "empty" : "later"),
+      state: () => (testNow()?.ok ? "set" : testNow()?.ran ? "warm" : has("engine", "account") ? "empty" : "later"),
       draw: () => ({
         mark: "bolt",
         label: t("setup.part.test"),
-        value: E().test === "ok" ? t("setup.part.test.ok") : E().test === "after" ? t("setup.part.test.after") : E().test === "failed" ? t("setup.part.test.bad") : t("setup.part.test.none"),
+        value: testNow()?.ok ? t("setup.part.test.ok") : testNow()?.ran ? t("setup.part.test.bad") : t("setup.part.test.none"),
       }),
-      open: () => <p>{probeSends(engineNow())}</p>,
+      open: () => <p>{testWords(testNow())}</p>,
     },
     {
       id: "vault",
@@ -811,8 +841,8 @@ export function engineLinks(): LinkDef[] {
   const chosen = () => has("engine", "account");
   return [
     { id: "you-a", from: "you", to: "athena", modes: ["engine"], state: () => "faint" },
-    { id: "a-test", from: "athena", to: "test", modes: ["engine"], state: () => (E().test === "ok" ? "set" : chosen() ? "empty" : "faint") },
-    { id: "test-cloud", from: "test", to: "cloud", modes: ["engine"], state: () => (done() ? "live" : E().test === "ok" ? "set" : chosen() ? "empty" : "faint") },
+    { id: "a-test", from: "athena", to: "test", modes: ["engine"], state: () => (testNow()?.ok ? "set" : chosen() ? "empty" : "faint") },
+    { id: "test-cloud", from: "test", to: "cloud", modes: ["engine"], state: () => (done() ? "live" : testNow()?.ok ? "set" : chosen() ? "empty" : "faint") },
     { id: "a-cloud", from: "athena", to: "cloud", modes: ["all"], state: () => (done() ? "live" : chosen() ? "empty" : "faint") },
     { id: "a-vault", from: "athena", to: "vault", modes: ["all", "engine"], state: () => (has("engine", "signin") || has("engine", "key") ? "set" : "empty") },
     { id: "v-priv", from: "vault", to: "privacy", modes: ["all", "engine"], state: () => "faint" },
