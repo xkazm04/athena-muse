@@ -5,14 +5,13 @@ from __future__ import annotations
 import builtins
 import json
 import re
-import shutil
 import sqlite3
 import typing
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
 
-from athena.browser.files import space_dir
+from athena import leftovers
 from athena.busy import Busy
 from athena.clock import mint, now_iso
 from athena.codes import closed, said
@@ -37,10 +36,8 @@ from athena.contracts import (
     SpacePhase,
     SpaceSummary,
 )
-from athena.drafts.store import remove_folder
 from athena.errors import ApiError
 from athena.memory import keep_gone, unheld
-from athena.openwork.store import forget as forget_roadmap
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import (
@@ -506,7 +503,9 @@ class Spaces:
         (ADR 0066), then the space.
         Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
-        memories go, so its words are in no file."""
+        memories go, so its words are in no file. A file another program holds does not stop it: `left`
+        is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
+        folder waits for `settle`."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         from athena.links.store import unname  # imported here: the links store admits through this module
@@ -526,6 +525,7 @@ class Spaces:
                     "SELECT app_id FROM apps WHERE space_id = ? AND token_sealed IS NOT NULL", (space_id,)
                 )
             ]
+            leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             # ADR 0066: a shared project's people go with it: every membership, open invitation, the
             # offer that brought it here, its envelopes and its outbox. Nobody is told; nothing is sent.
@@ -564,21 +564,24 @@ class Spaces:
             db.execute(
                 "UPDATE settings SET value = '' WHERE key = ? AND value = ?", (ACTIVE_SPACE_KEY, space_id)
             )
-        for draft_id in drafts:
-            remove_folder(self._data_dir, draft_id)
         from athena.apps.store import forget_tokens  # imported here: the apps store reads this module
 
         forget_tokens(self._data_dir, sealed)
-        files = space_dir(self._data_dir, space_id)
-        if files is not None and files.is_dir():
-            shutil.rmtree(files)
-        forget_roadmap(self._data_dir, space_id)  # the readable copy of its roadmap
+        left = leftovers.clear(self._data_dir, self._store, space_id, keep_work=True)
         self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
         if self._data_dir is not None:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))
-        return {
+        out: SpaceErased = {
             "id": space_id,
             "episodes": counts.get("episode", 0),
             "facts": counts.get("fact", 0),
             "turns": turns,
         }
+        if left:
+            out["left"] = True
+        return out
+
+    def settle(self, space_id: str) -> bool:
+        """Once an erased project's runs have ended: the rest of what it owes. True while something is
+        left."""
+        return leftovers.clear(self._data_dir, self._store, space_id)

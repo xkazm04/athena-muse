@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from athena import leftovers
 from athena.agents.store import Agents
 from athena.apps.client import AppClients
 from athena.apps.store import Apps
@@ -144,6 +145,7 @@ class Daemon:
         daemon.conversation.close_unanswered()  # ADR NEXT-v: a question the app closed on gets its reply
         standing_trust.start(daemon)  # a schedule waiting on its site's card says when it is decided
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
+        leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         needs.sweep(daemon)  # LIFECYCLE.md §4: needs left past their days are erased

@@ -481,6 +481,7 @@ def test_a_project_closed_or_erased_ends_its_run(kit: Kit, tmp_path: Path) -> No
     held = kit.daemon.runs.held(kit.space)
     kit.daemon.spaces.erase(kit.space)
     kit.daemon.runs.forget_space(kit.space, held)
+    assert not kit.daemon.spaces.settle(kit.space)
     assert copies(kit) == [] and not (kit.data / "spaces" / kit.space / "work").exists()
     assert kit.daemon.store.query("SELECT * FROM agent_runs") == []
     assert run["branch"] in branches(kit)  # what was committed stays the person's

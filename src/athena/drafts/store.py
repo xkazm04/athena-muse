@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import sqlite3
 import typing
 from pathlib import Path
 from typing import Any, cast
 
+from athena import leftovers
 from athena.clock import mint, now_iso
 from athena.contracts import Coverage, Draft, Slot
 from athena.drafts import DRAFT_PREFIX
@@ -45,12 +45,6 @@ def folder(data_dir: Path | None, draft_id: str) -> Path | None:
     if data_dir is None or not DRAFT_ID.fullmatch(draft_id):
         return None
     return data_dir / "drafts" / draft_id
-
-
-def remove_folder(data_dir: Path | None, draft_id: str) -> None:
-    path = folder(data_dir, draft_id)
-    if path is not None and path.is_dir():
-        shutil.rmtree(path)
 
 
 def _slots(raw: str) -> frozenset[Slot]:
@@ -178,10 +172,13 @@ class Drafts:
             return self.put(draft, skipped=skip)
 
     def delete(self, draft_id: str) -> None:
-        """Abandons the draft: its row and its folder. Its Project stays."""
-        if self._store.run("DELETE FROM drafts WHERE id = ?", (draft_id,)) == 0:
-            raise ApiError("unknown_ref", "there is no such draft")
-        remove_folder(self._data_dir, draft_id)
+        """Abandons the draft: its row and its folder. Its Project stays. A file another program holds
+        keeps the folder owed (ADR NEXT-ag)."""
+        with self._store.tx() as db:
+            if db.execute("DELETE FROM drafts WHERE id = ?", (draft_id,)).rowcount == 0:
+                raise ApiError("unknown_ref", "there is no such draft")
+            leftovers.owe(self._data_dir, draft_id)
+        leftovers.clear(self._data_dir, self._store, draft_id)
 
     def in_space(self, space_id: str) -> list[str]:
         """The ids of the drafts in a space."""

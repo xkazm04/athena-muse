@@ -688,16 +688,17 @@ class Runs:
         return self._table().of_space(space_id) if self._daemon is not None and space_id else []
 
     def forget_space(self, space_id: str, runs: list[Run]) -> None:
-        """After a project was erased: ends its run and removes every working copy it had. The branches
-        in the person's own repository stay theirs."""
+        """After a project was erased: ends its run and removes every working copy it had, with git's
+        note of each. The branches in the person's own repository stay theirs, and `spaces.settle`
+        removes the folder they stood in."""
         if self._daemon is None or self._daemon.data_dir is None or not space_id:
             return
         self._end(lambda live: live.space_id == space_id, "runs.stopped_closed")
         for run in runs:
-            self._drop_copy(run)
-        work = self._daemon.data_dir.resolve() / "spaces" / space_id / "work"
-        if not delete_tree(work):
-            log.warning("a run's files could not all be removed")
+            try:
+                self._drop_copy(run)
+            except Exception as e:  # git would not answer: the erase goes on, the folder stays owed
+                log.warning("a run's working copy was not dropped (%s)", type(e).__name__)
 
     # --- working one run ------------------------------------------------------------------------------
 
