@@ -22,6 +22,11 @@ pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desk
 shards by each file's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
 output stays in `runs/gates/`.
 
+`node scripts/where.mjs <name>` prints one type, function or constant with what it is made of and who uses it;
+`where.mjs spaces/{id}/since` a route's two ends; `where.mjs night work` the parts of the app that match, with their
+files, tests and feature pages, from `context-map.json` (36 parts, every source and test file in one). Ask it before
+opening a long file or searching for a word.
+
 `node scripts/look.mjs <place>` opens a place of the seeded app, waits until it is ready, writes its picture and
 says what the console said and which words do not fit ([features/dev-modes](docs/features/dev-modes.md)): use it instead of a
 browser script and a guessed sleep.
