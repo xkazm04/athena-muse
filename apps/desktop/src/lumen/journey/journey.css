@@ -2168,6 +2168,42 @@
   inline-size: min(760px, 100%);
 }
 
+/* Asked inside a panel (the next round, the next run of a playbook): in its column, at its size. */
+[data-lumen] .lm-panel .jr-start {
+  position: static;
+  display: block;
+  padding: 0;
+}
+
+[data-lumen] .lm-panel .jr-startf {
+  inline-size: auto;
+  max-inline-size: 560px;
+  gap: 8px;
+  justify-items: start;
+  align-items: flex-start;
+  text-align: start;
+}
+
+[data-lumen] .lm-panel .jr-start .jr-hello {
+  font: 500 var(--lm-fs-read) / 1.4 var(--lm-sans);
+  letter-spacing: normal;
+  text-align: start;
+}
+
+[data-lumen] .lm-panel .jr-start .jr-box {
+  align-self: stretch;
+  justify-self: stretch;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-panel .jr-start .jr-box textarea {
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .lm-panel .jr-start .jr-hint {
+  text-align: start;
+}
+
 [data-lumen] .jr-hello {
   font: 300 var(--fs-xl) / 1.15 var(--lm-sans);
   letter-spacing: -0.03em;

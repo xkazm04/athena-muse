@@ -26,7 +26,10 @@ export function SentenceForm({ hello, grows, reuses, onStarted }: SentenceFormPr
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ reason: string; planned: boolean } | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.form?.scrollIntoView?.({ block: "nearest" }); // in a panel its button may be past the foot
+  }, []);
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     const sentence = text.trim();
@@ -58,7 +61,7 @@ export function SentenceForm({ hello, grows, reuses, onStarted }: SentenceFormPr
             rows={2}
             value={text}
             maxLength={BUILDUP_SENTENCE_MAX}
-            placeholder={t("journey.start.placeholder")}
+            placeholder={grows || reuses ? undefined : t("journey.start.placeholder")}
             disabled={busy}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {

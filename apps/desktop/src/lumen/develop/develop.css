@@ -11,18 +11,18 @@
   block-size: 100%;
 }
 
-/* The panel says under the band what could not be counted: the band leaves it that line. */
-[data-lumen] .lm-pb:has(> .lm-partial):has(> .lm-pb__body > .lm-dv-out) {
+/* The panel says under the band, and under the paths, what could not be counted: they leave it that line. */
+[data-lumen] .lm-pb:has(> .lm-partial):has(> .lm-pb__body > :is(.lm-dv-out, .lm-dv-pathb)) {
   display: flex;
   flex-direction: column;
 }
 
-[data-lumen] .lm-pb:has(> .lm-partial) > .lm-pb__body:has(> .lm-dv-out) {
+[data-lumen] .lm-pb:has(> .lm-partial) > .lm-pb__body:has(> :is(.lm-dv-out, .lm-dv-pathb)) {
   flex: 1 1 0;
   min-block-size: 0;
 }
 
-[data-lumen] .lm-pb__body:has(> .lm-dv-out) + .lm-partial {
+[data-lumen] .lm-pb__body:has(> :is(.lm-dv-out, .lm-dv-pathb)) + .lm-partial {
   flex: none;
   margin-block: 2px 0;
 }

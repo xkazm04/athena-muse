@@ -357,7 +357,7 @@ export function ReuseViz({ reuse, missing, edits, onEdit }: { reuse: ReusePrevie
   return (
     <div className="lm-dv-reuse">
       <section>
-        <h6>{t("develop.reuse.kit", { title: reuse.title })}</h6>
+        <h6>{t("develop.reuse.kit", { title: edits?.title?.trim() || reuse.title })}</h6>
         <div className="lm-dv-kit">
           {reuse.kit.map((k, i) => (
             <div key={k.label} className="lm-dv-kc" style={{ "--i": i } as CSSProperties} title={k.detail}>

@@ -429,6 +429,21 @@ describe("The Develop stage", () => {
     expect(api.develop).toHaveBeenCalledWith("spc_a", expect.objectContaining({ path: "reuse", words: { "q.q1.o1.label": "A letter to the landlord" } }));
   });
 
+  it("signs the playbook's name as the person left it", async () => {
+    const title = VIEW.reuse.title;
+    vi.mocked(api.spaceDevelop).mockResolvedValue({
+      ...VIEW,
+      suggest: "reuse",
+      signatures: { ...VIEW.signatures, reuse: { title: "Save as a playbook and archive", fields: [{ label: "Playbook", value: title }], checks: [] } },
+      reuse: { ...VIEW.reuse, words: [{ id: "title", role: "title", words: title }] },
+    });
+    await open();
+    const kept = await screen.findByRole("region", { name: "The words it keeps" });
+    expect(signItem()!.fields).toContainEqual(["Playbook", title]);
+    fireEvent.change(within(kept).getByRole("textbox", { name: `Names: ${title}` }), { target: { value: "Quotes " } });
+    expect(signItem()!.fields).toContainEqual(["Playbook", "Quotes"]);
+  });
+
   it("lists the saved playbooks beside the paths, and starts a run from one", async () => {
     const book = {
       id: "rpb_1",

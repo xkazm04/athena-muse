@@ -261,13 +261,15 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const signItem = useMemo<SignItem | null>(() => {
     if (!view || archived || view.signed) return null;
     const sig = view.signatures[path];
+    // the playbook's name as the person left it: what is signed is what is saved
+    const named = path === "reuse" ? edits.title?.trim() || view.reuse.title : "";
     const kept = items.length + answers - dropped.length - unsaid.length;
     const gone = dropped.length + unsaid.length + unlisted;
     return {
       id: signId(id),
       title: sig.title,
       meta: t("develop.sign.meta", { path: pathLabel(path) }),
-      fields: [...sig.fields.map((f) => [f.label, f.value] as [string, string]), [t("develop.sign.memories"), t("develop.sign.memories.value", { kept, dropped: gone })]],
+      fields: [...sig.fields.map((f) => [f.label, named && f.value === view.reuse.title ? named : f.value] as [string, string]), [t("develop.sign.memories"), t("develop.sign.memories.value", { kept, dropped: gone })]],
       checks: [
         ...sig.checks.map((text) => ({ text })),
         ...(gone ? [{ text: t("develop.sign.forget", { n: gone }), warn: true }] : []),
