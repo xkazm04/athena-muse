@@ -71,7 +71,6 @@ SHAPES = {
         "ReusePlaybook",
         "ReuseList",
         "ReuseDeleted",
-        "ReuseStartBody",
         "DevelopAnswer",
     ),
     "setup, shell, locale (ADR 0082)": (

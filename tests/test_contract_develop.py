@@ -159,5 +159,4 @@ def test_every_golden_paths_develop_default_follows_its_recurrence() -> None:
 def test_adr_0094s_additions_are_on_both_sides() -> None:
     for name in ("OutcomeFact", "Outcome", "ReuseRun", "DevelopSigned", "DevelopView", "ReusePlaybook"):
         assert _ts_interface_keys(name) == _py_keys(name), name
-    assert _ts_interface_keys("ReuseStarted") == _py_keys("ReuseStarted")
     assert _ts_union_in_order("DevelopBasis") == list(typing.get_args(contracts.DevelopBasis))

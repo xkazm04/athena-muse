@@ -5800,15 +5800,6 @@ export interface ReuseDeleted {
   id: string;
   deleted: true;
 }
-export interface ReuseStartBody {
-  sentence?: string;
-}
-/** ADR 0094: the answer to starting a playbook until build-ups are built: a new project from its shape
- *  (name, kinds of record, limits; no access) and the playbook with this run counted. */
-export interface ReuseStarted {
-  space: SpaceSummary;
-  playbook: ReusePlaybook;
-}
 export interface DevelopAnswer {
   path: DevelopPath;
   space: SpaceSummary;
@@ -6004,7 +5995,6 @@ export const ROUTES = {
   space_develop: "/spaces/{id}/develop",
   reuse: "/reuse",
   reuse_one: "/reuse/{id}",
-  reuse_start: "/reuse/{id}/start",
   // tone, look and locale (ADR 0082)
   settings_locale: "/settings/locale",
   settings_tone: "/settings/tone",

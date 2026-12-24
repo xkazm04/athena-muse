@@ -5587,7 +5587,7 @@ class OutcomeFact(TypedDict):
 
 class Outcome(TypedDict):
     """GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
-    sentence, at most OUTCOME_FACTS_MAX facts, and the receipts they cite, newest first."""
+    sentence, its facts, the OUTCOME_FACTS_MAX shown first, and the receipts they cite, newest first."""
 
     space_id: str
     headline: str
@@ -5779,23 +5779,6 @@ class ReuseList(TypedDict):
 class ReuseDeleted(TypedDict):
     id: str
     deleted: Literal[True]
-
-
-class ReuseStartBody(TypedDict):
-    """POST /reuse/{id}/start: the next run from the playbook (ADR 0094: a new project from its shape, until
-    a build-up can ask only what it leaves open). `sentence` is the new request; the playbook's title when
-    omitted."""
-
-    sentence: NotRequired[str]
-
-
-class ReuseStarted(TypedDict):
-    """ADR 0094: the answer to POST /reuse/{id}/start until build-ups are built: the new project made from
-    the playbook's shape (its name, kinds of record and limits; no access), and the playbook with this
-    run counted."""
-
-    space: SpaceSummary
-    playbook: ReusePlaybook
 
 
 class DevelopAnswer(TypedDict):
@@ -6190,7 +6173,6 @@ ROUTES = {
     "space_develop": "/spaces/{id}/develop",
     "reuse": "/reuse",
     "reuse_one": "/reuse/{id}",
-    "reuse_start": "/reuse/{id}/start",
     # tone, look and locale (ADR 0082)
     "settings_locale": "/settings/locale",
     "settings_tone": "/settings/tone",
