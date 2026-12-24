@@ -35,6 +35,9 @@ import "./needs.css";
 
 const ADD = "need-add";
 const WORDS = "need-words";
+/** Beside parts, her words past her note are a piece of writing, and a part of the page, from this many
+ *  characters on (a layout rule, not a setting: shorter, they are a note and stay with the questions). */
+const WRITTEN = 600;
 /** Her answer at most this long is set as a figure is, when it is the page's only words (a sum, a word). */
 const SHORT = 80;
 /** Parts on the page beside its overview; the rest open from their own place at L1. */
@@ -167,12 +170,15 @@ export function NeedStage({ project }: StageProps) {
   const drawnAny = blocks.some((shown) => shown.blocks.length > 0) || ((slots?.length ?? 0) > 0 && !later);
   // with nothing drawn and questions to ask, words that run past their lead are what she wrote (a draft):
   // they are the page, and the questions dock beside it (UI night: the job ad behind "Read all")
+  // beside parts, so are words that hold a piece of writing past her note (UI night: the job ad redrawn,
+  // behind "Read all" in the docked panel beside its checklist)
   const doneText = live ? "" : page.answer;
-  const written = !drawnAny && !live && !page.stopped && !!doneText && (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null;
-  // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
   const paras = doneText.trim().split(/\n\s*\n/);
+  const rest = paras.length > 1 ? paras.slice(1).join("\n\n") : "";
+  const written = !live && !page.stopped && !!doneText && (drawnAny ? rest.length >= WRITTEN : (asks.length > 0 || !!offer || draft) && leadOf(doneText) !== null);
+  // her first paragraph says what she wrote; it stays with the questions, and the rest is the page
   const about = written && paras.length > 1 ? paras[0]! : null;
-  const wrote = about ? paras.slice(1).join("\n\n") : doneText;
+  const wrote = about ? rest : doneText;
   const place: DecisionPlace = drawnAny || written ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
   const pill = small && place !== "answer";
   const toOpen = useCallback(() => {
@@ -224,7 +230,7 @@ export function NeedStage({ project }: StageProps) {
     const loose: Entry[] = unplaced(slots, blocks).flatMap((shown, round) =>
       shown.blocks.map((block) => ({ block, value: shown.values[block.id], id: `need-part-${round}-${block.id}`, kind: block.kind })),
     );
-    const all = [...placed, ...loose];
+    const all: Entry[] = [...(written && drawnAny ? [{ id: WORDS, kind: WORDS }] : []), ...placed, ...loose];
     const graphic = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
     const top = thin(graphic[0]?.value?.overview) ? [] : graphic;
     // the parts whose lines the overview draws stand aside at L0: its graphic is their overview and opens
@@ -234,11 +240,12 @@ export function NeedStage({ project }: StageProps) {
     const rest = all.filter((p) => !graphic.includes(p) && !drawn.includes(p));
     // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
     const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
-    const plan = pagePlan(shown.map((p) => shapeOf(p, top.includes(p))));
+    const plan = pagePlan(shown.map((p) => (p.id === WORDS ? { kind: WORDS, lines: wrote.split(/\n\s*\n/).length, weight: "primary" as const } : shapeOf(p, top.includes(p)))));
     const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN), ...drawn];
     const defs = parts.map((p, n): PanelDef => {
       const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
       const spare = n >= plan.length;
+      if (p.id === WORDS) return { ...wordsPanel(wrote), ...size, spare };
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
       return {
         ...partPanel(
@@ -253,7 +260,7 @@ export function NeedStage({ project }: StageProps) {
     });
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
     return [...defs, add];
-  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running]);
+  }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote]);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
   const stopped = live ? "" : page.stopped || (here && failed ? words : "");
@@ -326,7 +333,7 @@ export function NeedStage({ project }: StageProps) {
 
   return (
     <>
-      <PanelGrid panels={written ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels} label={project?.name} rows={3} />
+      <PanelGrid panels={written && !drawnAny ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels} label={project?.name} rows={3} />
       {project ? (
         <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
           {pill ? null : (

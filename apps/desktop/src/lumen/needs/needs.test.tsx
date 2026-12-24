@@ -501,6 +501,19 @@ describe("the decision panel on a need's page", () => {
     expect(within(decisions()).getByText("Where will you marry?")).toBeTruthy();
   });
 
+  it("beside parts, makes a piece of writing past her note a part of the page, and keeps a short note with the questions", async () => {
+    const body = Array.from({ length: 8 }, (_, n) => `**Section ${n + 1}.** ${"Words of the ad that run on. ".repeat(3)}`).join("\n\n");
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: `Here is the ad redrawn.\n\n${body}` }]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")].map((p) => p.getAttribute("aria-label"));
+    expect(shown).toEqual(["What she wrote", "First pass"]);
+    expect(within(decisions()).getByText("Here is the ad redrawn.")).toBeTruthy();
+    cleanup();
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "A first pass.\n\nCheck the listings first." }]);
+    await open("#p/spc_n/use");
+    expect([...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")].map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
+  });
+
   it("lets a board that holds only its part's words stand aside, and the part stands (UI night: the café's three items over a table)", async () => {
     const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
     const words = { kind: "board" as const, title: "When to reorder", assumed: false, tiles: [{ id: "part-1~a", label: "Comparable flats", item: "First pass/Comparable flats" }] };
