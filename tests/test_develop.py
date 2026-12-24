@@ -303,7 +303,7 @@ def test_a_project_built_up_follows_its_answer_about_after_delivery(
         book = answer["playbook"]
         assert book["intake"] == "calibrate" and book["questions"][0].get("material") is None
         assert book["answers"] == [  # under the playbook's own ids
-            {"question": "q1", "values": ["o1"], "source": "you", "at": "2026-03-01T09:00:00Z"}
+            {"question": "q1", "values": ["o1"], "source": "you", "at": book["made"]}
         ]
         assert all("state" not in p for p in book["parts"])
     finally:

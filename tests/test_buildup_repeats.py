@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import copy
 import json
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
@@ -130,3 +131,33 @@ def test_reuses_is_refused_beside_grows_and_for_no_playbook(client: TestClient, 
     assert both.status_code == 400, both.text
     unknown = client.post("/buildups", json={"sentence": "Again.", "reuses": "rpb_none"})
     assert unknown.status_code == 404 and unknown.json()["error"] == "unknown_ref"
+
+
+#: What a playbook holds that is no word of the person's: ids of its own, and names from fixed lists.
+TOKEN = re.compile(r"[a-z0-9_-]{1,24}")
+STAMPS = {"made", "at"}
+OURS = {"left_out", "left_out_code"}
+
+
+def _strings(value: Any, key: str = "") -> Iterator[tuple[str, str]]:
+    if isinstance(value, str):
+        yield key, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            if k not in OURS:
+                yield from _strings(v, k)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v, key)
+
+
+def test_nothing_is_kept_that_was_not_listed(
+    client: TestClient, daemon: Daemon, written: Callable[[dict[str, Any]], None]
+) -> None:
+    space = _delivered(client, daemon, written)
+    v = _view(client, space)
+    book = _save(client, space, v["rev"]).json()["playbook"]
+    listed = {w["words"] for w in v["reuse"]["words"]}
+    kept = list(_strings({k: x for k, x in book.items() if k != "id"}))
+    assert [(k, x) for k, x in kept if x not in listed and k not in STAMPS and not TOKEN.fullmatch(x)] == []
+    assert {x for k, x in kept if k in STAMPS} == {book["made"]}  # never when an answer was given

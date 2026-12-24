@@ -204,9 +204,9 @@ def _question(q: Question) -> Question:
     return cast("Question", {k: v for k, v in q.items() if k != "material"})
 
 
-def _answer(a: Answer) -> Answer:
-    """An answer as option values only: never the person's note or what they marked."""
-    return cast("Answer", {k: v for k, v in a.items() if k not in ("note", "payload")})
+def _answer(a: Answer, made: str) -> Answer:
+    """An answer as option values only: never the person's note, what they marked or when they gave it."""
+    return cast("Answer", {**{k: v for k, v in a.items() if k not in ("note", "payload")}, "at": made})
 
 
 def title_of(h: History) -> str:
@@ -299,7 +299,7 @@ def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = fr
         parts, questions, answers = _renumbered(
             cast("list[dict[str, Any]]", planned),
             [cast("dict[str, Any]", _question(q)) for q in plan.get("questions", [])],
-            [cast("dict[str, Any]", _answer(a)) for a in given if a["question"] not in gone],
+            [cast("dict[str, Any]", _answer(a, made)) for a in given if a["question"] not in gone],
         )
         out = {
             "id": playbook_id,
