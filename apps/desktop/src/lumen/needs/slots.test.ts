@@ -59,6 +59,17 @@ describe("the places of a need's page", () => {
       [3, 4, 2],
     ]);
     expect(sizes(pagePlan([overview("map")]))).toEqual([[0, 12, 3]]);
+    // played (mortgage, UI night): five milestones under a tall board stood one row tall, "5 more" alone; a
+    // single list beside a tall overview is its column, however short
+    expect(sizes(pagePlan([overview("board", 15), part("timeline", 5)]))).toEqual([
+      [0, 8, 3],
+      [1, 4, 3],
+    ]);
+    // a wide table stays under it
+    expect(sizes(pagePlan([overview("board", 15), part("table", 5, { columns: 4 })]))).toEqual([
+      [0, 12, 2],
+      [1, 12, 1],
+    ]);
   });
 
   it("knows how tall an overview's graphic reads", () => {

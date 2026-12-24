@@ -57,6 +57,7 @@ export function overviewRows(spec: OverviewSpec | undefined): number {
 const RANK: Record<SlotWeight, number> = { primary: 0, supporting: 1, aside: 2 };
 const wide = (p: PagePart) => p.kind === "table" && (p.columns ?? 0) >= WIDE_COLUMNS;
 /** A part that reads well as a narrow column the page's height: a list of things, not a wide table. */
+const listKind = (p: PagePart) => p.kind === "checklist" || p.kind === "timeline" || (p.kind === "table" && !wide(p));
 const columnar = (p: PagePart) => (p.kind === "checklist" || p.kind === "timeline" || (p.kind === "table" && !wide(p))) && p.lines >= COLUMN_LINES;
 
 /** The parts beside an overview in the order they take their places: the more they matter, the sooner;
@@ -102,7 +103,10 @@ export function pagePlan(parts: readonly PagePart[]): Placed[] {
   if (top === 0 && !ranked.length) return [{ at: 0, span: 12, rows: PAGE_ROWS }];
   // the column: of the lists that read as one, the one that matters most, the longest among equals
   const lists = ranked.filter((n) => columnar(parts[n]!)).sort((a, b) => RANK[parts[a]!.weight ?? "supporting"] - RANK[parts[b]!.weight ?? "supporting"] || parts[b]!.lines - parts[a]!.lines);
-  const column = lists[0];
+  // a single list beside an overview is its column however short: under a tall graphic its one row held
+  // no line at all (UI night: the mortgage's five milestones, "5 more" alone)
+  const only = top === 0 && ranked.length === 1 && listKind(parts[ranked[0]!]!) ? ranked[0] : undefined;
+  const column = lists[0] ?? only;
   // The overview is drawn from the parts, so the parts' lines come first: with three parts, or a second
   // long list beside the column, each needs two rows to show its lines (played: the wedding's and the
   // trip's lists stood one row tall showing only "11 more"), and the overview takes one row across.
