@@ -54,12 +54,19 @@ the mistake whatever the model writes.
 - **When the panel is centred, let three options stand in one row, each tag under its option's words**,
   because two columns sent the third option under the foot, and a tag beside the words left the label
   three words wide. Wedding, `b1-wedding-1-after`. Panel CSS (`needs.css`, a container query).
-- **When a question is answered, show what was asked over what was picked, both whole**, because side by
-  side the question was cut to "Where will the weddin…". Wedding, `b1-wedding-old-after`. Panel CSS.
 - **When a question opens whose options run past the panel's foot, the panel scrolls to it**, so its
-  options get the panel's height before her words above, which are a scroll back (its top fades): the
-  docked panel at 1366 showed a question's first option only. Wedding, flat, `k-wed-open` →
-  `m-wed-open`. Panel (`Decision.tsx`).
+  options get the panel's height before her words above, which are a scroll back: the docked panel at
+  1366 showed a question's first option only. Wedding, flat, `k-wed-open` → `m-wed-open`. Panel
+  (`Decision.tsx`).
+- **When the panel scrolls, it comes to rest with a whole part at its top (a question's heading, an
+  answered line, an option) under a rule, and ends on the last part whole below it**: every whole part
+  is a snap point at its start, and the end is reckoned again where a scroll rests. Because snapped by
+  their ends, the panels of the appointments, the dinners, the Spanish plan and the wedding sliced a
+  heading at their top under a fade (the critic b4, cause 3). Panel (`needs.css` `scroll-snap-align:
+  start`, `needs/wholeEnd.ts` on `scrollend`).
+- **When a question is answered, it folds into one whole line: what was asked, cut short, and what was
+  picked**, because folded in two lines each the answered questions pushed the open one under the
+  panel's foot. Panel CSS (`.lm-dc-q__fold`).
 
 ## The layout
 

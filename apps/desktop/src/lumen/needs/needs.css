@@ -743,23 +743,25 @@
   padding-block-end: 0;
   mask-image: none;
   border-block-end: 1px solid var(--lm-line);
-  /* scrolled, by the person or by a focus, it comes to rest on a whole option too (UI night: the café's
-     panel, scrolled to its next question, stopped on half of "In my own words") */
-  scroll-snap-type: y proximity;
-  scroll-padding-block-end: 4px;
+  /* scrolled, by the person or to its open question, it comes to rest with a whole part at its top, a
+     question's heading or an answered line (wholeEnd ends it on a whole part below): never a heading
+     sliced at the top (UI night, critic b4: the wedding's, the dinners', the Spanish plan's and the
+     appointments' panels) */
+  scroll-snap-type: y mandatory;
 }
 
-/* scrolled, its top fades: the words above are reached by scrolling back, not cut */
+/* scrolled, its top says the words above are a scroll back with a rule, as its foot does: a fade would
+   wash out the heading that stands there */
 [data-lumen] .lm-dc__body[data-scrolled] {
-  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px);
+  border-block-start: 1px solid var(--lm-line);
 }
 
 [data-lumen] .lm-dc__body[data-scrolled]:not([data-whole]) {
-  mask-image: linear-gradient(180deg, transparent, var(--lm-mask) 28px, var(--lm-mask) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
 }
 
 [data-lumen] .lm-dc__body[data-whole] :is(.lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot) {
-  scroll-snap-align: end;
+  scroll-snap-align: start;
 }
 
 [data-lumen] .lm-dc__said {
@@ -831,11 +833,12 @@
 
 /* an answered question: what was asked over what was picked, both whole; side by side the question was
    cut to "Where will the weddin…" */
+/* an answered question is one whole line: what was asked, cut short, and what was picked (UI night,
+   critic b4: two lines each, the panel's question pushed under its foot) */
 [data-lumen] .lm-dc-q__fold {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 10px;
   inline-size: 100%;
   padding: 7px 4px;
   border: 0;
@@ -852,11 +855,21 @@
 }
 
 [data-lumen] .lm-dc-q__asked {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-dc-q__picked {
+  flex: 0 1 auto;
+  max-inline-size: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 500;
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink);
