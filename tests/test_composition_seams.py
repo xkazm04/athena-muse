@@ -165,3 +165,8 @@ def test_a_table_is_told_to_hold_what_is_known_never_a_placeholder_in_every_row(
     # played (UI night, the appointments): "Add your off-shift times" and "Not booked yet" in every row
     told = part_prompts.LINES_OF["table"]
     assert "never the same words in every row" in told and "leave such a column out" in told
+
+
+def test_a_checklist_is_told_to_hold_as_many_lines_as_the_person_named() -> None:
+    # played (UI night, the mortgage): "a list of 14 documents" drawn as 15 lines beside "check all 14"
+    assert "give that many lines, one each" in part_prompts.LINES_OF["checklist"]

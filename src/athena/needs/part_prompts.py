@@ -22,7 +22,8 @@ LINES_OF: dict[str, str] = {
     "`currency`, its code like EUR: what the person named, else your estimate for their place. On a line "
     'that needs more than a tick give `detail`: "choose" where they pick between ways of doing it (a '
     'venue, a cake, the music), "plan" on the line that is the plan of the day itself, "letter" on a line '
-    "that is a letter or an email to write (to the guests). Most lines have neither.",
+    "that is a letter or an email to write (to the guests). Most lines have neither. When the person "
+    'named how many there are ("a list of 14 documents"), give that many lines, one each.',
     "timeline": '{"steps": [{"when": "...", "text": "..."}]}: `when` a date like 2027-04-01, a time like '
     "08:30, or a few words, in order.",
 }
