@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import clock
 from athena.codes import Said, said
-from athena.contracts import RECORDS_PAGE_MAX, ChangeItem, SeenAnswer, SinceAnswer
+from athena.contracts import RECORDS_PAGE_MAX, ChangeItem, RecordKind, SeenAnswer, SinceAnswer
 from athena.errors import ApiError
 from athena.records.kinds import instant
 from athena.report.compute import due_by
@@ -30,6 +30,8 @@ SKIPPED = {
     reason: f"standing.since.{reason}"
     for reason in ("signed_out", "no_browser", "no_engine", "budget_reached")
 }
+#: The kinds that name a time that can come; no other is read to look for one.
+DATED: tuple[RecordKind, ...] = ("request", "commitment", "event")
 
 
 def _row(daemon: Daemon, space_id: str) -> Any:
@@ -183,7 +185,7 @@ def _runs(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
 def _came_due(daemon: Daemon, space_id: str, after: datetime, now: datetime) -> list[ChangeItem]:
     """Open requests and promises whose due time passed, and events that started, in (after, now]."""
     out: list[ChangeItem] = []
-    for record in daemon.records.every(space_id):
+    for record in [r for kind in DATED for r in daemon.records.every(space_id, kind)]:
         kind, body = record["kind"], record["body"]
         when: datetime | None = None
         if kind in ("request", "commitment") and body.get("status") == "open" and body.get("due"):

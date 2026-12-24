@@ -6,10 +6,12 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
+from athena.contracts import RecordItem, RecordKind
 from athena.routines.store import new_run
 from browser_kit import ORIGIN
 from standing_kit import schedule, static_project
@@ -69,6 +71,38 @@ def test_finds_runs_and_dates_since_the_last_look_newest_first(client: TestClien
     assert run["code"] == {"code": "standing.since.ran", "values": {"n": 2, "new": 3}}
     [due] = [c for c in got["changes"] if c["title"] == "Send the plan"]
     assert due["code"]["code"] == "standing.since.request"
+
+
+def test_each_dated_kind_comes_due_and_no_other_kind_is_read_for_it(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = static_project(daemon, ORIGIN)
+    aged(daemon, space)
+    daemon.records.set_kinds(space, {"kinds": ["note", "request", "commitment", "event"]})
+    asked = {"asked_by": "Ann", "received_at": LONG_AGO, "status": "open", "what": "Send the plan"}
+    daemon.records.put(space, "request", asked | {"due": ago(days=1)}, "person")
+    promised = {"promised_by": "Me", "promised_to": "Bo", "made_at": LONG_AGO, "source": "a call"}
+    kept = {"what": "Pay Bo", "status": "open", "due": ago(days=2)}
+    daemon.records.put(space, "commitment", promised | kept, "person")
+    viewing = {"title": "Viewing", "starts_at": ago(hours=2), "status": "planned"}
+    daemon.records.put(space, "event", viewing, "person")
+    read: list[str | None] = []
+    every = daemon.records.every
+
+    def counted(space_id: str, kind: RecordKind | None = None, key: str | None = None) -> list[RecordItem]:
+        read.append(kind)
+        return every(space_id, kind, key)
+
+    monkeypatch.setattr(daemon.records, "every", counted)
+
+    got = client.get(f"/spaces/{space}/since").json()
+    due = [(c["title"], c["code"]["code"]) for c in got["changes"] if c["kind"] == "due"]
+    assert due == [
+        ("Viewing", "standing.since.event"),
+        ("Send the plan", "standing.since.request"),
+        ("Pay Bo", "standing.since.commitment"),
+    ]
+    assert sorted(read) == ["commitment", "event", "request"]
 
 
 def test_looking_moves_the_mark_and_then_there_is_nothing(client: TestClient, daemon: Daemon) -> None:
