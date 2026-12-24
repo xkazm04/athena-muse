@@ -62,6 +62,8 @@ export const overview = {
   "overview.tile.other.title": "افتح القائمة التي هي فيها: {names}",
   "overview.map.loose": "غير مرتبطة بمحطة واحدة",
   "overview.board.other": "أخرى",
+  "overview.board.more": { zero: "لا بنود أخرى", one: "بند آخر", two: "بندان آخران", few: "{n} بنود أخرى", many: "{n} بندًا آخر", other: "{n} بند آخر" },
+  "overview.board.open": "افتح كل البنود",
   "overview.dash.per_m2": "{v}/م²",
   "overview.dash.area": "{v} م²",
   "overview.dash.summary": {

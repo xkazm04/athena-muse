@@ -280,6 +280,8 @@
   margin-block-start: 0.4em;
 }
 
+/* a line hung on a stop or standing in a group is a row on the panel's ground, a hairline under it: never a
+   card in the panel's card (the owner, UI night: "Card inside cards just don't work well") */
 [data-lumen] .lm-ov-hung .lm-ov-tile,
 [data-lumen] .lm-ov-loose .lm-ov-tile,
 [data-lumen] .lm-ov-col .lm-ov-tile {
@@ -289,7 +291,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.2em 0.5em;
-  padding: calc(var(--lm-row) * 0.75) 0.6em;
+  padding: calc(var(--lm-row) * 0.6) 0;
+  border-block-end: 1px solid var(--lm-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-lumen] .lm-ov-hung button.lm-ov-tile:hover,
+[data-lumen] .lm-ov-loose button.lm-ov-tile:hover,
+[data-lumen] .lm-ov-col button.lm-ov-tile:hover {
+  background: color-mix(in oklab, var(--lm-a1) 7%, transparent);
 }
 
 [data-lumen] .lm-ov-hung .lm-ov-label,
@@ -442,22 +453,42 @@
 
 /* ---------- a board: the lines in their groups ---------- */
 
+[data-lumen] .lm-ov-boardbox {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
 [data-lumen] .lm-ov-board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); /* the groups share the width, none left empty */
+  align-items: start;
+  gap: 4px 20px;
+  flex: 1 1 auto;
   min-block-size: 0;
-  overflow: auto;
+  overflow: hidden; /* closed, the lines that do not fit step aside whole (Board) */
+}
+
+[data-lumen] .lm-ov-board[data-open] {
+  overflow: visible;
+  max-inline-size: 80em; /* opened, a line's words and its price stay one glance apart */
+}
+
+[data-lumen] .lm-ov-board__more {
+  align-self: start;
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-ui);
 }
 
 [data-lumen] .lm-ov-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  min-inline-size: 0;
 }
 
 [data-lumen] .lm-ov-col h5 {
-  margin: 0;
+  margin: 0 0 2px;
   color: var(--lm-ink2);
   font-family: var(--lm-pt-face);
   font-size: var(--lm-fs-ui);

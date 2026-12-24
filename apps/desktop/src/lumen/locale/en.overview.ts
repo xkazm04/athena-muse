@@ -26,6 +26,8 @@ export const overview = {
   "overview.tile.other.title": "Open the list they are in: {names}",
   "overview.map.loose": "Not tied to one stop",
   "overview.board.other": "Other",
+  "overview.board.more": { one: "{n} more line", other: "{n} more lines" },
+  "overview.board.open": "Open every line",
   "overview.dash.per_m2": "{v}/m²",
   "overview.dash.area": "{v} m²",
   "overview.dash.summary": {

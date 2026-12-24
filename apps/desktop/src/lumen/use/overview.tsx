@@ -435,7 +435,11 @@ function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean 
   );
 }
 
-function Board({ spec }: { spec: OverviewSpec }) {
+/** A board: the lines in their groups, a row each on the panel's ground. Closed, the lines that fit its room,
+ *  the longest group giving way first, then how many more, which opens it; opened, every line (UI night: the
+ *  dinners' shopping list, a card per line, cut at the panel's foot). */
+function Board({ spec, open }: { spec: OverviewSpec; open: boolean }) {
+  const { panelId } = usePart();
   const groups = useMemo(() => {
     const out = new Map<string, OverviewTile[]>();
     for (const tile of lines(spec)) {
@@ -444,16 +448,63 @@ function Board({ spec }: { spec: OverviewSpec }) {
     }
     return [...out.entries()].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0));
   }, [spec]);
+  const box = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || open) {
+      setLeft(0);
+      return;
+    }
+    const fit = () => {
+      const cols = [...el.querySelectorAll<HTMLElement>(".lm-ov-col")];
+      const rows = cols.map((col) => [...col.querySelectorAll<HTMLElement>(".lm-ov-tile")]);
+      for (const row of rows.flat()) row.hidden = false;
+      const over = () => el.scrollHeight > el.clientHeight + 1;
+      let hid = 0;
+      if (over()) {
+        el.dataset.more = "";
+        while (over()) {
+          // the group that stands tallest gives its last line shown, keeping one line in each
+          let at = -1;
+          for (let n = 0; n < cols.length; n++) {
+            const shown = rows[n]!.filter((r) => !r.hidden).length;
+            if (shown > 1 && (at < 0 || cols[n]!.offsetHeight > cols[at]!.offsetHeight)) at = n;
+          }
+          if (at < 0) break;
+          rows[at]!.filter((r) => !r.hidden).pop()!.hidden = true;
+          hid++;
+        }
+      } else delete el.dataset.more;
+      setLeft(hid);
+    };
+    fit();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(el);
+    let live = true;
+    void document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
+  }, [open, groups]);
   return (
-    <div className="lm-ov-board">
-      {groups.map(([group, tiles]) => (
-        <section key={group || "-"} className="lm-ov-col" aria-label={group || t("overview.board.other")}>
-          <h5 dir="auto">{group || t("overview.board.other")}</h5>
-          {tiles.map((tile) => (
-            <Tile key={tile.id} tile={tile} small />
-          ))}
-        </section>
-      ))}
+    <div className="lm-ov-boardbox">
+      <div ref={box} className="lm-ov-board" data-open={open ? "" : undefined}>
+        {groups.map(([group, tiles]) => (
+          <section key={group || "-"} className="lm-ov-col" aria-label={group || t("overview.board.other")}>
+            <h5 dir="auto">{group || t("overview.board.other")}</h5>
+            {tiles.map((tile) => (
+              <Tile key={tile.id} tile={tile} small />
+            ))}
+          </section>
+        ))}
+      </div>
+      {!open && left > 0 ? (
+        <button type="button" className="lm-link lm-ov-board__more" title={t("overview.board.open")} onClick={() => focusPanel(panelId)}>
+          {t("overview.board.more", { n: left })}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -479,7 +530,7 @@ export function OverviewBody({ block, value }: Props) {
   if (spec.kind === "dashboard") return <Dashboard spec={spec} open={open} />;
   if (spec.kind === "collage") graphic = <Treemap spec={spec} onOpen={(tile) => openLine(tile, spaceId)} onRest={openList} picture={(p) => <Picture picture={p} />} />;
   else if (spec.kind === "map") graphic = <RouteMap spec={spec} open={open} />;
-  else graphic = <Board spec={spec} />;
+  else graphic = <Board spec={spec} open={open} />;
   const head = headOf(spec);
   return (
     <div className="lm-ov" data-kind={spec.kind} data-open={open ? "" : undefined} style={look}>

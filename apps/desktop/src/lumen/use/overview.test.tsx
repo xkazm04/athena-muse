@@ -223,6 +223,50 @@ describe("a map", () => {
   });
 });
 
+describe("a board", () => {
+  const SHOP: OverviewSpec = {
+    kind: "board",
+    title: "Shopping",
+    tiles: [
+      ...Array.from({ length: 6 }, (_, n) => ({ id: `slot-s~m${n}`, label: `Meat ${n + 1}`, item: `Shopping/Meat ${n + 1}`, price: 3, currency: "EUR", group: "Meat" })),
+      ...Array.from({ length: 2 }, (_, n) => ({ id: `slot-s~d${n}`, label: `Dairy ${n + 1}`, item: `Shopping/Dairy ${n + 1}`, price: 2, currency: "EUR", group: "Dairy" })),
+    ],
+    total: 22,
+    currency: "EUR",
+  };
+
+  it("closed, shows the lines that fit, the longest group giving way, then how many more, which opens it (UI night: the dinners' shopping list cut at the panel's foot)", () => {
+    // a room of 160 px, each group's head and line a row of 40 px: the tallest group as its rows shown
+    const rows = (col: Element) => (1 + [...col.querySelectorAll<HTMLElement>(".lm-ov-tile")].filter((x) => !x.hidden).length) * 40;
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("lm-ov-board") ? Math.max(...[...this.querySelectorAll(".lm-ov-col")].map(rows)) : 0;
+    });
+    const room = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("lm-ov-board") ? 160 : 0;
+    });
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("lm-ov-col") ? rows(this) : 0;
+    });
+    useLayers.setState({ focused: null });
+    body(SHOP);
+    const shown = (name: string) => within(screen.getByRole("region", { name })).queryAllByText(/^(Meat|Dairy) \d$/).filter((x) => !x.closest("[hidden]")).map((x) => x.textContent);
+    expect(shown("Meat")).toEqual(["Meat 1", "Meat 2", "Meat 3"]);
+    expect(shown("Dairy")).toEqual(["Dairy 1", "Dairy 2"]);
+    fireEvent.click(screen.getByRole("button", { name: "3 more lines" }));
+    expect(useLayers.getState().focused).toBe(scope.panelId);
+    height.mockRestore();
+    room.mockRestore();
+    tall.mockRestore();
+  });
+
+  it("opened, shows every line and no count", () => {
+    useLayers.setState({ focused: scope.panelId });
+    body(SHOP);
+    expect(screen.getByText("Meat 6")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /more lines/ })).toBeNull();
+  });
+});
+
 describe("a dashboard", () => {
   it("says the median, the range, how many from which sites and when, and the sites with nothing", () => {
     expect(plain(dashboardLine(SALE))).toBe(
