@@ -219,7 +219,6 @@
   pointer-events: none;
   background: linear-gradient(100deg, transparent 30%, var(--lm-shimmer) 50%, transparent 70%);
   background-size: 220% 100%;
-  animation: lm-shim calc(2.2s * var(--lm-tempo)) linear infinite;
 }
 
 @keyframes lm-shim {
@@ -252,8 +251,10 @@
   padding: 16px var(--lm-pad-x);
 }
 
+/* It moves only while it is seen: every panel holds one, and a hidden one still repaints the page. */
 [data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) .lm-shimmer {
   opacity: 1;
+  animation: lm-shim calc(2.2s * var(--lm-tempo)) linear infinite;
 }
 
 [data-lumen] .lm-wait {
@@ -799,7 +800,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-shimmer,
+  [data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) .lm-shimmer,
   [data-lumen] .lm-panel[data-lit]::before,
   [data-lumen] .lm-lens__halo,
   [data-lumen] .lm-l2,
