@@ -245,6 +245,13 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
   night TEXT, body TEXT NOT NULL, place TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_runs_space ON agent_runs (space_id, started);
+CREATE TABLE IF NOT EXISTS labs (
+  space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lab_rounds (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
+  source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -343,6 +350,8 @@ DEVELOP_TABLES = ("develop_state",)
 #: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
 RUN_TABLES = ("agent_runs",)
+#: A design worked on in Think lab and every round of it (ADR NEXT-a), by `space_id`: erased with the space.
+LAB_TABLES = ("labs", "lab_rounds")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

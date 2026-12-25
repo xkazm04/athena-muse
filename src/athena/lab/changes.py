@@ -221,11 +221,12 @@ class _Work:
                 raise Unfit(f"{text} is there already")
         return text
 
-    def not_stale(self, key: str) -> None:
-        """Words written for an older design do not go over newer ones."""
-        row = self.design["points"][key]
-        if self.basis_rev is not None and row["at_rev"] > self.basis_rev and key not in self.mine:
-            raise Unfit(f"{row['name']} has changed since this was written")
+    def not_stale(self, name: str, key: str) -> None:
+        """Words written for an older design do not go over newer ones. What this list itself did to the row
+        does not count: it may move a point and then reword it."""
+        was = self.before.get(name, {}).get(key) or self.design[name][key]
+        if self.basis_rev is not None and was["at_rev"] > self.basis_rev and key not in self.mine:
+            raise Unfit(f"{was['name']} has changed since this was written")
 
     def not_kept(self, key: str) -> None:
         """Her drafts are hers to change; what the person kept is not."""
@@ -247,6 +248,7 @@ class _Work:
             "name": name,
             "about": about,
             "state": self.state,
+            "at_rev": self.rev,
             "hue": HUES[len(self.design["areas"]) % len(HUES)],
         }
         if draw:
@@ -272,10 +274,11 @@ class _Work:
         said = {k: v for k, v in new.items() if v is not None}
         if "name" in said:
             self.fresh_name("areas", str(said["name"]), but=key)
+        self.not_stale("areas", key)
         row = self.design["areas"][key]
         if all(row.get(k) == v for k, v in said.items()):
             raise Unfit("it changes nothing")
-        self.put("areas", key, {**row, **said})
+        self.put("areas", key, {**row, **said, "at_rev": self.rev})
         self.mark(key, "changed")
 
     def area_out(self, c: dict[str, Any]) -> None:
@@ -323,7 +326,7 @@ class _Work:
 
     def point_change(self, c: dict[str, Any]) -> None:
         key = self.find("points", c["id"], "point")
-        self.not_stale(key)
+        self.not_stale("points", key)
         self.not_kept(key)
         row = self.design["points"][key]
         new = {

@@ -211,6 +211,25 @@ def test_words_written_for_an_older_design_do_not_go_over_newer_ones() -> None:
     assert lab.apply(design, late, "answer", 6, basis_rev=5).design["points"]["p_oil"]["text"] == "Older."
 
 
+def test_a_list_may_touch_one_row_twice_whatever_it_was_written_for() -> None:
+    home = {"do": "area_add", "id": "a_home", "name": "Home", "about": "rest"}
+    twice = [
+        {"do": "point_move", "id": "p_oil", "area": "a_home"},
+        {"do": "point_change", "id": "p_oil", "text": "Oil waits at home."},
+    ]
+    made = lab.apply(lab.apply(start(), [home], "answer", 2).design, twice, "idea", 9, basis_rev=2)
+    assert not made.dropped
+
+
+def test_an_older_name_does_not_go_over_an_areas_newer_one() -> None:
+    renamed = lab.apply(
+        start(), [{"do": "area_change", "id": "a_fights", "name": "Storms"}], "words", 5
+    ).design
+    late = [{"do": "area_change", "id": "a_fights", "name": "Battles"}]
+    assert lab.apply(renamed, late, "idea", 6, basis_rev=4).dropped[0]["why"].startswith("Storms has changed")
+    assert not lab.apply(renamed, late, "idea", 6, basis_rev=5).dropped
+
+
 def test_a_taken_id_gets_another_and_the_rest_of_the_list_follows() -> None:
     out = lab.apply(start(), [{"do": "point_out", "id": "p_oil", "why": "no"}], "words", 2).design
     made = lab.apply(out, [point("p_oil", "Oil is back"), link("p_team", "p_oil")], "answer", 3)

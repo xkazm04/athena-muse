@@ -7071,6 +7071,10 @@ export interface LabRound {
   answer?: string;
   /** the person's own words */
   said?: string;
+  /** the idea's name, when the round took one or refused it */
+  idea?: string;
+  /** with `idea` */
+  taken?: boolean;
   /** Athena's */
   reply?: string;
   /** changes that did not fit and were left out; omitted when none */

@@ -1,0 +1,152 @@
+"""The labs and their rounds (ADR NEXT-a). A lab is one row, everything in it as JSON in `body`: the
+person's sentence, the design (`lab/changes.py`), the questions ready, those put away, and how many ideas
+there ever were. A round is a row of its own, appended; the one later write to it marks it taken back. Both
+are erased with the project (spaces.erase) and carried by an export."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, NamedTuple, cast
+
+from athena.clock import now_iso
+from athena.codes import said
+from athena.contracts import LabRound
+from athena.errors import ApiError
+from athena.store import Store
+
+#: What a lab's body keeps. `rev` stands in its own column and is here while the lab is being changed.
+Kept = dict[str, Any]
+#: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
+#: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
+#: (the questions that left the queue, or lost an option, because of it, as they were).
+Body = dict[str, Any]
+
+#: The rounds that are the person's, the ones "Take it back" goes to.
+PERSONS = ("answer", "words", "idea", "keep")
+_STANDS = "json_extract(r.body, '$.round.taken_back') IS NULL"
+_LAST = (
+    f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "
+    f"AND r.source IN ({', '.join(f"'{s}'" for s in PERSONS)}) ORDER BY r.n DESC LIMIT 1"
+)
+
+
+class Read(NamedTuple):
+    """One lab as one statement read it, so its parts are of one moment."""
+
+    name: str
+    kept: Kept
+    rounds: int
+    last: LabRound | None
+
+
+class Row(NamedTuple):
+    space_id: str
+    name: str
+    kept: Kept
+    updated: str
+
+
+def none() -> ApiError:
+    return ApiError("unknown_ref", said("lab.none"))
+
+
+class Labs:
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    def create(self, space_id: str, kept: Kept) -> None:
+        now = now_iso()
+        self._store.run(
+            "INSERT INTO labs(space_id, rev, body, created, updated) VALUES (?,?,?,?,?)",
+            (space_id, kept["rev"], _text(kept), now, now),
+        )
+
+    def get(self, space_id: str) -> Kept:
+        rows = self._store.query("SELECT rev, body FROM labs WHERE space_id = ?", (space_id,))
+        if not rows:
+            raise none()
+        return {**json.loads(rows[0]["body"]), "rev": rows[0]["rev"]}
+
+    def read(self, space_id: str) -> Read:
+        rows = self._store.query(
+            "SELECT l.rev, l.body, s.name, "
+            "(SELECT COUNT(*) FROM lab_rounds r WHERE r.space_id = l.space_id) AS rounds, "
+            f"({_LAST}) AS last FROM labs l JOIN spaces s ON s.id = l.space_id WHERE l.space_id = ?",
+            (space_id,),
+        )
+        if not rows:
+            raise none()
+        r = rows[0]
+        last = json.loads(r["last"])["round"] if r["last"] else None
+        return Read(r["name"], {**json.loads(r["body"]), "rev": r["rev"]}, r["rounds"], last)
+
+    def put(self, space_id: str, kept: Kept) -> None:
+        done = self._store.run(
+            "UPDATE labs SET rev = ?, body = ?, updated = ? WHERE space_id = ?",
+            (kept["rev"], _text(kept), now_iso(), space_id),
+        )
+        if not done:
+            raise none()
+
+    def all(self) -> list[Row]:
+        """Every lab, the one that moved last first."""
+        rows = self._store.query(
+            "SELECT l.space_id, l.rev, l.body, l.updated, s.name FROM labs l "
+            "JOIN spaces s ON s.id = l.space_id ORDER BY l.updated DESC, l.rowid DESC"
+        )
+        return [
+            Row(r["space_id"], r["name"], {**json.loads(r["body"]), "rev": r["rev"]}, r["updated"])
+            for r in rows
+        ]
+
+    # rounds
+
+    def next_n(self, space_id: str) -> int:
+        rows = self._store.query("SELECT MAX(n) AS n FROM lab_rounds WHERE space_id = ?", (space_id,))
+        return int(rows[0]["n"] or 0) + 1
+
+    def add_round(self, space_id: str, rev: int, body: Body) -> None:
+        r = body["round"]
+        self._store.run(
+            "INSERT INTO lab_rounds(id, space_id, n, rev, source, body, created) VALUES (?,?,?,?,?,?,?)",
+            (r["id"], space_id, r["n"], rev, r["source"], json.dumps(body, ensure_ascii=False), r["at"]),
+        )
+
+    def rounds(self, space_id: str) -> list[LabRound]:
+        """Every round as the wire carries it, newest first."""
+        rows = self._store.query(
+            "SELECT json_extract(body, '$.round') AS round FROM lab_rounds WHERE space_id = ? "
+            "ORDER BY n DESC",
+            (space_id,),
+        )
+        return [cast("LabRound", json.loads(r["round"])) for r in rows]
+
+    def last(self, space_id: str) -> LabRound | None:
+        """The person's newest round that stands."""
+        rows = self._store.query(
+            f"SELECT ({_LAST}) AS last FROM labs l WHERE l.space_id = ?",
+            (space_id,),
+        )
+        return json.loads(rows[0]["last"])["round"] if rows and rows[0]["last"] else None
+
+    def standing_since(self, space_id: str, n: int) -> list[tuple[int, Body]]:
+        """The rounds from `n` on that changed the design as it stands, each with its revision, newest
+        first: not those already taken back, nor the undos that took them."""
+        rows = self._store.query(
+            f"SELECT r.rev, r.body FROM lab_rounds r WHERE r.space_id = ? AND r.n >= ? AND {_STANDS} "
+            "AND r.source != 'undo' ORDER BY r.n DESC",
+            (space_id, n),
+        )
+        return [(r["rev"], json.loads(r["body"])) for r in rows]
+
+    def mark_back(self, space_id: str, body: Body) -> None:
+        """The one write a round gets after it was appended."""
+        marked = {**body, "round": {**body["round"], "taken_back": True}}
+        self._store.run(
+            "UPDATE lab_rounds SET body = ? WHERE id = ? AND space_id = ?",
+            (json.dumps(marked, ensure_ascii=False), body["round"]["id"], space_id),
+        )
+
+
+def _text(kept: Kept) -> str:
+    return json.dumps({k: v for k, v in kept.items() if k != "rev"}, ensure_ascii=False)

@@ -107,6 +107,9 @@ TABLES: dict[str, dict[str, str]] = {
     "reuse_playbooks": {},
     # What coding agents did in a project (LIFECYCLE.md, 6): the goal, the branch, the report.
     "agent_runs": {"place": "folders and commits on this computer"},
+    # A design in Think lab and every round of it (ADR NEXT-a): the person's sentence, answers and points.
+    "labs": {},
+    "lab_rounds": {},
 }
 
 #: Tables kept out on purpose, and why.
@@ -173,6 +176,10 @@ SECRET_NAME = re.compile(
     r"cookie|credentials?|sealed)$|^(token|secret|sealed)_|^argv$",
     re.IGNORECASE,
 )
+#: The tables whose rows hold maps by an id made from a name the person reads. There `p_cookie` is a point of
+#: their design (a link is `p_cookie>p_oven`), never a field that holds a secret.
+_BY_ID = frozenset({"labs", "lab_rounds"})
+_LAB_ID = re.compile(r"^[ap]_[a-z0-9_]+(>p_[a-z0-9_]+)?$")
 _URL = re.compile(r"^https?://", re.IGNORECASE)
 
 
@@ -201,7 +208,8 @@ class _Scrub:
         if isinstance(v, dict):
             out: dict[str, Any] = {}
             for k, inner in v.items():
-                if isinstance(k, str) and SECRET_NAME.search(k):
+                an_id = where in _BY_ID and isinstance(k, str) and _LAB_ID.match(k)
+                if isinstance(k, str) and SECRET_NAME.search(k) and not an_id:
                     self.dropped.add(f"{where}.{k}")
                     continue
                 out[k] = self.value(inner, where)

@@ -30,6 +30,8 @@ CODES: dict[str, Entry] = {
     "retention.what.runs": "routine runs",
     "retention.what.notes": "notes left by agents",
     "retention.what.twin": "twin, with its voice, missions and messages",
+    "retention.what.lab": "design in Think lab, with its points and ideas",
+    "retention.what.lab_rounds": "steps of that design",
     "retention.kept.deleted": "until you delete them or erase the project",
     "retention.kept.swept": (
         "{n} day after each was said, then swept",

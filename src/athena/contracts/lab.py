@@ -272,6 +272,8 @@ class LabRound(TypedDict):
     ask: NotRequired[str]  # the question, as asked
     answer: NotRequired[str]  # the option's label
     said: NotRequired[str]  # the person's own words
+    idea: NotRequired[str]  # the idea's name, when the round took one or refused it
+    taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     of: NotRequired[str]  # undo: the round it took back; every later one went with it

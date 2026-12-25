@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1411
+    "files": 1419
   },
   "groups": [
     {
@@ -675,13 +675,21 @@
       ],
       "file_paths": [
         "scripts/lab_fixture.py",
+        "src/athena/codes/lab.py",
         "src/athena/contracts/lab.py",
         "src/athena/lab/__init__.py",
         "src/athena/lab/changes.py",
+        "src/athena/lab/routes.py",
+        "src/athena/lab/session.py",
+        "src/athena/lab/store.py",
+        "src/athena/lab/think.py",
         "src/athena/lab/view.py",
         "tests/fixtures/lab_lighthouse.json",
         "tests/test_lab_changes.py",
-        "tests/test_lab_fixture.py"
+        "tests/test_lab_fixture.py",
+        "tests/test_lab_routes.py",
+        "tests/test_lab_session.py",
+        "tests/test_lab_showcase.py"
       ],
       "entry_points": [
         "src/athena/lab/__init__.py"

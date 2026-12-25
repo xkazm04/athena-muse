@@ -1810,6 +1810,44 @@
       "unit"
     ]
   },
+  "lab.ask_gone": {
+    "en": "That question is not waiting any more.",
+    "slots": []
+  },
+  "lab.draft_gone": {
+    "en": "There is no draft of hers there any more.",
+    "slots": []
+  },
+  "lab.idea_gone": {
+    "en": "That idea is not waiting any more.",
+    "slots": []
+  },
+  "lab.none": {
+    "en": "There is no design here.",
+    "slots": []
+  },
+  "lab.nothing_back": {
+    "en": "There is nothing to take back.",
+    "slots": []
+  },
+  "lab.option_gone": {
+    "en": "That answer no longer fits the design.",
+    "slots": []
+  },
+  "lab.pictures.none": {
+    "en": "Athena does not draw for a design yet.",
+    "slots": []
+  },
+  "lab.search.none": {
+    "en": "Athena does not look things up on the web for a design yet.",
+    "slots": []
+  },
+  "lab.sentence": {
+    "en": "Say what you want to design, in at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
   "needs.not_one": {
     "en": "That is not a need waiting to be kept.",
     "slots": []
@@ -2036,6 +2074,10 @@
   },
   "refusals.doing.invite": {
     "en": "nobody new is invited to it",
+    "slots": []
+  },
+  "refusals.doing.lab": {
+    "en": "its design no longer changes",
     "slots": []
   },
   "refusals.doing.live": {
@@ -2462,6 +2504,14 @@
   },
   "retention.what.files": {
     "en": "files",
+    "slots": []
+  },
+  "retention.what.lab": {
+    "en": "design in Think lab, with its points and ideas",
+    "slots": []
+  },
+  "retention.what.lab_rounds": {
+    "en": "steps of that design",
     "slots": []
   },
   "retention.what.notes": {

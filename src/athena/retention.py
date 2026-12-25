@@ -70,6 +70,8 @@ class Held:
     runs: int = 0
     notes: int = 0
     twin: int = 0
+    lab: int = 0
+    lab_rounds: int = 0
     episode_days: int | None = None
     withdraws: int = 0  # waiting cards a close would withdraw; 0 once closed
 
@@ -174,6 +176,8 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         runs=rows("routine_runs"),
         notes=rows("agent_notes"),
         twin=rows("twins"),
+        lab=rows("labs"),
+        lab_rounds=rows("lab_rounds"),
         episode_days=daemon.settings.episode_days(),
         withdraws=0 if daemon.spaces.phase(space_id) == "closed" else len(_withdrawable(daemon, space_id)),
     )
@@ -214,6 +218,8 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("runs", held.runs, said("retention.kept.runs", n=RUNS_KEPT)),
         _line("notes", held.notes, erased),
         _line("twin", held.twin, erased),
+        _line("lab", held.lab, erased),
+        _line("lab_rounds", held.lab_rounds, erased),
     ]
     return {
         "space_id": space_id,

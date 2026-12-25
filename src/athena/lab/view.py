@@ -42,7 +42,7 @@ def wire(
         "name": name,
         "sentence": sentence,
         "rev": rev,
-        "areas": [_bare(a, *_OURS) for a in areas.values() if alive(a)],
+        "areas": [_bare(a, *_OURS, "at_rev") for a in areas.values() if alive(a)],
         "points": [_bare(points[k], *_OURS) for k in points if k in here],
         "links": [
             _bare(x, "state")

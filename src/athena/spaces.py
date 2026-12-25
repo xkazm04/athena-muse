@@ -46,6 +46,7 @@ from athena.store import (
     BUILDUP_TABLES,
     DEVELOP_TABLES,
     ERASED_SPACE,
+    LAB_TABLES,
     LINK_TABLES,
     OPEN_TABLES,
     PEOPLE_TABLES,
@@ -60,8 +61,9 @@ from athena.usage.params import Params
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
-#: Every project's memory counts and newest open draft, read once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], set[str]]
+#: Every project's memory counts and newest open draft, which ones a build-up made and which are a lab, read
+#: once for the list (ADR 0061).
+Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], set[str], set[str]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -260,16 +262,25 @@ class Spaces:
         )
         return {r["space_id"]: r for r in rows}
 
-    def _built(self, space_id: str | None) -> set[str]:
-        """The projects a signed build-up made a workspace for: one project's, or all in one read."""
+    def _marked(self, space_id: str | None) -> tuple[set[str], set[str]]:
+        """The projects a signed build-up made a workspace for, and those that are a design in Think lab
+        (ADR NEXT-a): one project's, or all; one read for both, since the list has a bound on its reads."""
         where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
-        return {r["space_id"] for r in self._store.query(f"SELECT space_id FROM workspaces{where}", params)}
+        rows = self._store.query(
+            f"SELECT space_id, 'built' AS mark FROM workspaces{where}"
+            f" UNION ALL SELECT space_id, 'lab' FROM labs{where}",
+            params * 2,
+        )
+        built = {r["space_id"] for r in rows if r["mark"] == "built"}
+        return built, {r["space_id"] for r in rows if r["mark"] == "lab"}
+
+    def _grouped(self, space_id: str | None) -> Grouped:
+        return self._counts(space_id), self._drafts(space_id), *self._marked(space_id)
 
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
-        """One project's summary. `grouped`: every project's memory counts, open drafts and build-ups,
-        read once for the list (ADR 0061); without it, this project's are read."""
-        one = r["id"]
-        counted, drafts, built = grouped or (self._counts(one), self._drafts(one), self._built(one))
+        """One project's summary. `grouped`: every project's memory counts, open drafts, build-ups and
+        labs, read once for the list (ADR 0061); without it, this project's are read."""
+        counted, drafts, built, labs = grouped or self._grouped(r["id"])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -296,6 +307,8 @@ class Spaces:
             summary["kept_turn"] = r["kept_turn"]
         if r["id"] in built:  # omitted for a project no build-up made: its workspace is not asked for
             summary["built_up"] = True
+        if r["id"] in labs:  # omitted for every other project
+            summary["lab"] = True
         character = _stored_character(r["character"])
         if character is not None:  # ADR NEXT-a (lumen.md): omitted when none was chosen
             summary["character"] = character
@@ -313,7 +326,7 @@ class Spaces:
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc. Four reads, however many projects (ADR 0061). A need not kept
+        """Ordered by `updated` desc. Five reads, however many projects (ADR 0061). A need not kept
         yet is no project and is not listed (`needs` lists those)."""
         return self._listed(f"WHERE {PROJECT}")
 
@@ -323,7 +336,7 @@ class Spaces:
 
     def _listed(self, where: str) -> builtins.list[SpaceSummary]:
         rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
-        grouped = (self._counts(None), self._drafts(None), self._built(None))
+        grouped = self._grouped(None)
         return [self._summary(r, grouped) for r in rows]
 
     def is_need(self, space_id: str) -> bool:
@@ -572,6 +585,7 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
+                *LAB_TABLES,  # ADR NEXT-a: its design and every round of it
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):

@@ -16,6 +16,9 @@ simulated, on a data folder of their own.
 - Vinohrady (simulated), in Use: golden path 5 signed; asking prices and days listed of twelve example
   listings nearby, the papers for the listing, two photos, and a booking waiting for a signature.
 
+Beside the five, a design in Think lab (ADR NEXT-a), Lighthouse keepers (simulated): the invented game the
+window's tests use, answered into six areas under one sentence, with two drafts and a question waiting.
+
 Each project's report is arranged by the scripted engine's showcase play (athena.engine.showcase), as a
 model would arrange it, through the same door; the engine is the scripted one, chosen in Settings and as
 each project's own. Every person, place, scan and figure is invented, and every name says simulated.
@@ -88,7 +91,7 @@ class Refused(Exception):
 
 
 def _check(daemon: Daemon) -> None:
-    other = [s["name"] for s in daemon.spaces.list() if s["name"] not in showcase.NAMES]
+    other = [s["name"] for s in daemon.spaces.list() if s["name"] not in (*showcase.NAMES, LAB)]
     if other:
         raise Refused(
             f"This folder holds {len(other)} project(s) the showcase did not make; it seeds only an empty "
@@ -1141,6 +1144,65 @@ def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
     _arranged(daemon, keys, space)
 
 
+# ---------- a design in Think lab ----------
+
+LAB = "Lighthouse keepers (simulated)"
+LAB_HUE = 205
+#: What was asked about each area, and the answer that brought its points.
+LAB_ASKED = {
+    "a_creatures": ("What does a keeper collect?", "Sea creatures, each with a job and a temper"),
+    "a_fights": ("What happens in a storm?", "A crew of four fights by itself"),
+    "a_words": ("How do the player's words change a fight?", "They become orders from a fixed list"),
+    "a_light": ("Where does a player come back to?", "A lighthouse that grows"),
+    "a_sail": ("Where do the crews go?", "Six waters, each with a rule of its own"),
+    "a_grow": ("How does a creature get better?", "Only by going to sea"),
+}
+
+
+def lighthouse(daemon: Daemon) -> str:
+    """The lab, made once: the design `ordered` of scripts/lab_fixture.py, reached the way a person does,
+    one answer after another, so its rounds can be read and taken back."""
+    for s in daemon.spaces.list():
+        if s["name"] == LAB:
+            return s["id"]
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import lab_fixture as made
+
+    from athena.lab import session as lab
+
+    space = lab.start(daemon, made.SENTENCE)["space_id"]
+    daemon.spaces.update(space, {"name": LAB, "hue": LAB_HUE, "brief": f"{showcase.MARK} {made.SENTENCE}"})
+    daemon.spaces.set_engine(space, "scripted")
+
+    def answered(asked: dict[str, Any], option: str) -> None:
+        (ask,) = lab.ready(daemon, space, [asked], lab.view(daemon, space)["rev"])
+        lab.answer(daemon, space, ask, option)
+
+    cards = made.some(made.source(), list(LAB_ASKED), 5)
+    links = [c for c in cards if c["do"] == "link"]
+    here: set[str] = set()
+    for area, (question, picked) in LAB_ASKED.items():
+        own = [c for c in cards if area in (c.get("id"), c.get("area"))]
+        here |= {c["id"] for c in own}
+        rests = [c for c in links if {c["point"], c["on"]} <= here]
+        links = [c for c in links if c not in rests]
+        yes = {"id": "yes", "label": picked, "says": "Five points say how.", "changes": [*own, *rests]}
+        no = {"id": "later", "label": "Not yet", "says": "I ask again later.", "changes": []}
+        why = "The other areas lean on it."
+        answered({"kind": "choice", "ask": question, "why": why, "options": [yes, no]}, "yes")
+    answered(made.ORDER, "yes")
+    drafts = [
+        made.point("p_retry_same", "a_fights", "The same storm can be tried twice", "It waits a day."),
+        made.point(
+            "p_example", "a_words", "Each order shows an example", "A grey line says what others wrote."
+        ),
+        {"do": "link", "point": "p_example", "on": "p_free", "why": "It helps people start writing."},
+    ]
+    lab.add(daemon, space, "draft", drafts)
+    lab.ready(daemon, space, [made.LOOK, made.LOSS], lab.view(daemon, space)["rev"])
+    return space
+
+
 # ---------- the seed ----------
 
 #: Each project's hue, the one its stages are tinted with: the prototype's accent (lumen/scenes/*.js, the
@@ -1209,6 +1271,7 @@ def main(argv: list[str] | None = None) -> int:
     daemon = Daemon.open(args.data_dir)
     try:
         ids = seed(daemon, KeyStore(args.data_dir))
+        ids[LAB] = lighthouse(daemon)
     except Refused as e:
         print(str(e), file=sys.stderr)
         return 2
