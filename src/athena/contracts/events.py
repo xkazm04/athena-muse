@@ -39,6 +39,7 @@ AppEventType = Literal[
     "voice_session",
     "links",
     "usage",
+    "lab_changed",  # ADR NEXT-a (Think lab)
 ]
 
 
@@ -76,6 +77,8 @@ class AppEvent(TypedDict):
     (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
     voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
     links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+    lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
+    the revision drawn is newer; one that only changed what she is on carries the same revision).
     """
 
     type: AppEventType
@@ -105,3 +108,4 @@ class AppEvent(TypedDict):
     receipt: NotRequired[Receipt]
     voice: NotRequired[VoiceStatus]  # ADR 0069
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
+    lab_rev: NotRequired[int]  # lab_changed

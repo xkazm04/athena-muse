@@ -47,6 +47,15 @@ import {
   type InvitesAnswer,
   type JobEvent,
   type KeyBody,
+  type Lab,
+  type LabAnswerBody,
+  type LabIdeaBody,
+  type LabKeepBody,
+  type LabList,
+  type LabMoved,
+  type LabNew,
+  type LabRounds,
+  type LabSayBody,
   type KeyProvider,
   type NotesBody,
   type OfferedList,
@@ -808,6 +817,29 @@ export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTE
 export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
+
+// Think lab (ADR NEXT-a). `id` is the lab's project. Every change answers the whole lab and its round.
+export const labs = async () => (await request<LabList>("GET", ROUTES.labs)).labs;
+/** A new, empty lab from one sentence. Nothing is asked yet: `thinkLab` starts the first question. */
+export const startLab = (body: LabNew) => request<Lab>("POST", ROUTES.labs, body);
+export const lab = (id: string) => request<Lab>("GET", path(ROUTES.lab, { id }));
+/** An option's own changes, at once and without a model; or `skip`, not now. */
+export const answerLab = (id: string, body: LabAnswerBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_answer, { id }), body);
+/** The person's own words: a model turns them into changes, so this one takes seconds. */
+export const sayInLab = (id: string, body: LabSayBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_say, { id }), body);
+export const keepInLab = (id: string, body: LabKeepBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_keep, { id }), body);
+export const decideIdea = (id: string, ideaId: string, body: LabIdeaBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_idea, { id, idea_id: ideaId }), body);
+/** Takes back `Lab.last` and everything after it; the question it answered is asked again. */
+export const undoInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_undo, { id }));
+/** Prepares questions and drafts when none are ready or under way: on opening, and after `trouble`. */
+export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_think, { id }));
+export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
+export const labRounds = async (id: string) =>
+  (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;
 
 // After delivery (ADR 0081): the outcome with its receipts, then grow, reuse or close under one signature.
 export const spaceOutcome = (id: string) => request<Outcome>("GET", path(ROUTES.space_outcome, { id }));

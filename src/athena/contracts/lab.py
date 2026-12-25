@@ -1,0 +1,380 @@
+"""Group `projects`: Think lab, where a person designs something large from an empty page (ADR NEXT-a)."""
+
+from __future__ import annotations
+
+from typing import Literal, NotRequired, TypedDict
+
+from athena.contracts.base import Phrase
+from athena.contracts.records import PictureRef
+
+# --- Think lab (ADR NEXT-a, docs/features/think-lab.md) -------------------------------------------------
+# The design is areas that hold points. It moves only by a short list of changes, checked one by one at one
+# door (`lab/changes.py`); nothing is ever deleted. An option of a question, an idea, a draft and a way out
+# of a clash all carry the same list, so a pick changes the canvas at once and no model has to be waited for.
+
+LAB_SENTENCE_MAX = 600  # what the person begins with
+LAB_AREA_NAME_MAX = 30
+LAB_POINT_NAME_MAX = 44
+LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
+LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
+LAB_AREAS_MAX = 30
+LAB_POINTS_MAX = 300
+
+#: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
+LabState = Literal["draft", "kept", "out"]
+#: Who a point comes from: the person's words or answer, Athena's draft or idea, or a page she read.
+LabOrigin = Literal["person", "athena", "page"]
+LabIdeaState = Literal["open", "taken", "refused"]
+#: `clash`: something kept no longer fits; `order`: put the cards under one sentence; `look`: how it looks,
+#: its options may show pictures; `tool`: a tool she has not got would help here.
+LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
+#: What a round came from. `page`: found on the web, so it lands as drafts only.
+LabSourceOf = Literal["answer", "words", "draft", "idea", "keep", "undo", "page"]
+#: `shaken`: kept, and it rested on something that was taken out.
+LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
+LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
+
+
+class LabSource(TypedDict):
+    """A page a point was read from."""
+
+    url: str
+    title: str
+
+
+# One change to the design. Ids are short names (`a_fights`, `p_mercy`); an id a change of the same list adds
+# may be used by the ones after it. The daemon gives another id where one is taken.
+
+
+class LabAreaAdd(TypedDict):
+    do: Literal["area_add"]
+    id: str
+    name: str  # at most LAB_AREA_NAME_MAX
+    about: str  # what it answers, a few words
+    beside: NotRequired[str]  # an area it stands with once the cards are ordered
+    draw: NotRequired[str]  # what a picture of it would show: one plain scene, no writing in it
+
+
+class LabAreaChange(TypedDict):
+    do: Literal["area_change"]
+    id: str
+    name: NotRequired[str]
+    about: NotRequired[str]
+    draw: NotRequired[str]
+
+
+class LabAreaOut(TypedDict):
+    """Its points go out with it."""
+
+    do: Literal["area_out"]
+    id: str
+    why: str
+
+
+class LabPointAdd(TypedDict):
+    do: Literal["point_add"]
+    id: str
+    area: str
+    name: str  # what the canvas shows, at most LAB_POINT_NAME_MAX
+    text: str  # what it decides, one or two sentences
+    group: NotRequired[str]  # a named group within a large area
+    like: NotRequired[str]  # how the known example does it, when this is done differently or taken over
+    sources: NotRequired[list[LabSource]]
+
+
+class LabPointChange(TypedDict):
+    do: Literal["point_change"]
+    id: str
+    name: NotRequired[str]
+    text: NotRequired[str]
+    group: NotRequired[str]
+    like: NotRequired[str]
+
+
+class LabPointMove(TypedDict):
+    do: Literal["point_move"]
+    id: str
+    area: str
+
+
+class LabPointOut(TypedDict):
+    do: Literal["point_out"]
+    id: str
+    why: str
+
+
+class LabLinkAdd(TypedDict):
+    """`point` rests on `on`."""
+
+    do: Literal["link"]
+    point: str
+    on: str
+    why: str
+
+
+class LabLinkOut(TypedDict):
+    do: Literal["unlink"]
+    point: str
+    on: str
+
+
+class LabWay(TypedDict):
+    """One way out of a clash, an option of the question that follows it."""
+
+    id: str
+    label: str
+    says: str
+    changes: list[LabChange]
+
+
+class LabClashAdd(TypedDict):
+    do: Literal["clash"]
+    a: str  # a point
+    b: str  # the point it no longer fits
+    why: str  # one sentence
+    ask: NotRequired[str]  # the question that settles it
+    ways: NotRequired[list[LabWay]]
+
+
+class LabPart(TypedDict):
+    """A part of the project's sentence, the head of a column of areas."""
+
+    words: str
+    areas: list[str]
+
+
+class LabOrderSet(TypedDict):
+    """The cards under one sentence; `under` stands below every column, for what runs through all of it."""
+
+    do: Literal["order"]
+    sentence: list[LabPart]
+    under: list[str]
+
+
+class LabLookSet(TypedDict):
+    do: Literal["look"]
+    words: str  # how it looks, in words a picture can be drawn from
+
+
+LabChange = (
+    LabAreaAdd
+    | LabAreaChange
+    | LabAreaOut
+    | LabPointAdd
+    | LabPointChange
+    | LabPointMove
+    | LabPointOut
+    | LabLinkAdd
+    | LabLinkOut
+    | LabClashAdd
+    | LabOrderSet
+    | LabLookSet
+)
+
+
+class LabArea(TypedDict):
+    id: str
+    name: str
+    about: str
+    state: LabState
+    hue: int  # 0 to HUE_MAX: tells areas apart and means nothing else
+    picture: NotRequired[PictureRef]
+
+
+class LabPoint(TypedDict):
+    id: str
+    area: str
+    name: str
+    text: str
+    state: LabState
+    origin: LabOrigin
+    at_rev: int  # the design's revision when its words last changed
+    group: NotRequired[str]
+    like: NotRequired[str]
+    sources: NotRequired[list[LabSource]]
+
+
+class LabLink(TypedDict):
+    point: str
+    on: str
+    why: str
+
+
+class LabClash(TypedDict):
+    id: str
+    a: str
+    b: str
+    why: str
+
+
+class LabOut(TypedDict):
+    """A point or an area taken out: named, so it can be asked back."""
+
+    id: str
+    name: str
+    why: str
+
+
+class LabOrder(TypedDict):
+    sentence: list[LabPart]
+    under: list[str]
+
+
+class LabIdea(TypedDict):
+    """Something this project could do differently. No part of the design until the person takes it."""
+
+    id: str
+    name: str
+    text: str
+    state: LabIdeaState
+    changes: list[LabChange]
+    touches: list[str]  # the points it would change
+
+
+class LabOption(TypedDict):
+    id: str
+    label: str
+    says: str  # what it means for the project
+    changes: list[LabChange]  # what a pick does, at once
+    touches: list[str]  # the points a pick would change
+    draw: NotRequired[str]  # a look: what its picture shows
+    picture: NotRequired[PictureRef]  # once it is drawn
+
+
+class LabAsk(TypedDict):
+    """One question. The first of `Lab.asks` is the one to show; the others are ready behind it."""
+
+    id: str
+    kind: LabAskKind
+    ask: str
+    why: str
+    options: list[LabOption]
+    touches: list[str]  # the points any of its options would change
+    basis_rev: int  # the design it was written for
+    advise: NotRequired[str]  # the option she would take
+    because: NotRequired[str]
+    clash: NotRequired[str]  # the clash it settles
+
+
+class LabChanged(TypedDict):
+    id: str  # a point or an area
+    what: LabWhat
+
+
+class LabRound(TypedDict):
+    """One step of the design. Rounds are only ever added; taking one back is a round too."""
+
+    id: str
+    n: int
+    at: str  # ISO 8601 UTC
+    source: LabSourceOf
+    changed: list[LabChanged]
+    ask: NotRequired[str]  # the question, as asked
+    answer: NotRequired[str]  # the option's label
+    said: NotRequired[str]  # the person's own words
+    reply: NotRequired[str]  # Athena's
+    dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
+    of: NotRequired[str]  # undo: the round it took back; every later one went with it
+    taken_back: NotRequired[bool]
+
+
+class LabDoing(TypedDict):
+    """Something Athena is on now."""
+
+    id: str
+    what: LabDoingWhat
+    since: str
+    about: NotRequired[str]  # an area's name, or what is looked up
+
+
+class LabTool(TypedDict):
+    on: bool
+    why: NotRequired[str]  # why not, in plain words
+    why_code: NotRequired[Phrase]
+
+
+class LabTools(TypedDict):
+    pictures: LabTool
+    search: LabTool
+
+
+class LabTrouble(TypedDict):
+    """The last thing she was on did not work. The design is untouched; POST /labs/{id}/think tries again."""
+
+    what: LabDoingWhat
+    reason: str
+    reason_code: NotRequired[Phrase]
+
+
+class Lab(TypedDict):
+    """One design as it stands, without what was taken out. `rev` grows with everything here."""
+
+    space_id: str
+    name: str
+    sentence: str
+    rev: int
+    areas: list[LabArea]  # in the order they came
+    points: list[LabPoint]  # in the order they came
+    links: list[LabLink]
+    clashes: list[LabClash]
+    ideas: list[LabIdea]  # open ones
+    out: list[LabOut]
+    asks: list[LabAsk]
+    doing: list[LabDoing]
+    rounds: int  # how many there are
+    tools: LabTools
+    order: NotRequired[LabOrder]
+    look: NotRequired[str]
+    last: NotRequired[LabRound]  # the person's newest round that stands, what "Take it back" takes
+    trouble: NotRequired[LabTrouble]
+
+
+class LabSummary(TypedDict):
+    space_id: str
+    name: str
+    sentence: str
+    areas: int
+    points: int
+    updated: str
+
+
+class LabList(TypedDict):
+    labs: list[LabSummary]
+
+
+class LabNew(TypedDict):
+    sentence: str
+
+
+class LabAnswerBody(TypedDict):
+    """An option, or `skip`: not now. She does not ask a skipped question again in the same words."""
+
+    ask_id: str
+    option_id: NotRequired[str]
+    skip: NotRequired[bool]
+
+
+class LabSayBody(TypedDict):
+    text: str
+    about: NotRequired[list[str]]  # the points or areas pointed at
+    ask_id: NotRequired[str]  # an answer in the person's own words to that question
+
+
+class LabKeepBody(TypedDict):
+    """Drafts to keep, or to leave out. An area's id means all of its drafts."""
+
+    ids: list[str]
+    keep: bool
+
+
+class LabIdeaBody(TypedDict):
+    take: bool
+
+
+class LabMoved(TypedDict):
+    lab: Lab
+    round: LabRound
+
+
+class LabRounds(TypedDict):
+    rounds: list[LabRound]  # newest first

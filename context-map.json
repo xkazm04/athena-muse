@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 36,
-    "files": 1402
+    "contexts": 38,
+    "files": 1411
   },
   "groups": [
     {
@@ -656,6 +656,55 @@
       ],
       "entry_points": [
         "apps/desktop/src/lumen/journey/Stage.tsx"
+      ],
+      "api_surface": ""
+    },
+    {
+      "id": "think-lab",
+      "name": "think-lab",
+      "group": "projects",
+      "category": "logic",
+      "description": "Think lab in the daemon: a large design kept as areas and points, moved only by checked lists of changes, its rounds, and what Athena prepares ahead.",
+      "keywords": [
+        "think lab",
+        "design",
+        "canvas",
+        "rounds",
+        "undo",
+        "ideas"
+      ],
+      "file_paths": [
+        "scripts/lab_fixture.py",
+        "src/athena/contracts/lab.py",
+        "src/athena/lab/__init__.py",
+        "src/athena/lab/changes.py",
+        "src/athena/lab/view.py",
+        "tests/fixtures/lab_lighthouse.json",
+        "tests/test_lab_changes.py",
+        "tests/test_lab_fixture.py"
+      ],
+      "entry_points": [
+        "src/athena/lab/__init__.py"
+      ],
+      "api_surface": ""
+    },
+    {
+      "id": "think-lab-ui",
+      "name": "think-lab-ui",
+      "group": "projects",
+      "category": "ui",
+      "description": "Think lab in the window: the canvas that grows from a few cards to a whole design and always fits, and the questions beside it.",
+      "keywords": [
+        "think lab",
+        "canvas",
+        "cards",
+        "fit"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/lab/testing/labs.json"
+      ],
+      "entry_points": [
+        "apps/desktop/src/lumen/lab/testing/labs.json"
       ],
       "api_surface": ""
     },

@@ -2977,6 +2977,8 @@ export interface SpaceSummary {
   kept_turn?: string;
   /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
   built_up?: boolean;
+  /** A design worked on in Think lab (GET /labs/{id}, ADR NEXT-a); omitted for every other project. */
+  lab?: boolean;
   /**
    * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
    * the core look with the space's hue.
@@ -6709,7 +6711,9 @@ export type AppEventType =
   | "voice"
   | "voice_session"
   | "links"
-  | "usage";
+  | "usage"
+  /** ADR NEXT-a (Think lab) */
+  | "lab_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -6747,6 +6751,8 @@ export interface FindsNotice {
  * (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
  * voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+ * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
+ * the revision drawn is newer; one that only changed what she is on carries the same revision).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -6785,6 +6791,400 @@ export interface AppEvent {
   voice?: VoiceStatus;
   /** voice_session: one session's moment */
   session?: VoiceNote;
+  /** lab_changed */
+  lab_rev?: number;
+}
+
+// === src/athena/contracts/lab.py
+// Group `projects`: Think lab, where a person designs something large from an empty page (ADR NEXT-a).
+
+// --- Think lab (ADR NEXT-a, docs/features/think-lab.md) -------------------------------------------------
+// The design is areas that hold points. It moves only by a short list of changes, checked one by one at one
+// door (`lab/changes.py`); nothing is ever deleted. An option of a question, an idea, a draft and a way out
+// of a clash all carry the same list, so a pick changes the canvas at once and no model has to be waited for.
+
+/** what the person begins with */
+export const LAB_SENTENCE_MAX = 600;
+export const LAB_AREA_NAME_MAX = 30;
+export const LAB_POINT_NAME_MAX = 44;
+/** a point's text, an idea's, a why */
+export const LAB_TEXT_MAX = 600;
+/** changes one answer of a model may hold */
+export const LAB_CHANGES_MAX = 40;
+export const LAB_AREAS_MAX = 30;
+export const LAB_POINTS_MAX = 300;
+/** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
+export type LabState = "draft" | "kept" | "out";
+/** Who a point comes from: the person's words or answer, Athena's draft or idea, or a page she read. */
+export type LabOrigin = "person" | "athena" | "page";
+export type LabIdeaState = "open" | "taken" | "refused";
+/**
+ * `clash`: something kept no longer fits; `order`: put the cards under one sentence; `look`: how it looks,
+ * its options may show pictures; `tool`: a tool she has not got would help here.
+ */
+export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
+/** What a round came from. `page`: found on the web, so it lands as drafts only. */
+export type LabSourceOf = "answer" | "words" | "draft" | "idea" | "keep" | "undo" | "page";
+/** `shaken`: kept, and it rested on something that was taken out. */
+export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
+export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
+
+/** A page a point was read from. */
+export interface LabSource {
+  url: string;
+  title: string;
+}
+
+// One change to the design. Ids are short names (`a_fights`, `p_mercy`); an id a change of the same list adds
+// may be used by the ones after it. The daemon gives another id where one is taken.
+
+export interface LabAreaAdd {
+  do: "area_add";
+  id: string;
+  /** at most LAB_AREA_NAME_MAX */
+  name: string;
+  /** what it answers, a few words */
+  about: string;
+  /** an area it stands with once the cards are ordered */
+  beside?: string;
+  /** what a picture of it would show: one plain scene, no writing in it */
+  draw?: string;
+}
+
+export interface LabAreaChange {
+  do: "area_change";
+  id: string;
+  name?: string;
+  about?: string;
+  draw?: string;
+}
+
+/** Its points go out with it. */
+export interface LabAreaOut {
+  do: "area_out";
+  id: string;
+  why: string;
+}
+
+export interface LabPointAdd {
+  do: "point_add";
+  id: string;
+  area: string;
+  /** what the canvas shows, at most LAB_POINT_NAME_MAX */
+  name: string;
+  /** what it decides, one or two sentences */
+  text: string;
+  /** a named group within a large area */
+  group?: string;
+  /** how the known example does it, when this is done differently or taken over */
+  like?: string;
+  sources?: LabSource[];
+}
+
+export interface LabPointChange {
+  do: "point_change";
+  id: string;
+  name?: string;
+  text?: string;
+  group?: string;
+  like?: string;
+}
+
+export interface LabPointMove {
+  do: "point_move";
+  id: string;
+  area: string;
+}
+
+export interface LabPointOut {
+  do: "point_out";
+  id: string;
+  why: string;
+}
+
+/** `point` rests on `on`. */
+export interface LabLinkAdd {
+  do: "link";
+  point: string;
+  on: string;
+  why: string;
+}
+
+export interface LabLinkOut {
+  do: "unlink";
+  point: string;
+  on: string;
+}
+
+/** One way out of a clash, an option of the question that follows it. */
+export interface LabWay {
+  id: string;
+  label: string;
+  says: string;
+  changes: LabChange[];
+}
+
+export interface LabClashAdd {
+  do: "clash";
+  /** a point */
+  a: string;
+  /** the point it no longer fits */
+  b: string;
+  /** one sentence */
+  why: string;
+  /** the question that settles it */
+  ask?: string;
+  ways?: LabWay[];
+}
+
+/** A part of the project's sentence, the head of a column of areas. */
+export interface LabPart {
+  words: string;
+  areas: string[];
+}
+
+/** The cards under one sentence; `under` stands below every column, for what runs through all of it. */
+export interface LabOrderSet {
+  do: "order";
+  sentence: LabPart[];
+  under: string[];
+}
+
+export interface LabLookSet {
+  do: "look";
+  /** how it looks, in words a picture can be drawn from */
+  words: string;
+}
+
+export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
+
+export interface LabArea {
+  id: string;
+  name: string;
+  about: string;
+  state: LabState;
+  /** 0 to HUE_MAX: tells areas apart and means nothing else */
+  hue: number;
+  picture?: PictureRef;
+}
+
+export interface LabPoint {
+  id: string;
+  area: string;
+  name: string;
+  text: string;
+  state: LabState;
+  origin: LabOrigin;
+  /** the design's revision when its words last changed */
+  at_rev: number;
+  group?: string;
+  like?: string;
+  sources?: LabSource[];
+}
+
+export interface LabLink {
+  point: string;
+  on: string;
+  why: string;
+}
+
+export interface LabClash {
+  id: string;
+  a: string;
+  b: string;
+  why: string;
+}
+
+/** A point or an area taken out: named, so it can be asked back. */
+export interface LabOut {
+  id: string;
+  name: string;
+  why: string;
+}
+
+export interface LabOrder {
+  sentence: LabPart[];
+  under: string[];
+}
+
+/** Something this project could do differently. No part of the design until the person takes it. */
+export interface LabIdea {
+  id: string;
+  name: string;
+  text: string;
+  state: LabIdeaState;
+  changes: LabChange[];
+  /** the points it would change */
+  touches: string[];
+}
+
+export interface LabOption {
+  id: string;
+  label: string;
+  /** what it means for the project */
+  says: string;
+  /** what a pick does, at once */
+  changes: LabChange[];
+  /** the points a pick would change */
+  touches: string[];
+  /** a look: what its picture shows */
+  draw?: string;
+  /** once it is drawn */
+  picture?: PictureRef;
+}
+
+/** One question. The first of `Lab.asks` is the one to show; the others are ready behind it. */
+export interface LabAsk {
+  id: string;
+  kind: LabAskKind;
+  ask: string;
+  why: string;
+  options: LabOption[];
+  /** the points any of its options would change */
+  touches: string[];
+  /** the design it was written for */
+  basis_rev: number;
+  /** the option she would take */
+  advise?: string;
+  because?: string;
+  /** the clash it settles */
+  clash?: string;
+}
+
+export interface LabChanged {
+  /** a point or an area */
+  id: string;
+  what: LabWhat;
+}
+
+/** One step of the design. Rounds are only ever added; taking one back is a round too. */
+export interface LabRound {
+  id: string;
+  n: number;
+  /** ISO 8601 UTC */
+  at: string;
+  source: LabSourceOf;
+  changed: LabChanged[];
+  /** the question, as asked */
+  ask?: string;
+  /** the option's label */
+  answer?: string;
+  /** the person's own words */
+  said?: string;
+  /** Athena's */
+  reply?: string;
+  /** changes that did not fit and were left out; omitted when none */
+  dropped?: number;
+  /** undo: the round it took back; every later one went with it */
+  of?: string;
+  taken_back?: boolean;
+}
+
+/** Something Athena is on now. */
+export interface LabDoing {
+  id: string;
+  what: LabDoingWhat;
+  since: string;
+  /** an area's name, or what is looked up */
+  about?: string;
+}
+
+export interface LabTool {
+  on: boolean;
+  /** why not, in plain words */
+  why?: string;
+  why_code?: Phrase;
+}
+
+export interface LabTools {
+  pictures: LabTool;
+  search: LabTool;
+}
+
+/** The last thing she was on did not work. The design is untouched; POST /labs/{id}/think tries again. */
+export interface LabTrouble {
+  what: LabDoingWhat;
+  reason: string;
+  reason_code?: Phrase;
+}
+
+/** One design as it stands, without what was taken out. `rev` grows with everything here. */
+export interface Lab {
+  space_id: string;
+  name: string;
+  sentence: string;
+  rev: number;
+  /** in the order they came */
+  areas: LabArea[];
+  /** in the order they came */
+  points: LabPoint[];
+  links: LabLink[];
+  clashes: LabClash[];
+  /** open ones */
+  ideas: LabIdea[];
+  out: LabOut[];
+  asks: LabAsk[];
+  doing: LabDoing[];
+  /** how many there are */
+  rounds: number;
+  tools: LabTools;
+  order?: LabOrder;
+  look?: string;
+  /** the person's newest round that stands, what "Take it back" takes */
+  last?: LabRound;
+  trouble?: LabTrouble;
+}
+
+export interface LabSummary {
+  space_id: string;
+  name: string;
+  sentence: string;
+  areas: number;
+  points: number;
+  updated: string;
+}
+
+export interface LabList {
+  labs: LabSummary[];
+}
+
+export interface LabNew {
+  sentence: string;
+}
+
+/** An option, or `skip`: not now. She does not ask a skipped question again in the same words. */
+export interface LabAnswerBody {
+  ask_id: string;
+  option_id?: string;
+  skip?: boolean;
+}
+
+export interface LabSayBody {
+  text: string;
+  /** the points or areas pointed at */
+  about?: string[];
+  /** an answer in the person's own words to that question */
+  ask_id?: string;
+}
+
+/** Drafts to keep, or to leave out. An area's id means all of its drafts. */
+export interface LabKeepBody {
+  ids: string[];
+  keep: boolean;
+}
+
+export interface LabIdeaBody {
+  take: boolean;
+}
+
+export interface LabMoved {
+  lab: Lab;
+  round: LabRound;
+}
+
+export interface LabRounds {
+  /** newest first */
+  rounds: LabRound[];
 }
 
 // === src/athena/contracts/replay.py
@@ -7268,6 +7668,17 @@ export const ROUTES = {
   buildup_decide_rest: "/buildups/{id}/decide-rest",
   buildup_sign: "/buildups/{id}/sign",
   space_workspace: "/spaces/{id}/workspace",
+  // Think lab (ADR NEXT-a): `id` is the lab's project
+  labs: "/labs",
+  lab: "/labs/{id}",
+  lab_answer: "/labs/{id}/answer",
+  lab_say: "/labs/{id}/say",
+  lab_keep: "/labs/{id}/keep",
+  lab_idea: "/labs/{id}/ideas/{idea_id}",
+  lab_undo: "/labs/{id}/undo",
+  lab_think: "/labs/{id}/think",
+  lab_stop: "/labs/{id}/stop",
+  lab_rounds: "/labs/{id}/rounds",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",

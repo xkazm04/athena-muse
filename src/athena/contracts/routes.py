@@ -187,6 +187,17 @@ ROUTES = {
     "buildup_decide_rest": "/buildups/{id}/decide-rest",
     "buildup_sign": "/buildups/{id}/sign",
     "space_workspace": "/spaces/{id}/workspace",
+    # Think lab (ADR NEXT-a): `id` is the lab's project
+    "labs": "/labs",
+    "lab": "/labs/{id}",
+    "lab_answer": "/labs/{id}/answer",
+    "lab_say": "/labs/{id}/say",
+    "lab_keep": "/labs/{id}/keep",
+    "lab_idea": "/labs/{id}/ideas/{idea_id}",
+    "lab_undo": "/labs/{id}/undo",
+    "lab_think": "/labs/{id}/think",
+    "lab_stop": "/labs/{id}/stop",
+    "lab_rounds": "/labs/{id}/rounds",
     # after delivery (ADR 0081)
     "space_outcome": "/spaces/{id}/outcome",
     "space_develop": "/spaces/{id}/develop",

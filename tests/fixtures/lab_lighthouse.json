@@ -1,0 +1,1291 @@
+{
+ "about": "An invented game about lighthouse keepers, written by a model (Sonnet, 2026-12-26) in the lab's own list of changes. Test material: no real project and no existing game.",
+ "rounds": [
+  [
+   {
+    "do": "area_add",
+    "id": "a_creatures",
+    "name": "Sea creatures",
+    "about": "What keepers catch, raise and send to sea",
+    "draw": "A keeper kneels by a rock pool full of odd glowing sea animals"
+   },
+   {
+    "do": "area_add",
+    "id": "a_fights",
+    "name": "Fights at sea",
+    "about": "How creature crews clash while the keeper watches or is away",
+    "draw": "Two small bands of sea animals face off in rough water under a beam of light"
+   },
+   {
+    "do": "area_add",
+    "id": "a_words",
+    "name": "Words into orders",
+    "about": "How what the player writes steers the creatures",
+    "draw": "A keeper writes a note at a desk while creatures wait outside the window"
+   },
+   {
+    "do": "area_add",
+    "id": "a_light",
+    "name": "The lighthouse",
+    "about": "The keeper's home, where creatures are kept and sent out",
+    "draw": "A tall lighthouse on a rock with tanks at its foot and a lamp turning"
+   },
+   {
+    "do": "point_add",
+    "id": "p_kinds",
+    "area": "a_creatures",
+    "group": "What a creature is",
+    "name": "36 kinds of creature at launch",
+    "text": "The first release has 36 kinds, 12 each from the shallows, the reef and the deep. Each kind has its own shape that can be told apart as a small black outline.",
+    "like": "The usual collecting game launches with well over a hundred kinds; this one starts small so each is distinct."
+   },
+   {
+    "do": "point_add",
+    "id": "p_roles",
+    "area": "a_creatures",
+    "group": "What a creature is",
+    "name": "Three jobs: guard, striker, helper",
+    "text": "Every kind has exactly one job. Guards take hits, strikers deal harm, and helpers heal, slow or reveal."
+   },
+   {
+    "do": "point_add",
+    "id": "p_skills",
+    "area": "a_creatures",
+    "group": "What a creature is",
+    "name": "Each creature knows two tricks",
+    "text": "A creature has one trick from its kind and one drawn from a short list when it is caught. It uses them only when its orders or its habit say so."
+   },
+   {
+    "do": "point_add",
+    "id": "p_temper",
+    "area": "a_creatures",
+    "group": "What a creature is",
+    "name": "A temper decides what it does unasked",
+    "text": "Each creature is bold, wary or loyal. With no order that fits, bold ones attack the nearest foe, wary ones hang back and loyal ones stay by the weakest friend."
+   },
+   {
+    "do": "point_add",
+    "id": "p_names",
+    "area": "a_creatures",
+    "group": "Life with the keeper",
+    "name": "The player names every creature",
+    "text": "A new catch gets a suggested name that the player can change at any time. Orders may call creatures by these names, so no two can share one."
+   },
+   {
+    "do": "point_add",
+    "id": "p_growth",
+    "area": "a_creatures",
+    "group": "Life with the keeper",
+    "name": "Creatures grow by going out to sea",
+    "text": "Experience comes only from fights and trips, up to level 30. A creature that stays home does not grow but loses nothing."
+   },
+   {
+    "do": "point_add",
+    "id": "p_catch",
+    "area": "a_creatures",
+    "group": "Life with the keeper",
+    "name": "Beaten wild creatures may follow home",
+    "text": "After a won fight, one beaten wild creature may be offered bait. The chance is shown before the bait is spent.",
+    "like": "The usual collecting game throws a capture item during the fight; here the offer comes after it."
+   },
+   {
+    "do": "point_add",
+    "id": "p_nodeath",
+    "area": "a_creatures",
+    "group": "Life with the keeper",
+    "name": "Creatures are never lost for good",
+    "text": "A beaten creature swims home and rests for a time. Nothing the player has raised can die or be taken."
+   },
+   {
+    "do": "point_add",
+    "id": "p_crew",
+    "area": "a_fights",
+    "group": "Shape of a fight",
+    "name": "A crew is four creatures",
+    "text": "The player sends four creatures against up to four foes. The same kind may appear only once in a crew."
+   },
+   {
+    "do": "point_add",
+    "id": "p_beats",
+    "area": "a_fights",
+    "group": "Shape of a fight",
+    "name": "Fights run in beats of two seconds",
+    "text": "Every two seconds each creature does one thing, fastest first. A fight that reaches 45 beats ends and the crew retreats."
+   },
+   {
+    "do": "point_add",
+    "id": "p_places",
+    "area": "a_fights",
+    "group": "Shape of a fight",
+    "name": "Two rows: front and back",
+    "text": "Each side has a front row and a back row. Foes in the back cannot be struck while anyone stands in front, except by tricks that say so."
+   },
+   {
+    "do": "point_add",
+    "id": "p_tide",
+    "area": "a_fights",
+    "group": "Shape of a fight",
+    "name": "The tide changes partway through",
+    "text": "At set beats the tide rises or falls and helps creatures from certain waters. The next change is always shown in advance."
+   },
+   {
+    "do": "point_add",
+    "id": "p_fair",
+    "area": "a_fights",
+    "group": "When the keeper is away",
+    "name": "Same fight whether watched or not",
+    "text": "A fight follows the same rules and the same luck if watched or skipped. Watching only lets the player change orders."
+   },
+   {
+    "do": "point_add",
+    "id": "p_idle",
+    "area": "a_fights",
+    "group": "When the keeper is away",
+    "name": "Crews keep fighting for eight hours",
+    "text": "While the player is away, the crew repeats fights in its chosen waters using its standing orders. It stops after eight hours or three losses in a row."
+   },
+   {
+    "do": "point_add",
+    "id": "p_report",
+    "area": "a_fights",
+    "group": "When the keeper is away",
+    "name": "A short log says why fights were lost",
+    "text": "On return the player sees wins, losses and catches waiting. Each loss names the turning moment and the order in force then."
+   },
+   {
+    "do": "point_add",
+    "id": "p_shout",
+    "area": "a_fights",
+    "group": "When the keeper is away",
+    "name": "Three shouts in a watched fight",
+    "text": "While watching, the player may send up to three new orders, each taking effect on the next beat. The fight does not pause while the player types."
+   },
+   {
+    "do": "point_add",
+    "id": "p_free",
+    "area": "a_words",
+    "group": "Writing an order",
+    "name": "The player writes in everyday words",
+    "text": "An order is a note of up to 200 letters in the player's own words. No special commands need to be learned."
+   },
+   {
+    "do": "point_add",
+    "id": "p_set",
+    "area": "a_words",
+    "group": "Writing an order",
+    "name": "A fixed list of things that can be done",
+    "text": "Every order is turned into who, does what, to whom and when, using only actions the fight rules already have. The words can never add a new power or make a hit stronger."
+   },
+   {
+    "do": "point_add",
+    "id": "p_show",
+    "area": "a_words",
+    "group": "Checking the meaning",
+    "name": "Show the understood order before use",
+    "text": "The game restates the order as short plain lines, one for each creature it affects. The player accepts or rewrites it before it takes hold, except for shouts, which act at once and show the lines beside them."
+   },
+   {
+    "do": "point_add",
+    "id": "p_unclear",
+    "area": "a_words",
+    "group": "Checking the meaning",
+    "name": "Unclear parts are asked, not guessed",
+    "text": "If a part of the note fits two meanings or none, the game marks it and offers up to three readings. The clear parts still work."
+   },
+   {
+    "do": "point_add",
+    "id": "p_limit",
+    "area": "a_words",
+    "group": "Checking the meaning",
+    "name": "A crew holds five standing orders",
+    "text": "At most five orders can stand at once, and the higher one on the list wins when two clash. This keeps long notes from covering every case."
+   },
+   {
+    "do": "point_add",
+    "id": "p_saved",
+    "area": "a_words",
+    "name": "Read once, then run without the model",
+    "text": "An accepted order is stored in its turned form and reused in every later fight. Only new or changed notes are sent to the language model."
+   },
+   {
+    "do": "point_add",
+    "id": "p_offline",
+    "area": "a_words",
+    "name": "Ready-made orders if the model is down",
+    "text": "If the model cannot be reached, saved orders still run and the player can build new ones by tapping choices. No fight ever waits for a reply."
+   },
+   {
+    "do": "point_add",
+    "id": "p_abuse",
+    "area": "a_words",
+    "name": "Notes are treated only as fight orders",
+    "text": "Text that asks for anything outside the fight, such as free rewards or changed rules, is ignored and marked as not an order."
+   },
+   {
+    "do": "point_add",
+    "id": "p_tanks",
+    "area": "a_light",
+    "name": "Tanks limit how many creatures live here",
+    "text": "The lighthouse starts with room for eight creatures and can be built up to thirty. A full house must release one before taking another."
+   },
+   {
+    "do": "point_add",
+    "id": "p_rest",
+    "area": "a_light",
+    "name": "Beaten creatures rest in the warm pool",
+    "text": "A beaten creature rests for twenty minutes before it can go out again. A bigger pool shortens this to ten."
+   },
+   {
+    "do": "point_add",
+    "id": "p_lamp",
+    "area": "a_light",
+    "name": "The lamp sets how far crews can go",
+    "text": "Raising the lamp opens farther waters, first the reef and then the deep. It costs shells and glass brought back from trips."
+   },
+   {
+    "do": "point_add",
+    "id": "p_supplies",
+    "area": "a_light",
+    "name": "Trips bring shells, glass and bait",
+    "text": "Won fights give shells and glass for building, and bait for new catches. These three are the only goods in the core game."
+   },
+   {
+    "do": "point_add",
+    "id": "p_desk",
+    "area": "a_light",
+    "name": "The desk keeps the book of orders",
+    "text": "Orders that worked can be saved at the desk under a title and given to any crew. Lines about a creature not in that crew are shown greyed and skipped."
+   },
+   {
+    "do": "point_add",
+    "id": "p_home",
+    "area": "a_light",
+    "name": "One screen shows the whole house",
+    "text": "The first screen shows the tanks, the pool, the lamp and the crew at sea. Each can be opened with one tap."
+   },
+   {
+    "do": "link",
+    "point": "p_temper",
+    "on": "p_roles",
+    "why": "What a creature does unasked must make sense for the job it has."
+   },
+   {
+    "do": "link",
+    "point": "p_skills",
+    "on": "p_roles",
+    "why": "The tricks a kind can have are chosen to suit its job."
+   },
+   {
+    "do": "link",
+    "point": "p_growth",
+    "on": "p_nodeath",
+    "why": "Levels are worth earning because a raised creature can never be lost."
+   },
+   {
+    "do": "link",
+    "point": "p_catch",
+    "on": "p_supplies",
+    "why": "An offer to follow home needs bait from earlier trips."
+   },
+   {
+    "do": "link",
+    "point": "p_catch",
+    "on": "p_tanks",
+    "why": "A new creature can only come home if there is a free place."
+   },
+   {
+    "do": "link",
+    "point": "p_places",
+    "on": "p_crew",
+    "why": "Front and back rows only work with a known crew size."
+   }
+  ],
+  [
+   {
+    "do": "link",
+    "point": "p_beats",
+    "on": "p_crew",
+    "why": "The length of a fight is tuned around four creatures a side."
+   },
+   {
+    "do": "link",
+    "point": "p_tide",
+    "on": "p_beats",
+    "why": "Tide changes are set to happen at certain beats."
+   },
+   {
+    "do": "link",
+    "point": "p_idle",
+    "on": "p_fair",
+    "why": "Fights run while away only count if they follow the same rules as watched ones."
+   },
+   {
+    "do": "link",
+    "point": "p_idle",
+    "on": "p_saved",
+    "why": "Repeating fights need orders that run without asking the model again."
+   },
+   {
+    "do": "link",
+    "point": "p_report",
+    "on": "p_idle",
+    "why": "The log sums up what happened during the time away."
+   },
+   {
+    "do": "link",
+    "point": "p_shout",
+    "on": "p_beats",
+    "why": "A new order takes hold at the start of the next beat."
+   },
+   {
+    "do": "link",
+    "point": "p_shout",
+    "on": "p_free",
+    "why": "A shout is written in the same everyday words as any order."
+   },
+   {
+    "do": "link",
+    "point": "p_set",
+    "on": "p_places",
+    "why": "Orders about whom to strike must respect the two rows."
+   },
+   {
+    "do": "link",
+    "point": "p_set",
+    "on": "p_skills",
+    "why": "The list of possible actions includes the tricks creatures know."
+   },
+   {
+    "do": "link",
+    "point": "p_free",
+    "on": "p_names",
+    "why": "Players point to creatures by the names they gave them."
+   },
+   {
+    "do": "link",
+    "point": "p_show",
+    "on": "p_set",
+    "why": "The restated lines are built from the fixed parts of an order."
+   },
+   {
+    "do": "link",
+    "point": "p_unclear",
+    "on": "p_show",
+    "why": "Unclear parts are marked in the same view as the understood ones."
+   },
+   {
+    "do": "link",
+    "point": "p_limit",
+    "on": "p_temper",
+    "why": "When none of the five orders fits, the temper takes over."
+   },
+   {
+    "do": "link",
+    "point": "p_saved",
+    "on": "p_set",
+    "why": "Only an order in fixed parts can be stored and run again."
+   },
+   {
+    "do": "link",
+    "point": "p_offline",
+    "on": "p_set",
+    "why": "Tapping choices builds the same fixed parts that writing does."
+   },
+   {
+    "do": "link",
+    "point": "p_abuse",
+    "on": "p_set",
+    "why": "Anything outside the fixed list has nowhere to go and is dropped."
+   },
+   {
+    "do": "link",
+    "point": "p_rest",
+    "on": "p_nodeath",
+    "why": "Resting is what happens in place of dying."
+   },
+   {
+    "do": "link",
+    "point": "p_lamp",
+    "on": "p_supplies",
+    "why": "The lamp is raised with goods brought back from trips."
+   },
+   {
+    "do": "link",
+    "point": "p_desk",
+    "on": "p_saved",
+    "why": "A saved order can be shared between crews because it is already turned into fixed parts."
+   },
+   {
+    "do": "link",
+    "point": "p_home",
+    "on": "p_tanks",
+    "why": "The home screen is laid out around the creatures kept there."
+   }
+  ],
+  [
+   {
+    "do": "area_add",
+    "id": "a_sail",
+    "name": "Places to sail",
+    "about": "Waters the crews visit, and what each one asks of them",
+    "draw": "A small boat leaving a lighthouse toward scattered islands in mist"
+   },
+   {
+    "do": "area_add",
+    "id": "a_grow",
+    "name": "Growing stronger",
+    "about": "How creatures improve over weeks of play",
+    "draw": "A young sea creature beside its larger grown self in a rock pool"
+   },
+   {
+    "do": "area_add",
+    "id": "a_gear",
+    "name": "What the tide leaves",
+    "about": "Equipment found, mended and worn by creatures",
+    "draw": "A keeper picking shining odds and ends from wet sand at dawn"
+   },
+   {
+    "do": "area_add",
+    "id": "a_keepers",
+    "name": "Other keepers",
+    "about": "Playing together without needing to be online at once",
+    "draw": "Three lighthouses on separate rocks flashing to each other at night"
+   },
+   {
+    "do": "point_add",
+    "id": "p_waters",
+    "area": "a_sail",
+    "name": "Six waters, each with eight stops",
+    "text": "Launch has six waters, each a line of eight stops that open one after another. A new water opens when the last stop of the one before is won."
+   },
+   {
+    "do": "point_add",
+    "id": "p_water_rule",
+    "area": "a_sail",
+    "name": "Each water has one rule of its own",
+    "text": "One water has fog that hides the back row, another a current that swaps rows. The rule is shown before the crew sets out."
+   },
+   {
+    "do": "point_add",
+    "id": "p_homes",
+    "area": "a_sail",
+    "name": "Each kind lives in certain waters",
+    "text": "Every kind of creature is found in one or two waters, and the chart shows which once the keeper has seen it there."
+   },
+   {
+    "do": "point_add",
+    "id": "p_farm",
+    "area": "a_sail",
+    "name": "Idle crews repeat one chosen stop",
+    "text": "The player picks any stop already won and the crew repeats it while away. New stops are only tried when the player sends the crew."
+   },
+   {
+    "do": "point_add",
+    "id": "p_boss",
+    "area": "a_sail",
+    "name": "A great beast guards each water",
+    "text": "The eighth stop is one large creature with a move it warns of two beats ahead. It can be answered by a shout or a standing order.",
+    "like": "The usual game ends each region with a boss that has far more health."
+   },
+   {
+    "do": "point_add",
+    "id": "p_scout",
+    "area": "a_sail",
+    "name": "A first visit shows what waits there",
+    "text": "Losing or winning, one visit reveals the enemies and their tricks at that stop, so the player can change the crew and orders."
+   },
+   {
+    "do": "point_add",
+    "id": "p_storm",
+    "area": "a_sail",
+    "name": "A storm water changes every week",
+    "text": "One extra water gets a new mix of rules each Monday and pays in storm glass. It is open to keepers who have cleared the second water."
+   },
+   {
+    "do": "point_add",
+    "id": "p_boats",
+    "area": "a_sail",
+    "name": "A second and third crew can sail",
+    "text": "Clearing the second and fourth waters each adds a boat, up to three crews out at once. A creature can be in only one of them."
+   },
+   {
+    "do": "point_add",
+    "id": "p_levels",
+    "area": "a_grow",
+    "name": "Thirty levels, earned only at sea",
+    "text": "Every creature in a crew gains the same experience from a trip, win or lose, with a loss giving half. Thirty is the top level."
+   },
+   {
+    "do": "point_add",
+    "id": "p_forms",
+    "area": "a_grow",
+    "name": "One change of shape at level fifteen",
+    "text": "At fifteen the player picks one of two grown forms, each leaning toward a different way of fighting. The job stays the same."
+   },
+   {
+    "do": "point_add",
+    "id": "p_third",
+    "area": "a_grow",
+    "name": "A third trick is learned from trips",
+    "text": "A grown creature can learn one extra trick after twenty trips to the water that teaches it. It can swap that trick at home for shells."
+   },
+   {
+    "do": "point_add",
+    "id": "p_bond",
+    "area": "a_grow",
+    "name": "Creatures that sail together bond",
+    "text": "A pair that has made fifty trips together gets one small shared move. Each creature holds one bond at a time."
+   },
+   {
+    "do": "point_add",
+    "id": "p_catch_up",
+    "area": "a_grow",
+    "name": "Late arrivals level up faster",
+    "text": "A creature more than five levels below the keeper's best earns double experience, so trying a new one costs days, not weeks."
+   },
+   {
+    "do": "point_add",
+    "id": "p_twins",
+    "area": "a_grow",
+    "name": "A second of a kind teaches the first",
+    "text": "A spare creature can be released to give its twin a permanent small boost, at most three times. The game asks twice before releasing a named one.",
+    "like": "The usual game merges copies to raise a star rank with no low limit."
+   },
+   {
+    "do": "point_add",
+    "id": "p_temper_shift",
+    "area": "a_grow",
+    "name": "A temper can be slowly retrained",
+    "text": "Ten trips under a matching standing order can move a creature to a new temper. The player is asked before the change takes hold."
+   },
+   {
+    "do": "point_add",
+    "id": "p_slots",
+    "area": "a_gear",
+    "name": "Each creature wears two things",
+    "text": "One charm changes how it fights and one shell guard changes how much it can take. There are no other places to fill."
+   },
+   {
+    "do": "point_add",
+    "id": "p_finds",
+    "area": "a_gear",
+    "name": "Things wash up after trips",
+    "text": "A finished trip may leave one item on the shore, and each water has its own list. Great beasts always leave one the first time."
+   },
+   {
+    "do": "point_add",
+    "id": "p_fixed",
+    "area": "a_gear",
+    "name": "Every item always does the same thing",
+    "text": "Two items with the same name are identical, with no random numbers. Players hunt for new effects, not better copies.",
+    "like": "The usual game rolls random strengths on every piece."
+   },
+   {
+    "do": "point_add",
+    "id": "p_mend",
+    "area": "a_gear",
+    "name": "Spare copies and glass improve an item",
+    "text": "Three steps of mending raise an item's strength, each costing one copy and some glass. Mending never fails."
+   },
+   {
+    "do": "point_add",
+    "id": "p_cues",
+    "area": "a_gear",
+    "name": "Some items answer to orders",
+    "text": "A few charms add a new thing to do, such as ringing a bell to call a helper. Standing orders can name it only while it is worn."
+   },
+   {
+    "do": "point_add",
+    "id": "p_shore",
+    "area": "a_gear",
+    "name": "The shore holds thirty unsorted finds",
+    "text": "Finds wait on the shore until picked up. When it is full, the oldest plain copy turns into glass, and new kinds are never lost."
+   },
+   {
+    "do": "point_add",
+    "id": "p_kits",
+    "area": "a_gear",
+    "name": "Saved sets of crew, gear and orders",
+    "text": "The player can save five named sets and switch between them with one press before a trip."
+   },
+   {
+    "do": "point_add",
+    "id": "p_friends",
+    "area": "a_keepers",
+    "name": "Keepers add each other by lamp code",
+    "text": "A short code adds a friend, up to thirty of them. Friends can see each other's house and best crews."
+   },
+   {
+    "do": "point_add",
+    "id": "p_lend",
+    "area": "a_keepers",
+    "name": "Borrow one friend's creature a day",
+    "text": "A lent creature joins a crew as one of its four for a single trip. Its owner loses nothing and gets a few shells."
+   },
+   {
+    "do": "point_add",
+    "id": "p_share",
+    "area": "a_keepers",
+    "name": "Standing orders can be passed around",
+    "text": "A keeper can send a set of orders as a code, and the receiver reads each understood order before keeping it."
+   },
+   {
+    "do": "point_add",
+    "id": "p_club",
+    "area": "a_keepers",
+    "name": "Coasts of up to twenty keepers",
+    "text": "A coast is a small group with a shared board of set phrases and no free typing. Joining one is never needed to clear any water."
+   },
+   {
+    "do": "point_add",
+    "id": "p_leviathan",
+    "area": "a_keepers",
+    "name": "A coast wears down one giant each week",
+    "text": "Each keeper sends up to three crews a week against a shared giant, and damage adds up. Everyone who sent at least one gets the same reward."
+   },
+   {
+    "do": "point_add",
+    "id": "p_duel",
+    "area": "a_keepers",
+    "name": "Practice bouts against saved crews",
+    "text": "A keeper can fight a friend's saved crew and orders while the friend is away. Nothing is won or lost but a line in the log."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_trade",
+    "area": "a_keepers",
+    "name": "No trading of creatures or items",
+    "text": "Nothing can be given away or swapped between keepers, so there is no market and no reason to make extra accounts."
+   },
+   {
+    "do": "link",
+    "point": "p_water_rule",
+    "on": "p_places",
+    "why": "Water rules rest on the two rows because fog and currents act on front and back."
+   },
+   {
+    "do": "link",
+    "point": "p_homes",
+    "on": "p_kinds",
+    "why": "Homes rest on the list of kinds because each of the 36 has to be placed somewhere."
+   },
+   {
+    "do": "link",
+    "point": "p_waters",
+    "on": "p_lamp",
+    "why": "Opening waters rests on the lamp because the lamp sets how far a crew can go."
+   },
+   {
+    "do": "link",
+    "point": "p_farm",
+    "on": "p_idle",
+    "why": "Repeating a stop rests on idle fighting because it is what the crew does for those eight hours."
+   },
+   {
+    "do": "link",
+    "point": "p_boss",
+    "on": "p_shout",
+    "why": "The warned move rests on shouts because a watching player uses one to answer it."
+   },
+   {
+    "do": "link",
+    "point": "p_scout",
+    "on": "p_report",
+    "why": "Scouting rests on the fight log because both tell the player what to change."
+   },
+   {
+    "do": "link",
+    "point": "p_boats",
+    "on": "p_tanks",
+    "why": "More boats rest on tanks because three crews need room for twelve creatures."
+   }
+  ],
+  [
+   {
+    "do": "link",
+    "point": "p_storm",
+    "on": "p_water_rule",
+    "why": "The storm water rests on water rules because it mixes them anew each week."
+   },
+   {
+    "do": "link",
+    "point": "p_levels",
+    "on": "p_growth",
+    "why": "Levels rest on growing at sea because trips are the only source of experience."
+   },
+   {
+    "do": "link",
+    "point": "p_forms",
+    "on": "p_roles",
+    "why": "Grown forms rest on the three jobs because a form changes style but not job."
+   },
+   {
+    "do": "link",
+    "point": "p_third",
+    "on": "p_skills",
+    "why": "A third trick rests on the two tricks each creature starts with."
+   },
+   {
+    "do": "link",
+    "point": "p_bond",
+    "on": "p_crew",
+    "why": "Bonds rest on crews of four because only crewmates make trips together."
+   },
+   {
+    "do": "link",
+    "point": "p_catch_up",
+    "on": "p_levels",
+    "why": "Faster levelling rests on levels because it is measured by the gap between them."
+   },
+   {
+    "do": "link",
+    "point": "p_twins",
+    "on": "p_catch",
+    "why": "Twins rest on wild creatures following home because that is how spares arrive."
+   },
+   {
+    "do": "link",
+    "point": "p_temper_shift",
+    "on": "p_temper",
+    "why": "Retraining rests on tempers because it swaps one for another."
+   },
+   {
+    "do": "link",
+    "point": "p_finds",
+    "on": "p_waters",
+    "why": "Item lists rest on the waters because each water has its own."
+   },
+   {
+    "do": "link",
+    "point": "p_mend",
+    "on": "p_fixed",
+    "why": "Mending rests on identical items because any copy can then serve as material."
+   },
+   {
+    "do": "link",
+    "point": "p_cues",
+    "on": "p_set",
+    "why": "Item actions rest on the fixed list because each one adds an entry to it."
+   },
+   {
+    "do": "link",
+    "point": "p_shore",
+    "on": "p_finds",
+    "why": "The shore rests on finds washing up because it is where they wait."
+   },
+   {
+    "do": "link",
+    "point": "p_kits",
+    "on": "p_saved",
+    "why": "Saved sets rest on orders read once because switching needs no new reading by the model."
+   },
+   {
+    "do": "link",
+    "point": "p_lend",
+    "on": "p_friends",
+    "why": "Lending rests on friends because only a friend's creature can be borrowed."
+   },
+   {
+    "do": "link",
+    "point": "p_share",
+    "on": "p_show",
+    "why": "Sharing orders rests on showing the understood order so the receiver knows what it does."
+   },
+   {
+    "do": "link",
+    "point": "p_share",
+    "on": "p_abuse",
+    "why": "Sharing orders rests on treating notes only as fight orders, since the words come from a stranger."
+   },
+   {
+    "do": "link",
+    "point": "p_leviathan",
+    "on": "p_club",
+    "why": "The weekly giant rests on coasts because a coast is who fights it."
+   },
+   {
+    "do": "link",
+    "point": "p_duel",
+    "on": "p_fair",
+    "why": "Bouts rest on fights running the same unwatched because the friend is not there."
+   }
+  ],
+  [
+   {
+    "do": "area_add",
+    "id": "a_money",
+    "name": "Costs and earnings",
+    "about": "What players pay and what the game spends",
+    "draw": "A small jar of coins on a lighthouse desk beside an open ledger"
+   },
+   {
+    "do": "area_add",
+    "id": "a_year",
+    "name": "Through the year",
+    "about": "Seasons and events that change the coast",
+    "draw": "A lighthouse shown with blossom, sun, falling leaves and snow"
+   },
+   {
+    "do": "area_add",
+    "id": "a_model",
+    "name": "The language model",
+    "about": "What it may do, its cost, and when it is down",
+    "draw": "A patient clerk in a lamp room turning a note into flag signals"
+   },
+   {
+    "do": "area_add",
+    "id": "a_look",
+    "name": "Look and sound",
+    "about": "How the coast, sea and creatures appear and sound",
+    "draw": "A warm lamp over a dark painted sea with glowing creatures below"
+   },
+   {
+    "do": "point_add",
+    "id": "p_price",
+    "area": "a_money",
+    "name": "Free to start, one price for the rest",
+    "text": "The first two waters are free. A single payment of 8 US dollars, or the local equal, opens the other four for good.",
+    "like": "The usual collecting game is free forever and sells many small packs."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_chance",
+    "area": "a_money",
+    "name": "Nothing bought by chance",
+    "text": "Money never buys a random creature or item. Everything for sale is shown in full before payment.",
+    "like": "The usual collecting game sells random draws for rare creatures."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_power",
+    "area": "a_money",
+    "name": "Money never makes a crew stronger",
+    "text": "No payment gives levels, items, supplies or faster trips."
+   },
+   {
+    "do": "point_add",
+    "id": "p_looks_sale",
+    "area": "a_money",
+    "name": "Sold extras only change looks",
+    "text": "Lighthouse paint, lamp glass and tank decorations cost 2 to 4 US dollars each and do nothing in fights."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_ads",
+    "area": "a_money",
+    "name": "No adverts and no waiting to skip",
+    "text": "The game shows no adverts and has no timers that payment can shorten."
+   },
+   {
+    "do": "point_add",
+    "id": "p_patron",
+    "area": "a_money",
+    "name": "Optional yearly keeper's pass",
+    "text": "A pass of 10 US dollars a year gives one new look each season and room for ten more saved kits. It can lapse with nothing earned being taken away."
+   },
+   {
+    "do": "point_add",
+    "id": "p_cost_cap",
+    "area": "a_money",
+    "name": "Running cost has a ceiling per player",
+    "text": "Model and server costs together must stay under 1 US dollar per active player per year, checked every month."
+   },
+   {
+    "do": "point_add",
+    "id": "p_end_plan",
+    "area": "a_money",
+    "name": "The game survives its own closing",
+    "text": "If the servers are ever shut down, a last update keeps solo play working with ready-made orders."
+   },
+   {
+    "do": "point_add",
+    "id": "p_seasons",
+    "area": "a_year",
+    "name": "Four seasons of thirteen weeks",
+    "text": "Each season changes the sea's colours, brings one visiting water rule and lasts thirteen weeks."
+   },
+   {
+    "do": "point_add",
+    "id": "p_visitors",
+    "area": "a_year",
+    "name": "Each season brings visiting creatures",
+    "text": "Two kinds from the launch set appear outside their usual waters for the season, so they are easier to reach."
+   },
+   {
+    "do": "point_add",
+    "id": "p_returns",
+    "area": "a_year",
+    "name": "Nothing seasonal is gone for good",
+    "text": "Every seasonal creature colour, item and look comes back the same season next year.",
+    "like": "The usual collecting game offers limited creatures that may never return."
+   },
+   {
+    "do": "point_add",
+    "id": "p_festival",
+    "area": "a_year",
+    "name": "A lantern week in midwinter",
+    "text": "For one week in the darkest part of the year, friends can send each other one lantern a day that adds supplies to a trip."
+   },
+   {
+    "do": "point_add",
+    "id": "p_migration",
+    "area": "a_year",
+    "name": "A great migration once a season",
+    "text": "Over one weekend, every trip has a higher chance that a beaten creature follows home."
+   },
+   {
+    "do": "point_add",
+    "id": "p_giant_season",
+    "area": "a_year",
+    "name": "A special giant closes each season",
+    "text": "In the last week of a season, coasts face a larger giant and every keeper who helped gets the same keepsake."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_streak",
+    "area": "a_year",
+    "name": "No daily streaks to keep up",
+    "text": "Event goals count totals over the whole event, so a missed day loses nothing."
+   },
+   {
+    "do": "point_add",
+    "id": "p_calendar",
+    "area": "a_year",
+    "name": "The wall calendar shows what is coming",
+    "text": "A calendar in the lighthouse lists the next eight weeks of events with their start and end days."
+   },
+   {
+    "do": "point_add",
+    "id": "p_only_orders",
+    "area": "a_model",
+    "name": "It only turns notes into orders",
+    "text": "The model picks from the fixed list of things that can be done. It cannot invent moves, give items or change any number."
+   },
+   {
+    "do": "point_add",
+    "id": "p_no_chat",
+    "area": "a_model",
+    "name": "It never chats or plays a character",
+    "text": "Its only replies are an order to confirm or one short question about an unclear part."
+   },
+   {
+    "do": "point_add",
+    "id": "p_check",
+    "area": "a_model",
+    "name": "Plain code checks every answer",
+    "text": "An answer that does not fit the fixed list is thrown away and asked for once more, then the player gets ready-made orders."
+   },
+   {
+    "do": "point_add",
+    "id": "p_readings",
+    "area": "a_model",
+    "name": "Twenty new readings a day per keeper",
+    "text": "Saved orders never count. The limit is shown at the desk and resets each morning."
+   },
+   {
+    "do": "point_add",
+    "id": "p_shout_fast",
+    "area": "a_model",
+    "name": "A shout is read within one beat",
+    "text": "A shout not understood within two seconds is handed back unused, so the player keeps it."
+   },
+   {
+    "do": "point_add",
+    "id": "p_down",
+    "area": "a_model",
+    "name": "When it is down, play goes on",
+    "text": "Saved orders still run and new orders are built by tapping from the fixed list. A small dark flag shows that free writing is off."
+   },
+   {
+    "do": "point_add",
+    "id": "p_privacy",
+    "area": "a_model",
+    "name": "Notes are sent without who wrote them",
+    "text": "Only the note and the crew's tricks go to the model. Notes are deleted after thirty days."
+   },
+   {
+    "do": "point_add",
+    "id": "p_test_notes",
+    "area": "a_model",
+    "name": "A set of test notes guards changes",
+    "text": "A new model version goes live only if it reads at least 95 of every 100 saved test notes as intended."
+   },
+   {
+    "do": "point_add",
+    "id": "p_paint",
+    "area": "a_look",
+    "name": "Flat painted shapes with soft light",
+    "text": "The house and sea are drawn like picture-book paintings with bold outlines that read well on a small screen."
+   },
+   {
+    "do": "point_add",
+    "id": "p_shapes",
+    "area": "a_look",
+    "name": "Every kind has its own outline",
+    "text": "Each creature can be told apart as a black shape alone, before and after its change of shape."
+   },
+   {
+    "do": "point_add",
+    "id": "p_role_marks",
+    "area": "a_look",
+    "name": "Jobs shown by shape, not only colour",
+    "text": "Guards carry a square mark, strikers a pointed one and helpers a round one."
+   },
+   {
+    "do": "point_add",
+    "id": "p_order_flash",
+    "area": "a_look",
+    "name": "A flag rises when an order acts",
+    "text": "When a standing order fires, its number appears on a little flag over the creature that obeys it."
+   },
+   {
+    "do": "point_add",
+    "id": "p_tide_look",
+    "area": "a_look",
+    "name": "The tide change is seen and heard",
+    "text": "The water line moves and a low horn sounds two beats before the tide turns."
+   },
+   {
+    "do": "point_add",
+    "id": "p_voices",
+    "area": "a_look",
+    "name": "Creatures speak in sounds, not words",
+    "text": "Each kind has a short call for ready, hurt and happy."
+   },
+   {
+    "do": "point_add",
+    "id": "p_weather_music",
+    "area": "a_look",
+    "name": "Quiet music that follows the water",
+    "text": "Each of the six waters has one slow tune, and the storm water adds drums."
+   },
+   {
+    "do": "point_add",
+    "id": "p_silent",
+    "area": "a_look",
+    "name": "Fully playable with the sound off",
+    "text": "Every warning that makes a sound also shows on screen."
+   },
+   {
+    "do": "link",
+    "point": "p_price",
+    "on": "p_waters",
+    "why": "The free part and the paid part are split by waters."
+   },
+   {
+    "do": "link",
+    "point": "p_no_chance",
+    "on": "p_finds",
+    "why": "Random finds come only from trips, never from payment."
+   },
+   {
+    "do": "link",
+    "point": "p_no_power",
+    "on": "p_supplies",
+    "why": "Supplies can only be earned by trips, so they are not sold."
+   },
+   {
+    "do": "link",
+    "point": "p_looks_sale",
+    "on": "p_no_power",
+    "why": "Extras are limited to looks because money may not add strength."
+   }
+  ],
+  [
+   {
+    "do": "link",
+    "point": "p_patron",
+    "on": "p_kits",
+    "why": "The pass adds room to the saved kits."
+   },
+   {
+    "do": "link",
+    "point": "p_cost_cap",
+    "on": "p_saved",
+    "why": "Costs stay low because an order is read once and then runs alone."
+   },
+   {
+    "do": "link",
+    "point": "p_end_plan",
+    "on": "p_offline",
+    "why": "Play after closing relies on ready-made orders."
+   },
+   {
+    "do": "link",
+    "point": "p_seasons",
+    "on": "p_water_rule",
+    "why": "A visiting rule works the same way as a water's own rule."
+   },
+   {
+    "do": "link",
+    "point": "p_visitors",
+    "on": "p_homes",
+    "why": "Visitors are kinds that have left their usual waters."
+   },
+   {
+    "do": "link",
+    "point": "p_festival",
+    "on": "p_friends",
+    "why": "Lanterns can only be sent to added friends."
+   },
+   {
+    "do": "link",
+    "point": "p_migration",
+    "on": "p_catch",
+    "why": "The weekend raises the chance that creatures follow home."
+   },
+   {
+    "do": "link",
+    "point": "p_giant_season",
+    "on": "p_leviathan",
+    "why": "It is a larger form of the weekly giant."
+   },
+   {
+    "do": "link",
+    "point": "p_no_streak",
+    "on": "p_idle",
+    "why": "Idle trips let totals build up without daily visits."
+   },
+   {
+    "do": "link",
+    "point": "p_calendar",
+    "on": "p_home",
+    "why": "The calendar hangs on the one screen of the house."
+   },
+   {
+    "do": "link",
+    "point": "p_only_orders",
+    "on": "p_set",
+    "why": "The model can only choose from the fixed list."
+   },
+   {
+    "do": "link",
+    "point": "p_no_chat",
+    "on": "p_unclear",
+    "why": "Its one kind of question is about unclear parts."
+   },
+   {
+    "do": "link",
+    "point": "p_check",
+    "on": "p_offline",
+    "why": "Ready-made orders are the fallback for a failed answer."
+   },
+   {
+    "do": "link",
+    "point": "p_readings",
+    "on": "p_cost_cap",
+    "why": "A daily limit keeps spending under the ceiling."
+   },
+   {
+    "do": "link",
+    "point": "p_shout_fast",
+    "on": "p_shout",
+    "why": "The time limit applies to shouts in watched fights."
+   },
+   {
+    "do": "link",
+    "point": "p_shout_fast",
+    "on": "p_beats",
+    "why": "The limit is the length of one beat."
+   },
+   {
+    "do": "link",
+    "point": "p_down",
+    "on": "p_offline",
+    "why": "Tapped and ready-made orders keep fights going."
+   },
+   {
+    "do": "link",
+    "point": "p_privacy",
+    "on": "p_abuse",
+    "why": "A note is only ever handled as a fight order."
+   },
+   {
+    "do": "link",
+    "point": "p_test_notes",
+    "on": "p_show",
+    "why": "The confirmed orders define what a note was meant to say."
+   },
+   {
+    "do": "link",
+    "point": "p_shapes",
+    "on": "p_forms",
+    "why": "Both shapes of each kind need their own outline."
+   },
+   {
+    "do": "link",
+    "point": "p_role_marks",
+    "on": "p_roles",
+    "why": "There is one mark for each of the three jobs."
+   },
+   {
+    "do": "link",
+    "point": "p_order_flash",
+    "on": "p_limit",
+    "why": "With at most five orders, a single number names the one that fired."
+   },
+   {
+    "do": "link",
+    "point": "p_tide_look",
+    "on": "p_tide",
+    "why": "The warning announces the tide change."
+   },
+   {
+    "do": "link",
+    "point": "p_weather_music",
+    "on": "p_storm",
+    "why": "The drums mark the storm water."
+   },
+   {
+    "do": "link",
+    "point": "p_silent",
+    "on": "p_tide_look",
+    "why": "The horn warning must also be visible."
+   },
+   {
+    "do": "order",
+    "sentence": [
+     {
+      "words": "Keepers raise named sea creatures",
+      "areas": [
+       "a_creatures",
+       "a_grow",
+       "a_gear"
+      ]
+     },
+     {
+      "words": "who fight by written orders",
+      "areas": [
+       "a_fights",
+       "a_words"
+      ]
+     },
+     {
+      "words": "from a lighthouse across six waters,",
+      "areas": [
+       "a_light",
+       "a_sail"
+      ]
+     },
+     {
+      "words": "with friends through the year,",
+      "areas": [
+       "a_keepers",
+       "a_year"
+      ]
+     },
+     {
+      "words": "never paying for strength.",
+      "areas": [
+       "a_money"
+      ]
+     }
+    ],
+    "under": [
+     "a_model",
+     "a_look"
+    ]
+   }
+  ]
+ ]
+}
