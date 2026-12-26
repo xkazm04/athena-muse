@@ -32,7 +32,13 @@ CODES: dict[str, Entry] = {
     "openwork.idea.there": (
         "There is something at that place already. Pick another place, or say that it has a folder."
     ),
+    "openwork.idea.signs": 'A folder here cannot have any of these in its name: < > : " | ? *',
+    "openwork.idea.long": "That path is too long. Pick a place nearer to the top of the drive.",
     "openwork.idea.unmade": "The folder could not be made: {reason}. Nothing was left there.",
+    "openwork.idea.left": (
+        "The folder could not be made: {reason}. Something of it is still at {folder}. Delete it yourself, "
+        "or pick another place."
+    ),
     # the onboarding
     "openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
     "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",

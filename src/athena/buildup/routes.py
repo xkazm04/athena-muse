@@ -54,7 +54,7 @@ async def _stream(events: Iterator[dict[str, Any]]) -> Response:
 
 
 def _signed(d: Daemon, buildup_id: str) -> BuildUp:
-    return session.view(session.store(d).get(buildup_id))
+    return session.view(d, session.store(d).get(buildup_id))
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -65,7 +65,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     async def buildups(request: Request) -> Response:
         if request.method == "GET":
-            listed = await run_in_threadpool(lambda: [session.view(k) for k in session.store(daemon).open()])
+            listed = await run_in_threadpool(
+                lambda: [session.view(daemon, k) for k in session.store(daemon).open()]
+            )
             return JSONResponse({"buildups": listed})
         body = await _body(request)
         made = await run_in_threadpool(
@@ -77,7 +79,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         buildup_id = request.path_params["id"]
         if request.method == "DELETE":
             return JSONResponse(await run_in_threadpool(session.abandon, daemon, buildup_id))
-        return JSONResponse(session.view(session.store(daemon).get(buildup_id)))
+        return JSONResponse(session.view(daemon, session.store(daemon).get(buildup_id)))
 
     async def say(request: Request) -> Response:
         body = await _body(request, optional=True)
@@ -87,7 +89,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def folder(request: Request) -> Response:
         body = await _body(request)
         kept = await run_in_threadpool(idea.choose, daemon, request.path_params["id"], body)
-        return JSONResponse(session.view(kept))
+        return JSONResponse(session.view(daemon, kept))
 
     async def answer(request: Request) -> Response:
         body = await _body(request)
@@ -106,25 +108,25 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
                 payload=body.get("payload"),
             )
         )
-        return JSONResponse(session.view(kept))
+        return JSONResponse(session.view(daemon, kept))
 
     async def decide(request: Request) -> Response:
         p = request.path_params
         kept = await run_in_threadpool(
             lambda: session.answer(daemon, p["id"], p["question"], None, source="athena")
         )
-        return JSONResponse(session.view(kept))
+        return JSONResponse(session.view(daemon, kept))
 
     async def assume(request: Request) -> Response:
         p = request.path_params
         kept = await run_in_threadpool(
             lambda: session.answer(daemon, p["id"], p["question"], None, source="assumed")
         )
-        return JSONResponse(session.view(kept))
+        return JSONResponse(session.view(daemon, kept))
 
     async def decide_rest(request: Request) -> Response:
         kept = await run_in_threadpool(session.decide_rest, daemon, request.path_params["id"])
-        return JSONResponse(session.view(kept))
+        return JSONResponse(session.view(daemon, kept))
 
     async def sign(request: Request) -> Response:
         body = await _body(request)

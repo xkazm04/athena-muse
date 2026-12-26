@@ -33,8 +33,11 @@ too.
    writes it, so whoever builds reads what was said and not a retelling.
 5. **She offers `Athena/<name>` in the home folder.** The person may name any other. Not Documents, which a
    cloud drive often keeps: it would copy the history while git writes it.
-6. **In a folder that is there** the request becomes that folder's onboarding, with the person's sentence at
-   its head. **With only the plan** she is told that nobody builds from it, so it may promise nothing built.
+6. **One folder is one project's**, also when the folder is gone: its project would work on in whatever stood
+   there next. She offers no such place and refuses one that is typed.
+7. **In a folder that is there** the request becomes that folder's onboarding, with the person's sentence at
+   its head. A folder whose questions were discarded is taken up again with the empty project it left. **With
+   only the plan** she is told that nobody builds from it, so it may promise nothing built.
 
 ## Consequences
 
@@ -45,7 +48,10 @@ too.
   was signed less than two minutes after the sentence.
 - git has to be on the computer. Where it is not, the question says so and looks again when asked. A computer
   with neither Claude Code nor Codex is said too and stops nothing: the folder and the roadmap are made, and
-  building waits.
+  building waits for whichever of the two is put on it.
+- When a step fails and another program holds a file of what was made, she tries again for two seconds. What
+  still stays is said with its place, not passed over.
+- In a folder of another repository the new folder is a repository of its own inside it. That is not said.
 - **Open:** a request her reading takes for something else still gets an ordinary plan. A project that grows
   is not asked, though the growth may be software.
 - Rejected: making the folder when the button is pressed (discarding would leave a folder, or delete one);

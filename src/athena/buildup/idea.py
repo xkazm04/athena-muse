@@ -23,6 +23,7 @@ import itertools
 import os
 import re
 import shutil
+import time
 import unicodedata
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -69,6 +70,11 @@ SHORT_CHARS = 40
 #: As a folder's onboarding, except that nobody says the person programs.
 PROFILE: Profile = {**adopt.PROFILE, "expertise": "novice", "evidence": ["text"]}
 SLUG_CHARS = 40
+#: What Windows allows in no name, and a path so long that git's own files in it would no longer fit there.
+REFUSED_SIGNS = '<>:"|?*'
+PATH_MAX = 200
+#: How long she waits before each further try to take back what another program holds.
+UNDO_AGAIN_S = (0.2, 0.5, 1.0)
 
 GITIGNORE = """# Keys, and what programs leave behind: none of it belongs in the history.
 .env
@@ -121,12 +127,16 @@ def place() -> Path:
     return Path.home() / "Athena"
 
 
-def suggested(name: str) -> Path:
-    """A path of that name under `place` where nothing stands."""
+def suggested(daemon: Daemon, name: str) -> Path:
+    """A path of that name under `place` where nothing stands and no project works."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
     slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:SLUG_CHARS].strip("-") or "project"
     names = itertools.chain([slug], (f"{slug}-{n}" for n in itertools.count(2)))
-    return next(at for x in names if not _stands(at := place() / x))
+    return next(
+        at
+        for x in names
+        if not _stands(at := place() / x) and roadmaps.project_of(daemon, at.resolve()) is None
+    )
 
 
 def _stands(at: Path) -> bool:
@@ -134,7 +144,7 @@ def _stands(at: Path) -> bool:
     return os.path.lexists(at) or at.is_reserved()
 
 
-def place_of(kept: dict[str, Any], out: dict[str, Any]) -> None:
+def place_of(daemon: Daemon, kept: dict[str, Any], out: dict[str, Any]) -> None:
     """Puts on the wire view where a request's software is built, as this computer is now: her question
     while nobody said it, then the folder its signature makes."""
     agents = cast("list[CodingAgent]", facts_mod.installed_agents())
@@ -149,7 +159,7 @@ def place_of(kept: dict[str, Any], out: dict[str, Any]) -> None:
         found = kept["software"]
         asked: FolderAsk = {
             "name": found["name"],
-            "folder": str(suggested(found["name"])),
+            "folder": str(suggested(daemon, found["name"])),
             "new": found["new"],
             "git": shutil.which("git") is not None,
             "agents": agents,
@@ -158,17 +168,25 @@ def place_of(kept: dict[str, Any], out: dict[str, Any]) -> None:
 
 
 def _new_folder(daemon: Daemon, raw: Any) -> Path:
-    """The path of a folder she can make; refused where something stands already, and wherever a project's
-    folder may not be (adopt.py)."""
+    """The path of a folder she can make, as it will be called; refused where something stands already, where
+    a project works though its folder is gone, and wherever a project's folder may not be (adopt.py)."""
     text = raw.strip().strip('"').strip() if isinstance(raw, str) else ""
     if not text or len(text) > 1000 or "\x00" in text or not Path(text).is_absolute():
         raise adopt._refuse("path")
-    root = Path(text).resolve()  # what of it is there already, by its real name
+    if os.name == "nt" and any(
+        sign in REFUSED_SIGNS or sign < " " for part in Path(text).parts[1:] for sign in part
+    ):
+        raise _refuse("signs")
+    root = Path(os.path.abspath(text)).resolve()  # what of it is there already, by its real name
     adopt.apart(daemon, root)
     if shutil.which("git") is None:
         raise adopt._refuse("git")
     if not Path(root.anchor).is_dir():
         raise _refuse("drive")
+    if os.name == "nt" and len(str(root)) > PATH_MAX:
+        raise _refuse("long")
+    if (held := roadmaps.project_of(daemon, root)) is not None:
+        raise adopt.taken(daemon, held)
     try:
         taken = _stands(root) and (not root.is_dir() or any(root.iterdir()))
     except OSError:  # something she may not look into
@@ -193,11 +211,10 @@ def choose(daemon: Daemon, buildup_id: str, body: dict[str, Any]) -> dict[str, A
         if not session.unplaced(kept) and not (stands and how == "make"):
             raise _refuse("settled")
         if there is not None:
-            held = roadmaps.project_of(daemon, there)
-            if held is not None:
-                name = daemon.spaces.get(held)["name"]
-                raise ApiError("bad_request", said("openwork.adopt.taken", name=name))
-            space_id = adopt.project(daemon, there.name, there)
+            space_id, unfinished = adopt.unsigned(daemon, there)
+            if space_id is not None and unfinished is not None:  # its own questions are still open
+                raise adopt.taken(daemon, space_id)
+            space_id = space_id or adopt.project(daemon, there.name, there)
             kept.update(adopts=space_id, grows=space_id, folder=str(there))
         elif how == "none":
             kept["only_plan"] = True
@@ -218,7 +235,7 @@ def _made(daemon: Daemon, body: dict[str, Any], stands: dict[str, str] | None, n
     given = " ".join(raw.split()) if isinstance(raw, str) else ""
     if not 1 <= len(given) <= BUILDUP_TITLE_MAX:
         raise _refuse("name")
-    at = body.get("folder") or (stands["folder"] if stands else str(suggested(given)))
+    at = body.get("folder") or (stands["folder"] if stands else str(suggested(daemon, given)))
     return {"name": given, "folder": str(_new_folder(daemon, at))}
 
 
@@ -346,11 +363,12 @@ def by_engine(daemon: Daemon, engine: Engine, sentence: str) -> Idea:
 
 def settled() -> dict[str, list[str]]:
     """What only somebody who programs could answer: features first, no command by name that checks it (its
-    own tests do, ADR 0105), the agents this computer has, and no sandbox, which the consent is about."""
+    own tests do, ADR 0105), the agents this computer has, either one while it has neither, and no sandbox,
+    which the consent is about."""
     return {
         "approach": ["deliver"],
         "checks": ["none"],
-        "agents": facts_mod.installed_agents() or ["claude_code"],
+        "agents": facts_mod.installed_agents() or [*roadmaps.AGENTS],
         "containment": ["none"],
     }
 
@@ -517,7 +535,7 @@ def read(daemon: Daemon, engine: Engine, key: str, buildup_id: str) -> Iterator[
         )
         for chunk in session._chunks(line):
             yield {"type": "text", "delta": chunk}
-        yield {"type": "buildup", "buildup": session.view(kept)}
+        yield {"type": "buildup", "buildup": session.view(daemon, kept)}
         yield {"type": "done", "waiting": False}
 
 
@@ -604,21 +622,26 @@ def readme(kept: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
-def _make(root: Path, files: dict[str, str], git: Git) -> Callable[[], None]:
+def _make(root: Path, files: dict[str, str], git: Git) -> Callable[[], bool]:
     """Makes the folder with `files` and a history that starts with them. Answers what takes it back:
     exactly what was put there, so a folder that was there stays, and so does whatever else is in it by
-    then, a file of the same name included. When making it fails, it is taken back and the reason is
-    raised."""
+    then, a file of the same name included. It answers whether all of it went. When making the folder fails,
+    it is taken back and the reason is raised, with what stayed because another program holds it."""
     new = list(itertools.takewhile(lambda at: not at.exists(), (root, *root.parents)))
     put: list[Path] = []
 
-    def undo() -> None:
-        for at in put:
-            with contextlib.suppress(OSError):
-                delete_tree(at) if at.is_dir() else at.unlink()
+    def undo() -> bool:
+        for wait in (0.0, *UNDO_AGAIN_S):  # a virus scanner lets go of a new file in a moment
+            time.sleep(wait)
+            for at in put:
+                with contextlib.suppress(OSError):
+                    delete_tree(at) if at.is_dir() else at.unlink()
+            if not any(os.path.lexists(at) for at in put):
+                break
         for at in new:  # the deepest first; one that is not empty stays
             with contextlib.suppress(OSError):
                 at.rmdir()
+        return not any(os.path.lexists(at) for at in (*put, *new))
 
     try:
         root.mkdir(parents=True, exist_ok=True)
@@ -630,9 +653,10 @@ def _make(root: Path, files: dict[str, str], git: Git) -> Callable[[], None]:
         put.append(root / ".git")
         git.begin(root, "The idea, as it was told")
     except (OSError, GitError) as e:
-        undo()
-        reason = (e.strerror or type(e).__name__) if isinstance(e, OSError) else str(e)
-        raise _refuse("unmade", reason=reason.rstrip(".")) from e
+        reason = ((e.strerror or type(e).__name__) if isinstance(e, OSError) else str(e)).rstrip(".")
+        if undo():
+            raise _refuse("unmade", reason=reason) from e
+        raise _refuse("left", reason=reason, folder=str(root)) from e
     except BaseException:
         undo()
         raise

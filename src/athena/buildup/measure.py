@@ -48,7 +48,7 @@ def walk(daemon: Daemon, path: dict[str, Any]) -> Walk:
     events = list(session._read(daemon, ScriptedEngine(), made["id"], made["id"], None))
     if events[-1]["type"] != "done":
         raise RuntimeError(f"path {path['n']}: {events[-1]}")
-    first = session.view(session.store(daemon).get(made["id"]))
+    first = session.view(daemon, session.store(daemon).get(made["id"]))
     plan = first["plan"]
     sketch = len(first["blueprint"]["parts"])
     current = first.get("current")

@@ -22,7 +22,7 @@ from athena.contracts import ASK_TEXT_MAX, BUDGET_MAX, BuildUp, BuildUpSigned
 from athena.engine import EngineError
 from athena.openwork import facts, first
 from athena.openwork import store as roadmaps
-from athena.runs.git import Git
+from athena.runs.git import Git, delete_tree
 from athena.server import create_app
 from shape_kit import conforms
 
@@ -151,13 +151,44 @@ def test_only_a_new_request_is_asked_where(home: tuple[Daemon, TestClient]) -> N
     assert "place" not in grown and grown["plan"]
 
 
-def test_the_name_she_offers_is_one_a_folder_can_have(under: Path) -> None:
-    assert idea.suggested("Café Übersicht: 2!").name == "cafe-ubersicht-2"
-    assert idea.suggested("فكرة").name == "project"
-    assert idea.suggested("Con").name == ("con-2" if os.name == "nt" else "con")  # Windows keeps `con`
+def test_the_name_she_offers_is_one_a_folder_can_have(home: tuple[Daemon, TestClient], under: Path) -> None:
+    daemon, _ = home
+
+    def offered(name: str) -> str:
+        return idea.suggested(daemon, name).name
+
+    assert offered("Café Übersicht: 2!") == "cafe-ubersicht-2"
+    assert offered("فكرة") == "project"
+    assert offered("Con") == ("con-2" if os.name == "nt" else "con")  # Windows keeps `con`
     (under / "six-ways").mkdir(parents=True)
     (under / "six-ways-2").write_text("", encoding="utf-8")
-    assert idea.suggested("Six Ways").name == "six-ways-3"
+    assert offered("Six Ways") == "six-ways-3"
+
+
+def test_one_folder_is_one_projects_even_when_it_is_gone(
+    home: tuple[Daemon, TestClient], under: Path
+) -> None:
+    _, client = home
+    was = under / "small-app"
+    first_one = _sign(client, _made(client)["id"])["space"]
+    waits = _made(client, folder=str(under / "other"))["id"]
+    delete_tree(was)  # thrown away by hand; its project would work on in whatever stands there next
+    again = _start(client)
+    assert again["place"]["folder"] == str(under / "small-app-2")
+    for b in (again["id"], waits):
+        refused = _folder(client, b, how="make", folder=str(was))
+        assert _code(refused) == "openwork.adopt.taken" and first_one["name"] in refused.json()["reason"]
+    assert not was.exists()
+
+
+def test_two_ideas_for_one_place_make_two_folders(home: tuple[Daemon, TestClient], under: Path) -> None:
+    _, client = home
+    one, two = _made(client)["id"], _made(client)["id"]
+    _sign(client, one)
+    late = client.post(f"/buildups/{two}/sign", json={"rev": _rest(client, two)["rev"]})
+    assert _code(late) == "openwork.adopt.taken"  # not "say that it has a folder": it is the other one's
+    _folder(client, two, how="make", folder=str(under / "small-app-2"))
+    assert Path(_sign(client, two)["buildup"]["makes"]["folder"]).name == "small-app-2"
 
 
 def test_a_place_no_project_can_have_is_refused(
@@ -177,6 +208,13 @@ def test_a_place_no_project_can_have_is_refused(
         (str(full / "theirs.txt"), "openwork.idea.there"),
     ):
         assert _code(_folder(client, b, how="make", folder=folder)) == code, folder
+    if os.name == "nt":  # said when the place is chosen, not when it is signed
+        for folder, code in (
+            (str(tmp_path / "six?ways"), "openwork.idea.signs"),
+            (str(tmp_path / "six:ways"), "openwork.idea.signs"),
+            (str(tmp_path / ("x" * 200)), "openwork.idea.long"),
+        ):
+            assert _code(_folder(client, b, how="make", folder=folder)) == code, folder
     for name in ("", "x" * 41, 7):
         assert _code(_folder(client, b, how="make", name=name)) == "openwork.idea.name"
     assert _folder(client, b, how="later").status_code == 400
@@ -222,6 +260,13 @@ def test_the_signature_makes_the_folder_and_nothing_before_it_does(
     # from here on it is a folder like any other: a run can start from it, and it is one project's
     assert Git(tmp_path / "no-hooks").where(root)[2] == _git(root, "branch", "--show-current")
     assert _code(client.post("/adopt", json={"path": str(root)})) == "openwork.adopt.taken"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows drops a dot at the end of a name")
+def test_the_folder_is_shown_as_it_will_be_called(home: tuple[Daemon, TestClient], under: Path) -> None:
+    _, client = home
+    found = _made(client, folder=f"{under / 'six-ways'}. .")
+    assert found["makes"]["folder"] == str(under / "six-ways")
 
 
 def test_a_discarded_idea_leaves_nothing_on_the_disk(home: tuple[Daemon, TestClient], tmp_path: Path) -> None:
@@ -279,6 +324,32 @@ def test_a_folder_that_cannot_be_made_says_why_and_leaves_nothing(
     refused = client.post(f"/buildups/{b}/sign", json={"rev": rev})
     assert _code(refused) == "openwork.idea.unmade" and "no room on the disk" in refused.json()["reason"]
     assert not (tmp_path / "home").exists() and daemon.spaces.list() == []
+
+
+def test_what_cannot_be_taken_back_is_said(
+    home: tuple[Daemon, TestClient], under: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = home
+    b, root = _made(client)["id"], under / "small-app"
+    rev, real = _rest(client, b)["rev"], idea.delete_tree
+    held = [2]  # tries for which another program holds a file in it
+
+    def tries(path: Path) -> bool:
+        held[0] -= 1
+        return False if held[0] >= 0 else real(path)
+
+    def refuses(self: Git, root: Path, message: str) -> None:
+        raise idea.GitError("no room on the disk")
+
+    monkeypatch.setattr(idea, "UNDO_AGAIN_S", (0.0, 0.0))
+    monkeypatch.setattr(idea, "delete_tree", tries)
+    monkeypatch.setattr(Git, "begin", refuses)
+    said = client.post(f"/buildups/{b}/sign", json={"rev": rev})
+    assert _code(said) == "openwork.idea.unmade" and not under.exists()  # it let go in time
+    held[0] = 99
+    said = client.post(f"/buildups/{b}/sign", json={"rev": rev})
+    assert _code(said) == "openwork.idea.left" and str(root) in said.json()["reason"]
+    assert [p.name for p in root.iterdir()] == [".git"]
 
 
 @pytest.mark.parametrize("theirs", [".gitignore", ".git"])
@@ -346,6 +417,15 @@ def test_the_folder_can_be_changed_until_the_signature(home: tuple[Daemon, TestC
     assert _code(_folder(client, b, how="none")) == "openwork.idea.settled"
 
 
+def test_with_no_agent_here_yet_either_may_build(
+    home: tuple[Daemon, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    monkeypatch.setattr(facts, "installed_agents", list)
+    space = _sign(client, _made(client)["id"])["space"]["id"]
+    assert roadmaps.roadmap(daemon, space)["agents"] == ["claude_code", "codex"]
+
+
 def test_she_never_says_that_it_may_run(home: tuple[Daemon, TestClient]) -> None:
     daemon, client = home
     b = _made(client)["id"]
@@ -398,6 +478,22 @@ def test_a_request_with_a_folder_is_that_folders_onboarding_and_leads_it(
     assert before == [".git", "README.md"] and _git(shop, "status", "--porcelain") == ""  # nothing written
     again = _start(client, wish)["id"]
     assert _code(_folder(client, again, how="have", folder=str(shop))) == "openwork.adopt.taken"
+
+
+def test_a_folder_whose_questions_were_discarded_can_be_named_again(
+    home: tuple[Daemon, TestClient], shop: Path
+) -> None:
+    daemon, client = home
+    first_one = _start(client)["id"]
+    space = _folder(client, first_one, how="have", folder=str(shop)).json()["adopts"]
+    again = _start(client)["id"]
+    refused = _folder(client, again, how="have", folder=str(shop))
+    assert _code(refused) == "openwork.adopt.taken"  # its own questions are open: they go on there
+    assert client.delete(f"/buildups/{first_one}").status_code == 200
+    taken = _folder(client, again, how="have", folder=str(shop)).json()
+    assert taken["adopts"] == taken["grows"] == space  # the empty project it left, not a second one
+    _say(client, again)
+    assert _sign(client, again)["space"]["id"] == space and len(daemon.spaces.list()) == 1
 
 
 def test_a_model_is_told_what_they_want_done_with_the_folder(shop: Path) -> None:

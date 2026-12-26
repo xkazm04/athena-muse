@@ -199,7 +199,7 @@ describe("where an idea is built", () => {
 
   it("names a folder by the daemon's rule, and tells a path from words", () => {
     expect(folderFor("C:\\a\\old", "Café Übersicht: 2!")).toBe("C:\\a\\cafe-ubersicht-2");
-    expect(folderFor("/srv/apps/old", "فكرة")).toBe("/srv/apps/project");
+    expect(folderFor("/srv/apps/project-3", "فكرة")).toBe("/srv/apps/project-3"); // the free one she offered
     expect(folderFor("/x/old", `${"ab ".repeat(20)}`)).toBe(`/x/${"ab-".repeat(13)}a`);
     expect(["C:\\code\\shop", ' "d:/code/my shop"', "\\\\nas\\code", "/srv/code/shop"].every(isPath)).toBe(true);
     expect(["make it blue", "/help", "a/b", "c: is full", ""].some(isPath)).toBe(false);

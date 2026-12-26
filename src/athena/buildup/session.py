@@ -95,7 +95,7 @@ def _settle(kept: Kept) -> None:
         kept["state"] = "asking" if _current(plan, _answers(kept)) is not None else "ready"
 
 
-def view(kept: Kept) -> BuildUp:
+def view(daemon: Daemon, kept: Kept) -> BuildUp:
     """The build-up as the wire carries it, computed from what is kept."""
     plan, answers = _plan(kept), _answers(kept)
     out: dict[str, Any] = {
@@ -117,7 +117,7 @@ def view(kept: Kept) -> BuildUp:
     if kept.get("software"):
         from athena.buildup import idea  # here: idea is built on this module
 
-        idea.place_of(kept, out)
+        idea.place_of(daemon, kept, out)
     if plan is None:
         return cast("BuildUp", out)
     signed = kept["state"] == "signed"
@@ -219,7 +219,7 @@ def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None, reus
     with daemon.store.tx():
         if reuses is not None:
             _from_playbook(daemon, kept, reuses)
-        return view(store(daemon).create(kept))
+        return view(daemon, store(daemon).create(kept))
 
 
 # --- what Athena reads -------------------------------------------------------------------------------
@@ -452,7 +452,7 @@ def _read(
             kept = store(daemon).put(kept)
         for chunk in _chunks(narration):
             yield {"type": "text", "delta": chunk}
-        yield {"type": "buildup", "buildup": view(kept)}
+        yield {"type": "buildup", "buildup": view(daemon, kept)}
         yield {"type": "done", "waiting": False}
 
 
@@ -477,7 +477,7 @@ def _words(
             return
         for chunk in _chunks(line or "I read your words as an answer."):
             yield {"type": "text", "delta": chunk}
-        yield {"type": "buildup", "buildup": view(kept)}
+        yield {"type": "buildup", "buildup": view(daemon, kept)}
         yield {"type": "done", "waiting": False}
 
 
@@ -700,7 +700,7 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         kept["state"] = "signed"
         kept["space_id"] = space_id
         kept = store(daemon).put(kept)
-        signed = view(kept)
+        signed = view(daemon, kept)
         # a repeated playbook gives its kinds of record and limits, never access, a file, a record, a
         # fact or a schedule of the project it came from
         repeated = kept.get("playbook", {})

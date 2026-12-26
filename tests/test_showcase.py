@@ -121,7 +121,7 @@ def test_the_five_projects_are_seeded_labelled_at_their_phases(seeded: tuple[Dae
     assert len(signed) == 4 and session.store(d).workspace(ids[showcase.ELDERVALE]) is None
     # Eldervale waits at its first question, the pick intake drawing Noor's frames, which it holds
     (open_,) = session.store(d).open()
-    b = session.view(open_)
+    b = session.view(d, open_)
     assert b["grows"] == ids[showcase.ELDERVALE] and b["state"] == "asking" and b["simulated"] is True
     first = b["plan"]["questions"][0]
     assert b["current"] == first["id"] and first["kind"] == "pick"

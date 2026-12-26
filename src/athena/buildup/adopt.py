@@ -148,24 +148,35 @@ def apart(daemon: Daemon, root: Path) -> None:
             raise _refuse("data")
 
 
+def taken(daemon: Daemon, space_id: str) -> ApiError:
+    """The refusal of a folder that is a project's already."""
+    return ApiError("bad_request", said("openwork.adopt.taken", name=daemon.spaces.get(space_id)["name"]))
+
+
+def unsigned(daemon: Daemon, root: Path) -> tuple[str | None, dict[str, Any] | None]:
+    """The project that has the folder and whose onboarding nobody signed, and that onboarding while it is
+    open; neither for a folder no project has. One that works in it, or was closed, is refused."""
+    space_id = roadmaps.project_of(daemon, root)
+    if space_id is None:
+        return None, None
+    space = daemon.spaces.get(space_id)
+    if space.get("life") == "open" or space.get("phase") == "closed":
+        raise taken(daemon, space_id)
+    return space_id, next((k for k in session.store(daemon).open() if k.get("adopts") == space_id), None)
+
+
 def begin(daemon: Daemon, keys: KeyStore, path: Any) -> AdoptAnswer:
     """Makes the project and its onboarding; nothing of the folder is read yet. A folder whose onboarding
     was left unfinished goes on where it was."""
     root = folder(daemon, path)
-    builds = session.store(daemon)
-    space_id = roadmaps.project_of(daemon, root)
-    if space_id is not None:
-        space = daemon.spaces.get(space_id)
-        if space.get("life") == "open" or space.get("phase") == "closed":
-            raise ApiError("bad_request", said("openwork.adopt.taken", name=space["name"]))
-        unfinished = next((k for k in builds.open() if k.get("adopts") == space_id), None)
-        if unfinished is not None:
-            return {"space_id": space_id, "buildup_id": str(unfinished["id"])}
+    space_id, unfinished = unsigned(daemon, root)
+    if space_id is not None and unfinished is not None:
+        return {"space_id": space_id, "buildup_id": str(unfinished["id"])}
     with daemon.store.tx():
         if space_id is None:
             space_id = project(daemon, root.name, root)
         engine_id = session._engine_id(daemon, keys, space_id)
-        kept = builds.create(
+        kept = session.store(daemon).create(
             {
                 "sentence": f"Work on {facts_mod.cut(root.name, NAME_MAX)}, the folder I pointed you at",
                 "state": "reading",
@@ -683,7 +694,7 @@ def _read(daemon: Daemon, engine: Engine, key: str, buildup_id: str) -> Iterator
         line += "Each question is answered as I read it; change what is wrong."
         for chunk in session._chunks(line):
             yield {"type": "text", "delta": chunk}
-        yield {"type": "buildup", "buildup": session.view(kept)}
+        yield {"type": "buildup", "buildup": session.view(daemon, kept)}
         yield {"type": "done", "waiting": False}
 
 
@@ -694,7 +705,7 @@ def _again(daemon: Daemon, buildup_id: str) -> Iterator[dict[str, Any]]:
         kept.pop("stopped", None)
         kept = session.store(daemon).put(kept)
     yield {"type": "text", "delta": "I have read it already; the questions are as they were."}
-    yield {"type": "buildup", "buildup": session.view(kept)}
+    yield {"type": "buildup", "buildup": session.view(daemon, kept)}
     yield {"type": "done", "waiting": False}
 
 
@@ -773,7 +784,7 @@ def _words(
             return
         for chunk in session._chunks(line):
             yield {"type": "text", "delta": chunk}
-        yield {"type": "buildup", "buildup": session.view(kept)}
+        yield {"type": "buildup", "buildup": session.view(daemon, kept)}
         yield {"type": "done", "waiting": False}
 
 
@@ -1033,7 +1044,7 @@ def agree(daemon: Daemon, kept: dict[str, Any]) -> BuildUpSigned:
         kept["state"] = "signed"
         kept["space_id"] = space_id
         kept = builds.put(kept)
-        signed = session.view(kept)
+        signed = session.view(daemon, kept)
         spec: WorkspaceSpec = {
             "space_id": space_id,
             "buildup_id": buildup_id,

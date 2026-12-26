@@ -61,12 +61,13 @@ Software is files in a folder, so a request for it has to have one before a plan
 
 - **She says so instead of planning.** At the first reading of a new sentence the engine may answer
   `{reading, software: {name, new}}`. Nothing is planned: the build-up stays `reading` and carries `place`,
-  her question where it is built, with a name, a path where nothing stands yet, whether git is on this computer
-  and which coding agents are. A project that grows, and one that starts from a playbook, are not asked. `say`
+  her question where it is built, with a name, a path where nothing stands and no project works, whether git is
+  on this computer and which coding agents are. A project that grows, and one that starts from a playbook, are not asked. `say`
   is refused until it is answered (`openwork.idea.first`).
 - **Three answers.** `make`: the build-up carries `makes` (name, folder, agents); sent again before the
   signature it changes them. `have`: the folder is checked as an adopted one is, and the build-up becomes its
-  onboarding with the person's sentence as the request ([open work](open-work.md#the-onboarding)). `none`: it is
+  onboarding with the person's sentence as the request ([open work](open-work.md#the-onboarding)), on the empty
+  project an onboarding discarded before it left. `none`: it is
   planned like any request, and the plan call is told that nobody builds from it.
 - **The questions are about the idea** (`buildup/idea.py`): purpose, features, up to four of her own, when she
   may build, and whether the program that builds may run. One call with no tools and one repair; the sentence is
@@ -74,9 +75,11 @@ Software is files in a folder, so a request for it has to have one before a plan
   it a feature. The goals follow the answers, as they do for an adopted folder (`openwork/first.py`), with a
   first version to try at the head.
 - **The signature** makes the folder, `README.md`, `.gitignore`, a git history with one commit and the project,
-  or none of them: when a later step fails, what was made is taken back. Refused, with a code the window words
-  (`openwork.idea.*`), are a path where something stands already, a drive that is not there and a name Windows
-  keeps for a device; the rules for an adopted folder hold too. From then on it is one.
+  or none of them: when a later step fails, what was made is taken back, and what another program still holds is
+  named (`openwork.idea.left`). Refused, with a code the window words (`openwork.idea.*`), are a path where
+  something stands already, one that is a project's though its folder is gone, a drive that is not there, a name
+  Windows keeps for a device, signs it allows in no name and a path past 200 characters there; the rules for an
+  adopted folder hold too. From then on it is one.
 
 ## Growing keeps the person's words
 
@@ -137,8 +140,9 @@ the concept and `--check` fails on drift.
   build-up opens on its samples, the place one on its pin, the pick one on its decision, as before.
 
 - An idea for software (`tests/test_idea.py`): what is asked first and of whom, each of the three answers, each
-  refused path, a folder that is there and empty, a discarded idea leaving nothing on the disk, a step that
-  fails after the folder was made (a folder that was there stays), the readme and the first commit, a model's
+  refused path, one folder never two projects', a folder that is there and empty, a discarded idea leaving
+  nothing on the disk, a step that fails after the folder was made (a folder that was there stays, and what
+  cannot be taken back is said), the readme and the first commit, a model's
   reading cut to its limits and repaired once, and that only the person's own pick lets the program run. Played
   in the app with Claude Code (Sonnet) on 26 December 2026, once, from the sentence to a signed folder.
 

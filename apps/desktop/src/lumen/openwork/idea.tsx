@@ -17,7 +17,8 @@ import "./openwork.css";
 
 const PATH_MAX = 1000;
 
-/** A project's folder beside the one she offered, by the same rule (buildup/idea.py, `suggested`). */
+/** A project's folder beside the one she offered, by the same rule (buildup/idea.py, `suggested`). A name with
+ *  no letter a folder is named with keeps the one she offered: she knows it is free. */
 export function folderFor(offered: string, name: string): string {
   const slug = name
     .normalize("NFKD")
@@ -27,7 +28,7 @@ export function folderFor(offered: string, name: string): string {
     .replace(/^-/, "")
     .slice(0, 40)
     .replace(/-$/, "");
-  return offered.slice(0, Math.max(offered.lastIndexOf("/"), offered.lastIndexOf("\\")) + 1) + (slug || "project");
+  return slug ? offered.slice(0, Math.max(offered.lastIndexOf("/"), offered.lastIndexOf("\\")) + 1) + slug : offered;
 }
 
 /** Words typed at the dock that are a folder's full path, not something to say to her. */

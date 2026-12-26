@@ -2021,12 +2021,27 @@
     "en": "Say first where it is built.",
     "slots": []
   },
+  "openwork.idea.left": {
+    "en": "The folder could not be made: {reason}. Something of it is still at {folder}. Delete it yourself, or pick another place.",
+    "slots": [
+      "folder",
+      "reason"
+    ]
+  },
+  "openwork.idea.long": {
+    "en": "That path is too long. Pick a place nearer to the top of the drive.",
+    "slots": []
+  },
   "openwork.idea.name": {
     "en": "Give it a name of 1 to 40 characters.",
     "slots": []
   },
   "openwork.idea.settled": {
     "en": "Where it is built is settled already.",
+    "slots": []
+  },
+  "openwork.idea.signs": {
+    "en": "A folder here cannot have any of these in its name: < > : \" | ? *",
     "slots": []
   },
   "openwork.idea.there": {
