@@ -150,6 +150,21 @@ def after_answer(daemon: Daemon, kept: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
+def recover(daemon: Daemon) -> None:
+    """What she was drafting when the app closed is drafted again: its thread is gone, and nothing else would
+    ever let the build-up be signed."""
+    from athena.buildup import session
+
+    builds = session.store(daemon)
+    for kept in builds.open():
+        if kept.pop("goals_drafting", None) is None:
+            continue
+        try:
+            after_answer(daemon, builds.put(kept))
+        except Exception as e:  # one build-up never keeps the app from starting
+            log.warning("the first goals were not drafted again (%s)", type(e).__name__)
+
+
 def engine_for(daemon: Daemon, space_id: str) -> Engine:
     """The engine the draft calls, the project's (a seam for tests)."""
     return engine_mod.for_daemon(daemon, KeyStore(daemon.data_dir), space_id=space_id)

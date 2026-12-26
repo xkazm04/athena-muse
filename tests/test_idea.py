@@ -689,6 +689,26 @@ def test_her_own_questions_are_asked_and_what_they_settle_reaches_the_folder(
     assert "- **Six versions from one idea**: It is what you asked for\n" in text
 
 
+def test_goals_the_app_closed_on_are_drafted_again(
+    home: tuple[Daemon, TestClient], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    model = _Engine(monkeypatch, SOFTWARE, json.dumps(READ), DRAFT)
+    b = _start(client)["id"]
+    _folder(client, b, how="make")
+    _say(client, b)
+    assert _rest(client, b)["drafting"] is True and len(model.later) == 1
+    model.later.clear()  # the app closes, and the thread with it
+    daemon.store.close()
+    later = Daemon.open(tmp_path / "data")
+    try:
+        assert first.drafting(session.store(later).get(b)) and len(model.later) == 1
+        model.later.pop()()
+        assert session.view(later, session.store(later).get(b))["goals"] == "drafted"
+    finally:
+        later.store.close()
+
+
 def test_a_draft_that_does_not_come_leaves_a_first_version_and_a_piece_per_wish(
     home: tuple[Daemon, TestClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:

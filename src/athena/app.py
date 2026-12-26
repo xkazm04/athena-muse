@@ -140,6 +140,8 @@ class Daemon:
         )
         if reading:
             return daemon
+        from athena.openwork import first  # here: it is built on this module
+
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
@@ -151,6 +153,7 @@ class Daemon:
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
+        first.recover(daemon)  # the goals of an onboarding the app closed on are drafted again
         daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         needs.sweep(daemon)  # LIFECYCLE.md §4: needs left past their days are erased

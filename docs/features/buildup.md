@@ -80,6 +80,8 @@ Software is files in a folder, so a request for it has to have one before a plan
   something stands already, one that is a project's though its folder is gone, a drive that is not there, a name
   Windows keeps for a device, signs it allows in no name and a path past 200 characters there; the rules for an
   adopted folder hold too. From then on it is one.
+- **Goals she was drafting when the app closed** are drafted again when it starts, for an adopted folder too
+  (`openwork/first.recover`).
 
 ## Growing keeps the person's words
 
@@ -142,7 +144,7 @@ the concept and `--check` fails on drift.
 - An idea for software (`tests/test_idea.py`): what is asked first and of whom, each of the three answers, each
   refused path, one folder never two projects', a folder that is there and empty, a discarded idea leaving
   nothing on the disk, a step that fails after the folder was made (a folder that was there stays, and what
-  cannot be taken back is said), the readme and the first commit, a model's
+  cannot be taken back is said), the app closed on a draft, the readme and the first commit, a model's
   reading cut to its limits and repaired once, and that only the person's own pick lets the program run. Played
   in the app with Claude Code (Sonnet) on 26 December 2026, once, from the sentence to a signed folder.
 
