@@ -24,10 +24,7 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-PLANNED: dict[str, Planned] = {
-    # Think lab (ADR NEXT-a, docs/features/think-lab.md)
-    "lab_say": Planned(("POST",), "think lab", "changing the design in the person's own words"),
-}
+PLANNED: dict[str, Planned] = {}
 
 
 def reason(key: str) -> str:

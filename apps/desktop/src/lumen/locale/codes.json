@@ -1810,12 +1810,24 @@
       "unit"
     ]
   },
+  "lab.about_gone": {
+    "en": "What you pointed at is not in the design any more.",
+    "slots": []
+  },
   "lab.ask_gone": {
     "en": "That question is not waiting any more.",
     "slots": []
   },
   "lab.draft_gone": {
     "en": "There is no draft of hers there any more.",
+    "slots": []
+  },
+  "lab.held.budget": {
+    "en": "This month's budget is used up, so Athena prepares nothing until there is room.",
+    "slots": []
+  },
+  "lab.held.plan": {
+    "en": "Your plan is nearly used up, so Athena prepares nothing until there is room.",
     "slots": []
   },
   "lab.idea_gone": {
@@ -1847,6 +1859,36 @@
     "slots": [
       "most"
     ]
+  },
+  "lab.trouble.asks": {
+    "en": "Athena could not prepare the next question.",
+    "slots": []
+  },
+  "lab.trouble.drafts": {
+    "en": "Athena could not draft ahead.",
+    "slots": []
+  },
+  "lab.words": {
+    "en": "Say it in at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
+  "lab.words.busy": {
+    "en": "Athena is still reading what you said before.",
+    "slots": []
+  },
+  "lab.words.overtaken": {
+    "en": "You took a step back while Athena read this, so nothing changed. Say it again.",
+    "slots": []
+  },
+  "lab.words.stopped": {
+    "en": "You stopped her, so nothing changed.",
+    "slots": []
+  },
+  "lab.words.unread": {
+    "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
+    "slots": []
   },
   "needs.not_one": {
     "en": "That is not a need waiting to be kept.",

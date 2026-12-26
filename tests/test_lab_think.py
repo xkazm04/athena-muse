@@ -1,0 +1,791 @@
+"""What Athena prepares behind a lab (ADR NEXT-a, docs/features/think-lab.md): questions kept ready, drafts
+that rest, the person's own words, and everything that may happen while a model is still writing.
+
+The model here answers what the test gives it; `during` is what the person does while it writes."""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import threading
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from starlette.testclient import TestClient
+
+from athena import engine as engine_mod
+from athena.app import Daemon
+from athena.contracts import ROUTES, Lab
+from athena.engine import EngineError, TextDelta, Usage
+from athena.engine.cli import STOPPED, check_stopped, current_limits
+from athena.errors import ApiError
+from athena.lab import prompts, session, think
+from athena.lab.store import Labs
+from test_lab_session import (
+    FIRST,
+    OVEN,
+    SENTENCE,
+    Change,
+    area,
+    ask,
+    asked,
+    bring,
+    option,
+    out,
+    point,
+    reword,
+)
+
+KINDS = {prompts.ASKS_HEADING: "asks", prompts.DRAFTS_HEADING: "drafts", prompts.WORDS_HEADING: "words"}
+NOTHING = {"changes": [], "ideas": []}
+
+
+class Model:
+    """Answers each kind of call with what stands next for it, in turn; a question of its own when nothing
+    does. An exception is raised, a text is answered as it is."""
+
+    id = "scripted"
+    model = "played"
+    simulated = True
+    cost_estimated = False
+
+    def __init__(self) -> None:
+        self.next: dict[str, list[Any]] = {"asks": [], "drafts": [], "words": []}
+        self.during: dict[str, Callable[[], object]] = {}  # done once, while it writes
+        self.calls: list[tuple[str, list[dict[str, Any]]]] = []
+
+    def told(self, kind: str) -> list[str]:
+        """What it was told in each call of that kind, the last message of each."""
+        return [str(messages[-1]["content"]) for k, messages in self.calls if k == kind]
+
+    def complete(self, messages: list[dict[str, Any]], _tools: Any) -> Iterator[TextDelta | Usage]:
+        kind = KINDS[messages[0]["content"].splitlines()[0]]
+        self.calls.append((kind, messages))
+        n = len(self.calls)
+        made = (
+            self.next[kind].pop(0) if self.next[kind] else self.plain(kind, n, str(messages[-1]["content"]))
+        )
+        self.during.pop(kind, lambda: None)()
+        if isinstance(made, Exception):
+            raise made
+        yield TextDelta(made if isinstance(made, str) else json.dumps(made))
+
+    @staticmethod
+    def plain(kind: str, n: int, told: str) -> Any:
+        if kind == "asks":
+            wanted = 2 if "Write the 2 questions" in told else 1
+            return {"asks": [choice(f"Question {n}.{k}?", n * 10 + k) for k in range(wanted)]}
+        return NOTHING if kind == "drafts" else {"said": "I see.", "changes": []}
+
+    def probe(self) -> Any:
+        raise NotImplementedError
+
+
+def choice(words: str, n: int) -> dict[str, Any]:
+    """A question that always fits: each option opens a section of its own."""
+    return ask(words, *(option(k, area(f"a_{k}{n}", f"Section {k}{n}")) for k in ("one", "two")))
+
+
+def at_once(work: Callable[[], None]) -> None:
+    """On a thread of its own, as it really runs (a call's Stop is its thread's), and waited for."""
+    thread = threading.Thread(target=work)
+    thread.start()
+    thread.join()
+
+
+@pytest.fixture
+def model(monkeypatch: pytest.MonkeyPatch) -> Model:
+    made = Model()
+    monkeypatch.setattr(think, "engine_for", lambda _daemon, _space_id: made)
+    monkeypatch.setattr(think, "RUNNER", at_once)
+    return made
+
+
+def lab_of(daemon: Daemon) -> str:
+    """A lab where one question waits behind the one that is read, so two in all."""
+    setting(daemon, "lab_asks_ready", 1)
+    return session.start(daemon, SENTENCE)["space_id"]
+
+
+def grown(daemon: Daemon) -> str:
+    """One area and two points, kept, with nothing asked for yet."""
+    space = lab_of(daemon)
+    (first,) = bring(daemon, space, FIRST)
+    session.answer(daemon, space, first, "both")
+    return space
+
+
+def see(daemon: Daemon, space: str) -> Lab:
+    return session.view(daemon, space)
+
+
+def pick(daemon: Daemon, space: str, n: int = 0) -> None:
+    """The first question answered, as the route does it."""
+    first = see(daemon, space)["asks"][0]
+    session.answer(daemon, space, first["id"], first["options"][n]["id"])
+    think.after(daemon, space)
+
+
+def setting(daemon: Daemon, key: str, value: Any) -> None:
+    daemon.usage.params.set(key, value)
+
+
+# --- the next questions ---------------------------------------------------------------------------------
+
+
+def test_the_first_questions_come_with_the_projects_name(daemon: Daemon, model: Model) -> None:
+    told: list[Any] = []
+    daemon.events.listen(told.append)
+    space = lab_of(daemon)
+    told.clear()
+    model.next["asks"] = [{"name": "Night bakery", "asks": [choice("Who bakes?", 1), choice("For whom?", 2)]}]
+    think.think(daemon, space)
+    now = see(daemon, space)
+    assert (now["name"], asked(now)) == ("Night bakery", ["Who bakes?", "For whom?"])
+    assert now["doing"] == [] and "trouble" not in now and now["rounds"] == 0
+    kinds = [(e["type"], e.get("lab_rev")) for e in told if e["type"] in ("lab_changed", "space_changed")]
+    assert kinds == [("lab_changed", 1), ("lab_changed", 2), ("space_changed", None), ("lab_changed", 2)]
+    pick(daemon, space)
+    assert '"name" beside "asks"' in model.told("asks")[0]
+    assert '"name" beside "asks"' not in model.told("asks")[1]  # once
+
+
+def test_a_name_the_person_gave_stays(daemon: Daemon, model: Model) -> None:
+    space = lab_of(daemon)
+    model.next["asks"] = [{"name": "Night bakery", "asks": [choice("Who bakes?", 1), choice("For whom?", 2)]}]
+    model.during["asks"] = lambda: daemon.spaces.update(space, {"name": "Ours"})
+    think.think(daemon, space)
+    assert see(daemon, space)["name"] == "Ours" and len(see(daemon, space)["asks"]) == 2
+
+
+@pytest.mark.parametrize(("ready", "calls"), [(1, 2), (2, 2), (4, 3)])
+def test_as_many_questions_wait_behind_the_first_as_the_person_set(
+    daemon: Daemon, model: Model, ready: int, calls: int
+) -> None:
+    space = lab_of(daemon)
+    setting(daemon, "lab_asks_ready", ready)
+    think.think(daemon, space)
+    think.think(daemon, space)  # one is ready, so this changes nothing
+    assert len(see(daemon, space)["asks"]) == 1 + ready
+    assert len(model.told("asks")) == calls  # one alone while the person waits for it, then two at most
+    assert "Write 1 question." in model.told("asks")[0]
+    pick(daemon, space)
+    assert len(see(daemon, space)["asks"]) == 1 + ready and "Write 1 question." in model.told("asks")[-1]
+
+
+def test_a_question_overtaken_while_it_was_written_is_asked_for_again(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
+    old = ask(
+        "Which bread?", option("rye", reword("p_bread", "Rye.")), option("oat", reword("p_bread", "Oat."))
+    )
+
+    def meanwhile() -> None:
+        session.answer(daemon, space, salt, "yes")
+        think.after(daemon, space)
+
+    model.next["asks"] = [{"asks": [old]}, {"asks": [choice("Fresh?", 1), choice("And?", 2)]}]
+    model.during["asks"] = meanwhile
+    think.after(daemon, space)
+    assert asked(see(daemon, space)) == ["Fresh?", "And?"] and len(model.told("asks")) == 2
+
+
+def test_what_was_written_before_an_undo_is_dropped_whole(daemon: Daemon, model: Model) -> None:
+    """Rows an undo gives back have their old revision, so nothing in the design says they changed."""
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, ask("Salt?", option("yes", reword("p_bread", "Salted.")), option("no")))
+    session.answer(daemon, space, salt, "yes")
+    model.next["asks"] = [{"asks": [choice("Late?", 1)]}, {"asks": [choice("New?", 2), choice("Too?", 3)]}]
+    model.next["drafts"] = [{"changes": [point("p_late", "Late")], "ideas": []}, NOTHING]
+
+    def back() -> None:
+        session.undo(daemon, space)
+        think.after(daemon, space, afresh=True)
+
+    model.during["asks"] = back
+    think.after(daemon, space)
+    now = see(daemon, space)
+    assert asked(now) == ["Salt?", "New?"] and "trouble" not in now
+    # and without the desk's help, a call that ended a moment too late:
+    basis = session.stand(daemon, space).basis
+    session.undo(daemon, space)
+    late = {"undone": basis.undone}
+    assert session.ready(daemon, space, [choice("Late?", 1)], basis.rev, **late) == []
+    assert session.add(daemon, space, "draft", [area("a_late", "Late")], basis_rev=basis.rev, **late) is None
+
+
+def test_an_answer_that_does_not_read_is_asked_for_once_more(tmp_path: Path, model: Model) -> None:
+    daemon = Daemon.open(tmp_path)
+    space = lab_of(daemon)
+    lone = ask("Alone?", option("one", *OVEN))
+    model.next["asks"] = [{"asks": [lone]}, {"asks": [choice("Better?", 1), choice("And?", 2)]}]
+    think.think(daemon, space)
+    assert asked(see(daemon, space)) == ["Better?", "And?"]
+    repair = model.told("asks")[1]
+    assert "question 1: it needs 2 options" in repair and "Alone?" in str(model.calls[1][1][-2]["content"])
+    kept = list((tmp_path / "spaces" / space / "lab").glob("failed-*.txt"))
+    assert [json.loads(p.read_text(encoding="utf-8")) for p in kept] == [{"asks": [lone]}]
+    daemon.store.close()
+
+
+def test_two_answers_that_do_not_read_are_a_trouble_and_trying_again_ends_it(
+    daemon: Daemon, model: Model
+) -> None:
+    space = lab_of(daemon)
+    model.next["asks"] = ["Which way?", '{"asks": []}']
+    think.think(daemon, space)
+    trouble = see(daemon, space)["trouble"]
+    assert trouble["what"] == "asks" and trouble["reason_code"]["code"] == "lab.trouble.asks"
+    assert see(daemon, space)["rev"] == 1 and len(model.calls) == 2  # it does not go on by itself
+    think.think(daemon, space)
+    assert "trouble" not in see(daemon, space) and see(daemon, space)["asks"]
+
+
+def test_an_engine_that_fails_says_why_and_the_next_step_tries_again(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, choice("Salt?", 1))
+    model.next["asks"] = [EngineError("Not signed in.")]
+    model.next["drafts"] = [EngineError("Not signed in either.")]
+    think.after(daemon, space)
+    now = see(daemon, space)
+    assert now["trouble"] == {"what": "asks", "reason": "Not signed in."}  # the person waits for the question
+    assert [a["id"] for a in now["asks"]] == [salt] and now["doing"] == []
+    pick(daemon, space)
+    assert "trouble" not in see(daemon, space) and len(see(daemon, space)["asks"]) == 2
+
+
+def test_a_fault_of_our_own_is_a_trouble_and_leaves_nothing_under_way(
+    daemon: Daemon, model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = lab_of(daemon)
+
+    def broken(*_: Any, **__: Any) -> Any:
+        raise KeyError("a_gone")
+
+    with monkeypatch.context() as m:
+        m.setattr(prompts, "asks", broken)
+        think.think(daemon, space)
+    assert see(daemon, space)["trouble"]["what"] == "asks" and see(daemon, space)["doing"] == []
+
+
+def test_a_clash_with_no_ways_out_gets_its_question_before_the_others(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    bring(daemon, space, choice("Who bakes?", 1), choice("For whom?", 2))
+    clash = {"do": "clash", "a": "p_bread", "b": "p_rolls", "why": "One oven."}
+    model.next["drafts"] = [{"changes": [clash]}]
+    ways = option("bread", reword("p_rolls", "Later.")), option("rolls", reword("p_bread", "Later."))
+    model.next["asks"] = [{"asks": [ask("Bread or rolls first?", *ways, clash="c_1")]}]
+    think.after(daemon, space)
+    think.after(daemon, space)  # the person's next step; two wait, yet the clash has no question
+    now = see(daemon, space)
+    assert asked(now) == ["Bread or rolls first?", "Who bakes?", "For whom?"]
+    assert (now["asks"][0]["kind"], now["asks"][0]["clash"]) == ("clash", "c_1")
+    assert 'the clash c_1: put that id in "clash"' in model.told("asks")[0]
+    session.answer(daemon, space, now["asks"][0]["id"], skip=True)
+    think.after(daemon, space)
+    assert len(model.told("asks")) == 1  # put away: two others wait, and it is not asked again
+    assert [c["id"] for c in see(daemon, space)["clashes"]] == ["c_1"]  # it is open all the same
+
+
+def test_a_clash_she_does_not_ask_about_is_not_told_twice_in_a_row(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    session.add(daemon, space, "draft", [{"do": "clash", "a": "p_bread", "b": "p_rolls", "why": "One oven."}])
+    think.after(daemon, space)
+    told = ["is about the clash c_1" in t for t in model.told("asks")]
+    assert len(see(daemon, space)["asks"]) == 2 and told == [True, False]
+
+
+# --- stop, close, erase, hold ---------------------------------------------------------------------------
+
+
+def test_stop_ends_what_runs_and_nothing_starts_until_the_person_moves(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, choice("Salt?", 1))
+
+    def stopped() -> None:
+        assert [d["what"] for d in see(daemon, space)["doing"]] == ["asks"]
+        think.stop(daemon, space)
+        assert current_limits().pressed()
+        check_stopped()
+
+    model.during["asks"] = stopped
+    think.after(daemon, space)
+    now = see(daemon, space)
+    assert [a["id"] for a in now["asks"]] == [salt] and now["doing"] == [] and "trouble" not in now
+    assert [k for k, _ in model.calls] == ["asks"]  # nor did the drafts begin
+    pick(daemon, space)
+    assert len(see(daemon, space)["asks"]) == 2 and model.told("drafts")
+
+
+@pytest.mark.parametrize("end", ["erase", "close"])
+def test_a_project_that_ended_meanwhile_takes_nothing(tmp_path: Path, model: Model, end: str) -> None:
+    daemon = Daemon.open(tmp_path)
+    space = lab_of(daemon)
+
+    def ended() -> None:
+        if end == "erase":
+            daemon.spaces.erase(space)
+        else:
+            daemon.spaces.set_phase(space, "delivered")
+            daemon.spaces.set_phase(space, "closed")
+
+    model.during["asks"] = ended
+    model.next["asks"] = ["not a question", "nor this"]
+    think.think(daemon, space)
+    assert not (tmp_path / "spaces" / space / "lab").exists()
+    assert daemon.lab.doing(space) == []
+    if end == "close":
+        assert see(daemon, space)["asks"] == [] and Labs(daemon.store).get(space)["rev"] == 1
+    daemon.store.close()
+
+
+def test_nothing_is_prepared_while_the_plan_is_held(
+    daemon: Daemon, model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = lab_of(daemon)
+    hold = {"reason": "plan_low", "source": "claude_code", "words": "nearly used up"}
+    with monkeypatch.context() as m:
+        m.setattr(daemon.usage.acting, "hold", lambda *_: hold)
+        think.think(daemon, space)
+        now = see(daemon, space)
+        assert model.calls == [] and now["asks"] == [] and now["doing"] == []
+        assert now["trouble"]["reason_code"]["code"] == "lab.held.plan"
+        model.next["words"] = [{"said": "An oven.", "changes": OVEN}]  # their own words are read all the same
+        assert len(think.say(daemon, space, "Bread and rolls.", [], None)["lab"]["points"]) == 2
+        assert [k for k, _ in model.calls] == ["words"]
+    think.think(daemon, space)
+    assert "trouble" not in see(daemon, space) and see(daemon, space)["asks"]
+
+
+def test_one_call_of_each_kind_runs_whatever_is_asked_at_once(
+    daemon: Daemon, model: Model, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    works: list[threading.Thread] = []
+
+    def run(work: Callable[[], None]) -> None:
+        works.append(threading.Thread(target=work))
+        works[-1].start()
+
+    gate = threading.Event()
+    monkeypatch.setattr(think, "RUNNER", run)
+    model.during["asks"] = lambda: gate.wait(10)
+    space = lab_of(daemon)
+    many = [threading.Thread(target=think.think, args=(daemon, space)) for _ in range(8)]
+    for t in many:
+        t.start()
+    for t in many:
+        t.join()
+    assert [d["what"] for d in see(daemon, space)["doing"]] == ["asks"]
+    gate.set()
+    for t in works:
+        t.join()
+    assert len(works) == 1 and len(see(daemon, space)["asks"]) == 2 and see(daemon, space)["doing"] == []
+
+
+def test_a_step_taken_as_a_call_ends_is_never_missed(daemon: Daemon, model: Model) -> None:
+    """The last look at the lab said it needs nothing; then the person moved, and nobody else looks since
+    the call is still under way."""
+    space = grown(daemon)
+    desk, end = daemon.lab, daemon.lab.end
+    late = [True]
+
+    def slow(space_id: str, call: Any, seen: int | None = None) -> bool:
+        if seen is not None and call.doing["what"] == "drafts" and late:
+            late.clear()
+            pick(daemon, space)
+        return end(space_id, call, seen)
+
+    desk.end = slow  # type: ignore[method-assign]
+    think.after(daemon, space)
+    told = model.told("drafts")
+    assert len(told) == 2 and "Section one" in told[1].partition("Draft for these areas:")[2]
+
+
+# --- drafting ahead -------------------------------------------------------------------------------------
+
+
+def areas_told(model: Model) -> list[str]:
+    return [t.rpartition("Draft for these areas: ")[2] for t in model.told("drafts")]
+
+
+def test_she_drafts_for_what_the_person_touched_and_rests(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    smell = {
+        "changes": [
+            point("p_smell", "The smell"),
+            area("a_door", "The door"),
+            point("p_bell", "A bell", "a_door"),
+        ]
+    }
+    model.next["drafts"] = [smell]
+    think.after(daemon, space)
+    assert areas_told(model) == ['a_oven "The oven".']  # and not for the area she drafted herself
+    now = see(daemon, space)
+    assert [(p["id"], p["state"]) for p in now["points"]][2:] == [("p_smell", "draft"), ("p_bell", "draft")]
+    think.think(daemon, space)
+    assert len(areas_told(model)) == 1
+    pick(daemon, space)  # opens a section
+    assert len(areas_told(model)) == 2 and areas_told(model)[1].count(' "Section one') == 1
+    assert "a_oven" not in areas_told(model)[1]
+    session.answer(daemon, space, see(daemon, space)["asks"][0]["id"], skip=True)
+    think.after(daemon, space)
+    session.keep(daemon, space, ["p_bell"], keep=False)
+    think.after(daemon, space)
+    assert len(areas_told(model)) == 2  # neither touched an area
+    session.keep(daemon, space, ["p_smell"], keep=True)
+    think.after(daemon, space)
+    assert areas_told(model)[2:] == ['a_oven "The oven".']
+
+
+def test_an_area_touched_while_she_drafted_gets_its_turn(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, ask("Salt?", option("yes", point("p_salt", "Salt")), option("no")))
+
+    def meanwhile() -> None:
+        session.answer(daemon, space, salt, "yes")
+        think.after(daemon, space)
+
+    model.during["drafts"] = meanwhile
+    think.after(daemon, space)
+    assert len(areas_told(model)) == 2 and "p_salt [kept]" in model.told("drafts")[1]
+
+
+def test_drafting_can_be_off_and_can_have_a_limit(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    setting(daemon, "lab_ahead", False)
+    think.after(daemon, space)
+    assert model.told("drafts") == [] and see(daemon, space)["asks"]
+    setting(daemon, "lab_ahead", True)
+    setting(daemon, "lab_drafts_max", 1)
+    model.next["drafts"] = [{"changes": [point("p_smell", "The smell")]}]
+    think.after(daemon, space)
+    pick(daemon, space)
+    assert len(model.told("drafts")) == 1  # one waits
+    session.keep(daemon, space, ["p_smell"], keep=True)
+    think.after(daemon, space)
+    assert "Section one" in areas_told(model)[1] and "The oven" in areas_told(model)[1]
+
+
+def test_she_withdraws_a_draft_of_hers_and_never_what_is_kept(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    session.add(daemon, space, "draft", [point("p_smell", "The smell"), point("p_lamp", "A lamp")])
+    model.next["drafts"] = [{"changes": [out("p_smell"), reword("p_lamp", "A red lamp."), out("p_bread")]}]
+    think.after(daemon, space)
+    now = {p["id"]: p for p in see(daemon, space)["points"]}
+    assert set(now) == {"p_bread", "p_rolls", "p_lamp"} and now["p_lamp"]["text"] == "A red lamp."
+
+
+# --- the person's own words -----------------------------------------------------------------------------
+
+
+def test_their_words_change_the_design_and_answer_the_question(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    clash = {"do": "clash", "a": "p_bread", "b": "p_rolls", "why": "One oven.", "ask": "Which first?"}
+    ways = [
+        {"id": k, "label": k, "says": "", "changes": [reword(k, "Later.")]} for k in ("p_bread", "p_rolls")
+    ]
+    session.add(daemon, space, "draft", [{**clash, "ways": ways}])
+    (first,) = see(daemon, space)["asks"]
+    model.next["words"] = [{"said": "Rolls are gone.", "changes": [out("p_rolls")]}]
+    seen: list[Any] = []
+    model.during["words"] = lambda: seen.append([d["what"] for d in see(daemon, space)["doing"]])
+    moved = think.say(daemon, space, "  No rolls at all. ", ["p_rolls", "a_oven"], first["id"])
+    told, now = moved["round"], moved["lab"]
+    assert (told["source"], told["said"], told["reply"]) == ("words", "No rolls at all.", "Rolls are gone.")
+    assert told["ask"] == "Which first?" and [p["id"] for p in now["points"]] == ["p_bread"]
+    assert "Which first?" not in asked(now) and seen == [["words"]] and now["last"] == told
+    assert Labs(daemon.store).get(space)["design"]["clashes"]["c_1"]["state"] == "settled"
+    said = model.told("words")[0]
+    assert 'THE PERSON SAYS: "No rolls at all."' in said and 'They point at: p_rolls "Rolls at six"' in said
+    assert model.told("asks") and model.told("drafts")  # and she goes on from there
+    assert "Which first?" in asked(session.undo(daemon, space)["lab"])
+
+
+def test_a_question_their_words_overtook_leaves_and_comes_back_with_an_undo(
+    daemon: Daemon, model: Model
+) -> None:
+    """It only adds, so no rule could tell; and what was being written had not heard them."""
+    space = grown(daemon)
+    pays = ask(
+        "Who pays?", option("all", point("p_all", "All pay")), option("few", point("p_few", "Few pay"))
+    )
+    bring(daemon, space, choice("Who bakes?", 1), pays)
+    model.next["words"] = [
+        {"said": "Bread is free now.", "changes": [reword("p_bread", "Free.")], "over": [2, 9]}
+    ]
+    model.next["asks"] = [{"asks": [choice("Written before?", 2)]}, {"asks": [choice("After?", 3)]}]
+    model.during["asks"] = lambda: think.say(daemon, space, "Nobody pays.", [], None)
+    setting(daemon, "lab_asks_ready", 2)
+    think.after(daemon, space)
+    assert '2. "Who pays?" (Take all / Take few)' in model.told("words")[0]
+    now = asked(see(daemon, space))
+    assert "Who pays?" not in now and "Written before?" not in now and now[:2] == ["Who bakes?", "After?"]
+    assert "Who pays?" in asked(session.undo(daemon, space)["lab"])
+
+
+def test_a_question_that_lands_while_their_words_are_read_has_not_heard_them(
+    daemon: Daemon, model: Model
+) -> None:
+    space = grown(daemon)
+    bring(daemon, space, choice("Before?", 1))
+    model.next["words"] = [{"said": "Bread is free.", "changes": [reword("p_bread", "Free.")]}]
+    model.during["words"] = lambda: bring(daemon, space, choice("Meanwhile?", 2))
+    lab = think.say(daemon, space, "Nobody pays.", [], None)["lab"]
+    assert asked(lab)[0] == "Before?" and "Meanwhile?" not in asked(see(daemon, space))
+    model.during["words"] = lambda: bring(daemon, space, choice("Meanwhile again?", 3))
+    think.say(daemon, space, "Why free?", [], None)  # nothing was decided, so nothing leaves
+    assert "Meanwhile again?" in asked(see(daemon, space))
+
+
+def test_a_trouble_with_drafts_ends_when_they_are_tried_again(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    model.next["drafts"] = ["Hm.", "Hm."]
+    think.after(daemon, space)
+    trouble = see(daemon, space)["trouble"]
+    assert (trouble["what"], trouble["reason_code"]["code"]) == ("drafts", "lab.trouble.drafts")
+    seen: list[Any] = []
+    model.during["drafts"] = lambda: seen.append(see(daemon, space))
+    think.think(daemon, space)
+    assert "trouble" not in see(daemon, space) and "trouble" not in seen[0]
+    assert seen[0]["doing"][0]["about"] == "The oven"
+
+
+def test_asking_back_leaves_the_question_open(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt,) = bring(daemon, space, choice("Salt?", 1))
+    model.next["words"] = [{"said": "It keeps longer.", "changes": [], "still_open": True}]
+    moved = think.say(daemon, space, "Why salt?", [], salt)
+    assert moved["lab"]["asks"][0]["id"] == salt and moved["round"]["changed"] == []
+    moved = think.say(daemon, space, "Leave it open then.", [], salt)
+    assert salt not in [a["id"] for a in moved["lab"]["asks"]]
+
+
+def test_words_that_partly_fit_are_read_once_more(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    half = {"said": "Both changed.", "changes": [reword("p_bread", "Rye."), reword("p_cake", "None.")]}
+    whole = {"said": "Bread is rye.", "changes": [reword("p_bread", "Rye.")]}
+    model.next["words"] = [half, whole]
+    moved = think.say(daemon, space, "Rye bread.", [], None)
+    assert moved["round"]["reply"] == "Bread is rye." and "dropped" not in moved["round"]
+    assert "there is no point p_cake" in model.told("words")[1]
+
+
+@pytest.mark.parametrize(
+    ("body", "status", "code"),
+    [
+        ({"text": "x", "about": ["p_none"]}, 404, "lab.about_gone"),
+        ({"text": "x", "ask_id": "q_none"}, 404, "lab.ask_gone"),
+    ],
+)
+def test_words_about_what_is_gone_are_refused(
+    client: TestClient, daemon: Daemon, model: Model, body: Any, status: int, code: str
+) -> None:
+    r = client.post(ROUTES["lab_say"].format(id=grown(daemon)), json=body)
+    assert (r.status_code, r.json()["reason_code"]["code"]) == (status, code) and model.calls == []
+
+
+def test_a_second_word_waits_for_the_first(client: TestClient, daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    came: list[Any] = []
+    model.during["words"] = lambda: came.append(
+        client.post(ROUTES["lab_say"].format(id=space), json={"text": "And cakes."})
+    )
+    r = client.post(ROUTES["lab_say"].format(id=space), json={"text": "No rolls."})
+    assert r.status_code == 200 and r.json()["round"]["said"] == "No rolls."
+    assert came[0].status_code == 409 and came[0].json()["error"] == "space_busy"
+
+
+@pytest.mark.parametrize(
+    ("end", "status", "code"),
+    [
+        ("stop", 503, "lab.words.stopped"),
+        ("undo", 409, "lab.words.overtaken"),
+        (None, 503, "lab.words.unread"),
+    ],
+)
+def test_words_that_were_not_taken_leave_the_design_as_it_was(
+    client: TestClient, daemon: Daemon, model: Model, end: str | None, status: int, code: str
+) -> None:
+    space = grown(daemon)
+    if end is None:
+        model.next["words"] = ["Hm.", "Hm."]
+    else:
+        model.during["words"] = lambda: client.post(ROUTES[f"lab_{end}"].format(id=space))
+        model.next["words"] = [{"said": "Gone.", "changes": [out("p_bread")]}]
+    r = client.post(ROUTES["lab_say"].format(id=space), json={"text": "No bread."})
+    assert (r.status_code, r.json()["reason_code"]["code"]) == (status, code)
+    now = see(daemon, space)
+    assert len(now["points"]) == (0 if end == "undo" else 2) and "words" not in [
+        d["what"] for d in now["doing"]
+    ]
+    assert "trouble" not in now  # they were told: it was their own words
+
+
+# --- anything, at any moment ----------------------------------------------------------------------------
+
+
+class Restless(Model):
+    """Writes what a model may write, much of it wrong, while the person does whatever they like."""
+
+    def __init__(self, seed: int) -> None:
+        super().__init__()
+        self.dice = random.Random(seed)
+        self.meanwhile: Callable[[], None] = lambda: None
+        self.n = 0
+
+    def complete(self, messages: list[dict[str, Any]], tools: Any) -> Iterator[TextDelta | Usage]:
+        kind = KINDS[messages[0]["content"].splitlines()[0]]
+        self.next[kind] = [self.written(kind)]
+        self.during[kind] = self.meanwhile
+        yield from super().complete(messages, tools)
+
+    def change(self) -> Change:
+        """One change, on names that may be gone or were never there."""
+        self.n += 1
+        key, other = (f"p_x{self.dice.randrange(1, self.n + 2)}" for _ in range(2))
+        where = f"a_x{self.dice.randrange(1, self.n + 2)}"
+        clash = {"do": "clash", "a": key, "b": other, "why": "Not both."}
+        ways = [{"id": k, "label": k, "says": "", "changes": [out(k)]} for k in (key, other)]
+        return self.dice.choice(
+            [
+                area(f"a_x{self.n}", f"Section {self.dice.randrange(1, self.n + 1)}"),
+                point(f"p_x{self.n}", f"Point {self.n}", where),
+                point(f"p_x{self.n}", f"Point {self.n}", "a_oven"),
+                reword(key, f"Words {self.n}."),
+                out(key),
+                {"do": "link", "point": key, "on": other, "why": "It needs it."},
+                clash,
+                {**clash, "ways": ways},
+            ]
+        )
+
+    def written(self, kind: str) -> Any:
+        some = [self.change() for _ in range(self.dice.randrange(5))]
+        if self.dice.random() < 0.1:
+            return self.dice.choice(["Hm.", EngineError("It failed."), "{}"])
+        if kind == "asks":
+            sets = [[[self.change() for _ in range(3)] for _ in range(3)] for _ in range(2)]
+            return {
+                "asks": [
+                    ask(
+                        f"Question {self.n}.{k}?",
+                        *(option(f"o{n}", *c) for n, c in enumerate(options)),
+                        clash="c_1",
+                    )
+                    for k, options in enumerate(sets)
+                ]
+            }
+        if kind == "drafts":
+            idea = {"name": f"Idea {self.n}", "text": "Something else.", "changes": [self.change()]}
+            return {"changes": some, "ideas": [idea][: self.dice.randrange(2)]}
+        return {"said": "Done.", "changes": some}
+
+
+@pytest.mark.parametrize("seed", range(int(os.environ.get("LAB_SEEDS", "12"))))
+def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch, seed: int
+) -> None:
+    """The person answers, talks, keeps, takes back and stops, also in the middle of her calls. After each
+    step every question fits, nothing is left under way, and she has prepared all she should or says why
+    not; at the end every step is taken back to an empty design."""
+    model, dice = Restless(seed), random.Random(seed + 1000)
+    monkeypatch.setattr(think, "engine_for", lambda _daemon, _space_id: model)
+    monkeypatch.setattr(think, "RUNNER", at_once)
+    space = grown(daemon)
+    stopped = False
+
+    def step() -> None:
+        nonlocal stopped
+        now, was = see(daemon, space), stopped
+        do = dice.choice(["pick", "pick", "pick", "skip", "keep", "idea", "undo", "say", "stop"])
+        if do == "stop":
+            think.stop(daemon, space)
+            stopped = True
+            return
+        stopped = False  # before it is done: what happens in the middle of it may stop her again
+        try:
+            if do == "say":
+                think.say(daemon, space, "Something.", [], None)
+            else:
+                first, drafts = now["asks"][:1], [p["id"] for p in now["points"] if p["state"] == "draft"]
+                if do == "pick" and first:
+                    session.answer(daemon, space, first[0]["id"], dice.choice(first[0]["options"])["id"])
+                elif do == "skip" and first:
+                    session.answer(daemon, space, first[0]["id"], skip=True)
+                elif do == "keep" and drafts:
+                    session.keep(daemon, space, drafts[:2], keep=dice.random() < 0.7)
+                elif do == "idea" and now["ideas"]:
+                    session.idea(daemon, space, now["ideas"][0]["id"], take=dice.random() < 0.7)
+                elif do == "undo":
+                    session.undo(daemon, space)
+                else:
+                    stopped = was
+                    return
+                think.after(daemon, space, afresh=do == "undo")
+        except ApiError as e:
+            assert e.error in ("unknown_ref", "space_busy", "engine_unavailable", "bad_request"), e
+            stopped = stopped or (was and do != "say")
+
+    deep = 0
+
+    def meanwhile() -> None:
+        nonlocal deep
+        if deep < 3 and dice.random() < 0.4:
+            deep += 1
+            step()
+            deep -= 1
+
+    model.meanwhile = meanwhile
+    think.think(daemon, space)
+    for _ in range(25):
+        step()
+        now = see(daemon, space)
+        kept = Labs(daemon.store).get(space)
+        assert now["doing"] == []
+        for a in kept["asks"]:
+            assert session._fitted(kept["design"], kept["design"], a) is a and len(a["options"]) >= 2
+        assert stopped or "trouble" in now or now["asks"], "a lab at rest with no question says why"
+    model.meanwhile = lambda: None
+    for _ in range(200):
+        if "last" not in see(daemon, space):
+            break
+        session.undo(daemon, space)
+    end = Labs(daemon.store).get(space)["design"]
+    assert not end["areas"] and not end["points"] and not end["links"] and not end["clashes"]
+
+
+# --- the scripted engine --------------------------------------------------------------------------------
+
+
+def test_the_scripted_engine_walks_a_lab_through_every_door(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Twelve answers, the person's own words among them, on the engine a build without a model has."""
+    monkeypatch.setattr(think, "RUNNER", at_once)
+    assert engine_mod.would_run(daemon, engine_mod.KeyStore(daemon.data_dir))[0] == "scripted"
+    made = client.post(ROUTES["labs"], json={"sentence": SENTENCE}).json()
+    lab, space = client.post(ROUTES["lab_think"].format(id=made["space_id"])).json(), made["space_id"]
+    for n in range(12):
+        assert lab["asks"] and "trouble" not in lab, n
+        first = lab["asks"][0]
+        assert first["ask"].startswith("(Simulated)")
+        if n % 4 == 3:
+            body = {"text": "I want it calm.", "ask_id": first["id"]}
+            lab = client.post(ROUTES["lab_say"].format(id=space), json=body).json()["lab"]
+        else:
+            body = {"ask_id": first["id"], "option_id": first["options"][0]["id"]}
+            lab = client.post(ROUTES["lab_answer"].format(id=space), json=body).json()["lab"]
+    assert lab["order"] and any(p["state"] == "draft" for p in lab["points"])
+    assert all("dropped" not in r for r in client.get(ROUTES["lab_rounds"].format(id=space)).json()["rounds"])
+    assert STOPPED  # the words a Stop ends a call with, which no lab shows as a trouble
+
+
+def test_a_lab_that_is_gone_is_not_prepared(daemon: Daemon, model: Model) -> None:
+    space = lab_of(daemon)
+    daemon.spaces.erase(space)
+    with pytest.raises(ApiError):
+        think.think(daemon, space)
+    assert model.calls == []

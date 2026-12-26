@@ -15,6 +15,18 @@ CODES: dict[str, Entry] = {
     "lab.draft_gone": "There is no draft of hers there any more.",
     "lab.idea_gone": "That idea is not waiting any more.",
     "lab.nothing_back": "There is nothing to take back.",
+    # The person's own words, and what they pointed at.
+    "lab.words": "Say it in at most {most} characters.",
+    "lab.words.busy": "Athena is still reading what you said before.",
+    "lab.words.stopped": "You stopped her, so nothing changed.",
+    "lab.words.overtaken": "You took a step back while Athena read this, so nothing changed. Say it again.",
+    "lab.words.unread": "Athena could not turn this into changes, so nothing changed. Say it another way.",
+    "lab.about_gone": "What you pointed at is not in the design any more.",
+    # What she could not prepare, and why.
+    "lab.trouble.asks": "Athena could not prepare the next question.",
+    "lab.trouble.drafts": "Athena could not draft ahead.",
+    "lab.held.plan": "Your plan is nearly used up, so Athena prepares nothing until there is room.",
+    "lab.held.budget": "This month's budget is used up, so Athena prepares nothing until there is room.",
     # What a design may use beside the model, and why not.
     "lab.pictures.none": "Athena does not draw for a design yet.",
     "lab.search.none": "Athena does not look things up on the web for a design yet.",

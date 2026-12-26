@@ -15,6 +15,9 @@ from athena.errors import ApiError
 from athena.store import Store
 
 #: What a lab's body keeps. `rev` stands in its own column and is here while the lab is being changed.
+#: Beside the design: `asks`, `skipped`, `ideas_made`, `trouble`, `first_name` (the name made by rule, while
+#: Athena may still give a better one), `owed` (the areas the person touched that she has not drafted for
+#: since, each with the revision), `drafted` (those she has), `put_off` (the round "Not yet" was said in).
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
@@ -80,6 +83,10 @@ class Labs:
         last = json.loads(r["last"])["round"] if r["last"] else None
         return Read(r["name"], {**json.loads(r["body"]), "rev": r["rev"]}, r["rounds"], last)
 
+    def note(self, space_id: str, kept: Kept) -> None:
+        """What the daemon keeps for itself beside the design: the lab has not moved."""
+        self._store.run("UPDATE labs SET body = ? WHERE space_id = ?", (_text(kept), space_id))
+
     def put(self, space_id: str, kept: Kept) -> None:
         done = self._store.run(
             "UPDATE labs SET rev = ?, body = ?, updated = ? WHERE space_id = ?",
@@ -104,6 +111,15 @@ class Labs:
     def next_n(self, space_id: str) -> int:
         rows = self._store.query("SELECT MAX(n) AS n FROM lab_rounds WHERE space_id = ?", (space_id,))
         return int(rows[0]["n"] or 0) + 1
+
+    def newest(self, space_id: str, *sources: str) -> int:
+        """The number of the newest round from one of `sources`, taken back or not; 0 for none."""
+        marks = ", ".join("?" * len(sources))
+        rows = self._store.query(
+            f"SELECT MAX(n) AS n FROM lab_rounds WHERE space_id = ? AND source IN ({marks})",
+            (space_id, *sources),
+        )
+        return int(rows[0]["n"] or 0)
 
     def add_round(self, space_id: str, rev: int, body: Body) -> None:
         r = body["round"]

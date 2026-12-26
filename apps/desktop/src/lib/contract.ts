@@ -6809,9 +6809,14 @@ export const LAB_AREA_NAME_MAX = 30;
 export const LAB_POINT_NAME_MAX = 44;
 /** a point's text, an idea's, a why */
 export const LAB_TEXT_MAX = 600;
+/** what the person says at once */
+export const LAB_WORDS_MAX = 2000;
 /** changes one answer of a model may hold */
 export const LAB_CHANGES_MAX = 40;
 export const LAB_AREAS_MAX = 30;
+/** of the sentence the cards stand under */
+export const LAB_PARTS_MIN = 2;
+export const LAB_PARTS_MAX = 7;
 export const LAB_POINTS_MAX = 300;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
 export type LabState = "draft" | "kept" | "out";
@@ -7112,6 +7117,15 @@ export interface LabTrouble {
   reason_code?: Phrase;
 }
 
+/**
+ * Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
+ * and the person's own words still work; she goes on by herself after the next round once there is room.
+ */
+export interface LabHeld {
+  reason: string;
+  reason_code?: Phrase;
+}
+
 /** One design as it stands, without what was taken out. `rev` grows with everything here. */
 export interface Lab {
   space_id: string;
@@ -7137,6 +7151,7 @@ export interface Lab {
   /** the person's newest round that stands, what "Take it back" takes */
   last?: LabRound;
   trouble?: LabTrouble;
+  held?: LabHeld;
 }
 
 export interface LabSummary {

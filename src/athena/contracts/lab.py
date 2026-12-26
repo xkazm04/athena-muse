@@ -16,8 +16,11 @@ LAB_SENTENCE_MAX = 600  # what the person begins with
 LAB_AREA_NAME_MAX = 30
 LAB_POINT_NAME_MAX = 44
 LAB_TEXT_MAX = 600  # a point's text, an idea's, a why
+LAB_WORDS_MAX = 2000  # what the person says at once
 LAB_CHANGES_MAX = 40  # changes one answer of a model may hold
 LAB_AREAS_MAX = 30
+LAB_PARTS_MIN = 2  # of the sentence the cards stand under
+LAB_PARTS_MAX = 7
 LAB_POINTS_MAX = 300
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
@@ -308,6 +311,14 @@ class LabTrouble(TypedDict):
     reason_code: NotRequired[Phrase]
 
 
+class LabHeld(TypedDict):
+    """Why she prepares nothing for now although nothing failed: a plan or a budget is running low. Answers
+    and the person's own words still work; she goes on by herself after the next round once there is room."""
+
+    reason: str
+    reason_code: NotRequired[Phrase]
+
+
 class Lab(TypedDict):
     """One design as it stands, without what was taken out. `rev` grows with everything here."""
 
@@ -329,6 +340,7 @@ class Lab(TypedDict):
     look: NotRequired[str]
     last: NotRequired[LabRound]  # the person's newest round that stands, what "Take it back" takes
     trouble: NotRequired[LabTrouble]
+    held: NotRequired[LabHeld]
 
 
 class LabSummary(TypedDict):

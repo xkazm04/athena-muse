@@ -14,9 +14,9 @@ from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.clock import now
-from athena.contracts import ROUTES
+from athena.contracts import LAB_WORDS_MAX, ROUTES
 from athena.export import bundle
-from athena.lab import session
+from athena.lab import session, think
 from athena.lab.store import Labs
 from athena.server import create_app
 from conftest import TOKEN
@@ -24,6 +24,12 @@ from test_lab_session import FIRST, SENTENCE, area, ask, begun, bring, clashing,
 
 #: What a design is, of everything a lab answers.
 DESIGN = ("areas", "points", "links", "clashes", "ideas", "out", "order", "look")
+
+
+@pytest.fixture(autouse=True)
+def _nothing_prepared(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The questions here are the test's own; what Athena prepares is held in test_lab_think.py."""
+    monkeypatch.setattr(think, "_prepare", lambda _daemon, _space_id: None)
 
 
 def window(daemon: Daemon) -> TestClient:
@@ -166,6 +172,11 @@ def test_a_second_lab_is_untouched_by_the_first(client: TestClient, daemon: Daem
         ("lab_keep", {"ids": ["p_bread"]}),
         ("lab_keep", {"ids": [1], "keep": True}),
         ("lab_idea", {"take": "yes"}),
+        ("lab_say", {}),
+        ("lab_say", {"text": "  "}),
+        ("lab_say", {"text": "x" * (LAB_WORDS_MAX + 1)}),
+        ("lab_say", {"text": "No oven.", "about": "p_bread"}),
+        ("lab_say", {"text": "No oven.", "ask_id": 1}),
     ],
 )
 def test_a_body_that_does_not_read_is_refused(
@@ -180,8 +191,8 @@ def test_a_project_that_is_no_lab_has_none(client: TestClient, daemon: Daemon) -
     for space in (plain, "spc_none"):
         assert client.get(path("lab", id=space)).status_code == 404
         assert client.get(path("lab_rounds", id=space)).status_code == 404
-        for key in ("lab_undo", "lab_think", "lab_stop"):
-            assert post(client, key, status=404, id=space)["error"] == "unknown_ref"
+        for key in ("lab_undo", "lab_think", "lab_stop", "lab_say"):
+            assert post(client, key, {"text": "No oven."}, 404, id=space)["error"] == "unknown_ref"
 
 
 def test_a_closed_project_still_reads_and_takes_no_change(client: TestClient, daemon: Daemon) -> None:
@@ -199,6 +210,7 @@ def test_a_closed_project_still_reads_and_takes_no_change(client: TestClient, da
         ("lab_idea", {"take": True}),
         ("lab_undo", None),
         ("lab_think", None),
+        ("lab_say", {"text": "No oven."}),
     ]
     for key, body in writes:
         refused = post(client, key, body, 409, id=lab, idea_id="i_1")
@@ -230,7 +242,3 @@ def test_a_lab_is_stated_exported_and_erased_with_its_project(client: TestClient
     assert client.delete(f"/spaces/{lab}").status_code == 200
     assert client.get(path("lab", id=lab)).status_code == 404
     assert daemon.store.query("SELECT * FROM labs") == daemon.store.query("SELECT * FROM lab_rounds") == []
-
-
-def test_words_of_the_persons_own_are_still_planned(client: TestClient, daemon: Daemon) -> None:
-    assert post(client, "lab_say", {"text": "No oven."}, 501, id=begun(daemon))["error"] == "not_built"

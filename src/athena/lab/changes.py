@@ -23,6 +23,8 @@ from athena.contracts import (
     LAB_AREA_NAME_MAX,
     LAB_AREAS_MAX,
     LAB_CHANGES_MAX,
+    LAB_PARTS_MAX,
+    LAB_PARTS_MIN,
     LAB_POINT_NAME_MAX,
     LAB_POINTS_MAX,
     LAB_TEXT_MAX,
@@ -47,7 +49,6 @@ ABOUT_MAX = 90
 GROUP_MAX = 32
 LOOK_MAX = 400
 PART_WORDS_MAX = 60
-PARTS_MIN, PARTS_MAX = 2, 7
 WAYS_MAX = 4
 
 _KINDS: dict[str, type] = {
@@ -159,6 +160,7 @@ class _Work:
         self.what: dict[str, LabWhat] = {}
         self.ids: dict[str, str] = {}
         self.mine: set[str] = set()  # the ids this list added
+        self.beside: dict[str, str] = {}  # a new area -> the one it said it stands with
 
     # rows
 
@@ -255,17 +257,8 @@ class _Work:
             row["draw"] = draw
         self.put("areas", key, row)
         self.mark(key, "new")
-        self.place(key, beside)
-
-    def place(self, key: str, beside: str | None) -> None:
-        """A new area's place once the cards are ordered: after `beside`, else at the end of the last part."""
-        order = copy.deepcopy(self.design["order"])
-        if order is None:
-            return
-        rows = [*(p["areas"] for p in order["sentence"]), order["under"]]
-        home = next((r for r in rows if beside in r), order["sentence"][-1]["areas"])
-        home.insert(home.index(beside) + 1 if beside in home else len(home), key)
-        self.single("order", order)
+        if beside:
+            self.beside[key] = beside
 
     def area_change(self, c: dict[str, Any]) -> None:
         key = self.find("areas", c["id"], "area")
@@ -410,7 +403,6 @@ class _Work:
         return self.ids.get(value, value) if isinstance(value, str) else value
 
     def order(self, c: dict[str, Any]) -> None:
-        here = [k for k, a in self.design["areas"].items() if alive(a)]
         placed: set[str] = set()
 
         def known(ids: Any) -> list[str]:
@@ -423,8 +415,8 @@ class _Work:
                 out.append(key)
             return out
 
-        if not isinstance(c["sentence"], list) or not PARTS_MIN <= len(c["sentence"]) <= PARTS_MAX:
-            raise Unfit(f"the sentence needs {PARTS_MIN} to {PARTS_MAX} parts")
+        if not isinstance(c["sentence"], list) or not LAB_PARTS_MIN <= len(c["sentence"]) <= LAB_PARTS_MAX:
+            raise Unfit(f"the sentence needs {LAB_PARTS_MIN} to {LAB_PARTS_MAX} parts")
         sentence: list[dict[str, Any]] = []
         for part in c["sentence"]:
             if not isinstance(part, dict):
@@ -435,7 +427,6 @@ class _Work:
                 raise Unfit(f"no area stands under {words}")
             sentence.append({"words": words, "areas": areas})
         under = known(c["under"])
-        sentence[-1]["areas"] += [k for k in here if k not in placed]
         self.single("order", {"sentence": sentence, "under": under})
 
     def look(self, c: dict[str, Any]) -> None:
@@ -447,9 +438,39 @@ class _Work:
             raise Unfit(f"{self.source} may not do {change['do']}")
         getattr(self, change["do"])(change)
 
+    def place(self) -> None:
+        """Every area has a place once the cards are ordered. One that nobody placed stands after its
+        `beside`, else with the areas its points are tied to most, and one tied to nothing goes under the
+        whole."""
+        order = copy.deepcopy(self.design["order"])
+        if order is None:
+            return
+        rows: list[list[str]] = [*(p["areas"] for p in order["sentence"]), order["under"]]
+        placed = {k for row in rows for k in row}
+        new = [k for k, a in self.design["areas"].items() if alive(a) and k not in placed]
+        for key in new:
+            beside, ties = self.beside.get(key), self.ties(key)
+            home = next((r for r in rows if beside in r), None)
+            if home is None:
+                best = max(rows, key=lambda r: sum(ties.get(k, 0) for k in r))
+                home = best if any(k in ties for k in best) else order["under"]
+            home.insert(home.index(beside) + 1 if beside is not None and beside in home else len(home), key)
+        if new:
+            self.single("order", order)
+
+    def ties(self, area: str) -> dict[str, int]:
+        """How many links run between the points of this area and those of each other one."""
+        points, out = self.design["points"], dict[str, int]()
+        for link in self.design["links"].values():
+            a, b = points[link["point"]], points[link["on"]]
+            if alive(link) and alive(a) and alive(b) and (a["area"] == area) != (b["area"] == area):
+                other = b["area"] if a["area"] == area else a["area"]
+                out[other] = out.get(other, 0) + 1
+        return out
+
     def settle(self) -> None:
         """After every change: what rested on something taken out is shaken, a clash one of whose points is
-        out is over, and an ordered page no longer names an area that left."""
+        out is over, and an ordered page names every area that stands and none that left."""
         points = self.design["points"]
         out = {k for k, what in self.what.items() if what == "out"}
         if out:
@@ -465,6 +486,7 @@ class _Work:
                 order["sentence"] = [p for p in order["sentence"] if p["areas"]]
                 order["under"] = [k for k in order["under"] if k not in out]
                 self.single("order", order if order["sentence"] else None)
+        self.place()
         for key, clash in list(self.design["clashes"].items()):
             if clash["state"] == "open" and not (alive(points[clash["a"]]) and alive(points[clash["b"]])):
                 self.put("clashes", key, {**clash, "state": "settled"})

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import LAB_SENTENCE_MAX, AppEvent, Lab
@@ -111,6 +112,20 @@ def test_a_lab_is_a_project_named_by_its_first_words(daemon: Daemon) -> None:
 )  # fmt: skip
 def test_the_first_name_is_short_and_never_cut_inside_a_word(sentence: str, name: str) -> None:
     assert session.name_of(sentence) == name and len(name) <= session.NAME_MAX
+
+
+def test_a_lab_is_used_when_the_person_took_a_step_in_it(client: TestClient, daemon: Daemon) -> None:
+    """Home puts the projects the person uses first: their own steps count, what Athena drafts does not."""
+    space = begun(daemon)
+    session.add(daemon, space, "draft", [point("p_lamp", "A lamp")])
+    daemon.store.run("UPDATE spaces SET updated = '2000-01-01T00:00:00Z'")
+    for source, at in (("answer", "2026-12-01"), ("draft", "2026-12-05")):
+        daemon.store.run("UPDATE lab_rounds SET created = ? WHERE source = ?", (f"{at}T10:00:00Z", source))
+    assert client.get(f"/spaces/{space}").json()["used"] == "2026-12-01T10:00:00Z"
+    assert [s["used"] for s in client.get("/spaces").json()["spaces"]] == ["2026-12-01T10:00:00Z"]
+    turn = daemon.conversation.append(space, "person", "hello")
+    daemon.store.run("UPDATE turns SET created = '2026-12-02T10:00:00Z' WHERE id = ?", (turn["id"],))
+    assert client.get(f"/spaces/{space}").json()["used"] == "2026-12-02T10:00:00Z"
 
 
 @pytest.mark.parametrize("sentence", ["", "   ", None, 7, "x" * (LAB_SENTENCE_MAX + 1)])

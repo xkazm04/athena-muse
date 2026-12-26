@@ -123,9 +123,9 @@ def test_a_new_area_gets_a_place_once_the_cards_are_ordered() -> None:
     assert made.design["order"] == {
         "sentence": [
             {"words": "One", "areas": ["a_one", "a_beside"]},
-            {"words": "two", "areas": ["a_two", "a_last"]},
+            {"words": "two", "areas": ["a_two"]},
         ],
-        "under": ["a_money", "a_law"],
+        "under": ["a_money", "a_law", "a_last"],
     }
 
 
@@ -145,7 +145,19 @@ def test_an_order_that_forgets_an_area_still_shows_it() -> None:
         "under": [],
     }
     made = lab.apply(design, [order], "answer", 3)
-    assert made.design["order"]["sentence"][-1]["areas"] == ["a_home", "a_shop"]
+    assert made.design["order"]["under"] == ["a_shop"]
+    tied = [
+        {
+            "do": "point_add",
+            "id": "p_harpoons",
+            "area": "a_shop",
+            "name": "Harpoons are sold",
+            "text": "One.",
+        },
+        {"do": "link", "point": "p_harpoons", "on": "p_oil", "why": "oil keeps them from rust"},
+    ]
+    shop = lab.apply(design, [*tied, order], "answer", 3).design["order"]
+    assert shop["sentence"][0]["areas"] == ["a_fights", "a_shop"] and shop["under"] == []
     twice = {**order, "under": ["a_home"]}
     assert lab.apply(design, [twice], "answer", 3).dropped[0]["why"] == "a_home stands in two places"
 

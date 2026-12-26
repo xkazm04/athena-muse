@@ -37,6 +37,20 @@ if one wrong step cannot be taken back.
    everything else does.
 7. **A clash asks before anything else.** When the change that opened it brought two ways out that stand, the
    daemon makes the question itself, at once.
+8. **She prepares beside the person, never in their way.** At most one call of each kind (questions, drafts,
+   words) runs for a lab, none holds the project busy, and what runs is known in memory alone: a restart ends it
+   and nothing is lost. A call that ends looks at the lab once more, so a step taken while it ran is never
+   missed.
+9. **A late answer is checked twice.** Every change carries the revision it was written for, and each row knows
+   when it last changed, so an older list never goes over a newer row. An undo gives rows back with the
+   revision they had, so a call also remembers the newest undo there was: what was written before an undo and
+   lands after it is dropped whole.
+10. **Their words overtake what no rule can see.** A waiting question may only add, and still make no sense once
+    the person said "nobody pays anything" (met on a real walk). So the call that reads their words also names
+    the waiting questions they settled, and what was being written without having heard them begins again.
+11. **She judges, numbers do not.** When to propose an order, when to ask about the look, how much to draft and
+    when nothing is missing are hers to judge. The only numbers are the person's settings: how many questions
+    wait, and whether and how far she drafts ahead.
 
 ## Consequences
 
@@ -47,4 +61,9 @@ if one wrong step cannot be taken back.
   undo 9 to 16 ms (n = 4 each, a database on disk, 2026-12-26).
 - A design's ids are made from names, and a map by id can hold a key that reads like a secret's (`p_cookie`).
   The export drops such keys everywhere else; it keeps them in the two tables of the lab.
+- Questions are written before the ones in front of them are answered. That is the price of never waiting: a
+  question is told what waits before it and must hold whatever is answered there, and it leaves when it does not
+  fit any more.
+- Preparing uses the plan while the person reads. Each step of theirs costs about one call for questions and one
+  for drafts; it stops when they stop, and is held back when the plan or the budget is nearly used up.
 - Rounds are kept as long as the project. Nothing trims them.

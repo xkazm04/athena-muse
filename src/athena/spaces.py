@@ -371,13 +371,17 @@ class Spaces:
             raise ApiError("bad_request", why)
 
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
-        """Sets `used` on each summary, its last turn or `updated` if later, in one read: of one project's
-        turns, or of every project's (ADR NEXT-ag)."""
-        where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR NEXT-a) or
+        `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
+        one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
         last = {
             r["space_id"]: r["last"]
             for r in self._store.query(
-                f"SELECT space_id, MAX(created) AS last FROM turns {where}GROUP BY space_id", params
+                "SELECT space_id, MAX(last) AS last FROM ("
+                f"SELECT space_id, MAX(created) AS last FROM turns WHERE 1{one} GROUP BY space_id UNION ALL "
+                "SELECT space_id, MAX(created) FROM lab_rounds WHERE source NOT IN ('draft', 'page')"
+                f"{one} GROUP BY space_id) GROUP BY space_id",
+                params * 2,
             )
         }
         for summary in summaries:

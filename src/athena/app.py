@@ -20,6 +20,7 @@ from athena.drafts.store import Drafts
 from athena.driven import Turns
 from athena.events import Events
 from athena.gate import Gate
+from athena.lab.desk import Desk
 from athena.ledger import Ledger
 from athena.links.store import Links
 from athena.mcp import Leases
@@ -77,6 +78,7 @@ class Daemon:
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
+    lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR NEXT-a)
 
     @classmethod
     def open(

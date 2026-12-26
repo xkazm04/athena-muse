@@ -1,5 +1,5 @@
-"""Routes over the labs (ADR NEXT-a). Every change answers the whole lab and the round it made; only the
-person's own words (`say`, planned) would wait for a model."""
+"""Routes over the labs (ADR NEXT-a). Every change answers the whole lab and the round it made, with what
+she began to prepare after it; only the person's own words (`say`) wait for a model."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import admission
 from athena.app import Daemon
-from athena.contracts import ROUTES
+from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
 from athena.lab import session, think
 
@@ -33,6 +33,17 @@ def _flag(body: dict[str, Any], key: str) -> bool:
     if not isinstance(value, bool):
         raise ApiError("bad_request", f"{key} must be true or false")
     return value
+
+
+def _ids(value: Any) -> list[str] | None:
+    return value if isinstance(value, list) and all(isinstance(i, str) for i in value) else None
+
+
+def _followed(daemon: Daemon, moved: LabMoved, *, afresh: bool = False) -> LabMoved:
+    """The person's move, with what she prepares after it already under way."""
+    space_id = moved["lab"]["space_id"]
+    think.after(daemon, space_id, afresh=afresh)
+    return {**moved, "lab": session.view(daemon, space_id)}
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -56,28 +67,46 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if skip == isinstance(option_id, str):
             raise ApiError("bad_request", "send option_id or skip, one of them")
         moved = await run_in_threadpool(
-            lambda: session.answer(daemon, request.path_params["id"], ask_id, option_id, skip=skip)
+            lambda: _followed(
+                daemon, session.answer(daemon, request.path_params["id"], ask_id, option_id, skip=skip)
+            )
         )
         return JSONResponse(moved)
 
     async def keep(request: Request) -> Response:
         body = await _body(request)
-        ids, wanted = body.get("ids"), _flag(body, "keep")
-        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        ids, wanted = _ids(body.get("ids")), _flag(body, "keep")
+        if not ids:
             raise ApiError("bad_request", "send ids as a list of points or areas")
         moved = await run_in_threadpool(
-            lambda: session.keep(daemon, request.path_params["id"], ids, keep=wanted)
+            lambda: _followed(daemon, session.keep(daemon, request.path_params["id"], ids, keep=wanted))
+        )
+        return JSONResponse(moved)
+
+    async def say(request: Request) -> Response:
+        """What they said, as changes: one model call, so it answers after seconds."""
+        body = await _body(request)
+        about, ask_id = _ids(body.get("about", [])), body.get("ask_id")
+        if about is None or not (ask_id is None or isinstance(ask_id, str)):
+            raise ApiError("bad_request", "send about as a list of points or areas, and one ask_id")
+        moved = await run_in_threadpool(
+            think.say, daemon, request.path_params["id"], body.get("text"), about, ask_id
         )
         return JSONResponse(moved)
 
     async def idea(request: Request) -> Response:
         take, p = _flag(await _body(request), "take"), request.path_params
         return JSONResponse(
-            await run_in_threadpool(lambda: session.idea(daemon, p["id"], p["idea_id"], take=take))
+            await run_in_threadpool(
+                lambda: _followed(daemon, session.idea(daemon, p["id"], p["idea_id"], take=take))
+            )
         )
 
     async def undo(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(session.undo, daemon, request.path_params["id"]))
+        space_id = request.path_params["id"]
+        return JSONResponse(
+            await run_in_threadpool(lambda: _followed(daemon, session.undo(daemon, space_id), afresh=True))
+        )
 
     async def thinking(request: Request) -> Response:
         """Starts what is not under way and answers the lab at once, with what she is on."""
@@ -110,6 +139,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["labs"], labs, methods=["GET", "POST"]),
         Route(ROUTES["lab"], lab, methods=["GET"]),
         Route(ROUTES["lab_answer"], answer, methods=["POST"]),
+        Route(ROUTES["lab_say"], say, methods=["POST"]),
         Route(ROUTES["lab_keep"], keep, methods=["POST"]),
         Route(ROUTES["lab_idea"], idea, methods=["POST"]),
         Route(ROUTES["lab_undo"], undo, methods=["POST"]),

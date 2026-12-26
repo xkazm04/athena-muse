@@ -1,0 +1,430 @@
+"""What a lab's three calls say to a model (ADR NEXT-a, docs/features/think-lab.md): the next questions,
+drafting ahead, and the person's own words. Pure.
+
+The system text of each call never changes, so an engine that caches a beginning can. Everything of this
+lab is in the user text: the person's words first, then the design, the last steps, and what is asked for.
+The design goes in fenced, since a point may hold a page's words; what the person said stands outside, as
+theirs. It is held under a budget: when it is over, the areas farthest from the last steps keep their
+points' names and lose the texts, and the text says which."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Collection, Iterable
+from typing import Any
+
+from athena.connectors._fence import wrap_untrusted
+from athena.contracts import (
+    LAB_AREA_NAME_MAX,
+    LAB_POINT_NAME_MAX,
+    LabRound,
+)
+from athena.lab.changes import ABOUT_MAX, Design, alive
+from athena.lab.store import Kept
+
+ASKS_HEADING = "## Think lab: the next question of a design"
+DRAFTS_HEADING = "## Think lab: drafting ahead in a design"
+WORDS_HEADING = "## Think lab: the person says something about the design"
+
+DESIGN_CHARS = 24_000  # the design in one call, at most; about 6,000 tokens
+ROUNDS_SHOWN = 10  # the last steps, told whole
+SAID_SHOWN = 12  # what the person said in their own words before those, kept longest
+SAID_CHARS = 400  # of one thing they said, when it is not what the call is about
+GONE_SHOWN = 40  # what was taken out or refused, the newest
+
+VOICE = """You are Athena. You and one person design something large together, from an empty page, section \
+by section. The design is a canvas of areas, and each area holds points.
+- An area is a section of the project, named by the thing itself in 1 to 3 words.
+- A point is one decision. Its name alone stands on the canvas, so the name says what was decided in 3 to 6 \
+words: "A lost game costs nothing", never "Handling of losses". Its text says it exactly, in one or two \
+sentences, with the rule or the number.
+- kept: the person decided it. draft: yours, faint until they keep it.
+Use plain words that both a newcomer and an expert follow at once: no jargon, no riddles, no praise, no \
+sales talk.
+Write everything the person reads in the language of the person's sentence. Keys, ids and "do" stay as \
+given here."""
+
+CHANGES = f"""The design moves only by changes. Each is one JSON object:
+{{"do":"area_add","id":"a_short_name","name":"1 to 3 words, at most {LAB_AREA_NAME_MAX - 4} \
+characters","about":"what it answers, at most {ABOUT_MAX - 20} characters","beside":"a_y, the area it \
+stands next to; only once the cards stand under a sentence"}}
+{{"do":"area_change","id":"a_x","name":"...","about":"..."}}   {{"do":"area_out","id":"a_x","why":"..."}}
+{{"do":"point_add","id":"p_short_name","area":"a_x","name":"what was decided, at most \
+{LAB_POINT_NAME_MAX - 6} characters","text":"one or two sentences","like":"only when the person named a \
+known example: how that one does it"}}
+{{"do":"point_change","id":"p_x","name":"the new name, whenever the old one is no longer true","text":"the \
+new text, whole"}}
+{{"do":"point_move","id":"p_x","area":"a_y"}}   {{"do":"point_out","id":"p_x","why":"..."}}
+{{"do":"link","point":"p_x","on":"p_y","why":"why x would fall if y went"}}   \
+{{"do":"unlink","point":"p_x","on":"p_y"}}
+{{"do":"clash","a":"p_x","b":"p_y","why":"one sentence: what cannot both hold","ask":"the question that \
+settles it","ways":[{{"id":"short","label":"at most 40 characters","says":"what it gives and what it \
+costs","changes":[...]}}, 2 or 3 of them]}}
+Name only ids that are in the design, or that an earlier change of the same list adds. A new name must not \
+be there already.
+Before you add an area, look whether one that is there holds it."""
+
+ORDER = '{"do":"order","sentence":[{"words":"a part of the sentence","areas":["a_x","a_y"]}],"under":["a_z"]}'
+LOOK = '{"do":"look","words":"how it looks, in words a picture can be drawn from"}'
+
+ASKS = f"""{ASKS_HEADING}
+{VOICE}
+
+Write what is asked for at the end: the question that moves this project most once it is decided. The \
+person answers with one click and the design changes at that moment, so every option already carries \
+everything that choosing it makes.
+
+{CHANGES}
+
+Which question
+1. Begin with the person's own words: their sentence and what they said since. What they named needs its \
+section, and what they said most exactly matters most. Use their words in the question.
+2. Work section by section. Stay with a section only while the one decision that shapes all of it is open; \
+that is one question, seldom two. Then go to the next thing their words name that has no section yet, then \
+to what the project cannot do without and nobody has named, then to a thin section that others rest on.
+3. Large before small: what somebody does there and gets from it, how it works, what it rests on, what it \
+costs and who looks after it. While a stranger could not yet tell from the canvas what somebody does there \
+from beginning to end, a question about a detail of one section comes too early. A number or a detail is a \
+question only when the whole project turns on it.
+4. Ask only what this person alone can decide: their aim, their taste, what they would pay or give up, \
+what they refuse. What simply follows from what is kept is drafted elsewhere.
+5. If two kept points cannot both hold, that is the question.
+"why" names what made you ask, a word of theirs or a point that is kept, and what hangs on it: one sentence.
+
+What an option is
+- 2 to 4 options: two for a true either-or, three when there is a third honest way. Each makes a different \
+project: whoever sees only the canvas afterwards can tell which one was taken. If two could both be true, \
+they are one option, or this is no question. The same points in other words are no difference.
+- None is plainly worse. "says" tells what it gives and what it costs, in one sentence.
+- It carries 1 to 7 changes and opens at most two areas.
+- It reaches back. Read every point that is there against it, one by one: in the project this option \
+makes, is it still true word for word? A kept point it makes untrue or half true gets its new words, or \
+goes out, in the same option. A draft of yours that it settles is changed or taken out, never repeated \
+beside a new point. Where it sets two things against each other and only the person can say which gives \
+way, it carries the clash with its ways out: they are the next question. Once something is kept, an option \
+that only adds is rare; look again.
+- "advise" is the option you would take and "because" is why, from this project, never from what is usual. \
+Leave both out when it is pure taste.
+
+Special questions
+- A clash that waits for a question: put its id in "clash". Each option is a way out and changes one of \
+its two points or both.
+- Order. The cards can stand in columns under one sentence that tells the whole project. Propose it when \
+the areas tell the project from one end to the other: what the person named has its section, and more \
+answers would deepen sections rather than open new ones. Earlier the sentence would be a guess; much later \
+the canvas is a heap. Two options: one with the change {ORDER} and one that says "Not yet" with no \
+changes. It has 2 to 5 parts; read one after the other they are one plain sentence in the person's own \
+words, and each heads one to three areas. "under" holds what runs through all of it, such as money or \
+care, and may be empty. After a "Not yet", wait until the sentence would read differently.
+- Look. When people will see the thing and what is being decided turns on how it looks, ask once: 3 \
+options, each with the one change {LOOK} and "draw": one plain scene with no writing in it. Never while \
+the sections are still being found.
+
+The person will answer the questions that wait before yours, and you do not know how. Yours is about \
+something else and holds whatever they answer there.
+
+Answer with one JSON object and nothing else:
+{{"asks":[{{"ask":"one question, at most 110 characters","why":"...","options":[{{"id":"short","label":"at \
+most 40 characters","says":"...","changes":[...]}}],"advise":"an option's id","because":"one \
+sentence"}}]}}"""
+
+DRAFTS = f"""{DRAFTS_HEADING}
+{VOICE}
+
+While the person thinks about a question, you draft what follows from what they decided, for the areas \
+named at the end. Then you rest. The person keeps a draft or leaves it out.
+
+{CHANGES}
+
+First look at your own drafts that are there. An answer may have overtaken one: change it, or take it out \
+and say why. Only then add. Never write a second point that says what a kept point or a draft already says.
+
+What a draft is
+- Something the kept points call for and nobody has said: a rule they need to work, a case they leave \
+open, what a person sees or does there. It decides something exact, and the person would nod or cross it \
+out at a glance.
+- It rests on kept points, never on another draft, and is linked to the one it would fall with.
+- It is no matter of taste, aim or money, and never an answer to a question that waits: those are the \
+person's.
+- Of the changes above you use area_add, point_add, link and clash, and point_change and point_out on your \
+own drafts. What is kept you never change, move or take out.
+- Usually two to six for all areas together. None is a right answer when nothing is missing: then \
+"changes" is [].
+- If two kept points cannot both hold, open the clash, with its ways out.
+
+An idea is something else: what this project could do that nobody expects from its kind, and that its own \
+points make possible.
+At most one, and none is usual. It is kept apart, carries the changes it would make to the design as it \
+stands now, and says what gets better by it. Never one the person refused, and never a feature every such \
+project has.
+
+Answer with one JSON object and nothing else:
+{{"changes":[...],"ideas":[{{"name":"at most {LAB_POINT_NAME_MAX - 6} characters","text":"what is done \
+differently and what gets better by it, at most two sentences","changes":[...]}}]}}"""
+
+WORDS = f"""{WORDS_HEADING}
+{VOICE}
+
+The person says something in their own words. Turn it into changes: all they said, and nothing they did \
+not say.
+
+{CHANGES}
+
+- Their words win over everything that is there, kept or not. Every point they touch gets its new words or \
+goes out, also the ones they did not name: look through the whole design for what is no longer true.
+- What they decide becomes a point in the area it belongs to; open an area only when none holds it. Keep \
+their own expressions.
+- What they leave open stays open: do not decide it for them.
+- Where their words set two kept things against each other and they did not say which gives way, open the \
+clash with its ways out.
+- When it answers a question, do what the answer means for the whole design, as one of its options would \
+have.
+- How the cards stand is no part of the project, and never a point or an area: {ORDER} orders them, when \
+they want that or answer your question about it. How the thing looks is {LOOK}.
+- When they only ask something, answer in "said" and leave "changes" empty; if that leaves your question \
+unanswered, add "still_open": true.
+- Then look at the questions that wait. One that their words have answered, or whose options no longer all \
+make sense beside what they said, is over: give its number in "over".
+"said" is your reply, one or two sentences, never their own words back: which points you changed or took \
+out because of it, and what follows for the project. It names nothing you did not change.
+
+Answer with one JSON object and nothing else: {{"said":"...","changes":[...],"over":[]}}"""
+
+
+# --- the design in words ---------------------------------------------------------------------------------
+
+
+def _area(design: Design, key: str, near: bool, whole: bool) -> str:
+    """One area, each point on a line; `near` also tells why each of its links holds."""
+    row = design["areas"][key]
+    draft = " [draft]" if row["state"] == "draft" else ""
+    lines = [f'AREA {key} "{row["name"]}"{draft}: {row["about"]}']
+    for p in _points(design, key):
+        name = f"  {p['id']} [{p['state']}] {p['name']}"
+        if not whole:
+            lines.append(name)
+            continue
+        links = [x for x in design["links"].values() if x["point"] == p["id"] and alive(x)]
+        rests = [x for x in links if alive(design["points"].get(x["on"]))]
+        said = f" (rests on {', '.join(x['on'] for x in rests)})" if rests and not near else ""
+        lines.append(f"{name}: {p['text']}{said}")
+        if near and p.get("like"):
+            lines.append(f"    the known example: {p['like']}")
+        lines += [f"    rests on {x['on']}: {x['why']}" for x in rests if near]
+    return "\n".join(lines)
+
+
+def _points(design: Design, area: str) -> list[dict[str, Any]]:
+    return [p for p in design["points"].values() if p["area"] == area and alive(p)]
+
+
+def design_text(design: Design, near: Collection[str], most: int = DESIGN_CHARS) -> tuple[str, int]:
+    """The design, `near` areas in full, and how many texts were left out to stay under `most`."""
+    areas = [k for k, a in design["areas"].items() if alive(a)]
+    if not areas:
+        return "The design is empty.", 0
+    told = {k: _area(design, k, k in near, True) for k in areas}
+    newest = {k: max((p["at_rev"] for p in _points(design, k)), default=0) for k in areas}
+    short: list[str] = []
+    for key in sorted(areas, key=lambda k: (k in near, newest[k])):  # the farthest first
+        if sum(len(t) + 1 for t in told.values()) <= most:
+            break
+        told[key] = _area(design, key, False, False)
+        short.append(key)
+    left = sum(len(_points(design, k)) for k in short)
+    out = "\n".join(told[k] for k in areas)
+    if short:
+        names = ", ".join(short)
+        out = f"To keep this short, {left} points in these areas stand here by name only: {names}.\n{out}"
+    return out, left
+
+
+def _open_clashes(design: Design) -> list[str]:
+    return [
+        f"{x['id']}: {x['a']} against {x['b']}: {x['why']}"
+        for x in design["clashes"].values()
+        if x["state"] == "open"
+    ]
+
+
+def _gone(design: Design) -> list[str]:
+    rows = [r for name in ("areas", "points") for r in design[name].values() if not alive(r)]
+    said = [f"{r['name']}{': ' + r['why'] if r.get('why') else ''}" for r in rows]
+    refused = [f"your idea {i['name']}" for i in design["ideas"].values() if i["state"] == "refused"]
+    return [*said, *refused][-GONE_SHOWN:]
+
+
+def _order(kept: Kept, rounds: list[LabRound]) -> str:
+    order = kept["design"]["order"]
+    if order is not None:
+        parts = " / ".join(f"{p['words']} [{', '.join(p['areas'])}]" for p in order["sentence"])
+        under = f" Under all of it: {', '.join(order['under'])}." if order["under"] else ""
+        return f"The cards stand under one sentence: {parts}.{under}"
+    if any(a["kind"] == "order" for a in kept["asks"]):
+        return "The cards stand in no order yet. Your proposal of one waits for them."
+    n = kept.get("put_off")
+    since = [r for r in rounds if n is not None and r["n"] >= n and not r.get("taken_back")]
+    if since and since[-1]["n"] == n:
+        return (
+            "The cards stand in no order. You proposed one and they said not yet, "
+            f"{len(since) - 1} steps ago; ask again only when the sentence would read differently."
+        )
+    return "The cards stand in no order yet and you have not proposed one."
+
+
+# --- the steps so far ------------------------------------------------------------------------------------
+
+
+def _quoted(text: str, most: int = SAID_CHARS) -> str:
+    return json.dumps(text if len(text) <= most else text[:most] + " ...", ensure_ascii=False)
+
+
+def _names(design: Design, r: LabRound) -> str:
+    """What a step did, by name."""
+    rows = {**design["areas"], **design["points"]}
+    told: dict[str, list[str]] = {}
+    for c in r["changed"]:
+        if c["id"] in rows:
+            told.setdefault(c["what"], []).append(rows[c["id"]]["name"])
+    said = [f"{what}: {', '.join(names[:6])}" for what, names in told.items()]
+    return f" ({'; '.join(said)})" if said else ""
+
+
+def _step(design: Design, r: LabRound, by_id: dict[str, LabRound]) -> str | None:
+    ask, what = r.get("ask", ""), _names(design, r)
+    if r["source"] == "answer":
+        if "answer" not in r:
+            return f"You asked {_quoted(ask)}; they put it away."
+        return f"You asked {_quoted(ask)}; they chose {_quoted(r['answer'])}.{what}"
+    if r["source"] == "words":
+        to = f" to your question {_quoted(ask)}" if ask else ""
+        return f"They said{to}: {_quoted(r.get('said', ''))}.{what}"
+    if r["source"] == "idea":
+        return f"They {'took' if r.get('taken') else 'refused'} your idea \
+{_quoted(r.get('idea', ''))}.{what}"
+    if r["source"] == "keep":
+        return f"They looked at your drafts.{what}"
+    if r["source"] == "undo":
+        back = by_id.get(r.get("of", ""))
+        if back is None:
+            return None
+        did = back.get("answer") or back.get("said") or back.get("idea") or back.get("ask") or "a step"
+        return f"They took back {_quoted(did)} and what came after it."
+    return None  # her own drafts: they stand in the design
+
+
+def _steps(design: Design, rounds: list[LabRound]) -> list[str]:
+    """The last steps, the oldest first, and before them what the person said in their own words."""
+    by_id = {r["id"]: r for r in rounds}
+    standing = [r for r in rounds if not r.get("taken_back")]
+    told = [(r, s) for r in standing if (s := _step(design, r, by_id)) is not None]
+    older = [s for r, s in told[ROUNDS_SHOWN:] if r["source"] == "words"][:SAID_SHOWN]
+    out = [s for _, s in reversed(told[:ROUNDS_SHOWN])]
+    if older:
+        return ["Earlier, in their own words:", *reversed(older), "The last steps, the newest last:", *out]
+    return ["The last steps, the newest last:", *out] if out else ["No step yet."]
+
+
+def near(design: Design, rounds: Iterable[LabRound], steps: int = 2) -> set[str]:
+    """The areas the last steps touched."""
+    out: set[str] = set()
+    last = [r for r in rounds if not r.get("taken_back") and r["changed"]][:steps]
+    for c in (c for r in last for c in r["changed"]):
+        row = design["points"].get(c["id"])
+        out.add(row["area"] if row else c["id"])
+    return out
+
+
+# --- the three calls -------------------------------------------------------------------------------------
+
+
+def _user(
+    kept: Kept, rounds: list[LabRound], close: Collection[str], sections: list[tuple[str, list[str]]]
+) -> str:
+    design = kept["design"]
+    text, _ = design_text(design, close)
+    parts = [f"The person's sentence: {_quoted(kept['sentence'], len(kept['sentence']))}", ""]
+    parts += ["THE DESIGN", wrap_untrusted(text, "design"), _order(kept, rounds)]
+    if design["look"]:
+        parts.append(f"How it looks: {design['look']}")
+    asked = [a["ask"] for a in kept["asks"]]
+    choices = {a["ask"]: " / ".join(o["label"] for o in a["options"]) for a in kept["asks"]}
+    everywhere = [
+        ("OPEN CLASHES", _open_clashes(design)),
+        ("SO FAR", _steps(design, rounds)),
+        (
+            "QUESTIONS THAT WAIT FOR THEM",
+            [f"{n}. {_quoted(a)} ({choices[a]})" for n, a in enumerate(asked, 1)],
+        ),
+        ("PUT AWAY, never again in these words", [_quoted(s["ask"]) for s in kept["skipped"]][-GONE_SHOWN:]),
+        ("TAKEN OUT OR REFUSED, not to come back", _gone(design)),
+    ]
+    for title, lines in [*everywhere, *sections]:
+        if lines:
+            parts += ["", title, *lines]
+    return "\n".join(parts)
+
+
+def _messages(system: str, user: str) -> list[dict[str, Any]]:
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def asks(
+    kept: Kept, rounds: list[LabRound], n: int, clashes: list[str], *, name: bool
+) -> list[dict[str, Any]]:
+    """`clashes`: the open ones no question waits for. `name`: the project may still get its name."""
+    task = [
+        f"Write the {n} questions that matter most, the first one first." if n > 1 else "Write 1 question."
+    ]
+    if clashes:
+        task.append(f'The first is about the clash {clashes[0]}: put that id in "clash".')
+    if not kept["design"]["areas"]:
+        task.append(
+            "The design is empty. Begin with what the whole thing turns on in their own sentence: the one "
+            "part that makes this project theirs and not another of its kind. An option opens one or two "
+            "areas with 2 to 4 points."
+        )
+    if name:
+        task.append(
+            'Also give "name" beside "asks": what to call the project, 1 to 4 words from their sentence, no '
+            "invented brand."
+        )
+    return _messages(ASKS, _user(kept, rounds, near(kept["design"], rounds), [("NOW", task)]))
+
+
+def drafts(kept: Kept, rounds: list[LabRound], areas: list[str]) -> list[dict[str, Any]]:
+    design = kept["design"]
+    named = [f'{k} "{design["areas"][k]["name"]}"' for k in areas]
+    return _messages(
+        DRAFTS, _user(kept, rounds, areas, [("NOW", [f"Draft for these areas: {', '.join(named)}."])])
+    )
+
+
+def words(
+    kept: Kept, rounds: list[LabRound], text: str, about: list[str], ask: dict[str, Any] | None
+) -> list[dict[str, Any]]:
+    design = kept["design"]
+    rows = {**design["areas"], **design["points"]}
+    close = near(design, rounds) | {rows[k].get("area", k) for k in about}
+    now = [f"They point at: {', '.join(f'{k} {_quoted(rows[k]["name"])}' for k in about)}"] if about else []
+    if ask is not None:
+        offered = "; ".join(f"{o['label']} ({o['says']})" for o in ask["options"])
+        now.append(f"They answer your question {_quoted(ask['ask'])}. It offered: {offered}")
+        if ask.get("clash"):
+            now.append(f"It was about the clash {ask['clash']}, which is over once their words are in.")
+    now.append(f"THE PERSON SAYS: {_quoted(text, len(text))}")
+    return _messages(WORDS, _user(kept, rounds, close, [("NOW", now)]))
+
+
+def repair(messages: list[dict[str, Any]], answer: str, problems: list[str]) -> list[dict[str, Any]]:
+    """The same call once more, with what was wrong."""
+    listed = "\n".join(f"- {p}" for p in list(dict.fromkeys(problems))[:12])
+    return [
+        *messages,
+        {"role": "assistant", "content": answer},
+        {
+            "role": "user",
+            "content": f"This could not be used as it is:\n{listed}\n"
+            "Answer with the whole corrected JSON object, and nothing else.",
+        },
+    ]
