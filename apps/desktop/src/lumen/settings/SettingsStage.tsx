@@ -21,6 +21,7 @@ import { useDataItem } from "./data";
 import { useDevicesItem } from "./devices/item";
 import { useEngineItem } from "./engine";
 import { onSettingsEvent } from "./events";
+import { useLabItem } from "./lab";
 import { useLinksItem } from "./links";
 import { useLookItem } from "./look";
 import { useMannerItem } from "./manner";
@@ -43,6 +44,7 @@ function useItems(): ItemDef[] {
     useLinksItem(),
     useDevicesItem(),
     usePeopleItem(),
+    useLabItem(),
     useCostsItem(),
     useDataItem(),
   ];

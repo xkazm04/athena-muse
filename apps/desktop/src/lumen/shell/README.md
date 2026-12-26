@@ -60,7 +60,7 @@ const lm = useLumen();
 // the frame: lm.project, lm.phase, lm.stage, lm.step, lm.palette, lm.chosenPalette, lm.locale, lm.reply
 useStageHead({ kicker: [project.name, phaseLabel("use")], title: question, tools: <.../>, sources });
 usePrompts([{ label: t("my.prompt"), run: () => doIt() }]);   // replaces the dock's suggestions
-useAskHandler(async (text, refs) => false);                     // true: you answered it; false: her turn runs
+useAskHandler(async (text, refs) => false, hint);               // true: you answered it; false: her turn runs; "back": not taken, the words return to the box
 useKeyHandler((e) => false);                                    // gets keys before B/U/D and /
 useBackHandler((panelId) => false);                             // your own layer inside a focused panel
 await lm.say(t("setup.hello"));                                 // her words, typed, in the chosen placement
@@ -149,14 +149,35 @@ no store and calls no daemon. It holds only where the person stands and what is 
 | `flight.ts`, `roving.ts` | A card moves to its new place; one Tab stop and the arrows. |
 | `testing/` | Simulated labs and the page for `scripts/lab_fit.mjs`. In no build. |
 
-- **Richest first.** Letters grow to 24 px, then shrink to the app's smallest; then the air between points
-  goes; then ideas are counted; then the panel folds to its pill, unless the person opened it; then groups
-  lose their names; then a card shows what fits "and 5 more". What clashes, what just changed and what the
-  question is about stays named.
+- **Richest first.** Letters stand at 30 px with air between them while there is little to say, and shrink to
+  the app's smallest as there is more; then the air between points goes; then ideas are counted; then the panel
+  folds to its pill, unless the person opened it; then groups lose their names; then a card shows what fits
+  "and 5 more". What clashes, what just changed and what the question is about stays named. Within the way it
+  chose, the width goes where names would else break over three lines, and a short column spreads its points.
 - A length that fit.ts counts with is a variable it writes (`--lm-lab-*`): change it in `plan.ts`, never in
   `lab.css`, or the count and the page part. `node scripts/lab_fit.mjs` finds that and everything cut, on top
   of something else or too small, in both languages, at six windows; run it after any change to the canvas.
 - Position, letter size and opacity move, nothing else, and not at all when motion is stilled.
+
+Around the canvas, the conversation. These know the daemon:
+
+| File | What it holds |
+| --- | --- |
+| `LabPlace.tsx` | The place `lab`: at `#lab` the door (one sentence, the designs there are), at the address of a project with a lab its design. It takes over the question box: what is typed there goes to `say` with what was pointed at, never to her chat. |
+| `store.ts` | The lab on screen and every call that moves it, one at a time. |
+| `Panel.tsx` | Her side: what the person last did with "Take it back", one question, their own words at its foot, a wait, a failure. It wears `needs/decision.css` as a need's panel does. |
+| `pictures.ts` | Each picture read once and kept at the size the window draws. |
+| `testing/fake.ts` | A simulated daemon for one lab, for `store.test.ts` and `place.test.tsx`. |
+
+- **Never an older lab over a newer**: by `rev`, and at the same `rev` by when it was asked for, since what she is
+  on, a failure and a picture move without one.
+- **The question being read stays** while it waits, by its id, whatever comes before it in `asks`. One that left
+  by itself is said in a line. The next one follows only the person's own move.
+- **One click answers.** The second half of a double click does not, nor one just after her words moved the
+  question. After a move made in the panel the focus goes to the new question, never to one of its answers.
+- `think` is called once each time a lab opens, so also when Settings close over it, and never after `stop`
+  until the person does something.
+- Words that were not taken stand where they were written, with the reason.
 
 ## Words, palettes, styles
 

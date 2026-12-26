@@ -31,6 +31,7 @@ const WHILE: Record<string, string[]> = {
   "lumen/journey/journey.css": ["lm-jr-breathe"], // she is thinking about the next step
   "lumen/journey/kinds/calibrate.css": ["lm-cb-pulse"], // the line a question is about
   "lumen/journey/kinds/place.css": ["lm-place-ring"], // the places a question asks about
+  "lumen/lab/lab.css": ["lm-lab-breath", "lm-lab-run"], // Think lab: she prepares the next question
   "lumen/needs/needs.css": ["lm-on-slot-build"], // a panel being built
   "lumen/settings/devices/devices.css": ["lm-dv-ask", "lm-dv-beat"], // a device waiting to be let in
   "lumen/setup/setup.css": ["lm-su-wave"], // a voice sample playing

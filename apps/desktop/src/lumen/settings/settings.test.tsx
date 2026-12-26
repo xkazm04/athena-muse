@@ -411,3 +411,35 @@ describe("costs and data", () => {
     expect(api.eraseSpace).not.toHaveBeenCalled();
   });
 });
+
+describe("Think lab", () => {
+  const lab = (over: Record<string, unknown> = {}) =>
+    [
+      { key: "pictures_generator", label: "", kind: "choice", value: "none", choices: ["none", "openai"] },
+      { key: "lab_pictures", label: "", kind: "flag", value: true },
+      { key: "lab_lookups_max", label: "", kind: "number", value: 3, min: 0, max: 10 },
+      { key: "lab_ahead", label: "", kind: "flag", value: true },
+    ].map((s) => (s.key in over ? { ...s, value: over[s.key] } : s)) as never;
+  beforeEach(() => vi.mocked(api.usageSettings).mockResolvedValue(lab()));
+
+  it("says what she may do for a design, and shows only the settings this daemon has", async () => {
+    await open("#settings/lab");
+    expect(screen.getByRole("heading", { level: 1, name: "What may Athena do while you design?" })).toBeTruthy();
+    expect(screen.queryByText("Drafts that wait for you, at most; 0 for no limit")).toBeNull();
+    await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
+    expect(within(panel("Think lab")).getByText("2 of 3")).toBeTruthy();
+  });
+
+  it("sends what was chosen, and keeps a number that was refused as it was typed", async () => {
+    await open("#settings/lab");
+    vi.mocked(api.setUsageSetting).mockResolvedValueOnce(lab({ pictures_generator: "openai" }));
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: "OpenAI" })));
+    expect(api.setUsageSetting).toHaveBeenCalledWith("pictures_generator", "openai");
+    vi.mocked(api.setUsageSetting).mockRejectedValueOnce(new DaemonError(400, "bad_request", "This is not a number she can use."));
+    const most = screen.getByRole<HTMLInputElement>("spinbutton");
+    fireEvent.change(most, { target: { value: "7" } });
+    await act(async () => void fireEvent.submit(most.closest("form")!));
+    expect(screen.getByRole("alert").textContent).toContain("This is not a number she can use.");
+    expect(most.value).toBe("7");
+  });
+});

@@ -18,6 +18,8 @@ import { stateWords } from "./words";
 export interface CanvasProps {
   lab: Lab;
   marks: Marks;
+  /** What the question on show can change. */
+  asked: readonly string[];
   /** The marks come from the option pointed at, not from the whole question. */
   offered: boolean;
   /** The canvas's place, in px; null until it is measured. */
@@ -58,15 +60,15 @@ export function readingOrder(view: CanvasView, fit: Fit): string[] {
 }
 
 export function Canvas(props: CanvasProps) {
-  const { lab, marks, offered, room, beside, onBeside, floor, turn, pointed, onPoint, drafts, onInto, under, picture, back } = props;
+  const { lab, asked, marks, offered, room, beside, onBeside, floor, turn, pointed, onPoint, drafts, onInto, under, picture, back } = props;
   const view = useMemo(() => viewOf(lab), [lab]);
   const host = useRef<HTMLDivElement>(null);
   const spots = useRef<Spots>(new Map());
   const was = useRef<Fit | undefined>(undefined);
   const [fit, setFit] = useState<Fit>(UNSET);
   const clash = useMemo(() => new Set(lab.clashes.flatMap((c) => [c.a, c.b])), [lab]);
-  // what stays on a card that cannot show everything: known from the lab alone, so pointing never moves a card
-  const keep = useMemo(() => new Set([...clash, ...(lab.last?.changed ?? []).map((c) => c.id), ...(lab.asks[0]?.touches ?? [])]), [lab, clash]);
+  // what stays on a card that cannot show everything: never what is only pointed at, so pointing moves no card
+  const keep = useMemo(() => new Set([...clash, ...(lab.last?.changed ?? []).map((c) => c.id), ...asked]), [lab, clash, asked]);
 
   const width = room?.width ?? 0;
   const height = room?.height ?? 0;
@@ -94,7 +96,8 @@ export function Canvas(props: CanvasProps) {
   useEffect(() => {
     if (wasUnder.current && !under && back.current) {
       const id = ids.includes(back.current) ? back.current : (lab.points.find((p) => p.id === back.current)?.area ?? null);
-      const el = id ? memberOf(host.current, id) : null;
+      // what was open is gone, an idea taken in or a draft left out: the one that has its place in the order
+      const el = (id ? memberOf(host.current, id) : null) ?? host.current?.querySelector<HTMLElement>('[data-rove][tabindex="0"]');
       if (id) put(id);
       el?.focus({ preventScroll: true });
     }

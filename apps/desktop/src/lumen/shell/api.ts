@@ -121,15 +121,16 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-/** A question reaches this handler first; true keeps it from her turn (a pointed question, a prepared one). */
-export function useAskHandler(fn: AskHandler | null): void {
+/** A question reaches this handler first; true keeps it from her turn (a pointed question, a prepared one).
+ *  `hint` stands in the empty box in place of the shell's own words. */
+export function useAskHandler(fn: AskHandler | null, hint: string | null = null): void {
   const ref = useLatest(fn);
   const on = fn !== null;
   useEffect(() => {
     if (!on) return;
-    useStageHooks.setState({ ask: (text, refs) => ref.current?.(text, refs) ?? false });
-    return () => useStageHooks.setState({ ask: null });
-  }, [on, ref]);
+    useStageHooks.setState({ ask: (text, refs) => ref.current?.(text, refs) ?? false, hint });
+    return () => useStageHooks.setState({ ask: null, hint: null });
+  }, [on, ref, hint]);
 }
 
 /** A key reaches this handler before the shell's keymap (B in a build-up opens the whole blueprint). */

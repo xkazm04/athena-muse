@@ -13,7 +13,7 @@ export const lab = {
   "lab.more": { one: "and {n} more", other: "and {n} more" },
 
   // a beginning
-  "lab.empty": "Every answer puts something here.",
+  "lab.empty": "Each answer adds to this canvas.",
 
   // a point's state, heard after its name
   "lab.is.draft": "draft",
@@ -21,7 +21,7 @@ export const lab = {
   "lab.is.clash": "clashes with {names}",
   "lab.is.lit": "just changed",
   "lab.is.asked": "this question can change it",
-  "lab.is.offered": "this answer would change it",
+  "lab.is.offered": "this would change it",
 
   // the line under the canvas: what is marked, each in its own mark
   "lab.line.asked": "Underlined: this question can change it",
@@ -100,4 +100,96 @@ export const lab = {
   "lab.round.clash": "These clash now: {names}.",
   "lab.round.shaken": "Look at these again: {names}.",
   "lab.round.none": "No point changed.",
+  "lab.round.order": "The areas stand under one sentence now.",
+  "lab.round.order.back": "The areas stand on their own again.",
+  "lab.round.look": "Its look is settled.",
+  "lab.round.look.back": "Its look is open again.",
+
+  // the door: begin a design, and the ones there are
+  "lab.title": "Think lab",
+  "lab.door.title": "Design something too big for one answer",
+  "lab.door.begin": "What do you want to design?",
+  "lab.door.hint": "One sentence is enough: what it is, and what makes it yours.",
+  "lab.door.go": "Begin",
+  "lab.door.going": "Opening it",
+  "lab.door.step.ask": "Athena asks you one question at a time.",
+  "lab.door.step.draw": "Each answer becomes a point on one large canvas.",
+  "lab.door.step.back": "You can say anything in your own words, and take any step back.",
+  "lab.door.problem": "This design could not be begun.",
+  "lab.door.list": "Your designs",
+  "lab.door.n": { one: "{n} design", other: "{n} designs" },
+  "lab.door.none": "No design yet. The first one begins with your sentence.",
+  "lab.door.reading": "Reading your designs",
+  "lab.list.problem": "Your designs could not be read.",
+  "lab.opening": "Opening your design",
+  "lab.read.problem": "This design could not be read.",
+  "lab.begin.wait": "The first question takes up to half a minute. You can already add something below.",
+
+  // the conversation beside the canvas
+  "lab.panel": "Athena",
+  "lab.panel.small.title": "Make it small: the canvas has the whole width",
+  "lab.ask.hint": "Say anything about the design",
+  "lab.ask.ready": "A question is ready: {ask}",
+  "lab.advice": "I would take this.",
+  "lab.later": "Not now",
+  "lab.opens": "Opens Settings",
+  "lab.settings": "Open Settings",
+  "lab.picture.wait": "Being drawn",
+  "lab.off.pictures": "Athena has nothing to draw with.",
+  "lab.off.search": "Athena cannot look things up.",
+  "lab.own.hint": "Say it your way",
+  "lab.own.label": "Your own answer to: {ask}",
+  "lab.own.leave": "Back to the answers",
+  "lab.swapped": "The question you were reading no longer fits the design. This one comes next.",
+  "lab.swapped.none": "The question you were reading no longer fits the design.",
+  "lab.refused": "This did not work, so nothing changed.",
+  "lab.say.busy": "Athena is still reading what you said before.",
+
+  // what the person last did, and what it changed
+  "lab.told": "What you last did",
+  "lab.told.answer": "You chose “{answer}”.",
+  "lab.told.away": "Put aside: “{ask}”",
+  "lab.told.words": "You said “{said}”",
+  "lab.told.keep": "You kept what I drafted.",
+  "lab.told.leave": "You left a draft out.",
+  "lab.told.idea": "You took in the idea “{idea}”.",
+  "lab.told.idea.no": "You said no to the idea “{idea}”.",
+  "lab.told.undo": "Taken back: “{what}”.",
+  "lab.told.undone": "Taken back.",
+  "lab.told.looked": "I looked up “{what}”.",
+  "lab.dropped": { one: "{n} change did not fit and was left out.", other: "{n} changes did not fit and were left out." },
+  "lab.undo": "Take it back",
+  "lab.undo.more": "Take back one more",
+  "lab.undoing": "Taking it back",
+  "lab.back.new": "Here again: {names}.",
+  "lab.back.changed": "As before: {names}.",
+  "lab.back.out": "Gone again: {names}.",
+  "lab.round.shaken.on": {
+    one: "{names} rested on {on}. Look at it again.",
+    other: "{names} rested on {on}. Look at them again.",
+  },
+
+  // a wait, and no question
+  "lab.since": { one: "for {n} second", other: "for {n} seconds" },
+  "lab.stop": "Stop",
+  "lab.long": "This one takes longer than usual.",
+  "lab.rests": "You stopped her. She goes on when you want.",
+  "lab.idle": "No question waits. Say something about the design, or let her look for the next one.",
+  "lab.goon": "Prepare the next question",
+
+  // the panel made small
+  "lab.pill": "Athena",
+  "lab.pill.title": "Open the panel again",
+  "lab.pill.ask": "A question for you",
+  "lab.pill.doing": "Athena is at work",
+  "lab.pill.reading": "Athena is reading",
+  "lab.pill.unsaid": "Your words were not taken",
+  "lab.pill.trouble": "Something did not work",
+
+  // what was taken out
+  "lab.taken": { one: "{n} taken out", other: "{n} taken out" },
+  "lab.taken.title": "Taken out",
+  "lab.taken.back": "Ask for it back",
+  "lab.taken.back.name": "Ask for {name} back",
+  "lab.taken.words": "Bring back “{name}”.",
 } satisfies Record<string, Entry>;

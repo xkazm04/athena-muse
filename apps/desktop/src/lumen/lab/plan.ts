@@ -16,6 +16,9 @@ interface Dress {
   /** A card's edges, and the air under its name. */
   pad: readonly [side: number, top: number, bottom: number];
   head: number;
+  /** A line of a card's name, against its letters; and the air between two cards. */
+  name: number;
+  gap: number;
   /** The sentence's parts, against the points. */
   part: number;
   /** The narrowest a card may stand: under it most names break over three lines. */
@@ -25,31 +28,40 @@ interface Dress {
   /** The groups inside a card lose their names. */
   bare: boolean;
 }
-const EASY: Dress = { line: 1.27, air: 0.34, over: 0.36, pad: [0.85, 0.72, 0.8], head: 0.3, part: 1.5, narrow: 12, counted: false, bare: false };
-const TIGHT: Dress = { line: 1.17, air: 0.08, over: 0.2, pad: [0.6, 0.4, 0.46], head: 0.12, part: 1.35, narrow: 8.5, counted: false, bare: false };
-const DRESSES: readonly Dress[] = [EASY, TIGHT, { ...TIGHT, counted: true }, { ...TIGHT, counted: true, bare: true }];
+const EASY: Dress = { line: 1.27, air: 0.34, over: 0.36, pad: [0.85, 0.72, 0.8], head: 0.3, name: 1.17, gap: 0.7, part: 1.5, narrow: 12, counted: false, bare: false };
+const TIGHT: Dress = { line: 1.17, air: 0.08, over: 0.2, pad: [0.6, 0.4, 0.46], head: 0.12, name: 1.17, gap: 0.7, part: 1.35, narrow: 8.5, counted: false, bare: false };
+/** The closest it goes: the height won here is width for the columns, so that names break over two lines and
+ *  not over three. The dots alone tell the points apart. */
+const PACKED: Dress = { line: 1.17, air: 0, over: 0.16, pad: [0.5, 0.25, 0.3], head: 0, name: 1.1, gap: 0.5, part: 1.2, narrow: 8.5, counted: true, bare: true };
+const DRESSES: readonly Dress[] = [EASY, TIGHT, { ...TIGHT, counted: true }, PACKED];
 
 /** One way to set the canvas: `k` is the letter size as a multiple of the app's smallest one (12 px, 14 with
  *  large text), so it is never under it; `dress` is one of DRESSES. */
 export interface Step {
   k: number;
   dress: number;
+  /** More air between the points, in ems: what a large window gives a design that says little. */
+  air?: number;
 }
 /** The largest letters, in multiples of the smallest, and the share of the canvas's height they grow with:
- *  past 24 px a name reads as a headline, and under 18 px a first hour looks lost on its window. */
-const LARGEST = 2;
+ *  past 30 px a name reads as a headline, and under 18 px a first hour looks lost on its window. */
+const LARGEST = 2.5;
 const LARGEST_LEAST = 1.5;
+/** The air added between the points once the letters are at their largest, the most first. */
+const AIRY = [0.9, 0.75, 0.6, 0.45, 0.3, 0.15];
 const LETTERS_IN_HEIGHT = 26;
 /** One step of letter size, in px: at whole and half pixels a browser draws letters as wide as they measure. */
 const STRIDE = 0.5;
 
-/** The steps a canvas of this height tries, richest first. Letters give way first, then the air between
- *  them, then ideas are only counted (`grouped`, the last step that still names the groups); past it the
- *  panel gives way, then the groups lose their names, and then a card says how many more it holds. */
+/** The steps a canvas of this height tries, richest first: the largest letters with air to spare, then
+ *  without it; then smaller letters; then less air between the points; then ideas are only counted (`grouped`,
+ *  the last step that still names the groups). Past it the panel gives way, then the groups lose their names,
+ *  and then a card says how many more it holds. */
 export function stepsFor(height: number, floor: number): Step[] {
   const top = Math.min(LARGEST, Math.max(LARGEST_LEAST, height / LETTERS_IN_HEIGHT / floor));
   const n = Math.floor(((top - 1) * floor) / STRIDE + 1e-6);
-  return [...Array.from({ length: n + 1 }, (_, i) => ({ k: 1 + ((n - i) * STRIDE) / floor, dress: 0 })), ...DRESSES.slice(1).map((_, i) => ({ k: 1, dress: i + 1 }))];
+  const largest = 1 + (n * STRIDE) / floor;
+  return [...AIRY.map((air) => ({ k: largest, dress: 0, air })), ...Array.from({ length: n + 1 }, (_, i) => ({ k: 1 + ((n - i) * STRIDE) / floor, dress: 0 })), ...DRESSES.slice(1).map((_, i) => ({ k: 1, dress: i + 1 }))];
 }
 export const grouped = (steps: readonly Step[]): number => steps.length - 2;
 
@@ -83,32 +95,36 @@ export interface Measures {
   part: number;
   partLine: number;
   partAfter: number;
+  /** The person's sentence over a grid, and the least it is set in. */
+  lead: number;
+  leadLeast: number;
   counted: boolean;
   bare: boolean;
 }
 export function measuresOf(step: Step, floor: number): Measures {
   const d = DRESSES[step.dress]!;
   const em = floor * step.k;
+  const airy = step.air ?? 0;
   // whole pixels, so every line stands as far from the next
   const px = (ems: number) => Math.round(ems * em);
   const group = Math.max(floor, em * 0.86);
   const part = em * d.part;
   return {
     em,
-    gap: px(0.7),
+    gap: px(d.gap),
     rule: px(0.3),
     narrow: d.narrow * em,
     line: px(d.line),
-    air: px(d.air),
+    air: px(d.air + airy),
     padSide: px(d.pad[0]),
     padTop: px(d.pad[1]),
     padBottom: px(d.pad[2]),
     title: em * 1.2,
-    titleLine: px(1.2 * 1.17),
-    titleAfter: px(d.head),
+    titleLine: px(1.2 * d.name),
+    titleAfter: px(d.head + airy / 2),
     group,
     groupLine: Math.round(group * 1.3),
-    before: px(d.air + d.over),
+    before: px(d.air + d.over + airy),
     dot: px(0.86),
     column: em * 14.5,
     columnGap: em * 1.4,
@@ -117,6 +133,8 @@ export function measuresOf(step: Step, floor: number): Measures {
     part,
     partLine: Math.round(part * 1.15),
     partAfter: Math.round(part * 0.24),
+    lead: Math.max(floor * 2, em * 1.36),
+    leadLeast: floor * 2,
     counted: d.counted,
     bare: d.bare,
   };
@@ -171,12 +189,20 @@ export function inColumns(blocks: readonly Block[], n: number): number {
   return high;
 }
 
-/** How high a card stands at `width`, in px. */
-export function cardHeight(card: CardText, width: number, m: Measures, hidden: Hidden): number {
+/** What a name of so many lines costs the eye: two are read in one look, three are not. */
+const costOf = (lines: number): number => (lines < 2 ? 0 : lines === 2 ? 1 : 6 * (lines - 2));
+
+/** How high a card stands at `width`, in px, and what the lines of its names cost. */
+export function cardAt(card: CardText, width: number, m: Measures, hidden: Hidden): { height: number; cost: number } {
   const body = width - 2 * m.padSide - (card.across ? m.side + m.sideGap : 0);
   const columns = Math.max(1, Math.floor((body + m.columnGap) / (m.column + m.columnGap)));
   const own = (body - m.columnGap * (columns - 1)) / columns;
-  const lines = (text: Text) => linesOf(text, (own - m.dot) / m.em) * m.line;
+  let cost = 0;
+  const lines = (text: Text) => {
+    const n = linesOf(text, (own - m.dot) / m.em);
+    cost += costOf(n);
+    return n * m.line;
+  };
   const blocks: Block[] = [];
   let out = 0;
   for (const g of card.groups) {
@@ -191,12 +217,26 @@ export function cardHeight(card: CardText, width: number, m: Measures, hidden: H
   const counted = m.counted && !card.lone;
   if (card.ideas.length && counted) blocks.push({ height: m.line, before: m.air });
   if (!counted) card.ideas.forEach((text, i) => blocks.push({ height: lines(text), before: i ? m.air : m.before }));
-  const title = linesOf(card.name, (card.across ? m.side : width - 2 * m.padSide) / m.title) * m.titleLine;
+  const named = linesOf(card.name, (card.across ? m.side : width - 2 * m.padSide) / m.title);
+  const title = named * m.titleLine;
   const height = inColumns(blocks, columns);
-  return m.padTop + (card.across ? Math.max(title, height) : title + (blocks.length ? m.titleAfter + height : 0)) + m.padBottom;
+  return { height: m.padTop + (card.across ? Math.max(title, height) : title + (blocks.length ? m.titleAfter + height : 0)) + m.padBottom, cost: cost + costOf(named) };
 }
+export const cardHeight = (card: CardText, width: number, m: Measures, hidden: Hidden): number => cardAt(card, width, m, hidden).height;
+
 /** How high a part of the sentence stands over its cards. */
 export const partHeight = (words: Text, width: number, m: Measures): number => linesOf(words, width / m.part) * m.partLine + m.partAfter;
+
+/** The head over a grid: the person's sentence, with the cards' letters, as large as it reads in two lines;
+ *  one too long for that at any size gives way to the design's name. */
+export function leadAt(said: Text, name: Text, width: number, m: Measures): { size: number; line: number; long: boolean; height: number } {
+  let size = m.lead;
+  while (size > m.leadLeast && linesOf(said, width / size) > 2) size = Math.max(m.leadLeast, size - STRIDE);
+  const long = linesOf(said, width / size) > 2;
+  if (long) size = m.lead;
+  const line = Math.round(size * 1.22);
+  return { size, line, long, height: linesOf(long ? name : said, width / size) * line };
+}
 
 // ---------- cards beside and under each other ----------
 
@@ -282,22 +322,29 @@ const TRIED: readonly number[] = [...Array.from({ length: 78 }, (_, i) => 8 + i 
 
 /** The lowest page for the cards under a sentence. The parts share the width by what they hold, so that no
  *  column runs on far below the others; of its own width each part gives its cards one track or several.
- *  With `keep` each part stays on that many tracks. */
-export function planOrder(page: Ordered, width: number, m: Measures, hidden: Hidden, keep?: readonly number[]): OrderPlan | null {
+ *  With `keep` each part stays on that many tracks. With `within` a page that stands in that height is set
+ *  for reading instead: the widths go where names would else break over three lines. */
+export function planOrder(page: Ordered, width: number, m: Measures, hidden: Hidden, keep?: readonly number[], within?: number): OrderPlan | null {
   const { columns, parts, under } = page;
   const room = width - m.gap * (columns.length - 1);
   const widths = TRIED.map((w) => w * m.em).filter((w) => w <= room);
   const heads = parts.map((p) => widths.map((w) => partHeight(p, w, m)));
   // for each part, at each width: its lowest height, and the tracks that give it
+  const ways: { height: number; tracks: number; cost: number }[][][] = [];
   const lows = columns.map((cards, c) => {
+    ways.push([]);
     const counts = keep ? [Math.min(Math.max(1, cards.length), keep[c] ?? 1)] : Array.from({ length: Math.max(1, cards.length) }, (_, i) => i + 1);
     let last = { height: Infinity, tracks: 1 };
     return widths.map((w) => {
       let best = { height: Infinity, tracks: 1 };
+      const own: { height: number; tracks: number; cost: number }[] = [];
+      ways[c]!.push(own);
       for (const t of counts) {
         const each = (w - m.gap * (t - 1)) / t;
         if (each < m.narrow) break;
-        const height = most(dealt(cards.map((card) => cardHeight(card, each, m, hidden)), t, m.gap));
+        const set = cards.map((card) => cardAt(card, each, m, hidden));
+        const height = most(dealt(set.map((s) => s.height), t, m.gap));
+        own.push({ height, tracks: t, cost: sum(set.map((s) => s.cost)) });
         if (height < best.height) best = { height, tracks: t };
       }
       // more room never needs more height: a wider part may always be set as a narrower one
@@ -336,6 +383,62 @@ export function planOrder(page: Ordered, width: number, m: Measures, hidden: Hid
     const given = at.map((i) => widths[i]!);
     const more = room / sum(given);
     best = { kind: "order", height, widths: given.map((w) => w * more), tracks: at.map((i, c) => lows[c]![i]!.tracks) };
+  }
+  if (!best || within === undefined || best.height > within) return best;
+
+  // Of all the ways that stand in the height, the one whose names cost the eye least: the width is dealt out
+  // part by part, in units of half an em, as a knapsack is packed.
+  const unit = m.em / 2;
+  const size = widths.map((w) => Math.round(w / unit));
+  const all = Math.floor(room / unit);
+  let least = Infinity;
+  for (const head of new Set(heads.flat())) {
+    const cards = within - head - m.rule - below;
+    const at = columns.map((_, c) =>
+      widths.map((_, j) => {
+        if (heads[c]![j]! > head) return null;
+        let way: { height: number; tracks: number; cost: number } | null = null;
+        for (const w of ways[c]![j]!) if (w.height <= cards && (!way || w.cost < way.cost || (w.cost === way.cost && w.height < way.height))) way = w;
+        return way && { ...way, cost: way.cost + costOf(Math.round((heads[c]![j]! - m.partAfter) / m.partLine)) };
+      }),
+    );
+    // cost[c][r]: the least the first c parts cost in r units; from[c][r]: the width the last of them took
+    let cost = new Float64Array(all + 1);
+    const from: Int16Array[] = [];
+    for (const own of at) {
+      const next = new Float64Array(all + 1).fill(Infinity);
+      const took = new Int16Array(all + 1).fill(-1);
+      own.forEach((way, j) => {
+        if (!way) return;
+        for (let r = size[j]!; r <= all; r++) {
+          const total = cost[r - size[j]!]! + way.cost;
+          if (total < next[r]!) {
+            next[r] = total;
+            took[r] = j;
+          }
+        }
+      });
+      cost = next;
+      from.push(took);
+    }
+    if (!(cost[all]! < least)) continue;
+    // the narrowest that costs no more: what is left over goes to every part by its share
+    let r = all;
+    while (r > 0 && cost[r - 1]! <= cost[all]!) r--;
+    const picks: number[] = [];
+    for (let c = columns.length - 1; c >= 0; c--) {
+      const j = from[c]![r]!;
+      picks.unshift(j);
+      r -= size[j]!;
+    }
+    const given = picks.map((j) => widths[j]!);
+    const more = room / sum(given);
+    const plan: OrderPlan = { kind: "order", height: 0, widths: given.map((w) => w * more), tracks: picks.map((j, c) => at[c]![j]!.tracks) };
+    plan.height = orderHeight(page, plan, width, m, (card, w) => cardHeight(card, w, m, hidden));
+    // a card given more width may set its points in one more column, and stand higher for it
+    if (plan.height > within) continue;
+    least = cost[all]!;
+    best = plan;
   }
   return best;
 }

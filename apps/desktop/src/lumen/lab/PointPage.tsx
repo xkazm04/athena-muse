@@ -1,4 +1,4 @@
-// A point's own page, or an idea's: what it says, whole, and in sentences what it rests on and what rests on
+// A point's own page, an idea's, or that of what was taken out: what it says, whole, and in sentences what it rests on and what rests on
 // it, where it comes from, and what it clashes with. Every name on it leads to that point's page.
 
 import { useMemo, type KeyboardEvent, type ReactNode } from "react";
@@ -6,7 +6,7 @@ import type { Lab, LabLink, LabOrigin } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
 import type { Room } from "./fit";
 import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
-import { Page, POINT_STEPS } from "./Page";
+import { AREA_STEPS, Page, POINT_STEPS } from "./Page";
 import { wouldWords } from "./words";
 
 const FROM: Record<LabOrigin, MessageKey> = { person: "lab.from.person", athena: "lab.from.athena", page: "lab.from.page" };
@@ -222,6 +222,34 @@ export function IdeaPage({ lab, id, room, turn, onOut, onIdea, onAbout }: IdeaPa
           </aside>
         ) : null}
       </div>
+    </Page>
+  );
+}
+
+/** What was taken out, each with why: nothing is gone for good, and any of it can be asked back in words. */
+export function OutPage({ lab, room, turn, onOut, onBack }: { lab: Lab; room: Room | null; turn: string; onOut: () => void; onBack?: (id: string) => void }) {
+  return (
+    <Page label={t("lab.taken.title")} kind="out" steps={AREA_STEPS} room={room} says={`${lab.rev}:${turn}`} out={t("lab.out")} onOut={onOut}>
+      <header className="lm-lab-page__head">
+        <h2 className="lm-lab-page__name">{t("lab.taken.title")}</h2>
+      </header>
+      <ul className="lm-lab-texts" role="list">
+        {lab.out.map((o) => (
+          <li key={o.id} className="lm-lab-gone">
+            <p className="lm-lab-text__name" dir="auto">
+              {o.name}
+            </p>
+            <p className="lm-lab-text__says" dir="auto">
+              {o.why}
+            </p>
+            {onBack ? (
+              <button type="button" className="lm-link" aria-label={t("lab.taken.back.name", { name: o.name })} onClick={() => onBack(o.id)}>
+                {t("lab.taken.back")}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </Page>
   );
 }

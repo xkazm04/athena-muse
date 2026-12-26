@@ -5,6 +5,7 @@
 import type { AppEvent } from "../../lib/contract";
 import { useConnections } from "./accounts";
 import { useLedger } from "./costs";
+import { useLabSettings } from "./lab";
 import { useLinks } from "./links";
 import { reloadPeople } from "./people/item";
 import { useSpend } from "./spend";
@@ -49,7 +50,7 @@ export function onSettingsEvent(e: AppEvent): void {
       void reloadPeople();
       return;
     case "resync":
-      for (const s of [useLinks, useSpend, useLedger, useConnections]) reread(s);
+      for (const s of [useLinks, useSpend, useLedger, useConnections, useLabSettings]) reread(s);
       rereadVoice();
       void reloadPeople();
       return;

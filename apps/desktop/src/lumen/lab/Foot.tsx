@@ -9,7 +9,7 @@ import { CutText } from "../shell/parts";
 import type { Marks } from "./model";
 import { doingWords, tiesWords } from "./words";
 
-interface Said {
+interface Mark {
   key: string;
   mark?: "asked" | "lit" | "clash" | "draft" | "idea";
   words: string;
@@ -17,8 +17,8 @@ interface Said {
 }
 
 /** What is marked on the canvas now, the most pressing first. */
-export function markLine(lab: Lab, marks: Marks, offered: boolean): Said[] {
-  const out: Said[] = [];
+export function markLine(lab: Lab, marks: Marks, offered: boolean): Mark[] {
+  const out: Mark[] = [];
   if (marks.asked.size)
     out.push(
       offered
@@ -42,18 +42,22 @@ export interface FootProps {
   /** A page is open over the canvas: nothing on it is explained. */
   quiet: boolean;
   onDrafts: (on: boolean) => void;
+  /** Shows what was taken out. */
+  onOut?: () => void;
+  /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
+  said?: ReactNode;
   /** The question's panel, made small. */
   pill?: ReactNode;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, pill }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, onOut, said, pill }: FootProps) {
   const drafts = marks.drafts.size;
-  const line = useMemo<Said[][]>(() => {
+  const line = useMemo<Mark[][]>(() => {
     if (quiet) return [];
     if (pointed) {
       const [all, few] = [tiesWords(lab, pointed), tiesWords(lab, pointed, 1)];
-      const said = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
-      if (all.length) return [said(all), said(few), said(few.slice(0, 2)), said(few.slice(0, 1))];
+      const each = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
+      if (all.length) return [each(all), each(few), each(few.slice(0, 2)), each(few.slice(0, 1))];
     }
     const now = markLine(lab, marks, offered);
     const short = (all: boolean) => now.map((s) => ({ ...s, words: (all || s.key === "asked") && s.short ? s.short : s.words }));
@@ -63,14 +67,15 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, pil
   return (
     <div className="lm-lab-foot">
       <div className="lm-lab-foot__now">
-        {lab.doing.length && !empty ? (
-          <span className="lm-lab-foot__doing">
-            <CutText className="lm-lab-foot__words" text={doingWords(lab, lab.doing[0]!)} dir="auto" />
-          </span>
-        ) : null}
+        {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
         {drafts ? (
           <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} onClick={() => onDrafts(true)}>
             {t("lab.drafts", { n: drafts })}
+          </button>
+        ) : null}
+        {lab.out.length && onOut ? (
+          <button type="button" className="lm-lab-foot__drafts" onClick={onOut}>
+            {t("lab.taken", { n: lab.out.length })}
           </button>
         ) : null}
       </div>
@@ -80,8 +85,17 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, pil
   );
 }
 
+/** A sentence at the line's start, cut where it has no room, then whole in its tooltip. */
+export function Said({ text }: { text: string }) {
+  return (
+    <span className="lm-lab-foot__doing">
+      <CutText className="lm-lab-foot__words" text={text} dir="auto" />
+    </span>
+  );
+}
+
 /** Shows the first of `tries` that fits its place whole. */
-function Line({ tries }: { tries: Said[][] }) {
+function Line({ tries }: { tries: Mark[][] }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -101,9 +115,9 @@ function Line({ tries }: { tries: Said[][] }) {
   }, [tries]);
   return (
     <p ref={ref} className="lm-lab-line">
-      {tries.map((said, i) => (
+      {tries.map((marks, i) => (
         <span key={i} className="lm-lab-line__try" hidden={i > 0}>
-          {said.map((s) => (
+          {marks.map((s) => (
             <span key={s.key} className="lm-lab-line__said" data-mark={s.mark}>
               {s.mark === "idea" ? <i className="lm-lab-dot" aria-hidden="true" /> : null}
               {s.mark === "clash" ? (

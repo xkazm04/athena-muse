@@ -21,7 +21,7 @@ export interface PageProps {
   label: string;
   /** The area's colour; none for an idea of no area. */
   hue?: number;
-  kind: "area" | "point" | "idea";
+  kind: "area" | "point" | "idea" | "out";
   steps: readonly PageStep[];
   room: Room | null;
   /** Changes with what the page says and with the letters under it: then it measures itself again. */
@@ -76,6 +76,12 @@ export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, o
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
   }, []);
 
+  // a button that went with what it did ("Keep it") leaves the focus nowhere: the page takes it back
+  const held = useRef(true);
+  useLayoutEffect(() => {
+    if (held.current && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+  }, [says]);
+
   return (
     <div className="lm-lab-over" onClick={(e) => e.target === e.currentTarget && onOut()}>
       <section
@@ -88,6 +94,8 @@ export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, o
         data-hue={hue === undefined ? undefined : ""}
         style={hue === undefined ? undefined : ({ "--lm-hue": hue } as CSSProperties)}
         onKeyDown={onKeyDown}
+        onFocus={() => (held.current = true)}
+        onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && (held.current = false)}
       >
         <div className="lm-lab-page__bar">
           <button type="button" className="lm-lab-out" onClick={onOut}>

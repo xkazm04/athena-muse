@@ -139,10 +139,13 @@ function heights(): { id: string; counted: number; stands: number }[] {
   const m = measuresOf(stepsFor(room.height, read["floor"])[fit.step]!, read["floor"]);
   return read["cards"]().map((card) => {
     const el = read["el"](card);
-    const kept = el.style.blockSize;
+    // without what a card was given beyond its own: height in the grid, air in a short column
+    const [kept, air] = [el.style.blockSize, el.style.getPropertyValue("--lm-lab-air")];
     el.style.blockSize = "";
+    el.style.removeProperty("--lm-lab-air");
     const stands = el.getBoundingClientRect().height;
     el.style.blockSize = kept;
+    if (air) el.style.setProperty("--lm-lab-air", air);
     return { id: card.id, counted: cardHeight(card, parseFloat(el.style.inlineSize), m, fit.hidden), stands };
   });
 }

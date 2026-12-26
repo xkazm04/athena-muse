@@ -5,7 +5,7 @@
 // it stays the same card from the first grid to the ordered page.
 
 import type { AreaView, CanvasView } from "./model";
-import { cardHeight, deal, dealt, gridHeight, grouped, measuresOf, orderHeight, planGrid, planOrder, rowsAcross, stack, stepsFor, type CardText, type GridPlan, type Hidden, type Measures, type OrderPlan, type Step } from "./plan";
+import { cardHeight, deal, dealt, gridHeight, grouped, leadAt, measuresOf, orderHeight, planGrid, planOrder, rowsAcross, stack, stepsFor, type CardText, type GridPlan, type Hidden, type Measures, type OrderPlan, type Step } from "./plan";
 import { measureIn, piecesOf, type Text } from "./text";
 
 export interface Room {
@@ -30,6 +30,9 @@ export const UNSET: Fit = { step: 0, k: 1, tracks: [], more: {}, hidden: NONE, c
 
 /** Room left over goes to the cards, up to this much of their own height: taller, they read as empty. */
 const STRETCH = 0.5;
+/** A column that stands lower than the others spreads its points, up to this much air between two, in ems:
+ *  more, and the page would keep a different time in each column. */
+const SPREAD = 0.5;
 /** From this many free lines on, an area's picture stands in them instead of in the card's head. */
 const ROOMY = 5;
 /** Letters this many steps larger are worth a new arrangement; fewer, the cards stay where they are. */
@@ -69,6 +72,8 @@ export class Reading {
   private readonly columns: CardText[][];
   private readonly under: CardText[];
   private readonly grid: CardText[];
+  /** The sentence over a grid, and the name that stands for one too long. */
+  private readonly head: { said: Text; name: Text } | null;
   private readonly points: number;
 
   constructor(
@@ -107,14 +112,16 @@ export class Reading {
     this.columns = (view.columns ?? []).map((c) => c.areas.map((a) => card(a, false)));
     this.under = view.columns ? [...view.under.map((a) => card(a, true)), ...lone] : [];
     this.grid = view.columns ? [] : [...view.areas.map((a) => card(a, false)), ...lone];
+    const over = this.els.get("lead");
+    const lead = faceOf(over ?? null);
+    this.head = over ? { said: lead(over.querySelector(".lm-lab-lead__said")!.textContent ?? ""), name: lead(over.querySelector(".lm-lab-lead__name")!.textContent ?? "") } : null;
     this.points = Math.max(0, ...view.areas.map((a) => a.points.length));
   }
 
   /** Whether the points still stand in their named groups in this room: past it the panel gives way first. */
   namesFit(room: Room): boolean {
     const steps = stepsFor(room.height, this.floor);
-    const lead = this.lead(room.width);
-    return this.richest(room, lead, steps, grouped(steps), NONE) !== null;
+    return this.richest(room, steps, grouped(steps), NONE) !== null;
   }
 
   /** Sets the canvas in `room` as rich as it fits, and answers how. `keep` are the points that stay on their
@@ -123,10 +130,9 @@ export class Reading {
   set(room: Room, keep: ReadonlySet<string>, was?: Fit): Fit {
     const steps = stepsFor(room.height, this.floor);
     const last = steps.length - 1;
-    const lead = this.lead(room.width);
     let hidden = NONE;
-    let best = this.richest(room, lead, steps, last, hidden);
-    const same = was?.tracks.length ? this.richest(room, lead, steps, last, hidden, was.tracks) : null;
+    let best = this.richest(room, steps, last, hidden);
+    const same = was?.tracks.length ? this.richest(room, steps, last, hidden, was.tracks) : null;
     if (same && (!best || same.step <= best.step + WORTH)) best = same;
     let shown = this.points;
     // what every card leaves out alike, before points are given back where there is room
@@ -135,13 +141,14 @@ export class Reading {
       // the names do not fit at the last step: as many points a card as do, the rest counted
       while (!best && shown > 0) {
         hidden = this.hide(--shown, keep);
-        const plan = this.plan(room, lead, steps[last]!, hidden);
+        const plan = this.plan(room, steps[last]!, hidden);
         if (plan && plan.height <= room.height) best = { step: last, plan };
       }
-      best ??= { step: last, plan: this.plan(room, lead, steps[last]!, hidden) ?? { kind: "grid", height: 0, tracks: [1], rows: this.grid.map(() => [room.width]) } };
+      best ??= { step: last, plan: this.plan(room, steps[last]!, hidden) ?? { kind: "grid", height: 0, tracks: [1], rows: this.grid.map(() => [room.width]) } };
       least = hidden;
-      hidden = this.refill(room, lead, steps[best.step]!, best.plan, least);
     }
+    best = { step: best.step, plan: this.plan(room, steps[best.step]!, hidden, best === same ? was!.tracks : undefined, true) ?? best.plan };
+    if (hidden.size) hidden = this.refill(room, steps[best.step]!, best.plan, least);
     // the arithmetic is held to the page: while it stands taller than counted, the next step down
     let { step, plan } = best;
     let short = 0;
@@ -149,11 +156,11 @@ export class Reading {
       if (step < last) step += 1;
       else if (hidden.size < least.size) {
         short += Math.ceil(height - room.height);
-        hidden = this.refill({ ...room, height: room.height - short }, lead, steps[last]!, plan, least);
+        hidden = this.refill({ ...room, height: room.height - short }, steps[last]!, plan, least);
         continue;
       } else if (shown > 0) hidden = least = this.hide(--shown, keep);
       else break;
-      plan = this.plan(room, lead, steps[step]!, hidden, plan.tracks) ?? plan;
+      plan = this.plan(room, steps[step]!, hidden, plan.tracks) ?? plan;
     }
     const more: Record<string, number> = {};
     for (const card of this.cards()) {
@@ -181,7 +188,7 @@ export class Reading {
   }
 
   /** Gives points back where they fit: beside the fullest card another one may still have room. */
-  private refill(room: Room, lead: number, step: Step, plan: Plan, hidden: Hidden): Hidden {
+  private refill(room: Room, step: Step, plan: Plan, hidden: Hidden): Hidden {
     const m = measuresOf(step, this.floor);
     const out = new Set(hidden);
     const known = new Map<string, number>();
@@ -191,6 +198,7 @@ export class Reading {
       return height;
     };
     const page = { columns: this.columns, parts: this.parts, under: this.under };
+    const lead = this.lead(room.width, m);
     const fits = () => (plan.kind === "order" ? orderHeight(page, plan, room.width, m, tall) : gridHeight(this.grid, plan, m, tall) + (lead ? lead + m.gap : 0)) <= room.height;
     for (let gave = true; gave; ) {
       gave = false;
@@ -210,30 +218,26 @@ export class Reading {
     return out;
   }
 
-  /** The head over a grid, in px: the sentence as it was written while it reads in two lines, else the name. */
-  private lead(width: number): number {
-    const el = this.els.get("lead");
-    if (!el) return 0;
-    el.style.inlineSize = px(width);
-    el.removeAttribute("data-long");
-    const line = parseFloat(getComputedStyle(el).lineHeight) || Infinity;
-    el.toggleAttribute("data-long", heightOf(el) > line * 2.5);
-    return heightOf(el);
+  /** How high the head over a grid stands, in px. */
+  private lead(width: number, m: Measures): number {
+    return this.head ? leadAt(this.head.said, this.head.name, width, m).height : 0;
   }
 
-  private plan(room: Room, lead: number, step: Step, hidden: Hidden, tracks?: readonly number[]): Plan | null {
+  /** The plan of one step; `read` sets it for reading within the room, not only as low as it can be. */
+  private plan(room: Room, step: Step, hidden: Hidden, tracks?: readonly number[], read = false): Plan | null {
     const m = measuresOf(step, this.floor);
-    if (this.parts.length) return planOrder({ columns: this.columns, parts: this.parts, under: this.under }, room.width, m, hidden, tracks);
+    if (this.parts.length) return planOrder({ columns: this.columns, parts: this.parts, under: this.under }, room.width, m, hidden, tracks, read ? room.height : undefined);
+    const lead = this.lead(room.width, m);
     const over = lead ? lead + m.gap : 0;
     const grid = planGrid(this.grid, room.width, room.height - over, m, hidden, tracks);
     return grid && { ...grid, height: grid.height + over };
   }
 
   /** The richest step up to `upTo` whose plan stands in the room. */
-  private richest(room: Room, lead: number, steps: readonly Step[], upTo: number, hidden: Hidden, tracks?: readonly number[]): { step: number; plan: Plan } | null {
+  private richest(room: Room, steps: readonly Step[], upTo: number, hidden: Hidden, tracks?: readonly number[]): { step: number; plan: Plan } | null {
     const plans = new Map<number, Plan | null>();
     const fits = (i: number) => {
-      const plan = this.plan(room, lead, steps[i]!, hidden, tracks);
+      const plan = this.plan(room, steps[i]!, hidden, tracks);
       plans.set(i, plan);
       return !!plan && plan.height <= room.height;
     };
@@ -248,15 +252,23 @@ export class Reading {
   }
 
   /** The sheet's lengths for this step: the same ones the arithmetic counted with. */
-  private dress(step: Step, m: Measures): void {
+  private dress(step: Step, m: Measures, width = Infinity): void {
     const set = (name: string, value: string) => this.host.style.setProperty(`--lm-lab-${name}`, value);
     set("k", String(step.k));
     for (const [name, value] of Object.entries({
       line: m.line, air: m.air, "pad-side": m.padSide, "pad-top": m.padTop, "pad-bottom": m.padBottom,
       title: m.title, "title-line": m.titleLine, "title-after": m.titleAfter, group: m.group, "group-line": m.groupLine, before: m.before,
       dot: m.dot, column: m.column, "column-gap": m.columnGap, side: m.side, "side-gap": m.sideGap,
-      part: m.part, "part-line": m.partLine, "part-after": m.partAfter,
+      part: m.part, "part-line": m.partLine, "part-after": m.partAfter, lead: m.lead, "lead-line": m.lead * 1.22,
     })) set(name, px(value));
+    const over = this.els.get("lead");
+    if (over && this.head) {
+      const lead = leadAt(this.head.said, this.head.name, width, m);
+      set("lead", px(lead.size));
+      set("lead-line", px(lead.line));
+      over.style.inlineSize = px(width);
+      over.toggleAttribute("data-long", lead.long);
+    }
     this.host.toggleAttribute("data-counted", m.counted);
     this.host.toggleAttribute("data-bare", m.bare);
   }
@@ -264,7 +276,7 @@ export class Reading {
   /** Sets the page by a plan and reads where everything stands; answers its height. */
   private lay(room: Room, step: Step, plan: Plan, hidden: Hidden): number {
     const m = measuresOf(step, this.floor);
-    this.dress(step, m);
+    this.dress(step, m, room.width);
     for (const el of this.host.querySelectorAll<HTMLElement>("[data-cut]")) el.hidden = hidden.has(el.dataset.cut!);
     for (const el of this.host.querySelectorAll<HTMLElement>("[data-more]")) el.hidden = !el.parentElement!.querySelector("[data-cut][hidden]");
     const { height, places } = plan.kind === "order" ? this.layOrder(room, m, plan) : this.layGrid(room, m, plan);
@@ -284,6 +296,7 @@ export class Reading {
   private heights(list: { el: HTMLElement; w: number }[]): number[] {
     for (const { el, w } of list) {
       el.style.blockSize = "";
+      el.style.removeProperty("--lm-lab-air");
       el.style.inlineSize = `${Math.floor(w)}px`;
     }
     return list.map(({ el }) => heightOf(el));
@@ -316,6 +329,27 @@ export class Reading {
     return { height, places };
   }
 
+  /** Gives the points of each short track the air it has to spare, and `owns` the heights the cards then take. */
+  private spread(m: Measures, deals: number[][], owns: number[][], cols: number): void {
+    const cards: { el: HTMLElement; column: number; at: number }[] = [];
+    owns.forEach((own, column) => {
+      let from = 0;
+      for (const n of deals[column]!) {
+        const track = Array.from({ length: n }, (_, i) => from + i);
+        from += n;
+        const els = track.map((at) => this.el(this.columns[column]![at]!));
+        const gaps = els.reduce((a, el) => a + Math.max(0, el.querySelectorAll("li:not([hidden])").length - 1), 0);
+        const air = Math.min(Math.round(SPREAD * m.em), m.air + Math.floor((cols - stack(track.map((at) => own[at]!), m.gap)) / Math.max(1, gaps)));
+        if (air <= m.air) continue;
+        els.forEach((el, i) => {
+          el.style.setProperty("--lm-lab-air", px(air));
+          cards.push({ el, column, at: track[i]! });
+        });
+      }
+    });
+    for (const { el, column, at } of cards) owns[column]![at] = heightOf(el);
+  }
+
   private layOrder(room: Room, m: Measures, plan: OrderPlan): { height: number; places: Place[] } {
     const each = plan.widths.map((w, i) => (w - m.gap * (plan.tracks[i]! - 1)) / plan.tracks[i]!);
     let from = 0;
@@ -330,13 +364,15 @@ export class Reading {
     const places: Place[] = rule ? [{ el: rule, x: 0, y: top, w: room.width, h: null }] : [];
     const owns = this.columns.map((c) => read.splice(0, c.length));
     const cols = Math.max(0, ...owns.flatMap((own, i) => dealt(own, plan.tracks[i]!, m.gap)));
+    // dealt once: a card given air stays on its track
+    const deals = owns.map((own, i) => deal(own, plan.tracks[i]!, m.gap));
+    this.spread(m, deals, owns, cols);
     let x = 0;
     parts.forEach(({ el, w }, i) => {
       places.push({ el, x, y: top - heads[i]!, w, h: null });
       const own = owns[i]!;
-      const tracks = plan.tracks[i]!;
       let c = 0;
-      deal(own, tracks, m.gap).forEach((count, t) => {
+      deals[i]!.forEach((count, t) => {
         let y = start;
         for (const end = c + count; c < end; c++) {
           const el = this.el(this.columns[i]![c]!);

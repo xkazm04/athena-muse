@@ -165,6 +165,14 @@ export function dropRef(label: string): void {
   usePoint.setState({ refs: usePoint.getState().refs.filter((r) => r.label !== label) });
 }
 
+/** Words a stage puts into the question box for the person to read, change and send. */
+export const useWritten = create<{ text: string; seq: number }>()(() => ({ text: "", seq: 0 }));
+
+/** Puts words into the question box (none: only goes to it), after what stands there, and the focus with them. */
+export function writeAsk(text = ""): void {
+  useWritten.setState((s) => ({ text, seq: s.seq + 1 }));
+}
+
 // ---------- the open popover ----------
 
 export type PopName = "replies" | "look" | "pages" | "projects" | "character";
@@ -212,10 +220,12 @@ export const useHead = create<{ spec: HeadSpec | null }>()(() => ({ spec: null }
 interface StageHooks {
   prompts: Prompt[] | null;
   ask: AskHandler | null;
+  /** What the question box says while it is empty, where its words go somewhere of the stage's own. */
+  hint: string | null;
   key: KeyHandler | null;
 }
 
-export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, key: null }));
+export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: null, hint: null, key: null }));
 
 /** Tests start from a clean shell. */
 export function resetShell(): void {
@@ -223,7 +233,7 @@ export function resetShell(): void {
   useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} });
   usePoint.setState({ pointing: false, refs: [] });
   usePop.setState({ open: null });
-  useStageHooks.setState({ prompts: null, ask: null, key: null });
+  useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null });
   useHead.setState({ spec: null });
   backHandler = null;
 }

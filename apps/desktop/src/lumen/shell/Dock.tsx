@@ -2,14 +2,14 @@
 // suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
 // click on the stage points at a thing, and the question carries it.
 
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Icon } from "./parts";
-import { dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks } from "./state";
+import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
@@ -40,22 +40,15 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   const stagePrompts = useStageHooks((s) => s.prompts);
   const [ran, setRan] = useState<string[]>([]);
   const onHome = useMain((s) => s.route.view === "home"); // where what is typed starts a need
+  const hint = useStageHooks((s) => s.hint);
   useImperativeHandle(handle, () => ({ focus: () => input.current?.focus() }), []);
 
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
   const heard = useHear((s) => s.heard);
   const hearing = useHear((s) => s.phase !== "idle");
-  const seen = useRef(heard.seq);
-  useEffect(() => {
-    if (heard.seq === seen.current) return;
-    seen.current = heard.seq;
-    setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${heard.text}` : heard.text));
-    const el = input.current;
-    if (el) {
-      el.focus();
-      requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
-    }
-  }, [heard]);
+  useAdded(heard, input, setText);
+  // and so does what the stage wrote for them
+  useAdded(useWritten(), input, setText);
 
   const prompts = (stagePrompts ?? defaultPrompts(project)).filter((p) => !ran.includes(p.label) && (!p.when || p.when())).slice(0, 3);
 
@@ -64,7 +57,14 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     const q = withRefs(words, pointed.map((r) => r.label));
     if (!q) return;
     const own = useStageHooks.getState().ask;
-    if (own && (await own(words, pointed))) return;
+    const took = own ? await own(words, pointed) : false;
+    if (took === "back") {
+      // not taken: it stands in the box again, unless something else was written there meanwhile
+      setText((cur) => cur || words);
+      pointed.forEach(addRef);
+      return;
+    }
+    if (took) return;
     await runTurn(q, project?.id);
   };
 
@@ -109,7 +109,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={onHome ? t("once.ask") : t("ask.placeholder")}
+          placeholder={hint ?? (onHome ? t("once.ask") : t("ask.placeholder"))}
           aria-label={t("ask.input")}
           autoComplete="off"
         />
@@ -132,6 +132,21 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     </form>
   );
 });
+
+/** Words that came for the box: they stand after what is in it, and the box has the focus. */
+function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, setText: Dispatch<SetStateAction<string>>): void {
+  const seen = useRef(came.seq);
+  useEffect(() => {
+    if (came.seq === seen.current) return;
+    seen.current = came.seq;
+    if (came.text) setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
+    const el = input.current;
+    if (el) {
+      el.focus();
+      requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+    }
+  }, [came, input, setText]);
+}
 
 /** Ends her reply where it stands, while one is coming in this project; what she said stays. Gone with the
  *  reply, it gives its focus back to the question box. */

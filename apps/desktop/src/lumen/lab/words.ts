@@ -1,9 +1,10 @@
 // What Think lab says about a lab in the reader's language: what she is on, what a round changed, what
 // belongs to a point, and a mark in words for whoever does not see it. Names are the design's own.
 
-import type { Lab, LabChange, LabChanged, LabDoing, LabWhat } from "../../lib/contract";
+import type { Lab, LabChange, LabChanged, LabDoing, LabHeld, LabRound, LabTool, LabToolName, LabTrouble, LabWhat } from "../../lib/contract";
 import { andList } from "../locale/format";
-import { t, type MessageKey } from "../locale/t";
+import { said } from "../locale/said";
+import { isolated, t, type MessageKey } from "../locale/t";
 import { areaOf, ideaOf, nameOf, pointOf, tiesOf, type Marks } from "./model";
 
 /** Names past this many are counted: a line is read in one look. */
@@ -11,9 +12,9 @@ const NAMED = 3;
 
 /** Names in a sentence: all of them while they are few, else the first ones and how many others. */
 export function namesOf(names: readonly string[], most = NAMED): string {
-  if (names.length <= most) return andList(names);
-  const said = Math.max(1, most - 1);
-  return andList([...names.slice(0, said), t("lab.ties.others", { n: names.length - said })]);
+  if (names.length <= most) return andList(names.map(isolated));
+  const first = Math.max(1, most - 1);
+  return andList([...names.slice(0, first).map(isolated), t("lab.ties.others", { n: names.length - first })]);
 }
 const named = (lab: Lab, ids: readonly string[]) => ids.flatMap((id) => nameOf(lab, id) ?? []);
 
@@ -33,6 +34,11 @@ export function doingWords(lab: Lab, d: LabDoing): string {
       return about ? t("lab.doing.picture.about", { about }) : t("lab.doing.picture");
   }
 }
+
+/** Why something did not work, why nothing is prepared, and why a tool is off: the daemon's reasons. */
+export const troubleWords = (trouble: LabTrouble): string => said(trouble.reason, trouble.reason_code);
+export const heldWords = (held: LabHeld): string => said(held.reason, held.reason_code);
+export const offWords = (name: LabToolName, tool: LabTool): string => (tool.why ? said(tool.why, tool.why_code) : t(name === "pictures" ? "lab.off.pictures" : "lab.off.search"));
 
 /** A point's marks, heard after its name. */
 export function stateWords(lab: Lab, id: string, marks: Marks, offered: boolean): string[] {
@@ -75,13 +81,44 @@ const WHAT: Record<LabWhat, MessageKey> = {
 };
 const ORDER: readonly LabWhat[] = ["clash", "new", "changed", "shaken", "kept", "out"];
 
-/** What a round changed, with names: one line, heard once after it. */
-export function roundWords(lab: Lab, changed: readonly LabChanged[]): string {
-  const said = ORDER.flatMap((what) => {
-    const names = named(lab, changed.filter((c) => c.what === what).map((c) => c.id));
-    return names.length ? [t(WHAT[what], { names: namesOf(names) })] : [];
+/** What a step back did, in its own words: nothing in it is new. */
+const BACK: Partial<Record<LabWhat, MessageKey>> = { new: "lab.back.new", changed: "lab.back.changed", out: "lab.back.out" };
+
+/** What a round changed, with names: one line, heard once after it. `before`, the lab it was made on, still
+ *  names what the round took away for good and says what a shaken point rested on. "" when that is not known. */
+export function roundWords(lab: Lab, { changed, source }: { changed: readonly LabChanged[]; source: LabRound["source"] }, before?: Lab): string {
+  const name = (id: string) => nameOf(lab, id) ?? (before && nameOf(before, id)) ?? [];
+  const lines = ORDER.flatMap((what) => {
+    const ids = changed.filter((c) => c.what === what).map((c) => c.id);
+    const names = ids.flatMap(name);
+    if (!names.length) return [];
+    if (what === "shaken" && before) {
+      const gone = new Set(changed.filter((c) => c.what === "out").map((c) => c.id));
+      const on = [...new Set(before.links.filter((l) => ids.includes(l.point) && gone.has(l.on)).map((l) => l.on))].flatMap(name);
+      if (on.length) return [t("lab.round.shaken.on", { n: names.length, names: namesOf(names), on: namesOf(on) })];
+    }
+    return [t((source === "undo" && BACK[what]) || WHAT[what], { names: namesOf(names) })];
   });
-  return said.length ? said.join(" ") : t("lab.round.none");
+  // the order and the look have no name of their own: seen by comparing, so only with the lab before it
+  if (before && (!before.order !== !lab.order || (!lines.length && JSON.stringify(before.order) !== JSON.stringify(lab.order)))) lines.push(t(lab.order ? "lab.round.order" : "lab.round.order.back"));
+  if (before && before.look !== lab.look) lines.push(t(lab.look ? "lab.round.look" : "lab.round.look.back"));
+  return lines.length ? lines.join(" ") : before ? t("lab.round.none") : "";
+}
+
+/** What she looked up because the person asked, before what she says of it. */
+export const lookedWords = (round: LabRound): string => (round.looked_up ? t("lab.told.looked", { what: round.looked_up }) : "");
+
+/** What the person did in a round, in a sentence that names it. */
+export function didWords(round: LabRound, back?: LabRound): string {
+  if (round.source === "undo") {
+    const what = back?.answer ?? back?.idea ?? back?.said;
+    return what ? t("lab.told.undo", { what }) : t("lab.told.undone");
+  }
+  if (round.source === "words" && round.said) return t("lab.told.words", { said: round.said });
+  if (round.idea) return t(round.taken ? "lab.told.idea" : "lab.told.idea.no", { idea: round.idea });
+  if (round.source === "keep") return t(round.changed.some((c) => c.what === "kept") ? "lab.told.keep" : "lab.told.leave");
+  if (round.answer) return t("lab.told.answer", { answer: round.answer });
+  return round.ask ? t("lab.told.away", { ask: round.ask }) : "";
 }
 
 /** One change of an idea, as what it would do. A change no person would see on its own (its why, its group)

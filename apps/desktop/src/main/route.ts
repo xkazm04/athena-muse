@@ -1,7 +1,7 @@
 // Hash routes of the main window. `core` stands for the core space in a path (the wire's "").
 // A leading slash is accepted (`#/chores`) and written without one, like every other route. Every address
 // but the twins' and Settings' lands in Lumen (ADR 0099): a project's phases, the setup, a build-up, and the
-// places (home, the projects, a project's own page, memory, her book, the chores). `#stage/...`, the chore
+// places (home, the projects, a project's own page, memory, her book, the chores, Think lab). `#stage/...`, the chore
 // onboarding the build-up superseded, lands on the build-up's first question.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
@@ -24,6 +24,9 @@ export type Route =
   | { view: "chores" }
   /** One chore, open over the library. */
   | { view: "chore"; id: string }
+  /** Think lab's door (ADR NEXT-a): begin a design, and the designs there are. A design itself opens at its
+   *  project's address. */
+  | { view: "lab" }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */
   | { view: "twins" }
   /** One twin: its setup while it is being issued (`null` for `#twin/new`), else its open document. */
@@ -59,6 +62,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "chores") return parts[1] ? { view: "chore", id: parts[1] } : { view: "chores" };
   // the chore onboarding (onboarding v2) is superseded by the build-up: every one of its addresses starts one
   if (parts[0] === "stage") return { view: "buildup", id: null };
+  if (parts[0] === "lab") return { view: "lab" };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
@@ -103,6 +107,8 @@ export function toHash(route: Route): string {
       return "#chores";
     case "chore":
       return `#chores/${encodeURIComponent(route.id)}`;
+    case "lab":
+      return "#lab";
     case "twins":
       return "#twins";
     case "settings":

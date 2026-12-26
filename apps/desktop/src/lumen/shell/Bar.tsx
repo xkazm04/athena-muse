@@ -376,11 +376,12 @@ function Languages({ locale }: { locale: Locale }) {
   );
 }
 
-/** The pages beyond a project (ADR 0099): the twins, devices and Settings, each a place in Lumen. */
+/** The pages beyond a project (ADR 0099): Think lab, the twins, devices and Settings, each a place in Lumen. */
 function Pages() {
   const open = usePop((s) => s.open === "pages");
   const navigate = useMain((s) => s.navigate);
   const pages: [MessageKey, Route][] = [
+    ["lab.title", { view: "lab" }],
     ["pages.twins", { view: "twins" }],
     ["pages.devices", { view: "settings", item: "devices" }],
     ["pages.settings", { view: "settings", item: null }],

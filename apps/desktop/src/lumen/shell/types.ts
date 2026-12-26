@@ -8,9 +8,9 @@ export type Phase = "build" | "use" | "develop";
 export const PHASES: readonly Phase[] = ["build", "use", "develop"];
 
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, a project's own page,
- *  memory, her book and the chores. */
-export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "chores";
-export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "chores"];
+ *  memory, her book, the chores and Think lab (a design stands on that stage too, at its project's address). */
+export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "chores" | "lab";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "chores", "lab"];
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;
@@ -85,11 +85,15 @@ export interface Prompt {
 /** A pointed reference in the question box: its words and the element it names. */
 export interface PointedRef {
   label: string;
-  el: Element;
+  /** The element it was pointed at with; none when a button named it. */
+  el: Element | null;
+  /** What it is, where a button named it. */
+  id?: string;
 }
 
-/** A track's own reading of a question; true when it answered it, so nothing goes to her turn. */
-export type AskHandler = (text: string, refs: PointedRef[]) => boolean | Promise<boolean>;
+/** A track's own reading of a question; true when it answered it, so nothing goes to her turn. "back" when
+ *  it was not taken: the words and what they pointed at stand in the box again. */
+export type AskHandler = (text: string, refs: PointedRef[]) => boolean | "back" | Promise<boolean | "back">;
 
 /** A track's own key; true when it used it, so the shell's keymap does not. */
 export type KeyHandler = (e: KeyboardEvent) => boolean;

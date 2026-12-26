@@ -1,0 +1,174 @@
+// A simulated daemon for one lab, for tests: the routes' own rules (docs/features/think-lab.md) over a lab in
+// memory. An answer applies its option's changes at once; words wait until the test reads them; an undo puts
+// the last round back, its question first. Everything it is asked is in `asked`.
+
+import type { Mock } from "vitest";
+import * as api from "../../../lib/api";
+import type { AppEvent, Lab, LabChange, LabChanged, LabMoved, LabPoint, LabRound } from "../../../lib/contract";
+import { DaemonError } from "../../../lib/daemon";
+
+type Refusal = { status: number; error: DaemonError["error"]; reason: string };
+const gone = (reason: string) => new DaemonError(404, "unknown_ref", reason);
+
+export class FakeLab {
+  lab: Lab;
+  asked: string[] = [];
+  /** The next call of a route is refused with this. */
+  refuse: Partial<Record<string, Refusal>> = {};
+  /** Words waiting to be read: what the reading would change, or why it could not. */
+  reading: { read: (changes?: LabChange[], reply?: string) => void; fail: (status: number, reason: string) => void } | null = null;
+  /** Every round, newest first. */
+  rounds: LabRound[] = [];
+  private before: { lab: Lab; round: LabRound }[] = [];
+  private listeners = new Set<(e: AppEvent) => void>();
+
+  constructor(lab: Lab) {
+    this.lab = structuredClone(lab);
+    const route = <A extends unknown[], R>(name: string, fn: (...a: A) => R) =>
+      async (...a: A) => {
+        this.asked.push(name);
+        const no = this.refuse[name];
+        if (no) {
+          delete this.refuse[name];
+          throw new DaemonError(no.status, no.error, no.reason);
+        }
+        return structuredClone(await fn(...a));
+      };
+    const on = (mocked: unknown, impl: unknown) => (mocked as Mock).mockImplementation(impl as never);
+    on(api.lab, route("read", () => this.lab));
+    on(api.thinkLab, route("think", () => this.lab));
+    on(api.labRounds, route("rounds", () => this.rounds));
+    on(api.stopLab, route("stop", () => ((this.lab.doing = []), this.lab)));
+    on(api.answerLab, route("answer", (_id: string, b: { ask_id: string; option_id?: string; skip?: boolean }) => this.answer(b)));
+    on(api.keepInLab, route("keep", (_id: string, b: { ids: string[]; keep: boolean }) => this.keep(b.ids, b.keep)));
+    on(api.decideIdea, route("idea", (_id: string, idea: string, b: { take: boolean }) => this.idea(idea, b.take)));
+    on(api.undoInLab, route("undo", () => this.undo()));
+    on(api.sayInLab, route("say", (_id: string, b: { text: string }) => new Promise<LabMoved>((ok, no) => {
+      const over = () => (this.reading = null);
+      this.reading = {
+        read: (changes = [], reply) => (over(), ok(this.commit("words", changes, { said: b.text, ...(reply ? { reply } : {}) }))),
+        fail: (status, reason) => (over(), no(new DaemonError(status, status === 409 ? "space_busy" : "engine_unavailable", reason))),
+      };
+    })));
+  }
+
+  readonly subscribe = (fn: (e: AppEvent) => void) => {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  };
+  /** Something of hers moved: the window hears of it and reads again. */
+  move(change: (lab: Lab) => void, commit = false): void {
+    change(this.lab);
+    if (commit) this.lab.rev += 1;
+    this.emit({ type: "lab_changed", space_id: this.lab.space_id, lab_rev: this.lab.rev });
+  }
+  /** What the person had asked her to look up is answered, some rounds later; `finds` adds a draft with it. */
+  lookedUp(what: string, reply: string, finds?: LabPoint): void {
+    const n = this.lab.rounds + 1;
+    this.rounds = [{ id: `r_${n}`, n, at: "2026-12-26T10:00:00Z", source: "page", changed: finds ? [{ id: finds.id, what: "new" }] : [], reply, looked_up: what }, ...this.rounds];
+    this.move((lab) => {
+      lab.rounds = n;
+      if (finds) lab.points = [...lab.points, finds];
+    }, !!finds);
+  }
+  emit(e: AppEvent): void {
+    for (const fn of this.listeners) fn(e);
+  }
+
+  private answer({ ask_id, option_id, skip }: { ask_id: string; option_id?: string; skip?: boolean }): LabMoved {
+    const ask = this.lab.asks.find((a) => a.id === ask_id);
+    if (!ask) throw gone("That question is not waiting any more.");
+    if (skip) return this.commit("answer", [], { ask: ask.ask }, ask_id);
+    const option = ask.options.find((o) => o.id === option_id);
+    if (!option) throw gone("That answer no longer fits the design.");
+    return this.commit("answer", option.changes, { ask: ask.ask, answer: option.label }, ask_id);
+  }
+  private keep(ids: string[], on: boolean): LabMoved {
+    if (!on) return this.commit("keep", ids.map((id) => ({ do: "point_out", id, why: "You left it out." })), {});
+    return this.commit("keep", [], {}, undefined, (lab) => {
+      for (const p of lab.points) if (ids.includes(p.id)) p.state = "kept";
+      return ids.map((id) => ({ id, what: "kept" }));
+    });
+  }
+  private idea(id: string, take: boolean): LabMoved {
+    const idea = this.lab.ideas.find((i) => i.id === id);
+    if (!idea) throw gone("That idea is not waiting any more.");
+    return this.commit("idea", take ? idea.changes : [], { idea: idea.name, taken: take }, undefined, (lab) => {
+      lab.ideas = lab.ideas.filter((i) => i.id !== id);
+      return [];
+    });
+  }
+  private undo(): LabMoved {
+    const last = this.before.pop();
+    if (!last) throw new DaemonError(400, "bad_request", "There is nothing to take back.");
+    const now = this.lab;
+    const was = new Set(last.lab.points.map((p) => p.id));
+    const here = new Set(now.points.map((p) => p.id));
+    const changed: LabChanged[] = [
+      ...now.points.filter((p) => !was.has(p.id)).map((p): LabChanged => ({ id: p.id, what: "out" })),
+      ...last.lab.points.filter((p) => !here.has(p.id)).map((p): LabChanged => ({ id: p.id, what: "new" })),
+    ];
+    const n = now.rounds + 1;
+    // its question comes back in front
+    const asks = [...last.lab.asks.filter((a) => a.ask === last.round.ask), ...last.lab.asks.filter((a) => a.ask !== last.round.ask)];
+    this.lab = { ...last.lab, asks, rev: now.rev + 1, rounds: n, doing: [], last: this.before[this.before.length - 1]?.round };
+    const round: LabRound = { id: `r_${n}`, n, at: "2026-12-26T10:00:00Z", source: "undo", changed, of: last.round.id };
+    this.rounds = [round, ...this.rounds];
+    return { lab: this.lab, round };
+  }
+
+  /** One round at the one door: the changes, what they shake, the questions they leave without ground. */
+  private commit(source: LabRound["source"], changes: LabChange[], over: Partial<LabRound>, ask?: string, also?: (lab: Lab) => LabChanged[]): LabMoved {
+    const was = structuredClone(this.lab);
+    const lab = this.lab;
+    const changed: LabChanged[] = [];
+    const take = (id: string, why: string) => {
+      const point = lab.points.find((p) => p.id === id);
+      if (!point) return;
+      lab.points = lab.points.filter((p) => p.id !== id);
+      lab.out = [...lab.out, { id, name: point.name, why }];
+      changed.push({ id, what: "out" }, ...lab.links.filter((l) => l.on === id).map((l): LabChanged => ({ id: l.point, what: "shaken" })));
+      lab.links = lab.links.filter((l) => l.on !== id && l.point !== id);
+    };
+    for (const c of changes) {
+      if (c.do === "area_add") {
+        lab.areas = [...lab.areas, { id: c.id, name: c.name, about: c.about, state: "kept", hue: (lab.areas.length * 47) % 360 }];
+        changed.push({ id: c.id, what: "new" });
+      } else if (c.do === "point_add") {
+        lab.points = [...lab.points, { id: c.id, area: c.area, name: c.name, text: c.text, state: "kept", origin: "person", at_rev: lab.rev + 1 }];
+        changed.push({ id: c.id, what: "new" });
+      } else if (c.do === "point_change") {
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text } : p));
+        changed.push({ id: c.id, what: "changed" });
+      } else if (c.do === "point_out") take(c.id, c.why);
+      else if (c.do === "order") lab.order = { sentence: c.sentence, under: c.under };
+      else if (c.do === "look") lab.look = c.words;
+    }
+    changed.push(...(also?.(lab) ?? []));
+    const gone = new Set(changed.filter((c) => c.what === "out").map((c) => c.id));
+    lab.asks = lab.asks.filter((a) => a.id !== ask && !a.touches.some((id) => gone.has(id)));
+    lab.rev += 1;
+    lab.rounds += 1;
+    const round: LabRound = { id: `r_${lab.rounds}`, n: lab.rounds, at: "2026-12-26T10:00:00Z", source, changed, ...over };
+    lab.last = round;
+    this.rounds = [round, ...this.rounds];
+    this.before.push({ lab: was, round });
+    return { lab, round };
+  }
+}
+
+/** A question whose first option adds a point to `area`, and whose second takes `out` out. */
+export const askFor = (id: string, area: string, out?: string): Lab["asks"][number] => ({
+  id,
+  kind: "choice",
+  ask: `(Simulated) ${id}?`,
+  why: `(Simulated) Why ${id}.`,
+  options: [
+    { id: `${id}_yes`, label: `Yes to ${id}`, says: "It gives more and costs time.", changes: [{ do: "point_add", id: `p_${id}`, area, name: `Point of ${id}`, text: "Simulated." }], touches: [] },
+    { id: `${id}_no`, label: `No to ${id}`, says: "It stays small.", changes: out ? [{ do: "point_out", id: out, why: "It no longer fits." }] : [], touches: out ? [out] : [] },
+  ],
+  touches: out ? [out] : [],
+  basis_rev: 1,
+  advise: `${id}_yes`,
+  because: `Because of ${id}.`,
+});

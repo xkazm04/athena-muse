@@ -290,6 +290,7 @@ export const placesOf = (d) => {
     ["memory", `#projects/${relay}/memory`],
     ["book", "#athena"],
     ["chores", "#chores"],
+    ["lab", "#lab"],
     ["twins", "#twins"],
     ["settings", "#settings"],
   ];

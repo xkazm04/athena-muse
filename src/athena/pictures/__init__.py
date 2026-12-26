@@ -288,7 +288,7 @@ def why_none(daemon: Daemon) -> Said | None:
         return None
     name = generator(daemon)
     if name not in PROVIDERS:
-        return said("pictures.generate.none", provider=name)
+        return said("pictures.generate.none")
     if engine_mod.why_not(daemon, KeyStore(daemon.data_dir), "codex") is None:
         return None
     if daemon.settings.local_only():

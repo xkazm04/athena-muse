@@ -112,6 +112,7 @@ export function HomePlace() {
         <Refusal text={unfinished.problem} />
         <div className="lm-pl-actions">
           <Go to={{ view: "buildup", id: null }} label={t("places.start")} primary />
+          <Go to={{ view: "lab" }} label={t("lab.title")} />
           {spaces.length || unfinished.items.length > HOME_UNFINISHED ? (
             <Go to={{ view: "projects" }} label={t("places.projects.all.n", { n: spaces.length })} />
           ) : null}

@@ -39,7 +39,7 @@ import { LAYOUT_VARS } from "../theme/layout";
 const SETUP_FIRST = "engine";
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place, and a chore opens over the library. */
@@ -48,6 +48,7 @@ export function placeOf(route: Route): PlaceKey | null {
     case "home":
     case "projects":
     case "project":
+    case "lab":
       return route.view;
     case "core":
     case "memory":
@@ -147,13 +148,17 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     was.current = here;
   }, [here]);
   const once = project?.life === "once";
+  // A design in Think lab stands whole on a stage of its own, whatever phase the address names (ADR NEXT-a).
+  const design = route.view === "lumen" && !!project?.lab;
+  // These pages show her words themselves, in a panel of their own: the shell keeps no second copy of them.
+  const ownWords = once || design;
   const unknown = !!id && spacesLoad === "ready" && !project;
   useEffect(() => {
     if (unknown && useNeeds.getState().load === "idle") void loadNeeds();
   }, [unknown]);
   const phase: Phase | null =
-    setup || inSettings || twins || place ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = place ?? (setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
+    setup || inSettings || twins || place || design ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = place ?? (design ? "lab" : setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
   const owner = useStageOwner(stage);
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
@@ -213,22 +218,22 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
       onPhase:
-        setup || inSettings || twins || !project || once
+        setup || inSettings || twins || !project || ownWords
           ? null
           : (p: Phase) => {
               if (p !== "develop" || hasDevelop) navigate(lumenRoute(project.id, p));
             },
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, inSettings, twins, project, once, hasDevelop, navigate],
+    [setup, inSettings, twins, project, ownWords, hasDevelop, navigate],
   );
   useKeyboardOwner(keyOwner);
   // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
   useVoiceFront();
 
   const palette = owner?.palette ? prefs.palette : DEFAULT_PALETTE;
-  // A need's page holds her reply in its own panel, so a floating one rests in the corner there.
-  const reply = once && prefs.reply === "float" ? "corner" : prefs.reply;
+  // A page that shows her words itself has no floating reply over it: that one rests in the corner there.
+  const reply = ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
     () => ({ project, phase, stage, step, palette, chosenPalette: prefs.palette, locale, reply }),
     [project, phase, stage, step, palette, prefs.palette, locale, reply],
@@ -250,7 +255,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       : null
     : building
       ? { steps: projectSteps(null).filter((s) => !adopting || s.id !== "develop"), current: "build", label: t("stepper.label"), onStep: () => undefined }
-      : project && !once
+      : project && !ownWords
       ? {
           steps: phases,
           current: phase,
@@ -296,6 +301,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
   const showStage = setup || inSettings || building || twins || !!place || !!project;
+  const whole = (design || !!owner?.whole) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -337,8 +343,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
         />
         <ServiceLine />
-        <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
-          {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
+        <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
+          {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <Stage {...props} />
@@ -364,9 +370,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           <span ref={captionRef} className="lm-caption" />
         </div>
         {reply === "float" ? <Bubble /> : null}
-        {/* on a need's page her words are the page's own (its panel, or its answer): the dock's corner
-            keeps no second copy of them (UI night: her words twice) */}
-        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={once && reply === "corner" ? "float" : reply} />
+        {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
+            words twice) */}
+        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>

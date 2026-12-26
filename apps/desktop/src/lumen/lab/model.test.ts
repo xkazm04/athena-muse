@@ -7,7 +7,7 @@ import { ALL, belongs, homeOf, intoFrom, marksOf, outOf, standing, viewOf } from
 import { LABS, extra } from "./testing/variants";
 
 const { first, ordered, whole } = LABS;
-const quiet = { asking: false, fresh: false };
+const quiet = { asking: null, fresh: null };
 
 describe("the cards", () => {
   it("stand in the order they came, and every point is on its card once", () => {
@@ -61,15 +61,15 @@ describe("the marks", () => {
   });
 
   it("say what the question can change only while it is on show, and what an option would change in its place", () => {
-    expect([...marksOf(whole, { ...quiet, asking: true }).asked].sort()).toEqual([...whole.asks[0]!.touches].sort());
-    expect([...marksOf(whole, { ...quiet, asking: true, offer: ["p_shout"] }).asked]).toEqual(["p_shout"]);
-    expect(marksOf(whole, { ...quiet, asking: true, offer: [] }).asked.size).toBe(0);
+    expect([...marksOf(whole, { ...quiet, asking: whole.asks[0]!.touches }).asked].sort()).toEqual([...whole.asks[0]!.touches].sort());
+    expect([...marksOf(whole, { ...quiet, asking: whole.asks[0]!.touches, offer: ["p_shout"] }).asked]).toEqual(["p_shout"]);
+    expect(marksOf(whole, { ...quiet, asking: whole.asks[0]!.touches, offer: [] }).asked.size).toBe(0);
   });
 
   it("say what the last round changed while it is news, and nothing for what it took out", () => {
-    expect([...marksOf(first, { ...quiet, fresh: true }).lit]).toEqual(["p_free", "p_set"]);
+    expect([...marksOf(first, { ...quiet, fresh: first.last!.changed }).lit]).toEqual(["p_free", "p_set"]);
     const gone: Lab = { ...first, last: { ...first.last!, changed: [{ id: "p_free", what: "out" }, { id: "p_nowhere", what: "new" }] } };
-    expect(marksOf(gone, { ...quiet, fresh: true }).lit.size).toBe(0);
+    expect(marksOf(gone, { ...quiet, fresh: gone.last!.changed }).lit.size).toBe(0);
   });
 });
 

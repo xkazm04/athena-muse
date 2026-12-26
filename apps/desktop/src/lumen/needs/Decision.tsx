@@ -10,7 +10,7 @@
 // is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
 // package owns this file.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
@@ -18,6 +18,7 @@ import { t, type MessageKey } from "../locale/t";
 import { VoiceSlot } from "../shell/Voice";
 import { figure } from "../use/format";
 import { useWholeEnd } from "./wholeEnd";
+import "./decision.css";
 
 /** One exchange in a question's thread: the person's words and her reply. */
 export interface ThreadLine {
@@ -408,9 +409,10 @@ function Option({ spaceId, ask, option, first, chosen, disabled, onPick }: { spa
   // her suggestion is the offer's life, first of the plain closing question
   const suggested = ask.kind === "keep" && ask.id === "keep" && first;
   const cost = option.cost !== undefined && option.currency ? figure(option.cost, option.currency) : "";
+  const load = useCallback<PictureLoader>((picture, signal) => api.spacePicture(spaceId, picture.src.split("/").pop() ?? "", signal), [spaceId]);
   return (
     <button type="button" className="lm-dc-opt" data-approach={option.approach} data-picture={option.picture ? "" : undefined} aria-pressed={chosen} disabled={disabled} onClick={onPick}>
-      {option.picture ? <Picture spaceId={spaceId} picture={option.picture} /> : null}
+      {option.picture ? <OptionPicture load={load} picture={option.picture} /> : null}
       <i className="lm-dc-opt__mark" aria-hidden="true" />
       <span className="lm-dc-opt__text">
         <span className="lm-dc-opt__label" dir="auto">
@@ -437,16 +439,18 @@ function Option({ spaceId, ask, option, first, chosen, disabled, onPick }: { spa
   );
 }
 
+/** Reads a picture's bytes. */
+export type PictureLoader = (picture: PictureRef, signal: AbortSignal) => Promise<Blob>;
+
 /** A picture an option shows, drawn from the daemon's bytes, and where it came from. */
-function Picture({ spaceId, picture }: { spaceId: string; picture: PictureRef }) {
+export function OptionPicture({ load, picture }: { load: PictureLoader; picture: PictureRef }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const id = picture.src.split("/").pop() ?? "";
-    if (!id || typeof URL.createObjectURL !== "function") return;
+    if (!picture.src || typeof URL.createObjectURL !== "function") return;
     const ctl = new AbortController();
     let made: string | null = null;
-    api.spacePicture(spaceId, id, ctl.signal).then(
+    load(picture, ctl.signal).then(
       (blob) => {
         made = URL.createObjectURL(blob);
         setUrl(made);
@@ -459,7 +463,9 @@ function Picture({ spaceId, picture }: { spaceId: string; picture: PictureRef })
       ctl.abort();
       if (made) URL.revokeObjectURL(made);
     };
-  }, [spaceId, picture.src]);
+    // the picture is its address: a new object for the same one is not read again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, picture.src]);
   const from = picture.origin === "generated" ? t("decision.picture.generated") : hostOf(picture.site);
   return (
     <span className="lm-dc-pic" data-state={url ? "ready" : failed ? "error" : "loading"}>

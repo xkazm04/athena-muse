@@ -282,6 +282,7 @@ describe("routes", () => {
     "#athena",
     "#athena/p3",
     "#chores",
+    "#lab",
     "#start",
     "#twins",
     "#twin/new",

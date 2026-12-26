@@ -1,7 +1,7 @@
 // What Think lab's canvas reads from a lab, as pure functions: the cards in the order the canvas shows them,
 // what is marked and why, and what belongs to a point. Nothing here draws or measures (fit.ts does).
 
-import type { Lab, LabArea, LabIdea, LabLink, LabPoint } from "../../lib/contract";
+import type { Lab, LabArea, LabChanged, LabIdea, LabLink, LabPoint } from "../../lib/contract";
 
 /** Points under one name inside an area, or its points without one (`name` null), which stand last: a new
  *  point comes without a group and always lands at the bottom. */
@@ -92,12 +92,12 @@ export interface Marks {
 }
 
 export interface Showing {
-  /** The question is on show (its panel is open). */
-  asking: boolean;
+  /** What the question on show can change; null while its panel is small. */
+  asking: readonly string[] | null;
   /** What the option pointed at would change, in place of the whole question's. */
   offer?: readonly string[] | null;
-  /** The last round is still news: the person has done nothing since. */
-  fresh: boolean;
+  /** What the last round changed, while it is news: until the person does something. */
+  fresh: readonly LabChanged[] | null;
 }
 
 export function marksOf(lab: Lab, showing: Showing): Marks {
@@ -107,8 +107,8 @@ export function marksOf(lab: Lab, showing: Showing): Marks {
     clash.set(c.b, [...(clash.get(c.b) ?? []), c.a]);
   }
   const here = new Set([...lab.points.map((p) => p.id), ...lab.areas.map((a) => a.id)]);
-  const lit = new Set(showing.fresh ? (lab.last?.changed ?? []).filter((c) => c.what !== "out" && here.has(c.id)).map((c) => c.id) : []);
-  const touched = showing.offer ?? (showing.asking ? (lab.asks[0]?.touches ?? []) : []);
+  const lit = new Set((showing.fresh ?? []).filter((c) => c.what !== "out" && here.has(c.id)).map((c) => c.id));
+  const touched = showing.offer ?? showing.asking ?? [];
   return {
     clash,
     lit,
@@ -150,15 +150,17 @@ export function belongs(lab: Lab, id: string): Set<string> {
 }
 
 /** Where the person stands: the whole canvas, one card, or one page. */
-export type Level = { at: "all" } | { at: "area" | "point" | "idea"; id: string };
+export type Level = { at: "all" | "out" } | { at: "area" | "point" | "idea"; id: string };
 export const ALL: Level = { at: "all" };
-export const levelKey = (l: Level): string => (l.at === "all" ? "all" : `${l.at}:${l.id}`);
+export const OUT: Level = { at: "out" };
+export const levelKey = (l: Level): string => ("id" in l ? `${l.at}:${l.id}` : l.at);
 
 /** The level the lab can still show: one whose thing is gone steps out by itself. */
 export function standing(lab: Lab, level: Level): Level {
   if (level.at === "area" && !areaOf(lab, level.id)) return ALL;
   if (level.at === "point" && !pointOf(lab, level.id)) return ALL;
   if (level.at === "idea" && !ideaOf(lab, level.id)) return ALL;
+  if (level.at === "out" && !lab.out.length) return ALL;
   return level;
 }
 

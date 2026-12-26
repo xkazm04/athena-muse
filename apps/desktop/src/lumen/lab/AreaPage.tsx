@@ -45,7 +45,7 @@ export function AreaPage({ lab, id, marks, room, turn, focus, onInto, onOut, onK
       kind="area"
       steps={AREA_STEPS}
       room={room}
-      says={`${lab.rev}:${turn}`}
+      says={`${lab.rev}:${turn}:${area.picture?.src ?? ""}`}
       out={t("lab.out")}
       onOut={onOut}
       focus={focus}
@@ -72,7 +72,7 @@ export function AreaPage({ lab, id, marks, room, turn, focus, onInto, onOut, onK
             {area.about}
           </p>
         </div>
-        {picture && area.picture ? <Picture className="lm-lab-page__picture" picture={area.picture} load={picture} /> : null}
+        {picture && area.picture ? <Picture className="lm-lab-page__picture" picture={area.picture} load={picture} said /> : null}
       </header>
       <div ref={list} className="lm-lab-texts" onKeyDown={onKeyDown} onFocus={onFocus}>
         {groups.map((g) => (

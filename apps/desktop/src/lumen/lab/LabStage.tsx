@@ -4,7 +4,7 @@
 // new lab. Escape steps back through the shell's own layers, so it closes a sheet or a popover first.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type WheelEvent } from "react";
-import type { Lab } from "../../lib/contract";
+import type { Lab, LabAsk, LabRound } from "../../lib/contract";
 import { t, useLocale } from "../locale/t";
 import { useBackHandler } from "../shell/api";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
@@ -12,12 +12,13 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
-import { ALL, intoFrom, levelKey, marksOf, outOf, standing, type Level } from "./model";
+import { ALL, OUT, ideaOf, intoFrom, levelKey, marksOf, outOf, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
-import { IdeaPage, PointPage } from "./PointPage";
+import { IdeaPage, OutPage, PointPage } from "./PointPage";
 import { doingWords, roundWords } from "./words";
 import "./lab.css";
 
+const NOTHING: readonly string[] = [];
 /** The shell's layer an open page stands on. */
 const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
@@ -34,6 +35,13 @@ export interface LabStageProps {
   pill?: (open: () => void) => ReactNode;
   /** The panel as the person last left it, open or small; null (the default) while they never chose. */
   start?: boolean | null;
+  onPanel?: (open: boolean) => void;
+  /** The question on show; the first one ready when not given, null for none. */
+  ask?: LabAsk | null;
+  /** The round the person just made, lit until they do something, and the lab before it, which holds the
+   *  names of what it took away. The lab's last round when not given. */
+  last?: LabRound | null;
+  before?: Lab;
   /** The points the option pointed at would change; null while none is. */
   offer?: readonly string[] | null;
   /** Reads a picture's bytes; without it no picture is shown. */
@@ -44,6 +52,12 @@ export interface LabStageProps {
   onIdea?: (id: string, take: boolean) => void;
   /** Puts a point or an idea into the question box. */
   onAbout?: (id: string) => void;
+  /** Asks for something back that was taken out. */
+  onBack?: (id: string) => void;
+  /** Before anything is drawn: what she is on, in place of its bare words. */
+  begin?: ReactNode;
+  /** Under the canvas: what the panel says while it is open, and what it does not say at all. */
+  brief?: (panel: boolean) => ReactNode;
 }
 
 /** The size of the stage, of the line under the canvas and of the app's letters, as they change. */
@@ -74,7 +88,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, offer = null, picture, onKeep, onIdea, onAbout }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, picture, onKeep, onIdea, onAbout, onBack, begin, brief }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -95,7 +109,7 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
   const [seen, setSeen] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [drafts, setDrafts] = useState(false);
-  const last = lab.last?.n ?? null;
+  const last = made?.n ?? null;
   const go = useCallback(
     (to: Level) => {
       setLevel(to);
@@ -149,8 +163,14 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
     return () => window.removeEventListener("keydown", down, true);
   }, [under]);
   const fold = useCallback(() => {
-    if (!stepping.current) setOpen(false);
-  }, []);
+    if (stepping.current) return;
+    setOpen(false);
+    onPanel?.(false);
+  }, [onPanel]);
+  const unfold = () => {
+    setOpen(true);
+    onPanel?.(true);
+  };
 
   const wheel = useRef({ turned: 0, until: 0, at: 0 });
   const onWheel = (e: WheelEvent<HTMLElement>) => {
@@ -176,15 +196,20 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
   };
 
   // ---------- what is marked ----------
-  const marks = useMemo(() => marksOf(lab, { asking: docked, offer, fresh: last !== null && last !== seen }), [lab, docked, offer, last, seen]);
+  // an idea pointed at, or read, underlines what it would change as an option does
+  const idea = at.at === "idea" ? ideaOf(lab, at.id) : pointed ? ideaOf(lab, pointed) : undefined;
+  const would = idea?.touches ?? (docked ? offer : null);
+  const asking = docked ? (ask?.touches ?? null) : null;
+  const fresh = made && last !== seen ? made.changed : null;
+  const marks = useMemo(() => marksOf(lab, { asking, offer: would, fresh }), [lab, asking, would, fresh]);
 
   // one line after each round, heard and not seen: what changed, with names
   const [heard, setHeard] = useState("");
   const told = useRef(last);
   useEffect(() => {
-    if (lab.last && lab.last.n !== told.current) setHeard(roundWords(lab, lab.last.changed));
+    if (made && made.n !== told.current) setHeard([made.reply, roundWords(lab, made, before)].filter(Boolean).join(" "));
     told.current = last;
-  }, [lab, last]);
+  }, [lab, made, before, last]);
 
   const empty = !lab.areas.length;
   const place = docked ? size.width - DOCK - size.gap : size.width;
@@ -196,12 +221,13 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
       </i>
       <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
         {empty ? (
-          <Beginning lab={lab} />
+          <Beginning lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
         ) : (
           <Canvas
             lab={lab}
             marks={marks}
-            offered={!!offer}
+            asked={ask?.touches ?? NOTHING}
+            offered={!!would}
             room={room}
             beside={panel && open === null ? beside : null}
             onBeside={setBesideFits}
@@ -222,10 +248,23 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
           <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} onInto={into} onOut={out} onKeep={onKeep} onAbout={onAbout} />
         ) : at.at === "idea" ? (
           <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={room} turn={turn} onOut={out} onIdea={onIdea} onAbout={onAbout} />
+        ) : at.at === "out" ? (
+          <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
         ) : null}
       </div>
       <div ref={foot} className="lm-lab-under">
-        <Foot lab={lab} marks={marks} offered={!!offer} pointed={pointed} empty={empty} quiet={under} onDrafts={setDrafts} pill={panel && !docked ? pill?.(() => setOpen(true)) : null} />
+        <Foot
+          lab={lab}
+          marks={marks}
+          offered={!!would}
+          pointed={pointed}
+          empty={empty}
+          quiet={under}
+          onDrafts={setDrafts}
+          onOut={at.at === "out" ? undefined : () => go(OUT)}
+          said={brief?.(docked)}
+          pill={panel && !docked ? pill?.(unfold) : null}
+        />
       </div>
       {docked && panel ? <aside className="lm-lab-dock">{panel(fold)}</aside> : null}
       <p className="lm-lab-sr" role="status">
@@ -235,16 +274,20 @@ export function LabStage({ lab, panel, pill, start = null, offer = null, picture
   );
 }
 
-/** Nothing is drawn yet: what the person wrote stands where the design will, and what happens next is said. */
-function Beginning({ lab }: { lab: Lab }) {
+/** Nothing is drawn yet: what the person wrote stands where the design will, and what happens next is said.
+ *  Before the first question it is already as wide as beside it, so nothing moves as that one comes. */
+function Beginning({ lab, width, now, asked }: { lab: Lab; width?: number; now?: ReactNode; asked: boolean }) {
+  const waits = lab.doing.length > 0 && !asked;
   return (
-    <div className="lm-lab-begin">
+    <div className="lm-lab-begin" data-waits={waits ? "" : undefined} style={width && width > 0 ? { inlineSize: `${width}px` } : undefined}>
       <h2 className="lm-lab-begin__said" dir="auto">
         {lab.sentence}
       </h2>
       <i className="lm-lab-begin__rule" aria-hidden="true" />
-      {lab.doing.length ? <p className="lm-lab-begin__now">{doingWords(lab, lab.doing[0]!)}</p> : null}
-      <p className="lm-lab-begin__next">{t("lab.empty")}</p>
+      <div className="lm-lab-begin__under">
+        {asked ? null : now !== undefined ? now : waits ? <p className="lm-lab-begin__now">{doingWords(lab, lab.doing[0]!)}</p> : null}
+        <p className="lm-lab-begin__next">{t(waits ? "lab.begin.wait" : "lab.empty")}</p>
+      </div>
     </div>
   );
 }

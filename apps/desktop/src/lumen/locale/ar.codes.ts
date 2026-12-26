@@ -789,7 +789,7 @@ export const codes = {
   "codes.detail.busy": "طبقته قيد الكتابة الآن.",
   "codes.pictures.unknown": "هذه الصورة ليست محفوظة هنا.",
   "codes.pictures.generate.off": "الصور المولّدة متوقفة في الإعدادات.",
-  "codes.pictures.generate.none": "لم يُضبط مولّد صور («{provider}»).",
+  "codes.pictures.generate.none": "لا توجد أداة صور موصولة. اختر واحدة من الإعدادات.",
   "codes.openwork.adopt.path": "أعطِ المسار الكامل للمجلد.",
   "codes.openwork.adopt.missing": "لا يوجد مجلد في هذا المسار.",
   "codes.openwork.adopt.wide": "هذا قرص كامل أو مجلدك الرئيسي. أشِر إلى مجلد مشروع واحد.",

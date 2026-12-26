@@ -21,5 +21,5 @@ CODES: dict[str, Entry] = {
     # its pictures (pictures/)
     "pictures.unknown": "That picture is not kept here.",
     "pictures.generate.off": "Generated pictures are off in Settings.",
-    "pictures.generate.none": "No picture generator is set up (“{provider}”).",
+    "pictures.generate.none": "No picture tool is connected. Choose one in Settings.",
 }

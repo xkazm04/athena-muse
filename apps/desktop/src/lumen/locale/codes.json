@@ -2050,10 +2050,8 @@
     ]
   },
   "pictures.generate.none": {
-    "en": "No picture generator is set up (“{provider}”).",
-    "slots": [
-      "provider"
-    ]
+    "en": "No picture tool is connected. Choose one in Settings.",
+    "slots": []
   },
   "pictures.generate.not_installed": {
     "en": "{engine} would draw, but it is not installed here. Install it, or choose in Settings who draws.",

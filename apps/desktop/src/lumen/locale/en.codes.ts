@@ -504,7 +504,7 @@ export const codes = {
   "codes.detail.busy": "Its layer is being composed already.",
   "codes.pictures.unknown": "That picture is not kept here.",
   "codes.pictures.generate.off": "Generated pictures are off in Settings.",
-  "codes.pictures.generate.none": "No picture generator is set up (“{provider}”).",
+  "codes.pictures.generate.none": "No picture tool is connected. Choose one in Settings.",
   // openwork
   "codes.openwork.adopt.path": "Give the folder's full path.",
   "codes.openwork.adopt.missing": "There is no folder at that path.",

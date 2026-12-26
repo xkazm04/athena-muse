@@ -1,0 +1,271 @@
+// Think lab's place (ADR NEXT-a). `#lab` begins a design from one sentence and lists the ones there are; a
+// design itself stands on the same stage at its project's address: its canvas, the conversation beside it,
+// and the question box under both, whose words go to her reading of them and never to her chat.
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import * as api from "../../lib/api";
+import { LAB_SENTENCE_MAX, type AppEvent, type Lab, type LabSummary, type SpaceSummary } from "../../lib/contract";
+import { lumenRoute } from "../../main/route";
+import { reasonOf, useMain } from "../../main/store";
+import { useAppEvents } from "../../ui";
+import type { PictureLoader } from "../needs/Decision";
+import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { withRefs } from "../shell/Dock";
+import { PanelGrid } from "../shell/Panel";
+import { addRef, writeAsk, type HeadSpec } from "../shell/state";
+import type { PanelDef, PointedRef, Prompt, StageProps } from "../shell/types";
+import { comma } from "../locale/format";
+import { t } from "../locale/t";
+import { ago } from "../places/load";
+import { Fit } from "../places/parts";
+import { LabStage } from "./LabStage";
+import { areaOf, nameOf, pointOf } from "./model";
+import { picturesOf } from "./pictures";
+import { LabNote, LabPanel, LabPill, Now } from "./Panel";
+import { askOf, beginLab, closeLab, decide, keep, loadLabs, onLabEvent, openLab, panels, say, useLab, useLabs } from "./store";
+import { lookedWords } from "./words";
+import "./lab.css";
+
+export function LabPlace({ project }: StageProps) {
+  return project ? <Design key={project.id} space={project} /> : <Door />;
+}
+
+// ---------- a design ----------
+
+const NO_PROMPTS: Prompt[] = [];
+
+/** What was pointed at, as the daemon reads it: points and areas by id; an idea, or anything else, by name. */
+export function aboutOf(lab: Lab, refs: readonly PointedRef[]): { ids: string[]; names: string[] } {
+  const ids: string[] = [];
+  const names: string[] = [];
+  for (const { id, el, label } of refs) {
+    const on = id ?? el?.closest<HTMLElement>("[data-rove]")?.dataset.rove ?? el?.closest<HTMLElement>("[data-card]")?.dataset.card;
+    if (on && (pointOf(lab, on) || areaOf(lab, on))) ids.push(on);
+    else names.push(label);
+  }
+  return { ids: [...new Set(ids)], names };
+}
+
+function Design({ space }: { space: SpaceSummary }) {
+  const { id, name } = space;
+  const lab = useLab((s) => (s.id === id ? s.lab : null));
+  const problem = useLab((s) => s.problem);
+  const shown = useLab((s) => s.ask);
+  const told = useLab((s) => s.told);
+  const talks = useLab((s) => !!(s.told || s.saying || s.unsaid || s.refused));
+  const [offer, setOffer] = useState<readonly string[] | null>(null);
+
+  useEffect(() => {
+    void openLab(id);
+    return closeLab;
+  }, [id]);
+  useAppEvents(onLabEvent);
+  usePrompts(NO_PROMPTS);
+  useAskHandler(async (text, refs) => {
+    const now = useLab.getState().lab;
+    if (!now || !text) return "back";
+    const { ids, names } = aboutOf(now, refs);
+    return (await say(withRefs(text, names), ids)) || "back";
+  }, t("lab.ask.hint"));
+
+  const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);
+  const about = useCallback((of: string) => {
+    const now = useLab.getState().lab;
+    const label = now && nameOf(now, of);
+    if (label) addRef({ label, el: null, id: of });
+    writeAsk();
+  }, []);
+  const back = useCallback((of: string) => {
+    const now = useLab.getState().lab;
+    writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
+  }, []);
+  const onPanel = useCallback((open: boolean) => void panels.set(id, open), [id]);
+
+  const heard = useHeard(lab);
+
+  if (!lab)
+    return (
+      <div className="lm-lab-open" role="region" aria-label={name}>
+        {problem ? (
+          <div className="lm-problem" role="alert">
+            <p dir="auto">{problem}</p>
+            <button type="button" className="lm-btn" onClick={() => void openLab(id)}>
+              {t("panel.retry")}
+            </button>
+          </div>
+        ) : (
+          <p role="status">{t("lab.opening")}</p>
+        )}
+      </div>
+    );
+  const ask = askOf(lab, shown);
+  // before the first question nothing stands beside the sentence, unless the person has said something
+  const has = !!ask || lab.areas.length > 0 || talks;
+  return (
+    <>
+      <LabStage
+        lab={lab}
+        ask={ask}
+        last={told?.round ?? null}
+        before={told?.before}
+        offer={offer}
+        picture={picture}
+        start={panels.get(id) ?? null}
+        onPanel={onPanel}
+        panel={has ? (fold) => <LabPanel onClose={fold} onOffer={setOffer} picture={picture} /> : undefined}
+        pill={(open) => <LabPill onOpen={open} />}
+        begin={has ? null : <Now lab={lab} />}
+        brief={(panel) => <LabNote panel={panel} drawn={has} />}
+        onKeep={(ids, on) => void keep(ids, on)}
+        onIdea={(idea, take) => void decide(idea, take)}
+        onAbout={about}
+        onBack={back}
+      />
+      <p className="lm-lab-sr" role="status">
+        {heard}
+      </p>
+    </>
+  );
+}
+
+/** What comes by itself is heard: a question after a wait, and what she found for the person. The keyboard goes
+ *  on from that question when it stood nowhere, as after the door, where the sentence was. */
+function useHeard(lab: Lab | null): string {
+  const shown = useLab((s) => s.ask);
+  const found = useLab((s) => s.found);
+  const [heard, setHeard] = useState("");
+  const had = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!lab) return;
+    const ask = askOf(lab, shown);
+    if (ask && had.current === null) {
+      setHeard(t("lab.ask.ready", { ask: ask.ask }));
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>(".lm-lab-panel .lm-dc-q__ask")?.focus({ preventScroll: true });
+    }
+    had.current = shown;
+  }, [lab, shown]);
+  useEffect(() => {
+    if (found) setHeard([lookedWords(found), found.reply].join(" "));
+  }, [found]);
+  return heard;
+}
+
+// ---------- the door ----------
+
+const onDoorEvent = (e: AppEvent) => {
+  if (e.type === "lab_changed" || e.type === "resync" || e.type === "space_changed") void loadLabs();
+};
+
+function Door() {
+  const { labs, load, problem } = useLabs();
+  useEffect(() => void loadLabs(), []);
+  useAppEvents(onDoorEvent);
+  usePrompts(NO_PROMPTS);
+  const head = useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("lab.title")], title: t("lab.door.title") }), []);
+  useStageHead(head);
+  const parts: PanelDef[] = [
+    { id: "begin", title: t("lab.door.begin"), span: 7, rows: 2, focusable: false, state: "ready", body: <Begin /> },
+    {
+      id: "designs",
+      title: t("lab.door.list"),
+      sub: labs.length ? t("lab.door.n", { n: labs.length }) : undefined,
+      span: 5,
+      rows: 2,
+      focusable: false,
+      state: labs.length ? "ready" : load === "problem" ? "error" : load === "ready" ? "empty" : "loading",
+      wait: t("lab.door.reading"),
+      problem: problem || t("lab.list.problem"),
+      retry: () => void loadLabs(),
+      empty: t("lab.door.none"),
+      body: labs.length ? (
+        <Fit className="lm-rows">
+          {labs.map((l) => (
+            <DesignRow key={l.space_id} lab={l} />
+          ))}
+        </Fit>
+      ) : null,
+    },
+  ];
+  return <PanelGrid panels={parts} label={t("lab.title")} />;
+}
+
+function DesignRow({ lab }: { lab: LabSummary }) {
+  // a name that is only the sentence's beginning is not said beside it
+  const named = !lab.sentence.startsWith(lab.name.replace(/(…|\.\.\.)$/, "").trimEnd());
+  const size = [t("lab.areas", { n: lab.areas }), t("lab.points", { n: lab.points })].join(comma());
+  return (
+    <button type="button" className="lm-row lm-lab-row" title={lab.sentence} onClick={() => useMain.getState().navigate(lumenRoute(lab.space_id))}>
+      <span className="lm-lab-row__words">
+        {named ? <b dir="auto">{lab.name}</b> : null}
+        <span className="lm-lab-row__said" data-name={named ? undefined : ""} dir="auto">
+          {lab.sentence}
+        </span>
+      </span>
+      <small>
+        <span>{size}</span>
+        <span>{ago(lab.updated)}</span>
+      </small>
+    </button>
+  );
+}
+
+/** One sentence to begin with; refused, it stays where it was written. */
+function Begin() {
+  const [sentence, setSentence] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+  const begin = async () => {
+    const words = sentence.trim();
+    if (!words || busy) return;
+    setBusy(true);
+    setRefused("");
+    try {
+      await beginLab(words);
+    } catch (e) {
+      setRefused(reasonOf(e, t("lab.door.problem")));
+      setBusy(false);
+      box.current?.focus();
+    }
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void begin();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    void begin();
+  };
+  return (
+    <form className="lm-lab-first" onSubmit={submit}>
+      <textarea
+        ref={box}
+        className="lm-lab-first__in"
+        dir={sentence ? "auto" : undefined}
+        rows={3}
+        value={sentence}
+        maxLength={LAB_SENTENCE_MAX}
+        aria-label={t("lab.door.begin")}
+        placeholder={t("lab.door.hint")}
+        readOnly={busy}
+        onChange={(e) => setSentence(e.target.value)}
+        onKeyDown={onKey}
+      />
+      {refused ? (
+        <p className="lm-dc__problem" role="alert" dir="auto">
+          {refused}
+        </p>
+      ) : null}
+      <button type="submit" className="lm-btn" data-primary="" disabled={busy || !sentence.trim()}>
+        {t(busy ? "lab.door.going" : "lab.door.go")}
+      </button>
+      <ol className="lm-lab-first__steps" role="list">
+        <li>{t("lab.door.step.ask")}</li>
+        <li>{t("lab.door.step.draw")}</li>
+        <li>{t("lab.door.step.back")}</li>
+      </ol>
+    </form>
+  );
+}

@@ -103,7 +103,7 @@
 }
 
 [data-lumen] .lm-lab-lead {
-  font: var(--lm-heading-weight) var(--fs-xl) / 1.22 var(--lm-heading);
+  font: var(--lm-heading-weight) max(var(--fs-xl), var(--lm-lab-lead)) / var(--lm-lab-lead-line) var(--lm-heading);
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
@@ -325,7 +325,10 @@
 [data-lumen] [data-mark="lit"] > span {
   border-radius: 0.2em;
   background: color-mix(in oklab, var(--lm-ink) 17%, transparent);
-  box-shadow: 0 0 0 0.16em color-mix(in oklab, var(--lm-ink) 17%, transparent);
+  /* at its sides only: over and under a line it would lie on the next one */
+  box-shadow:
+    0.16em 0 color-mix(in oklab, var(--lm-ink) 17%, transparent),
+    -0.16em 0 color-mix(in oklab, var(--lm-ink) 17%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
@@ -507,6 +510,11 @@
   text-wrap: balance;
 }
 
+/* Arabic carries marks above its letters */
+[data-lumen] .lm-lab-page__name:lang(ar) {
+  line-height: 1.4;
+}
+
 [data-lumen] .lm-lab-page__about {
   margin-block-start: 0.35em;
   color: var(--lm-ink2);
@@ -517,6 +525,7 @@
   inline-size: 34%;
   block-size: 9em;
   border-radius: 12px;
+  background: var(--lm-wash);
   object-fit: cover;
 }
 
@@ -714,7 +723,7 @@
 }
 
 /* the pill keeps to the line it stands on */
-[data-lumen] .lm-lab-foot__pill > * {
+[data-lumen] .lm-lab-foot__pill > .lm-dc-pill {
   block-size: 28px;
 }
 
@@ -775,6 +784,321 @@
   margin-inline-end: 0.4em;
 }
 
+/* what she is on, or what the person just did, with the one thing to do about it */
+[data-lumen] .lm-lab-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] :is(.lm-lab-note, .lm-lab-foot) .lm-link {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ---------- what was taken out ---------- */
+
+[data-lumen] .lm-lab-gone {
+  display: grid;
+  gap: 0.15em;
+  justify-items: start;
+  break-inside: avoid;
+  padding-block-end: 1.2em;
+}
+
+[data-lumen] .lm-lab-gone .lm-link {
+  margin: 0;
+  margin-inline-start: -4px;
+}
+
+/* ---------- the conversation beside it (Panel.tsx, over needs/decision.css) ---------- */
+
+/* scrolled, it rests with a whole part at its top, the last round's too, and its air over it */
+[data-lumen] .lm-lab-panel .lm-dc__body[data-whole] {
+  scroll-padding-block-start: 14px;
+}
+
+[data-lumen] .lm-lab-panel .lm-dc__body[data-whole] > *,
+[data-lumen] .lm-lab-panel :is(.lm-lab-ways, .lm-lab-off) {
+  scroll-snap-align: start;
+}
+
+/* its words stand under the others, the room it is pressed in beside them */
+[data-lumen] .lm-lab-panel .lm-link {
+  margin: 0;
+  margin-inline-start: -4px;
+}
+
+/* what the person last did: quieter than the question, and no box of its own */
+[data-lumen] .lm-lab-told {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  padding-block-end: 13px;
+  border-block-end: 1px solid var(--lm-rule);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+/* long words are the person's own: they know them, so two lines say which */
+[data-lumen] :is(.lm-lab-told__did, .lm-lab-now__said) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-told__reply {
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-now {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-lab-swap,
+[data-lumen] .lm-lab-off {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+/* one option: its words have the whole width, there is no mark to set */
+[data-lumen] .lm-dc-opt.lm-lab-opt {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* its picture beside its words, so all the answers are seen at once; over them where there is height */
+[data-lumen] .lm-dc-opt.lm-lab-opt[data-picture] {
+  grid-template-columns: 96px minmax(0, 1fr);
+  padding: 8px;
+}
+
+[data-lumen] .lm-lab-opt > .lm-dc-pic {
+  grid-column: 1;
+  aspect-ratio: 4 / 3;
+  margin-block-end: 0;
+}
+
+[data-lumen] .lm-lab-opt[data-picture] > .lm-dc-opt__text {
+  padding-block: 2px;
+}
+
+@media (min-height: 980px) {
+  [data-lumen] .lm-dc-opt.lm-lab-opt[data-picture] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  [data-lumen] .lm-lab-opt > .lm-dc-pic {
+    aspect-ratio: 5 / 2;
+  }
+}
+
+[data-lumen] .lm-lab-opt[aria-disabled]:not([aria-pressed="true"]) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-lab-opt__why {
+  margin-block-start: 5px;
+  padding-inline-start: 9px;
+  border-inline-start: 2px solid var(--lm-a1);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-opt__why b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-opt__opens {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-lab-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+/* one rule over the person's own words, theirs */
+[data-lumen] .lm-lab-panel .lm-dc__body[data-whole]:has(+ .lm-lab-own) {
+  border-block-end-color: transparent;
+}
+
+/* right under the answers while there is height for both; else the question scrolls over them */
+[data-lumen] .lm-lab-panel:has(> .lm-lab-own) {
+  grid-template-rows: auto minmax(0, max-content) auto;
+  align-content: start;
+}
+
+[data-lumen] .lm-lab-own {
+  display: grid;
+  gap: 8px;
+  padding: 12px var(--lm-pad-x) 16px;
+  border-block-start: 1px solid var(--lm-rule);
+}
+
+[data-lumen] .lm-lab-own__in {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 58px;
+  max-block-size: 168px;
+  padding-block: 8px;
+  line-height: 1.45;
+  resize: none;
+}
+
+/* what she is on: a light that breathes, the words, and the seconds under them */
+[data-lumen] .lm-lab-wait {
+  display: grid;
+  gap: 4px;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-lab-wait__words {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+[data-lumen] .lm-lab-wait__dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  animation: lm-lab-breath calc(1.8s * var(--lm-tempo)) ease-in-out infinite;
+}
+
+@keyframes lm-lab-breath {
+  50% {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+}
+
+[data-lumen] .lm-lab-wait :is(.lm-lab-wait__since, .lm-lab-wait__long) {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-inline-start: 18px;
+  font-size: var(--lm-fs-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink3);
+}
+
+/* ---------- the door: begin a design ---------- */
+
+[data-lumen] .lm-lab-open {
+  display: grid;
+  place-content: center;
+  block-size: 100%;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-first {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+[data-lumen] .lm-lab-first__in {
+  inline-size: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  font: var(--lm-heading-weight) var(--lm-fs-title) / 1.25 var(--lm-heading);
+  letter-spacing: var(--lm-heading-tracking);
+  color: var(--lm-ink);
+  resize: none;
+}
+
+[data-lumen] .lm-lab-first__in::placeholder {
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-lab-first__in:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 1px;
+}
+
+[data-lumen] .lm-lab-first > .lm-btn {
+  justify-self: start;
+}
+
+/* what follows, in three lines */
+[data-lumen] .lm-lab-first__steps {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: lm-lab-step;
+  font-size: var(--lm-fs-read);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lab-first__steps > li {
+  display: grid;
+  grid-template-columns: 1.2em minmax(0, 1fr);
+  counter-increment: lm-lab-step;
+}
+
+[data-lumen] .lm-lab-first__steps > li::before {
+  content: counter(lm-lab-step);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-lab-row {
+  align-items: start;
+}
+
+[data-lumen] .lm-lab-row__words {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-lab-row__said {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-lab-row__said[data-name] {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-row small > span {
+  display: block;
+  text-align: end;
+  white-space: nowrap;
+}
+
 /* ---------- a beginning ---------- */
 
 [data-lumen] .lm-lab-begin {
@@ -784,19 +1108,69 @@
   gap: 18px;
   block-size: 100%;
   max-inline-size: 92em;
-  padding-inline: clamp(12px, 5%, 96px);
+  /* of the window, so the sentence stands where it stood when the panel comes beside it */
+  padding-inline: clamp(12px, 4vw, 84px);
+}
+
+/* as high whatever it says, for the same reason */
+[data-lumen] .lm-lab-begin__under {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-block-size: 8em;
+  font-size: var(--lm-fs-read);
 }
 
 [data-lumen] .lm-lab-begin__said {
-  font: var(--lm-heading-weight) calc(var(--lm-fs-title) * 1.5) / 1.16 var(--lm-heading);
+  --lm-begin: 1.5;
+  font: var(--lm-heading-weight) calc(var(--lm-fs-title) * var(--lm-begin)) / 1.16 var(--lm-heading);
   letter-spacing: var(--lm-heading-tracking);
   text-wrap: pretty;
 }
 
+/* a large window says it larger, as the canvas does */
+@media (min-width: 1700px) and (min-height: 900px) {
+  [data-lumen] .lm-lab-begin__said {
+    --lm-begin: 2.1;
+  }
+}
+
 [data-lumen] .lm-lab-begin__rule {
+  position: relative;
   inline-size: 100%;
   block-size: 1px;
+  overflow: clip;
+  overflow-clip-margin: 14px;
   background: linear-gradient(90deg, color-mix(in oklab, var(--lm-ink) 62%, transparent), transparent);
+}
+
+/* while she is at work a light runs along it, over and over */
+[data-lumen] .lm-lab-begin[data-waits] .lm-lab-begin__rule::after {
+  content: "";
+  position: absolute;
+  inset-block: -1px;
+  inline-size: 24%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--lm-a1), transparent);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  animation: lm-lab-run calc(3.2s * var(--lm-tempo)) ease-in-out infinite;
+}
+
+@keyframes lm-lab-run {
+  from {
+    inset-inline-start: -24%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+[data-lumen] .lm-lab-begin .lm-lab-wait__words {
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-lab-begin .lm-lab-wait__since {
+  font-size: var(--lm-fs-read);
 }
 
 [data-lumen] .lm-lab-begin__now {
@@ -815,5 +1189,15 @@
 
   [data-lumen] :is(.lm-lab-canvas, .lm-lab-point) {
     transition: none;
+  }
+
+  /* the seconds still count: that is what moves then */
+  [data-lumen] .lm-lab-wait__dot {
+    animation: none;
+  }
+
+  [data-lumen] .lm-lab-begin[data-waits] .lm-lab-begin__rule::after {
+    inset-inline-start: 0;
+    animation: none;
   }
 }

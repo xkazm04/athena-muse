@@ -122,6 +122,7 @@ describe("every old address lands on its Lumen home", () => {
     ["#athena", "Your conversation in Core"],
     ["#athena/p1", "Your conversation in Core"],
     ["#chores", "2 chores"],
+    ["#lab", "Design something too big for one answer"],
   ])("%s", async (hash, title) => {
     await open(hash);
     expect(document.querySelector("[data-lumen]")).toBeTruthy();
