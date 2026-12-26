@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
@@ -55,7 +56,11 @@ def test_until_she_chooses_the_whole_report_is_shared(client: TestClient, daemon
     assert [b["id"] for b in shown["structuredContent"]["blocks"]] == share["blocks"]
 
 
-def test_only_the_parts_and_fields_she_shares_reach_the_host(client: TestClient, daemon: Daemon) -> None:
+def test_only_the_parts_and_fields_she_shares_reach_the_host(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # the report says when it was read, and it is read twice here: at one time, or a second may pass between
+    monkeypatch.setattr("athena.report.compose.now_iso", lambda: "2026-12-26T09:00:00Z")
     sid = _channel(daemon)
     token = _lease(client, daemon, sid)["token"]
     r = client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-creators"]})
