@@ -22,6 +22,8 @@ CODES: dict[str, Entry] = {
     "lab.words.overtaken": "You took a step back while Athena read this, so nothing changed. Say it again.",
     "lab.words.unread": "Athena could not turn this into changes, so nothing changed. Say it another way.",
     "lab.about_gone": "What you pointed at is not in the design any more.",
+    # A call she ended herself, on the ledger: nobody pressed Stop.
+    "lab.overtaken": "Your next step made this unnecessary.",
     # What she could not prepare, and why.
     "lab.trouble.asks": "Athena could not prepare the next question.",
     "lab.trouble.drafts": "Athena could not draft ahead.",

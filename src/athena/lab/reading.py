@@ -1,15 +1,18 @@
-"""What a model wrote for a lab, as questions, drafts, ideas and changes (ADR NEXT-a). Pure.
+"""What a model wrote for a lab, as questions, drafts, ideas, scenes and changes (ADR NEXT-a). Pure.
 
 Every list of changes is tried, one change after another, on the design the call was given, through the one
 door (`lab/changes.py`). What does not fit there is left out here, with its reason for the repair and the
 log, so an option never carries a change that could not work when it was written. One bad option, idea or
-change is left out and the rest stands. Whether it still fits when it lands is the session's to check."""
+change is left out and the rest stands. Whether it still fits when it lands is the session's to check.
+
+Nothing in a lab draws a mark, so the marks of an answer are taken off before anything of it is read
+(`lab/plain.py`)."""
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,14 +20,17 @@ from athena.contracts import LAB_POINT_NAME_MAX, LAB_TEXT_MAX, LabSource, LabSou
 from athena.drafts.author import first_object, json_error
 from athena.lab import changes as lab
 from athena.lab.changes import Design, alive
+from athena.lab.lists import homed, renamed, taken
+from athena.lab.plain import LONG, cut, plain, plain_all, shortened
 
 ASK_MAX = 200
 SAYS_MAX = 300  # an option's meaning, a why, a because
 LABEL_MAX = 70
 ASKS_MAX = 4  # questions taken from one answer
 OPTIONS_MIN, OPTIONS_MAX = 2, 4
-IDEAS_MAX = 2
-REPLY_MAX = 600
+IDEAS_ASKED_MAX = 4  # ideas taken from one answer when the person asked for some
+REPLY_MAX = 320  # two full sentences; a longer reply ends after the last one that fits
+DECIDE_MAX = 100  # what the person wants to decide next, named in a line
 NAME_MAX = 40  # a project's name, from her
 
 Change = dict[str, Any]
@@ -49,12 +55,20 @@ class Read:
     #: Of the person's words: they did not answer the question they were said to.
     still_open: bool = False
     #: The waiting questions that the person's words, or a step after they were written, settled or made
-    #: pointless, by number from 1.
+    #: pointless, by number from 1; of their words also what they wanted to decide, numbered after those.
     over: list[int] = field(default_factory=list)
     #: What to look up: each query as written, and the area it is for (empty: the person asked for it).
     look_up: list[tuple[str, str]] = field(default_factory=list)
     #: The scenes said for areas that had none.
     scenes: dict[str, str] = field(default_factory=dict)
+    #: What the person wants to decide next: its question is written after this.
+    decide: str = ""
+    #: The ideas of hers that waited and that the person took, or refused, in their own words. `changes` are
+    #: then what they said beside those, on the design as it is with the ones they took.
+    took: list[str] = field(default_factory=list)
+    refused: list[str] = field(default_factory=list)
+    #: Of the person's words: not all they asked for is in it, so it is asked for once more.
+    short: bool = False
 
 
 class _Bad(Exception):
@@ -73,6 +87,11 @@ def _line(value: Any, most: int, what: str) -> str:
     return text
 
 
+def _reply(value: Any) -> str:
+    """Her reply, cut to its first sentences when it is too long; empty when there is none."""
+    return cut(plain(value[:LONG]), REPLY_MAX) if isinstance(value, str) else ""
+
+
 def _maybe(value: Any, most: int) -> str:
     """Words that may be left out, and are when they do not read."""
     text = " ".join(value.split()) if isinstance(value, str) else ""
@@ -82,36 +101,12 @@ def _maybe(value: Any, most: int) -> str:
 def _object(text: str, key: str, out: Read) -> dict[str, Any] | None:
     raw = first_object(text, key)
     if isinstance(raw, dict):
-        return raw
+        return dict(plain_all(raw))
     out.problems.append(json_error(text) or f'the answer is not one JSON object with "{key}"')
     return None
 
 
 # --- changes ---------------------------------------------------------------------------------------------
-
-
-def homed(design: Design, changes: Iterable[Any]) -> list[Any]:
-    """The changes with an area that is there already taken as that area. Two questions written side by side
-    often add the same one: the second is no fault, and what it puts there belongs to the first."""
-    here = {a["name"].casefold(): k for k, a in design["areas"].items() if alive(a)}
-    same: dict[str, str] = {}  # an area's id as written, without its "a_" -> the area that is there
-    out: list[Any] = []
-    for c in changes:
-        if not isinstance(c, dict):
-            out.append(c)
-            continue
-        if c.get("do") == "area_add" and isinstance(c.get("name"), str):
-            there = here.get(" ".join(c["name"].split()).casefold())
-            if there is not None:
-                same[_bare(c.get("id"))] = there
-                continue
-        moved = {k: same[_bare(c[k])] for k in ("area", "beside") if _bare(c.get(k)) in same}
-        out.append({**c, **moved} if moved else c)
-    return out
-
-
-def _bare(raw: Any) -> str:
-    return _KEY.sub("_", str(raw or "").lower()).strip("_").removeprefix("a_")
 
 
 def fitting(
@@ -167,7 +162,44 @@ def _scenes(raw: Any, design: Design) -> dict[str, str]:
     return out
 
 
-# --- the four answers ------------------------------------------------------------------------------------
+def _ideas(raw: Any, design: Design, rev: int, most: int, out: Read) -> list[dict[str, Any]]:
+    """The first `most` ideas that stand on this design, each in a name none had before."""
+    known = {i["name"].casefold() for i in design["ideas"].values()}
+    ideas: list[dict[str, Any]] = []
+    for n, one in enumerate(raw[:most] if isinstance(raw, list) else [], 1):
+        where = f"idea {n}"
+        try:
+            if not isinstance(one, dict):
+                raise _Bad("it is not an idea")
+            name = _line(one.get("name"), LAB_POINT_NAME_MAX, "its name")
+            says = _line(one.get("text"), LAB_TEXT_MAX, "its text")
+            if name.casefold() in known:
+                raise _Bad(f"{name} was there before")
+            fits, _ = fitting(design, one.get("changes"), "idea", rev, out, where)
+            if not fits:
+                raise _Bad("none of its changes fits the design")
+        except _Bad as e:
+            out.problems.append(f"{where}: {e}")
+            continue
+        known.add(name.casefold())
+        ideas.append({"name": name, "text": says, "changes": fits})
+    return ideas
+
+
+def _judged(raw: Any, field_: str, design: Design, out: Read) -> list[str]:
+    """The ideas that wait and that are named here by their keys. Her reply speaks of each, so one that is not
+    there is asked about once more."""
+    named = raw if isinstance(raw, list) else [raw] if raw else []
+    keys = list(dict.fromkeys(str(k).strip() for k in named))
+    waits = [k for k in keys if design["ideas"].get(k, {}).get("state") == "open"]
+    for key in keys:
+        if key not in waits:
+            out.problems.append(f'"{field_}": none of your ideas that wait has the key {key[:40]}')
+            out.short = True
+    return waits
+
+
+# --- the five answers ------------------------------------------------------------------------------------
 
 
 def asks(
@@ -294,8 +326,8 @@ def _option(
     return option
 
 
-def drafts(text: str, design: Design, rev: int) -> Read:
-    """What she drafted, and her ideas. An empty answer is a right answer."""
+def drafts(text: str, design: Design, rev: int, *, idea: bool = False) -> Read:
+    """What she drafted, and `idea` when one was due. An empty answer is a right answer."""
     out = Read()
     raw = _object(text, "changes", out)
     if raw is None:
@@ -308,46 +340,59 @@ def drafts(text: str, design: Design, rev: int) -> Read:
         area = one.get("for") if isinstance(one, dict) else None
         if isinstance(area, str) and alive(design["areas"].get(area)) and isinstance(one.get("query"), str):
             out.look_up.append((one["query"], area))
-    known = {i["name"].casefold() for i in design["ideas"].values()}
-    listed = raw.get("ideas")
-    for n, one in enumerate(listed[:IDEAS_MAX] if isinstance(listed, list) else [], 1):
-        where = f"idea {n}"
-        try:
-            if not isinstance(one, dict):
-                raise _Bad("it is not an idea")
-            name = _line(one.get("name"), LAB_POINT_NAME_MAX, "its name")
-            says = _line(one.get("text"), LAB_TEXT_MAX, "its text")
-            if name.casefold() in known:
-                raise _Bad(f"{name} was there before")
-            fits, _ = fitting(design, one.get("changes"), "idea", rev, out, where)
-            if not fits:
-                raise _Bad("none of its changes fits the design")
-        except _Bad as e:
-            out.problems.append(f"{where}: {e}")
-            continue
-        known.add(name.casefold())
-        out.ideas.append({"name": name, "text": says, "changes": fits})
+    out.ideas = _ideas(raw.get("ideas"), design, rev, 1 if idea else 0, out)
+    return out
+
+
+def scenes(text: str, design: Design) -> Read:
+    """What the pictures of some areas show. One it says nothing of is no fault of the answer's form: it is
+    asked for another time."""
+    out = Read()
+    raw = _object(text, "draw", out)
+    if raw is not None:
+        out.usable = True
+        out.scenes = _scenes(raw["draw"], design)
     return out
 
 
 def words(text: str, design: Design, rev: int) -> Read:
-    """What the person said, as changes, and her reply. A reply that changes nothing is right too: they may
-    have asked something."""
+    """What the person said, as changes, her reply, the ideas of hers they took or refused, those they asked
+    for and what they want to decide next. A reply that changes nothing is right too: they may have asked
+    something."""
     out = Read()
     raw = _object(text, "said", out)
     if raw is None:
         return out
-    try:
-        out.reply = _line(raw.get("said"), REPLY_MAX, '"said"')
-    except _Bad as e:
-        out.problems.append(str(e))
+    out.reply = _reply(raw["said"])
+    if not out.reply:
+        out.problems.append('"said" is missing')
         return out
+    out.took = _judged(raw.get("took"), "took", design, out)
+    out.refused = [k for k in _judged(raw.get("refused"), "refused", design, out) if k not in out.took]
+    ideas = [design["ideas"][k] for k in out.took]
+    base, theirs = taken(design, ideas, rev), [c for i in ideas for c in i["changes"]]
     wanted = raw.get("changes") or []
-    out.changes, _ = fitting(design, wanted, "words", rev, out, "changes")
+    if ideas and isinstance(wanted, list):  # one written again is the idea's own, and made with it
+        wanted = renamed([c for c in wanted if c not in theirs], base.ids)
+    out.changes, made = fitting(base.design, wanted, "words", rev, out, "changes")
+    out.short = out.short or bool(out.left_out)
+    offered = raw.get("ideas")
+    if offered:  # on the design as their words leave it; one that does not stand is none of what they said
+        left = out.left_out
+        out.ideas = _ideas(offered, made, rev, IDEAS_ASKED_MAX, out)
+        if not isinstance(offered, list):
+            out.problems.append('"ideas" is not a list')
+        out.short, out.left_out = out.short or not out.ideas, left
+    decide = raw.get("decide")
+    out.decide = shortened(" ".join(decide.split()), DECIDE_MAX) if isinstance(decide, str) else ""
+    offers = bool(out.ideas or out.decide or out.took or out.refused)
     # her reply says what she did: with nothing of it done it would not be true
-    out.usable = bool(out.changes) or not wanted
-    out.still_open = not out.changes and raw.get("still_open") is True
-    out.over = _numbers(raw.get("over")) if out.changes else []
+    asked_for = wanted or offered or raw.get("took") or raw.get("refused")
+    out.usable = bool(out.changes) or offers or not asked_for
+    # a change answers the question, unless it stood beside something else they asked for and she says so
+    says_open = raw.get("still_open") is True
+    out.still_open = (says_open and offers) if out.changes else (says_open or offers)
+    out.over = _numbers(raw.get("over"))
     asked = raw.get("look_up")
     if isinstance(asked, list):  # one, whatever form it came in
         asked = asked[0] if asked else None
@@ -366,7 +411,7 @@ def pages(text: str, design: Design, rev: int, read: list[LabSource]) -> Read:
     raw = _object(text, "changes", out)
     if raw is None:
         return out
-    out.reply = _maybe(raw.get("said"), REPLY_MAX)
+    out.reply = _reply(raw.get("said"))
     wanted = raw["changes"] or []
     if not isinstance(wanted, list):
         out.problems.append('"changes" is not a list')

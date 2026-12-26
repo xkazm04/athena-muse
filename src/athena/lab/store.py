@@ -19,13 +19,16 @@ from athena.store import Store
 #: Athena may still give a better one), `owed` (the areas the person touched that she has not drafted for
 #: since, each with the revision), `drafted` (those she has), `put_off` (the round "Not yet" was said in),
 #: `held` (why she prepares nothing for now), `lookups` (what is still to be looked up: `id`, `query`,
-#: `area`, empty when the person asked for it, `rev`, `failed`), `looked` (the queries that were), `draws`
-#: (scenes said for areas opened without one), `pictures` (every picture drawn: `draw`, `look`, `area`,
-#: `picture`), `drawn` (how many), `offered` (the tools she asked about).
+#: `area`, empty when the person asked for it, `rev`, `failed`), `looked` (the queries that were), `wishes`
+#: (what the person asked to decide and has no question yet: `id`, `what`, `rev`, `failed`), `no_idea` (the
+#: person's step after which an idea was due and she had none), `draws` (scenes said for areas opened without
+#: one), `pictures` (every picture drawn: `draw`, `look`, `area`, `picture`), `drawn` (how many), `offered`
+#: (the tools she asked about).
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
-#: (the questions that left the queue, or lost an option, because of it, as they were).
+#: (the questions that left the queue, or lost an option, because of it, as they were), and `settled`, the
+#: wishes the person's words settled before their question was there.
 Body = dict[str, Any]
 
 #: The rounds that are the person's, the ones "Take it back" goes to.

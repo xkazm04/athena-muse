@@ -10,8 +10,8 @@ The person begins with one sentence. Athena asks one question at a time, and eve
 the changes it makes, so a pick changes the canvas at once and no model is waited for. A design is **areas**
 that hold **points**; a point may rest on another (a link), and two that do not fit are a **clash**. Her
 drafts are faint until the person keeps them, and her **ideas** stay apart until the person takes one. The
-person can also say anything in their own words, about the whole or about what they point at. The design never
-closes.
+person can also say anything in their own words, about the whole or about what they point at: something to
+change, ideas to choose from, or what they want to be asked about next. The design never closes.
 
 | Route | Does |
 |---|---|
@@ -55,14 +55,17 @@ every change, and still reads.
 - **A clash** that opens with two or more ways out that stand puts its question first, in its own words when
   it has some, else in its reason (`why` is then empty). Answering it settles the clash. Without ways it is
   shown on the canvas and she is asked for its question, before any other.
-- **Ideas** are numbered `i_1`, `i_2` and a number is never given twice. Taking one applies its changes as they
-  still fit, never over newer words. Its round has the idea's name in `idea`, and `taken` says whether it was
-  taken or refused.
+- **Ideas** are numbered `i_1`, `i_2` and a number is never given twice. The round that brings them, hers or that of
+  the person's words, tells each in `changed` as `new`, by its number. Taking one applies its changes as they
+  still fit, never over newer words. That round has the idea's name in `idea`, and `taken` says whether it was
+  taken or refused. One taken or refused in the person's own words is part of that round of words: `changed` tells
+  it as `kept` or `out`, and taking the round back gives the idea back too (`lab/lists.py`).
 - **Taking back** goes to the person's newest round that stands (an answer, a question put away, words, an
   idea, a keep) and every round after it, Athena's drafts included. The design is then exactly what it was,
   but for `rev`. The question it answered is the first again, those that left with it are back, and those
   written for the later design are gone. In an undo's round `changed` says what moved on the canvas: `new` is
-  back, `out` is gone, `clash` is open again; a point the round had added is `out` and in no list any more.
+  back, `out` is gone, `clash` is open again; a point or an idea the round had added is `out` and in no list any
+  more.
 - **A question put away** is a round with `ask` and no `answer`. It is not asked again in the same words.
 - **Tools** (`lab/tools.py`). `tools.pictures` and `tools.search` are on, or say why not in words that name the
   setting to change: off in Settings, nothing connected, an engine that cannot, a program that is not
@@ -72,10 +75,10 @@ every change, and still reads.
 
 ## What she prepares
 
-Four kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
-`lab-drafts`, `lab-words` and `lab-lookup`; beside them a search (`search`) and a picture (`picture`). At
-most one of each runs for a lab, none holds the project busy, and a pick never waits for one (`lab/think.py`;
-what runs is in `lab/desk.py`, in memory).
+Five kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
+`lab-drafts`, `lab-words`, `lab-lookup` and `lab-scenes`; beside them a search (`search`) and a picture
+(`picture`). At most one of each runs for a lab, none holds the project busy, and a pick never waits for one
+(`lab/think.py`; what runs is in `lab/desk.py`, in memory).
 
 - **Questions** are written while fewer than `lab_asks_ready` wait behind the one the person reads, or an open
   clash has none. One alone while none is ready, else at most two in a call. She works from the person's own
@@ -87,33 +90,57 @@ what runs is in `lab/desk.py`, in memory).
   leave: one written ahead could not know the newest answer. The first and one about a clash never leave so.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an
-  answer overtook them, never what is kept, and a draft rests only on what is kept. An idea is rare.
-- **Their own words** (`say`) apply as changes with her reply in the round. When they answered a question it
-  leaves, and its clash is settled; when they only asked something back it stays. When their words changed the
-  design, the waiting questions they settled leave too, and any that came while the words were read, since it
-  had not heard them. The words can be at most 2,000 characters.
+  answer overtook them, never what is kept, and a draft rests only on what is kept.
+- **An idea of hers** is due by rule, and only then does the drafts call hear of ideas: with three kept areas or
+  more, fewer than three of her ideas open, and four steps of the person's since the last one was offered or asked
+  for, eight after they refused two in a row, by a click or in words. A step taken back is none. It is to surprise, from where two areas
+  meet or from what every project of its kind does the same way. When she has none it is asked for with the
+  drafts after the next step. No call is made for it alone.
+- **Their own words** (`say`) apply as changes with her reply in the round, at most 320 characters. When they
+  answered a question it leaves, and its clash is settled; when they only asked for something it stays. When their
+  words changed the design, the waiting questions they settled leave too, and any that came while the words were
+  read, since it had not heard them. The words can be at most 2,000 characters. What they want to choose from
+  comes as something to pick, never as text in the reply:
+  - *Ideas* ("give me ideas", "what could be different"): one to four, open on the canvas like hers. They stand on
+    the design as the same words left it, and a step back takes them with those words.
+  - *A question* ("let us decide how it looks", "show me options for the ending"): the words' answer names what they
+    want to decide, and the next call writes that question, alone and whatever the plan has left. It has
+    `asked_for`, and stands behind an open clash and before all that wait, also when it was put away before; one
+    that waits about the same leaves for it. It is asked for once. When none comes that is a `trouble`, `think`
+    asks again and the person's next step forgets it. It is dropped when later words settle it, with a stop, and
+    with the words it came from when they are taken back.
+- **An idea that waits, in their words** ("take the one with the chart", "no, not the slang"). That call is told each
+  with its key and its changes, and answers with the keys of those they took (`took`) and refused (`refused`). The
+  changes of one they took are made by the daemon, as with a click and never over what is newer than the idea; what
+  else they said comes after them in the same round and wins, so "take it, but only at night" is the idea and that
+  difference. A key that does not wait is asked for once more. Neither answers a question by itself. One that is
+  clicked while the words are read stays as it was clicked.
 - **Reading** (`lab/reading.py`). Every list of changes is tried on the design the call was given. A change that
   does not fit is left out; an option with nothing left, or one that does the same as another, goes; a
   question needs two that stand. An answer that cannot be used is asked for once more with what was wrong; of
-  the person's words also one that fits only in part, since her reply speaks of all of it. The raw answer that
-  could not be used is kept beside the project's files (`spaces/<id>/lab/`, the newest three) and erased with it.
+  the person's words also one that fits only in part, since her reply speaks of all of it. Nothing here draws
+  marks, so stars, underscores and backticks around words, a heading's `#` and the numbers of a list are taken off
+  every text (`lab/plain.py`); an address and a word like `snake_case` stay. A reply that is too long ends with its
+  last whole sentence that fits. The raw answer that could not be used is kept beside the project's files
+  (`spaces/<id>/lab/`, the newest three) and erased with it.
 - **Landing late.** The person goes on meanwhile. Each part is checked again against the design as it stands;
   what was written before an undo is dropped whole, and an undo or the person's own words end what is under
   way and begin it again. A project closed or erased meanwhile takes nothing.
 - **When it does not work** the lab says so in `trouble` with a plain sentence, the design is untouched, and
   the person's next step or `think` tries again. `stop` ends what runs and is no trouble; nothing starts until
-  the person does something.
+  the person does something. On the ledger a call that was stopped says "You stopped her.", and one that their next
+  step overtook "Your next step made this unnecessary."; both have `ok: false`, since no answer came.
 - **When the plan or the month's budget is nearly used up** nothing is prepared ahead and `held` says why. It
-  is no failure: it goes when a check finds room again, and what the person says or asks to be looked up is
-  still done.
+  is no failure: it goes when a check finds room again, and what the person says, asks to be looked up or asks to
+  decide is still done.
 - **A tool that is missing** may be asked about once in a design's life, when what is being decided turns on it:
   a question of kind `tool` with one option that `opens` the setting and one that goes on without. It is never
   the first question, not asked about a tool the person switched off, and leaves when the tool is there.
 - **What a call is told** (`lab/prompts.py`): the sentence, the whole design with the areas touched last in
   full, the last ten steps and what the person said before them, the questions waiting and put away, and what
-  was taken out or refused. The design is fenced as data and held under 24,000 characters: over that, the
-  areas farthest from the last steps keep their points' names only, and the text says which. The large design
-  of the tests (91 points) is about 19,000, so nothing of it is left out.
+  was taken out or refused; the call that reads their words also her open ideas, whole. The design is fenced as data and
+  held under 24,000 characters: over that, the areas farthest from the last steps keep their points' names only,
+  and the text says which. The large design of the tests (91 points) is about 19,000, so nothing of it is left out.
 
 ## Looking things up
 
@@ -142,10 +169,14 @@ for every project. Who thinks does not change. Every search of Athena's follows 
 ## Pictures
 
 One for each kept area, drawn one at a time and only while she is on nothing else for this lab
-(`lab/drawing.py`). With pictures on, the prompts ask for a scene (`draw`) with each new area; an area without one
-gets it from the next drafts, and no call is made for that alone. It is drawn in the design's `look`, and before
-there is one in a plain painted style (`pictured.PLAIN_LOOK`). When the look changes, all are drawn again, the
-newest area first, and the old one stands until the new one is there.
+(`lab/drawing.py`). With pictures on, the prompts ask for a scene (`draw`) with each new area. One opened without a
+scene, as when a drawer is connected in the middle of a design, gets it from the next drafts; and when nothing else
+is to be drawn, one small call (`lab-scenes`) says them for the kept areas that have none, at most eight at a time,
+from each one's name, what it is about and its kept points. That call is she preparing: the plan and the budget
+hold it back, a stop ends it, it costs nothing while pictures are off or used up, and an area it brings none for is
+asked about three times in all. The first scene said stands. It is drawn in the design's `look`, and before there is
+one in a plain painted style (`pictured.PLAIN_LOOK`). When the look changes, all are drawn again, the newest area
+first, and the old one stands until the new one is there.
 
 - **Beside the design, not in it.** A picture makes no round and an undo loses none: an area that comes back, or a
   look taken back, has its picture again. They are erased with the project; the export names them.
@@ -175,11 +206,13 @@ They are read and changed with the plans' settings (`GET` and `PUT /usage/settin
 
 ## Code
 
-`src/athena/lab/`: `changes.py` (the one door), `view.py` (the wire), `session.py` (every write, the questions
+`src/athena/lab/`: `changes.py` (the one door), `lists.py` (lists of changes made ready for it, and an idea taken
+with what else was said), `view.py` (the wire), `session.py` (every write, the questions
 ready), `store.py` (the two tables), `routes.py`, `think.py` (what she prepares and when), `desk.py` (what runs
 now, and which tool failed), `calls.py` (one model call: held, asked again, noted, failed), `lookup.py`,
 `drawing.py`, `pictured.py` (which picture stands for what), `tools.py` (what is there and why not), `prompts.py`
-(what a call is told), `reading.py` (what came back), `scripted.py` (the scripted engine's answers). Athena's side
+(what a call is told), `reading.py` (what came back), `plain.py` (its marks taken off, and a text cut at a
+sentence), `scripted.py` (the scripted engine's answers). Athena's side
 comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
 and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
 
@@ -188,7 +221,10 @@ and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/at
 `scripts/showcase_fixture.py` seeds Lighthouse keepers (simulated), an invented game on the scripted engine:
 32 points in six areas under one sentence, two of them drafts, reached by seven answers, with two questions
 waiting. `node scripts/look.mjs '#p/{lighthouse}'` opens a place of it. On the scripted engine every
-question, draft and reply is made by rule and marked "(Simulated)".
+question, draft and reply is made by rule and marked "(Simulated)". There "ideas" in the person's words brings one
+idea, "decide" the question about what follows it (three looks with their scenes when that has "look" in it), and
+"look up" at their beginning a search. "Take" and "refuse" (or "no", "not" where a part of the sentence begins) judge
+the waiting idea they name, else the first, and what follows "but" is the difference.
 
 ## How it was verified
 
@@ -204,12 +240,16 @@ question, draft and reply is made by rule and marked "(Simulated)".
 - `tests/test_lab_showcase.py`: the showcase's lab is the design the window's tests draw.
 - `tests/test_lab_think.py`: what she prepares, each rule on its own; and random steps of every kind, also in
   the middle of her calls, with answers of which many are wrong: after each step every question fits, nothing
-  is left under way and a lab without a question says why (12 seeds in the suite; `LAB_SEEDS=150` run once,
-  2026-12-26, half of them with a search and a drawer that fail now and then). `tests/test_lab_reading.py`,
+  is left under way, a lab without a question says why, and nothing the person asked to decide is left waiting
+  (12 seeds in the suite; `LAB_SEEDS=150` run on 2026-12-26, half of them with a search and a drawer that fail now and
+  then). `tests/test_lab_reading.py`,
   `tests/test_lab_prompts.py`: what is read, and what is told.
 - `tests/test_lab_lookup.py`: each rule of looking up over a mock web read by the real reader, among them a page that
   gives orders to a model that obeys them, and one that lies about its address. `tests/test_lab_drawing.py`: which
-  picture is drawn when, what stands meanwhile, failures and limits; and the question about a missing tool.
+  picture is drawn when, what stands meanwhile, failures and limits, the scenes said for areas without one; and the
+  question about a missing tool. `tests/test_lab_choices.py`: ideas asked for, ideas taken and refused in words (on 400 random
+  designs the same as a click and then the words, and taken back in one step), an idea that is due, and the question
+  the person asks for. `tests/test_lab_plain.py`: which marks go and what stays.
 - `scripts/lab_walk.py` walks a lab on a real engine through the real routes and prints the whole walk to be
   read. 2026-12-26, one walk each, a person who reads every question for 12 seconds:
 
@@ -234,5 +274,16 @@ question, draft and reply is made by rule and marked "(Simulated)".
   what was still waiting; it is now.
 - A search through Codex with Claude Code as the engine that thinks (2026-12-26): 6.4 s, 8 pages, of which 6 were PDFs
   Athena cannot read. A search now leaves documents out before it counts.
+- Ideas, a question asked for, and scenes (Sonnet on the lighthouse design of 91 points, 2026-12-26, one call each):
+  "Give me a few wild ideas ..." brought four ideas in 22.8 s, each with changes that fit; "Let us decide how the game
+  looks. Show me a few directions." was read in 3.9 s and its question, three looks with their scenes, came 11.8 s
+  later; eight areas without a scene got one each in 7.6 s. The reply to the first had 339 characters and lost its
+  second sentence to the limit of 320; the call is now asked for 260, and the two replies after that had 232 and 216.
+- A walk of 8 steps from the same design with that (2026-12-26, n = 1): an idea was due in two of seven drafts calls, and
+  each brought one, with changes in two areas. 0 of 151 changes did not fit, no answer was asked for twice.
+- An idea taken in words (Sonnet on the same design with three ideas waiting, 2026-12-26, one call, 13.1 s): "Take the
+  one with the chart, but only against the great beasts. And no, not the slang. Raising the lamp should cost glass
+  only." took the one, refused the other and left the third waiting. Its two points came with the difference in their
+  words, the lamp was changed, nothing was dropped, and the question that waited stayed.
 - The seeded showcase served by its script in a process of its own and walked over HTTP (2026-12-26): read,
   answered, refused the second time, taken back, `lab_changed` heard on `/events`.

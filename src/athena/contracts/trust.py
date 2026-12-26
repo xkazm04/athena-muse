@@ -374,6 +374,9 @@ class LedgerRow(TypedDict):
     latency_ms: int
     ok: bool
     error: NotRequired[str]
+    #: The code of `error` where the registry knows the sentence. `lab.overtaken` is no failure: she ended the
+    #: call herself, because the person had moved on.
+    error_code: NotRequired[Phrase]
     #: What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
     #: where the key changes only with the kinds that hold records, the pins or the brief.
     tag: NotRequired[str]

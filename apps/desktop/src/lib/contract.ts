@@ -1136,6 +1136,11 @@ export interface LedgerRow {
   ok: boolean;
   error?: string;
   /**
+   * The code of `error` where the registry knows the sentence. `lab.overtaken` is no failure: she ended the
+   * call herself, because the person had moved on.
+   */
+  error_code?: Phrase;
+  /**
    * What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
    * where the key changes only with the kinds that hold records, the pins or the brief.
    */
@@ -7057,10 +7062,12 @@ export interface LabAsk {
   because?: string;
   /** the clash it settles */
   clash?: string;
+  /** the person asked to decide this and waits for it; omitted on any other */
+  asked_for?: boolean;
 }
 
 export interface LabChanged {
-  /** a point or an area */
+  /** a point, an area or an idea */
   id: string;
   what: LabWhat;
 }

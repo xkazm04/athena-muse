@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import IO, Any
 from urllib.parse import urlsplit
 
-from athena.codes import said
+from athena.codes import Said, said
 from athena.contracts import EngineId, Phrase, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.oplines import parse_reply
@@ -64,6 +64,12 @@ class Ended(EngineError):
         self.code = code
 
 
+class Stop(threading.Event):
+    """A Stop that can say why it was set, when it was not the person who pressed it."""
+
+    why: Said | None = None
+
+
 @dataclass(frozen=True)
 class CallLimits:
     """What ends a model call early: a wall clock (None: none at all, a draft's writing) and a Stop."""
@@ -79,7 +85,15 @@ class CallLimits:
     outer: tuple[threading.Event, ...] = ()
 
     def pressed(self) -> bool:
-        return any(e.is_set() for e in (*self.outer, self.cancel) if e is not None)
+        return self.stopped() is not None
+
+    def stopped(self) -> Ended | None:
+        """What a Stop ends the call with, in its own words when it has any; None while none is set."""
+        for stop in (*self.outer, self.cancel):
+            if stop is not None and stop.is_set():
+                why = stop.why if isinstance(stop, Stop) else None
+                return Ended(STOPPED) if why is None else Ended(why.text, why.code)
+        return None
 
     def started(self) -> CallLimits:
         if self.timeout_s is None or self.deadline is not None:
@@ -92,8 +106,8 @@ class CallLimits:
 
     def ended(self) -> Ended | None:
         """Why the call ends now; None while it may go on."""
-        if self.pressed():
-            return Ended(STOPPED)
+        if (stopped := self.stopped()) is not None:
+            return stopped
         left = self.left()
         if left is None or left > 0:
             return None
@@ -214,9 +228,10 @@ def stopped() -> bool:
 
 
 def check_stopped() -> None:
-    """Raises EngineError(STOPPED) once the person pressed Stop: a call not yet started never starts."""
-    if stopped():
-        raise EngineError(STOPPED)
+    """Raises EngineError(STOPPED), or the Stop's own words, once it is set: a call not yet started never
+    starts."""
+    if (end := current_limits().stopped()) is not None:
+        raise end
 
 
 class _Job:

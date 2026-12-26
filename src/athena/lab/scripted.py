@@ -1,7 +1,7 @@
-"""The scripted engine's answers in a lab (ADR NEXT-a): questions, drafts, words and what pages say by rule,
-deterministic and marked simulated. The engine recognises the calls by their headings (lab/prompts.py); what
-it answers is read and checked like a model's (lab/reading.py). It cannot search or draw itself: a scene and a
-thing to look up are named only where the call offers them."""
+"""The scripted engine's answers in a lab (ADR NEXT-a): questions, drafts, words, scenes and what pages say by
+rule, deterministic and marked simulated. The engine recognises the calls by their headings (lab/prompts.py);
+what it answers is read and checked like a model's (lab/reading.py). It cannot search or draw itself: a scene
+and a thing to look up are named only where the call offers them."""
 
 from __future__ import annotations
 
@@ -9,7 +9,13 @@ import json
 import re
 from typing import Any
 
-from athena.lab.prompts import ASKS_HEADING, DRAFTS_HEADING, PAGES_HEADING, WORDS_HEADING
+from athena.lab.prompts import (
+    ASKS_HEADING,
+    DRAFTS_HEADING,
+    PAGES_HEADING,
+    SCENES_HEADING,
+    WORDS_HEADING,
+)
 
 MARK = "(Simulated)"
 _AREA = re.compile(r'^AREA (\S+) "(.*?)"', re.M)
@@ -25,7 +31,14 @@ _ASKED = re.compile(
 
 _FOR = re.compile(r"for the area (a_\S+)")
 _BARE = re.compile(r"^These have no scene yet: (a_\S+)", re.M)
-_DRAWS, _LOOKS_UP = "\nPICTURES\n", 'add "look_up"'
+_WISH = re.compile(r"^The person asked to decide this next: (\".*?\")\. ", re.M)
+_DRAWS, _LOOKS_UP, _IDEA_DUE = "\nPICTURES\n", 'add "look_up"', "one idea is due now"
+#: What the person's words hold when they want something to choose from.
+_IDEAS, _DECIDE = re.compile(r"\bideas\b", re.I), re.compile(r"\bdecide\b\s*(.*)", re.I)
+
+#: Her ideas that wait, as that call is told of them, and the words that take one or refuse it.
+_WAITS = re.compile(r"^(i_\d+) (.+?): .*\n  its changes: (\[.*\])$", re.M)
+_TAKE, _REFUSE = re.compile(r"\btake\b", re.I), re.compile(r"\brefuse\b|^ ?(?:and )?(?:no|not)\b", re.I)
 
 #: What a design could hold beside what is there, one after another.
 _SECTIONS = ("Who comes", "What they do", "What it takes", "What it costs", "Who looks after it", "The start")
@@ -66,10 +79,42 @@ def _clash_ask(clash: str, a: str, b: str) -> dict[str, Any]:
     return {"ask": f"{MARK} Which of the two gives way?", "why": why, "clash": clash, "options": options}
 
 
+def _wished(wish: str, user: str, areas: list[tuple[str, str]], points: list[str]) -> dict[str, Any]:
+    """The question the person asked for: about a look three to see, about anything else two points."""
+    ask = {"ask": f"{MARK} You decide: {wish}?", "why": f"{MARK} You asked for it.", "advise": "o1"}
+    if "look" in wish.lower():
+        looks = ("Soft pencil, pale paper", "Cut paper in loud colours", "Dark ink and one lamp")
+        options = [_option(f"o{n}", x, [{"do": "look", "words": f"{x}."}]) for n, x in enumerate(looks, 1)]
+        if _DRAWS in user:
+            options = [{**o, "draw": f"{MARK} The same place in every one"} for o in options]
+        return {**ask, "options": options}
+    here = areas[-1][0] if areas else "a_new"
+    opened = [] if areas else [_area(here, "The start", f"{MARK} A section", user)]
+    options = [
+        _option(f"o{n}", label, [*opened, _point(f"way_{n}", here, _free(points, label))])
+        for n, label in enumerate(("One way", "Another way"), 1)
+    ]
+    return {**ask, "options": options}
+
+
+def _idea(user: str, areas: list[str], points: list[str]) -> dict[str, Any]:
+    """An idea that adds a point in the first two areas."""
+    n = 1
+    while f"An idea by rule {n}" in user:
+        n += 1
+    changes = [
+        _point(f"idea_{n}_{k}", area, _free(points, "Of an idea", k)) for k, area in enumerate(areas[:2], 1)
+    ]
+    text = f"{MARK} Others do it one way. This one does it another way."
+    return {"name": f"An idea by rule {n}", "text": text, "changes": changes}
+
+
 def asks(user: str) -> dict[str, Any]:
     areas, points = _AREA.findall(user), [name for _, _, name in _POINT.findall(user)]
     wanted, asked = _WANTED.search(user), len(_ASKED.findall(user))
     told = _ABOUT.search(user)
+    if wish := _WISH.search(user):
+        return {"asks": [_wished(json.loads(wish.group(1)), user, areas, points)]}
     out: list[dict[str, Any]] = []
     for key, a, b in _CLASH.findall(user):
         if told and key == told.group(1):
@@ -100,21 +145,31 @@ def asks(user: str) -> dict[str, Any]:
 
 
 def drafts(user: str) -> dict[str, Any]:
-    """One draft in the first area named, resting on its first kept point, while the design holds none."""
+    """One draft in the first area named, resting on its first kept point, while the design holds none; and an
+    idea when one is due."""
     points, areas = _POINT.findall(user), _AREA.findall(user)
     kept = [key for key, state, _ in points if state == "kept"]
+    due = (
+        {"ideas": [_idea(user, [key for key, _ in areas], [n for _, _, n in points])]}
+        if _IDEA_DUE in user
+        else {}
+    )
     if not areas or not kept or any(state == "draft" for _, state, _ in points):
-        return {"changes": [], "ideas": []}
+        return {"changes": [], **due}
     named = re.search(r"^Draft for these areas: (\S+)", user, re.M)
     name = _free([n for _, _, n in points], "A draft of hers")
     draft = _point("draft", named.group(1) if named else areas[0][0], name)
     link = {"do": "link", "point": "p_draft", "on": kept[0], "why": f"{MARK} It follows from it."}
-    out: dict[str, Any] = {"changes": [draft, link], "ideas": []}
+    out: dict[str, Any] = {"changes": [draft, link], **due}
     if _LOOKS_UP in user.lower() and "Looked up already" not in user:
         out["look_up"] = [{"query": "how sections are usually made", "for": draft["area"]}]
     if bare := _BARE.search(user):
         out["draw"] = {bare.group(1): f"{MARK} A quiet place"}
     return out
+
+
+def scenes(user: str) -> dict[str, Any]:
+    return {"draw": {key: f"{MARK} A quiet place for: {name}" for key, name in _AREA.findall(user)}}
 
 
 def pages(user: str) -> dict[str, Any]:
@@ -128,13 +183,44 @@ def pages(user: str) -> dict[str, Any]:
     return {"said": reply, "changes": [{**find, "pages": [1]}]}
 
 
+def _about_ideas(user: str, said: str) -> dict[str, Any] | None:
+    """The ideas that wait, taken or refused as each part of what was said has it: those it names, else the
+    first. What follows "but" is the difference to the first one taken."""
+    waits = _WAITS.findall(user)
+    took: list[str] = []
+    refused: list[str] = []
+    for part in re.split(r"[,;.]", said) if waits else []:
+        into = took if _TAKE.search(part) else refused if _REFUSE.search(part) else None
+        if into is not None:
+            named = [key for key, name, _ in waits if re.search(rf"{re.escape(name)}\b", part, re.I)]
+            into += [k for k in named or [waits[0][0]] if k not in (*took, *refused)]
+    if not took and not refused:
+        return None
+    out: dict[str, Any] = {"said": f"{MARK} So it is.", "changes": [], "took": took, "refused": refused}
+    if took and (m := re.search(r"\bbut\b\s*(.+)", said, re.I)):
+        its = json.loads(next(changes for key, _, changes in waits if key == took[0]))
+        new = next((c["id"] for c in its if c["do"] == "point_add"), "")
+        out["changes"] = [{"do": "point_change", "id": new, "text": f"{MARK} But {m.group(1)}"[:600]}]
+    return {**out, "still_open": True}
+
+
 def words(user: str) -> dict[str, Any]:
-    """What the person said, kept as a point where they pointed, else in the last area."""
+    """What the person said, kept as a point where they pointed, else in the last area; an idea when they say
+    "ideas", what they want to decide when they say "decide", and an idea that waits when they take or refuse
+    it."""
     said = json.loads(m.group(1)) if (m := _SAYS.search(user)) else ""
     areas, points = [key for key, _ in _AREA.findall(user)], _POINT.findall(user)
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
     name = _free([n for _, _, n in points], "In your words")
     text = f"{MARK} {' '.join(said.split())}"[:600]
+    if areas and _IDEAS.search(said):
+        idea = _idea(user, areas, [n for _, _, n in points])
+        return {"said": f"{MARK} Here is one to choose.", "changes": [], "ideas": [idea]}
+    if wish := _DECIDE.search(" ".join(said.split())):
+        what = wish.group(1).split(".")[0].strip() or "what comes next"
+        return {"said": f"{MARK} That question comes next.", "changes": [], "decide": what}
+    if (judged := _about_ideas(user, " ".join(said.split()))) is not None:
+        return judged
     reply = f"{MARK} I kept what you said as a point."
     if at.startswith("p_"):
         return {"said": reply, "changes": [{"do": "point_change", "id": at, "text": text}]}
@@ -147,7 +233,13 @@ def words(user: str) -> dict[str, Any]:
 
 def answer(system: str, user: str) -> str | None:
     """The JSON a lab's call is answered with, or None when the call is not a lab's."""
-    made_by = {ASKS_HEADING: asks, DRAFTS_HEADING: drafts, WORDS_HEADING: words, PAGES_HEADING: pages}
+    made_by = {
+        ASKS_HEADING: asks,
+        DRAFTS_HEADING: drafts,
+        WORDS_HEADING: words,
+        PAGES_HEADING: pages,
+        SCENES_HEADING: scenes,
+    }
     for heading, made in made_by.items():
         if system.startswith(heading):
             return json.dumps(made(user), ensure_ascii=False)

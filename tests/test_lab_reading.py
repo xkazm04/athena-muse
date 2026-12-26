@@ -150,14 +150,16 @@ def test_drafts_and_ideas_are_read_and_none_is_a_right_answer() -> None:
     assert read.usable and (read.changes, read.ideas, read.problems) == ([], [], [])
     bell = {"name": "A bell", "text": "It rings.", "changes": [point("p_bell", "A bell")]}
     empty = {"name": "Nothing", "text": "It does nothing.", "changes": []}
-    made = {"changes": [point("p_lamp", "A lamp"), out("p_bread")], "ideas": [bell, bell, "?"]}
-    read = reading.drafts(json.dumps(made), design(), REV)
+    made = {"changes": [point("p_lamp", "A lamp"), out("p_bread")], "ideas": [bell, {**bell, "name": "Two"}]}
+    assert reading.drafts(json.dumps(made), design(), REV).ideas == []  # none was due
+    read = reading.drafts(json.dumps(made), design(), REV, idea=True)
     assert [c["id"] for c in read.changes] == ["p_lamp"] and [i["name"] for i in read.ideas] == ["A bell"]
     assert "a draft never changes what is kept" in " ".join(read.problems)
     refused = design()
     refused["ideas"]["i_1"] = {"name": "a BELL", "state": "refused"}
-    read = reading.drafts(json.dumps({"changes": [], "ideas": [bell, empty]}), refused, REV)
-    assert read.ideas == [] and len(read.problems) == 2 and read.usable
+    for bad, why in ((bell, "A bell was there before"), (empty, "none of its changes"), ("?", "not an idea")):
+        read = reading.drafts(json.dumps({"changes": [], "ideas": [bad]}), refused, REV, idea=True)
+        assert read.ideas == [] and why in read.problems[-1] and read.usable
     assert not reading.drafts("Nothing to add.", design(), REV).usable
 
 
@@ -176,4 +178,78 @@ def test_words_need_a_reply_that_is_true() -> None:
 def test_words_name_the_waiting_questions_they_settled() -> None:
     made = {"said": "Rye it is.", "changes": [reword("p_bread", "Rye.")], "over": [1, "2", True, 3]}
     assert reading.words(json.dumps(made), design(), REV).over == [1, 3]
-    assert reading.words(json.dumps({**made, "changes": []}), design(), REV).over == []  # nothing was decided
+
+
+def idea(name: str, *changes: Change) -> dict[str, Any]:
+    return {"name": name, "text": "Others bake at noon. This one rings.", "changes": list(changes)}
+
+
+def test_words_bring_the_ideas_the_person_asked_for() -> None:
+    def read(*ideas: Any, changes: tuple[Change, ...] = (), **more: Any) -> reading.Read:
+        made = {"said": "They all ring.", "changes": list(changes), "ideas": list(ideas), **more}
+        return reading.words(json.dumps(made), design(), REV)
+
+    many = [idea(f"Bell {n}", point(f"p_{n}", f"Bell {n}")) for n in range(6)]
+    got = read(*many)
+    assert [i["name"] for i in got.ideas] == ["Bell 0", "Bell 1", "Bell 2", "Bell 3"]
+    assert got.usable and got.still_open and not got.short and got.changes == []
+    # one that does not stand is left out without a second call; with none left her reply is not true
+    lost = idea("Lost", reword("p_none", "x"))
+    got = read(many[0], lost, "?")
+    assert [i["name"] for i in got.ideas] == ["Bell 0"] and got.usable and not got.short
+    assert "idea 2: point_change" in " ".join(got.problems) and "idea 3" in " ".join(got.problems)
+    assert not read(lost).usable and read(lost).short
+    alone = reading.words(json.dumps({"said": "One.", "changes": [], "ideas": many[0]}), design(), REV)
+    assert not alone.usable and alone.problems == ['"ideas" is not a list']
+    # they stand on the design as the same words leave it, and a change beside them is taken all the same
+    lamp = point("p_lamp", "A lamp")
+    got = read(idea("Bright", reword("p_lamp", "Two lamps.")), changes=(lamp,))
+    assert [c["id"] for c in got.changes] == ["p_lamp"] and [i["name"] for i in got.ideas] == ["Bright"]
+    assert not got.still_open and read(many[0], changes=(lamp,), still_open=True).still_open
+    got = read(lost, changes=(lamp,))
+    assert got.usable and got.short and got.ideas == []
+
+
+def test_words_say_what_the_person_wants_to_decide() -> None:
+    def read(**more: Any) -> reading.Read:
+        return reading.words(json.dumps({"said": "It comes.", "changes": [], **more}), design(), REV)
+
+    got = read(decide=" how the\n bakery **looks** ")
+    assert (got.decide, got.usable, got.still_open) == ("how the bakery looks", True, True)
+    assert len(read(decide="x " * 80).decide) <= reading.DECIDE_MAX
+    for nothing in ("", None, ["look"], 4):
+        got = read(decide=nothing)
+        assert (got.decide, got.usable, got.still_open) == ("", True, False)
+    salt = [point("p_salt", "Salt")]
+    assert not read(decide="the look", changes=salt).still_open
+    assert read(decide="the look", changes=salt, still_open=True).still_open
+
+
+def test_a_reply_that_is_too_long_ends_with_its_last_whole_sentence_and_is_not_asked_for_again() -> None:
+    said = "The oven stays warm all night, so whoever comes late still finds bread. " * 8
+    for got in (
+        reading.words(json.dumps({"said": said, "changes": []}), design(), REV),
+        reading.pages(json.dumps({"said": said, "changes": []}), design(), REV, []),
+    ):
+        assert got.usable and got.problems == [] and got.reply.endswith("still finds bread.")
+        assert reading.REPLY_MAX - 72 < len(got.reply) <= reading.REPLY_MAX
+
+
+def test_marks_are_taken_off_everything_a_person_reads_and_nothing_else() -> None:
+    salt = {**point("p_salt", "**Salt** in all"), "text": "Use `sea_salt`, see https://a.example/_x_/."}
+    asked = {**ask("Is it *salted*?", option("yes", salt), option("no")), "why": "# They said **so**."}
+    (got,) = asks({**asked, "advise": "yes", "because": "1) It _is_."}).asks
+    assert (got["ask"], got["why"], got["because"]) == ("Is it salted?", "They said so.", "It is.")
+    assert got["options"][0]["changes"][0] == {
+        **point("p_salt", "Salt in all"),
+        "text": "Use sea_salt, see https://a.example/_x_/.",
+    }
+    made = {"said": "**Four** of them:\n1. **The bell** rings.\n2. The lamp", "changes": []}
+    assert reading.words(json.dumps(made), design(), REV).reply == "Four of them: The bell rings. The lamp"
+
+
+def test_scenes_are_read_for_areas_that_are_there() -> None:
+    made = {"draw": {"a_oven": " An oven, **glowing** ", "a_none": "Nothing", "a_x": 3}}
+    read = reading.scenes(json.dumps(made), design())
+    assert read.usable and read.scenes == {"a_oven": "An oven, glowing"}
+    assert reading.scenes('{"draw": {}}', design()).usable and not reading.scenes("None.", design()).usable

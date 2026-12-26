@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { CandidateProbe, Connection, EngineOption, EngineStatus, GlobalSpend, LedgerPage, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
+import type { CandidateProbe, Connection, EngineOption, EngineStatus, GlobalSpend, LedgerPage, LedgerRow, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
@@ -362,6 +362,15 @@ describe("costs and data", () => {
     expect(screen.getAllByText("$0.004 est.").length).toBeGreaterThan(0);
     expect(screen.getByText("1,200 / 300")).toBeTruthy();
     expect(screen.getByText("812 ms")).toBeTruthy();
+  });
+
+  it("marks a call that failed, and not one the person's next step overtook", async () => {
+    const row: LedgerRow = { id: 1, ts: "2026-12-26T02:51:43Z", surface: "design", space_id: "", engine: "claude_code", model: "sonnet", cost_estimated: true, latency_ms: 18000, ok: false };
+    const overtaken = { ...row, error: "Your next step made this unnecessary.", error_code: { code: "lab.overtaken", values: {} } };
+    vi.mocked(api.ledger).mockResolvedValue({ rows: [overtaken, { ...row, id: 2, error: "It timed out." }], totals: { calls: 2, cost_usd: 0, cost_estimated: false }, months: [] });
+    await open("#settings/costs");
+    expect(screen.getByText("It timed out.").closest("tr")!.hasAttribute("data-failed")).toBe(true);
+    expect(screen.getByText("Your next step made this unnecessary.").closest("tr")!.hasAttribute("data-failed")).toBe(false);
   });
 
   it("says of a month on a plan that nothing was billed, with the plan use apart", async () => {

@@ -12,8 +12,9 @@ It reads each question for `--wait` seconds first. Nobody judges the questions h
 to be read.
 
 With `--search N` at most N things are looked up, the last of them for the person, who asks for it in their
-own words; with `--pictures N` Codex draws at most N. At the end the walk waits until she is on nothing any
-more. On the scripted engine both are simulated and reach no network.
+own words; with `--pictures N` Codex draws at most N. On the scripted engine both are simulated and reach no
+network. At the end the walk waits until she is on nothing any more, so what the last step called for, such as
+an idea that was due, is told too.
 
 Every prompt and raw answer, each picture, the walk and its figures are kept under `runs/lab/` (never
 committed). A real engine uses the plan of whoever is signed in on this computer."""
@@ -147,6 +148,7 @@ class Walk:
         self.first = 0.0
         self.lab: dict[str, Any] = {}
         self.told = 0  # the rounds read so far
+        self.offered: dict[str, str] = {}  # her ideas told so far, by name
         self.looks_up = ""  # said instead of the first of `words`
 
     def tell(self, line: str = "") -> None:
@@ -247,7 +249,7 @@ class Walk:
             self.tell()
             if r.get("reply"):
                 self.tell(f"   she says: {r['reply']}")
-            for c in r["changed"]:
+            for c in (c for c in r["changed"] if not c["id"].startswith("i_")):
                 p = points.get(c["id"], {"name": c["id"], "text": ""})
                 self.tell(f"   ... {hers[r['source']]}, {c['what']}: {p['name']}: {p.get('text', '')}")
                 if p.get("like"):
@@ -255,8 +257,15 @@ class Walk:
                 for s in p.get("sources", []):
                     self.tell(f"         from {s['title']} ({s['url']})")
         self.told = max([self.told, *(r["n"] for r in rounds)])
-        for i in self.lab["ideas"]:
+        self.ideas()
+
+    def ideas(self) -> None:
+        """Her ideas that were not told yet, each with what it would change."""
+        for i in (i for i in self.lab["ideas"] if i["id"] not in self.offered):
+            self.offered[i["id"]] = i["name"]
             self.tell(f"   ... her idea: {i['name']}: {i['text']}")
+            for c in i["changes"]:
+                self.tell(f"         {change(c)}")
 
     @staticmethod
     def choice(ask: dict[str, Any], act: str) -> str:
@@ -284,7 +293,8 @@ class Walk:
         self.drafted()
 
     def moved(self, r: dict[str, Any]) -> None:
-        names = {x["id"]: x["name"] for k in ("areas", "points", "out") for x in self.lab.get(k, [])}
+        names = {x["id"]: x["name"] for k in ("areas", "points", "out", "ideas") for x in self.lab.get(k, [])}
+        names |= self.offered  # one just taken or refused is in no list any more
         if r.get("answer"):
             self.tell(f"   takes: {r['answer']}")
         if r.get("reply"):
@@ -293,6 +303,7 @@ class Walk:
             self.tell(f"   {c['what']}: {names.get(c['id'], c['id'])}")
         if r.get("dropped"):
             self.tell(f"   {r['dropped']} did not fit any more")
+        self.ideas()
 
 
 class Tools:
@@ -503,8 +514,7 @@ def main(argv: list[str]) -> int:
         plan = LARGE if args.source else SMALL
         steps = [plan[n % len(plan)] for n in range(args.rounds)]
         done = sum(1 for n, act in enumerate(steps, 1) if walk.step(n, act))
-        if args.search or args.pictures:
-            walk.rest()
+        walk.rest()
         lab = walk.get()
         rounds = client.get(ROUTES["lab_rounds"].format(id=space)).json()["rounds"]
         walk.tell(f"\n--- {lab['name']}: {len(lab['areas'])} areas, {len(lab['points'])} points")

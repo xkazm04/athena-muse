@@ -157,8 +157,9 @@ def english(phrase: Phrase) -> str:
 
 
 #: The areas whose sentences are said word for word where they are written, so a caller need not name the
-#: code: a refusal (`errors.ApiError`), an engine's readiness, a twin's or a routine's note.
-SAID_AS_IS = (refusals, engines, twins, routines)
+#: code: a refusal (`errors.ApiError`), an engine's readiness, a twin's or a routine's note, why a lab's call
+#: ended (the ledger keeps the words alone).
+SAID_AS_IS = (refusals, engines, twins, routines, lab)
 
 
 def _sentences() -> dict[str, str]:

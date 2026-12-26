@@ -15,9 +15,10 @@ import pytest
 
 from athena import turn
 from athena.app import Daemon
+from athena.codes import said
 from athena.engine import EngineError, TextDelta
 from athena.engine.claude_api import ClaudeApiEngine
-from athena.engine.cli import STOPPED, CallLimits, call_limits
+from athena.engine.cli import STOPPED, CallLimits, Stop, call_limits, check_stopped
 from athena.engine.meta import LocalEngine, MuseEngine
 from athena.engine.openai_api import OpenAiEngine
 
@@ -161,6 +162,22 @@ def test_a_stop_already_pressed_sends_nothing(name: str) -> None:
         with pytest.raises(EngineError, match="You stopped her"):
             list(engines(server.url)[name].complete([], []))
         assert server.accepted == 0
+
+
+def test_a_stop_nobody_pressed_ends_the_call_in_its_own_words() -> None:
+    overtaken, pressed = Stop(), threading.Event()
+    overtaken.why = said("lab.overtaken")
+    with call_limits(CallLimits(30, pressed)), call_limits(CallLimits(30, overtaken)):
+        check_stopped()  # neither is set
+        overtaken.set()
+        for ends in (check_stopped, lambda: list(engines("http://127.0.0.1:9")["openai"].complete([], []))):
+            with pytest.raises(EngineError) as err:
+                ends()
+            assert err.value.reason == "Your next step made this unnecessary."
+            assert getattr(err.value, "code", None) == {"code": "lab.overtaken", "values": {}}
+        pressed.set()  # the Stop of the work around it is the person's, and says so
+        with pytest.raises(EngineError, match="You stopped her"):
+            check_stopped()
 
 
 @pytest.mark.parametrize("name", NAMES)

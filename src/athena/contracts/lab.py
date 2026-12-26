@@ -259,10 +259,11 @@ class LabAsk(TypedDict):
     advise: NotRequired[str]  # the option she would take
     because: NotRequired[str]
     clash: NotRequired[str]  # the clash it settles
+    asked_for: NotRequired[bool]  # the person asked to decide this and waits for it; omitted on any other
 
 
 class LabChanged(TypedDict):
-    id: str  # a point or an area
+    id: str  # a point, an area or an idea
     what: LabWhat
 
 

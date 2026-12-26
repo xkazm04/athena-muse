@@ -635,6 +635,7 @@ export const codes = {
   "codes.lab.words.overtaken": "You took a step back while Athena read this, so nothing changed. Say it again.",
   "codes.lab.words.unread": "Athena could not turn this into changes, so nothing changed. Say it another way.",
   "codes.lab.about_gone": "What you pointed at is not in the design any more.",
+  "codes.lab.overtaken": "Your next step made this unnecessary.",
   "codes.lab.trouble.asks": "Athena could not prepare the next question.",
   "codes.lab.trouble.drafts": "Athena could not draft ahead.",
   "codes.lab.trouble.lookup": "Athena could not use what she looked up.",

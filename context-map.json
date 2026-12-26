@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1473
+    "files": 1479
   },
   "groups": [
     {
@@ -684,8 +684,10 @@
         "src/athena/lab/changes.py",
         "src/athena/lab/desk.py",
         "src/athena/lab/drawing.py",
+        "src/athena/lab/lists.py",
         "src/athena/lab/lookup.py",
         "src/athena/lab/pictured.py",
+        "src/athena/lab/plain.py",
         "src/athena/lab/prompts.py",
         "src/athena/lab/reading.py",
         "src/athena/lab/routes.py",
@@ -699,9 +701,11 @@
         "tests/fixtures/engine_codex_search.jsonl",
         "tests/fixtures/lab_lighthouse.json",
         "tests/test_lab_changes.py",
+        "tests/test_lab_choices.py",
         "tests/test_lab_drawing.py",
         "tests/test_lab_fixture.py",
         "tests/test_lab_lookup.py",
+        "tests/test_lab_plain.py",
         "tests/test_lab_prompts.py",
         "tests/test_lab_reading.py",
         "tests/test_lab_routes.py",
@@ -732,12 +736,14 @@
         "apps/desktop/src/lumen/lab/Foot.tsx",
         "apps/desktop/src/lumen/lab/LabPlace.tsx",
         "apps/desktop/src/lumen/lab/LabStage.tsx",
+        "apps/desktop/src/lumen/lab/LooksPage.tsx",
         "apps/desktop/src/lumen/lab/Page.tsx",
         "apps/desktop/src/lumen/lab/Panel.tsx",
         "apps/desktop/src/lumen/lab/Picture.tsx",
         "apps/desktop/src/lumen/lab/PointPage.tsx",
         "apps/desktop/src/lumen/lab/fit.ts",
         "apps/desktop/src/lumen/lab/flight.ts",
+        "apps/desktop/src/lumen/lab/gives.ts",
         "apps/desktop/src/lumen/lab/lab.css",
         "apps/desktop/src/lumen/lab/lab.test.tsx",
         "apps/desktop/src/lumen/lab/model.test.ts",

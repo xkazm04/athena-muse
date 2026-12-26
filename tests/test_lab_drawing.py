@@ -18,7 +18,7 @@ from athena.app import Daemon
 from athena.contracts import Lab
 from athena.engine import EngineError
 from athena.export import bundle
-from athena.lab import calls, drawing, pictured, session, think
+from athena.lab import calls, drawing, pictured, prompts, session, think
 from athena.lab.store import Labs
 from test_lab_session import OVEN, SENTENCE, Change, area, ask, asked, bring, option, point
 from test_lab_think import NOTHING, Model, at_once, choice, pick, see, setting
@@ -289,29 +289,136 @@ def test_pictures_are_exported_and_erased_with_the_project(
     assert disk.data_dir is not None and not (disk.data_dir / "spaces" / space / "files").exists()
 
 
-def test_an_area_without_a_scene_gets_one_from_the_next_drafts_and_no_call_begins_for_it(
-    disk: Daemon, model: Model, drawer: Drawer
+# --- an area nobody said a scene for --------------------------------------------------------------------
+
+
+def unconnected(daemon: Daemon, *names: str) -> str:
+    """A lab whose areas were kept and drafted for while nothing could draw."""
+    setting(daemon, "lab_pictures", False)
+    space = session.start(daemon, SENTENCE)["space_id"]
+    more = [area(f"a_{n}", n) for n in names]
+    (first,) = bring(daemon, space, ask("What?", option("both", *OVEN, *more), option("no")))
+    session.answer(daemon, space, first, "both")
+    bring(daemon, space, choice("Salt?", 1), choice("Yeast?", 2))
+    think.after(daemon, space)
+    return space
+
+
+def scenes(**said: str) -> dict[str, Any]:
+    return {"draw": {f"a_{k}": v for k, v in said.items()}}
+
+
+@pytest.mark.parametrize("ahead", [True, False])
+def test_a_drawer_connected_later_gets_a_scene_for_each_kept_area_from_one_small_call(
+    disk: Daemon, model: Model, drawer: Drawer, ahead: bool
 ) -> None:
-    setting(disk, "lab_pictures", False)
-    space = session.start(disk, SENTENCE)["space_id"]
-    (first,) = bring(disk, space, ask("What?", option("both", *OVEN), option("no")))
-    session.answer(disk, space, first, "both")
-    bring(disk, space, choice("Salt?", 1), choice("Yeast?", 2))
-    think.after(disk, space)
+    setting(disk, "lab_ahead", ahead)
+    space = unconnected(disk, "door")
+    session.add(disk, space, "draft", [area("a_roof", "Roof"), point("p_lamp", "A lamp hangs")])
     assert "PICTURES" not in str(model.calls) and drawer.asked == []
     off = see(disk, space)["tools"]["pictures"]
     assert off["on"] is False and off["why_code"]["code"] == "lab.pictures.off"
-    setting(disk, "lab_pictures", True)
-    n = len(model.calls)
     think.think(disk, space)
-    assert drawer.asked == [] and len(model.calls) == n
+    assert model.told("scenes") == []  # it costs nothing while nothing can draw
+
+    setting(disk, "lab_pictures", True)
+    n, rev = len(model.calls), see(disk, space)["rev"]
+    model.next["scenes"] = [scenes(oven="An oven glowing", door="A door ajar", roof="A roof")]
+    doing: list[Any] = []
+    model.during["scenes"] = lambda: doing.extend(see(disk, space)["doing"])
+    think.think(disk, space)
+    assert [k for k, _ in model.calls[n:]] == ["scenes"] and see(disk, space)["rev"] == rev
+    (told,) = model.told("scenes")
+    assert 'AREA a_oven "The oven": ' in told and "Bread at five: " in told and SENTENCE in told
+    assert "a_oven, a_door." in told and "Roof" not in told and "A lamp" not in told  # what is kept, alone
+    assert [(d["what"], d.get("about")) for d in doing] == [("picture", None)]
+    assert drawer.scenes == ["An oven glowing", "A door ajar"]
+    assert set(shown(see(disk, space))) == {"a_oven", "a_door"}
+    rows = disk.store.query("SELECT surface, tag FROM ledger WHERE tag LIKE 'lab-%' ORDER BY rowid DESC")
+    assert (rows[0]["surface"], rows[0]["tag"]) == ("design", "lab-scenes")
+    think.think(disk, space)
+    assert len(model.told("scenes")) == 1
+
+
+def test_many_are_asked_for_in_more_than_one_call_after_what_can_be_drawn(
+    disk: Daemon, model: Model, drawer: Drawer
+) -> None:
+    space = unconnected(disk, *(f"n{n}" for n in range(prompts.SCENES_ASKED)))
+    session.scenes(disk, space, {"a_n0": "A room"})
+    setting(disk, "lab_pictures", True)
+    first = scenes(oven="An oven", **{f"n{n}": f"Room {n}" for n in range(1, prompts.SCENES_ASKED)})
+    model.during["scenes"] = lambda: drawer.asked.append("asked")
+    model.next["scenes"] = [first]
+    think.think(disk, space)
+    assert drawer.scenes[:3] == ["A room", "asked", "An oven"] and len(model.told("scenes")) == 1
+    session.answer(disk, space, see(disk, space)["asks"][0]["id"], "one")  # opens an area, without a scene
+    model.next["scenes"] = [scenes(one1="A yard")]
+    model.during["scenes"] = lambda: seen.extend(see(disk, space)["doing"])
+    seen: list[Any] = []
+    think.after(disk, space)
+    assert drawer.scenes[-1] == "A yard" and seen[0]["about"] == "Section one1"
+
+
+def test_an_answer_that_brings_no_scene_does_not_go_round(disk: Daemon, model: Model, drawer: Drawer) -> None:
+    space = unconnected(disk, "door")
+    setting(disk, "lab_pictures", True)
+    model.next["scenes"] = [scenes(door="A door ajar"), "I would rather not.", "No.", EngineError("Broke.")]
+    think.think(disk, space)
+    assert drawer.scenes == ["A door ajar"] and len(model.told("scenes")) == 1
+    for calls_ in (3, 4, 4):  # not read, and once more with what was wrong; then a fault; then no more
+        think.think(disk, space)
+        assert len(model.told("scenes")) == calls_
+    assert "trouble" not in see(disk, space) and see(disk, space)["doing"] == []
+    assert (
+        "a_oven, " not in model.told("scenes")[1] and "of each of these: a_oven." in model.told("scenes")[1]
+    )
+
+
+def test_what_pictures_show_gives_way_stops_and_waits_like_what_she_prepares(
+    disk: Daemon, model: Model, drawer: Drawer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = unconnected(disk, "door")
+    setting(disk, "lab_pictures", True)
+    model.next["scenes"] = [scenes(oven="An oven", door="A door")]
+    model.during["scenes"] = lambda: think.stop(disk, space)
+    think.think(disk, space)
+    assert drawer.asked == [] and see(disk, space)["doing"] == [] and "a_oven" in pictured_bare(disk, space)
+
+    hold = {"reason": "plan_low", "source": "claude_code", "words": "nearly used up"}
+    with monkeypatch.context() as m:
+        m.setattr(disk.usage.acting, "hold", lambda *_: hold)
+        for _ in range(2):
+            think.think(disk, space)
+            now = see(disk, space)
+            assert len(model.told("scenes")) == 1 and drawer.asked == []
+            assert now["held"]["reason_code"]["code"] == "lab.held.plan" and now["doing"] == []
+    order: list[str] = []
+    model.next["scenes"] = [scenes(oven="An oven", door="A door")]
+    model.during["scenes"] = lambda: pick(disk, space)
+    model.during["asks"] = lambda: order.append(f"asks, {len(drawer.asked)} drawn")
+    think.think(disk, space)
+    assert order == ["asks, 0 drawn"] and drawer.scenes == ["An oven", "A door"]
+    assert "held" not in see(disk, space)
+
+
+def pictured_bare(daemon: Daemon, space: str) -> list[str]:
+    return pictured.bare(Labs(daemon.store).get(space))
+
+
+def test_the_next_drafts_say_a_scene_too_and_the_first_one_stands(
+    disk: Daemon, model: Model, drawer: Drawer
+) -> None:
+    space = unconnected(disk)
+    setting(disk, "lab_pictures", True)
     model.next["drafts"] = [{**NOTHING, "draw": {"a_oven": "An oven glowing", "a_none": "Nothing"}}]
     pick(disk, space)
     told = model.told("drafts")[-1]
     assert 'These have no scene yet: a_oven "The oven"' in told and 'Add "draw" to each area_add' in told
     assert drawer.scenes == ["An oven glowing"] and "a_oven" in shown(see(disk, space))
+    session.scenes(disk, space, {"a_oven": "Another oven"})
     pick(disk, space)
     assert "a_oven" not in model.told("drafts")[-1].partition("PICTURES")[2].partition("NOW")[0]
+    assert drawer.scenes == ["An oven glowing"]
 
 
 # --- when one is not drawn ------------------------------------------------------------------------------

@@ -49,8 +49,8 @@ if one wrong step cannot be taken back.
     the person said "nobody pays anything" (met on a real walk). So the call that reads their words also names
     the waiting questions they settled, and what was being written without having heard them begins again.
 11. **She judges, numbers do not.** When to propose an order, when to ask about the look, how much to draft and
-    when nothing is missing are hers to judge. The only numbers are the person's settings: how many questions
-    wait, and whether and how far she drafts ahead.
+    when nothing is missing are hers to judge. The numbers are the person's settings: how many questions wait, and
+    whether and how far she drafts ahead. One thing is by rule, because judgement alone never brought it (18).
 
 12. **A written-ahead question may be overtaken, and the next call says so.** Questions are written before the ones in
     front are answered, and two that only add cannot be told apart by a rule. The call that writes the next ones names
@@ -61,12 +61,26 @@ if one wrong step cannot be taken back.
     by number and the daemon writes the address it fetched. Until the person keeps such a point, a call that may name a
     search knows its name alone, so a page cannot write the next query.
 14. **Pictures stand beside the design.** They change nothing, so they make no round, and an undo or a new look never
-    leaves an empty place: what was drawn is kept by its scene and its look. They come last, one at a time.
+    leaves an empty place: what was drawn is kept by its scene and its look. They come last, one at a time. An area
+    opened while nothing could draw has no scene; saying one is a call of its own, made only when nothing else is
+    due, or a tool connected in the middle of a design would draw nothing.
 15. **Who thinks, who searches and who draws are three choices.** Codex and Claude Code can search and Codex can draw on a
     plan the person already has, whatever engine the project thinks with. Each runs with that one tool on and every
     other off, and a run that does anything else is ended.
 16. **A tool that is missing is said, never hidden.** `tools` gives the reason and the setting. She may ask once in a
     design's life whether to connect it; the daemon counts, not the model.
+17. **What a person wants to choose from is something to pick.** Asked for ideas or for directions, a model writes a
+    good list into its reply, and nothing of it can be taken (met twice on a real walk). So the answer to their words
+    may carry ideas, with their changes, or name what they want to decide, and that question is written next and
+    asked before all but a clash: they wait for it. The three wishes (a change, ideas, a question) are told apart by the model alone.
+    An idea that waits can be taken or refused in words too. The model names it by its key and never writes its changes
+    again: the daemon has them, checked, and makes them first, so what the person said beside it wins.
+18. **An idea is due, not hoped for.** Told that ideas are rare, she brought none in 35 rounds and in no earlier walk.
+    Now the daemon counts the person's steps and says when one is due, less often after two refusals, and says nothing
+    of ideas otherwise. She may still have none.
+19. **What a model writes is shown as plain text.** The calls say so, and the daemon takes off the marks that come all the
+    same, in one place, before anything is read. It takes only what surrounds words or begins a line, since a star or
+    an underscore can belong to a word.
 
 ## Consequences
 
@@ -85,5 +99,7 @@ if one wrong step cannot be taken back.
 - Rounds are kept as long as the project. Nothing trims them. Nor pictures drawn for an older look: about 2.5 MB each,
   at most `lab_pictures_max` for a design, until the project is erased.
 - A person's name in a query is told to the model and checked by nothing.
+- A pattern cannot know every mark: `~~this~~` or a list numbered inside one line stays as written.
+- Whether words ask for an idea or for a change is the model's reading. Taken wrongly, one step back undoes it.
 - Codex gives no size to choose: pictures come 3:2 or 16:9, and a card has to cut them.
 - Only pages in HTML are read. Much of what is worth knowing about rules and prices is in PDFs, which are left out.

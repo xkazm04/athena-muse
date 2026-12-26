@@ -7,6 +7,7 @@ import * as api from "../../lib/api";
 import type { EngineId, LedgerPage, LedgerRow, Surface } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { apartWords, billedFigure, callCost, costWords } from "../locale/cost";
+import { said } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { engineName } from "./engine";
 import { Field, Glance, Refused, Section, when } from "./parts";
@@ -206,8 +207,11 @@ function CostsDetail() {
 
 function Row({ row, where, metered }: { row: LedgerRow; where: string; metered: readonly EngineId[] | undefined }) {
   const tokens = row.input_tokens !== undefined || row.output_tokens !== undefined ? t("settings.costs.inOut", { i: row.input_tokens ?? 0, o: row.output_tokens ?? 0 }) : "—";
+  const why = !row.ok && row.error ? said(row.error, row.error_code) : "";
+  // a call she ended herself since the person had moved on: it says why, and is no failure
+  const failed = !row.ok && row.error_code?.code !== "lab.overtaken";
   return (
-    <tr data-failed={row.ok ? undefined : ""}>
+    <tr data-failed={failed ? "" : undefined}>
       <td>{when(row.ts)}</td>
       <td>
         <bdi>{where}</bdi>
@@ -216,7 +220,7 @@ function Row({ row, where, metered }: { row: LedgerRow; where: string; metered: 
       <td>
         {engineName(row.engine)}
         {row.model ? <small className="lm-st-mono">{row.model}</small> : null}
-        {!row.ok && row.error ? <small className="lm-st-warnText" dir={wordsDir(row.error)}>{row.error}</small> : null}
+        {why ? <small className={failed ? "lm-st-warnText" : undefined} dir={wordsDir(why)}>{why}</small> : null}
       </td>
       <td data-num="">{tokens}</td>
       <td data-num="">{metered ? callCost(row, metered) : "—"}</td>

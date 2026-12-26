@@ -81,16 +81,19 @@ def read(
     what: LabDoingWhat,
     messages: Messages,
     reader: Callable[[str], Read],
+    *,
+    tag: str = "",
 ) -> Read:
     """One model call read, and once more with what was wrong when it could not be used. What the person said
-    is asked again also when a part of it fitted nowhere: her reply speaks of all of it."""
+    is asked again also when a part of it fitted nowhere: her reply speaks of all of it. `tag`: what the
+    ledger and the log call it, when it is not the one call of its kind."""
     engine = engine_for(daemon, space_id)
-    tag = f"lab-{what}"
+    tag = tag or f"lab-{what}"
     with call_limits(limits(call)):
         answer = call_model(daemon, engine, space_id, messages, "design", tag)
         got = reader(answer)
         _note(space_id, tag, got, False)
-        if got.usable and not (what == "words" and got.left_out):
+        if got.usable and not got.short:
             return got
         _keep(daemon, space_id, answer)
         if not got.problems:
@@ -103,7 +106,8 @@ def read(
     if not again.usable:
         _keep(daemon, space_id, second)
         return got
-    return again if not got.usable or again.left_out <= got.left_out else got
+    better = (again.short, again.left_out) <= (got.short, got.left_out)
+    return again if better or not got.usable else got
 
 
 def _note(space_id: str, tag: str, got: Read, repaired: bool) -> None:

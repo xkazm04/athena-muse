@@ -1846,6 +1846,10 @@
     "en": "That answer no longer fits the design.",
     "slots": []
   },
+  "lab.overtaken": {
+    "en": "Your next step made this unnecessary.",
+    "slots": []
+  },
   "lab.pictures.full": {
     "en": {
       "one": "This design has had the one picture you allow. The limit is in Settings.",

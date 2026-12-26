@@ -923,6 +923,7 @@ export const codes = {
   "codes.lab.words.overtaken": "تراجعت خطوة بينما كانت Athena تقرأ هذا، فلم يتغير شيء. قله مرة أخرى.",
   "codes.lab.words.unread": "لم تستطع Athena تحويل هذا إلى تغييرات، فلم يتغير شيء. قله بطريقة أخرى.",
   "codes.lab.about_gone": "ما أشرت إليه لم يعد في التصميم.",
+  "codes.lab.overtaken": "خطوتك التالية جعلت هذا غير ضروري.",
   "codes.lab.trouble.asks": "لم تستطع Athena تحضير السؤال التالي.",
   "codes.lab.trouble.drafts": "لم تستطع Athena كتابة مسودات مسبقًا.",
   "codes.lab.trouble.lookup": "لم تستطع Athena الاستفادة مما بحثت عنه.",

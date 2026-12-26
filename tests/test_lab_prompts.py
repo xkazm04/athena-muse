@@ -44,6 +44,7 @@ def test_the_texts_of_a_call_never_change() -> None:
         (prompts.ASKS, prompts.ASKS_HEADING),
         (prompts.DRAFTS, prompts.DRAFTS_HEADING),
         (prompts.WORDS, prompts.WORDS_HEADING),
+        (prompts.SCENES, prompts.SCENES_HEADING),
     ):
         assert text.startswith(heading + "\n") and "{LAB" not in text and "{{" not in text
 

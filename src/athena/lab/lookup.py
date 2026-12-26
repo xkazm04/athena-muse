@@ -186,7 +186,8 @@ def _pages(daemon: Daemon, space_id: str, call: Call, engine: Engine, query: str
 
 def _done(daemon: Daemon, space_id: str, one: dict[str, Any], why: Said | EngineError | None) -> bool:
     """It is off the list, and she never searches for it again of her own accord. One the person asked for
-    that came to nothing is a trouble, and stays to be tried again (`again`); of hers only the log says."""
+    that came to nothing is a trouble, and stays to be tried again (`session.again`); of hers only the log
+    says."""
     asked = not one["area"]
     with session.noting(daemon, space_id) as kept:
         rows = [x for x in kept.get("lookups", []) if x["id"] != one["id"]]
@@ -199,12 +200,3 @@ def _done(daemon: Daemon, space_id: str, one: dict[str, Any], why: Said | Engine
     elif why is not None:
         log.info("lab: nothing came of looking up %r: %s", one["query"], why)
     return True
-
-
-def again(kept: Kept, *, retry: bool) -> None:
-    """What the person asked for and did not get is tried once more, or forgotten: they moved on."""
-    rows = kept.get("lookups", [])
-    if retry:
-        kept["lookups"] = [{k: v for k, v in x.items() if k != "failed"} for x in rows]
-    else:
-        kept["lookups"] = [x for x in rows if not x.get("failed")]

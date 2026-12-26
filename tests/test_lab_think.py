@@ -46,6 +46,7 @@ KINDS = {
     prompts.DRAFTS_HEADING: "drafts",
     prompts.WORDS_HEADING: "words",
     prompts.PAGES_HEADING: "pages",
+    prompts.SCENES_HEADING: "scenes",
 }
 NOTHING = {"changes": [], "ideas": []}
 
@@ -85,6 +86,8 @@ class Model:
         if kind == "asks":
             wanted = 2 if "Write the 2 questions" in told else 1
             return {"asks": [choice(f"Question {n}.{k}?", n * 10 + k) for k in range(wanted)]}
+        if kind == "scenes":
+            return {"draw": {}}
         return NOTHING if kind == "drafts" else {"said": "I see.", "changes": []}
 
     def probe(self) -> Any:
@@ -358,6 +361,47 @@ def test_stop_ends_what_runs_and_nothing_starts_until_the_person_moves(daemon: D
     assert [k for k, _ in model.calls] == ["asks"]  # nor was a draft written
     pick(daemon, space)
     assert len(see(daemon, space)["asks"]) == 2 and model.told("drafts")
+
+
+def test_a_call_overtaken_by_the_persons_next_step_says_so_on_the_ledger(
+    daemon: Daemon, model: Model
+) -> None:
+    """Their own words, a step back or something they want to decide end what is being written; only a Stop of
+    theirs says that they stopped her."""
+    space = grown(daemon)
+
+    def words(answer: dict[str, Any]) -> None:
+        model.next["words"] = [answer]
+        think.say(daemon, space, "Something.", [], None)
+
+    def back() -> None:
+        session.undo(daemon, space)
+        think.after(daemon, space, undone=True)
+
+    overtaken = said("lab.overtaken").text
+    ways: list[tuple[Callable[[], None], str]] = [
+        (lambda: words({"said": "A lamp.", "changes": [point("p_lamp", "A lamp")]}), overtaken),
+        (lambda: words({"said": "Next.", "changes": [], "decide": "the salt"}), overtaken),
+        (back, overtaken),
+        (lambda: think.stop(daemon, space), STOPPED),
+    ]
+    for step, reason in ways:
+        bring(daemon, space, choice(f"{len(model.calls)}?", len(model.calls) + 50))
+        with session.noting(daemon, space) as kept:
+            kept["asks"] = kept["asks"][:1]  # so there is room for one more
+
+        def meanwhile(step: Callable[[], None] = step) -> None:
+            step()
+            check_stopped()  # an engine ends here
+
+        model.during["asks"] = meanwhile
+        mark = daemon.ledger.page(1)["rows"][0]["id"] if daemon.ledger.page(1)["rows"] else 0
+        think.after(daemon, space)
+        ended = [r for r in daemon.ledger.page(50)["rows"] if r["id"] > mark and not r["ok"]]
+        assert [(r.get("tag"), r.get("error")) for r in ended] == [("lab-asks", reason)]
+        codes = [r["error_code"]["code"] for r in ended if "error_code" in r]
+        assert codes == (["lab.overtaken"] if reason == overtaken else [])  # so the window marks no failure
+        assert "trouble" not in see(daemon, space) and see(daemon, space)["doing"] == []
 
 
 @pytest.mark.parametrize("end", ["erase", "close"])
@@ -742,12 +786,22 @@ class Restless(Model):
                     for k, options in enumerate(sets)
                 ],
             }
+        idea = {"name": f"Idea {self.n}", "text": "Something else.", "changes": [self.change()]}
+        ideas = [idea][: self.dice.randrange(2)]
+        draws = {f"a_x{n}": f"Scene {n}" for n in range(self.n) if self.dice.random() < 0.5}
+        if kind == "scenes":
+            return {"draw": draws}
         if kind == "drafts":
-            idea = {"name": f"Idea {self.n}", "text": "Something else.", "changes": [self.change()]}
-            draws = {f"a_x{n}": f"Scene {n}" for n in range(self.n)}
-            ideas = [idea][: self.dice.randrange(2)]
             return {"changes": some, "ideas": ideas, "look_up": [wanted], "draw": draws}
-        return {"said": "Done.", "changes": some, "look_up": wanted if self.dice.random() < 0.3 else None}
+        more: dict[str, Any] = {"ideas": ideas, "over": [self.dice.randrange(1, 5)]}
+        for said_ in ("took", "refused"):  # one that waits, one that is gone, one that never was
+            if self.dice.random() < 0.4:
+                more[said_] = [f"i_{self.dice.randrange(1, 9)}" for _ in range(2)]
+        if self.dice.random() < 0.4:
+            more["decide"] = f"matter {self.n}"
+        if self.dice.random() < 0.3:
+            more["look_up"] = wanted
+        return {"said": "Done.", "changes": some[: self.dice.randrange(5)], **more}
 
     def search(self, *_: Any, **__: Any) -> list[Any]:
         self.meanwhile()
@@ -839,6 +893,10 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         if not stopped and now["tools"]["pictures"]["on"]:  # each has one, or was tried and will be again
             undrawn = [s for s in pictured.to_draw(kept) if (space, s.draw, s.look) not in daemon.lab._tries]
             assert not undrawn, "a lab at rest with a picture nobody tried to draw"
+            unsaid = [k for k in pictured.bare(kept) if kept["design"]["areas"][k]["state"] == "kept"]
+            assert all((space, "scene", k) in daemon.lab._tries for k in unsaid)
+        wishes = [w for w in kept.get("wishes", []) if not w.get("failed")]
+        assert stopped or "trouble" in now or not wishes, "a lab at rest with a question they still wait for"
         if not stopped and now["tools"]["search"]["on"]:
             assert all(x.get("failed") or x["area"] not in alive_in(now) for x in kept.get("lookups", []))
         for p in (p for p in now["points"] if p["origin"] == "page"):
@@ -850,7 +908,7 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         session.undo(daemon, space)
     end = Labs(daemon.store).get(space)
     assert not any(end["design"][k] for k in ("areas", "points", "links", "clashes"))
-    assert not end.get("lookups")
+    assert not end.get("lookups") and not end.get("wishes") and see(daemon, space)["ideas"] == []
     daemon.store.close()
 
 

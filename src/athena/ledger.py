@@ -6,6 +6,7 @@ from __future__ import annotations
 import sqlite3
 
 from athena.clock import now_iso
+from athena.codes import sentence
 from athena.contracts import EngineId, LedgerMonth, LedgerPage, LedgerRow, LedgerTotals, Surface
 from athena.engine.manifest import MANIFESTS
 from athena.store import Store
@@ -31,6 +32,8 @@ def _row(r: sqlite3.Row) -> LedgerRow:
         out["cost_usd"] = float(r["cost_usd"])
     if r["error"] is not None:
         out["error"] = r["error"]
+        if (code := sentence(r["error"])) is not None:
+            out["error_code"] = code
     if r["tag"] is not None:
         out["tag"] = r["tag"]
     return out

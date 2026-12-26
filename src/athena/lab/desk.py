@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from athena.clock import mint, now_iso
 from athena.codes import Said
 from athena.contracts import LabDoing, LabDoingWhat
+from athena.engine.cli import Stop
 
 DOING_PREFIX = "d_"
 #: What a window names first when several run: what the person waits for.
@@ -31,7 +32,7 @@ TRIES_MAX = 3
 @dataclass(eq=False)
 class Call:
     doing: LabDoing
-    cancel: threading.Event = field(default_factory=threading.Event)
+    cancel: Stop = field(default_factory=Stop)
 
 
 @dataclass
@@ -91,14 +92,16 @@ class Desk:
         with self._lock:
             self._resting.add(space_id)
 
-    def cancel(self, space_id: str, kinds: Collection[LabDoingWhat]) -> None:
-        """Ends the lab's calls of these kinds, now."""
+    def cancel(self, space_id: str, kinds: Collection[LabDoingWhat], why: Said | None = None) -> None:
+        """Ends the lab's calls of these kinds, now. `why`: what each says it ended with, on the ledger too;
+        None when the person stopped them."""
         with self._lock:
             calls = self._calls.get(space_id, {})
             ended = [calls.pop(what) for what in kinds if what in calls]
             if not calls:
                 self._calls.pop(space_id, None)
         for call in ended:
+            call.cancel.why = why
             call.cancel.set()
 
     def begin(self, space_id: str, what: LabDoingWhat) -> Call | None:
