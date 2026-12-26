@@ -285,5 +285,14 @@ the waiting idea they name, else the first, and what follows "but" is the differ
   one with the chart, but only against the great beasts. And no, not the slang. Raising the lamp should cost glass
   only." took the one, refused the other and left the third waiting. Its two points came with the difference in their
   words, the lamp was changed, nothing was dropped, and the question that waited stayed.
+- Two walks in the window (the built page in a headless browser over a daemon of its own, 2026-12-26; Sonnet asked, Codex
+  drew), n = 1 each, invented designs. The first, a game: from one sentence to 11 areas and 104 points (54 of them
+  drafts) in 19 answers and 7 times own words; 75 calls, none failed, two overtaken by the next step. First question after
+  about 15 s; for 15 of 18 answers measured the next one stood within 0.7 s, for the others in 8 to 20 s; own words 4 to
+  15 s; opened again in 0.4 s. It found that ideas and questions asked for came as text with nothing to pick, that a
+  picture tool connected later drew nothing, and that a long reply pushed the answers out of the panel. The second, with
+  that put right: the same game at 111 points, then a repair workshop on a boat from its sentence, five areas and 32
+  points (19 of them drafts) after six answers, 28 calls and none failed. Codex, connected in the middle of it, drew all five areas in
+  about three minutes. It found the panel keeping a scroll bar it did not need, at 1280 by 720 (`lab/gives.ts`).
 - The seeded showcase served by its script in a process of its own and walked over HTTP (2026-12-26): read,
   answered, refused the second time, taken back, `lab_changed` heard on `/events`.
