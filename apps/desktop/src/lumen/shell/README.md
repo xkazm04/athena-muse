@@ -134,6 +134,30 @@ shell's stand-in Use stage is gone (ADR 0099). A new kind registers the same way
 registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (block, value) => <Why/>, sub: () => t("...") });
 ```
 
+## Think lab's canvas
+
+`src/lumen/lab/` draws one large design on the whole window (ADR NEXT-a, `docs/features/think-lab.md`).
+`<LabStage lab={lab} panel pill offer picture onKeep onIdea onAbout/>` needs a `Lab` and nothing else: it reads
+no store and calls no daemon. It holds only where the person stands and what is marked.
+
+| File | What it holds |
+| --- | --- |
+| `LabStage.tsx` | The stage: the canvas, the open page (a shell layer named `lab`, so Escape steps back through it), the wheel, the question's panel or its pill. |
+| `model.ts`, `words.ts` | What the canvas reads from a lab, and every sentence it says. Pure. |
+| `Canvas.tsx`, `AreaPage.tsx`, `PointPage.tsx`, `Page.tsx`, `Foot.tsx`, `Picture.tsx` | The cards, the page of one card, of a point or an idea, and the line under the canvas. |
+| `text.ts`, `plan.ts`, `fit.ts` | How it fits: words are measured once, each way to set the page is arithmetic, the richest that fits is set and then held to what stands there. |
+| `flight.ts`, `roving.ts` | A card moves to its new place; one Tab stop and the arrows. |
+| `testing/` | Simulated labs and the page for `scripts/lab_fit.mjs`. In no build. |
+
+- **Richest first.** Letters grow to 24 px, then shrink to the app's smallest; then the air between points
+  goes; then ideas are counted; then the panel folds to its pill, unless the person opened it; then groups
+  lose their names; then a card shows what fits "and 5 more". What clashes, what just changed and what the
+  question is about stays named.
+- A length that fit.ts counts with is a variable it writes (`--lm-lab-*`): change it in `plan.ts`, never in
+  `lab.css`, or the count and the page part. `node scripts/lab_fit.mjs` finds that and everything cut, on top
+  of something else or too small, in both languages, at six windows; run it after any change to the canvas.
+- Position, letter size and opacity move, nothing else, and not at all when motion is stilled.
+
 ## Words, palettes, styles
 
 - Every shown word goes through `t()`; add keys to your track's own file (`locale/en.<track>.ts`, keys prefixed with the track's name). A key may live in one file only (`locale/catalog.test.ts`); to take over a shell key, move it out of `en.shell.ts`. `gates/literals.test.ts` fails on

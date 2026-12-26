@@ -14,6 +14,7 @@ import { settingsDevices } from "./en.settings.devices";
 import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
 import { runs } from "./en.runs";
+import { lab } from "./en.lab";
 import { locale } from "./en.locale";
 import { openwork } from "./en.openwork";
 import { setup } from "./en.setup";
@@ -29,7 +30,7 @@ import { detail } from "./en.detail";
 import { overview } from "./en.overview";
 import { service } from "./en.service";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...codes } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...codes } as const;
 
 export type MessageKey = keyof typeof en;
 /** One English entry: plain words, or a form per plural category with "other" always. */

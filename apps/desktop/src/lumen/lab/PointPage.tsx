@@ -1,0 +1,227 @@
+// A point's own page, or an idea's: what it says, whole, and in sentences what it rests on and what rests on
+// it, where it comes from, and what it clashes with. Every name on it leads to that point's page.
+
+import { useMemo, type KeyboardEvent, type ReactNode } from "react";
+import type { Lab, LabLink, LabOrigin } from "../../lib/contract";
+import { t, type MessageKey } from "../locale/t";
+import type { Room } from "./fit";
+import { areaOf, homeOf, ideaOf, nameOf, pointOf, tiesOf, viewOf, type Marks } from "./model";
+import { Page, POINT_STEPS } from "./Page";
+import { wouldWords } from "./words";
+
+const FROM: Record<LabOrigin, MessageKey> = { person: "lab.from.person", athena: "lab.from.athena", page: "lab.from.page" };
+
+interface Common {
+  lab: Lab;
+  id: string;
+  room: Room | null;
+  turn: string;
+  onOut: () => void;
+  /** Puts it into the question box, to say something about it. */
+  onAbout?: (id: string) => void;
+}
+export interface PointPageProps extends Common {
+  marks: Marks;
+  onInto: (id: string) => void;
+  onKeep?: (ids: string[], keep: boolean) => void;
+}
+
+export function PointPage({ lab, id, marks, room, turn, onInto, onOut, onKeep, onAbout }: PointPageProps) {
+  const point = pointOf(lab, id)!;
+  const area = areaOf(lab, point.area)!;
+  const { on, by } = tiesOf(lab, id);
+  const clashes = lab.clashes.filter((c) => c.a === id || c.b === id);
+  // its neighbours in the order of the canvas
+  const [before, after] = useMemo(() => {
+    const all = viewOf(lab).areas.flatMap((a) => a.groups.flatMap((g) => g.points));
+    const i = all.findIndex((p) => p.id === id);
+    return [all[i - 1], all[i + 1]];
+  }, [lab, id]);
+  const turnTo = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // on to the next as the page reads: under Arabic that is to the left
+    const forward = document.documentElement.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const to = e.key === forward ? after : e.key === "ArrowLeft" || e.key === "ArrowRight" ? before : undefined;
+    if (!to) return;
+    e.preventDefault();
+    onInto(to.id);
+  };
+  const draft = point.state === "draft";
+  return (
+    <Page
+      label={point.name}
+      hue={area.hue}
+      kind="point"
+      steps={POINT_STEPS}
+      room={room}
+      says={`${lab.rev}:${turn}`}
+      out={t("lab.out.area", { area: area.name })}
+      onOut={onOut}
+      onKeyDown={turnTo}
+      acts={
+        <>
+          {draft && onKeep ? (
+            <>
+              <button type="button" className="lm-btn" onClick={() => onKeep([id], true)}>
+                {t("lab.keep")}
+              </button>
+              <button type="button" className="lm-btn" onClick={() => onKeep([id], false)}>
+                {t("lab.leave")}
+              </button>
+            </>
+          ) : null}
+          {onAbout ? (
+            <button type="button" className="lm-btn" onClick={() => onAbout(id)}>
+              {t("lab.about")}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="lm-lab-one">
+        <article className="lm-lab-one__main">
+          <h2 className="lm-lab-page__name" data-asked={marks.asked.has(id) ? "" : undefined} dir="auto">
+            <span className="lm-lab-point__words">{point.name}</span>
+          </h2>
+          <p className="lm-lab-one__says" dir="auto">
+            {point.text}
+          </p>
+          {clashes.map((c) => {
+            const other = c.a === id ? c.b : c.a;
+            return (
+              <div key={c.id} className="lm-lab-one__clash">
+                <Named name={t("lab.clash", { name: nameOf(lab, other) ?? "" })} onClick={() => onInto(other)} bad />
+                <p dir="auto">{c.why}</p>
+              </div>
+            );
+          })}
+          {point.like ? <p className="lm-lab-one__like">{t("lab.like", { like: point.like })}</p> : null}
+          <p className="lm-lab-one__from">
+            {draft ? <span className="lm-lab-tag">{t("lab.draft")}</span> : null}
+            {t(FROM[point.origin])}
+          </p>
+          {point.sources?.length ? (
+            <div className="lm-lab-one__sources">
+              <h3>{t("lab.sources")}</h3>
+              <ul role="list">
+                {point.sources.map((s) => (
+                  <li key={s.url}>
+                    <a href={s.url} target="_blank" rel="noreferrer" dir="auto">
+                      {s.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </article>
+        <aside className="lm-lab-one__ties">
+          <Ties title={t("lab.on")} links={on} other={(l) => l.on} lab={lab} onInto={onInto} />
+          <Ties title={t("lab.by")} links={by} other={(l) => l.point} lab={lab} onInto={onInto} />
+          {on.length || by.length ? null : <p className="lm-lab-none">{t("lab.free")}</p>}
+        </aside>
+        <nav className="lm-lab-one__turn">
+          {before ? <Named name={t("lab.prev", { name: before.name })} onClick={() => onInto(before.id)} /> : <span />}
+          {after ? <Named name={t("lab.next", { name: after.name })} onClick={() => onInto(after.id)} /> : null}
+        </nav>
+      </div>
+    </Page>
+  );
+}
+
+function Named({ name, onClick, bad }: { name: string; onClick: () => void; bad?: boolean }) {
+  return (
+    <button type="button" className="lm-lab-named" data-bad={bad ? "" : undefined} dir="auto" onClick={onClick}>
+      {name}
+    </button>
+  );
+}
+
+function Ties({ title, links, other, lab, onInto }: { title: string; links: LabLink[]; other: (l: LabLink) => string; lab: Lab; onInto: (id: string) => void }): ReactNode {
+  if (!links.length) return null;
+  return (
+    <section className="lm-lab-ties">
+      <h3>{title}</h3>
+      <ul role="list">
+        {links.map((l) => {
+          const id = other(l);
+          return (
+            <li key={id}>
+              <Named name={nameOf(lab, id) ?? ""} onClick={() => onInto(id)} />
+              <p dir="auto">{l.why}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export interface IdeaPageProps extends Common {
+  onIdea?: (id: string, take: boolean) => void;
+}
+
+/** An idea's page: what it is, and in sentences what would change if it came in. */
+export function IdeaPage({ lab, id, room, turn, onOut, onIdea, onAbout }: IdeaPageProps) {
+  const idea = ideaOf(lab, id)!;
+  const home = homeOf(idea, lab);
+  const area = home ? areaOf(lab, home) : undefined;
+  const would = [...new Set(idea.changes.flatMap((c) => wouldWords(lab, idea.changes, c) ?? []))];
+  return (
+    <Page
+      label={idea.name}
+      hue={area?.hue}
+      kind="idea"
+      steps={POINT_STEPS}
+      room={room}
+      says={`${lab.rev}:${turn}`}
+      out={area ? t("lab.out.area", { area: area.name }) : t("lab.out")}
+      onOut={onOut}
+      acts={
+        <>
+          {onIdea ? (
+            <>
+              <button type="button" className="lm-btn" onClick={() => onIdea(id, true)}>
+                {t("lab.idea.take")}
+              </button>
+              <button type="button" className="lm-btn" onClick={() => onIdea(id, false)}>
+                {t("lab.idea.refuse")}
+              </button>
+            </>
+          ) : null}
+          {onAbout ? (
+            <button type="button" className="lm-btn" onClick={() => onAbout(id)}>
+              {t("lab.about")}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      <div className="lm-lab-one">
+        <article className="lm-lab-one__main">
+          <h2 className="lm-lab-page__name" dir="auto">
+            {idea.name}
+          </h2>
+          <p className="lm-lab-one__says" dir="auto">
+            {idea.text}
+          </p>
+          <p className="lm-lab-one__from">{t("lab.idea.open")}</p>
+        </article>
+        {would.length ? (
+          <aside className="lm-lab-one__ties">
+            <section className="lm-lab-ties">
+              <h3>{t("lab.idea.would")}</h3>
+              <ul role="list">
+                {would.map((w) => (
+                  <li key={w}>
+                    <p dir="auto">{w}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </aside>
+        ) : null}
+      </div>
+    </Page>
+  );
+}

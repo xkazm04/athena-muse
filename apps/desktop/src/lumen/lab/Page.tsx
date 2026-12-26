@@ -1,0 +1,105 @@
+// A page of Think lab: one card, or one point, over the canvas's place. The canvas stays behind it, seen and
+// out of reach, and a click beside the page steps out to it. Its letters are as large as fit: the page
+// measures itself, richest first, as the canvas does; only a page that says more than any size can hold scrolls.
+
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { Room } from "./fit";
+import { memberOf } from "./roving";
+
+/** One way to set a page: letters, and how much each point on it says. */
+export interface PageStep {
+  k: number;
+  said: "all" | "first" | "names";
+}
+const run = (from: number, to: number, said: PageStep["said"]): PageStep[] => Array.from({ length: Math.round((from - to) * 24) + 1 }, (_, i) => ({ k: from - i / 24, said }));
+/** A card's page: every point with its words, then only their first sentence, then the names. */
+export const AREA_STEPS: readonly PageStep[] = [...run(1.75, 13 / 12, "all"), ...run(1.5, 1, "first"), ...run(1.5, 1, "names")];
+/** A point's page is read, so its letters stop at reading size and a longer one scrolls. */
+export const POINT_STEPS: readonly PageStep[] = run(2, 7 / 6, "all");
+
+export interface PageProps {
+  label: string;
+  /** The area's colour; none for an idea of no area. */
+  hue?: number;
+  kind: "area" | "point" | "idea";
+  steps: readonly PageStep[];
+  room: Room | null;
+  /** Changes with what the page says and with the letters under it: then it measures itself again. */
+  says: string;
+  out: string;
+  onOut: () => void;
+  /** Takes the focus when the page opens (a `data-rove` id); else the page itself. */
+  focus?: string;
+  onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
+  /** Beside the way out: what can be done here. */
+  acts?: ReactNode;
+  children: ReactNode;
+}
+
+export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, onKeyDown, acts, children }: PageProps) {
+  const ref = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const width = room?.width ?? 0;
+  const height = room?.height ?? 0;
+  useLayoutEffect(() => {
+    const page = ref.current;
+    const box = body.current;
+    if (!page || !box || !width || !height) return;
+    const set = (s: PageStep) => {
+      page.style.setProperty("--lm-lab-k", s.k.toFixed(4));
+      page.dataset.said = s.said;
+      page.removeAttribute("data-scroll");
+      return box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
+    };
+    if (!set(steps[steps.length - 1]!)) {
+      page.dataset.scroll = "";
+      return;
+    }
+    // the most said that fits at any size, then the largest letters for it
+    const said = (["all", "first", "names"] as const).map((s) => steps.filter((x) => x.said === s)).find((g) => g.length && set(g[g.length - 1]!))!;
+    let low = 0;
+    let high = said.length - 1;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (set(said[mid]!)) high = mid;
+      else low = mid + 1;
+    }
+    set(said[high]!);
+  }, [steps, width, height, says]);
+
+  // the page takes the focus as it opens, on the point the person stepped in at
+  useLayoutEffect(() => {
+    const page = ref.current;
+    if (!page) return;
+    const at = focus ? memberOf(page, focus) : null;
+    (at ?? page).focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
+  }, []);
+
+  return (
+    <div className="lm-lab-over" onClick={(e) => e.target === e.currentTarget && onOut()}>
+      <section
+        ref={ref}
+        className="lm-lab-page"
+        role="region"
+        aria-label={label}
+        tabIndex={-1}
+        data-kind={kind}
+        data-hue={hue === undefined ? undefined : ""}
+        style={hue === undefined ? undefined : ({ "--lm-hue": hue } as CSSProperties)}
+        onKeyDown={onKeyDown}
+      >
+        <div className="lm-lab-page__bar">
+          <button type="button" className="lm-lab-out" onClick={onOut}>
+            <i className="lm-lab-out__arrow" aria-hidden="true" />
+            <span dir="auto">{out}</span>
+          </button>
+          {acts ? <div className="lm-lab-acts">{acts}</div> : null}
+        </div>
+        <div ref={body} className="lm-lab-page__body">
+          {children}
+        </div>
+      </section>
+    </div>
+  );
+}

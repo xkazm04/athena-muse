@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1427
+    "files": 1453
   },
   "groups": [
     {
@@ -717,7 +717,33 @@
         "fit"
       ],
       "file_paths": [
-        "apps/desktop/src/lumen/lab/testing/labs.json"
+        "apps/desktop/src/lumen/lab/AreaPage.tsx",
+        "apps/desktop/src/lumen/lab/Canvas.tsx",
+        "apps/desktop/src/lumen/lab/Foot.tsx",
+        "apps/desktop/src/lumen/lab/LabStage.tsx",
+        "apps/desktop/src/lumen/lab/Page.tsx",
+        "apps/desktop/src/lumen/lab/Picture.tsx",
+        "apps/desktop/src/lumen/lab/PointPage.tsx",
+        "apps/desktop/src/lumen/lab/fit.ts",
+        "apps/desktop/src/lumen/lab/flight.ts",
+        "apps/desktop/src/lumen/lab/lab.css",
+        "apps/desktop/src/lumen/lab/lab.test.tsx",
+        "apps/desktop/src/lumen/lab/model.test.ts",
+        "apps/desktop/src/lumen/lab/model.ts",
+        "apps/desktop/src/lumen/lab/plan.test.ts",
+        "apps/desktop/src/lumen/lab/plan.ts",
+        "apps/desktop/src/lumen/lab/roving.test.ts",
+        "apps/desktop/src/lumen/lab/roving.ts",
+        "apps/desktop/src/lumen/lab/testing/lab.html",
+        "apps/desktop/src/lumen/lab/testing/labs.json",
+        "apps/desktop/src/lumen/lab/testing/page.test.ts",
+        "apps/desktop/src/lumen/lab/testing/page.tsx",
+        "apps/desktop/src/lumen/lab/testing/variants.ts",
+        "apps/desktop/src/lumen/lab/text.ts",
+        "apps/desktop/src/lumen/lab/words.ts",
+        "apps/desktop/src/lumen/locale/ar.lab.ts",
+        "apps/desktop/src/lumen/locale/en.lab.ts",
+        "scripts/lab_fit.mjs"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/lab/testing/labs.json"

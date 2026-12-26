@@ -1,0 +1,250 @@
+// Think lab's stage: one design on the whole window, drawn from a `Lab` alone (ADR NEXT-a). The canvas, the
+// page of a card or a point over it, the line under it, and beside it the place for the question's panel. It
+// keeps where the person stands and nothing else: every act is a callback, and every change comes back as a
+// new lab. Escape steps back through the shell's own layers, so it closes a sheet or a popover first.
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type WheelEvent } from "react";
+import type { Lab } from "../../lib/contract";
+import { t, useLocale } from "../locale/t";
+import { useBackHandler } from "../shell/api";
+import { focusPanel, unfocus, useLayers } from "../shell/state";
+import { AreaPage } from "./AreaPage";
+import { Canvas } from "./Canvas";
+import type { Room } from "./fit";
+import { Foot } from "./Foot";
+import { ALL, intoFrom, levelKey, marksOf, outOf, standing, type Level } from "./model";
+import type { PictureLoader } from "./Picture";
+import { IdeaPage, PointPage } from "./PointPage";
+import { doingWords, roundWords } from "./words";
+import "./lab.css";
+
+/** The shell's layer an open page stands on. */
+const LAYER = "lab";
+/** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
+export const DOCK = 372;
+/** Px of a wheel's turn that make one step in or out, and ms before the next: one flick is one step. */
+const WHEEL_STEP = 60;
+const WHEEL_REST = 420;
+
+export interface LabStageProps {
+  lab: Lab;
+  /** The question's panel and the pill that stands for it while it is small. Without them the canvas has the
+   *  whole width. Until the person opens or closes it, it closes by itself where the names need its room. */
+  panel?: (fold: () => void) => ReactNode;
+  pill?: (open: () => void) => ReactNode;
+  /** The panel as the person last left it, open or small; null (the default) while they never chose. */
+  start?: boolean | null;
+  /** The points the option pointed at would change; null while none is. */
+  offer?: readonly string[] | null;
+  /** Reads a picture's bytes; without it no picture is shown. */
+  picture?: PictureLoader;
+  /** Keeps drafts, or leaves them out. */
+  onKeep?: (ids: string[], keep: boolean) => void;
+  /** Takes an idea in, or says no to it. */
+  onIdea?: (id: string, take: boolean) => void;
+  /** Puts a point or an idea into the question box. */
+  onAbout?: (id: string) => void;
+}
+
+/** The size of the stage, of the line under the canvas and of the app's letters, as they change. */
+function useSizes() {
+  const root = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const em = useRef<HTMLElement>(null);
+  const face = useRef<HTMLElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0, gap: 0, floor: 12, face: 0, fonts: 0 });
+  useLayoutEffect(() => {
+    const [r, f, e, h] = [root.current, foot.current, em.current, face.current];
+    if (!r || !f || !e || !h) return;
+    const read = () => {
+      const style = getComputedStyle(r);
+      const next = { width: r.clientWidth, height: r.clientHeight - f.offsetHeight, gap: parseFloat(style.columnGap) || 0, floor: e.getBoundingClientRect().width / 10 || 12, face: h.getBoundingClientRect().width };
+      setSize((s) => (s.width === next.width && s.height === next.height && s.gap === next.gap && s.floor === next.floor && s.face === next.face ? s : { ...s, ...next }));
+    };
+    read();
+    const came = () => setSize((s) => ({ ...s, fonts: s.fonts + 1 }));
+    document.fonts?.addEventListener?.("loadingdone", came);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    for (const el of [r, f, e, h]) ro?.observe(el);
+    return () => {
+      document.fonts?.removeEventListener?.("loadingdone", came);
+      ro?.disconnect();
+    };
+  }, []);
+  return { root, foot, em, face, size };
+}
+
+export function LabStage({ lab, panel, pill, start = null, offer = null, picture, onKeep, onIdea, onAbout }: LabStageProps) {
+  const locale = useLocale();
+  const { root, foot, em, face, size } = useSizes();
+  const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
+
+  // ---------- the question's panel ----------
+  const [open, setOpen] = useState<boolean | null>(start);
+  const [besideFits, setBesideFits] = useState(true);
+  const docked = !!panel && (open ?? besideFits);
+  const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
+  const beside = roomOf(size.width - DOCK - size.gap);
+  const room = docked ? beside : roomOf(size.width);
+
+  // ---------- where the person stands ----------
+  const [level, setLevel] = useState<Level>(ALL);
+  const at = standing(lab, level);
+  const back = useRef<string | null>(null);
+  // the last round is lit until the next thing the person does
+  const [seen, setSeen] = useState<number | null>(null);
+  const [pointed, setPointed] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState(false);
+  const last = lab.last?.n ?? null;
+  const go = useCallback(
+    (to: Level) => {
+      setLevel(to);
+      setPointed(null);
+      setSeen(last);
+      if (to.at === "all") unfocus();
+      else focusPanel(LAYER);
+    },
+    [last],
+  );
+  const into = useCallback(
+    (id: string) => {
+      const to = intoFrom(lab, at, id.replace(/^more:/, ""));
+      if (levelKey(to) === levelKey(at)) return;
+      back.current = id;
+      go(to);
+    },
+    [lab, at, go],
+  );
+  const out = useCallback(() => go(outOf(lab, at)), [lab, at, go]);
+  // Escape comes through the shell's layers: a page to its card here, a card to the canvas as the layer closes
+  useBackHandler((id) => {
+    if (id !== LAYER || outOf(lab, at).at === "all") return false;
+    out();
+    return true;
+  });
+  const layered = useLayers((s) => s.focused === LAYER);
+  const under = at.at !== "all";
+  const wasLayered = useRef(layered);
+  useEffect(() => {
+    if (wasLayered.current && !layered) setLevel(ALL);
+    wasLayered.current = layered;
+  }, [layered]);
+  // what the open page showed is gone from the lab: the layer goes with it
+  const gone = level.at !== "all" && !under;
+  useEffect(() => {
+    if (gone) go(ALL);
+  }, [gone, go]);
+  useEffect(() => () => void (useLayers.getState().focused === LAYER && unfocus()), []);
+
+  // the panel makes itself small on Escape too, and may hear the key before the shell: with a page open the
+  // key is the page's, unless it was pressed in the panel
+  const stepping = useRef(false);
+  useEffect(() => {
+    if (!under) return;
+    const down = (e: globalThis.KeyboardEvent) => {
+      stepping.current = e.key === "Escape" && !(e.target instanceof Element && e.target.closest(".lm-lab-dock"));
+      if (stepping.current) setTimeout(() => (stepping.current = false));
+    };
+    window.addEventListener("keydown", down, true);
+    return () => window.removeEventListener("keydown", down, true);
+  }, [under]);
+  const fold = useCallback(() => {
+    if (!stepping.current) setOpen(false);
+  }, []);
+
+  const wheel = useRef({ turned: 0, until: 0, at: 0 });
+  const onWheel = (e: WheelEvent<HTMLElement>) => {
+    if (e.ctrlKey || e.metaKey || !e.deltaY || (e.target as HTMLElement).closest(".lm-lab-dock")) return;
+    // a page too long for its place scrolls first
+    if ((e.target as HTMLElement).closest("[data-scroll]")) return;
+    const w = wheel.current;
+    if (e.timeStamp < w.until) return;
+    if (e.timeStamp - w.at > WHEEL_REST || Math.sign(w.turned) !== Math.sign(e.deltaY)) w.turned = 0;
+    w.at = e.timeStamp;
+    w.turned += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (Math.abs(w.turned) < WHEEL_STEP) return;
+    w.until = e.timeStamp + WHEEL_REST;
+    const turnedIn = w.turned < 0;
+    w.turned = 0;
+    if (!turnedIn) {
+      if (under) out();
+      return;
+    }
+    const on = e.target as HTMLElement;
+    const id = on.closest<HTMLElement>("[data-rove]")?.dataset.rove ?? on.closest<HTMLElement>("[data-card]")?.dataset.card;
+    if (id && id !== "ideas") into(id);
+  };
+
+  // ---------- what is marked ----------
+  const marks = useMemo(() => marksOf(lab, { asking: docked, offer, fresh: last !== null && last !== seen }), [lab, docked, offer, last, seen]);
+
+  // one line after each round, heard and not seen: what changed, with names
+  const [heard, setHeard] = useState("");
+  const told = useRef(last);
+  useEffect(() => {
+    if (lab.last && lab.last.n !== told.current) setHeard(roundWords(lab, lab.last.changed));
+    told.current = last;
+  }, [lab, last]);
+
+  const empty = !lab.areas.length;
+  const place = docked ? size.width - DOCK - size.gap : size.width;
+  return (
+    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-empty={empty ? "" : undefined} style={{ "--lm-lab-dock": `${DOCK}px` } as CSSProperties} onWheel={onWheel}>
+      <i ref={em} className="lm-lab-em" aria-hidden="true" />
+      <i ref={face} className="lm-lab-face" aria-hidden="true">
+        0123456789
+      </i>
+      <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
+        {empty ? (
+          <Beginning lab={lab} />
+        ) : (
+          <Canvas
+            lab={lab}
+            marks={marks}
+            offered={!!offer}
+            room={room}
+            beside={panel && open === null ? beside : null}
+            onBeside={setBesideFits}
+            floor={size.floor}
+            turn={turn}
+            pointed={pointed}
+            onPoint={setPointed}
+            drafts={drafts}
+            onInto={into}
+            under={under}
+            picture={picture}
+            back={back}
+          />
+        )}
+        {at.at === "area" ? (
+          <AreaPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} focus={back.current ?? undefined} onInto={into} onOut={out} onKeep={onKeep} picture={picture} />
+        ) : at.at === "point" ? (
+          <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} onInto={into} onOut={out} onKeep={onKeep} onAbout={onAbout} />
+        ) : at.at === "idea" ? (
+          <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={room} turn={turn} onOut={out} onIdea={onIdea} onAbout={onAbout} />
+        ) : null}
+      </div>
+      <div ref={foot} className="lm-lab-under">
+        <Foot lab={lab} marks={marks} offered={!!offer} pointed={pointed} empty={empty} quiet={under} onDrafts={setDrafts} pill={panel && !docked ? pill?.(() => setOpen(true)) : null} />
+      </div>
+      {docked && panel ? <aside className="lm-lab-dock">{panel(fold)}</aside> : null}
+      <p className="lm-lab-sr" role="status">
+        {heard}
+      </p>
+    </div>
+  );
+}
+
+/** Nothing is drawn yet: what the person wrote stands where the design will, and what happens next is said. */
+function Beginning({ lab }: { lab: Lab }) {
+  return (
+    <div className="lm-lab-begin">
+      <h2 className="lm-lab-begin__said" dir="auto">
+        {lab.sentence}
+      </h2>
+      <i className="lm-lab-begin__rule" aria-hidden="true" />
+      {lab.doing.length ? <p className="lm-lab-begin__now">{doingWords(lab, lab.doing[0]!)}</p> : null}
+      <p className="lm-lab-begin__next">{t("lab.empty")}</p>
+    </div>
+  );
+}
