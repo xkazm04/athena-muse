@@ -9,7 +9,7 @@ import { motionStilled } from "../../ui/look";
 import { comma } from "../locale/format";
 import { t, wordsDir } from "../locale/t";
 import { Reading, UNSET, type Fit, type Room } from "./fit";
-import { fly, type Spots } from "./flight";
+import { fly, land, type Spots } from "./flight";
 import { belongs, viewOf, type AreaView, type CanvasView, type Marks } from "./model";
 import { Picture, type PictureLoader } from "./Picture";
 import { memberOf, useRoving } from "./roving";
@@ -35,8 +35,9 @@ export interface CanvasProps {
   /** The point, area or idea pointed at; what belongs to it is lit. */
   pointed: string | null;
   onPoint: (id: string | null) => void;
-  /** Lights every draft (the line under the canvas is pointed at). */
+  /** Lights every draft (the line under the canvas is pointed at); with `all` those that gave way stand here again. */
   drafts: boolean;
+  all: boolean;
   onInto: (id: string) => void;
   /** Under an open page: seen, not reachable. */
   under: boolean;
@@ -60,7 +61,7 @@ export function readingOrder(view: CanvasView, fit: Fit): string[] {
 }
 
 export function Canvas(props: CanvasProps) {
-  const { lab, asked, marks, offered, room, beside, onBeside, floor, turn, pointed, onPoint, drafts, onInto, under, picture, back } = props;
+  const { lab, asked, marks, offered, room, beside, onBeside, floor, turn, pointed, onPoint, drafts, all, onInto, under, picture, back } = props;
   const view = useMemo(() => viewOf(lab), [lab]);
   const host = useRef<HTMLDivElement>(null);
   const spots = useRef<Spots>(new Map());
@@ -81,12 +82,15 @@ export function Canvas(props: CanvasProps) {
     const of = `${floor}:${turn}`;
     if (reading.current?.view !== view || reading.current.of !== of) reading.current = { of, view, read: new Reading(el, view, floor, clash, t("lab.ideas")) };
     const { read } = reading.current;
-    if (besideWidth) onBeside(read.namesFit({ width: besideWidth, height }));
-    const next = read.set({ width, height }, keep, was.current);
+    land(el);
+    if (besideWidth) onBeside(read.namesFit({ width: besideWidth, height }, keep));
+    let next = read.set({ width, height }, keep, was.current);
     was.current = next;
+    // seen for as long as they are asked for; then the canvas stands as it did
+    if (all && Object.keys(next.more).length) next = read.set({ width, height }, keep, next, true);
     setFit(next);
     spots.current = fly(el, spots.current, motionStilled());
-  }, [view, width, height, besideWidth, onBeside, floor, turn, keep, clash]);
+  }, [view, width, height, besideWidth, onBeside, floor, turn, keep, clash, all]);
 
   const ids = useMemo(() => readingOrder(view, fit), [view, fit]);
   const { tab, onKeyDown, onFocus, put } = useRoving(host, ids);
@@ -185,7 +189,8 @@ interface CardProps {
 
 function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, picture }: CardProps) {
   const { area, groups, ideas } = view;
-  const more = fit.more[area.id] ?? 0;
+  const more = fit.more[area.id];
+  const left = more ? { n: more.n } : { n: 0 };
   const near = !lit || lit.has(area.id) || view.points.some((p) => lit.has(p.id)) || ideas.some((i) => lit.has(i.id));
   return (
     <section
@@ -237,14 +242,14 @@ function Card({ view, across, lab, marks, offered, lit, fit, tab, onInto, pictur
           </div>
         ))}
         <button type="button" className="lm-lab-more" data-more="" data-rove={`more:${area.id}`} hidden={!more} tabIndex={tab(`more:${area.id}`)} onClick={() => onInto(area.id)}>
-          {view.points.length === more ? t("lab.points", { n: more }) : t("lab.more", { n: more })}
+          {view.points.length === left.n ? t(more?.drafts ? "lab.drafts.n" : "lab.points", left) : t(more?.drafts ? "lab.more.drafts" : "lab.more", left)}
         </button>
         {ideas.length ? (
           <>
             <Ideas ideas={ideas} lab={lab} marks={marks} offered={offered} lit={lit} tab={tab} onInto={onInto} />
-            <span className="lm-lab-count" data-idea="">
+            <span className="lm-lab-count" data-idea="" data-new={ideas.some((i) => marks.lit.has(i.id)) ? "" : undefined}>
               <i className="lm-lab-dot" aria-hidden="true" />
-              {t("lab.ideas.n", { n: ideas.length })}
+              <span>{t("lab.ideas.n", { n: ideas.length })}</span>
             </span>
           </>
         ) : null}
@@ -304,7 +309,7 @@ function Ideas({ ideas, lab, marks, offered, lit, tab, onInto }: { ideas: LabIde
     <ul className="lm-lab-points lm-lab-points--ideas" role="list">
       {ideas.map((i) => (
         <li key={i.id}>
-          <button type="button" className="lm-lab-point" data-idea="" data-rove={i.id} data-fly={i.id} data-ref={i.name} data-on={lit?.has(i.id) ? "" : undefined} tabIndex={tab(i.id)} onClick={() => onInto(i.id)}>
+          <button type="button" className="lm-lab-point" data-idea="" data-rove={i.id} data-fly={i.id} data-ref={i.name} data-new={marks.lit.has(i.id) ? "" : undefined} data-on={lit?.has(i.id) ? "" : undefined} tabIndex={tab(i.id)} onClick={() => onInto(i.id)}>
             <i className="lm-lab-dot" aria-hidden="true" />
             <span className="lm-lab-point__name" dir="auto">
               <span className="lm-lab-point__words">{i.name}</span>

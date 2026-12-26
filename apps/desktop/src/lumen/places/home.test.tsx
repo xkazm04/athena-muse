@@ -92,6 +92,14 @@ afterEach(() => {
 });
 
 describe("home", () => {
+  it("says of a design that it is one, never how many facts it has", async () => {
+    await open("#home", { spaces: [space({ id: "spc_lab", name: "Keepers", lab: true, counts: { episodes: 0, facts: 0 } }), A] });
+    const rows = [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")].map((r) => r.textContent);
+    expect(rows.find((r) => r!.startsWith("Keepers"))).toContain("Think lab");
+    expect(rows.find((r) => r!.startsWith("Keepers"))).not.toContain("fact");
+    expect(rows.find((r) => r!.startsWith("Taxes"))).toContain("3 facts");
+  });
+
   it("counts what waits on the person, lists the first with their project, and opens the signing sheet", async () => {
     const waiting = [card("card_1", "spc_a", "Change the brief"), card("card_2", "", "Keep a fact"), card("card_3", "spc_b", "Order the seeds"), card("card_4", "spc_b", "Water on Friday")];
     await open("#home", { waiting });

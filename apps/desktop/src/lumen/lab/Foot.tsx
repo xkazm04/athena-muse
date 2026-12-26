@@ -42,6 +42,9 @@ export interface FootProps {
   /** A page is open over the canvas: nothing on it is explained. */
   quiet: boolean;
   onDrafts: (on: boolean) => void;
+  /** Every draft stays on the canvas until this is pressed again. */
+  held: boolean;
+  onHold: () => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
@@ -50,7 +53,7 @@ export interface FootProps {
   pill?: ReactNode;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, onOut, said, pill }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, onOut, said, pill }: FootProps) {
   const drafts = marks.drafts.size;
   const line = useMemo<Mark[][]>(() => {
     if (quiet) return [];
@@ -69,7 +72,7 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, onO
       <div className="lm-lab-foot__now">
         {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
         {drafts ? (
-          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} onClick={() => onDrafts(true)}>
+          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={held} title={t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onHold}>
             {t("lab.drafts", { n: drafts })}
           </button>
         ) : null}

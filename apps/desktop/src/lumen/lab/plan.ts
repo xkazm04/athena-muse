@@ -29,11 +29,18 @@ interface Dress {
   bare: boolean;
 }
 const EASY: Dress = { line: 1.27, air: 0.34, over: 0.36, pad: [0.85, 0.72, 0.8], head: 0.3, name: 1.17, gap: 0.7, part: 1.5, narrow: 12, counted: false, bare: false };
+/** Between the two, so that a page a little too full for the first does not stand at the last with room left:
+ *  each takes a pixel more from every point at the smallest letters. */
+const BETWEEN: readonly Dress[] = [
+  { ...EASY, air: 0.25, over: 0.32, pad: [0.78, 0.62, 0.7], head: 0.24, part: 1.45, narrow: 11 },
+  { ...EASY, line: 1.22, air: 0.18, over: 0.28, pad: [0.72, 0.54, 0.6], head: 0.2, part: 1.4, narrow: 10 },
+  { ...EASY, line: 1.17, air: 0.17, over: 0.24, pad: [0.66, 0.47, 0.53], head: 0.16, part: 1.35, narrow: 9 },
+];
 const TIGHT: Dress = { line: 1.17, air: 0.08, over: 0.2, pad: [0.6, 0.4, 0.46], head: 0.12, name: 1.17, gap: 0.7, part: 1.35, narrow: 8.5, counted: false, bare: false };
 /** The closest it goes: the height won here is width for the columns, so that names break over two lines and
  *  not over three. The dots alone tell the points apart. */
 const PACKED: Dress = { line: 1.17, air: 0, over: 0.16, pad: [0.5, 0.25, 0.3], head: 0, name: 1.1, gap: 0.5, part: 1.2, narrow: 8.5, counted: true, bare: true };
-const DRESSES: readonly Dress[] = [EASY, TIGHT, { ...TIGHT, counted: true }, PACKED];
+const DRESSES: readonly Dress[] = [EASY, ...BETWEEN, TIGHT, { ...TIGHT, counted: true }, PACKED];
 
 /** One way to set the canvas: `k` is the letter size as a multiple of the app's smallest one (12 px, 14 with
  *  large text), so it is never under it; `dress` is one of DRESSES. */
@@ -55,8 +62,8 @@ const STRIDE = 0.5;
 
 /** The steps a canvas of this height tries, richest first: the largest letters with air to spare, then
  *  without it; then smaller letters; then less air between the points; then ideas are only counted (`grouped`,
- *  the last step that still names the groups). Past it the panel gives way, then the groups lose their names,
- *  and then a card says how many more it holds. */
+ *  the last step that still names the groups). Past it the drafts give way, then the panel, then the groups
+ *  lose their names, and then a card says how many more it holds (fit.ts). */
 export function stepsFor(height: number, floor: number): Step[] {
   const top = Math.min(LARGEST, Math.max(LARGEST_LEAST, height / LETTERS_IN_HEIGHT / floor));
   const n = Math.floor(((top - 1) * floor) / STRIDE + 1e-6);
@@ -101,7 +108,11 @@ export interface Measures {
   counted: boolean;
   bare: boolean;
 }
-export function measuresOf(step: Step, floor: number): Measures {
+/** The air under the sentence's parts, against their letters: Arabic ones reach further under the line. */
+const UNDER = 0.24;
+const UNDER_ARABIC = 0.44;
+/** `deep`: a part of the sentence is written in Arabic letters. */
+export function measuresOf(step: Step, floor: number, deep = false): Measures {
   const d = DRESSES[step.dress]!;
   const em = floor * step.k;
   const airy = step.air ?? 0;
@@ -132,7 +143,7 @@ export function measuresOf(step: Step, floor: number): Measures {
     sideGap: em,
     part,
     partLine: Math.round(part * 1.15),
-    partAfter: Math.round(part * 0.24),
+    partAfter: Math.round(part * (deep ? UNDER_ARABIC : UNDER)),
     lead: Math.max(floor * 2, em * 1.36),
     leadLeast: floor * 2,
     counted: d.counted,

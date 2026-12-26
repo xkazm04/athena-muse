@@ -51,6 +51,24 @@ describe("the steps", () => {
     expect(first.air).toBeGreaterThan(bare.air);
     expect(stepsFor(460, 12)[0]!.k).toBe(1.5); // a low window: 18 px, never 30
   });
+  it("lose the air between two points a pixel at a time, never four at once", () => {
+    for (const floor of [12, 14]) {
+      const steps = stepsFor(860, floor);
+      const tight = steps.filter((s) => s.k === 1 && !s.air).map((s) => measuresOf(s, floor)).filter((m) => !m.bare);
+      const pitch = tight.map((m) => m.line + m.air);
+      for (const [i, p] of pitch.entries()) if (i) expect(pitch[i - 1]! - p).toBeLessThanOrEqual(floor === 12 ? 1 : 2);
+      expect(pitch[0]! - pitch.at(-1)!).toBeGreaterThanOrEqual(4);
+      const air = tight.map((m) => m.air);
+      for (const [i, a] of air.entries()) if (i) expect(air[i - 1]! - a).toBeLessThanOrEqual(1);
+    }
+  });
+  it("leave more under a sentence in Arabic letters, which reach further below their line", () => {
+    for (const step of stepsFor(860, 12)) {
+      const [latin, arabic] = [measuresOf(step, 12), measuresOf(step, 12, true)];
+      expect(arabic.partAfter).toBeGreaterThan(latin.partAfter);
+      expect({ ...arabic, partAfter: 0 }).toEqual({ ...latin, partAfter: 0 });
+    }
+  });
   it("never set letters under the app's smallest, whatever its floor is", () => {
     for (const floor of [12, 14])
       for (const step of stepsFor(300, floor)) {

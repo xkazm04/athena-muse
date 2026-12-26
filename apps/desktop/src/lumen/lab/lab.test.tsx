@@ -5,11 +5,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Lab } from "../../lib/contract";
-import { setLocale } from "../locale/t";
+import { setLocale, t } from "../locale/t";
 import { back, unfocus, useLayers } from "../shell/state";
 import { halves } from "./AreaPage";
+import { AREA_STEPS } from "./Page";
 import { LabStage, type LabStageProps } from "./LabStage";
-import { LABS, drawn, extra, full } from "./testing/variants";
+import { LABS, drafty, drawn, extra, full } from "./testing/variants";
 
 const { empty, first, proposal, ordered, whole } = LABS;
 type Size = { width: number; height: number };
@@ -417,6 +418,119 @@ describe("what gives way", () => {
     act(() => rove("a_0").focus());
     fireEvent.keyDown(document.activeElement!, { key: "End" });
     expect(document.activeElement!.closest("[hidden]")).toBeNull();
+  });
+});
+
+describe("drafts, where the room is short", () => {
+  const short = { width: 1232, height: 420 };
+  const lab: Lab = { ...drafty(whole), clashes: [], asks: [], last: undefined, ideas: [] };
+  const state = new Map(lab.points.map((p) => [p.id, p.state]));
+  const gone = () => [...document.querySelectorAll<HTMLElement>("[data-cut][hidden]")].map((e) => e.dataset.cut!);
+  const more = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-more:not([hidden])")];
+  const line = () => screen.getByRole("button", { name: /drafts wait for you/ });
+
+  it("give way before anything the person decided, the oldest first, and each card says how many", () => {
+    sized(short);
+    stage(lab, { panel: undefined });
+    expect(gone().length).toBeGreaterThan(0);
+    expect(new Set(gone().map((id) => state.get(id)))).toEqual(new Set(["draft"]));
+    for (const card of document.querySelectorAll<HTMLElement>("[data-card]")) {
+      const drafts = [...card.querySelectorAll<HTMLElement>("[data-cut]")].filter((e) => state.get(e.dataset.cut!) === "draft");
+      const hidden = drafts.filter((e) => e.hidden).length;
+      // what is left out is the oldest of them, in the order they were drafted
+      const order = lab.points.filter((p) => p.area === card.dataset.card && p.state === "draft").map((p) => p.id);
+      expect(order.slice(0, hidden).every((id) => card.querySelector<HTMLElement>(`[data-cut="${id}"]`)!.hidden)).toBe(true);
+      const words = card.querySelector<HTMLElement>(".lm-lab-more")!;
+      expect(words.hidden).toBe(!hidden);
+      if (hidden) expect(words.textContent).toBe(`and ${hidden} drafts`);
+    }
+    // the groups keep their names for it
+    expect(document.querySelector(".lm-lab-canvas[data-bare]")).toBeNull();
+  });
+
+  it("stay where the question can change them, where they clash and when they just came", () => {
+    sized(short);
+    const old = lab.points.filter((p) => p.state === "draft" && p.area === lab.areas[0]!.id).map((p) => p.id);
+    stage({ ...lab, asks: [{ ...whole.asks[0]!, touches: [old[0]!] }], last: { ...first.last!, changed: [{ id: old[1]!, what: "new" }] } }, { panel: undefined });
+    expect(gone().length).toBeGreaterThan(0);
+    expect(gone()).not.toContain(old[0]);
+    expect(gone()).not.toContain(old[1]);
+  });
+
+  it("all stand again while the line that counts them is pointed at, and for as long as it is pressed", () => {
+    vi.useFakeTimers();
+    sized(short);
+    stage(lab, { panel: undefined });
+    const before = gone();
+    const drafts = () => gone().filter((id) => state.get(id) === "draft").length;
+    const rest = () => act(() => void vi.advanceTimersByTime(250));
+    fireEvent.pointerEnter(line());
+    expect(gone()).toEqual(before); // passing over it moves nothing
+    rest();
+    expect(drafts()).toBe(0);
+    fireEvent.pointerLeave(line());
+    rest();
+    expect(gone()).toEqual(before);
+    fireEvent.pointerEnter(line());
+    fireEvent.click(line());
+    expect(line().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.pointerLeave(line());
+    rest();
+    expect(drafts()).toBe(0);
+    // pressed again they go at once, with the pointer still on the line
+    fireEvent.pointerEnter(line());
+    rest();
+    fireEvent.click(line());
+    rest();
+    expect(line().getAttribute("aria-pressed")).toBe("false");
+    expect(gone()).toEqual(before);
+    vi.useRealTimers();
+  });
+
+  it("asked for, stand before what the person decided, also before what the question can change", () => {
+    sized(short);
+    const kept = lab.points.filter((p) => p.state === "kept").map((p) => p.id);
+    stage({ ...lab, asks: [{ ...whole.asks[0]!, touches: kept }] }, { panel: undefined });
+    const waits = () => gone().filter((id) => state.get(id) === "draft").length;
+    expect(waits()).toBeGreaterThan(0);
+    fireEvent.click(line());
+    expect(gone().length).toBeGreaterThan(0);
+    expect(waits()).toBe(0);
+  });
+
+  it("lit and pressed, leave nothing lit when the last of them is decided", () => {
+    const { next } = stage(whole);
+    fireEvent.click(screen.getByRole("button", { name: "2 drafts wait for you" }));
+    expect(document.querySelector(".lm-lab-canvas[data-lit]")).toBeTruthy();
+    next({ ...whole, rev: whole.rev + 1, points: whole.points.map((p) => ({ ...p, state: "kept" })) });
+    expect(document.querySelector(".lm-lab-canvas[data-lit]")).toBeNull();
+  });
+
+  it("are counted in Arabic in the form its numbers ask for", () => {
+    act(() => setLocale("ar"));
+    const forms = [2, 3, 10, 11].map((n) => t("lab.more.drafts", { n }));
+    expect(new Set([t("lab.more.drafts", { n: 1 }), ...forms]).size).toBe(5);
+    expect(forms).toEqual(["ومسودتان", "و3 مسودات", "و10 مسودات", "و11 مسودة"]);
+  });
+
+  it("only when the rest alone is too much is a point of the person's counted, with them", () => {
+    sized({ width: 900, height: 300 });
+    stage(lab, { panel: undefined });
+    const kept = gone().filter((id) => state.get(id) === "kept");
+    expect(kept.length).toBeGreaterThan(0);
+    for (const id of kept) {
+      const card = document.querySelector<HTMLElement>(`[data-cut="${id}"]`)!.closest<HTMLElement>("[data-card]")!;
+      const shown = [...card.querySelectorAll<HTMLElement>("[data-cut]:not([hidden])")].map((e) => state.get(e.dataset.cut!));
+      expect(shown).not.toContain("draft");
+    }
+    expect(more().some((m) => /^and \d+ more$|^\d+ points$/.test(m.textContent!))).toBe(true);
+  });
+});
+
+describe("a card's page", () => {
+  it("gives up air before any point loses its sentence, drafts or none", () => {
+    const ways = AREA_STEPS.map((s) => `${s.said}${s.close ? " close" : ""}`).filter((w, i, all) => w !== all[i - 1]);
+    expect(ways).toEqual(["all", "first", "first close", "names", "names close"]);
   });
 });
 

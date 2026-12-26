@@ -1,6 +1,7 @@
 // The lab on screen (ADR NEXT-a): read from the daemon, moved only through its routes, one move at a time. A
 // lab is drawn as the daemon last answered it, never an older one over a newer. The question the person is
-// reading stays the one on show while it still waits, whatever comes to the front of the list behind it.
+// reading stays the one on show while it still waits, whatever she puts in front of it behind their back; only
+// what they caused themselves takes its place, and then it comes after that.
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
@@ -42,6 +43,11 @@ interface LabState {
   ask: string | null;
   /** The question the person was reading left the list without them: said until they do something. */
   swapped: boolean;
+  /** Questions that come before the others once the one on show is settled: the one it took the place of, and
+   *  one the person asked for while they were writing. */
+  behind: readonly string[];
+  /** When the question on show last changed without a click in the panel, in ms. */
+  came: number;
   move: Move | null;
   /** Why the last move was not taken. */
   refused: string;
@@ -52,6 +58,8 @@ interface LabState {
   saying: Saying | null;
   /** A question's own box: what stands in it, kept while it or the panel is closed. */
   own: { ask: string; text: string; open: boolean } | null;
+  /** What stands in the boxes of other questions, by question. */
+  aside: Readonly<Record<string, string>>;
   /** Words that were not taken, and why. */
   unsaid: (Saying & { why: string }) | null;
   /** The person stopped her: nothing starts until they do something. */
@@ -60,8 +68,10 @@ interface LabState {
 
 /** How the person left each design's panel, open or small, while the window is open. */
 export const panels = new Map<string, boolean>();
+/** The questions whose pictures have stood large once by themselves. */
+export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, move: null, refused: "", told: null, found: null, saying: null, own: null, unsaid: null, resting: false };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, own: null, unsaid: null, resting: false };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -75,19 +85,41 @@ let shown = 0;
 /** The question on show in a lab. */
 export const askOf = (lab: Lab, id: string | null): LabAsk | null => lab.asks.find((a) => a.id === id) ?? null;
 
-/** What a lab that came changes on screen. `on`: the person moved past the question on show, so the first
- *  one ready comes next. */
-function drawn(s: LabState, lab: Lab, at: number, on: boolean): Partial<LabState> {
+/** Whether a question is about a clash that this round of the person opened. */
+function opens({ round, before }: Told, lab: Lab, ask: LabAsk): boolean {
+  const clash = ask.clash ? lab.clashes.find((c) => c.id === ask.clash) : undefined;
+  return !!clash && !before.clashes.some((c) => c.id === clash.id) && round.changed.some((c) => c.what === "clash" && (c.id === clash.a || c.id === clash.b));
+}
+
+/** Whether the person is at their own words to the question on show: in its box, or waiting for her to read them. */
+const writes = (s: LabState): boolean => s.ask !== null && ((!!s.own?.open && s.own.ask === s.ask) || s.saying?.ask === s.ask);
+
+/** What a lab that came changes on screen. `on`: the person moved past the question on show, so the next one
+ *  comes. `made`: the round of theirs this lab answers. */
+function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Partial<LabState> {
   if (s.lab && (lab.rev < s.lab.rev || (lab.rev === s.lab.rev && at < shown))) return {};
   shown = at;
-  const next = lab.asks[0]?.id ?? null;
-  if (on) return { lab, problem: "", ask: next, swapped: false };
-  const stays = askOf(lab, s.ask) !== null;
-  return { lab, problem: "", ask: stays ? s.ask : next, swapped: s.swapped || (s.ask !== null && !stays) };
+  const stays = !on && askOf(lab, s.ask) !== null;
+  const waits = s.behind.filter((id) => id !== s.ask && askOf(lab, id));
+  // what the person waits for: a question they asked for, or the one that settles a clash of their own making
+  const had = made?.before ?? s.lab;
+  const told = made ?? s.told;
+  const own = lab.asks.find((a) => !(had && askOf(had, a.id)) && (a.asked_for || (told && opens(told, lab, a))));
+  const now = { lab, problem: "" };
+  if (own && own.id !== s.ask && stays && writes(s) && !(made && opens(made, lab, own))) return { ...now, behind: [own.id, ...waits] };
+  if (stays && (!own || own.id === s.ask)) return { ...now, behind: waits };
+  const next = own?.id ?? waits[0] ?? lab.asks[0]?.id ?? null;
+  return {
+    ...now,
+    ask: next,
+    behind: [...(stays ? [s.ask!] : []), ...waits.filter((id) => id !== next)],
+    swapped: !on && (s.swapped || (s.ask !== null && !stays)),
+    came: on || s.ask === null ? s.came : Date.now(),
+  };
 }
 
 /** What the answer to the person's own move changes: only what it did to the question on show is said. */
-const moved = (s: LabState, lab: Lab, on: boolean): Partial<LabState> => ({ swapped: false, ...drawn({ ...s, swapped: false }, lab, ++asked, on) });
+const moved = (s: LabState, lab: Lab, on: boolean, made: Told): Partial<LabState> => ({ swapped: false, ...drawn({ ...s, swapped: false }, lab, ++asked, on, made) });
 
 /** Whether the question on show leaves by what the person is doing now. */
 const leaving = (s: LabState): boolean => s.move?.kind === "undo" || (s.move?.kind === "answer" && s.move.ask === s.ask) || (s.saying?.ask !== undefined && s.saying.ask === s.ask);
@@ -203,7 +235,7 @@ async function make(move: Move, run: (id: string) => Promise<LabMoved>): Promise
   try {
     const { lab, round } = await run(id);
     if (turn !== opened) return false;
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s)), told: { round, before }, found: null, move: null, unsaid: null, resting: false }));
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s), { round, before }), told: { round, before }, found: null, move: null, unsaid: null, resting: false }));
     return true;
   } catch (e) {
     if (turn !== opened) return false;
@@ -243,7 +275,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
     const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
     if (turn !== opened) return true;
     // words may leave the question they were said to open: then it stays, with an empty box
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s) && askOf(lab, s.ask) === null), saying: null, unsaid: null, told: { round, before }, found: null, own: ask ? null : s.own, resting: false }));
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
     return true;
   } catch (e) {
     if (turn !== opened) return false;
@@ -254,7 +286,11 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
 }
 
 /** The person writes their own answer to a question, or opens the box for it. */
-export const write = (ask: string, text?: string): void => useLab.setState((s) => ({ own: { ask, text: text ?? (s.own?.ask === ask ? s.own.text : ""), open: true } }));
+export const write = (ask: string, text?: string): void =>
+  useLab.setState((s) => {
+    if (s.own?.ask === ask) return { own: { ask, text: text ?? s.own.text, open: true } };
+    return { own: { ask, text: text ?? s.aside[ask] ?? "", open: true }, aside: s.own?.text ? { ...s.aside, [s.own.ask]: s.own.text } : s.aside };
+  });
 /** They leave it; what they wrote is there when they come back to it. */
 export const leaveOwn = (): void => useLab.setState((s) => ({ own: s.own && { ...s.own, open: false }, unsaid: null }));
 
@@ -288,6 +324,7 @@ export async function beginLab(sentence: string): Promise<void> {
 export function resetLab(): void {
   closeLab();
   panels.clear();
+  looked.clear();
   reading = null;
   again = false;
   useLabs.setState({ labs: [], load: "idle", problem: "" });

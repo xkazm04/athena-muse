@@ -43,6 +43,12 @@ async function open(lab: Lab = first, hash = `#p/${space.id}/use`) {
   await act(async () => void render(<Shell />));
   await act(async () => undefined);
 }
+/** The words that are seen: a button waiting for a reason to be there is not. */
+const said = (el: HTMLElement) => {
+  const copy = el.cloneNode(true) as HTMLElement;
+  for (const gone of copy.querySelectorAll("[hidden]")) gone.remove();
+  return copy.textContent;
+};
 const panel = () => screen.getByRole("region", { name: "Athena" });
 const press = (name: string | RegExp, within_: HTMLElement = document.body) => act(async () => void fireEvent.click(within(within_).getByRole("button", { name })));
 const option = (name: RegExp) => within(panel()).getByRole("button", { name });
@@ -132,7 +138,7 @@ describe("one question", () => {
     option(/Yes to one/).focus();
     await press(/Yes to one/, panel());
     const told = screen.getByRole("region", { name: "What you last did" });
-    expect(told.textContent).toBe("You chose “Yes to one”.New: Point of one.Take it back");
+    expect(said(told)).toBe("You chose “Yes to one”.Take it backNew: Point of one.");
     // the next one stands under it, and the keyboard goes on from it, not from one of its answers
     expect(document.activeElement).toBe(within(panel()).getByRole("heading", { name: "(Simulated) two?" }));
   });
@@ -232,7 +238,7 @@ describe("the person's own words", () => {
     expect(daemon.streamRun).not.toHaveBeenCalled();
     expect(box().value).toBe("");
     await act(async () => d.reading!.read([{ do: "point_change", id: "p_crew", name: "A crew is five creatures" }], "Five it is."));
-    expect(screen.getByRole("region", { name: "What you last did" }).textContent).toBe("You said “Make it five”Five it is.Changed: A crew is five creatures.Take it back");
+    expect(said(screen.getByRole("region", { name: "What you last did" }))).toBe("You said “Make it five”Take it backFive it is.Changed: A crew is five creatures.");
   });
 
   it("come back into the box with what they pointed at when they were not taken", async () => {
@@ -244,6 +250,124 @@ describe("the person's own words", () => {
     expect(box().value).toBe("Make it five");
     expect([...document.querySelectorAll(".lm-ref")].map((r) => r.textContent)).toEqual(["A crew is four creatures"]);
     expect(within(panel()).getByRole("alert").textContent).toContain("You took a step back while Athena read this");
+  });
+});
+
+describe("a question the person caused", () => {
+  const clash = { id: "c_new", a: "p_roles", b: "p_crew", why: "x" };
+  /** Their answer brings two points against each other, and the question that settles it. */
+  const clashes = () => {
+    const real = vi.mocked(api.answerLab).getMockImplementation()!;
+    vi.mocked(api.answerLab).mockImplementation(async (...a) => {
+      const moved = await real(...a);
+      d.lab.clashes = [...d.lab.clashes, clash];
+      d.lab.asks = [{ ...askFor("settle", "a_creatures", "p_roles"), clash: clash.id }, ...d.lab.asks];
+      moved.round.changed.push({ id: clash.a, what: "clash" }, { id: clash.b, what: "clash" });
+      return { ...moved, lab: structuredClone(d.lab) };
+    });
+  };
+  const heading = () => panel().querySelector(".lm-dc-q__ask")!.textContent;
+
+  it("stands there at once, and the one it took the place of comes after it", async () => {
+    await open({ ...first, clashes: [] });
+    clashes();
+    await press(/Yes to one/, panel());
+    expect(heading()).toBe("(Simulated) settle?");
+    expect(useLab.getState().lab!.asks.map((a) => a.id)).toContain("two");
+  });
+
+  it("takes the place of the one on show when it comes, unless they are writing to that one", async () => {
+    await open();
+    await act(async () => d.move((l) => void (l.asks = [{ ...askFor("wanted", "a_fights"), asked_for: true }, ...l.asks])));
+    await waitFor(() => expect(heading()).toBe("(Simulated) wanted?"));
+    // a click on its way to the question that stood there is not taken for an answer to this one
+    await act(async () => void fireEvent.click(option(/Yes to wanted/), { detail: 1 }));
+    expect(d.asked).not.toContain("answer");
+    act(() => useLab.setState({ came: 0 }));
+    await press(/Yes to wanted/, panel());
+    expect(heading()).toBe("(Simulated) one?");
+  });
+
+  it("waits behind their own words, and is the next one", async () => {
+    await open();
+    await press("In my own words", panel());
+    typed(within(panel()).getByRole("textbox"), "Half a thought");
+    await act(async () => d.move((l) => void (l.asks = [...l.asks, { ...askFor("wanted", "a_fights"), asked_for: true }])));
+    await waitFor(() => expect(useLab.getState().behind).toEqual(["wanted"]));
+    expect(heading()).toBe("(Simulated) one?");
+    expect(within(panel()).getByRole<HTMLTextAreaElement>("textbox").value).toBe("Half a thought");
+    await act(async () => void fireEvent.keyDown(within(panel()).getByRole("textbox"), { key: "Escape" }));
+    await press("Not now", panel());
+    expect(heading()).toBe("(Simulated) wanted?");
+  });
+});
+
+describe("a question about looks", () => {
+  const one = askFor("one", "a_creatures");
+  const src = (id: string) => `/spaces/x/pictures/pic_${id}`;
+  const withPictures = (n = 2): Lab => ({
+    ...first,
+    tools: { ...first.tools, pictures: { on: true } },
+    asks: [{ ...one, kind: "look", options: one.options.map((o, i) => ({ ...o, draw: "a sea", ...(i < n ? { picture: { src: src(o.id), alt: `The sea of ${o.label}`, origin: "generated" as const } } : {}) })) }, askFor("two", "a_fights")],
+  });
+  const sheet = () => document.querySelector<HTMLElement>('.lm-lab-page[data-kind="looks"]');
+  const look = (name: RegExp) => within(sheet()!).getByRole("button", { name });
+  beforeEach(() => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:one"), revokeObjectURL: vi.fn() });
+    vi.mocked(api.spacePicture).mockResolvedValue(new Blob(["x"]));
+  });
+
+  it("shows its pictures large by itself, once, each with its name, its sentence and what drew it", async () => {
+    await open(withPictures());
+    expect(sheet()!.getAttribute("aria-label")).toBe("(Simulated) one?");
+    expect(look(/Yes to one/).textContent).toContain("It gives more and costs time.");
+    expect(within(sheet()!).getAllByText("Generated")).toHaveLength(2);
+    // in the panel the small ones carry no mark on them
+    expect(within(panel()).queryByText("Generated")).toBeNull();
+    await press("Back to the whole");
+    expect(sheet()).toBeNull();
+    await act(async () => d.move((l) => void (l.areas[0]!.about = "Changed"), true));
+    expect(sheet()).toBeNull();
+    await press("See the pictures large: Yes to one", panel());
+    expect(sheet()).toBeTruthy();
+  });
+
+  it("opened by itself, is a layer of its own: Escape closes it and leaves the panel", async () => {
+    await open(withPictures());
+    expect(document.activeElement).toBe(sheet());
+    await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(within(panel()).getByRole("heading", { name: "(Simulated) one?" }));
+  });
+
+  it("marks an option in both places, and a click on a picture is the answer", async () => {
+    await open(withPictures());
+    fireEvent.pointerEnter(look(/No to one/));
+    expect(option(/^The sea of No to one/).dataset.over).toBe("");
+    fireEvent.pointerLeave(look(/No to one/));
+    fireEvent.pointerEnter(option(/^The sea of Yes to one/));
+    expect(look(/Yes to one/).dataset.over).toBe("");
+    await act(async () => void fireEvent.click(look(/No to one/), { detail: 1 }));
+    expect(api.answerLab).toHaveBeenCalledWith(space.id, { ask_id: "one", option_id: "one_no" });
+    expect(sheet()).toBeNull();
+    expect(within(panel()).getByRole("heading", { name: "(Simulated) two?" })).toBeTruthy();
+  });
+
+  it("keeps the place of one that is still being drawn and says so", async () => {
+    await open(withPictures(1));
+    expect(look(/No to one/).textContent).toContain("Being drawn");
+    expect(look(/Yes to one/).textContent).not.toContain("Being drawn");
+  });
+
+  it("does not open over a page the person has open", async () => {
+    await open(withPictures(0));
+    expect(sheet()).toBeNull();
+    await act(async () => void fireEvent.click(document.querySelector('[data-rove="a_words"]')!));
+    const pictured = withPictures();
+    await act(async () => d.move((l) => void (l.asks = pictured.asks)));
+    await waitFor(() => expect(useLab.getState().lab!.asks[0]!.options[0]!.picture).toBeTruthy());
+    expect(sheet()).toBeNull();
+    expect(screen.getByRole("region", { name: "Words into orders" })).toBeTruthy();
   });
 });
 
@@ -270,7 +394,7 @@ describe("what comes by itself", () => {
     await act(async () => d.reading!.read([], "I look it up."));
     await act(async () => d.lookedUp("storm loudness", "Loud enough that nobody hears a bell."));
     const told = screen.getByRole("region", { name: "What you last did" });
-    await waitFor(() => expect(told.textContent).toBe("You said “Look up how loud a storm is”I looked up “storm loudness”.Loud enough that nobody hears a bell.Take it back"));
+    await waitFor(() => expect(said(told)).toBe("You said “Look up how loud a storm is”Take it backI looked up “storm loudness”.Loud enough that nobody hears a bell."));
     await act(async () => void fireEvent.click(option(/Yes to one/), { detail: 1 }));
     expect(d.asked).not.toContain("answer");
     act(() => useLab.setState((s) => ({ found: s.found && { ...s.found, came: 0 } })));
@@ -344,7 +468,7 @@ describe("drafts, ideas and what was taken out", () => {
     // the focus stays on the page it was pressed on, so Escape steps out of it
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "Words into orders" }));
     expect(api.keepInLab).toHaveBeenCalledWith(space.id, { ids: ["p_example"], keep: true });
-    expect(panel().textContent).toContain("You kept what I drafted.Kept: Each order shows an example.");
+    expect(said(panel())).toContain("You kept what I drafted.Take it backKept: Each order shows an example.");
   });
 
   it("an idea pointed at underlines what it would change", async () => {

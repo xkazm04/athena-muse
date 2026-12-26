@@ -30,10 +30,15 @@ function spotsOf(host: HTMLElement): { spots: Spots; els: Map<string, HTMLElemen
   return { spots, els };
 }
 
+/** Ends what still glides, where it was going to: under way a name is scaled, and would be measured wrong. */
+export function land(host: HTMLElement): void {
+  for (const a of host.getAnimations?.({ subtree: true }) ?? []) if (a.id === "lm-lab") a.cancel();
+}
+
 /** Plays every `[data-fly]` from where it stood in `before` to where it stands now; answers where that is.
  *  A `[data-ground]` is a card's empty ground: it takes its edges along rather than being scaled. */
 export function fly(host: HTMLElement, before: Spots, stilled: boolean): Spots {
-  for (const a of host.getAnimations?.({ subtree: true }) ?? []) if (a.id === "lm-lab") a.cancel();
+  land(host);
   const { spots, els } = spotsOf(host);
   if (stilled || !before.size || typeof host.animate !== "function") return spots;
   for (const [key, now] of spots) {

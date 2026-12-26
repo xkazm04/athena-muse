@@ -1,7 +1,7 @@
 // What Think lab's canvas reads from a lab, as pure functions: the cards in the order the canvas shows them,
 // what is marked and why, and what belongs to a point. Nothing here draws or measures (fit.ts does).
 
-import type { Lab, LabArea, LabChanged, LabIdea, LabLink, LabPoint } from "../../lib/contract";
+import type { Lab, LabArea, LabAsk, LabChanged, LabIdea, LabLink, LabOption, LabPoint } from "../../lib/contract";
 
 /** Points under one name inside an area, or its points without one (`name` null), which stand last: a new
  *  point comes without a group and always lands at the bottom. */
@@ -107,7 +107,8 @@ export function marksOf(lab: Lab, showing: Showing): Marks {
     clash.set(c.b, [...(clash.get(c.b) ?? []), c.a]);
   }
   const here = new Set([...lab.points.map((p) => p.id), ...lab.areas.map((a) => a.id)]);
-  const lit = new Set((showing.fresh ?? []).filter((c) => c.what !== "out" && here.has(c.id)).map((c) => c.id));
+  const ideas = new Set(lab.ideas.map((i) => i.id));
+  const lit = new Set((showing.fresh ?? []).filter((c) => c.what !== "out" && (here.has(c.id) || ideas.has(c.id))).map((c) => c.id));
   const touched = showing.offer ?? showing.asking ?? [];
   return {
     clash,
@@ -115,6 +116,15 @@ export function marksOf(lab: Lab, showing: Showing): Marks {
     asked: new Set(touched.filter((id) => here.has(id))),
     drafts: new Set(lab.points.filter((p) => p.state === "draft").map((p) => p.id)),
   };
+}
+
+/** Whether an option's picture is still to come: one that could not be drawn is not waited for. */
+export const drawing = (lab: Lab, option: LabOption): boolean => !option.picture && !!option.draw && lab.tools.pictures.on && lab.trouble?.what !== "picture";
+
+/** The options of a question about looks that have a picture, or will: what its page shows once one is there. */
+export function pictured(ask: LabAsk | null): LabOption[] {
+  const all = ask?.kind === "look" ? ask.options.filter((o) => o.picture || o.draw) : [];
+  return all.some((o) => o.picture) ? all : [];
 }
 
 /** What a point rests on, and what rests on it. */
@@ -149,8 +159,8 @@ export function belongs(lab: Lab, id: string): Set<string> {
   return out;
 }
 
-/** Where the person stands: the whole canvas, one card, or one page. */
-export type Level = { at: "all" | "out" } | { at: "area" | "point" | "idea"; id: string };
+/** Where the person stands: the whole canvas, one card, one page, or the pictures of a question. */
+export type Level = { at: "all" | "out" } | { at: "area" | "point" | "idea" | "looks"; id: string };
 export const ALL: Level = { at: "all" };
 export const OUT: Level = { at: "out" };
 export const levelKey = (l: Level): string => ("id" in l ? `${l.at}:${l.id}` : l.at);
@@ -160,6 +170,7 @@ export function standing(lab: Lab, level: Level): Level {
   if (level.at === "area" && !areaOf(lab, level.id)) return ALL;
   if (level.at === "point" && !pointOf(lab, level.id)) return ALL;
   if (level.at === "idea" && !ideaOf(lab, level.id)) return ALL;
+  if (level.at === "looks" && !pictured(lab.asks.find((a) => a.id === level.id) ?? null).length) return ALL;
   if (level.at === "out" && !lab.out.length) return ALL;
   return level;
 }

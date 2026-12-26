@@ -19,13 +19,15 @@ export interface Fit {
   step: number;
   k: number;
   tracks: readonly number[];
-  /** Points not shown, by card. */
-  more: Record<string, number>;
+  /** How many points a card does not show, and whether all of those are drafts. */
+  more: Record<string, { n: number; drafts: boolean }>;
   hidden: Hidden;
   /** A card says how many ideas touch it, not which. */
   counted: boolean;
 }
 const NONE: Hidden = new Set();
+/** By card, the points that give way before the others, the first to go first. */
+type Gives = ReadonlyMap<string, readonly string[]>;
 export const UNSET: Fit = { step: 0, k: 1, tracks: [], more: {}, hidden: NONE, counted: false };
 
 /** Room left over goes to the cards, up to this much of their own height: taller, they read as empty. */
@@ -34,9 +36,9 @@ const STRETCH = 0.5;
  *  more, and the page would keep a different time in each column. */
 const SPREAD = 0.5;
 /** From this many free lines on, an area's picture stands in them instead of in the card's head. */
-const ROOMY = 5;
+const ROOMY = 3;
 /** Letters this many steps larger are worth a new arrangement; fewer, the cards stay where they are. */
-const WORTH = 4;
+export const WORTH = 4;
 
 /** The weights the sheet sets the names in (lab.css), so they are measured as they are drawn. */
 const WEIGHT = { point: 450, draft: 400, group: 450, bang: 750 } as const;
@@ -69,12 +71,18 @@ const px = (v: number) => `${Math.round(v * 100) / 100}px`;
 export class Reading {
   private readonly els: Map<string, HTMLElement>;
   private readonly parts: Text[];
+  /** Whether a part of the sentence is written in Arabic letters. */
+  private readonly deep: boolean;
   private readonly columns: CardText[][];
   private readonly under: CardText[];
   private readonly grid: CardText[];
   /** The sentence over a grid, and the name that stands for one too long. */
   private readonly head: { said: Text; name: Text } | null;
+  /** The drafts of each card, the oldest first, and the most points any card holds. */
+  private readonly drafts: Map<string, string[]>;
   private readonly points: number;
+  /** The ideas that stand in a card, by id. */
+  private readonly ideas: string[];
 
   constructor(
     private readonly host: HTMLElement,
@@ -87,10 +95,11 @@ export class Reading {
     ideas: string,
   ) {
     this.els = new Map([...host.querySelectorAll<HTMLElement>("[data-item]")].map((el) => [el.dataset.item!, el]));
+    this.deep = (view.columns ?? []).some((c) => /[\u0600-\u06ff]/.test(c.words));
     // a sheet's `font` is void while a length in it is unset, and a heading would be read in the text's face
     if (!host.style.getPropertyValue("--lm-lab-k")) {
       const plain = stepsFor(0, floor).at(-1)!;
-      this.dress(plain, measuresOf(plain, floor));
+      this.dress(plain, this.measures(plain));
     }
     const text = faceOf(host);
     const title = faceOf(host.querySelector(".lm-lab-card__head"));
@@ -115,81 +124,130 @@ export class Reading {
     const over = this.els.get("lead");
     const lead = faceOf(over ?? null);
     this.head = over ? { said: lead(over.querySelector(".lm-lab-lead__said")!.textContent ?? ""), name: lead(over.querySelector(".lm-lab-lead__name")!.textContent ?? "") } : null;
+    this.drafts = new Map(view.areas.map((a) => [a.area.id, a.points.filter((p) => p.state === "draft").map((p) => p.id)]));
     this.points = Math.max(0, ...view.areas.map((a) => a.points.length));
+    this.ideas = view.areas.flatMap((a) => a.ideas.map((i) => i.id));
   }
 
-  /** Whether the points still stand in their named groups in this room: past it the panel gives way first. */
-  namesFit(room: Room): boolean {
+  /** Whether what the person decided still stands in its named groups in this room: past it the panel gives way.
+   *  Drafts give way before it does. */
+  namesFit(room: Room, keep: ReadonlySet<string>): boolean {
     const steps = stepsFor(room.height, this.floor);
-    return this.richest(room, steps, grouped(steps), NONE) !== null;
+    return this.fits(room, steps[grouped(steps)]!, NONE) || this.fits(room, steps[grouped(steps)]!, this.hide(Infinity, 0, this.givesWay(keep)));
   }
 
-  /** Sets the canvas in `room` as rich as it fits, and answers how. `keep` are the points that stay on their
-   *  card when it cannot show them all: a clash, what just changed, what the question is about. `was` is how
-   *  it stood: its cards keep their arrangement while that fits and no other gives clearly larger letters. */
-  set(room: Room, keep: ReadonlySet<string>, was?: Fit): Fit {
+  /** The points that give way before the others do, by card, the first to go first: the drafts, the oldest first,
+   *  but not those in `keep`. With `drafts` the person asked to see those, so what they decided goes for them, the
+   *  last ones first and what is in `keep` after the rest. */
+  private givesWay(keep: ReadonlySet<string>, drafts = false): Gives {
+    return new Map(
+      this.cards().map((card) => {
+        const own = this.drafts.get(card.id) ?? [];
+        if (!drafts) return [card.id, own.filter((id) => !keep.has(id))];
+        const theirs = card.groups.flatMap((g) => g.points.map((p) => p.id)).filter((id) => !own.includes(id)).reverse();
+        return [card.id, [...theirs.filter((id) => !keep.has(id)), ...theirs.filter((id) => keep.has(id))]];
+      }),
+    );
+  }
+
+  /** The last step that takes nothing from what the person decided. Ideas that just came are not only counted
+   *  there while drafts can still give way for them. */
+  private whole(room: Room, steps: readonly Step[], keep: ReadonlySet<string>): number {
+    const last = grouped(steps);
+    const news = this.ideas.some((id) => keep.has(id));
+    return news && this.fits(room, steps[last - 1]!, this.hide(Infinity, 0, this.givesWay(keep))) ? last - 1 : last;
+  }
+
+  /** Sets the canvas in `room` as rich as it fits, and answers how. Where not all of it does, drafts nobody has
+   *  decided on give way first, the oldest first, and only when the rest alone is too much do the groups lose
+   *  their names and a card counts points of both kinds; with `drafts` the person asked to see those, and they
+   *  stay while the rest gives way. `keep` are the points that stay on their card whatever goes: a clash, what just changed, what
+   *  the question is about. `was` is how it stood: its cards keep their arrangement while that fits and no other
+   *  gives clearly larger letters. */
+  set(room: Room, keep: ReadonlySet<string>, was?: Fit, drafts = false): Fit {
     const steps = stepsFor(room.height, this.floor);
     const last = steps.length - 1;
-    let hidden = NONE;
-    let best = this.richest(room, steps, last, hidden);
-    const same = was?.tracks.length ? this.richest(room, steps, last, hidden, was.tracks) : null;
-    if (same && (!best || same.step <= best.step + WORTH)) best = same;
+    let limit = drafts ? last : this.whole(room, steps, keep);
+    const stay = drafts ? new Set([...this.drafts.values()].flat()) : keep;
+    const gives = this.givesWay(keep, drafts);
     let shown = this.points;
+    let waiting = Math.max(0, ...[...gives.values()].map((ids) => ids.length));
+    let hidden = NONE;
+    if (!this.fits(room, steps[limit]!, NONE)) {
+      // as many of those that give way first as leave the rest its place
+      let [low, high] = [0, waiting];
+      while (low < high) {
+        const mid = (low + high + 1) >> 1;
+        if (this.fits(room, steps[limit]!, this.hide(Infinity, mid, gives))) low = mid;
+        else high = mid - 1;
+      }
+      waiting = low;
+      hidden = this.hide(Infinity, waiting, gives);
+      if (!waiting && !this.fits(room, steps[limit]!, hidden)) limit = last;
+      // the names do not fit at the last step either: as many points a card as do, the rest counted
+      while (shown > 0 && !this.fits(room, steps[limit]!, hidden)) hidden = this.hide(--shown, waiting, gives, stay);
+    }
+    const best = this.richest(room, steps, limit, hidden);
+    const same = was?.tracks.length ? this.richest(room, steps, limit, hidden, was.tracks) : null;
+    const stands = !!same && (!best || same.step <= best.step + WORTH);
+    let step = (stands ? same : best)?.step ?? limit;
+    let plan = this.plan(room, steps[step]!, hidden, stands ? was!.tracks : undefined, true) ?? { kind: "grid", height: 0, tracks: [1], rows: this.grid.map(() => [room.width]) };
     // what every card leaves out alike, before points are given back where there is room
     let least = hidden;
-    if (!best) {
-      // the names do not fit at the last step: as many points a card as do, the rest counted
-      while (!best && shown > 0) {
-        hidden = this.hide(--shown, keep);
-        const plan = this.plan(room, steps[last]!, hidden);
-        if (plan && plan.height <= room.height) best = { step: last, plan };
-      }
-      best ??= { step: last, plan: this.plan(room, steps[last]!, hidden) ?? { kind: "grid", height: 0, tracks: [1], rows: this.grid.map(() => [room.width]) } };
-      least = hidden;
-    }
-    best = { step: best.step, plan: this.plan(room, steps[best.step]!, hidden, best === same ? was!.tracks : undefined, true) ?? best.plan };
-    if (hidden.size) hidden = this.refill(room, steps[best.step]!, best.plan, least);
+    if (hidden.size) hidden = this.refill(room, steps[step]!, plan, least, gives);
     // the arithmetic is held to the page: while it stands taller than counted, the next step down
-    let { step, plan } = best;
     let short = 0;
     for (let height = this.lay(room, steps[step]!, plan, hidden); height > room.height + 0.5; height = this.lay(room, steps[step]!, plan, hidden)) {
-      if (step < last) step += 1;
+      if (step < limit) step += 1;
       else if (hidden.size < least.size) {
         short += Math.ceil(height - room.height);
-        hidden = this.refill({ ...room, height: room.height - short }, steps[last]!, plan, least);
+        hidden = this.refill({ ...room, height: room.height - short }, steps[step]!, plan, least, gives);
         continue;
-      } else if (shown > 0) hidden = least = this.hide(--shown, keep);
+      } else if (waiting > 0) hidden = least = this.hide(shown, --waiting, gives, stay);
+      else if (limit < last) limit = last;
+      else if (shown > 0) hidden = least = this.hide(--shown, waiting, gives, stay);
       else break;
       plan = this.plan(room, steps[step]!, hidden, plan.tracks) ?? plan;
     }
-    const more: Record<string, number> = {};
+    const more: Fit["more"] = {};
     for (const card of this.cards()) {
-      const n = card.groups.reduce((a, g) => a + g.points.filter((p) => hidden.has(p.id)).length, 0);
-      if (n) more[card.id] = n;
+      const gone = card.groups.flatMap((g) => g.points.filter((p) => hidden.has(p.id)).map((p) => p.id));
+      const own = new Set(this.drafts.get(card.id));
+      if (gone.length) more[card.id] = { n: gone.length, drafts: gone.every((id) => own.has(id)) };
     }
-    return { step, k: steps[step]!.k, tracks: plan.tracks, more, hidden, counted: measuresOf(steps[step]!, this.floor).counted };
+    return { step, k: steps[step]!.k, tracks: plan.tracks, more, hidden, counted: this.measures(steps[step]!).counted };
+  }
+
+  private measures(step: Step): Measures {
+    return measuresOf(step, this.floor, this.deep);
   }
 
   private cards(): CardText[] {
     return [...this.columns.flat(), ...this.under, ...this.grid];
   }
 
-  /** The points left out when a card shows `most` of them: the ones to keep stay, then the first ones. One
-   *  point is never left out alone, for "and 1 more" takes the line the point itself would. */
-  private hide(most: number, keep: ReadonlySet<string>): Hidden {
+  /** The points left out when a card shows `most` of them, and of those that give way first the `waiting` last:
+   *  the ones in `stay` stand before the others. One point is never left out alone, for "and 1 more" takes the
+   *  line the point itself would. */
+  private hide(most: number, waiting: number, gives: Gives, stay: ReadonlySet<string> = NONE): Hidden {
     const out = new Set<string>();
     for (const card of this.cards()) {
       const ids = card.groups.flatMap((g) => g.points.map((p) => p.id));
-      if (ids.length <= most + (most ? 1 : 0)) continue;
-      const stay = new Set([...ids.filter((id) => keep.has(id)), ...ids.filter((id) => !keep.has(id))].slice(0, most));
-      for (const id of ids) if (!stay.has(id)) out.add(id);
+      const first = gives.get(card.id) ?? [];
+      const gone = new Set(first.slice(0, Math.max(0, first.length - waiting)));
+      if (ids.length - gone.size > most) {
+        const left = new Set([...ids.filter((id) => stay.has(id)), ...ids.filter((id) => !stay.has(id) && !gone.has(id))].slice(0, most));
+        for (const id of ids) if (!left.has(id)) gone.add(id);
+      }
+      if (gone.size > 1 || !most) for (const id of gone) out.add(id);
     }
     return out;
   }
 
-  /** Gives points back where they fit: beside the fullest card another one may still have room. */
-  private refill(room: Room, step: Step, plan: Plan, hidden: Hidden): Hidden {
-    const m = measuresOf(step, this.floor);
+  /** Gives points back where they fit, those that went last first: beside the fullest card another one may still
+   *  have room. */
+  private refill(room: Room, step: Step, plan: Plan, hidden: Hidden, gives: Gives): Hidden {
+    const m = this.measures(step);
     const out = new Set(hidden);
     const known = new Map<string, number>();
     const tall = (card: CardText, width: number) => {
@@ -203,7 +261,8 @@ export class Reading {
     for (let gave = true; gave; ) {
       gave = false;
       for (const card of this.cards()) {
-        const gone = card.groups.flatMap((g) => g.points.filter((p) => out.has(p.id)).map((p) => p.id));
+        const first = (gives.get(card.id) ?? []).filter((id) => out.has(id)).reverse();
+        const gone = [...card.groups.flatMap((g) => g.points.filter((p) => out.has(p.id) && !first.includes(p.id)).map((p) => p.id)), ...first];
         if (!gone.length) continue;
         const back = gone.length === 2 ? gone : gone.slice(0, 1);
         for (const id of back) out.delete(id);
@@ -225,12 +284,18 @@ export class Reading {
 
   /** The plan of one step; `read` sets it for reading within the room, not only as low as it can be. */
   private plan(room: Room, step: Step, hidden: Hidden, tracks?: readonly number[], read = false): Plan | null {
-    const m = measuresOf(step, this.floor);
+    const m = this.measures(step);
     if (this.parts.length) return planOrder({ columns: this.columns, parts: this.parts, under: this.under }, room.width, m, hidden, tracks, read ? room.height : undefined);
     const lead = this.lead(room.width, m);
     const over = lead ? lead + m.gap : 0;
     const grid = planGrid(this.grid, room.width, room.height - over, m, hidden, tracks);
     return grid && { ...grid, height: grid.height + over };
+  }
+
+  /** Whether the canvas stands in the room at a step, in any arrangement. */
+  private fits(room: Room, step: Step, hidden: Hidden): boolean {
+    const plan = this.plan(room, step, hidden);
+    return !!plan && plan.height <= room.height;
   }
 
   /** The richest step up to `upTo` whose plan stands in the room. */
@@ -275,9 +340,11 @@ export class Reading {
 
   /** Sets the page by a plan and reads where everything stands; answers its height. */
   private lay(room: Room, step: Step, plan: Plan, hidden: Hidden): number {
-    const m = measuresOf(step, this.floor);
+    const m = this.measures(step);
     this.dress(step, m, room.width);
     for (const el of this.host.querySelectorAll<HTMLElement>("[data-cut]")) el.hidden = hidden.has(el.dataset.cut!);
+    // a group whose points all gave way says nothing
+    for (const el of this.host.querySelectorAll<HTMLElement>(".lm-lab-group")) el.hidden = !el.querySelector("[data-cut]:not([hidden])");
     for (const el of this.host.querySelectorAll<HTMLElement>("[data-more]")) el.hidden = !el.parentElement!.querySelector("[data-cut][hidden]");
     const { height, places } = plan.kind === "order" ? this.layOrder(room, m, plan) : this.layGrid(room, m, plan);
     for (const p of places) {

@@ -5,14 +5,22 @@ import type { Lab, LabArea, LabPoint, PictureRef } from "../../../lib/contract";
 import { LAB_AREA_NAME_MAX, LAB_AREAS_MAX, LAB_POINT_NAME_MAX, LAB_POINTS_MAX } from "../../../lib/contract";
 import raw from "./labs.json";
 
-export type LabName = "empty" | "first" | "proposal" | "ordered" | "whole";
-export const LABS = raw as unknown as Record<LabName, Lab>;
+export type LabName = "empty" | "first" | "proposal" | "ordered" | "whole" | "drafts" | "pictures";
+const FIXED = raw as unknown as Record<Exclude<LabName, "drafts" | "pictures">, Lab>;
 
 /** Every area with a picture. */
 export function drawn(lab: Lab): Lab {
   const picture = (a: LabArea): PictureRef => ({ src: `/simulated/${a.hue}`, alt: "", origin: "generated" });
   return { ...lab, areas: lab.areas.map((a) => ({ ...a, picture: picture(a) })) };
 }
+
+/** Twice as many drafts as points the person kept. */
+export function drafty(lab: Lab): Lab {
+  return { ...lab, points: lab.points.map((p, i) => ({ ...p, state: i % 3 ? "draft" : "kept" })) };
+}
+
+/** The fixture's, then a whole design mostly of drafts and a grid, both with their pictures. */
+export const LABS: Record<LabName, Lab> = { ...FIXED, drafts: drawn(drafty(FIXED.whole)), pictures: drawn(FIXED.proposal) };
 
 /** What the fixture has none of: an idea of no area, sources, an area that is a draft, a text as long as it may be. */
 export function extra(lab: Lab): Lab {
@@ -46,5 +54,5 @@ export function arabic(lab: Lab): Lab {
   return walk(lab) as Lab;
 }
 
-export const VARIANTS = { drawn, extra, full, arabic } as const;
+export const VARIANTS = { drawn, drafty, extra, full, arabic } as const;
 export type Variant = keyof typeof VARIANTS;

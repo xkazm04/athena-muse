@@ -16,7 +16,7 @@ import { useLocalPrefs } from "../../prefs";
 import { LumenShell } from "../../shell/LumenShell";
 import { registerStage } from "../../shell/registry";
 import { LabStage } from "../LabStage";
-import { Reading, type Fit, type Room } from "../fit";
+import { Reading, WORTH, type Fit, type Room } from "../fit";
 import { cardHeight, measuresOf, stepsFor } from "../plan";
 import type { PictureLoader } from "../Picture";
 import { LABS, VARIANTS, type LabName, type Variant } from "./variants";
@@ -127,8 +127,8 @@ createRoot(document.getElementById("root")!).render(<LumenShell route={{ view: "
 // the canvas as it was last set, to hold plan.ts's arithmetic to what the browser then drew
 let drawn: { read: Reading; fit: Fit; room: Room } | null = null;
 const set = Reading.prototype.set;
-Reading.prototype.set = function (room, keep, was) {
-  const fit = set.call(this, room, keep, was);
+Reading.prototype.set = function (room, keep, was, drafts) {
+  const fit = set.call(this, room, keep, was, drafts);
   drawn = { read: this, fit, room };
   return fit;
 };
@@ -150,9 +150,27 @@ function heights(): { id: string; counted: number; stands: number }[] {
   });
 }
 
+// what stood there, in px, before what was left went into the cards
+let height = 0;
+const lay = Reading.prototype["lay"];
+Reading.prototype["lay"] = function (...how) {
+  height = lay.apply(this, how);
+  return height;
+};
+/** What the canvas left unused: px of its height at the step it stands at, and whether clearly richer steps
+ *  than that would have stood there too. */
+function left(): { px: number; richer: boolean; air: number; least: boolean } | null {
+  if (!drawn) return null;
+  const { read, fit, room } = drawn;
+  const steps = stepsFor(room.height, read["floor"]);
+  const m = measuresOf(steps[fit.step]!, read["floor"]);
+  const richer = fit.step - WORTH - 1;
+  return { px: Math.round(room.height - height), richer: richer >= 0 && read["fits"](room, steps[richer]!, fit.hidden), air: m.air, least: fit.k === 1 };
+}
+
 declare global {
   interface Window {
-    labPage: { show: (over: Partial<Show>) => void; now: () => Show; lab: () => Lab; heights: typeof heights; fit: () => Fit | undefined; route: typeof lumenRoute };
+    labPage: { show: (over: Partial<Show>) => void; now: () => Show; lab: () => Lab; heights: typeof heights; left: typeof left; fit: () => Fit | undefined; route: typeof lumenRoute };
   }
 }
 window.labPage = {
@@ -166,6 +184,7 @@ window.labPage = {
   now: () => show,
   lab: () => labOf(show),
   heights,
+  left,
   fit: () => drawn?.fit,
   route: lumenRoute,
 };

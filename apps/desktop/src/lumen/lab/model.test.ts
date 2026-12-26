@@ -7,6 +7,12 @@ import { ALL, belongs, homeOf, intoFrom, marksOf, outOf, standing, viewOf } from
 import { LABS, extra } from "./testing/variants";
 
 const { first, ordered, whole } = LABS;
+
+it("an idea her last answer brought is lit like a new point", () => {
+  const idea = whole.ideas[0]!.id;
+  const { lit } = marksOf(whole, { asking: null, fresh: [{ id: idea, what: "new" }, { id: "p_crew", what: "changed" }, { id: "i_gone", what: "new" }] });
+  expect([...lit]).toEqual([idea, "p_crew"]);
+});
 const quiet = { asking: null, fresh: null };
 
 describe("the cards", () => {

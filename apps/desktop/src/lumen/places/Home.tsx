@@ -252,8 +252,9 @@ export function HomePlace() {
 }
 
 /** What a project holds, in a word: its facts, or, with none (a project kept from a need remembers none),
- *  the records it keeps. */
+ *  the records it keeps. A design in Think lab holds areas, which this list does not count: it says what it is. */
 function heldWord(project: SpaceSummary): string {
+  if (project.lab) return t("lab.title");
   const { facts, records = 0 } = project.counts;
   return !facts && records ? t("places.projects.records", { n: records }) : t("places.projects.facts", { n: facts });
 }

@@ -21,8 +21,8 @@ import { Fit } from "../places/parts";
 import { LabStage } from "./LabStage";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
-import { LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { askOf, beginLab, closeLab, decide, keep, loadLabs, onLabEvent, openLab, panels, say, useLab, useLabs } from "./store";
+import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
+import { askOf, beginLab, closeLab, decide, keep, loadLabs, looked, onLabEvent, openLab, panels, say, useLab, useLabs } from "./store";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -53,7 +53,9 @@ function Design({ space }: { space: SpaceSummary }) {
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
   const talks = useLab((s) => !!(s.told || s.saying || s.unsaid || s.refused));
-  const [offer, setOffer] = useState<readonly string[] | null>(null);
+  const move = useLab((s) => s.move);
+  const saying = useLab((s) => s.saying);
+  const [over, setOver] = useState<string | null>(null);
 
   useEffect(() => {
     void openLab(id);
@@ -99,6 +101,7 @@ function Design({ space }: { space: SpaceSummary }) {
       </div>
     );
   const ask = askOf(lab, shown);
+  const picked = move?.kind === "answer" && move.ask === shown ? (move.option ?? null) : null;
   // before the first question nothing stands beside the sentence, unless the person has said something
   const has = !!ask || lab.areas.length > 0 || talks;
   return (
@@ -108,11 +111,17 @@ function Design({ space }: { space: SpaceSummary }) {
         ask={ask}
         last={told?.round ?? null}
         before={told?.before}
-        offer={offer}
+        offer={ask?.options.find((o) => o.id === over)?.touches ?? null}
+        over={over}
+        onOver={setOver}
+        onPick={(e, option) => ask && choose(e, ask, option)}
+        picked={picked}
+        waits={!!move || (!!saying?.ask && saying.ask === shown)}
+        looked={looked}
         picture={picture}
         start={panels.get(id) ?? null}
         onPanel={onPanel}
-        panel={has ? (fold) => <LabPanel onClose={fold} onOffer={setOffer} picture={picture} /> : undefined}
+        panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
         brief={(panel) => <LabNote panel={panel} drawn={has} />}
@@ -128,8 +137,8 @@ function Design({ space }: { space: SpaceSummary }) {
   );
 }
 
-/** What comes by itself is heard: a question after a wait, and what she found for the person. The keyboard goes
- *  on from that question when it stood nowhere, as after the door, where the sentence was. */
+/** What comes by itself is heard: a question after a wait or in place of another one, and what she found for the
+ *  person. The keyboard goes on from that question when it stood nowhere, as after the door, where the sentence was. */
 function useHeard(lab: Lab | null): string {
   const shown = useLab((s) => s.ask);
   const found = useLab((s) => s.found);
@@ -138,7 +147,8 @@ function useHeard(lab: Lab | null): string {
   useEffect(() => {
     if (!lab) return;
     const ask = askOf(lab, shown);
-    if (ask && had.current === null) {
+    // one that followed an answer has the keyboard, and is read there
+    if (ask && had.current !== undefined && had.current !== shown && !document.activeElement?.closest(".lm-lab-panel")) {
       setHeard(t("lab.ask.ready", { ask: ask.ask }));
       if (document.activeElement === document.body) document.querySelector<HTMLElement>(".lm-lab-panel .lm-dc-q__ask")?.focus({ preventScroll: true });
     }

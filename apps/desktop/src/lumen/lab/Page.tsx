@@ -10,10 +10,15 @@ import { memberOf } from "./roving";
 export interface PageStep {
   k: number;
   said: "all" | "first" | "names";
+  /** With less air between the points and a smaller head. */
+  close?: boolean;
 }
-const run = (from: number, to: number, said: PageStep["said"]): PageStep[] => Array.from({ length: Math.round((from - to) * 24) + 1 }, (_, i) => ({ k: from - i / 24, said }));
-/** A card's page: every point with its words, then only their first sentence, then the names. */
-export const AREA_STEPS: readonly PageStep[] = [...run(1.75, 13 / 12, "all"), ...run(1.5, 1, "first"), ...run(1.5, 1, "names")];
+const run = (from: number, to: number, said: PageStep["said"], close = false): PageStep[] => Array.from({ length: Math.round((from - to) * 24) + 1 }, (_, i) => ({ k: from - i / 24, said, close }));
+/** A card's page: every point with its words, then only their first sentence, then the same closer together, and
+ *  only then the names alone. */
+export const AREA_STEPS: readonly PageStep[] = [...run(1.75, 13 / 12, "all"), ...run(1.5, 1, "first"), ...run(1.25, 1, "first", true), ...run(1.5, 1, "names"), ...run(1.25, 1, "names", true)];
+/** What a page gives up, in this order. */
+const WAYS = [["all", false], ["first", false], ["first", true], ["names", false], ["names", true]] as const;
 /** A point's page is read, so its letters stop at reading size and a longer one scrolls. */
 export const POINT_STEPS: readonly PageStep[] = run(2, 7 / 6, "all");
 
@@ -21,7 +26,7 @@ export interface PageProps {
   label: string;
   /** The area's colour; none for an idea of no area. */
   hue?: number;
-  kind: "area" | "point" | "idea" | "out";
+  kind: "area" | "point" | "idea" | "out" | "looks";
   steps: readonly PageStep[];
   room: Room | null;
   /** Changes with what the page says and with the letters under it: then it measures itself again. */
@@ -30,13 +35,15 @@ export interface PageProps {
   onOut: () => void;
   /** Takes the focus when the page opens (a `data-rove` id); else the page itself. */
   focus?: string;
+  /** It opened by itself: the focus stays where the person has it, unless that is under the page now. */
+  calm?: boolean;
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   /** Beside the way out: what can be done here. */
   acts?: ReactNode;
   children: ReactNode;
 }
 
-export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, onKeyDown, acts, children }: PageProps) {
+export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, calm, onKeyDown, acts, children }: PageProps) {
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const width = room?.width ?? 0;
@@ -48,6 +55,7 @@ export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, o
     const set = (s: PageStep) => {
       page.style.setProperty("--lm-lab-k", s.k.toFixed(4));
       page.dataset.said = s.said;
+      page.toggleAttribute("data-close", !!s.close);
       page.removeAttribute("data-scroll");
       return box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
     };
@@ -56,7 +64,7 @@ export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, o
       return;
     }
     // the most said that fits at any size, then the largest letters for it
-    const said = (["all", "first", "names"] as const).map((s) => steps.filter((x) => x.said === s)).find((g) => g.length && set(g[g.length - 1]!))!;
+    const said = WAYS.map(([s, close]) => steps.filter((x) => x.said === s && !!x.close === close)).find((g) => g.length && set(g[g.length - 1]!))!;
     let low = 0;
     let high = said.length - 1;
     while (low < high) {
@@ -70,14 +78,15 @@ export function Page({ label, hue, kind, steps, room, says, out, onOut, focus, o
   // the page takes the focus as it opens, on the point the person stepped in at
   useLayoutEffect(() => {
     const page = ref.current;
-    if (!page) return;
+    const on = document.activeElement;
+    if (!page || (calm && on && on !== document.body && !on.closest(".lm-lab-canvas"))) return;
     const at = focus ? memberOf(page, focus) : null;
     (at ?? page).focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
   }, []);
 
   // a button that went with what it did ("Keep it") leaves the focus nowhere: the page takes it back
-  const held = useRef(true);
+  const held = useRef(!calm);
   useLayoutEffect(() => {
     if (held.current && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
   }, [says]);

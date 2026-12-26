@@ -3,8 +3,8 @@
 // keeps where the person stands and nothing else: every act is a callback, and every change comes back as a
 // new lab. Escape steps back through the shell's own layers, so it closes a sheet or a popover first.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type WheelEvent } from "react";
-import type { Lab, LabAsk, LabRound } from "../../lib/contract";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type WheelEvent } from "react";
+import type { Lab, LabAsk, LabOption, LabRound } from "../../lib/contract";
 import { t, useLocale } from "../locale/t";
 import { useBackHandler } from "../shell/api";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
@@ -12,13 +12,17 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
-import { ALL, OUT, ideaOf, intoFrom, levelKey, marksOf, outOf, standing, type Level } from "./model";
+import { LooksPage } from "./LooksPage";
+import { ALL, OUT, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
 import { IdeaPage, OutPage, PointPage } from "./PointPage";
 import { doingWords, roundWords } from "./words";
 import "./lab.css";
 
+/** Ms the pointer rests on the line about drafts before those that gave way come back: passing over it moves nothing. */
+const DWELL = 200;
 const NOTHING: readonly string[] = [];
+const NOBODY = () => undefined;
 /** The shell's layer an open page stands on. */
 const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
@@ -30,8 +34,9 @@ const WHEEL_REST = 420;
 export interface LabStageProps {
   lab: Lab;
   /** The question's panel and the pill that stands for it while it is small. Without them the canvas has the
-   *  whole width. Until the person opens or closes it, it closes by itself where the names need its room. */
-  panel?: (fold: () => void) => ReactNode;
+   *  whole width. Until the person opens or closes it, it closes by itself where the names need its room.
+   *  `looks` opens the page of a question's pictures. */
+  panel?: (fold: () => void, looks: () => void) => ReactNode;
   pill?: (open: () => void) => ReactNode;
   /** The panel as the person last left it, open or small; null (the default) while they never chose. */
   start?: boolean | null;
@@ -44,6 +49,15 @@ export interface LabStageProps {
   before?: Lab;
   /** The points the option pointed at would change; null while none is. */
   offer?: readonly string[] | null;
+  /** The option pointed at, in the panel or among its pictures. */
+  over?: string | null;
+  onOver?: (option: string | null) => void;
+  /** Answers with a picture. `picked` is the option on its way, and nothing else is taken while `waits`. */
+  onPick?: (e: MouseEvent, option: LabOption) => void;
+  picked?: string | null;
+  waits?: boolean;
+  /** The questions whose pictures have opened by themselves: each does so once. */
+  looked?: Set<string>;
   /** Reads a picture's bytes; without it no picture is shown. */
   picture?: PictureLoader;
   /** Keeps drafts, or leaves them out. */
@@ -88,7 +102,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, picture, onKeep, onIdea, onAbout, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onBack, begin, brief }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -103,12 +117,21 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
 
   // ---------- where the person stands ----------
   const [level, setLevel] = useState<Level>(ALL);
-  const at = standing(lab, level);
+  // the pictures go with their question
+  const at = level.at === "looks" && level.id !== ask?.id ? ALL : standing(lab, level);
   const back = useRef<string | null>(null);
   // the last round is lit until the next thing the person does
   const [seen, setSeen] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
+  // every draft: lit while the line that counts them is pointed at, and shown for as long as it is pressed
   const [drafts, setDrafts] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [rests, setRests] = useState(false);
+  useEffect(() => {
+    if (!drafts) return setRests(false);
+    const id = setTimeout(() => setRests(true), DWELL);
+    return () => clearTimeout(id);
+  }, [drafts]);
   const last = made?.n ?? null;
   const go = useCallback(
     (to: Level) => {
@@ -130,6 +153,45 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
     [lab, at, go],
   );
   const out = useCallback(() => go(outOf(lab, at)), [lab, at, go]);
+
+  // ---------- the pictures of a question about looks ----------
+  // where the keyboard goes back to: null when the page opened by itself
+  const from = useRef<HTMLElement | null>(null);
+  const looks = useCallback(() => {
+    if (!ask || at.at === "looks") return;
+    from.current = document.activeElement as HTMLElement | null;
+    back.current = null;
+    go({ at: "looks", id: ask.id });
+  }, [ask, at.at, go]);
+  const own = useRef(new Set<string>());
+  const once = looked ?? own.current;
+  const shows = picture && docked && pictured(ask).length ? ask!.id : null;
+  useEffect(() => {
+    if (!shows || once.has(shows)) return;
+    once.add(shows);
+    // never over a page the person opened: from there it is one click away, in the panel
+    if (level.at !== "all") return;
+    from.current = null;
+    back.current = null;
+    setLevel({ at: "looks", id: shows });
+    setPointed(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each question, as its first picture comes
+  }, [shows]);
+  const large = at.at === "looks";
+  // as it stands, not before: the shell clears its layers once a stage has come, and Escape would pass this one by
+  useEffect(() => {
+    if (large) focusPanel(LAYER);
+  }, [large]);
+  const wasLarge = useRef(large);
+  useEffect(() => {
+    // closed, by Escape or by an answer: the keyboard goes on from what opened it, else from the question
+    if (wasLarge.current && !large && document.activeElement === document.body) {
+      const find = (sel: string) => root.current?.querySelector<HTMLElement>(sel);
+      const to = from.current?.isConnected ? from.current : (find(".lm-lab-dock .lm-dc-q__ask") ?? find(".lm-lab-panel"));
+      to?.focus({ preventScroll: true });
+    }
+    wasLarge.current = large;
+  }, [large, root]);
   // Escape comes through the shell's layers: a page to its card here, a card to the canvas as the layer closes
   useBackHandler((id) => {
     if (id !== LAYER || outOf(lab, at).at === "all") return false;
@@ -211,6 +273,14 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
     told.current = last;
   }, [lab, made, before, last]);
 
+  // the line that counts the drafts goes with the last of them, without the pointer leaving it
+  const waiting = marks.drafts.size > 0;
+  useEffect(() => {
+    if (waiting) return;
+    setDrafts(false);
+    setHeld(false);
+  }, [waiting]);
+
   const empty = !lab.areas.length;
   const place = docked ? size.width - DOCK - size.gap : size.width;
   return (
@@ -235,7 +305,8 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
             turn={turn}
             pointed={pointed}
             onPoint={setPointed}
-            drafts={drafts}
+            drafts={waiting && (drafts || held)}
+            all={waiting && (rests || held)}
             onInto={into}
             under={under}
             picture={picture}
@@ -250,6 +321,8 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
           <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={room} turn={turn} onOut={out} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
+        ) : at.at === "looks" && picture ? (
+          <LooksPage key={levelKey(at)} lab={lab} ask={ask!} room={room} turn={turn} asks={!docked} calm={from.current === null} over={over} onOver={onOver ?? NOBODY} onPick={onPick} picked={picked} waits={waits} onOut={out} picture={picture} />
         ) : null}
       </div>
       <div ref={foot} className="lm-lab-under">
@@ -261,12 +334,18 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
           empty={empty}
           quiet={under}
           onDrafts={setDrafts}
+          held={held}
+          onHold={() => {
+            // let go, they go at once, though the pointer or the focus still rests on the line
+            if (held) setDrafts(false);
+            setHeld(!held);
+          }}
           onOut={at.at === "out" ? undefined : () => go(OUT)}
           said={brief?.(docked)}
           pill={panel && !docked ? pill?.(unfold) : null}
         />
       </div>
-      {docked && panel ? <aside className="lm-lab-dock">{panel(fold)}</aside> : null}
+      {docked && panel ? <aside className="lm-lab-dock">{panel(fold, looks)}</aside> : null}
       <p className="lm-lab-sr" role="status">
         {heard}
       </p>

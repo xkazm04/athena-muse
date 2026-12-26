@@ -10,6 +10,8 @@ export const lab = {
   "lab.points": { one: "{n} point", other: "{n} points" },
   "lab.ideas": "Ideas",
   "lab.ideas.n": { one: "{n} idea", other: "{n} ideas" },
+  "lab.more.drafts": { one: "and {n} draft", other: "and {n} drafts" },
+  "lab.drafts.n": { one: "{n} draft", other: "{n} drafts" },
   "lab.more": { one: "and {n} more", other: "and {n} more" },
 
   // a beginning
@@ -54,6 +56,8 @@ export const lab = {
   "lab.doing.lookup.about": "Athena is looking up {about}",
   "lab.doing.picture": "Athena is drawing a picture",
   "lab.doing.picture.about": "Athena is drawing {about}",
+  "lab.drafts.all": "Show every draft on the canvas",
+  "lab.drafts.less": "Show as many drafts as there is room for",
   "lab.drafts": { one: "{n} draft waits for you", other: "{n} drafts wait for you" },
 
   // a card and a page
@@ -135,6 +139,11 @@ export const lab = {
   "lab.opens": "Opens Settings",
   "lab.settings": "Open Settings",
   "lab.picture.wait": "Being drawn",
+  "lab.looks.page": "The pictures, large",
+  "lab.looks.open": "See the pictures large",
+  "lab.looks.open.of": "See the pictures large: {name}",
+  "lab.looks.none": "No picture came of this one",
+  "lab.looks.unread": "This picture could not be read",
   "lab.off.pictures": "Athena has nothing to draw with.",
   "lab.off.search": "Athena cannot look things up.",
   "lab.own.hint": "Say it your way",
@@ -157,6 +166,10 @@ export const lab = {
   "lab.told.undo": "Taken back: “{what}”.",
   "lab.told.undone": "Taken back.",
   "lab.told.looked": "I looked up “{what}”.",
+  "lab.told.more": "More",
+  "lab.told.less": "Less",
+  "lab.told.more.title": "Show all of what came of it",
+  "lab.ask.more.title": "Show all of the question",
   "lab.dropped": { one: "{n} change did not fit and was left out.", other: "{n} changes did not fit and were left out." },
   "lab.undo": "Take it back",
   "lab.undo.more": "Take back one more",

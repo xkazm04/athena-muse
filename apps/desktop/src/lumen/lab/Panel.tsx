@@ -5,10 +5,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { LAB_WORDS_MAX, type Lab, type LabAsk, type LabOption, type LabRound } from "../../lib/contract";
-import { OptionPicture, type PictureLoader } from "../needs/Decision";
+import type { PictureLoader } from "../needs/Decision";
 import { useWholeEnd } from "../needs/wholeEnd";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { giveWay, type Opened } from "./gives";
+import { drawing } from "./model";
+import { Picture } from "./Picture";
 import { answer, askOf, leaveOwn, openTools, putAway, say, stop, think, undo, useLab, write, type Told } from "./store";
 import { didWords, doingWords, heldWords, lookedWords, offWords, roundWords, troubleWords } from "./words";
 import { Said } from "./Foot";
@@ -17,20 +20,24 @@ import "../needs/decision.css";
 /** Seconds on one wait after which it is said that this one takes longer: real engines need 6 to 26. */
 const LONG_S = 40;
 
-/** After her words came above a question, a click this soon was meant for where it stood before. */
+/** After her words came above a question, or another question in its place, a click this soon was meant for what
+ *  stood there before. */
 const SETTLES_MS = 400;
 
 /** What the panel shows whole or not at all where it runs past its foot. */
-const WHOLE = ".lm-lab-told, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+const WHOLE = ".lm-lab-told, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
 
 export interface LabPanelProps {
   onClose: () => void;
-  /** What the option pointed at would change; null while none is. */
-  onOffer: (touches: readonly string[] | null) => void;
+  /** The option pointed at, here or on the page of the pictures; null while none is. */
+  over: string | null;
+  onOver: (option: string | null) => void;
+  /** Opens the page where the pictures of a question about looks stand large. */
+  onLooks?: () => void;
   picture?: PictureLoader;
 }
 
-export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNode {
+export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelProps): ReactNode {
   const lab = useLab((s) => s.lab);
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
@@ -41,9 +48,14 @@ export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNod
   const body = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
   const ask = lab ? askOf(lab, shown) : null;
+  // what the person asked to see whole, until they move on
+  const [more, setMore] = useState<{ of: Opened; at: string } | null>(null);
+  const at = `${told?.round.id}:${shown}`;
+  const opened = more?.at === at ? more.of : undefined;
+  const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason].join("|"));
-  useWholeEnd(body, now, WHOLE);
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, opened].join("|"));
+  useWholeEnd(body, now, WHOLE, giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
   // of its answers: a key still held would pick it
@@ -60,9 +72,14 @@ export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNod
     if (was.current === round) return;
     was.current = round;
     if (body.current) body.current.scrollTop = 0;
-    const at = document.activeElement;
-    if (inside.current && (!at || at === document.body || ref.current?.contains(at))) (question.current ?? ref.current)?.focus({ preventScroll: true });
+    const on = document.activeElement;
+    if (inside.current && (!on || on === document.body || ref.current?.contains(on))) (question.current ?? ref.current)?.focus({ preventScroll: true });
   }, [round]);
+  // another question took the place of the one that had it
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+    if (inside.current && document.activeElement === document.body) (question.current ?? ref.current)?.focus({ preventScroll: true });
+  }, [shown]);
 
   // and so it does when the person leaves their own words for the answers
   const writes = !!ask && !!own?.open && own.ask === ask.id;
@@ -73,7 +90,7 @@ export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNod
   }, [writes]);
 
   // an option that went leaves nothing underlined
-  useEffect(() => onOffer(null), [shown, onOffer]);
+  useEffect(() => onOver(null), [shown, onOver]);
 
   if (!lab) return null;
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
@@ -89,8 +106,8 @@ export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNod
           <span aria-hidden="true">–</span>
         </button>
       </header>
-      <div ref={body} className="lm-dc__body">
-        <Last lab={lab} />
+      <div ref={body} className="lm-dc__body" data-opened={opened}>
+        <Last lab={lab} opened={opened === "told"} onMore={() => onMore("told")} />
         <Reading />
         {refused ? (
           <p className="lm-dc__problem lm-lab-now" role="alert" dir="auto">
@@ -98,10 +115,19 @@ export function LabPanel({ onClose, onOffer, picture }: LabPanelProps): ReactNod
           </p>
         ) : null}
         {swapped ? <p className="lm-lab-swap">{t(ask ? "lab.swapped" : "lab.swapped.none")}</p> : null}
-        {ask ? <Question key={ask.id} lab={lab} ask={ask} heading={question} onOffer={onOffer} picture={picture} /> : <Now lab={lab} />}
+        {ask ? <Question key={ask.id} lab={lab} ask={ask} heading={question} opened={opened === "ask"} onMore={() => onMore("ask")} over={over} onOver={onOver} onLooks={onLooks} picture={picture} /> : <Now lab={lab} />}
       </div>
       {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : null}
     </section>
+  );
+}
+
+/** Shows whole what gave way for the answers, and shortens it again; there only while something did (gives.ts). */
+function More({ of, opened, onMore }: { of: Opened; opened: boolean; onMore: () => void }) {
+  return (
+    <button type="button" className="lm-link" data-more-of={of} aria-expanded={opened} title={t(of === "told" ? "lab.told.more.title" : "lab.ask.more.title")} hidden onClick={onMore}>
+      {t(opened ? "lab.told.less" : "lab.told.more")}
+    </button>
   );
 }
 
@@ -138,7 +164,7 @@ function Found({ lab, round }: { lab: Lab; round: LabRound }) {
   );
 }
 
-function Last({ lab }: { lab: Lab }) {
+function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () => void }) {
   const found = useLab((s) => s.found);
   const said = useLast(lab);
   if (!said) return null;
@@ -149,9 +175,13 @@ function Last({ lab }: { lab: Lab }) {
   const what = quiet ? "" : roundWords(lab, round, before);
   return (
     <section className="lm-lab-told" aria-label={t("lab.told")}>
-      <p className="lm-lab-told__did" title={did} dir="auto">
-        {did}
-      </p>
+      <div className="lm-lab-told__line">
+        <p className="lm-lab-told__did" title={did} dir="auto">
+          {did}
+        </p>
+        <More of="told" opened={opened} onMore={onMore} />
+        <TakeBack lab={lab} more={round.source === "undo"} />
+      </div>
       {round.reply && !found ? (
         <p className="lm-lab-told__reply" dir="auto">
           {round.reply}
@@ -164,7 +194,6 @@ function Last({ lab }: { lab: Lab }) {
       ) : null}
       {round.dropped ? <p className="lm-lab-told__what">{t("lab.dropped", { n: round.dropped })}</p> : null}
       {found ? <Found lab={lab} round={found} /> : null}
-      <TakeBack lab={lab} more={round.source === "undo"} />
     </section>
   );
 }
@@ -300,11 +329,15 @@ interface QuestionProps {
   lab: Lab;
   ask: LabAsk;
   heading: React.RefObject<HTMLHeadingElement>;
-  onOffer: LabPanelProps["onOffer"];
+  opened: boolean;
+  onMore: () => void;
+  over: string | null;
+  onOver: LabPanelProps["onOver"];
+  onLooks?: () => void;
   picture?: PictureLoader;
 }
 
-function Question({ lab, ask, heading, onOffer, picture }: QuestionProps) {
+function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, picture }: QuestionProps) {
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
   const own = useLab((s) => s.own?.ask === ask.id && s.own.open);
@@ -318,14 +351,17 @@ function Question({ lab, ask, heading, onOffer, picture }: QuestionProps) {
           {ask.ask}
         </h3>
       </div>
-      {ask.why ? (
-        <p className="lm-dc-q__why" dir="auto">
-          {ask.why}
-        </p>
-      ) : null}
+      <div className="lm-lab-why">
+        {ask.why ? (
+          <p className="lm-dc-q__why" dir="auto">
+            {ask.why}
+          </p>
+        ) : null}
+        <More of="ask" opened={opened} onMore={onMore} />
+      </div>
       <div className="lm-dc-opts" role="group" aria-label={ask.ask}>
         {ask.options.map((o) => (
-          <Option key={o.id} lab={lab} ask={ask} option={o} picked={picked === o.id} waits={waits} onOffer={onOffer} picture={picture} />
+          <Option key={o.id} lab={lab} ask={ask} option={o} picked={picked === o.id} waits={waits} over={over === o.id} onOver={onOver} onLooks={onLooks} picture={picture} />
         ))}
       </div>
       {looks ? (
@@ -350,38 +386,46 @@ function Question({ lab, ask, heading, onOffer, picture }: QuestionProps) {
   );
 }
 
+interface OptionProps {
+  lab: Lab;
+  ask: LabAsk;
+  option: LabOption;
+  picked: boolean;
+  waits: boolean;
+  over: boolean;
+  onOver: LabPanelProps["onOver"];
+  onLooks?: () => void;
+  picture?: PictureLoader;
+}
+
 /** One answer: what it gives and what it costs, and her reason where it is the one she would take. */
-function Option({ lab, ask, option, picked, waits, onOffer, picture }: { lab: Lab; ask: LabAsk; option: LabOption; picked: boolean; waits: boolean; onOffer: QuestionProps["onOffer"]; picture?: PictureLoader }) {
+function Option({ lab, ask, option, picked, waits, over, onOver, onLooks, picture }: OptionProps) {
   const advised = ask.advise === option.id;
+  const drawn = option.picture && picture;
   // its place is kept while it is drawn; one that could not be drawn has none
-  const drawing = !option.picture && !!option.draw && lab.tools.pictures.on && lab.trouble?.what !== "picture";
-  const pick = (e: MouseEvent) => {
-    // the second half of a double click is no answer to the question that came under it, and neither is a click
-    // that was on its way while her words moved the question
-    if (e.detail > 1 || waits || (e.detail && Date.now() - (useLab.getState().found?.came ?? 0) < SETTLES_MS)) return;
-    void answer(ask, option);
-  };
-  const point = () => onOffer(option.touches);
-  const leave = () => onOffer(null);
-  return (
+  const waiting = !option.picture && drawing(lab, option);
+  const point = () => onOver(option.id);
+  const leave = () => onOver(null);
+  const one = (
     <button
       type="button"
       className="lm-dc-opt lm-lab-opt"
       data-advised={advised ? "" : undefined}
-      data-picture={option.picture || drawing ? "" : undefined}
+      data-picture={drawn || waiting ? "" : undefined}
+      data-over={over ? "" : undefined}
       aria-pressed={picked || undefined}
       aria-disabled={waits ? true : undefined}
-      onClick={pick}
+      onClick={(e) => choose(e, ask, option)}
       onPointerEnter={point}
       onPointerLeave={leave}
       onFocus={point}
       onBlur={leave}
     >
-      {option.picture && picture ? (
-        <OptionPicture load={picture} picture={option.picture} />
-      ) : drawing ? (
-        <span className="lm-dc-pic" data-state="loading">
-          <span className="lm-dc-pic__wait">{t("lab.picture.wait")}</span>
+      {drawn ? (
+        <Picture className="lm-lab-opt__picture" picture={option.picture!} load={picture} said />
+      ) : waiting ? (
+        <span className="lm-lab-opt__picture" data-waits="">
+          {t("lab.picture.wait")}
         </span>
       ) : null}
       <span className="lm-dc-opt__text">
@@ -401,6 +445,22 @@ function Option({ lab, ask, option, picked, waits, onOffer, picture }: { lab: La
       </span>
     </button>
   );
+  if (!drawn || !onLooks) return one;
+  // over its picture lies the way to all of them, large: another act than the answer around it
+  return (
+    <div className="lm-lab-pictured">
+      {one}
+      <button type="button" className="lm-lab-see" title={t("lab.looks.open")} aria-label={t("lab.looks.open.of", { name: option.label })} onClick={onLooks} onPointerEnter={point} onPointerLeave={leave} />
+    </div>
+  );
+}
+
+/** Answers with an option, unless the click was not meant for it: the second half of a double click is no answer
+ *  to the question that came under it, and neither is a click that was on its way while something moved there. */
+export function choose(e: MouseEvent, ask: LabAsk, option: LabOption): void {
+  const { found, came, move, saying } = useLab.getState();
+  if (e.detail > 1 || move || saying?.ask === ask.id || (e.detail && Date.now() - Math.max(found?.came ?? 0, came) < SETTLES_MS)) return;
+  void answer(ask, option);
 }
 
 /** The person's own answer. It stands under the question, which scrolls where both have no room: the words,

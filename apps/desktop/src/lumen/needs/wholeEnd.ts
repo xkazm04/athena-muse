@@ -20,8 +20,9 @@ export const LINE_PARTS = "[data-line], tr, li, h4, h5, h6, p, .lm-ov-stop, .lm-
 /** Fits `el` to end on a whole part of `parts`, now and as it resizes; answers the undoing. With `cue`,
  *  while parts stand below its end it says so in a line of its own at its foot (`data-more`, needs.css),
  *  the room for it kept under the last whole part: an opened list's last row was hidden under its
- *  footer with no cue (UI night, z- pass: the wedding's eleventh step). */
-export function wholeEnd(el: HTMLElement, parts: string, cue?: string): () => void {
+ *  footer with no cue (UI night, z- pass: the wedding's eleventh step). `give` runs before each fit, on the
+ *  box without its cap: what it makes shorter there needs no cut. */
+export function wholeEnd(el: HTMLElement, parts: string, cue?: string, give?: (el: HTMLElement) => void): () => void {
   // the room it has uncapped, read when it or its box resizes
   let room = 0;
   // a resize its own cap caused is not heard: re-fitting it reset the cap, clamped the scroll and cut
@@ -47,6 +48,7 @@ export function wholeEnd(el: HTMLElement, parts: string, cue?: string): () => vo
     seen = sizeOf();
     el.style.maxBlockSize = "";
     el.removeAttribute("data-whole");
+    give?.(el);
     // what it holds fits: no edge fades, so no line stands faded at the foot of a box that has no more
     // (UI night: "Add what you have" faded at the centred panel's foot)
     el.toggleAttribute("data-fits", el.scrollHeight <= el.clientHeight + 1);
@@ -105,9 +107,9 @@ export function wholeEnd(el: HTMLElement, parts: string, cue?: string): () => vo
 }
 
 /** `wholeEnd` on a box React draws, fitted again when `key` changes. */
-export function useWholeEnd(ref: RefObject<HTMLElement | null>, key: unknown, parts: string | null): void {
+export function useWholeEnd(ref: RefObject<HTMLElement | null>, key: unknown, parts: string | null, give?: (el: HTMLElement) => void): void {
   useLayoutEffect(() => {
     const el = ref.current;
-    return el && parts ? wholeEnd(el, parts) : undefined;
-  }, [ref, key, parts]);
+    return el && parts ? wholeEnd(el, parts, undefined, give) : undefined;
+  }, [ref, key, parts, give]);
 }
