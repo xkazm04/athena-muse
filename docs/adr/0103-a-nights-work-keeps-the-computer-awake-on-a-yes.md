@@ -31,7 +31,8 @@ Modern Standby, 26 December 2026):
    and a no is kept. It is a setting like the others, so it can be changed there and in a chat.
 2. **Held only for work, and only on mains.** While a run works or a signed merge is checked; and for a night
    from `awake_before_h` hours before it begins (4) until nothing more can start in it. It is not let go
-   between two runs of a night. The request is Windows' own, listed by `powercfg /requests` under Athena's
+   between two runs of a night, and not taken for work that could not start as things stand (no program of an
+   agent's, the folder gone, no branch checked out). The request is Windows' own, listed by `powercfg /requests` under Athena's
    words. It leaves the screen alone, changes no setting of the computer's and ends with her process. Windows
    drops it when somebody puts the computer to sleep, and tells nobody. So a held one is taken anew at the first
    look after any sleep, and every three minutes for a lid that was closed too briefly to leave a gap. Until
@@ -42,10 +43,12 @@ Modern Standby, 26 December 2026):
    turn, or is not heard of again until its time is up, is stopped with that reason. Its goal waits in the queue
    and goes on from what was done, by itself too. ADR NEXT-ab ([open work](../features/open-work.md#decisions))
    refuses that for work that was judged bad; here nothing judged it. A command that did not pass across a
-   sleep is run once more. Such a run is none of the night's runs, for as many of them as the night has.
+   sleep is run once more, and one that waited until the time was up ends the run the same way. Such a run is
+   none of the night's runs, for as many of them as the night has.
 5. **The morning says how long the night was.** The night's report keeps each time in which nothing could run,
    with why (slept, slept on battery, slept although held, Athena not running), and what was left of the
-   night. A night slept through whole is told as well, in each project that had work for it.
+   night. A night slept through whole is told as well. It is told where it took work from: a run was broken off
+   or had to wait, or another could have started. A sleep after the night's work was done is not mentioned.
 
 ## Consequences
 

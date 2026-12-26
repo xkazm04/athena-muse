@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from starlette.concurrency import run_in_threadpool
 
+from athena import clock
 from athena.clock import now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -155,15 +156,16 @@ class Host:
         except Exception as e:  # a failed look back never stops the checks
             log.warning("the time asleep was not looked at (%s)", type(e).__name__)
         while not self._stop.is_set():
+            mark, began = self.wake.mark(), clock.awake_s()  # a sleep in the middle of a long tick counts too
             try:
                 await run_in_threadpool(self.tick)
             except Exception as e:  # the loop outlives any one tick
                 log.warning("a routine tick failed (%s)", type(e).__name__)
-            mark = self.wake.mark()
+            worked = clock.awake_s() - began
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._stop.wait(), timeout=self._tick_s)
             try:
-                await run_in_threadpool(self.after_wait, mark)
+                await run_in_threadpool(self.after_wait, mark, worked)
             except Exception as e:
                 log.warning("the time asleep was not looked at (%s)", type(e).__name__)
 
@@ -175,9 +177,10 @@ class Host:
         self._backstop(again=True)
         return self.woke(*found, "stopped") if found is not None else None
 
-    def after_wait(self, mark: Mark) -> AsleepSpan | None:
-        """After a wait that began at `mark`: the span the computer slept through, when it did."""
-        found = self.wake.after(mark, self._tick_s)
+    def after_wait(self, mark: Mark, worked_s: float = 0.0) -> AsleepSpan | None:
+        """After a tick that began at `mark` and worked `worked_s`, and the wait behind it: the span the
+        computer slept through, when it did."""
+        found = self.wake.after(mark, worked_s + self._tick_s)
         return self.woke(*found, "slept") if found is not None else None
 
     def woke(self, since: datetime, until: datetime, why: AsleepWhy) -> AsleepSpan:

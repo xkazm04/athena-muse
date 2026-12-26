@@ -6,6 +6,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,8 +18,9 @@ from athena.contracts import AppEvent, NightReport
 from athena.engine import EngineError
 from athena.routines.host import Host
 from athena.runs import night as nights
+from athena.standing import night as standing
 from athena.usage.readers import Reading, Window
-from runs_kit import Kit, goal, kit
+from runs_kit import Kit, git, goal, kit
 
 __all__ = ["kit"]
 
@@ -64,6 +66,7 @@ def mains(monkeypatch: pytest.MonkeyPatch) -> Mains:
 def now(monkeypatch: pytest.MonkeyPatch) -> list[datetime]:
     held = [at(12)]
     monkeypatch.setattr(clock, "now", lambda: held[0])
+    monkeypatch.setattr(clock, "now_iso", lambda: clock.iso(held[0]))  # when a run ended
     return held
 
 
@@ -196,6 +199,22 @@ def test_a_night_with_nothing_to_start_is_not_held(kit: Kit, now: list[datetime]
     assert not look(kit, now, at(21)) and not look(kit, now, at(23))
 
 
+@pytest.mark.parametrize("wrong", ["no program", "no folder", "no branch"])
+def test_a_night_that_cannot_start_as_things_stand_is_not_held(
+    kit: Kit, now: list[datetime], mains: Mains, wrong: str
+) -> None:
+    agree(kit)
+    assert look(kit, now, at(21))
+    if wrong == "no program":
+        kit.fakes.missing.add("claude_code")
+    elif wrong == "no folder":
+        kit.work.folders[kit.space] = kit.repo / "unplugged"
+    else:
+        git(kit.repo, "checkout", "-q", "--detach")
+    assert not look(kit, now, at(21, 1))
+    assert standing.projects(kit.daemon) == 1  # she stays in the tray, and says in the morning why
+
+
 def test_on_battery_the_computer_sleeps_as_it_does(kit: Kit, now: list[datetime], mains: Mains) -> None:
     agree(kit)
     mains.plugged = False
@@ -313,6 +332,22 @@ def test_a_plan_with_no_room_is_waited_for_only_when_it_has_some_again_tonight(
     assert look(kit, now, at(23)) is held
 
 
+@pytest.mark.parametrize("near", ["switch", "pause"])
+def test_with_two_agents_the_plan_that_has_room_first_is_waited_for(
+    kit: Kit, now: list[datetime], mains: Mains, monkeypatch: pytest.MonkeyPatch, near: str
+) -> None:
+    agree(kit)
+    kit.daemon.usage.params.set("limit_near", near)
+    kit.road["agents"] = ["claude_code", "codex"]
+    opens = {"claude_code": at(9, 0, 4), "codex": at(3, 0, 4)}
+    monkeypatch.setattr(
+        kit.daemon.runs._readings,
+        "_read",
+        lambda _, agent, __: Reading((Window("session", "Session", 95.0, 5 * 3600, opens[agent]),)),
+    )
+    assert look(kit, now, at(23)) is (near == "switch")  # else only the first one's plan counts
+
+
 # --- the routes -----------------------------------------------------------------------------------------
 
 
@@ -346,6 +381,7 @@ def told(kit: Kit, space: str | None = None) -> NightReport:
 def test_a_night_the_computer_slept_through_says_how_long_it_was(
     kit: Kit, now: list[datetime], mains: Mains
 ) -> None:
+    kit.road["goals"].append(goal("g2", "The next one"))
     look(kit, now, at(23))
     ended(kit)
     slept(kit, now, at(4, 58, 4), at(7, 33, 4))
@@ -382,6 +418,40 @@ def test_a_night_nobody_was_there_for_is_told_where_work_waited(
     assert [gap["why"] for gap in report["gaps"]] == ["stopped"]
     assert report["lost_min"] == report["night_min"] == 540
     assert "last_night" not in kit.daemon.runs.view(idle)
+
+
+@pytest.mark.parametrize("left", ["nothing", "past the night's number", "no program"])
+def test_a_sleep_that_took_no_work_is_not_blamed(
+    kit: Kit, now: list[datetime], mains: Mains, left: str
+) -> None:
+    kit.daemon.usage.params.set("night_max_runs", 1 if left == "past the night's number" else 2)
+    if left != "nothing":
+        kit.road["goals"].append(goal("g2", "The next one"))
+    look(kit, now, at(23))
+    ended(kit)
+    if left == "nothing":
+        look(kit, now, at(23, 30))  # there is no more for her tonight
+    elif left == "no program":
+        kit.fakes.missing.add("claude_code")
+    slept(kit, now, at(2, 0, 4), at(6, 0, 4))
+    assert "gaps" not in told(kit) and len(told(kit)["runs"]) == 1
+
+
+@pytest.mark.parametrize("how", ["going", "closed"])
+def test_a_run_the_sleep_or_the_closing_broke_off_was_work(
+    kit: Kit, now: list[datetime], mains: Mains, tmp_path: Path, how: str
+) -> None:
+    kit.daemon.usage.params.set("night_max_runs", 1)  # nothing more would start: this run is all there is
+    kit.fakes.set("claude_code", files={}, hang=str(tmp_path / "pids"))
+    look(kit, now, at(23))
+    if how == "closed":
+        now[0] = at(0, 0, 4) - timedelta(seconds=5)  # it is written down before her last sign of life
+        kit.daemon.runs.shutdown()
+        slept(kit, now, at(0, 0, 4), at(6, 0, 4), "stopped")
+    else:
+        slept(kit, now, at(0, 0, 4), at(6, 0, 4))
+        kit.daemon.runs.shutdown()
+    assert told(kit)["lost_min"] == 360
 
 
 def test_two_sleeps_add_up_and_a_nap_or_a_day_says_nothing(

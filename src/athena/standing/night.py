@@ -79,5 +79,14 @@ def projects(daemon: Daemon) -> int:
 
 
 def startable(daemon: Daemon) -> bool:
-    """Whether a night run could start in any project."""
-    return _opens(daemon) and _count(daemon, lambda space_id, road: _starts_in(daemon, space_id, road)) > 0
+    """Whether a night run could start in any project as this computer stands: its folder is there, on a
+    branch, and so is the agent's program. Without that nothing starts, so nobody stays awake for it. The tray
+    is not asked this: she stays, and says in the morning why nothing started."""
+
+    def starts(space_id: str, road: Roadmap) -> bool:
+        folder = openwork.folder_of(daemon, space_id)
+        if folder is None or not _starts_in(daemon, space_id, road):
+            return False
+        return daemon.runs.stops(road, folder) is None
+
+    return _opens(daemon) and _count(daemon, starts) > 0

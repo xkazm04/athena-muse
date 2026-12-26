@@ -15,7 +15,7 @@ import re
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -78,8 +78,10 @@ KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 #: An agent's own failures: with nothing changed they are the agent's, not the goal's.
 _AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
+#: The ends nobody asked for: the computer slept, or Athena closed.
+_CUT_OFF = frozenset({"runs.slept", "runs.stopped_closing"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
-_KEEPS = frozenset({"runs.stopped", "runs.stopped_closing", "runs.slept"})
+_KEEPS = _CUT_OFF | {"runs.stopped"}
 #: A failure that says the run's work is not to be built on.
 _NOT_KEPT = frozenset(
     {
@@ -230,7 +232,7 @@ class Runs:
                 most = 0 if closed else int(params.number("night_max_runs"))
                 waiting = self._table().waiting(space_id)
                 tonight = nights.tonight(road, self.worked(space_id), most, waiting)
-                if (tonight["runs"] or tonight["proposes"]) and (why := self._stops(road, folder)):
+                if (tonight["runs"] or tonight["proposes"]) and (why := self.stops(road, folder)):
                     tonight["problem"], tonight["problem_code"] = why.text, why.code
                 out["tonight"] = tonight
         report = openwork.night_report(daemon, space_id)
@@ -507,8 +509,8 @@ class Runs:
 
     def woke(self, since: datetime, until: datetime, why: AsleepWhy) -> None:
         """The computer slept, or Athena was not running, from `since` to `until`: the last night's report
-        of each project that had work in it says how much of the night that took (ADR 0103). Asked on
-        waking, so the roadmaps stand as they did before."""
+        of each project it took work from says how much of the night that was (ADR 0103). Asked on waking,
+        so the roadmaps stand as they did before."""
         daemon = self._need()
         night = nights.latest_night(until.astimezone(), *self._hours())
         if night is None:
@@ -522,24 +524,39 @@ class Runs:
         if stood is not None and (stood.held or not stood.plugged):
             cause = "kept" if stood.held else "battery"
         gap: NightGap = {"since": clock.iso(since), "until": clock.iso(until), "why": cause}
-        table = self._table()
+        most = int(daemon.usage.params.number("night_max_runs"))
+        # whether another run could start: the last look before it said so, and the night's number is not used
+        more = not self.over(night) and self._table().on_night(night, spared=most) < most
         for space in daemon.spaces.list():
             space_id = space["id"]
             try:
                 if not space_id or daemon.spaces.phase(space_id) == "closed":
                     continue
-                if openwork.folder_of(daemon, space_id) is None:
+                folder = openwork.folder_of(daemon, space_id)
+                if folder is None:
                     continue
-                road = openwork.roadmap(daemon, space_id)
-                report = openwork.night_report(daemon, space_id)
-                if (
-                    (report is not None and report["night"] == night)
-                    or any(g["status"] == "running" for g in road["goals"])
-                    or nights.pick(road, self.worked(space_id), table.waiting(space_id)) is not None
-                ):
+                if self._broke_off(space_id, since) or (more and self._could_start(space_id, folder)):
                     openwork.note_gap(daemon, space_id, night, gap, (began, ended))
             except Exception as e:  # the other projects are told all the same
                 log.warning("a night's gap was not kept (%s)", type(e).__name__)
+
+    def _broke_off(self, space_id: str, since: datetime) -> bool:
+        """Whether a run of a project was going at `since`, when the computer fell asleep or Athena closed:
+        it goes on, or that ended it. Closing writes it down some seconds before her last sign of life."""
+        for run in self._table().of_space(space_id):
+            ended = clock.parse_iso(run.body.get("ended", ""))
+            if ended is None or (
+                run.body.get("reason_code", {}).get("code") in _CUT_OFF
+                and ended >= since - timedelta(seconds=SLEPT_S)
+            ):
+                return True
+        return False
+
+    def _could_start(self, space_id: str, folder: Path) -> bool:
+        """Whether the night host would find a goal in a project, and nothing here that stops it."""
+        road = openwork.roadmap(self._need(), space_id)
+        goal = nights.pick(road, self.worked(space_id), self._table().waiting(space_id))
+        return goal is not None and self.stops(road, folder) is None
 
     def _tell(self, space_id: str, night: str, why: Said) -> None:
         try:
@@ -1250,11 +1267,15 @@ class Runs:
         self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
     ) -> _Ran:
         """One command of the roadmap's, in `job`'s copy. One that did not pass while the computer slept
-        in the middle of it is run once more: what it waited for may only have gone with the sleep."""
+        in the middle of it is run once more: what it waited for may only have gone with the sleep. When it
+        waited until the time was up, there is none left for that, and the sleep ends the run."""
         began = clock.moment()
         ran = self._command_once(live, chosen, job, command, number, deadline)
         if ran.ok or ran.why == "stopped" or not ran.started or clock.asleep_since(began) <= SLEPT_S:
             return ran
+        if ran.why == "timeout":
+            live.end("runs.slept")
+            return replace(ran, why="stopped")
         return self._command_once(live, chosen, job, command, number, deadline)
 
     def _command_once(
@@ -1575,7 +1596,7 @@ class Runs:
             raise ApiError("bad_request", said("runs.no_agent"))
         params = daemon.usage.params
         line, near = params.number("limit_stop_pct"), params.get("limit_near")
-        first: tuple[_Chosen, float] | None = None
+        full: list[tuple[_Chosen, float]] = []  # past the line, in the roadmap's order
         refused: list[Said | str] = []
         broken = self._table().broken(night) if night is not None else {}
         for chosen in self._able(road["agents"], space_id, sandboxed, refused, broken):
@@ -1584,16 +1605,18 @@ class Runs:
             )
             if used is None or used < line:
                 return chosen
-            first = first or (chosen, used)
+            full.append((chosen, used))
             if near == "essential" and road["priorities"] and goal["priority"] == road["priorities"][0]["id"]:
                 return chosen
             if near != "switch":
                 break
-        if first is not None:
+        if full:
             code = "runs.limit_first" if near == "essential" else "runs.limit"
-            agent = first[0].agent.name
-            opens = self._readings.opens(first[0].agent.id, first[0].model, line)
-            raise LimitReached(said(code, agent=agent, pct=int(first[1]), line=int(line)), opens)
+            (first, used), opens = full[0], [self._readings.opens(c.agent.id, c.model, line) for c, _ in full]
+            raise LimitReached(
+                said(code, agent=first.agent.name, pct=int(used), line=int(line)),
+                min((at for at in opens if at is not None), default=None),
+            )
         raise ApiError("engine_unavailable", refused[0] if refused else said("runs.no_agent"))
 
     def _able(
@@ -1631,7 +1654,7 @@ class Runs:
                 continue
             yield _Chosen(agent, program, model)
 
-    def _stops(self, road: Roadmap, folder: Path) -> Said | None:
+    def stops(self, road: Roadmap, folder: Path) -> Said | None:
         """What would keep the night from starting anything, as things stand. Only what this computer
         answers at once: no sign-in, no plan and no git command."""
         daemon = self._need()

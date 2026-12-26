@@ -120,6 +120,26 @@ def test_a_check_that_failed_across_the_sleep_is_asked_once_more(kit: Kit, naps:
     assert run["status"] == "review" and [c["ok"] for c in run["checks"]] == [True]
 
 
+@pytest.mark.parametrize(("part", "slept"), [("checks", True), ("setup", True), ("checks", False)])
+def test_a_command_that_never_answers_after_the_sleep_ends_the_run_and_not_its_goal(
+    kit: Kit, naps: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, part: str, slept: bool
+) -> None:
+    short_runs(kit, monkeypatch, 6)
+    script = tmp_path / "waits.py"
+    nap = f"from pathlib import Path\nPath({naps!r}).write_text('z')\n" if slept else ""
+    script.write_text(f"import time\n{nap}time.sleep(60)\n", encoding="utf-8")
+    kit.road.update({part: [f'"{sys.executable}" "{script}"']})  # type: ignore[misc]
+    kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files=WORK)
+    run = kit.run()
+    if not slept:
+        assert run["status"] == "failed" and code(run) == "runs.too_long"
+        return
+    assert run["status"] == "stopped" and code(run) == "runs.slept"
+    assert first(kit)["status"] == "queued"
+    # with the agent's work done it is gone on with, and before that there is none
+    assert first(kit).get("continues") == (run["id"] if part == "checks" else None)
+
+
 def test_a_night_goes_on_after_the_sleep_and_ends_all_the_same(kit: Kit, naps: str) -> None:
     kit.daemon.usage.params.set("night_max_runs", 1)
     broken_off(kit, naps)

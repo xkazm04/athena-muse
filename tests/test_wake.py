@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from athena import wake
+from athena import clock, wake
 from athena.app import Daemon
 from athena.clock import iso, mint
 from athena.contracts import (
@@ -198,6 +198,37 @@ def test_the_host_looks_back_when_it_starts_and_beats_when_it_stops(daemon: Daem
     asyncio.run(main())
     assert [s["why"] for s in wake.spans(daemon.store)] == ["stopped"]
     assert wake.status(daemon.store)["alive_at"] == iso(clocks.wall)  # its last beat, as it stopped
+
+
+@pytest.mark.parametrize(
+    ("works", "sleeps", "told"), [(0, 3 * 3600, 1), (3 * 3600, 0, 0), (1200, 3 * 3600, 1)]
+)
+def test_a_sleep_in_the_middle_of_a_long_tick_is_seen_and_the_work_itself_is_none(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch, works: int, sleeps: int, told: int
+) -> None:
+    clocks, awake = Clocks(datetime.now(UTC)), [1000.0]
+    monkeypatch.setattr(clock, "awake_s", lambda: awake[0])
+    host = _host(daemon, clocks)
+    host.wake.beat()
+    ticks: list[int] = []
+
+    def tick() -> None:
+        ticks.append(1)
+        if len(ticks) == 1:
+            clocks.run(works + sleeps)  # on Windows the steady clock runs through a sleep
+            awake[0] += works
+
+    monkeypatch.setattr(host, "tick", tick)
+    monkeypatch.setattr(host, "_tick_s", 0.05)
+
+    async def main() -> None:
+        host.start()
+        await asyncio.sleep(0.4)
+        await host.stop()
+
+    asyncio.run(main())
+    assert len(ticks) > 1
+    assert [s["why"] for s in wake.spans(daemon.store)] == ["slept"] * told
 
 
 def test_a_paused_routine_or_a_closed_project_misses_nothing(daemon: Daemon) -> None:

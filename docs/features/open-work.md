@@ -302,8 +302,8 @@ person's yes she keeps it awake while she works ([Static projects](standing.md))
 all the same, `run_max_minutes` counts only the time it was awake (`clock.awake_s`). An agent that fails after
 a sleep in its turn, or is never heard of again after one, is stopped with that reason (`runs.slept`), not
 failed: its goal is queued and goes on from what was done, also at night. A setup command or check that did
-not pass across a sleep is run once more. Such a run is none of the night's runs, up to as many as
-`night_max_runs`.
+not pass across a sleep is run once more; one that waited until the time was up ends the run as `runs.slept`.
+Such a run is none of the night's runs, up to as many as `night_max_runs`.
 
 **Before bed.** When something is listed for tonight but would not start as things stand, Tonight says why:
 local-only, the folder gone, no consent, no agent chosen, none of them on this computer, no repository, no
@@ -314,9 +314,9 @@ of that stands in the way but the computer runs on battery, though she may keep 
 started, how many wait for the signature, failed or are still going, or why nothing started (no consent,
 local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
 with the reason in force at the latest try; being busy with another run is not a reason. When the computer
-slept, or Athena was not running, for five minutes of the night or more, it says from when to when, why, and
-how much of the night was left (`gaps`, `lost_min`, `night_min`), also when nothing started at all. A project whose
-roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
+slept, or Athena was not running, for five minutes of the night or more, while a run was going or another could
+still have started, it says from when to when, why, and how much of the night was left (`gaps`, `lost_min`,
+`night_min`), also when nothing started at all. A project whose roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
 survives a restart, is exported and goes with the project. A run she started by herself says so.
 
 **The plan's limit.** Before a start she reads what is used of that agent's plan. Past `limit_stop_pct`,
