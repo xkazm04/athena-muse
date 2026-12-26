@@ -29,6 +29,7 @@ from athena.contracts import CodingAgent
 from athena.engine import PROGRAMS, EngineError, cli, codex
 from athena.engine.claude_code import account_env
 from athena.engine.cli import Runner
+from athena.openwork.facts import TEST_COMMANDS
 from athena.runs.process import Program
 from athena.usage.readers import ask
 
@@ -122,13 +123,14 @@ class Job:
     """What one run hands an agent."""
 
     brief: str
-    checks: tuple[str, ...]
+    checks: tuple[str, ...]  # what it must pass; for a project's own tests, those its copy names already
     sandboxed: bool
     model: str
     cwd: Path  # inside the working copy
     scratch: Path  # outside it, for the agent's own settings
     account: Path | None = None  # the Claude account's folder (ADR 0072); None is the computer's own
     setup: tuple[str, ...] = ()  # run in the copy before the agent starts
+    own_tests: bool = False  # no command is agreed: the project's own tests are (ADR 0105)
 
 
 @dataclass(frozen=True)
@@ -224,19 +226,22 @@ class ClaudeCode(Agent):
             return None
         return said("runs.no_claude_sandbox" if sys.platform == "win32" else "runs.no_claude_sandbox_here")
 
-    def settings(self, checks: tuple[str, ...]) -> dict[str, Any]:
+    def settings(self, checks: tuple[str, ...], own_tests: bool = False) -> dict[str, Any]:
         # `git diff` gets no star: with one, `--output=<file>` writes anywhere and two paths read anything.
         # Its other read-only forms Claude Code allows by itself, inside the copy.
         allow = ["Read(./**)", "Edit(./**)", "Bash(git status *)", "Bash(git diff)"]
         deny = ["Bash(git push *)", "Bash(git *--output*)", "Bash(git *--no-index*)"]
         return {
             "autoMemoryEnabled": False,
-            "permissions": {"allow": [*allow, *check_rules(checks)], "deny": deny},
+            "permissions": {
+                "allow": [*allow, *check_rules(TEST_COMMANDS if own_tests else checks)],
+                "deny": deny,
+            },
         }
 
     def command(self, program: list[str], job: Job) -> Command:
         settings = job.scratch / "claude-settings.json"
-        settings.write_text(json.dumps(self.settings(job.checks)), encoding="utf-8")
+        settings.write_text(json.dumps(self.settings(job.checks, job.own_tests)), encoding="utf-8")
         argv = [
             *program,
             "-p",

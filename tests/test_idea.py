@@ -216,7 +216,8 @@ def test_the_signature_makes_the_folder_and_nothing_before_it_does(
     assert _git(root, "status", "--porcelain") == ""
     road = roadmaps.roadmap(daemon, space["id"])
     assert Path(road["folder"]) == root.resolve() and road["containment"] == "none"
-    assert road["agents"] == ["claude_code"] and road["checks"] == [] and not road.get("unsandboxed_agreed")
+    assert road["agents"] == ["claude_code"] and not road.get("unsandboxed_agreed")
+    assert road["checks"] == [] and road["own_tests"] is True  # what it is built with has to be tested
     assert road["priorities"][0]["title"] == "A first version you can try"
     # from here on it is a folder like any other: a run can start from it, and it is one project's
     assert Git(tmp_path / "no-hooks").where(root)[2] == _git(root, "branch", "--show-current")

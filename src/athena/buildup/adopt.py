@@ -1063,6 +1063,7 @@ def agree(daemon: Daemon, kept: dict[str, Any]) -> BuildUpSigned:
                 "checks": _chosen(offered, given, "checks"),
                 "setup": _chosen(offered, given, "setup"),
                 "unsandboxed_agreed": given["containment"] == ["none"] and agreed_unsandboxed(answers),
+                "own_tests": bool(kept.get("makes")),  # none is there to name yet (ADR 0105)
                 "simulated": kept["simulated"],
             },
         )

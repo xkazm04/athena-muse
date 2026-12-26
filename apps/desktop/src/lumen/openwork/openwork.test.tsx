@@ -245,6 +245,30 @@ describe("the work view", () => {
     await waitFor(() => expect(api.changeRoadmap).toHaveBeenCalledWith("spc_shop", { unsandboxed_agreed: true }));
   });
 
+  it("says that the project's own tests are its check, and turns them off and on", async () => {
+    await open({ checks: [], own_tests: true });
+    expect(panel("How she works").textContent).toContain("Its own tests, once it has some");
+    await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));
+    const checks = () => within(within(panel("How she works")).getByRole("group", { name: "Checks a run must pass" }));
+    await act(async () => void fireEvent.click(checks().getByRole("button", { name: "Remove Its own tests, once it has some" })));
+    expect(api.changeRoadmap).toHaveBeenLastCalledWith("spc_shop", { own_tests: false });
+    expect(checks().getByText("None: you check each branch.")).toBeTruthy();
+    await act(async () => void fireEvent.click(checks().getByRole("button", { name: "Run the project's own tests" })));
+    expect(api.changeRoadmap).toHaveBeenLastCalledWith("spc_shop", { own_tests: true });
+    expect(checks().getByText("Its own tests, once it has some")).toBeTruthy();
+  });
+
+  it.each<[string, Partial<Roadmap>]>([
+    ["names a check", { checks: ["npm test"] }],
+    ["has no folder", { checks: [], folder: undefined }],
+  ])("offers no own tests to a project that %s", async (_, plan) => {
+    await open(plan);
+    await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));
+    const checks = within(within(panel("How she works")).getByRole("group", { name: "Checks a run must pass" }));
+    expect(checks.getByRole("textbox", { name: "Add a command" })).toBeTruthy();
+    expect(checks.queryByRole("button", { name: "Run the project's own tests" })).toBeNull();
+  });
+
   it("lists runs, stops the one under way and runs a queued goal", async () => {
     const run: AgentRun = {
       id: "run_1",

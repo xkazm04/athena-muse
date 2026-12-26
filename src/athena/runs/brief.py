@@ -8,6 +8,7 @@ import re
 from collections.abc import Sequence
 
 from athena.contracts import AgentRun, Goal, Priority
+from athena.openwork.facts import TEST_COMMANDS
 
 _OPENING = (
     "You are working alone on one goal in a git working copy made for it. Nobody is there to answer you."
@@ -21,6 +22,17 @@ _RULES = (
     "Work only inside this folder.",
     "End with a short summary: what you changed, what you checked and what is left. Say nothing about "
     "committing, pushing or merging: Athena commits what you changed on this branch after you finish.",
+)
+
+
+#: A project whose person agreed to its own tests and to no command by name (ADR 0105).
+_OWN_TESTS = (
+    "Its own tests are what checks this project. Cover what you build with tests that one command runs from "
+    "this folder, and let the files here name that command as their kind of project does (the test script of "
+    "a package.json, say). When you finish it is run, and it must pass. Run it yourself first; these you may "
+    f"run: {', '.join(TEST_COMMANDS)}.",
+    "No package is installed in this copy, nor in the next one: use what the language brings with it. When "
+    "the goal cannot be met without a package, say in your summary which one and what for.",
 )
 
 
@@ -46,8 +58,10 @@ def brief(
     setup: tuple[str, ...] = (),
     earlier: AgentRun | None = None,
     waiting: Sequence[str] = (),
+    own_tests: bool = False,
 ) -> str:
-    """`waiting`: the goals whose finished work this one starts from, the oldest first."""
+    """`waiting`: the goals whose finished work this one starts from, the oldest first. `own_tests`: no
+    command is agreed, the project's own tests are; `checks` are those its files name already."""
     lines = [_OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
@@ -74,6 +88,8 @@ def brief(
         lines += [f"- {c}" for c in setup]
     if checks:
         lines += ["", "When you finish, these commands are run and must pass:", *[f"- {c}" for c in checks]]
+    if own_tests:
+        lines += ["", *_OWN_TESTS]
     lines += ["", "Rules:", *[f"- {rule}" for rule in _RULES]]
     return "\n".join(lines) + "\n"
 

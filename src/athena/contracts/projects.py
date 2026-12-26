@@ -355,6 +355,10 @@ class Roadmap(TypedDict):
     checks: list[str]  # the commands a run must pass, as the person agreed them
     setup: list[str]  # run in a run's fresh copy before its agent starts, as the person agreed them
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
+    #: True while no command is agreed and the person said yes to the project's own tests (ADR 0105): a run
+    #: must pass the test command the folder's files name, and the first merged one that ran it puts it into
+    #: `checks`. Omitted when false.
+    own_tests: NotRequired[bool]
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
     #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
@@ -375,6 +379,7 @@ class RoadmapBody(TypedDict):
     checks: NotRequired[list[str]]
     setup: NotRequired[list[str]]
     unsandboxed_agreed: NotRequired[bool]
+    own_tests: NotRequired[bool]
 
 
 class RunCheck(TypedDict):

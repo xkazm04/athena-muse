@@ -400,12 +400,14 @@ const oneLines = (commands: string[]) =>
     </bdi>
   ));
 
-/** The roadmap's setup or checks, to change: each command whole, with its removal, and a line for one more. */
+/** The roadmap's setup or checks, to change: each command whole, with its removal, and a line for one more.
+ *  `own`: the checks may be the project's own tests while no command is named (ADR 0105). */
 function Commands({
   legend,
   none,
   add,
   commands,
+  own,
   off,
   closed,
   save,
@@ -414,6 +416,7 @@ function Commands({
   none: string;
   add: string;
   commands: string[];
+  own?: { on: boolean; set: (on: boolean) => void };
   off: boolean;
   closed: boolean;
   save: (next: string[]) => Promise<boolean>;
@@ -425,18 +428,30 @@ function Commands({
     if (!words || off) return;
     void save([...commands, words]).then((ok) => ok && setCommand(""));
   };
+  const ownWords = t("openwork.how.checks.own");
+  const rows: { name: string; shown: ReactNode; remove: () => void }[] = commands.length
+    ? commands.map((c) => ({
+        name: c,
+        shown: (
+          <bdi dir="ltr" className="ow-code">
+            {c}
+          </bdi>
+        ),
+        remove: () => void save(commands.filter((x) => x !== c)),
+      }))
+    : own?.on
+      ? [{ name: ownWords, shown: <span>{ownWords}</span>, remove: () => own.set(false) }]
+      : [];
   return (
     <fieldset className="ow-field">
       <legend>{legend}</legend>
-      {commands.length ? (
+      {rows.length ? (
         <ul className="ow-checks">
-          {commands.map((c) => (
-            <li key={c}>
-              <bdi dir="ltr" className="ow-code">
-                {c}
-              </bdi>
+          {rows.map(({ name, shown, remove }) => (
+            <li key={name}>
+              {shown}
               {closed ? null : (
-                <button type="button" className="ow-x" disabled={off} aria-label={t("openwork.how.checks.remove", { name: c })} onClick={() => void save(commands.filter((x) => x !== c))}>
+                <button type="button" className="ow-x" disabled={off} aria-label={t("openwork.how.checks.remove", { name })} onClick={remove}>
                   <span aria-hidden="true">×</span>
                 </button>
               )}
@@ -444,7 +459,14 @@ function Commands({
           ))}
         </ul>
       ) : (
-        <p className="ow-meta">{none}</p>
+        <>
+          <p className="ow-meta">{none}</p>
+          {own && !closed ? (
+            <button type="button" className="lm-link" disabled={off} onClick={() => own.set(true)}>
+              {t("openwork.how.checks.own.use")}
+            </button>
+          ) : null}
+        </>
       )}
       {closed ? null : (
         <form className="ow-form" onSubmit={submit}>
@@ -475,7 +497,7 @@ export function HowSummary({ plan }: { plan: Roadmap }) {
         </>
       ) : null}
       <dt>{t("openwork.how.checks")}</dt>
-      <dd>{plan.checks.length ? oneLines(plan.checks) : t("openwork.how.checks.none")}</dd>
+      <dd>{plan.checks.length ? oneLines(plan.checks) : plan.own_tests ? t("openwork.how.checks.own") : t("openwork.how.checks.none")}</dd>
     </dl>
   );
 }
@@ -539,7 +561,7 @@ export function HowControls({ plan, handle, closed }: { plan: Roadmap; handle: R
         ))}
       </fieldset>
       <Commands legend={t("openwork.how.setup")} none={t("openwork.how.setup.none")} add={t("openwork.how.setup.add")} commands={plan.setup} off={off} closed={closed} save={(setup) => handle.save({ setup }, true)} />
-      <Commands legend={t("openwork.how.checks")} none={t("openwork.how.checks.none")} add={t("openwork.how.checks.add")} commands={plan.checks} off={off} closed={closed} save={(checks) => handle.save({ checks }, true)} />
+      <Commands legend={t("openwork.how.checks")} none={t("openwork.how.checks.none")} add={t("openwork.how.checks.add")} commands={plan.checks} own={plan.folder ? { on: !!plan.own_tests, set: (own_tests) => void handle.save({ own_tests }, true) } : undefined} off={off} closed={closed} save={(checks) => handle.save({ checks }, true)} />
     </div>
   );
 }

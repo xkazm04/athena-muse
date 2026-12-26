@@ -242,7 +242,7 @@ export function ideaItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onSta
       ...workRows(sig),
       [t("openwork.idea.sign.when"), labels(b, "autonomy").join(comma())],
       [t("openwork.idea.sign.by"), makes.agents.map((a) => t(AGENTS[a])).join("\n") || t("openwork.idea.sign.by.none")],
-      [t("openwork.idea.sign.checked"), t("openwork.idea.sign.checked.you")],
+      [t("openwork.idea.sign.checked"), t("openwork.idea.sign.checked.how")],
     ],
     checks: [
       { text: t("openwork.idea.sign.private") },

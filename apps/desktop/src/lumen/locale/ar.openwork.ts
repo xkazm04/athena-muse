@@ -66,7 +66,7 @@ export const openwork = {
   "openwork.idea.sign.by": "من يبني",
   "openwork.idea.sign.by.none": "لا أحد بعد",
   "openwork.idea.sign.checked": "كيف يُفحص",
-  "openwork.idea.sign.checked.you": "تجرّب كل جزء قبل أن توقّعه. لا فحص يعمل من تلقاء نفسه بعد؛ يمكنك إضافة واحد في «طريقة عملها».",
+  "openwork.idea.sign.checked.how": "تعمل اختباراته الخاصة بعد كل جزء، ولا يدخل أي جزء دون توقيعك",
   "openwork.idea.sign.private": "لا يُنشر شيء: يبقى ما يُبنى في ذلك المجلد.",
   "openwork.idea.sign.sent": "أُرسلت كلماتك إلى المحرك الذي قرأها. ويرسل البناء ملفات المشروع إلى البرنامج الذي يقوم به.",
   "openwork.idea.sign.byRule": "قُرئت كلماتك بالقواعد على هذا الحاسوب (محاكاة).",
@@ -393,6 +393,8 @@ export const openwork = {
   "openwork.how.setup.add": "إضافة أمر إعداد",
   "openwork.how.checks": "فحوص يجب أن يجتازها التشغيل",
   "openwork.how.checks.none": "لا شيء: تفحص كل فرع بنفسك.",
+  "openwork.how.checks.own": "اختباراته الخاصة، عندما تصبح لديه",
+  "openwork.how.checks.own.use": "تشغيل اختبارات المشروع الخاصة",
   "openwork.how.checks.add": "إضافة أمر",
   "openwork.how.checks.remove": "إزالة {name}",
 

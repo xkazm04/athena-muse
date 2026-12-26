@@ -108,6 +108,8 @@ def point_at(daemon: Daemon, space_id: str, folder: Path) -> None:
 
 def _view(folder: str, body: dict[str, Any]) -> Roadmap:
     out: dict[str, Any] = {k: body.get(k, v) for k, v in empty().items()}  # an older row has no setup
+    if body.get("own_tests"):
+        out["own_tests"] = True
     if folder:
         out["folder"] = folder
     if body.get("simulated"):
@@ -142,6 +144,17 @@ def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
         _touch(daemon, space_id)
     _announce(daemon, space_id)
     return _view(folder, body)
+
+
+def name_checks(daemon: Daemon, space_id: str, commands: list[str]) -> None:
+    """The project's own tests, by the commands a run passed them with, are its checks from now on: while
+    the person had agreed to its tests and to no command by name (ADR 0105)."""
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        if row is None or not commands or row[1]["checks"] or not row[1].get("own_tests"):
+            return
+        body = {k: v for k, v in row[1].items() if k != "own_tests"}
+        _put(daemon, space_id, row[0], {**body, "checks": commands[:CHECKS_MAX]})
 
 
 def drafted(
@@ -406,7 +419,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     """The person's change: an omitted part stays, a list given replaces the list."""
     daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
     daemon.spaces.ensure_open(space_id, "nothing starts in it")
-    unknown = set(body) - set(empty())
+    unknown = set(body) - {*empty(), "own_tests"}
     if unknown:
         raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
     with daemon.store.tx():
@@ -430,13 +443,17 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
             if not isinstance(agents, list) or any(a not in AGENTS for a in agents):
                 raise _bad(f"agents is a list of {', '.join(AGENTS)}, preferred first")
             kept["agents"] = list(dict.fromkeys(agents))
-        for part in ("checks", "setup"):  # commands: only this route and the signature write them
+        # commands: only this route, the signature and `name_checks` write them
+        for part in ("checks", "setup"):
             if part in body:
                 kept[part] = _commands(body[part], part)
-        if "unsandboxed_agreed" in body:
-            if not isinstance(body["unsandboxed_agreed"], bool):
-                raise _bad("unsandboxed_agreed is true or false")
-            kept["unsandboxed_agreed"] = body["unsandboxed_agreed"]
+        for part in ("unsandboxed_agreed", "own_tests"):
+            if part in body:
+                if not isinstance(body[part], bool):
+                    raise _bad(f"{part} is true or false")
+                kept[part] = body[part]
+        if kept["checks"]:  # a command by name stands in for the project's own tests
+            kept.pop("own_tests", None)
         _put(daemon, space_id, folder, kept)
         _touch(daemon, space_id)
     _announce(daemon, space_id)
@@ -507,7 +524,8 @@ def markdown(name: str, plan: Roadmap) -> str:
     lines += ["", f"- At night: {night[plan['autonomy']]}", f"- Containment: {held}", f"- Agents: {agents}"]
     lines.append("- Setup, before each run:" if plan["setup"] else "- Setup: none")
     lines += [f"  - `{c}`" for c in plan["setup"]]
-    lines.append("- Checks:" if plan["checks"] else "- Checks: none agreed")
+    none = "the project's own tests, once it has some" if plan.get("own_tests") else "none agreed"
+    lines.append("- Checks:" if plan["checks"] else f"- Checks: {none}")
     lines += [f"  - `{c}`" for c in plan["checks"]]
     for i, p in enumerate(plan["priorities"], 1):
         lines += ["", f"## {i}. {p['title']}"]

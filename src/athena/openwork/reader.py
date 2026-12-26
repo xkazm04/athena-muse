@@ -205,6 +205,14 @@ def _read(path: Path, limit: int) -> tuple[str, bool] | None:
     return text.replace("\r\n", "\n"), len(raw) > limit
 
 
+def text_of(root: Path, name: str, limit: int = 256 * 1024) -> str | None:
+    """One file at the top of `root` (resolved already), under the same rules as the rest: None when it is
+    not there, leads out of the folder, holds secrets by its name, is no text or is longer than `limit`."""
+    path = safe_file(root, root / name)
+    got = _read(path, limit) if path is not None else None
+    return None if got is None or got[1] else got[0]
+
+
 def git(root: Path, *args: str) -> str | None:
     """A read-only git command in `root`: its output, or None when git is not there or refuses."""
     exe = shutil.which("git")

@@ -243,7 +243,7 @@ describe("an idea that has its answers", () => {
     expect(rows["Folder"]).toBe("D:\\Athena\\six-ways");
     expect(rows["Priority 1"]).toContain("Goal: The smallest version that starts\nDone when: It starts.");
     expect([rows["When I build"], rows["Built by"]]).toEqual(["I say what I would build tonight and wait for your yes", "Claude Code, on your plan"]);
-    expect(rows["How it is checked"]).toContain("No check runs by itself yet");
+    expect(rows["How it is checked"]).toContain("Its own tests run after each piece");
     const said = (b: BuildUp) => ideaItem(b, vi.fn(), vi.fn())!.checks!.map((c) => c.text);
     expect(said(ready())).toContain(t("openwork.idea.sign.mayNot"));
     expect(said(ready([["consent", "agree", "athena"]]))).toContain(t("openwork.idea.sign.mayNot")); // only their own yes counts

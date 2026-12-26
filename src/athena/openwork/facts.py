@@ -6,12 +6,16 @@ ever the ones found here, never a model's."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import sys
 import tomllib
+from itertools import islice
+from pathlib import Path
 from typing import TypedDict
 
-from athena.openwork.reader import Doc, Repo
+from athena.openwork.reader import Doc, Repo, text_of
 
 #: How many of each are offered; the person adds their own beyond them.
 PURPOSES_MAX = 3
@@ -393,6 +397,71 @@ def commands(repo: Repo) -> list[Command]:
         ):
             out.append(c)
     return out[:COMMANDS_MAX]
+
+
+_PYTHON = "python" if sys.platform == "win32" else "python3"
+#: What starts a project's own tests (ADR 0105): what an agent may run by itself while the person has agreed
+#: to them and to no command by name. Fixed, and short: each says how far one yes travels.
+TEST_COMMANDS = (
+    "npm test",
+    "npm run test",
+    "node --test",
+    f"{_PYTHON} -m pytest",
+    f"{_PYTHON} -m unittest",
+    "cargo test",
+    "go test",
+    "make test",
+)
+#: The files `node --test` finds by itself (in a folder named test it runs every script), and those Python's
+#: own runner does.
+_NODE_TEST = re.compile(r"(test|test-.+|.+[._-]test)\.[cm]?js", re.I)
+_PYTHON_TEST = re.compile(r"test.*\.py", re.I)
+_NAMES_MAX = 400  # files looked at in one folder
+
+
+def _names(folder: Path) -> list[str]:
+    """The files in a folder; none of one that is not there or is a link to somewhere else."""
+    try:
+        if os.path.normcase(folder.resolve(strict=True)) != os.path.normcase(folder):
+            return []
+        with os.scandir(folder) as found:
+            return [e.name for e in islice(found, _NAMES_MAX) if e.is_file()]
+    except OSError:
+        return []
+
+
+def own_tests(root: Path) -> list[str]:
+    """The commands that run a folder's tests, by rule from the files at its top. Each starts as one of a
+    fixed few does (TEST_COMMANDS): never a line a document says nor a name of the folder's own, since
+    nobody reads it before it runs."""
+    root = root.resolve()
+
+    def text(name: str) -> str:
+        return text_of(root, name) or ""
+
+    out: list[str] = []
+    try:
+        script = (json.loads(text("package.json") or "{}").get("scripts") or {}).get("test")
+    except (ValueError, AttributeError):
+        script = None
+    if script and "no test specified" not in str(script):
+        out.append("npm test")
+    elif any(_NODE_TEST.fullmatch(name) for at in ("", "tests") for name in _names(root / at)) or any(
+        name.lower().endswith((".js", ".mjs", ".cjs")) for name in _names(root / "test")
+    ):
+        out.append("node --test")
+    holding = [at for at in ("", "tests", "test") if any(map(_PYTHON_TEST.fullmatch, _names(root / at)))]
+    if holding and any("pytest" in text(name) for name in ("pyproject.toml", "requirements.txt")):
+        out.append(f"{_PYTHON} -m pytest -q")
+    else:
+        out += [f"{_PYTHON} -m unittest" + (f" discover -s {at}" if at else "") for at in holding]
+    if text("Cargo.toml"):
+        out.append("cargo test")
+    if text("go.mod"):
+        out.append("go test ./...")
+    if re.search(r"^test:", text("Makefile"), re.M):
+        out.append("make test")
+    return out
 
 
 #: A lockfile's folder is offered only when its name can go into a command as it is written.

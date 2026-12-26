@@ -345,8 +345,8 @@ def by_engine(daemon: Daemon, engine: Engine, sentence: str) -> Idea:
 
 
 def settled() -> dict[str, list[str]]:
-    """What only somebody who programs could answer: features first, no command that checks it (none is
-    there), the agents this computer has, and no sandbox, which the consent is about."""
+    """What only somebody who programs could answer: features first, no command by name that checks it (its
+    own tests do, ADR 0105), the agents this computer has, and no sandbox, which the consent is about."""
     return {
         "approach": ["deliver"],
         "checks": ["none"],
@@ -570,6 +570,7 @@ def checks(kept: dict[str, Any]) -> list[str]:
         if kept["engine"] == "scripted"
         else f"Your words were sent to {engine_mod.LABELS[cast('EngineId', kept['engine'])]}",
         "Building sends the project's files to the program that does it",
+        "Its own tests run after each piece, once it has some, and while it is built",
         "The program may run: it runs as you, and could approve its own work"
         if adopt.agreed_unsandboxed(answers)
         else "The program may not run yet: nothing is built",

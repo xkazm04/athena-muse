@@ -63,7 +63,7 @@ export const openwork = {
   "openwork.idea.sign.by": "Built by",
   "openwork.idea.sign.by.none": "Nobody yet",
   "openwork.idea.sign.checked": "How it is checked",
-  "openwork.idea.sign.checked.you": "You try each piece before you sign it. No check runs by itself yet; you can add one in How she works.",
+  "openwork.idea.sign.checked.how": "Its own tests run after each piece, and no piece goes in without your signature",
   "openwork.idea.sign.private": "Nothing is published: what is built stays in that folder.",
   "openwork.idea.sign.sent": "Your words were sent to the engine that read them. Building sends the project's files to the program that does it.",
   "openwork.idea.sign.byRule": "Your words were read by rule, on this computer (simulated).",
@@ -289,6 +289,8 @@ export const openwork = {
   "openwork.how.setup.add": "Add a setup command",
   "openwork.how.checks": "Checks a run must pass",
   "openwork.how.checks.none": "None: you check each branch.",
+  "openwork.how.checks.own": "Its own tests, once it has some",
+  "openwork.how.checks.own.use": "Run the project's own tests",
   "openwork.how.checks.add": "Add a command",
   "openwork.how.checks.remove": "Remove {name}",
 

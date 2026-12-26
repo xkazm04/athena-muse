@@ -3304,6 +3304,12 @@ export interface Roadmap {
   setup: string[];
   /** without it no run starts while containment is `none` */
   unsandboxed_agreed: boolean;
+  /**
+   * True while no command is agreed and the person said yes to the project's own tests (ADR 0105): a run
+   * must pass the test command the folder's files name, and the first merged one that ran it puts it into
+   * `checks`. Omitted when false.
+   */
+  own_tests?: boolean;
   /** the folder it was adopted from; omitted when it has none */
   folder?: string;
   /** its priorities and goals were written by the scripted engine */
@@ -3328,6 +3334,7 @@ export interface RoadmapBody {
   checks?: string[];
   setup?: string[];
   unsandboxed_agreed?: boolean;
+  own_tests?: boolean;
 }
 
 export interface RunCheck {

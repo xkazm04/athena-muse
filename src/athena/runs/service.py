@@ -41,6 +41,7 @@ from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
+from athena.openwork.facts import own_tests
 from athena.runs import guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
@@ -304,7 +305,7 @@ class Runs:
                     return self._no_going_on(run, earlier, said("runs.continue_gone"))
                 # from the branch with every finished run that waits for the signature: the work before it
                 before = self._line(space_id, top, base_branch)
-                unproven = self._unproven(git, before, bool(road["checks"]))
+                unproven = self._unproven(git, before, _checked(road))
                 if earlier is None:
                     start = line.start(git, top, base, before, unproven)
                     at = start.at
@@ -330,7 +331,10 @@ class Runs:
             except Exception:
                 self._drop_copy(run)
                 raise
-            checks, setup = tuple(road["checks"]), tuple(road["setup"])
+            cwd = _inside(copy, top, folder)
+            checks, setup, own = tuple(road["checks"]), tuple(road["setup"]), _own_tests(road)
+            if own:  # what the work it starts from names already
+                checks = tuple(own_tests(cwd))
             job = Job(
                 brief=brief(
                     goal,
@@ -339,14 +343,16 @@ class Runs:
                     setup,
                     earlier.wire() if earlier else None,
                     waiting=[one.body["title"] for one in reversed(start.on)],
+                    own_tests=own,
                 ),
                 checks=checks,
                 setup=setup,
                 sandboxed=sandboxed,
                 model=chosen.model,
-                cwd=_inside(copy, top, folder),
+                cwd=cwd,
                 scratch=work / f"{run_id}.scratch",
                 account=daemon.usage.accounts.folder() if chosen.agent.id == "claude_code" else None,
+                own_tests=own,
             )
             live = _Live(space_id)
             live.thread = threading.Thread(
@@ -587,7 +593,7 @@ class Runs:
                     raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept_file)))
                 # the merged tree is the tree its checks saw: nothing new to check
                 unseen = checked is None and ("unchecked" in run.place or tree != git.tree(top, head))
-                if unseen and openwork.roadmap(self._need(), run.space_id)["checks"]:
+                if unseen and _checked(openwork.roadmap(self._need(), run.space_id)):
                     return "", tip
                 git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
             except GitError:
@@ -763,6 +769,7 @@ class Runs:
                 model=DEFAULT_MODELS[agent.id],
                 cwd=work,
                 scratch=_beside(run, MERGED_SCRATCH),
+                own_tests=_own_tests(road),
             )
             job.scratch.mkdir(parents=True, exist_ok=True)
             held = self._guard(run)
@@ -821,7 +828,7 @@ class Runs:
             if not git.take_in(copy, run.place["head"], f"Merge {run.body['branch']}"):
                 raise refuse("runs.merge_conflict", branch=run.body["branch"])
             self._back(run, held)
-            job = replace(job, cwd=_inside(copy, repo, folder))
+            job = _with_own_tests(replace(job, cwd=_inside(copy, repo, folder)))
             inside = job.cwd.relative_to(copy.root)
             for part, commands in (("setup", job.setup), ("checks", job.checks)):
                 for number, command in enumerate(commands):
@@ -881,6 +888,7 @@ class Runs:
     def _merged(self, run: Run) -> None:
         run.status = "done"
         self._table().save(run)
+        openwork.name_checks(self._need(), run.space_id, [c["command"] for c in run.body["checks"]])
         self._drop_copy(run)
         self._resolved(run, "done")
         self._changed(run.space_id)
@@ -1081,7 +1089,7 @@ class Runs:
         ):
             run.place["blameless"] = "1"
         if reason is None:
-            reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
+            reason = self._commands(live, run, chosen, _with_own_tests(job), "checks", deadline, minutes)
             self._back(run, held)
         if live.stop.is_set() and live.why not in _KEEPS:
             return reason
@@ -1245,9 +1253,14 @@ class Runs:
                 self._back(run, held)
                 git.after_setup(copy)
             last = max(n for n, c in enumerate(checks) if not c["ok"])
+            there = own_tests(job.cwd) if job.own_tests else None
             for number, check in enumerate(checks[: last + 1]):
                 if live.stop.is_set() or clock.awake_s() >= deadline:
                     return
+                if there is not None and check["command"] not in there:  # no test of its own to fail yet
+                    if not check["ok"]:
+                        check["already"] = False
+                    continue
                 ran = self._command(live, chosen, job, check["command"], number, deadline)
                 if ran.why is not None or not ran.started:
                     return
@@ -1665,6 +1678,23 @@ class Runs:
     def _git(self, timeout: float = GIT_TIMEOUT_S) -> Git:
         data = self._need().data_dir
         return Git((data or Path.home()).resolve() / "no-hooks", timeout)
+
+
+def _own_tests(road: Roadmap) -> bool:
+    """Whether a run must pass the project's own tests: agreed to, while no command is by name (ADR 0105)."""
+    return not road["checks"] and road.get("own_tests", False)
+
+
+def _checked(road: Roadmap) -> bool:
+    return bool(road["checks"]) or _own_tests(road)
+
+
+def _with_own_tests(job: Job) -> Job:
+    """`job` with the test commands its copy's files name by now, beside those they named before: a run
+    does not pass by taking its tests away."""
+    if not job.own_tests:
+        return job
+    return replace(job, checks=tuple(dict.fromkeys([*job.checks, *own_tests(job.cwd)])))
 
 
 def _goal(road: Roadmap, goal_id: str | None, waiting: set[str]) -> Goal:

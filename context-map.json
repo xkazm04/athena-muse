@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1493
+    "files": 1494
   },
   "groups": [
     {
@@ -1049,6 +1049,7 @@
         "tests/test_runs_merged.py",
         "tests/test_runs_night.py",
         "tests/test_runs_output.py",
+        "tests/test_runs_own_tests.py",
         "tests/test_runs_slept.py",
         "tests/test_runs_waiting.py"
       ],
