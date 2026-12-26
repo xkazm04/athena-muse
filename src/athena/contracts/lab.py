@@ -36,6 +36,7 @@ LabSourceOf = Literal["answer", "words", "draft", "idea", "keep", "undo", "page"
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
+LabToolName = Literal["pictures", "search"]
 
 
 class LabSource(TypedDict):
@@ -242,6 +243,7 @@ class LabOption(TypedDict):
     touches: list[str]  # the points a pick would change
     draw: NotRequired[str]  # a look: what its picture shows
     picture: NotRequired[PictureRef]  # once it is drawn
+    opens: NotRequired[LabToolName]  # of a `tool` question: a pick also opens that tool's place in Settings
 
 
 class LabAsk(TypedDict):

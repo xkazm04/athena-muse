@@ -6833,6 +6833,7 @@ export type LabSourceOf = "answer" | "words" | "draft" | "idea" | "keep" | "undo
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
+export type LabToolName = "pictures" | "search";
 
 /** A page a point was read from. */
 export interface LabSource {
@@ -7036,6 +7037,8 @@ export interface LabOption {
   draw?: string;
   /** once it is drawn */
   picture?: PictureRef;
+  /** of a `tool` question: a pick also opens that tool's place in Settings */
+  opens?: LabToolName;
 }
 
 /** One question. The first of `Lab.asks` is the one to show; the others are ready behind it. */
