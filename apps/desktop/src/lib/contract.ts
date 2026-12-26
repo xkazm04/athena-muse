@@ -6844,7 +6844,9 @@ export type AppEventType =
   /** ADR 0101 (Think lab) */
   | "lab_changed"
   /** ADR 0104 */
-  | "buildup_changed";
+  | "buildup_changed"
+  /** ADR 0103 */
+  | "standing_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -6885,6 +6887,8 @@ export interface FindsNotice {
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
  * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
+ * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
+ * answered whether it may be: read `/standing` again).
  */
 export interface AppEvent {
   type: AppEventType;

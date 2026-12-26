@@ -32,7 +32,10 @@ Modern Standby, 26 December 2026):
 2. **Held only for work, and only on mains.** While a run works or a signed merge is checked; and for a night
    from `awake_before_h` hours before it begins (4) until nothing more can start in it. It is not let go
    between two runs of a night. The request is Windows' own, listed by `powercfg /requests` under Athena's
-   words. It leaves the screen alone, changes no setting of the computer's and ends with her process.
+   words. It leaves the screen alone, changes no setting of the computer's and ends with her process. Windows
+   drops it when somebody puts the computer to sleep, and tells nobody. So a held one is taken anew at the first
+   look after any sleep, and every three minutes for a lid that was closed too briefly to leave a gap. Until
+   then nothing says that it is held.
 3. **Only time awake is time worked.** What a run may take, and how long it took, are read from the clock that
    stands still.
 4. **What the sleep broke is not judged.** An agent that ends with an error after the computer slept in its
@@ -50,6 +53,8 @@ Modern Standby, 26 December 2026):
   sleeps as it always did, and the report says so.
 - It stays awake for hours before a night when something is queued, which costs power. `awake_before_h` at 0
   leaves only the night itself.
+- A lid closed in the few seconds in which the request is taken anew may leave the computer awake while she
+  works. That is on mains only: once it is unplugged she lets go within a minute.
 - **Open:** a whole night with the request held and nobody at the computer has not been tried, so that it
   holds is Microsoft's word, not a measurement.
 - Windows only. Elsewhere nothing is asked; what the sleep broke is told apart there too, and the morning

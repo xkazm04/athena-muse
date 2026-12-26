@@ -13,7 +13,7 @@ from starlette.testclient import TestClient
 
 from athena import clock, power
 from athena.app import Daemon
-from athena.contracts import NightReport
+from athena.contracts import AppEvent, NightReport
 from athena.engine import EngineError
 from athena.routines.host import Host
 from athena.runs import night as nights
@@ -35,6 +35,7 @@ class Mains:
     def __init__(self) -> None:
         self.plugged, self.refuses = True, False
         self.held: list[str] = []
+        self.told: list[str] = []  # each request taken and ended, in order
 
 
 @pytest.fixture
@@ -47,9 +48,11 @@ def mains(monkeypatch: pytest.MonkeyPatch) -> Mains:
                 raise OSError("refused")
             self._why = why
             found.held.append(why)
+            found.told.append("taken")
 
         def close(self) -> None:
             found.held.remove(self._why)
+            found.told.append("ended")
 
     monkeypatch.setattr(power, "PLATFORM", "win32")
     monkeypatch.setattr(power, "plugged_in", lambda: found.plugged)
@@ -61,6 +64,14 @@ def mains(monkeypatch: pytest.MonkeyPatch) -> Mains:
 def now(monkeypatch: pytest.MonkeyPatch) -> list[datetime]:
     held = [at(12)]
     monkeypatch.setattr(clock, "now", lambda: held[0])
+    return held
+
+
+@pytest.fixture
+def awake(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The clock that stands still while the computer sleeps, moved by hand."""
+    held = [1000.0]
+    monkeypatch.setattr(clock, "awake_s", lambda: held[0])
     return held
 
 
@@ -221,6 +232,70 @@ def test_a_computer_that_refuses_is_not_said_to_be_held(kit: Kit, now: list[date
     assert not look(kit, now, at(21))
     mains.refuses = False
     assert look(kit, now, at(21, 1))
+
+
+@pytest.mark.parametrize("asleep_s", [8, 3600])
+def test_a_request_that_went_through_a_sleep_counts_for_nothing_until_it_is_taken_anew(
+    kit: Kit, now: list[datetime], awake: list[float], mains: Mains, asleep_s: int
+) -> None:
+    agree(kit)
+    assert look(kit, now, at(21))
+    now[0] += timedelta(seconds=30 + asleep_s)  # the lid was closed: Windows dropped the request
+    awake[0] += 30
+    assert not kit.daemon.awake.held()  # so the window never says that it is held
+    kit.daemon.awake.look(kit.daemon)
+    assert kit.daemon.awake.held() and mains.told == ["taken", "taken", "ended"]
+
+
+def test_a_held_request_is_taken_anew_every_few_minutes(
+    kit: Kit, now: list[datetime], awake: list[float], mains: Mains
+) -> None:
+    agree(kit)
+    assert look(kit, now, at(21))
+    for minute in (1, 2):
+        awake[0] += 60
+        assert look(kit, now, at(21, minute)) and mains.told == ["taken"]
+    awake[0] += 60
+    assert look(kit, now, at(21, 3))
+    assert mains.told == ["taken", "taken", "ended"]  # the new one first, so there is no gap
+
+
+def test_a_request_that_cannot_be_taken_anew_is_not_said_to_be_held(
+    kit: Kit, now: list[datetime], awake: list[float], mains: Mains
+) -> None:
+    agree(kit)
+    assert look(kit, now, at(21))
+    mains.refuses = True
+    assert not look(kit, now, at(22, 5)) and mains.held == []
+    mains.refuses = False
+    assert look(kit, now, at(22, 6))
+
+
+def test_the_windows_hear_every_change_and_nothing_else(
+    kit: Kit, now: list[datetime], awake: list[float], mains: Mains
+) -> None:
+    told: list[AppEvent] = []
+    kit.daemon.events.listen(told.append)
+
+    def heard() -> int:
+        """How often the windows were told since they were last asked."""
+        n = sum(e["type"] == "standing_changed" for e in told)
+        told.clear()
+        return n
+
+    look(kit, now, at(12))
+    heard()  # the first look says how things stand
+    look(kit, now, at(12, 1))
+    assert heard() == 0
+    agree(kit)
+    kit.daemon.usage.changed()  # the answer, given in a chat
+    assert heard() == 1
+    assert look(kit, now, at(21)) and heard() == 1  # held
+    awake[0] += 60
+    assert look(kit, now, at(21, 1)) and heard() == 0
+    assert look(kit, now, at(21, 30)) and heard() == 1  # it slept: one that asked meanwhile was told no
+    mains.plugged = False
+    assert not look(kit, now, at(21, 31)) and heard() == 1  # the plug, and with it the request
 
 
 @pytest.mark.parametrize(("opens", "held"), [(at(3, 0, 4), True), (at(9, 0, 4), False), (None, False)])

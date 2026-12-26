@@ -4,8 +4,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AgentRun, AwakeState, BuildUp, EngineStatus, NightReport, Roadmap, SpaceSummary, StandingView, UsageSetting } from "../../lib/contract";
-import { DaemonError } from "../../lib/daemon";
+import type { AgentRun, AppEvent, AwakeState, BuildUp, EngineStatus, NightReport, Roadmap, SpaceSummary, StandingView, UsageSetting } from "../../lib/contract";
+import { DaemonError, subscribe } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale, t } from "../locale/t";
@@ -571,6 +571,25 @@ describe("a night the computer may sleep through", () => {
     expect(api.answerAwake).toHaveBeenCalledWith(false);
     expect(panel("Tonight").textContent).toContain("her work stops with it");
     expect(screen.queryByRole("combobox", { name: KEPT })).toBeNull();
+  });
+
+  it("reads again when she hears that it changed: held or let go, or answered in a chat", async () => {
+    const heard: ((e: AppEvent) => void)[] = [];
+    vi.mocked(subscribe).mockImplementation((on) => {
+      heard.push(on as (e: AppEvent) => void);
+      return () => undefined;
+    });
+    vi.mocked(api.standing).mockResolvedValue(standing());
+    await open({ unsandboxed_agreed: true });
+    expect(await screen.findByRole("region", { name: OFFER })).toBeTruthy();
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "yes", held: true }));
+    await act(async () => heard.forEach((on) => on({ type: "standing_changed" })));
+    expect(screen.queryByRole("region", { name: OFFER })).toBeNull();
+    await change();
+    expect(panel("Tonight").textContent).toContain("It is kept awake now.");
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "yes" }));
+    await act(async () => heard.forEach((on) => on({ type: "standing_changed" })));
+    expect(panel("Tonight").textContent).not.toContain("It is kept awake now.");
   });
 
   it("warns before bed while it runs on battery, until it is plugged in", async () => {

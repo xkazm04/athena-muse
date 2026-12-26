@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import type { StandingView } from "../../lib/contract";
+import { useAppEvents } from "../../ui";
 import { t } from "../locale/t";
 import { Refusal } from "../places/parts";
 import { BackstopOffer } from "./Backstop";
@@ -15,10 +16,15 @@ const PLUG_EVERY_MS = 5000;
 const asks = (view: StandingView) => view.night > 0 && view.awake.available && !view.awake.answer;
 
 /** What is asked before a night's work, one question at a time: the computer awake, then the entry that
- *  starts her after she was quit. */
+ *  starts her after she was quit. It stands on the project's page as long as that is open, so it is what
+ *  hears that something changed: the computer held or let go, the plug, an answer given in a chat. */
 export function NightOffers() {
   const view = useStanding((s) => s.view);
   const answer = useStanding((s) => s.answerAwake);
+  const load = useStanding((s) => s.load);
+  useAppEvents((e) => {
+    if (e.type === "standing_changed") void load();
+  });
   if (!view || !asks(view)) return <BackstopOffer />;
   return (
     <Offer
