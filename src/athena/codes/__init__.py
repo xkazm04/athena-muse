@@ -48,6 +48,7 @@ from athena.codes import (
     routines,
     runs,
     standing,
+    tools,
     twins,
 )
 from athena.contracts import Phrase, PhraseValue
@@ -73,6 +74,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "runs": runs.CODES,
     "standing": standing.CODES,
     "lab": lab.CODES,
+    "tools": tools.CODES,  # who searches the web, and who draws
 }
 
 

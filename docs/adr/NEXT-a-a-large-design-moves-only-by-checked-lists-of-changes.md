@@ -52,6 +52,22 @@ if one wrong step cannot be taken back.
     when nothing is missing are hers to judge. The only numbers are the person's settings: how many questions
     wait, and whether and how far she drafts ahead.
 
+12. **A written-ahead question may be overtaken, and the next call says so.** Questions are written before the ones in
+    front are answered, and two that only add cannot be told apart by a rule. The call that writes the next ones names
+    those a later step settled. No call is made for that alone.
+13. **Only a query leaves, and only drafts come back.** What is looked up is written from the general subject, never the
+    person's idea, their name or the project's, and the daemon takes out what it can recognise. The call that reads the
+    pages has no tool and can name no search; it adds draft points and touches nothing that is there. Each names a page
+    by number and the daemon writes the address it fetched. Until the person keeps such a point, a call that may name a
+    search knows its name alone, so a page cannot write the next query.
+14. **Pictures stand beside the design.** They change nothing, so they make no round, and an undo or a new look never
+    leaves an empty place: what was drawn is kept by its scene and its look. They come last, one at a time.
+15. **Who thinks, who searches and who draws are three choices.** Codex and Claude Code can search and Codex can draw on a
+    plan the person already has, whatever engine the project thinks with. Each runs with that one tool on and every
+    other off, and a run that does anything else is ended.
+16. **A tool that is missing is said, never hidden.** `tools` gives the reason and the setting. She may ask once in a
+    design's life whether to connect it; the daemon counts, not the model.
+
 ## Consequences
 
 - An answer to one question can remove another the person has not seen yet. That is meant: it was about a
@@ -66,4 +82,8 @@ if one wrong step cannot be taken back.
   fit any more.
 - Preparing uses the plan while the person reads. Each step of theirs costs about one call for questions and one
   for drafts; it stops when they stop, and is held back when the plan or the budget is nearly used up.
-- Rounds are kept as long as the project. Nothing trims them.
+- Rounds are kept as long as the project. Nothing trims them. Nor pictures drawn for an older look: about 2.5 MB each,
+  at most `lab_pictures_max` for a design, until the project is erased.
+- A person's name in a query is told to the model and checked by nothing.
+- Codex gives no size to choose: pictures come 3:2 or 16:9, and a card has to cut them.
+- Only pages in HTML are read. Much of what is worth knowing about rules and prices is in PDFs, which are left out.

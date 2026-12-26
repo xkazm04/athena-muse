@@ -17,7 +17,11 @@ from athena.store import Store
 #: What a lab's body keeps. `rev` stands in its own column and is here while the lab is being changed.
 #: Beside the design: `asks`, `skipped`, `ideas_made`, `trouble`, `first_name` (the name made by rule, while
 #: Athena may still give a better one), `owed` (the areas the person touched that she has not drafted for
-#: since, each with the revision), `drafted` (those she has), `put_off` (the round "Not yet" was said in).
+#: since, each with the revision), `drafted` (those she has), `put_off` (the round "Not yet" was said in),
+#: `held` (why she prepares nothing for now), `lookups` (what is still to be looked up: `id`, `query`,
+#: `area`, empty when the person asked for it, `rev`, `failed`), `looked` (the queries that were), `draws`
+#: (scenes said for areas opened without one), `pictures` (every picture drawn: `draw`, `look`, `area`,
+#: `picture`), `drawn` (how many), `offered` (the tools she asked about).
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
@@ -120,6 +124,15 @@ class Labs:
             (space_id, *sources),
         )
         return int(rows[0]["n"] or 0)
+
+    def stepped(self, space_id: str) -> int:
+        """The revision of the person's newest step, taken back or not, or of an undo; 0 for none."""
+        marks = ", ".join("?" * (len(PERSONS) + 1))
+        rows = self._store.query(
+            f"SELECT MAX(rev) AS rev FROM lab_rounds WHERE space_id = ? AND source IN ({marks})",
+            (space_id, *PERSONS, "undo"),
+        )
+        return int(rows[0]["rev"] or 0)
 
     def add_round(self, space_id: str, rev: int, body: Body) -> None:
         r = body["round"]

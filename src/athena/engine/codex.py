@@ -17,21 +17,47 @@ the child's environment and nowhere else.
 What Codex reports is read against a short list of what a run may do (`breach`): words, reasoning and
 calls to Athena, or a look at what her server offers to read. Anything else, a kind this version does not
 know included, ends the process tree and the turn.
+
+Two calls have one tool of Codex's own on, and nothing else, no MCP server either (measured on 0.177.4,
+2026-12-26):
+
+- `search()`: `web_search='live'`. The search comes as a `web_search` item whose `results` hold each page's
+  url, title and snippet. The pages are taken from there, never from what the model writes (7 to 13 s).
+- `draw()`: the feature `image_generation`. No event says a picture was made: it lies under
+  `CODEX_HOME/generated_images/<thread>/`, one folder for each run, named by the thread the run reports
+  (28 to 38 s, a PNG of 1672 by 941 pixels and 2.5 MB). It is taken from this run's own folder and removed
+  there; nothing else in that folder of the person's is touched.
 """
 
 from __future__ import annotations
 
 import json
+import logging
+import os
+import re
 import tempfile
-from collections.abc import Iterator
+import time
+from collections.abc import Generator, Iterator
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
 from athena.contracts import EngineId
-from athena.engine import EngineError, McpAccess, TextDelta, Usage
+from athena.engine import CannotRun, EngineError, McpAccess, TextDelta, Usage
 from athena.engine.claude_code import AGENT_NOTE, SERVER
-from athena.engine.cli import CliCall, OpLineEngine, Reply, Runner, Streamer, child_env, stream_cli
+from athena.engine.cli import (
+    CliCall,
+    OpLineEngine,
+    Reply,
+    Runner,
+    Streamer,
+    child_env,
+    is_document,
+    stream_cli,
+)
 from athena.engine.oplines import system_text, transcript
+
+log = logging.getLogger(__name__)
 
 TOKEN_ENV = "ATHENA_MCP_TOKEN"
 #: What Codex needs told beside `AGENT_NOTE`. It hands its model only the structured half of an answer
@@ -87,6 +113,23 @@ SETTINGS = (
     f"model_instructions_file='{SYSTEM_FILE}'",
     f"model_catalog_json='{CATALOG_FILE}'",
 )
+#: The one tool of Codex's own a call may have on, and how it is switched.
+SEARCHING, DRAWING = "web_search", "image_generation"
+SEARCH_OFF, SEARCH_ON = "web_search='disabled'", "web_search='live'"
+SEARCH_SYSTEM = (
+    "You find public web pages for one search. Search the web once, with exactly the query you are given "
+    "and nothing added to it. Open no page. Then answer with the single word done."
+)
+DRAW_SYSTEM = (
+    "You draw exactly one picture with your image tool, from the words you are given, clearly wider than it "
+    "is high. There is no writing in it: no letters, numbers, signs, labels or logos. It shows no real "
+    "person and no known character or product. Then answer with the single word done."
+)
+#: Where Codex leaves what it drew, and how it names a run's folder there.
+DRAWN_FOLDER = "generated_images"
+_THREAD = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
+#: A file's time may be rounded down by the disk: how much older than the run it may read.
+CLOCK_SLACK_S = 2.0
 #: The catalog fields that hand a model tools of Codex's own, and what Athena sets each to. Each must be
 #: there to be set: a renamed one stops the run.
 CATALOG_TOOLS: dict[str, Any] = {
@@ -121,8 +164,9 @@ def codex_env(token: str | None = None) -> dict[str, str]:
     return env
 
 
-def argv(program: str, model: str, url: str | None = None) -> list[str]:
-    """One run in the folder it starts in. `url` is Athena's MCP server, the only one it is told of."""
+def argv(program: str, model: str, url: str | None = None, tool: str | None = None) -> list[str]:
+    """One run in the folder it starts in. `url` is Athena's MCP server, the only one it is told of; `tool`
+    the one tool of Codex's own that is on (SEARCHING or DRAWING)."""
     out = [
         program,
         "exec",
@@ -138,8 +182,8 @@ def argv(program: str, model: str, url: str | None = None) -> list[str]:
         model,
     ]
     for name in FEATURES_OFF:
-        out += ["--disable", name]
-    settings = list(SETTINGS)
+        out += ["--enable" if name == tool else "--disable", name]
+    settings = [SEARCH_ON if s == SEARCH_OFF and tool == SEARCHING else s for s in SETTINGS]
     if url is not None:
         settings += [
             f"mcp_servers.{SERVER}.url='{url}'",
@@ -156,17 +200,17 @@ def plain_model(catalog: str, model: str) -> str:
     try:
         entries = [m for m in json.loads(catalog)["models"] if isinstance(m, dict)]
     except (ValueError, KeyError, TypeError) as e:
-        raise EngineError("Codex did not list its models: update Codex, or run `codex login` again") from e
+        raise CannotRun("Codex did not list its models: update Codex, or run `codex login` again") from e
     found = next((m for m in entries if m.get("slug") == model), None)
     if found is None:
         offered = ", ".join(str(m.get("slug")) for m in entries if m.get("visibility") == "list")
-        raise EngineError(
+        raise CannotRun(
             f"Codex does not offer the model {model[:60]} here. It offers {offered or 'none'}: "
             "choose one of those, or leave the model empty"
         )
     changed = [k for k in CATALOG_TOOLS if k not in found]
     if changed:
-        raise EngineError(_changed(changed[0]))
+        raise CannotRun(_changed(changed[0]))
     entry = {k: v for k, v in found.items() if k != "multi_agent_version"}
     return json.dumps({"models": [entry | CATALOG_TOOLS]})
 
@@ -182,10 +226,13 @@ def _short(text: Any) -> str:
     return " ".join(str(text or "").split())[:SHOWN_MAX]
 
 
-def breach(item: dict[str, Any]) -> str | None:
-    """Why this item ends the run; None for what a run may do. A kind not known here ends it too."""
+def breach(item: dict[str, Any], tool: str | None = None) -> str | None:
+    """Why this item ends the run; None for what a run may do. A kind not known here ends it too. `tool`:
+    the one of Codex's own that is on."""
     kind = item.get("type")
     if kind in ("agent_message", "reasoning", "error"):  # an `error` item is a warning, in words
+        return None
+    if tool is not None and kind == tool:
         return None
     if kind == "mcp_tool_call":
         if item.get("server") == SERVER:
@@ -215,6 +262,61 @@ def failure(errors: str) -> str:
     return "Codex stopped without an answer" + (f": {why}" if why else "")
 
 
+def _silent(errors: str) -> EngineError:
+    """`failure`, and whether it stands until somebody changes something."""
+    stands = any(words in errors.lower() for words in ("not logged in", *UNKNOWN_SETTING))
+    return (CannotRun if stands else EngineError)(failure(errors))
+
+
+def found_in(item: dict[str, Any]) -> list[dict[str, str]]:
+    """The pages a `web_search` item brought, in its order, each {url, title, snippet}."""
+    out: list[dict[str, str]] = []
+    results = item.get("results")
+    for hit in results if isinstance(results, list) else []:
+        url = hit.get("url") if isinstance(hit, dict) else None
+        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+            continue
+        page = {"url": url, "title": _short(hit.get("title"))}
+        if snippet := _short(hit.get("snippet")):
+            page["snippet"] = snippet
+        out.append(page)
+    return out
+
+
+def _drawn(thread: str) -> Path | None:
+    """The folder this very run left its picture in: by its thread, straight under Codex's own folder."""
+    if not _THREAD.match(thread):
+        return None
+    home = os.environ.get("CODEX_HOME", "").strip()
+    folder = (Path(home) if home else Path.home() / ".codex") / DRAWN_FOLDER / thread
+    return folder if folder.is_dir() and not folder.is_symlink() else None
+
+
+def _made(folder: Path, since: float) -> list[Path]:
+    """The files in it no older than the run, the first made first."""
+    here = [p for p in folder.iterdir() if p.is_file() and not p.is_symlink()]
+    new = [(p.stat().st_mtime, p) for p in here if p.stat().st_mtime >= since - CLOCK_SLACK_S]
+    return [p for _, p in sorted(new, key=lambda x: (x[0], x[1].name))]
+
+
+def take_drawn(thread: str, since: float) -> bytes | None:
+    """The picture this run made, and Codex's folder as it was before: only files in this run's own folder
+    go, and the folder with them once it is empty."""
+    folder = _drawn(thread)
+    if folder is None:
+        return None
+    taken: bytes | None = None
+    try:
+        for path in _made(folder, since):
+            if taken is None:
+                taken = path.read_bytes()
+            path.unlink()
+        folder.rmdir()  # refuses when anything else is in it
+    except OSError as e:
+        log.info("what Codex drew was left where it was: %s", e.strerror)
+    return taken
+
+
 class CodexEngine(OpLineEngine):
     id: EngineId = "codex"
     #: On the plan: Codex reports tokens and no cost.
@@ -235,11 +337,11 @@ class CodexEngine(OpLineEngine):
             status = self._run(CliCall([self.program, "login", "status"], None, codex_env(), workdir))
             said = ("\n".join(status.stdout) + "\n" + status.stderr).lower()  # may quote part of a key
             if "not logged in" in said:
-                raise EngineError(NOT_SIGNED_IN)
+                raise CannotRun(NOT_SIGNED_IN)
             if "api key" in said:
-                raise EngineError(KEY_SIGN_IN)
+                raise CannotRun(KEY_SIGN_IN)
             if status.code != 0 or "using chatgpt" not in said:
-                raise EngineError(UNKNOWN_SIGN_IN)
+                raise CannotRun(UNKNOWN_SIGN_IN)
             listed = self._run(CliCall([self.program, "debug", "models"], None, codex_env(), workdir))
             self._catalog = plain_model("\n".join(listed.stdout), self.model)
         return self._catalog
@@ -247,13 +349,32 @@ class CodexEngine(OpLineEngine):
     def _exec(
         self, system: str, prompt: str, workdir: Path, access: McpAccess | None = None
     ) -> Iterator[str | Usage]:
-        """One run: its messages as they come, then its usage. A breach ends the process tree first,
-        then the run, so nothing Codex started goes on behind the reason."""
+        """One run: its messages as they come, then its usage."""
+        with closing(self._events(system, prompt, workdir, access)) as events:
+            for event in events:
+                if isinstance(event, Usage):
+                    yield event
+                    continue
+                item = event.get("item") or {}
+                said = event.get("type") == "item.completed" and item.get("type") == "agent_message"
+                if said and item.get("text"):
+                    yield str(item["text"])
+
+    def _events(
+        self,
+        system: str,
+        prompt: str,
+        workdir: Path,
+        access: McpAccess | None = None,
+        tool: str | None = None,
+    ) -> Generator[dict[str, Any] | Usage]:
+        """What one run reports, each event as it comes, then its usage. A breach ends the process tree
+        first, then the run, so nothing Codex started goes on behind the reason."""
         (workdir / CATALOG_FILE).write_text(self._ready(workdir), encoding="utf-8")
         (workdir / SYSTEM_FILE).write_text(system or "You are Athena.", encoding="utf-8")
         errors = workdir / ERRORS_FILE
         call = CliCall(
-            argv(self.program, self.model, access.url if access else None),
+            argv(self.program, self.model, access.url if access else None, tool),
             prompt,
             codex_env(access.token if access else None),
             workdir,
@@ -273,11 +394,12 @@ class CodexEngine(OpLineEngine):
                 kind = str(event.get("type") or "")
                 if kind.startswith("item."):
                     item = event.get("item")
-                    why = breach(item if isinstance(item, dict) else {})
+                    why = breach(item if isinstance(item, dict) else {}, tool)
                     if why is not None:
                         raise EngineError(why)
-                    if kind == "item.completed" and item["type"] == "agent_message" and item.get("text"):
-                        yield str(item["text"])
+                    yield event
+                elif kind == "thread.started":
+                    yield event
                 elif kind == "turn.completed":
                     raw = event.get("usage") or {}
                     usage = Usage(
@@ -295,10 +417,53 @@ class CodexEngine(OpLineEngine):
         if failed is not None:
             raise EngineError(f"Codex could not answer: {failed}")
         if usage is None:
-            raise EngineError(
-                failure(errors.read_text(encoding="utf-8", errors="replace") if errors.exists() else "")
-            )
+            raise _silent(errors.read_text(encoding="utf-8", errors="replace") if errors.exists() else "")
         yield usage
+
+    def search(self, query: str, limit: int) -> Iterator[dict[str, str] | Usage]:
+        """One call that searches the web for `query` with Codex's own search and nothing else: at most
+        `limit` of the pages it brought, in its order and no document, then the call's usage."""
+        pages: dict[str, dict[str, str]] = {}  # by address: one is often named twice
+        searched = False
+        with tempfile.TemporaryDirectory(prefix="athena-search-", ignore_cleanup_errors=True) as tmp:
+            for event in self._events(SEARCH_SYSTEM, f"Search: {query}", Path(tmp), tool=SEARCHING):
+                if isinstance(event, Usage):
+                    if not searched:  # no search is not "nothing was found"
+                        yield event
+                        raise EngineError("Codex answered without searching the web")
+                    yield from list(pages.values())[:limit]
+                    yield event
+                    return
+                item = event.get("item") or {}
+                if event.get("type") == "item.completed" and item.get("type") == SEARCHING:
+                    searched = True
+                    for page in found_in(item):
+                        if not is_document(page["url"]):
+                            pages.setdefault(page["url"], page)
+
+    def draw(self, words: str) -> Iterator[bytes | Usage]:
+        """One picture of `words`, drawn with Codex's image tool and nothing else: its bytes as Codex left
+        them, then the call's usage. Whatever way the run ends, what it drew does not stay behind in
+        Codex's folder."""
+        thread, since = "", time.time()
+        usage: Usage | None = None
+        drawn: bytes | None = None
+        try:
+            with tempfile.TemporaryDirectory(prefix="athena-draw-", ignore_cleanup_errors=True) as tmp:
+                for event in self._events(DRAW_SYSTEM, f"The picture: {words}", Path(tmp), tool=DRAWING):
+                    if isinstance(event, Usage):
+                        usage = event
+                    elif event.get("type") == "thread.started":
+                        thread = str(event.get("thread_id") or "")
+        finally:
+            drawn = take_drawn(thread, since)
+        if usage is not None and drawn is None:
+            yield usage
+            raise EngineError("Codex answered without a picture")
+        if drawn is not None:
+            yield drawn
+        if usage is not None:
+            yield usage
 
     def agent(self, messages: list[dict[str, Any]], access: McpAccess) -> Iterator[TextDelta | Usage]:
         """One run with Athena's tools on: its words as they come, then its usage. The tools run in the

@@ -13,6 +13,7 @@ from starlette.testclient import TestClient
 
 from athena import pictures, web
 from athena.app import Daemon
+from athena.engine import CannotRun, EngineError, Usage
 from athena.needs import lifecycle
 from athena.server import create_app
 from athena.usage.params import Params
@@ -229,3 +230,95 @@ def test_erasing_the_need_takes_its_pictures(disk: Daemon, monkeypatch: pytest.M
     assert path is not None and path.is_file()
     disk.spaces.erase(need)
     assert not path.exists()
+
+
+# --- drawn by Codex -------------------------------------------------------------------------------------
+
+
+class Draws:
+    """Codex, by what its image tool leaves."""
+
+    id = "codex"
+    model = "gpt"
+    cost_estimated = True
+
+    def __init__(self, data: bytes = PNG, fails: Exception | None = None) -> None:
+        self.data, self.fails = data, fails
+        self.asked: list[str] = []
+
+    def draw(self, words: str) -> Iterator[object]:
+        self.asked.append(words)
+        if self.fails is not None:
+            raise self.fails
+        yield self.data
+        yield Usage(3700, 100)
+
+
+@pytest.fixture
+def codex(disk: Daemon, monkeypatch: pytest.MonkeyPatch) -> Draws:
+    made = Draws()
+    monkeypatch.setattr(pictures.engine_mod, "one_of", lambda *_: made)
+    monkeypatch.setattr(pictures.engine_mod, "why_not", lambda *_: None)
+    Params(disk.settings).set("pictures_generator", "codex")
+    return made
+
+
+def why_not_drawn(disk: Daemon, need: str) -> tuple[str, bool]:
+    with pytest.raises(pictures.CannotDraw) as e:
+        pictures.draw_one(disk, need, "a shed")
+    return e.value.said.code["code"], e.value.stands
+
+
+def test_codex_draws_one_picture_a_call_and_it_is_on_the_ledger(disk: Daemon, codex: Draws) -> None:
+    need = _need(disk)
+    kept = pictures.draw_one(disk, need, "a  small shed", alt="A shed", surface="design")
+    assert (kept["origin"], kept["prompt"], kept["alt"]) == ("generated", "a small shed", "A shed")
+    assert (kept["width"], kept["height"]) == (4, 3) and codex.asked == ["a small shed"]
+    [row] = [r for r in disk.ledger.page(5)["rows"] if r.get("tag") == "picture"]
+    assert (row["engine"], row["surface"], row["output_tokens"]) == ("codex", "design", 100)
+
+
+def test_a_generated_picture_may_be_larger_than_a_pages_and_as_large_as_the_person_lets_it(
+    disk: Daemon, codex: Draws
+) -> None:
+    need = _need(disk)
+    codex.data = PNG + b"\x00" * 2_700_000
+    ref = {"alt": "A cake", "origin": "site", "site": "https://a.example"}
+    assert pictures.keep(disk, need, codex.data, ref) is None  # a page's limit has not moved
+    assert pictures.draw_one(disk, need, "a shed")["origin"] == "generated"
+    Params(disk.settings).set("pictures_generated_bytes_max", 1)
+    assert why_not_drawn(disk, need) == ("pictures.generate.not_kept", False)
+    codex.data = SVG
+    assert why_not_drawn(disk, need) == ("pictures.generate.not_kept", False)
+
+
+def test_why_nothing_was_drawn_is_told_with_what_changes_it(
+    disk: Daemon, codex: Draws, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    need = _need(disk)
+    codex.fails = EngineError("The line broke.")
+    assert why_not_drawn(disk, need) == ("pictures.generate.failed", False)
+    codex.fails = CannotRun("Not signed in.")
+    assert why_not_drawn(disk, need) == ("pictures.generate.failed", True)
+    monkeypatch.setattr(pictures.engine_mod, "why_not", lambda *_: "not installed")
+    assert why_not_drawn(disk, need) == ("pictures.generate.not_installed", True)
+    disk.settings.set_local_only(True)
+    assert why_not_drawn(disk, need) == ("pictures.generate.local_only", True)
+
+
+def test_a_picture_that_comes_after_the_erase_brings_no_folder_back(disk: Daemon, codex: Draws) -> None:
+    need = _need(disk)
+    draw = codex.draw
+
+    def late(words: str) -> Iterator[object]:
+        disk.spaces.erase(need)
+        yield from draw(words)
+
+    codex.draw = late  # type: ignore[method-assign]
+    assert why_not_drawn(disk, need)[0] == "pictures.unknown"
+    assert disk.data_dir is not None and not (disk.data_dir / "spaces" / need / "files").exists()
+
+
+def test_an_answer_somebody_waits_for_never_waits_for_a_slow_generator(disk: Daemon, codex: Draws) -> None:
+    assert pictures.why_none(disk) is None
+    assert pictures.generate(disk, _need(disk), "a naked cake", n=3) == [] and codex.asked == []

@@ -39,10 +39,10 @@ def _ids(value: Any) -> list[str] | None:
     return value if isinstance(value, list) and all(isinstance(i, str) for i in value) else None
 
 
-def _followed(daemon: Daemon, moved: LabMoved, *, afresh: bool = False) -> LabMoved:
+def _followed(daemon: Daemon, moved: LabMoved, *, undone: bool = False) -> LabMoved:
     """The person's move, with what she prepares after it already under way."""
     space_id = moved["lab"]["space_id"]
-    think.after(daemon, space_id, afresh=afresh)
+    think.after(daemon, space_id, undone=undone)
     return {**moved, "lab": session.view(daemon, space_id)}
 
 
@@ -105,7 +105,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def undo(request: Request) -> Response:
         space_id = request.path_params["id"]
         return JSONResponse(
-            await run_in_threadpool(lambda: _followed(daemon, session.undo(daemon, space_id), afresh=True))
+            await run_in_threadpool(lambda: _followed(daemon, session.undo(daemon, space_id), undone=True))
         )
 
     async def thinking(request: Request) -> Response:

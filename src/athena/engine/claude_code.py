@@ -46,15 +46,17 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from athena.contracts import EngineId
-from athena.engine import EngineError, McpAccess, TextDelta, Usage
+from athena.engine import CannotRun, EngineError, McpAccess, TextDelta, Usage
 from athena.engine.cli import (
     CliCall,
+    CliResult,
     OpLineEngine,
     Reply,
     Runner,
     Spent,
     Streamer,
     child_env,
+    is_document,
     stream_cli,
 )
 from athena.engine.oplines import system_text, transcript
@@ -188,12 +190,12 @@ def _address(url: str) -> str:
 
 
 def search_results(lines: list[str]) -> list[dict[str, str]]:
-    """The pages a run's WebSearch returned, in its order, each {url, title}, read from the tool's own
-    result (see the notes above); never from the model's words."""
+    """The pages a run's WebSearch returned, in its order and no document, each {url, title}, read from the
+    tool's own result (see the notes above); never from the model's words."""
     out: list[dict[str, str]] = []
 
     def add(title: Any, url: Any) -> None:
-        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        if not isinstance(url, str) or not url.startswith(("http://", "https://")) or is_document(url):
             return
         if all(_address(o["url"]) != _address(url) for o in out):
             out.append({"url": url, "title": str(title or "")[:200]})
@@ -358,6 +360,14 @@ class _Speech:
         self.spoke = True
 
 
+def _silent(result: CliResult) -> EngineError:
+    """Why a run ended with no answer at all."""
+    low = result.stderr.lower()
+    if "login" in low or "not logged in" in low or "authenticat" in low:
+        return CannotRun("Claude Code is not signed in: run claude and sign in")
+    return EngineError(f"Claude Code stopped without an answer (exit {result.code})")
+
+
 def account_env(env: dict[str, str], folder: Path | None) -> dict[str, str]:
     """`env` for one account (ADR 0072). A named folder is the account, so a sign-in in the environment is
     left out: every account would otherwise be that one. None changes nothing: the computer's own stays."""
@@ -444,7 +454,7 @@ class ClaudeCodeEngine(OpLineEngine):
                 yield usage
             raise EngineError(f"Claude Code answered with an error: {error}")
         if usage is None:
-            raise EngineError(f"Claude Code stopped without an answer (exit {result.code})")
+            raise _silent(result)
         yield from chosen(search_results(result.stdout), text, limit)
         yield usage
 
@@ -461,8 +471,5 @@ class ClaudeCodeEngine(OpLineEngine):
         if error is not None:
             raise Spent(f"Claude Code answered with an error: {error}", usage)
         if usage is None:
-            low = result.stderr.lower()
-            if "login" in low or "not logged in" in low or "authenticat" in low:
-                raise EngineError("Claude Code is not signed in: run claude and sign in")
-            raise EngineError(f"Claude Code stopped without an answer (exit {result.code})")
+            raise _silent(result)
         return Reply(text, usage)

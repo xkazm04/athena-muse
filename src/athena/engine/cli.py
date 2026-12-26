@@ -22,6 +22,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any
+from urllib.parse import urlsplit
 
 from athena.codes import said
 from athena.contracts import EngineId, Phrase, Probe
@@ -33,6 +34,8 @@ CLI_TIMEOUT_S = 300.0
 STOPPED = "You stopped her."
 #: How often a running call looks at its limit and its Stop.
 WATCH_S = 0.1
+#: Addresses a search brings that are no page: Athena reads pages alone, and trying one uses up a reading.
+DOCUMENTS = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".zip")
 #: Keys a child process never inherits: each would move a run off the person's plan, and no CLI needs
 #: another's.
 STRIPPED_KEYS = (
@@ -43,6 +46,14 @@ STRIPPED_KEYS = (
     "ANTHROPIC_ADMIN_KEY",
     "OPENAI_ADMIN_KEY",
 )
+
+
+def is_document(url: str) -> bool:
+    """Whether an address says of itself that it is a document to download, not a page."""
+    try:
+        return urlsplit(url).path.rstrip("/").lower().endswith(DOCUMENTS)
+    except ValueError:
+        return False
 
 
 class Ended(EngineError):

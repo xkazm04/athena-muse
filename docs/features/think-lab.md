@@ -1,7 +1,7 @@
 # Think lab - something large, designed from an empty page
 
-Built 2026-12-26: the design and its rounds, the questions and drafts Athena prepares by herself, and the
-person's own words. Not built yet: pictures and looking things up on the web. Decisions: [ADR NEXT-a](../adr/NEXT-a-a-large-design-moves-only-by-checked-lists-of-changes.md). Contract:
+Built 2026-12-26: the design and its rounds, the questions and drafts Athena prepares by herself, the
+person's own words, looking things up on the web, and pictures. Decisions: [ADR NEXT-a](../adr/NEXT-a-a-large-design-moves-only-by-checked-lists-of-changes.md). Contract:
 `src/athena/contracts/lab.py`.
 
 ## What it does
@@ -23,12 +23,13 @@ closes.
 | `POST .../keep` `{ids, keep}` | keeps drafts or leaves them out; an area's id means all of its drafts |
 | `POST .../ideas/{idea_id}` `{take}` | takes an idea into the design, or refuses it |
 | `POST .../undo` | takes back `last` and everything after it |
-| `POST .../think`, `.../stop` | starts preparing when no question is ready, and after a `trouble`; ends what runs. Both answer the lab at once |
+| `POST .../think`, `.../stop` | prepares what the lab needs now, nothing when it needs nothing, and tries again what went wrong; ends what runs. Both answer the lab at once |
 | `GET .../rounds` | every round, newest first |
 
 `{id}` is the project's id. `answer`, `say`, `keep`, `ideas` and `undo` answer `{lab, round}`; the event
 `lab_changed` with `space_id` and `lab_rev` follows each commit, and comes with the same `lab_rev` when what
-she is on (`doing`) or a `trouble` changed, so a window reads the lab again unless what it drew is newer. A
+she is on (`doing`), a `trouble` or `held` changed or a picture came, so a window reads the lab again unless
+what it drew is newer. A
 question, option, draft, idea or anything pointed at that is gone is 404 `unknown_ref`; nothing to take back
 is 400; a second `say` while one is read is 409 `space_busy`; a closed project answers 409 `space_closed` to
 every change, and still reads.
@@ -63,20 +64,27 @@ every change, and still reads.
   written for the later design are gone. In an undo's round `changed` says what moved on the canvas: `new` is
   back, `out` is gone, `clash` is open again; a point the round had added is `out` and in no list any more.
 - **A question put away** is a round with `ask` and no `answer`. It is not asked again in the same words.
-- **Tools.** Pictures and web search are off, each with its reason.
+- **Tools** (`lab/tools.py`). `tools.pictures` and `tools.search` are on, or say why not in words that name the
+  setting to change: off in Settings, nothing connected, an engine that cannot, a program that is not
+  installed, local-only, the design's pictures used up, the plan that draws nearly used up, or the reason the
+  last one failed. A tool that fails three times in a row, or once for a reason that stands (not signed in), is
+  not asked again until `think`. A search that cannot be made is never shown as one that found nothing.
 
 ## What she prepares
 
-Three kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
-`lab-drafts` and `lab-words`. At most one of each runs for a lab, none holds the project busy, and a pick
-never waits for one (`lab/think.py`; what runs is in `lab/desk.py`, in memory).
+Four kinds of model call, on the project's own engine and ledgered as `design` with the tags `lab-asks`,
+`lab-drafts`, `lab-words` and `lab-lookup`; beside them a search (`search`) and a picture (`picture`). At
+most one of each runs for a lab, none holds the project busy, and a pick never waits for one (`lab/think.py`;
+what runs is in `lab/desk.py`, in memory).
 
 - **Questions** are written while fewer than `lab_asks_ready` wait behind the one the person reads, or an open
   clash has none. One alone while none is ready, else at most two in a call. She works from the person's own
   words section by section, large before small, and each option is to hold against what is there: it rewords
   or takes out what it makes untrue, and opens a clash when only the person can say which gives way. When the
   cards stand in order and what the thing looks like are questions too, asked when she judges the moment has
-  come; no number decides it. The first call may also name the project, once, while the person has not.
+  come; no number decides it. The first call may also name the project, once, while the person has not. The
+  same call says which of the questions behind the first a later step of the person's has settled, and they
+  leave: one written ahead could not know the newest answer. The first and one about a clash never leave so.
 - **Drafts** follow the person's step: for the areas it touched and the ones she never drafted for, together in
   one call. Then she rests. No draft is a right answer. She may change or withdraw her own drafts when an
   answer overtook them, never what is kept, and a draft rests only on what is kept. An idea is rare.
@@ -94,19 +102,74 @@ never waits for one (`lab/think.py`; what runs is in `lab/desk.py`, in memory).
   way and begin it again. A project closed or erased meanwhile takes nothing.
 - **When it does not work** the lab says so in `trouble` with a plain sentence, the design is untouched, and
   the person's next step or `think` tries again. `stop` ends what runs and is no trouble; nothing starts until
-  the person does something. While the plan or the month's budget is nearly used up nothing is prepared ahead,
-  with that reason in `trouble`; what the person says is still read.
+  the person does something.
+- **When the plan or the month's budget is nearly used up** nothing is prepared ahead and `held` says why. It
+  is no failure: it goes when a check finds room again, and what the person says or asks to be looked up is
+  still done.
+- **A tool that is missing** may be asked about once in a design's life, when what is being decided turns on it:
+  a question of kind `tool` with one option that `opens` the setting and one that goes on without. It is never
+  the first question, not asked about a tool the person switched off, and leaves when the tool is there.
 - **What a call is told** (`lab/prompts.py`): the sentence, the whole design with the areas touched last in
   full, the last ten steps and what the person said before them, the questions waiting and put away, and what
   was taken out or refused. The design is fenced as data and held under 24,000 characters: over that, the
   areas farthest from the last steps keep their points' names only, and the text says which. The large design
   of the tests (91 points) is about 19,000, so nothing of it is left out.
 
+## Looking things up
+
+Her drafts may name up to `lab_lookups_max` things this design rests on and a public page would know; the
+person may ask for one in their own words, and that one goes first, whatever the plan has left. One at a time
+(`lab/lookup.py`): a search, at most three of the first eight pages that can be read, and one call that says
+what they mean for this design. What comes of it is a round of source `page`.
+
+- **What leaves this computer is the query.** The model writes it from the general subject and is told why;
+  `LabDoing.about` shows it. The daemon then takes out the project's name and whatever reads as an email, a phone
+  number or an address, and drops one of hers that holds five words in a row as the person wrote them, that was
+  asked before, or that has fewer than two words left. No rule can tell a person's name in it: the prompt says so,
+  nothing checks it.
+- **What comes in is data.** The pages stand in fences, and the call that reads them has no tool and can name
+  no search. It can only add draft points, tie them to others and open a clash with them; it can touch nothing
+  that is there. A point names its pages by number, and the daemon fills in the address and title of the page it
+  fetched: a point with no such page is left out, and what a page says of its own address counts for nothing.
+- **Until the person keeps a point a page brought**, the calls that may name a search or an idea are told its name
+  and not its text, unless the person points at it. So no page writes the next query.
+- The person who asked is answered in the round's `reply`, also when the pages say nothing; one that failed is a
+  `trouble`. One of hers that failed is in the log alone.
+
+Who searches is `search_with`: the project's own engine (which has to be Claude Code or Codex), or one of those two
+for every project. Who thinks does not change. Every search of Athena's follows it (`web.search`, `web.find`).
+
+## Pictures
+
+One for each kept area, drawn one at a time and only while she is on nothing else for this lab
+(`lab/drawing.py`). With pictures on, the prompts ask for a scene (`draw`) with each new area; an area without one
+gets it from the next drafts, and no call is made for that alone. It is drawn in the design's `look`, and before
+there is one in a plain painted style (`pictured.PLAIN_LOOK`). When the look changes, all are drawn again, the
+newest area first, and the old one stands until the new one is there.
+
+- **Beside the design, not in it.** A picture makes no round and an undo loses none: an area that comes back, or a
+  look taken back, has its picture again. They are erased with the project; the export names them.
+- **A question about the look** has one drawn for each option while it waits, and can be answered before they are
+  there. What is taken is the look's words, not the picture.
+- **One that fails** is no trouble: it is tried twice more at later occasions.
+- **Who draws** is `pictures_generator`. `codex` draws on the ChatGPT plan, one picture in a call with every other
+  tool off. It leaves its file in its own folder, found by the thread the run reported; Athena takes the bytes and
+  removes that file, and nothing she cannot prove is hers. A need's options are not drawn with it, since there a
+  person waits.
+
+## Settings
+
 | Setting | Default | Range | |
 |---|---|---|---|
 | `lab_ahead` | on | | she drafts ahead |
 | `lab_drafts_max` | 0, no limit | 0 to 200 | no more drafts while this many wait |
 | `lab_asks_ready` | 2 | 1 to 4 | questions ready behind the one that is read |
+| `lab_lookups_max` | 2 | 0 to 6 | things her drafts may look up at a time; 0 also refuses the person's |
+| `lab_pictures` | on | | pictures for a design |
+| `lab_pictures_max` | 40 | 0 to 200 | pictures one design may have, those drawn again and those of a question too |
+| `search_with` | `engine` | `engine`, `claude_code`, `codex` | who searches the web, everywhere |
+| `pictures_generator` | none | `codex` | who draws, everywhere |
+| `pictures_generated_bytes_max` | 6 MB | 1 to 20 | the largest generated picture kept; one from a page 2 MB |
 
 They are read and changed with the plans' settings (`GET` and `PUT /usage/settings`, [usage](usage.md)).
 
@@ -114,9 +177,11 @@ They are read and changed with the plans' settings (`GET` and `PUT /usage/settin
 
 `src/athena/lab/`: `changes.py` (the one door), `view.py` (the wire), `session.py` (every write, the questions
 ready), `store.py` (the two tables), `routes.py`, `think.py` (what she prepares and when), `desk.py` (what runs
-now), `prompts.py` (what a call is told), `reading.py` (what came back), `scripted.py` (the scripted engine's
-answers). Athena's side comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and
-`session.words`.
+now, and which tool failed), `calls.py` (one model call: held, asked again, noted, failed), `lookup.py`,
+`drawing.py`, `pictured.py` (which picture stands for what), `tools.py` (what is there and why not), `prompts.py`
+(what a call is told), `reading.py` (what came back), `scripted.py` (the scripted engine's answers). Athena's side
+comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
+and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
 
 ## Simulated
 
@@ -140,7 +205,11 @@ question, draft and reply is made by rule and marked "(Simulated)".
 - `tests/test_lab_think.py`: what she prepares, each rule on its own; and random steps of every kind, also in
   the middle of her calls, with answers of which many are wrong: after each step every question fits, nothing
   is left under way and a lab without a question says why (12 seeds in the suite; `LAB_SEEDS=150` run once,
-  2026-12-26). `tests/test_lab_reading.py`, `tests/test_lab_prompts.py`: what is read, and what is told.
+  2026-12-26, half of them with a search and a drawer that fail now and then). `tests/test_lab_reading.py`,
+  `tests/test_lab_prompts.py`: what is read, and what is told.
+- `tests/test_lab_lookup.py`: each rule of looking up over a mock web read by the real reader, among them a page that
+  gives orders to a model that obeys them, and one that lies about its address. `tests/test_lab_drawing.py`: which
+  picture is drawn when, what stands meanwhile, failures and limits; and the question about a missing tool.
 - `scripts/lab_walk.py` walks a lab on a real engine through the real routes and prints the whole walk to be
   read. 2026-12-26, one walk each, a person who reads every question for 12 seconds:
 
@@ -155,5 +224,15 @@ question, draft and reply is made by rule and marked "(Simulated)".
   No walk stopped, no answer was asked for twice. The one question not ready was each time the second: the
   first is written alone, so that it comes soon. What their own words do to a question that comes while they
   are read was corrected after these walks, and is held by the tests only.
+- One walk with everything on, 6 steps from empty (2026-12-26, n = 1): Codex thought and drew, Claude Code searched.
+  First question after 23.6 s, 4 of 5 ready, 0 of 60 changes did not fit. Two look-ups: 9.0 and 9.7 s to search, 5 s to
+  read, 7 to 9 s for the call; 5 of 9 pages could be read. What the call said of the pages was compared with
+  their text and holds. Three pictures: 28.5 to 45.8 s each, 2.3 to 2.6 MB, 1536x1024 twice and 1672x941 once. No
+  writing in them, clear at 270 px, and they look like one project; the plain style's "one warm light" became the
+  same hanging lamp in each, and one drill had the colours of a known brand. "No brand" was added to what every picture
+  is told after that and has not been tried. The two look-ups asked nearly the same thing, since a call was not told
+  what was still waiting; it is now.
+- A search through Codex with Claude Code as the engine that thinks (2026-12-26): 6.4 s, 8 pages, of which 6 were PDFs
+  Athena cannot read. A search now leaves documents out before it counts.
 - The seeded showcase served by its script in a process of its own and walked over HTTP (2026-12-26): read,
   answered, refused the second time, taken back, `lab_changed` heard on `/events`.

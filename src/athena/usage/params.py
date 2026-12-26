@@ -218,15 +218,25 @@ CATALOGUE: tuple[Param, ...] = (
         50000,
         "characters",
     ),
+    Param(
+        "search_with",
+        "Who searches the web (engine: the one the project runs on)",
+        "choice",
+        "engine",
+        choices=("engine", "claude_code", "codex"),
+    ),
     Param("pictures_site", "Show a supplier's own pictures from its website", "flag", True),
     Param("pictures_generate", "Show generated pictures for a general choice", "flag", True),
-    Param("pictures_generator", "Generate pictures with", "choice", "none", choices=("none", "openai")),
+    Param(
+        "pictures_generator", "Generate pictures with", "choice", "none", choices=("none", "codex", "openai")
+    ),
+    Param("pictures_generated_bytes_max", "Keep a generated picture of at most", "number", 6.0, 1, 20, "MB"),
     Param(
         "pictures_generated_max", "Generated pictures for one item, at most", "number", 4.0, 0, 8, "pictures"
     ),
     Param("overview_thread", "Draw the page's overview beside its parts", "flag", True),
     Param("listings_max", "Similar listings an overview shows, at most", "number", 12.0, 1, 30, "listings"),
-    # Think lab (ADR NEXT-a, think-lab.md): read by lab/think.py.
+    # Think lab (ADR NEXT-a, think-lab.md): read by lab/think.py, lab/lookup.py and lab/drawing.py.
     Param("lab_ahead", "Draft ahead in a design while you think", "flag", True),
     Param(
         "lab_drafts_max",
@@ -246,6 +256,17 @@ CATALOGUE: tuple[Param, ...] = (
         4,
         "questions",
     ),
+    Param(
+        "lab_lookups_max",
+        "Things she looks up on the web each time she drafts in a design, at most; 0 for never",
+        "number",
+        2.0,
+        0,
+        6,
+        "searches",
+    ),
+    Param("lab_pictures", "Draw a picture for each area of a design", "flag", True),
+    Param("lab_pictures_max", "Pictures drawn for one design, at most", "number", 40.0, 0, 200, "pictures"),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

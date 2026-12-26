@@ -7085,6 +7085,8 @@ export interface LabRound {
   taken?: boolean;
   /** Athena's */
   reply?: string;
+  /** of a `page` round: what was searched for */
+  looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */
   dropped?: number;
   /** undo: the round it took back; every later one went with it */

@@ -83,6 +83,11 @@ class EngineError(Exception):
         self.reason = reason
 
 
+class CannotRun(EngineError):
+    """A call that failed for a reason that stands until somebody changes it on this computer: a program
+    that is not signed in, or one that no longer knows a setting Athena needs. Trying again does not help."""
+
+
 class Engine(Protocol):
     id: EngineId
     model: str
@@ -599,6 +604,26 @@ def for_daemon(
         project=own,
         local_only=daemon.settings.local_only(),
         transport=transport,
+        claude_folder=daemon.usage.accounts.folder(),
+    )
+
+
+def why_not(daemon: Daemon, keys: KeyStore, engine_id: EngineId) -> str | None:
+    """Why this engine cannot run here, whoever chose it; None when it can. Asks no program."""
+    return _reason(engine_id, keys, from_setting=False, local_only=daemon.settings.local_only())
+
+
+def one_of(daemon: Daemon, keys: KeyStore, engine_id: EngineId) -> Engine:
+    """This very engine, for a tool the person gave it (who searches the web, who draws), under the same
+    rules as any other. Its model is the one chosen with it in Settings, else its own default: never a
+    model named for another engine."""
+    chosen = daemon.settings
+    model = chosen.engine_model() if known(chosen.engine_choice()) == engine_id else ""
+    return build_engine(
+        keys,
+        stored=engine_id,
+        model=model.strip() or DEFAULT_MODELS[engine_id],
+        local_only=chosen.local_only(),
         claude_folder=daemon.usage.accounts.folder(),
     )
 

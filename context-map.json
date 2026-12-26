@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1453
+    "files": 1463
   },
   "groups": [
     {
@@ -677,10 +677,15 @@
         "scripts/lab_fixture.py",
         "scripts/lab_walk.py",
         "src/athena/codes/lab.py",
+        "src/athena/codes/tools.py",
         "src/athena/contracts/lab.py",
         "src/athena/lab/__init__.py",
+        "src/athena/lab/calls.py",
         "src/athena/lab/changes.py",
         "src/athena/lab/desk.py",
+        "src/athena/lab/drawing.py",
+        "src/athena/lab/lookup.py",
+        "src/athena/lab/pictured.py",
         "src/athena/lab/prompts.py",
         "src/athena/lab/reading.py",
         "src/athena/lab/routes.py",
@@ -688,10 +693,15 @@
         "src/athena/lab/session.py",
         "src/athena/lab/store.py",
         "src/athena/lab/think.py",
+        "src/athena/lab/tools.py",
         "src/athena/lab/view.py",
+        "tests/fixtures/engine_codex_draw.jsonl",
+        "tests/fixtures/engine_codex_search.jsonl",
         "tests/fixtures/lab_lighthouse.json",
         "tests/test_lab_changes.py",
+        "tests/test_lab_drawing.py",
         "tests/test_lab_fixture.py",
+        "tests/test_lab_lookup.py",
         "tests/test_lab_prompts.py",
         "tests/test_lab_reading.py",
         "tests/test_lab_routes.py",

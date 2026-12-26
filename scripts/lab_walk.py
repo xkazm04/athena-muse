@@ -3,15 +3,20 @@
     uv run python scripts/lab_walk.py --engine claude_code --model sonnet
     uv run python scripts/lab_walk.py --engine codex --subject tools --rounds 12
     uv run python scripts/lab_walk.py --engine codex --from tests/fixtures/lab_lighthouse.json --rounds 6
-    uv run python scripts/lab_walk.py --engine scripted --wait 0
+    uv run python scripts/lab_walk.py --engine codex --subject tools --rounds 6 --search 2 --pictures 3
+    uv run python scripts/lab_walk.py --engine scripted --wait 0 --search 4 --pictures 8
 
 It serves a throwaway daemon on `--port`, tells it an invented subject and answers by rule: mostly what she
 advises, now and then something else, its own words, a question put away, drafts kept and one step taken back.
 It reads each question for `--wait` seconds first. Nobody judges the questions here: the whole walk is printed
 to be read.
 
-Every prompt and raw answer, the walk and its figures are kept under `runs/lab/` (never committed). A real
-engine uses the plan of whoever is signed in on this computer."""
+With `--search N` at most N things are looked up, the last of them for the person, who asks for it in their
+own words; with `--pictures N` Codex draws at most N. At the end the walk waits until she is on nothing any
+more. On the scripted engine both are simulated and reach no network.
+
+Every prompt and raw answer, each picture, the walk and its figures are kept under `runs/lab/` (never
+committed). A real engine uses the plan of whoever is signed in on this computer."""
 
 from __future__ import annotations
 
@@ -33,16 +38,19 @@ import uvicorn
 
 os.environ.setdefault("ATHENA_TWIN_POLL", "0")  # no routine and no plan is looked at while it walks
 
+from athena import pictures, web
 from athena.app import Daemon
 from athena.contracts import ROUTES
 from athena.engine import TextDelta
-from athena.lab import think
+from athena.lab import calls as lab_calls
+from athena.lab import lookup
 from athena.server import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs" / "lab"
 TOKEN = "walk"
 GIVE_UP_S = 400.0  # no question for this long is a stop
+REST_S = 900.0  # what is still under way after the last step is waited for this long
 
 #: Invented subjects, not all of them games: the sentence, and what the person says of their own accord.
 SUBJECTS = {
@@ -76,6 +84,13 @@ SUBJECTS = {
         ],
     ),
 }  # fmt: skip
+#: What they ask her to look up, instead of the first thing they would say.
+LOOK_UP = {
+    "train": "Look up how sleeping cars were heated at night around the year 1900.",
+    "tools": "Look up how other tool libraries deal with a drill that comes back broken.",
+    "roof": "ابحثي كم من الوزن يحتمل سطح بناية سكنية عادية.",
+    "large": "Look up how many years a lighthouse lamp of the old kind burned before it was changed.",
+}
 SMALL = ("pick", "pick", "other", "say", "pick", "skip", "pick", "own", "keep", "pick", "undo", "pick")
 LARGE = ("pick", "say", "other", "skip", "undo", "pick")
 
@@ -110,7 +125,7 @@ class Recorded:
 
 
 class Heard(logging.Handler):
-    """What the daemon says about each answer it read (`think._note`)."""
+    """What the daemon says about each answer it read (`lab/calls.py`)."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -132,6 +147,7 @@ class Walk:
         self.first = 0.0
         self.lab: dict[str, Any] = {}
         self.told = 0  # the rounds read so far
+        self.looks_up = ""  # said instead of the first of `words`
 
     def tell(self, line: str = "") -> None:
         print(line, flush=True)
@@ -205,7 +221,10 @@ class Walk:
         elif act == "skip":
             moved = self.post("lab_answer", {"ask_id": ask["id"], "skip": True})
         elif act in ("say", "own"):
-            body = {"text": self.words.pop(0)} if act == "say" and self.words else self.own(ask)
+            if act == "say" and self.looks_up:
+                body, self.looks_up = {"text": self.looks_up}, ""
+            else:
+                body = {"text": self.words.pop(0)} if act == "say" and self.words else self.own(ask)
             self.tell(f'   says: "{body["text"]}"')
             began = time.monotonic()
             moved = self.post("lab_say", body)
@@ -223,22 +242,29 @@ class Walk:
         rounds = self.client.get(ROUTES["lab_rounds"].format(id=self.space)).json()["rounds"]
         self.get()  # after the rounds, so nothing they name is missing
         points = {p["id"]: p for p in [*self.lab["points"], *self.lab["out"]]}
-        for r in (r for r in reversed(rounds) if r["n"] > self.told and r["source"] == "draft"):
+        hers = {"draft": "she drafts", "page": "she found"}
+        for r in (r for r in reversed(rounds) if r["n"] > self.told and r["source"] in hers):
             self.tell()
+            if r.get("reply"):
+                self.tell(f"   she says: {r['reply']}")
             for c in r["changed"]:
                 p = points.get(c["id"], {"name": c["id"], "text": ""})
-                self.tell(f"   ... she drafts, {c['what']}: {p['name']}: {p.get('text', '')}")
+                self.tell(f"   ... {hers[r['source']]}, {c['what']}: {p['name']}: {p.get('text', '')}")
+                if p.get("like"):
+                    self.tell(f"         the known example: {p['like']}")
+                for s in p.get("sources", []):
+                    self.tell(f"         from {s['title']} ({s['url']})")
         self.told = max([self.told, *(r["n"] for r in rounds)])
         for i in self.lab["ideas"]:
             self.tell(f"   ... her idea: {i['name']}: {i['text']}")
 
     @staticmethod
     def choice(ask: dict[str, Any], act: str) -> str:
-        ids = [o["id"] for o in ask["options"]]
-        advised = ask.get("advise", ids[0])
-        if act == "other" and ask["kind"] != "order":
-            return next(i for i in ids if i != advised)
-        return str(advised)
+        ids = [o["id"] for o in ask["options"] if not o.get("opens")]
+        advised = str(ask.get("advise", ids[0]))
+        if act == "other" and ask["kind"] not in ("order", "tool"):
+            return str(next(i for i in ids if i != advised))
+        return advised
 
     @staticmethod
     def own(ask: dict[str, Any]) -> dict[str, Any]:
@@ -248,6 +274,14 @@ class Walk:
         if any("\u0600" <= c <= "\u06ff" for c in ask["ask"]):
             words = f"غالبًا «{second}»، لكن نبدأ بـ«{first}» في الشهر الأول."
         return {"text": words, "ask_id": ask["id"]}
+
+    def rest(self) -> None:
+        """Until she is on nothing, and what came meanwhile."""
+        began = time.monotonic()
+        while self.get()["doing"] and time.monotonic() - began < REST_S:
+            time.sleep(0.5)
+        self.tell(f"\nat rest after {time.monotonic() - began:.0f} s")
+        self.drafted()
 
     def moved(self, r: dict[str, Any]) -> None:
         names = {x["id"]: x["name"] for k in ("areas", "points", "out") for x in self.lab.get(k, [])}
@@ -259,6 +293,81 @@ class Walk:
             self.tell(f"   {c['what']}: {names.get(c['id'], c['id'])}")
         if r.get("dropped"):
             self.tell(f"   {r['dropped']} did not fit any more")
+
+
+class Tools:
+    """Her searches, the pages read and the pictures, timed; what is drawn is copied beside the walk."""
+
+    def __init__(self, out: Path) -> None:
+        self.out = out
+        self.searches: list[dict[str, Any]] = []
+        self.drawn: list[dict[str, Any]] = []
+        self._search, self._read, self._draw = web.search, web.read, pictures.draw_one
+        web.search, web.read, pictures.draw_one = self.search, self.read, self.draw
+
+    def search(self, daemon: Daemon, engine: Any, query: str, **how: Any) -> list[web.Found]:
+        row: dict[str, Any] = {"query": query, "read": []}
+        self.searches.append(row)
+        began = time.monotonic()
+        try:
+            found = self._search(daemon, engine, query, **how)
+        except web.CannotSearch as e:
+            row["failed"] = str(e)
+            raise
+        row |= {"seconds": round(time.monotonic() - began, 1), "found": found}
+        return found
+
+    def read(self, daemon: Daemon, space_id: str, url: str) -> web.Page | None:
+        began = time.monotonic()
+        page = self._read(daemon, space_id, url)
+        told = {"url": url, "seconds": round(time.monotonic() - began, 1)}
+        self.searches[-1]["read"].append({**told, "characters": len(page["text"]) if page else None})
+        return page
+
+    def draw(self, daemon: Daemon, space_id: str, prompt: str, **how: Any) -> Any:
+        row: dict[str, Any] = {"prompt": prompt}
+        self.drawn.append(row)
+        began = time.monotonic()
+        try:
+            picture = self._draw(daemon, space_id, prompt, **how)
+        except pictures.CannotDraw as e:
+            row["failed"] = str(e)
+            raise
+        kept = pictures.path_of(daemon, space_id, picture["src"].rpartition("/")[2])
+        name = f"picture-{len(self.drawn):02d}.png"
+        if kept is not None:
+            shutil.copyfile(kept, self.out / name)
+            row["bytes"] = kept.stat().st_size
+        size = [picture.get("width"), picture.get("height")]
+        row |= {"seconds": round(time.monotonic() - began, 1), "file": name, "size": size}
+        return picture
+
+
+def at_most(n: int) -> None:
+    """She names no more than `n` things to look up in the whole walk."""
+    named, real = [0], lookup.hers
+
+    def hers(*args: Any) -> list[tuple[str, str]]:
+        out = real(*args)[: max(0, n - named[0])]
+        named[0] += len(out)
+        return out
+
+    lookup.hers = hers  # type: ignore[assignment]
+
+
+def simulated() -> None:
+    """A search and a drawer for the engine that has none: one invented page and flat pictures."""
+    page: web.Page = {
+        "url": "https://simulated.example/page",
+        "title": "(Simulated) A page",
+        "text": "(Simulated) Two hours is the usual limit.",
+        "pictures": [],
+        "read_at": "",
+    }
+    web.no_search = lambda *_: None
+    web.search = lambda *_, **__: [{"url": page["url"], "title": page["title"]}]
+    web.read = lambda *_: page
+    pictures.DRAW = pictures.scripted
 
 
 def change(c: dict[str, Any]) -> str:
@@ -296,7 +405,7 @@ def grown(client: httpx.Client, daemon: Daemon, space: str, path: Path) -> None:
 
 
 def figures(
-    walk: Walk, calls: list[dict[str, Any]], answers: list[dict[str, Any]], rounds: list[Any]
+    walk: Walk, calls: list[dict[str, Any]], answers: list[dict[str, Any]], rounds: list[Any], tools: Tools
 ) -> dict[str, Any]:
     held, left = (sum(a[k] for a in answers) for k in ("held", "left_out"))
     late = sum(r.get("dropped", 0) for r in rounds)
@@ -308,6 +417,8 @@ def figures(
         "changes that did not fit": f"{left} of {held} when read, {late} more when they landed",
         "asked again": f"{sum(a['repair'] for a in answers)} of {len(answers)} answers",
         "troubles": walk.troubles,
+        "searches": tools.searches,
+        "pictures": tools.drawn,
     }
     for kind in dict.fromkeys(c["kind"] for c in calls):
         mine = [c for c in calls if c["kind"] == kind and "seconds" in c]
@@ -336,6 +447,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--rounds", type=int, default=12)
     parser.add_argument("--wait", type=float, default=12.0, help="seconds the person reads a question")
     parser.add_argument("--ready", type=int, help="questions kept ready, for this walk")
+    parser.add_argument("--search", type=int, default=0, metavar="N", help="at most N look-ups")
+    parser.add_argument("--searcher", default="engine", help="who searches: engine, claude_code or codex")
+    parser.add_argument("--pictures", type=int, default=0, metavar="N", help="Codex draws at most N")
     parser.add_argument("--port", type=int, default=5480)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -346,15 +460,28 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True)
     calls: list[dict[str, Any]] = []
     heard = Heard()
-    logging.getLogger("athena.lab.think").addHandler(heard)
-    logging.getLogger("athena.lab.think").setLevel(logging.INFO)
-    real = think.engine_for
-    think.engine_for = lambda daemon, space: Recorded(real(daemon, space), out, calls)  # type: ignore[assignment,return-value]
+    logging.getLogger("athena.lab.calls").addHandler(heard)
+    logging.getLogger("athena.lab.calls").setLevel(logging.INFO)
+    if args.engine == "scripted" and (args.search or args.pictures):
+        simulated()
+    tools = Tools(out)
+    real = lab_calls.engine_for
+    lab_calls.engine_for = lambda daemon, space: Recorded(real(daemon, space), out, calls)  # type: ignore[assignment]
 
     daemon = Daemon.open(out / "data", peers=False)
     daemon.settings.set_engine(args.engine, args.model)
+    params = daemon.usage.params
     if args.ready:
-        daemon.usage.params.set("lab_asks_ready", args.ready)
+        params.set("lab_asks_ready", args.ready)
+    if args.search:
+        at_most(args.search - 1)
+    else:
+        params.set("lab_lookups_max", 0)
+    params.set("search_with", args.searcher)
+    params.set("lab_pictures", bool(args.pictures))
+    if args.pictures:
+        params.set("lab_pictures_max", args.pictures)
+        params.set("pictures_generator", "codex")
     config = uvicorn.Config(
         create_app(daemon, token=TOKEN), host="127.0.0.1", port=args.port, log_level="warning"
     )
@@ -370,23 +497,29 @@ def main(argv: list[str]) -> int:
         if args.source:
             grown(client, daemon, space, args.source)
         walk = Walk(client, space, words, args.wait, out)
+        walk.looks_up = LOOK_UP[subject] if args.search else ""
         walk.tell(f'{args.engine} {args.model or "(its own model)"}: "{sentence}"')
         walk.post("lab_think")
         plan = LARGE if args.source else SMALL
         steps = [plan[n % len(plan)] for n in range(args.rounds)]
         done = sum(1 for n, act in enumerate(steps, 1) if walk.step(n, act))
+        if args.search or args.pictures:
+            walk.rest()
         lab = walk.get()
         rounds = client.get(ROUTES["lab_rounds"].format(id=space)).json()["rounds"]
         walk.tell(f"\n--- {lab['name']}: {len(lab['areas'])} areas, {len(lab['points'])} points")
         for a in lab["areas"]:
             walk.tell(f"{a['name']} [{a['state']}]: {a['about']}")
+            if "picture" in a:
+                walk.tell(f"   shows: {a['picture'].get('prompt')}")
             for p in (p for p in lab["points"] if p["area"] == a["id"]):
                 walk.tell(f"   [{p['state']}] {p['name']}: {p['text']}")
         for i in lab["ideas"]:
             walk.tell(f"idea: {i['name']}: {i['text']}")
+        walk.tell(f"tools: {lab['tools']}")
         walk.tell(f"\n{done} of {args.rounds} rounds")
         walk.post("lab_stop")
-        told = figures(walk, calls, heard.answers, rounds)
+        told = figures(walk, calls, heard.answers, rounds, tools)
         walk.tell(json.dumps(told, indent=1, ensure_ascii=False))
         (out / "figures.json").write_text(json.dumps(told, indent=1, ensure_ascii=False), encoding="utf-8")
     server.should_exit = True

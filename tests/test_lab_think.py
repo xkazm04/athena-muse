@@ -17,12 +17,14 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena import engine as engine_mod
+from athena import pictures, web
 from athena.app import Daemon
+from athena.codes import said
 from athena.contracts import ROUTES, Lab
 from athena.engine import EngineError, TextDelta, Usage
 from athena.engine.cli import STOPPED, check_stopped, current_limits
 from athena.errors import ApiError
-from athena.lab import prompts, session, think
+from athena.lab import calls, pictured, prompts, session, think
 from athena.lab.store import Labs
 from test_lab_session import (
     FIRST,
@@ -39,7 +41,12 @@ from test_lab_session import (
     reword,
 )
 
-KINDS = {prompts.ASKS_HEADING: "asks", prompts.DRAFTS_HEADING: "drafts", prompts.WORDS_HEADING: "words"}
+KINDS = {
+    prompts.ASKS_HEADING: "asks",
+    prompts.DRAFTS_HEADING: "drafts",
+    prompts.WORDS_HEADING: "words",
+    prompts.PAGES_HEADING: "pages",
+}
 NOTHING = {"changes": [], "ideas": []}
 
 
@@ -53,7 +60,7 @@ class Model:
     cost_estimated = False
 
     def __init__(self) -> None:
-        self.next: dict[str, list[Any]] = {"asks": [], "drafts": [], "words": []}
+        self.next: dict[str, list[Any]] = {kind: [] for kind in KINDS.values()}
         self.during: dict[str, Callable[[], object]] = {}  # done once, while it writes
         self.calls: list[tuple[str, list[dict[str, Any]]]] = []
 
@@ -99,7 +106,7 @@ def at_once(work: Callable[[], None]) -> None:
 @pytest.fixture
 def model(monkeypatch: pytest.MonkeyPatch) -> Model:
     made = Model()
-    monkeypatch.setattr(think, "engine_for", lambda _daemon, _space_id: made)
+    monkeypatch.setattr(calls, "engine_for", lambda _daemon, _space_id: made)
     monkeypatch.setattr(think, "RUNNER", at_once)
     return made
 
@@ -203,7 +210,7 @@ def test_what_was_written_before_an_undo_is_dropped_whole(daemon: Daemon, model:
 
     def back() -> None:
         session.undo(daemon, space)
-        think.after(daemon, space, afresh=True)
+        think.after(daemon, space, undone=True)
 
     model.during["asks"] = back
     think.after(daemon, space)
@@ -298,6 +305,39 @@ def test_a_clash_she_does_not_ask_about_is_not_told_twice_in_a_row(daemon: Daemo
     assert len(see(daemon, space)["asks"]) == 2 and told == [True, False]
 
 
+def test_a_question_a_later_step_settled_is_named_by_the_next_call_and_leaves(
+    daemon: Daemon, model: Model
+) -> None:
+    """Written ahead, it could not know the newest answer, and no rule can tell: both only add."""
+    space = grown(daemon)
+    setting(daemon, "lab_asks_ready", 3)
+    bring(daemon, space, choice("Read now?", 1), choice("Who bakes?", 2), choice("Overtaken?", 3))
+    model.next["asks"] = [{"asks": [choice("New?", 4)], "over": [1, 2, 7]}]
+    pick(daemon, space)
+    now = asked(see(daemon, space))
+    assert now[:2] == ["Who bakes?", "New?"] and "Overtaken?" not in now  # never the one they are reading
+    assert "from number 2 on" in model.told("asks")[0]
+    assert "from number 2 on" not in model.told("asks")[1]  # the others know the last step already
+
+
+def test_a_question_about_a_clash_is_never_settled_in_passing(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    (salt, _) = bring(
+        daemon, space, ask("Salt?", option("yes", point("p_salt", "Salt")), option("no")), choice("Bakes?", 2)
+    )
+    session.answer(daemon, space, salt, "yes")
+    for a, b, words in (("p_bread", "p_rolls", "Which first?"), ("p_salt", "p_rolls", "And which then?")):
+        ways = [{"id": k, "label": k, "says": "", "changes": [reword(k, "Later.")]} for k in (a, b)]
+        clash = {"do": "clash", "a": a, "b": b, "why": "One oven.", "ask": words, "ways": ways}
+        session.add(daemon, space, "draft", [clash])
+    setting(daemon, "lab_asks_ready", 3)
+    session.answer(daemon, space, see(daemon, space)["asks"][2]["id"], skip=True)
+    bring(daemon, space, choice("Read last?", 3))
+    model.next["asks"] = [{"asks": [choice("New?", 4)], "over": [1, 2, 3]}]
+    think.after(daemon, space)
+    assert asked(see(daemon, space))[:2] == ["And which then?", "Which first?"]
+
+
 # --- stop, close, erase, hold ---------------------------------------------------------------------------
 
 
@@ -306,7 +346,7 @@ def test_stop_ends_what_runs_and_nothing_starts_until_the_person_moves(daemon: D
     (salt,) = bring(daemon, space, choice("Salt?", 1))
 
     def stopped() -> None:
-        assert [d["what"] for d in see(daemon, space)["doing"]] == ["asks"]
+        assert [d["what"] for d in see(daemon, space)["doing"]] == ["asks", "drafts"]
         think.stop(daemon, space)
         assert current_limits().pressed()
         check_stopped()
@@ -315,7 +355,7 @@ def test_stop_ends_what_runs_and_nothing_starts_until_the_person_moves(daemon: D
     think.after(daemon, space)
     now = see(daemon, space)
     assert [a["id"] for a in now["asks"]] == [salt] and now["doing"] == [] and "trouble" not in now
-    assert [k for k, _ in model.calls] == ["asks"]  # nor did the drafts begin
+    assert [k for k, _ in model.calls] == ["asks"]  # nor was a draft written
     pick(daemon, space)
     assert len(see(daemon, space)["asks"]) == 2 and model.told("drafts")
 
@@ -352,12 +392,31 @@ def test_nothing_is_prepared_while_the_plan_is_held(
         think.think(daemon, space)
         now = see(daemon, space)
         assert model.calls == [] and now["asks"] == [] and now["doing"] == []
-        assert now["trouble"]["reason_code"]["code"] == "lab.held.plan"
+        assert now["held"]["reason_code"]["code"] == "lab.held.plan" and "trouble" not in now
+        assert now["held"]["reason"].startswith("Your plan is nearly used up")
         model.next["words"] = [{"said": "An oven.", "changes": OVEN}]  # their own words are read all the same
         assert len(think.say(daemon, space, "Bread and rolls.", [], None)["lab"]["points"]) == 2
-        assert [k for k, _ in model.calls] == ["words"]
+        assert [k for k, _ in model.calls] == ["words"] and "held" in see(daemon, space)
+        bring(daemon, space, choice("Salt?", 1), choice("Yeast?", 2))
+        setting(daemon, "lab_ahead", False)
+        think.think(daemon, space)  # nothing is needed now, so nothing is held back
+        assert "held" not in see(daemon, space)
+        pick(daemon, space)
+        assert "held" in see(daemon, space) and len(see(daemon, space)["asks"]) == 1
+    pick(daemon, space)  # no `think` in between: there is room again, and the next step finds it
+    now = see(daemon, space)
+    assert "held" not in now and "trouble" not in now and len(now["asks"]) == 2
+
+
+def test_an_engines_reason_has_its_code_where_the_registry_knows_it(daemon: Daemon, model: Model) -> None:
+    space = lab_of(daemon)
+    known = engine_mod.NOT_INSTALLED["codex"]
+    model.next["asks"] = [EngineError(known), EngineError("Nobody ever wrote this down.")]
     think.think(daemon, space)
-    assert "trouble" not in see(daemon, space) and see(daemon, space)["asks"]
+    trouble = see(daemon, space)["trouble"]
+    assert trouble["reason"] == known and trouble["reason_code"]["code"].startswith("engines.")
+    think.think(daemon, space)
+    assert see(daemon, space)["trouble"] == {"what": "asks", "reason": "Nobody ever wrote this down."}
 
 
 def test_one_call_of_each_kind_runs_whatever_is_asked_at_once(
@@ -633,6 +692,7 @@ class Restless(Model):
     def __init__(self, seed: int) -> None:
         super().__init__()
         self.dice = random.Random(seed)
+        self.tools = seed % 2 == 0  # a searcher and a drawer are there, and fail now and then
         self.meanwhile: Callable[[], None] = lambda: None
         self.n = 0
 
@@ -666,9 +726,13 @@ class Restless(Model):
         some = [self.change() for _ in range(self.dice.randrange(5))]
         if self.dice.random() < 0.1:
             return self.dice.choice(["Hm.", EngineError("It failed."), "{}"])
+        wanted = {"query": f"oven rule number {self.n}", "for": f"a_x{self.dice.randrange(1, self.n + 2)}"}
+        if kind == "pages":
+            return {"said": "Found.", "changes": [{**c, "pages": [self.dice.randrange(3)]} for c in some]}
         if kind == "asks":
             sets = [[[self.change() for _ in range(3)] for _ in range(3)] for _ in range(2)]
             return {
+                "over": [self.dice.randrange(1, 4)],
                 "asks": [
                     ask(
                         f"Question {self.n}.{k}?",
@@ -676,23 +740,47 @@ class Restless(Model):
                         clash="c_1",
                     )
                     for k, options in enumerate(sets)
-                ]
+                ],
             }
         if kind == "drafts":
             idea = {"name": f"Idea {self.n}", "text": "Something else.", "changes": [self.change()]}
-            return {"changes": some, "ideas": [idea][: self.dice.randrange(2)]}
-        return {"said": "Done.", "changes": some}
+            draws = {f"a_x{n}": f"Scene {n}" for n in range(self.n)}
+            ideas = [idea][: self.dice.randrange(2)]
+            return {"changes": some, "ideas": ideas, "look_up": [wanted], "draw": draws}
+        return {"said": "Done.", "changes": some, "look_up": wanted if self.dice.random() < 0.3 else None}
+
+    def search(self, *_: Any, **__: Any) -> list[Any]:
+        self.meanwhile()
+        if self.dice.random() < 0.2:
+            raise web.CannotSearch(said("search.failed", why="It broke."), stands=self.dice.random() < 0.2)
+        return [{"url": f"https://a.example/{n}", "title": ""} for n in range(self.dice.randrange(4))]
+
+    def read(self, _daemon: Any, _space: str, url: str) -> Any:
+        page = {"url": url, "title": "A page", "text": "Words.", "pictures": [], "read_at": ""}
+        return page if self.dice.random() < 0.7 else None
+
+    def draw(self, prompt: str, n: int) -> list[bytes]:
+        self.meanwhile()
+        if self.dice.random() < 0.2:
+            raise EngineError("It broke.")
+        return pictures.scripted(prompt, n)
 
 
 @pytest.mark.parametrize("seed", range(int(os.environ.get("LAB_SEEDS", "12"))))
 def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
-    daemon: Daemon, monkeypatch: pytest.MonkeyPatch, seed: int
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: int
 ) -> None:
     """The person answers, talks, keeps, takes back and stops, also in the middle of her calls. After each
     step every question fits, nothing is left under way, and she has prepared all she should or says why
     not; at the end every step is taken back to an empty design."""
+    daemon = Daemon.open(tmp_path)
     model, dice = Restless(seed), random.Random(seed + 1000)
-    monkeypatch.setattr(think, "engine_for", lambda _daemon, _space_id: model)
+    if model.tools:
+        monkeypatch.setattr(web, "no_search", lambda *_: None)
+        monkeypatch.setattr(web, "search", model.search)
+        monkeypatch.setattr(web, "read", model.read)
+        monkeypatch.setattr(pictures, "DRAW", model.draw)
+    monkeypatch.setattr(calls, "engine_for", lambda _daemon, _space_id: model)
     monkeypatch.setattr(think, "RUNNER", at_once)
     space = grown(daemon)
     stopped = False
@@ -724,7 +812,7 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
                 else:
                     stopped = was
                     return
-                think.after(daemon, space, afresh=do == "undo")
+                think.after(daemon, space, undone=do == "undo")
         except ApiError as e:
             assert e.error in ("unknown_ref", "space_busy", "engine_unavailable", "bad_request"), e
             stopped = stopped or (was and do != "say")
@@ -748,13 +836,26 @@ def test_whatever_happens_while_she_writes_the_lab_comes_to_rest_whole(
         for a in kept["asks"]:
             assert session._fitted(kept["design"], kept["design"], a) is a and len(a["options"]) >= 2
         assert stopped or "trouble" in now or now["asks"], "a lab at rest with no question says why"
+        if not stopped and now["tools"]["pictures"]["on"]:  # each has one, or was tried and will be again
+            undrawn = [s for s in pictured.to_draw(kept) if (space, s.draw, s.look) not in daemon.lab._tries]
+            assert not undrawn, "a lab at rest with a picture nobody tried to draw"
+        if not stopped and now["tools"]["search"]["on"]:
+            assert all(x.get("failed") or x["area"] not in alive_in(now) for x in kept.get("lookups", []))
+        for p in (p for p in now["points"] if p["origin"] == "page"):
+            assert p["sources"] and p["sources"][0]["url"].startswith("https://a.example/")
     model.meanwhile = lambda: None
     for _ in range(200):
         if "last" not in see(daemon, space):
             break
         session.undo(daemon, space)
-    end = Labs(daemon.store).get(space)["design"]
-    assert not end["areas"] and not end["points"] and not end["links"] and not end["clashes"]
+    end = Labs(daemon.store).get(space)
+    assert not any(end["design"][k] for k in ("areas", "points", "links", "clashes"))
+    assert not end.get("lookups")
+    daemon.store.close()
+
+
+def alive_in(now: Lab) -> set[str]:
+    return {a["id"] for a in now["areas"]}
 
 
 # --- the scripted engine --------------------------------------------------------------------------------

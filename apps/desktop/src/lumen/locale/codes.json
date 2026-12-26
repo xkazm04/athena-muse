@@ -1846,12 +1846,25 @@
     "en": "That answer no longer fits the design.",
     "slots": []
   },
-  "lab.pictures.none": {
-    "en": "Athena does not draw for a design yet.",
+  "lab.pictures.full": {
+    "en": {
+      "one": "This design has had the one picture you allow. The limit is in Settings.",
+      "other": "This design has had the {n} pictures you allow. The limit is in Settings."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "lab.pictures.held": {
+    "en": "The plan that draws is nearly used up, so nothing is drawn until there is room.",
     "slots": []
   },
-  "lab.search.none": {
-    "en": "Athena does not look things up on the web for a design yet.",
+  "lab.pictures.off": {
+    "en": "Pictures for a design are off in Settings.",
+    "slots": []
+  },
+  "lab.search.off": {
+    "en": "Looking things up for a design is off in Settings.",
     "slots": []
   },
   "lab.sentence": {
@@ -1866,6 +1879,20 @@
   },
   "lab.trouble.drafts": {
     "en": "Athena could not draft ahead.",
+    "slots": []
+  },
+  "lab.trouble.lookup": {
+    "en": "Athena could not use what she looked up.",
+    "slots": []
+  },
+  "lab.trouble.nothing": {
+    "en": "Athena looked up “{query}” and found no page she could read.",
+    "slots": [
+      "query"
+    ]
+  },
+  "lab.trouble.query": {
+    "en": "Athena could not put this into a search. Say another way what to look up.",
     "slots": []
   },
   "lab.words": {
@@ -2010,14 +2037,42 @@
     "en": "The roadmap changed since you read it. Read it again.",
     "slots": []
   },
+  "pictures.generate.failed": {
+    "en": "The picture was not drawn: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "pictures.generate.local_only": {
+    "en": "Local-only is on in Settings, and {engine} draws away from this computer.",
+    "slots": [
+      "engine"
+    ]
+  },
   "pictures.generate.none": {
     "en": "No picture generator is set up (“{provider}”).",
     "slots": [
       "provider"
     ]
   },
+  "pictures.generate.not_installed": {
+    "en": "{engine} would draw, but it is not installed here. Install it, or choose in Settings who draws.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "pictures.generate.not_kept": {
+    "en": "The picture was larger than {most} MB, or no picture at all, so it was not kept. The limit is in Settings.",
+    "slots": [
+      "most"
+    ]
+  },
   "pictures.generate.off": {
     "en": "Generated pictures are off in Settings.",
+    "slots": []
+  },
+  "pictures.nowhere": {
+    "en": "Athena has no folder here to keep pictures in.",
     "slots": []
   },
   "pictures.unknown": {
@@ -2933,6 +2988,32 @@
     "slots": [
       "n"
     ]
+  },
+  "search.cannot": {
+    "en": "{engine} cannot search the web. Choose in Settings who searches.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "search.failed": {
+    "en": "The search did not work: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "search.local_only": {
+    "en": "Local-only is on in Settings, so nothing is looked up on the web.",
+    "slots": []
+  },
+  "search.not_installed": {
+    "en": "{engine} would search the web, but it is not installed here. Install it, or choose in Settings who searches.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "search.reading_off": {
+    "en": "Reading public pages is off in Settings, so nothing is looked up.",
+    "slots": []
   },
   "span.days": {
     "en": {

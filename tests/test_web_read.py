@@ -2,23 +2,27 @@
 honoured, only public hosts, at most `pages_read_max` pages a turn, each page's words fenced, each read in
 the project's activity; and finding pages with Claude Code's WebSearch only, keeping the addresses the
 search returned, the query carrying nothing of the person's. No test reaches past loopback: the sites are
-a mock transport, the search a captured run (tests/fixtures/engine_claude_code_search.jsonl)."""
+a mock transport, the search a captured run (tests/fixtures/engine_claude_code_search.jsonl). Who searches is
+a setting, and a search that cannot be made is not one that found nothing."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
 
+from athena import engine as engine_mod
 from athena import web
 from athena.app import Daemon
-from athena.engine import Usage, claude_code
+from athena.engine import CannotRun, EngineError, Usage, claude_code
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
 from athena.errors import ApiError
+from athena.keys import KeyStore
 from athena.needs import lifecycle
 from athena.usage.params import Params
 
@@ -301,6 +305,12 @@ def test_a_listings_search_keeps_its_query_and_only_the_addresses_it_returned(da
     assert found and all(f["url"] in returned for f in found)
 
 
+def test_a_document_is_no_page_a_search_found() -> None:
+    hits = [{"title": "Rules", "url": f"https://a.example/rules{end}"} for end in (".pdf", "", ".docx?v=2")]
+    line = json.dumps({"type": "user", "tool_use_result": {"results": [{"content": hits}]}})
+    assert claude_code.search_results([line]) == [{"url": "https://a.example/rules", "title": "Rules"}]
+
+
 def test_a_pages_words_are_cut_at_the_page_text_max_setting(
     daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -315,3 +325,90 @@ def test_a_pages_words_are_cut_at_the_page_text_max_setting(
         with pytest.raises(ApiError):
             Params(daemon.settings).set("page_text_max", bad)
     assert Daemon.open(None).usage.params.number("page_text_max") == 16000
+
+
+# --- who searches ---------------------------------------------------------------------------------------
+
+
+class Searcher:
+    """An engine that can search: the pages it is given, or what it fails with."""
+
+    id = "codex"
+    model = "gpt"
+    cost_estimated = True
+
+    def __init__(self, pages: list[str], fails: Exception | None = None) -> None:
+        self.pages, self.fails = pages, fails
+        self.asked: list[str] = []
+
+    def search(self, query: str, limit: int) -> Iterator[object]:
+        self.asked.append(query)
+        if self.fails is not None:
+            raise self.fails
+        yield from ({"url": u, "title": "A page"} for u in self.pages[:limit])
+        yield Usage(3, 1)
+
+
+class NoSearch:
+    id = "scripted"
+    model = "scripted"
+
+
+def who(monkeypatch: pytest.MonkeyPatch, there: Searcher | None) -> None:
+    """The engine another one gives its searches to: there, or not installed."""
+    monkeypatch.setattr(web.engine_mod, "one_of", lambda *_: there)
+    monkeypatch.setattr(web.engine_mod, "why_not", lambda *_: None if there else "not installed")
+
+
+def test_only_who_searches_changes_hands_and_every_caller_follows(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other, own = Searcher(["https://a.example/1"]), Searcher(["https://b.example/1"])
+    own.id = "claude_code"
+    who(monkeypatch, other)
+    assert [f["url"] for f in web.find(daemon, own, "cake", limit=3)] == ["https://b.example/1"]  # type: ignore[arg-type]
+    Params(daemon.settings).set("search_with", "codex")
+    assert [f["url"] for f in web.find(daemon, own, "cake", limit=3)] == ["https://a.example/1"]  # type: ignore[arg-type]
+    assert [f["url"] for f in web.find(daemon, NoSearch(), "cake", limit=3)] == ["https://a.example/1"]  # type: ignore[arg-type]
+    assert (own.asked, other.asked) == (["cake"], ["cake", "cake"])
+    rows = [r for r in daemon.ledger.page(5)["rows"] if r.get("tag") == "search"]
+    assert sorted(r["engine"] for r in rows) == ["claude_code", "codex", "codex"]  # on the one that searched
+
+
+def test_a_search_that_cannot_be_made_says_why_and_finding_nothing_is_not_that(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def why(engine: Any) -> tuple[str, bool]:
+        with pytest.raises(web.CannotSearch) as e:
+            web.search(daemon, engine, "cake", limit=3)
+        return e.value.said.code["code"], e.value.stands
+
+    assert web.search(daemon, Searcher([]), "cake", limit=3) == []  # type: ignore[arg-type]
+    assert why(NoSearch()) == ("search.cannot", True)
+    assert web.no_search(daemon, "scripted").code["code"] == "search.cannot"  # type: ignore[union-attr]
+    assert why(Searcher([], EngineError("The line broke."))) == ("search.failed", False)
+    assert why(Searcher([], CannotRun("Not signed in."))) == ("search.failed", True)
+    params = Params(daemon.settings)
+    params.set("search_with", "codex")
+    who(monkeypatch, None)
+    assert why(NoSearch()) == ("search.not_installed", True)
+    assert "Codex would search" in web.no_search(daemon, "scripted").text  # type: ignore[union-attr]
+    daemon.settings.set_local_only(True)
+    assert why(NoSearch()) == ("search.local_only", True)
+    params.set("read_sites", False)
+    assert why(Searcher([])) == ("search.reading_off", True)
+
+
+def test_a_model_named_for_one_engine_is_never_asked_of_another(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[dict[str, Any]] = []
+    monkeypatch.setattr(engine_mod, "build_engine", lambda _keys, **how: asked.append(how))
+    daemon.settings.set_engine("claude_code", "opus")
+    engine_mod.one_of(daemon, KeyStore(daemon.data_dir), "codex")
+    daemon.settings.set_engine("codex", "gpt-6.3-astra")
+    engine_mod.one_of(daemon, KeyStore(daemon.data_dir), "codex")
+    assert [(a["stored"], a["model"]) for a in asked] == [
+        ("codex", engine_mod.DEFAULT_CODEX_MODEL),
+        ("codex", "gpt-6.3-astra"),
+    ]

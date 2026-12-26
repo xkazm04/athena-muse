@@ -25,9 +25,17 @@ CODES: dict[str, Entry] = {
     # What she could not prepare, and why.
     "lab.trouble.asks": "Athena could not prepare the next question.",
     "lab.trouble.drafts": "Athena could not draft ahead.",
+    "lab.trouble.lookup": "Athena could not use what she looked up.",
+    "lab.trouble.query": "Athena could not put this into a search. Say another way what to look up.",
+    "lab.trouble.nothing": "Athena looked up “{query}” and found no page she could read.",
     "lab.held.plan": "Your plan is nearly used up, so Athena prepares nothing until there is room.",
     "lab.held.budget": "This month's budget is used up, so Athena prepares nothing until there is room.",
     # What a design may use beside the model, and why not.
-    "lab.pictures.none": "Athena does not draw for a design yet.",
-    "lab.search.none": "Athena does not look things up on the web for a design yet.",
+    "lab.pictures.off": "Pictures for a design are off in Settings.",
+    "lab.pictures.full": (
+        "This design has had the one picture you allow. The limit is in Settings.",
+        "This design has had the {n} pictures you allow. The limit is in Settings.",
+    ),
+    "lab.pictures.held": "The plan that draws is nearly used up, so nothing is drawn until there is room.",
+    "lab.search.off": "Looking things up for a design is off in Settings.",
 }

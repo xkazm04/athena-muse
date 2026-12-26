@@ -21,24 +21,25 @@ from collections.abc import Collection, Iterable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast
 
-from athena import admission, pictures
+from athena import admission
 from athena.clock import mint, now_iso
-from athena.codes import Said, said
+from athena.codes import said
 from athena.contracts import (
     LAB_SENTENCE_MAX,
     Lab,
     LabAsk,
     LabChanged,
+    LabHeld,
     LabMoved,
     LabRound,
     LabSourceOf,
     LabSummary,
-    LabTool,
-    LabTools,
     LabTrouble,
+    PictureRef,
 )
 from athena.errors import ApiError
 from athena.lab import changes as lab
+from athena.lab import pictured, tools
 from athena.lab.changes import Applied, Design, alive
 from athena.lab.reading import NAME_MAX, OPTIONS_MIN, homed
 from athena.lab.store import PERSONS, Body, Kept, Labs
@@ -52,6 +53,7 @@ Ask = dict[str, Any]
 
 ROUND_PREFIX = "r_"
 ASK_PREFIX = "q_"
+LOOKUP_PREFIX = "l_"
 #: What a closed project refuses here (`refusals.doing.lab`).
 DOING = "its design no longer changes"
 _ENDS = re.compile("[.!?](?=\\s|$)|[\u3002\uff1f\uff01\u061f\n]")  # where a sentence ends, in any script
@@ -119,23 +121,35 @@ def view(daemon: Daemon, space_id: str) -> Lab:
     name, kept, rounds, last = Labs(daemon.store).read(space_id)
     design = kept["design"]
     ideas = {k: _idea_shown(design, i) for k, i in design["ideas"].items()}
-    return wire(
+    areas = {k: _pictured(a, pictured.of_area(kept, k)) for k, a in design["areas"].items()}
+    shown = wire(
         space_id,
         name,
         kept["sentence"],
         kept["rev"],
-        {**design, "ideas": ideas},
-        [_ask_shown(design, a) for a in kept["asks"]],
+        {**design, "areas": areas, "ideas": ideas},
+        [_ask_shown(kept, a) for a in kept["asks"]],
         daemon.lab.doing(space_id),
         rounds,
-        tools(daemon),
+        tools.wire(daemon, space_id, kept),
         last=last,
         trouble=kept.get("trouble"),
     )
+    if "held" in kept:
+        shown["held"] = kept["held"]
+    return shown
 
 
-def _ask_shown(design: Design, ask: Ask) -> LabAsk:
-    options = [{**o, "touches": lab.touches(design, o["changes"])} for o in ask["options"]]
+def _pictured(row: dict[str, Any], picture: PictureRef | None) -> dict[str, Any]:
+    return row if picture is None else {**row, "picture": picture}
+
+
+def _ask_shown(kept: Kept, ask: Ask) -> LabAsk:
+    design = kept["design"]
+    options = [
+        {**_pictured(o, pictured.of_option(kept, o)), "touches": lab.touches(design, o["changes"])}
+        for o in ask["options"]
+    ]
     touched = list(dict.fromkeys(p for o in options for p in o["touches"]))
     return cast("LabAsk", {**ask, "options": options, "touches": touched})
 
@@ -143,18 +157,6 @@ def _ask_shown(design: Design, ask: Ask) -> LabAsk:
 def _idea_shown(design: Design, idea: dict[str, Any]) -> dict[str, Any]:
     shown = {k: v for k, v in idea.items() if k != "basis_rev"}  # the daemon's alone
     return {**shown, "touches": lab.touches(design, idea["changes"])}
-
-
-def tools(daemon: Daemon) -> LabTools:
-    """What a design may use beside the model. Neither is built yet, so each says why not."""
-    return {
-        "pictures": _off(pictures.why_none(daemon) or said("lab.pictures.none")),
-        "search": _off(said("lab.search.none")),
-    }
-
-
-def _off(why: Said) -> LabTool:
-    return {"on": False, "why": why.text, "why_code": why.code}
 
 
 def listed(daemon: Daemon) -> list[LabSummary]:
@@ -223,15 +225,33 @@ def _moved(daemon: Daemon, space_id: str, round_: LabRound) -> LabMoved:
     return {"lab": view(daemon, space_id), "round": round_}
 
 
-def trouble(daemon: Daemon, space_id: str, why: LabTrouble | None) -> None:
-    """What she was on failed, or (None) is tried again. The design has not moved."""
+@contextmanager
+def noting(daemon: Daemon, space_id: str) -> Iterator[Kept]:
+    """What is kept beside the design, changed: no round and no revision, and nobody is told."""
     labs = Labs(daemon.store)
     with daemon.store.tx():
         kept = labs.get(space_id)
+        yield kept
+        labs.note(space_id, kept)
+
+
+def trouble(daemon: Daemon, space_id: str, why: LabTrouble | None) -> None:
+    """What she was on failed, or (None) is tried again. The design has not moved."""
+    with noting(daemon, space_id) as kept:
         kept.pop("trouble", None)
         if why is not None:
             kept["trouble"] = why
-        labs.note(space_id, kept)
+
+
+def held(daemon: Daemon, space_id: str, why: LabHeld | None) -> None:
+    """Why she prepares nothing for now, or (None) that she may again. Told only when that is news."""
+    if stand(daemon, space_id).kept.get("held") == why:
+        return
+    with noting(daemon, space_id) as kept:
+        kept.pop("held", None)
+        if why is not None:
+            kept["held"] = why
+    tell(daemon, space_id)
 
 
 def _told(
@@ -428,10 +448,13 @@ def words(
     basis: Basis,
     ask_id: str | None = None,
     stay: Collection[str] | None = None,
+    *,
+    look_up: str = "",
 ) -> LabMoved:
     """The person's own words, read by a model as changes; they answer that question when it still waits.
     `stay`: the waiting questions that still make sense beside them, which no rule could tell; the others
-    leave, and so does one that came while the words were read. None: all may stay."""
+    leave, and so does one that came while the words were read. None: all may stay. `look_up`: what they
+    asked to have looked up, which goes with this round when it is taken back."""
     with _changing(daemon, space_id) as (labs, kept):
         if labs.newest(space_id, "undo") != basis.undone:
             raise ApiError("space_busy", said("lab.words.overtaken"))
@@ -445,6 +468,8 @@ def words(
             labs, space_id, kept, "words", made,
             changes=changes, asked=ask, over=over, said=said_, reply=reply, **more,
         )  # fmt: skip
+        if look_up:
+            _to_look_up(kept, [(look_up, "")], kept["rev"])
     return _moved(daemon, space_id, told)
 
 
@@ -505,6 +530,7 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
         fits = [f for a in queue.values() if (f := _fitted(design, design, a)) is not None]
         fits.sort(key=lambda a: (asked is None or a["id"] != asked["id"], _turn(a)))
         kept["asks"], kept["design"] = fits, design
+        kept["lookups"] = [x for x in kept.get("lookups", []) if x["rev"] < since]
         told = _told(labs, space_id, "undo", _between(was, design), of=last["id"])
         labs.add_round(
             space_id,
@@ -549,28 +575,32 @@ def ready(
     *,
     undone: int | None = None,
     name: str = "",
+    over: Collection[str] = (),
 ) -> list[str]:
     """Questions written for the design at `basis_rev`, put behind the ones that wait: each only as it fits
     the design as it stands now, and none in the words of one waiting or put away. Answers the ids they
     were given. No round: the design does not move. With `name`, the project is called that, once, while it
-    still has the name made by rule."""
+    still has the name made by rule. `over`: those waiting that a later step has settled; they leave, but
+    never the first, which the person may be reading."""
     added: list[str] = []
     named = False
     try:
         with _changing(daemon, space_id) as (labs, kept):
             if _late(labs, space_id, undone):
                 raise _Nothing
+            stay = [a for n, a in enumerate(kept["asks"]) if not n or a["id"] not in over]
             words = {_same(a["ask"]) for a in [*kept["asks"], *kept["skipped"]]}
             for raw in asks:
                 ask = {**raw, "id": mint(ASK_PREFIX), "basis_rev": basis_rev}
                 fits = _fitted(kept["design"], kept["design"], ask)
-                if fits is None or _same(fits["ask"]) in words:
+                if fits is None or _same(fits["ask"]) in words or not _may_ask(kept, fits):
                     continue
                 words.add(_same(fits["ask"]))
-                kept["asks"].append(fits)
+                stay.append(fits)
                 added.append(fits["id"])
-            if not added:
+            if not added and len(stay) == len(kept["asks"]):
                 raise _Nothing
+            kept["asks"] = stay
             kept["asks"].sort(key=_turn)
             if name and (first := kept.pop("first_name", None)) is not None:
                 named = daemon.spaces.get(space_id)["name"] == first
@@ -583,6 +613,57 @@ def ready(
     return added
 
 
+def _may_ask(kept: Kept, ask: Ask) -> bool:
+    """Whether a question about a tool is the first of its kind in this design; it is then noted."""
+    opens = [o["opens"] for o in ask["options"] if o.get("opens")]
+    offered = kept.setdefault("offered", [])
+    if any(tool in offered for tool in opens):
+        return False
+    offered += opens
+    return True
+
+
+def connected(daemon: Daemon, space_id: str) -> None:
+    """A question whether to connect a tool leaves once that tool is there."""
+    here = {k for k, v in tools.wire(daemon, space_id, stand(daemon, space_id).kept).items() if v["on"]}  # type: ignore[index]
+
+    def done(ask: Ask) -> bool:
+        return any(o.get("opens") in here for o in ask["options"])
+
+    try:
+        with _changing(daemon, space_id) as (_, kept):
+            stay = [a for a in kept["asks"] if not done(a)]
+            if len(stay) == len(kept["asks"]):
+                raise _Nothing
+            kept["asks"] = stay
+    except _Nothing:
+        pass
+
+
+def _to_look_up(kept: Kept, wanted: Iterable[tuple[str, str]], rev: int) -> None:
+    rows = [{"id": mint(LOOKUP_PREFIX), "query": q, "area": area, "rev": rev} for q, area in wanted]
+    kept["lookups"] = [*kept.get("lookups", []), *rows]
+
+
+def look_up(daemon: Daemon, space_id: str, wanted: list[tuple[str, str]], basis: Basis, *, most: int) -> None:
+    """What her drafts rest on, each a query and its area, to be looked up. No more than `most` of her own
+    wait: the newest, which know the design best."""
+    if not wanted:
+        return
+    with noting(daemon, space_id) as kept:
+        if not _late(Labs(daemon.store), space_id, basis.undone):
+            _to_look_up(kept, wanted, basis.rev)
+            hers = [x["id"] for x in kept["lookups"] if x["area"]][-most:]
+            kept["lookups"] = [x for x in kept["lookups"] if not x["area"] or x["id"] in hers]
+
+
+def scenes(daemon: Daemon, space_id: str, said_: dict[str, str]) -> None:
+    """What the pictures of areas show that were opened without a word about it."""
+    if said_:
+        with noting(daemon, space_id) as kept:
+            kept["draws"] = {**said_, **kept.get("draws", {})}  # the first one stands
+
+
 def add(
     daemon: Daemon,
     space_id: str,
@@ -592,9 +673,12 @@ def add(
     *,
     basis_rev: int | None = None,
     undone: int | None = None,
+    reply: str = "",
+    looked_up: str = "",
 ) -> LabRound | None:
     """Athena's own round: drafts or finds, and ideas (`{name, text, changes}`) kept apart until the person
-    takes one. None, and nothing written, when nothing of it fits."""
+    takes one. None, and nothing written, when nothing of it fits, unless it has a `reply` to something the
+    person asked for."""
     wanted = list(changes)
     try:
         with _changing(daemon, space_id) as (labs, kept):
@@ -616,9 +700,11 @@ def add(
                         "basis_rev": kept["rev"] if basis_rev is None else basis_rev,
                     },
                 )
-            if len(made.dropped) == len(wanted) and kept["ideas_made"] == had:
+            if len(made.dropped) == len(wanted) and kept["ideas_made"] == had and not reply:
                 raise _Nothing
-            told = _round(labs, space_id, kept, source, made, changes=wanted)
+            said_: dict[str, Any] = {"reply": reply, "looked_up": looked_up}
+            more = {k: v for k, v in said_.items() if v}
+            told = _round(labs, space_id, kept, source, made, changes=wanted, **more)
     except _Nothing:
         return None
     return told

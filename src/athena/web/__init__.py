@@ -16,12 +16,13 @@ count against `pages_read_max` together, and an address read again in the same t
 A read with no turn open counts in the space's own window of `LOOSE_S` seconds, so a caller that opens
 none is still capped.
 
-**Finding pages.** Claude Code runs with `--tools ""` (engine/claude_code.py), so she has no search of
-her own: `find` asks an engine that can (`engine.search`: Claude Code's built-in WebSearch only, in a
-call of its own) and keeps only addresses the search itself returned, never one the model wrote. The
-query is the daemon's (`query_of`: the item and the place), and anything in it that reads as an email,
-a phone number or an address is taken out before it is sent. An engine that cannot search finds
-nothing, so only addresses the person gave are read.
+**Finding pages.** An engine's turns have no search of their own: `search` asks one that can
+(`engine.search`: Claude Code's or Codex's own web search, in a call that can do nothing else) and keeps
+only addresses the search itself returned, never one the model wrote. Who searches is the setting
+`search_with`: the project's own engine, or one of those two; only the searching changes hands, never the
+thinking. The query is the caller's, and anything in it that reads as an email, a phone number or an
+address is taken out before it is sent. When no search can be made, `search` raises why (`CannotSearch`),
+which is not the same as finding nothing; `find`, for a caller that goes on without pages, answers none.
 
 These shapes are the daemon's own; no route answers them.
 """
@@ -46,8 +47,12 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from athena import clock
+from athena import engine as engine_mod
+from athena.codes import Said, said, sentence
 from athena.connectors._fence import cut_text, wrap_untrusted
-from athena.engine import EngineError, Usage
+from athena.contracts import EngineId, Surface
+from athena.engine import LABELS, CannotRun, EngineError, Usage
+from athena.keys import KeyStore
 from athena.spend import SpendRefused
 from athena.usage.params import Params
 
@@ -449,6 +454,95 @@ def query_of(item: str, place: str | None) -> str:
 
 #: An engine's search, as `engine.search` answers: the pages it found, then the call's usage.
 Search = Callable[[str, int], Iterator["Found | Usage"]]
+#: The engines that have one.
+SEARCHERS: tuple[EngineId, ...] = ("claude_code", "codex")
+
+
+class CannotSearch(Exception):
+    """No search was made: `said` is why, with what changes it. `stands`: until somebody changes it."""
+
+    def __init__(self, why: Said, *, stands: bool) -> None:
+        super().__init__(why.text)
+        self.said = why
+        self.stands = stands
+
+
+def who_searches(daemon: Daemon, own: EngineId) -> EngineId:
+    """The engine that searches for a project whose engine is `own`."""
+    chosen = str(Params(daemon.settings).get("search_with"))
+    return next((e for e in SEARCHERS if e == chosen), own)
+
+
+def no_search(daemon: Daemon, own: EngineId) -> Said | None:
+    """Why nothing can be searched for a project on `own`, as far as this computer tells without asking a
+    program or a network; None when it can be tried."""
+    if not reading_on(daemon):
+        return said("search.reading_off")
+    who = who_searches(daemon, own)
+    if who not in SEARCHERS:
+        return said("search.cannot", engine=LABELS[who])
+    if engine_mod.why_not(daemon, KeyStore(daemon.data_dir), who) is None:
+        return None
+    if daemon.settings.local_only():
+        return said("search.local_only")
+    return said("search.not_installed", engine=LABELS[who])
+
+
+def _searcher(daemon: Daemon, engine: Engine) -> Engine:
+    """The engine that searches: the caller's own, unless the person gave the searching to another."""
+    if (who := who_searches(daemon, engine.id)) == engine.id:
+        if callable(getattr(engine, "search", None)):
+            return engine
+        raise CannotSearch(said("search.cannot", engine=LABELS[engine.id]), stands=True)
+    if (why := no_search(daemon, engine.id)) is not None:
+        raise CannotSearch(why, stands=True)
+    try:
+        return engine_mod.one_of(daemon, KeyStore(daemon.data_dir), who)
+    except EngineError as e:
+        raise CannotSearch(failed(e), stands=True) from e
+
+
+def failed(e: EngineError | SpendRefused) -> Said:
+    """Why a search that was tried did not work, in the reader's language where the reason has a code."""
+    return said("search.failed", why=sentence(e.reason) or e.reason)
+
+
+def search(
+    daemon: Daemon,
+    engine: Engine,
+    query: str,
+    *,
+    limit: int,
+    space_id: str = "",
+    budget: Budget | None = None,
+    surface: Surface = "turn",
+) -> list[Found]:
+    """At most `limit` pages for `query`, each once. The search is one call of its own, held against the
+    project's limits (and the turn's, given its `budget`) and on the ledger as `surface`, tagged `search`.
+    Raises CannotSearch when none was made; an empty list is a search that found nothing."""
+    if not reading_on(daemon):
+        raise CannotSearch(said("search.reading_off"), stands=True)
+    asked = clean_query(query)
+    if not asked or limit < 1:
+        return []
+    who = _searcher(daemon, engine)
+    ask = cast("Search", who.search)  # type: ignore[attr-defined]
+    messages = [{"role": "user", "content": asked}]
+    found: list[Found] = []
+    try:
+        with daemon.spend.held(who, space_id, messages, [], budget, surface=surface, tag="search") as hold:
+            for item in hold.watch(ask(asked, limit)):
+                if isinstance(item, dict) and isinstance(item.get("url"), str):
+                    found.append(item)
+    except (EngineError, SpendRefused) as e:
+        raise CannotSearch(failed(e), stands=isinstance(e, CannotRun)) from e
+    out: list[Found] = []
+    for page in found:
+        parts = urlsplit(page["url"])
+        fresh = all(normal(o["url"]) != normal(page["url"]) for o in out)
+        if fresh and parts.scheme in ("http", "https") and parts.hostname:
+            out.append(page)
+    return out[:limit]
 
 
 def find(
@@ -460,27 +554,10 @@ def find(
     space_id: str = "",
     budget: Budget | None = None,
 ) -> list[Found]:
-    """At most `limit` pages for `query`, from an engine that can search; none from one that cannot, or
-    while `read_sites` is off. The search is one call of its own, held against the project's limits (and
-    the turn's, given its `budget`) and on the ledger as the turn's, tagged `search`."""
-    search = cast("Search | None", getattr(engine, "search", None))
-    asked = clean_query(query)
-    if not reading_on(daemon) or not callable(search) or not asked or limit < 1:
-        return []
-    messages = [{"role": "user", "content": asked}]
-    found: list[Found] = []
+    """`search` for a caller that goes on without pages: none when no search could be made, with why in the
+    log."""
     try:
-        with daemon.spend.held(engine, space_id, messages, [], budget, surface="turn", tag="search") as hold:
-            for item in hold.watch(search(asked, limit)):
-                if isinstance(item, dict) and isinstance(item.get("url"), str):
-                    found.append(item)
-    except (EngineError, SpendRefused) as e:
-        log.info("web: the search for %r found nothing: %s", asked, e.reason)
+        return search(daemon, engine, query, limit=limit, space_id=space_id, budget=budget)
+    except CannotSearch as e:
+        log.info("web: nothing was searched for %r: %s", clean_query(query), e)
         return []
-    out: list[Found] = []
-    for page in found:
-        parts = urlsplit(page["url"])
-        fresh = all(normal(o["url"]) != normal(page["url"]) for o in out)
-        if fresh and parts.scheme in ("http", "https") and parts.hostname:
-            out.append(page)
-    return out[:limit]

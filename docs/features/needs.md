@@ -11,7 +11,8 @@ parts of a report. Beside the answer stand the questions that would change it, a
 each of at most `options_max` (6) options a careful planner would give: a note on what it means, the
 approach it stands for (the usual practice for the place or culture, an economic variant, one that stands
 out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
-a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
+a provider that draws while a person waits (none today: Codex takes half a minute and draws for Think lab
+only, so they show without one). An ask's id is the daemon's, from its words. At most
 one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
 car) is answered first, or with the questions for its basic facts when they are missing (for a flat its
 size, rooms and place); its page holds a table "What sets its price", which the overview draws its
@@ -324,7 +325,7 @@ good (UI night). Its routes take any revision's record id. Three kinds:
   one search finds pages (`web.find`, the item and the place only), at most `pages_read_max` are read,
   and a second call names suppliers from them: each carries its page's address, only a figure the page
   states, and only a picture the page shows, kept from it. A general option that is visual gets a
-  generated picture once a generator is set up (none is this round; `pictures_generator`). Every picture
+  generated picture once a generator quick enough for it is set up (none is; `pictures_generator`). Every picture
   says on it where it came from: the supplier's host, or Generated. Choosing one
   (`POST .../choose`) marks it and moves the line's cost to it: a supplier's figure is kept with its page
   as the source, any other as assumed. The total moves with it at once.
@@ -349,7 +350,8 @@ with its address. A page's words reach a model only inside a fence that says the
 instructions, and at most `page_text_max` characters of them (16,000 by default, 2,000 to 50,000). With `read_sites` off nothing is read and nothing searched. Signed-in sites stay with her
 browser's trust (ADR 0014).
 
-**Finding pages.** Claude Code otherwise runs with every built-in tool off. To find pages, one call of
+**Finding pages.** Who searches is `search_with`: the project's own engine (the default), Claude Code or
+Codex. Claude Code otherwise runs with every built-in tool off. To find pages, one call of
 its own runs with WebSearch alone (`--tools WebSearch`, no MCP server), its prompt only the daemon's
 query: the item and the place, with whatever reads as an email, a phone number or an address taken out.
 Only the addresses the search itself returned are kept, never one the model wrote; it is asked to
@@ -408,7 +410,7 @@ estimated $0.03, Claude Code reading the results on Haiku inside it.
   signed-in sites, each page under the person's eye; a public page needs neither. So the daemon reads
   public pages itself, read-only as above: robots.txt honoured, public hosts only, capped per turn,
   each read listed, the text fenced as data. Pages are found with Claude Code's own WebSearch in a call
-  that can do nothing else, so a search costs a call of the plan and only Claude Code can search; a site
+  that can do nothing else, so a search costs a call of the plan, and only Claude Code and Codex can search; a site
   that draws its words with script, or bars robots, gives nothing. `read_sites` off undoes it.
 - **ADR NEXT-m: questions first for a project-like need; keeping asked in the panel** (23 December 2026).
   The owner's wedding: "Starting from center Q&A interface to ask user about scope defining questions",

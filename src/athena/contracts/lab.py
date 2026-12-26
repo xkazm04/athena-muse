@@ -280,6 +280,7 @@ class LabRound(TypedDict):
     idea: NotRequired[str]  # the idea's name, when the round took one or refused it
     taken: NotRequired[bool]  # with `idea`
     reply: NotRequired[str]  # Athena's
+    looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
     of: NotRequired[str]  # undo: the round it took back; every later one went with it
     taken_back: NotRequired[bool]

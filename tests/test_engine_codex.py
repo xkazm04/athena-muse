@@ -19,6 +19,7 @@ from athena.app import Daemon
 from athena.engine import (
     DEFAULT_CODEX_MODEL,
     LABELS,
+    CannotRun,
     EngineError,
     McpAccess,
     TextDelta,
@@ -356,3 +357,136 @@ def test_a_breach_stops_the_turn_with_the_reason(daemon: Daemon) -> None:
     assert "so Athena stopped it" in events[-1]["reason"]
     [row] = daemon.ledger.page(5)["rows"]
     assert row["engine"] == "codex" and row["ok"] is False
+
+
+# --- a call with one tool of Codex's own on --------------------------------------------------------
+# Both streams were captured from codex-cli 0.177.4 on 2026-12-26, cut to three pages and one of them twice.
+
+THREAD = "00000000-0000-7000-8000-000000000002"  # the one in engine_codex_draw.jsonl
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+
+
+def switched(argv: list[str], how: str) -> set[str]:
+    return {argv[i + 1] for i, a in enumerate(argv) if a == how}
+
+
+def test_a_search_has_the_web_and_nothing_else_and_the_pages_come_from_its_own_item() -> None:
+    fake = Fake(lines("engine_codex_search.jsonl"))
+    *pages, usage = fake.engine().search("tallest lighthouse in the world height", 5)
+    assert [p["url"].split("/")[2] for p in pages] == [
+        "www.guinnessworldrecords.com", "www.worldatlas.com", "en.wikipedia.org",
+    ]  # fmt: skip
+    assert pages[2]["title"] == "List of tallest lighthouses" and "tower height" in pages[2]["snippet"]
+    assert usage.input_tokens == 8656
+    [run] = fake.runs
+    assert "web_search='live'" in run.argv and "web_search='disabled'" not in run.argv
+    assert switched(run.argv, "--enable") == set() and "image_generation" in switched(run.argv, "--disable")
+    assert not any("mcp_servers" in a for a in run.argv)
+    assert run.stdin == "Search: tallest lighthouse in the world height"
+    assert len(list(fake.engine().search("tallest lighthouse", 2))) == 3  # two pages and the usage
+
+
+def test_an_address_codex_only_wrote_is_no_page_and_no_search_is_not_nothing_found() -> None:
+    wrote = json.dumps(
+        {"type": "item.completed", "item": {"type": "agent_message", "text": "https://made-up.example/a"}}
+    )
+    first, turn, *_, done = lines("engine_codex_search.jsonl")
+    said = reason(Fake([first, turn, wrote, done]).engine().search("lighthouse height", 3))
+    assert said == "Codex answered without searching the web"
+    empty = json.dumps({"type": "item.completed", "item": {"type": "web_search", "results": []}})
+    assert [type(x) for x in Fake([first, turn, empty, wrote, done]).engine().search("x y", 3)] == [Usage]
+
+
+def test_a_document_a_search_brings_takes_no_place_of_a_page() -> None:
+    """Six of eight were PDFs in a real search, and each would have used up one of the pages a turn reads."""
+    urls = ("https://a.example/Guide%20.PDF#page=47", "https://b.example/pdf-guides", "https://c.example/x")
+    item = {"type": "web_search", "results": [{"url": u, "title": "A"} for u in urls]}
+    first, turn, *_, done = lines("engine_codex_search.jsonl")
+    run = [first, turn, json.dumps({"type": "item.completed", "item": item}), done]
+    *pages, _ = Fake(run).engine().search("lamp hours", 2)
+    assert [p["url"] for p in pages] == [*urls[1:]]
+
+
+@pytest.mark.parametrize("call", ["search", "draw"])
+def test_the_one_tool_that_is_on_lets_no_other_through(call: str) -> None:
+    [write] = [ln for ln in lines("engine_codex_own_tools.jsonl") if '"type":"command_execution"' in ln]
+    fake = Fake([write, *lines("engine_codex_search.jsonl")])
+    run = fake.engine().search("lighthouse height", 3) if call == "search" else fake.engine().draw("A shed")
+    assert "Codex tried to run a command" in reason(run) and fake.closed
+    assert "search the web" in (breach({"type": "web_search"}) or "")  # in every other call, as before
+    assert breach({"type": "web_search"}, "image_generation") is not None
+
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Codex's folder, with what the person drew there themselves."""
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
+    mine = tmp_path / "codex" / "generated_images" / "00000000-0000-7000-8000-00000000000a"
+    mine.mkdir(parents=True)
+    (mine / "call_mine.png").write_bytes(PNG + b"mine")
+    return tmp_path / "codex" / "generated_images"
+
+
+def everything(folder: Path) -> list[str]:
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*"))
+
+
+def drawing(home: Path, name: str = "call_1.png", data: bytes = PNG) -> Callable[[CliCall], None]:
+    def during(_: CliCall) -> None:
+        (home / THREAD).mkdir(exist_ok=True)
+        (home / THREAD / name).write_bytes(data)
+
+    return during
+
+
+def test_a_picture_is_taken_from_this_runs_own_folder_which_is_then_as_it_was(home: Path) -> None:
+    before = everything(home)
+    fake = Fake(lines("engine_codex_draw.jsonl"), during=drawing(home))
+    picture, usage = fake.engine().draw("A small shed at dusk")
+    assert picture == PNG and usage.output_tokens == 103 and everything(home) == before
+    [run] = fake.runs
+    assert switched(run.argv, "--enable") == {"image_generation"} and "web_search='disabled'" in run.argv
+    assert "image_generation" not in switched(run.argv, "--disable") and run.argv[-1] == "-"
+    assert run.stdin == "The picture: A small shed at dusk"
+    assert "no letters" in fake.files[codex_mod.SYSTEM_FILE]
+
+
+def test_what_is_not_this_runs_stays_in_codexs_folder(home: Path) -> None:
+    old = home / THREAD / "call_0.png"
+
+    def during(_: CliCall) -> None:
+        drawing(home)(_)
+        old.write_bytes(PNG + b"older")
+        os.utime(old, (time.time() - 3600,) * 2)
+
+    picture, _ = Fake(lines("engine_codex_draw.jsonl"), during=during).engine().draw("A shed")
+    assert picture == PNG and old.exists() and len(everything(home)) == 4
+
+
+@pytest.mark.parametrize("thread", ["../00000000-0000-7000-8000-00000000000a", "", "t1", None])
+def test_a_run_whose_folder_cannot_be_named_takes_and_removes_nothing(home: Path, thread: Any) -> None:
+    first, *rest = lines("engine_codex_draw.jsonl")
+    started = json.dumps({**json.loads(first), "thread_id": thread})
+    before = everything(home)
+    said = reason(Fake([started, *rest]).engine().draw("A shed"))
+    assert said == "Codex answered without a picture" and everything(home) == before
+
+
+def test_a_drawing_that_ended_early_leaves_nothing_behind_either(home: Path) -> None:
+    before = everything(home)
+    first, turn, *_ = lines("engine_codex_draw.jsonl")
+    failed = json.dumps({"type": "turn.failed", "error": {"message": "limit reached"}})
+    fake = Fake([first, turn, failed], during=drawing(home))
+    assert "limit reached" in reason(fake.engine().draw("A shed")) and everything(home) == before
+
+
+def test_what_stands_until_somebody_acts_is_told_from_what_may_pass() -> None:
+    def kind(run: Iterator[Any]) -> type[EngineError]:
+        with pytest.raises(EngineError) as e:
+            list(run)
+        return type(e.value)
+
+    stream = lines("engine_codex_search.jsonl")
+    assert kind(Fake(stream, status=SIGNED_OUT).engine().search("x y", 1)) is CannotRun
+    assert kind(Fake([], errors="Error: unknown feature flag: x").engine().search("x y", 1)) is CannotRun
+    assert kind(Fake([], errors="Error: the line broke").engine().search("x y", 1)) is EngineError
