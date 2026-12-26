@@ -1,7 +1,7 @@
 // What a card says of itself: the order the merges of one line are signed in (ADR 0102).
 
 import { describe, expect, it } from "vitest";
-import { decidedFirst, inTurn, namedRuns } from "./cards";
+import { above, decidedFirst, inTurn, namedRuns } from "./cards";
 import type { Card } from "./contract";
 
 const card = (id: string, args: Record<string, unknown> = {}, action = "run_merge"): Card => ({
@@ -32,6 +32,14 @@ describe("a line of merges", () => {
     expect(decidedFirst(c, [c, b])).toBe(b);
     expect(decidedFirst(c, [c])).toBeUndefined();
     expect(decidedFirst(a, line)).toBeUndefined();
+  });
+
+  it("says which cards stand on one", () => {
+    const [c, , b, a] = line as [Card, Card, Card, Card];
+    expect(above(a, line)).toEqual([c, b]);
+    expect(above(b, line)).toEqual([c]);
+    expect(above(c, line)).toEqual([]);
+    expect(above(card("x", { run: "a" }, "remember"), line)).toEqual([]);
   });
 
   it("reads only what a merge's card names", () => {

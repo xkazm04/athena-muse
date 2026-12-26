@@ -310,6 +310,7 @@ describe("read what you sign", () => {
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Go to that card" })));
     expect(useSheet.getState().at).toBe("r1");
     expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    expect(bare(sheet().textContent)).toContain("Built on this one and waiting too: r2.");
     // decided, the other has its turn
     await file([merge("r2", ["r1"])]);
     await act(async () => useSheet.setState({ at: "r2" }));

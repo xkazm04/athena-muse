@@ -353,7 +353,7 @@ export const openwork = {
   "openwork.runs.mergeAfter": "يأتي دمجه بعد دمج آخر ينتظرك أيضًا: {goal}",
   "openwork.runs.buildsOn": "بدأ من العمل المنجز في: {goals}",
   "openwork.runs.leftOut": "بدأ من دون عمل ينتظر توقيعك: {goals}",
-  "openwork.runs.takenOff": "أُخرج من تحته عمل رُفض: {goals}",
+  "openwork.runs.takenOff": "أُخرج من تحته عمل رُفض أو سُحب: {goals}",
   "openwork.runs.started": "بدأ {when}",
   "openwork.runs.byItself": "بدأ من تلقاء نفسه",
 

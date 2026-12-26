@@ -749,11 +749,25 @@ describe("a goal whose run waits for the signature", () => {
     expect(row.textContent).toContain(`Its merge comes after one that waits for you too: ${title}`);
   });
 
+  it("reads the runs and the goals again at every change of the project, its time the same", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+    await open({ goals: goals("review") });
+    vi.mocked(api.spaces).mockResolvedValue(useMain.getState().spaces); // two changes in one second
+    const [runs, roads] = [vi.mocked(api.agentRuns).mock.calls.length, vi.mocked(api.roadmap).mock.calls.length];
+    await act(async () => useMain.getState().handleEvent({ type: "space_changed", space_id: "spc_other" }));
+    expect(api.agentRuns).toHaveBeenCalledTimes(runs);
+    await act(async () => useMain.getState().handleEvent({ type: "space_changed", space_id: "spc_shop" }));
+    expect(api.agentRuns).toHaveBeenCalledTimes(runs + 1);
+    expect(api.roadmap).toHaveBeenCalledTimes(roads + 1);
+    await act(async () => useMain.getState().handleEvent({ type: "resync" }));
+    expect(api.agentRuns).toHaveBeenCalledTimes(runs + 2);
+  });
+
   it("says that a run was taken off declined work, and nothing of the line once it is decided", async () => {
     const gone: AgentRun = { ...waiting, id: "run_g", goal: "goal_2", status: "stopped", card: undefined };
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, taken_off: ["run_g"] }, { ...waiting, id: "run_d", status: "done", builds_on: ["run_g"] }, gone] });
     await open({ goals: goals("review") });
-    await waitFor(() => expect(panel("Runs").textContent).toContain("Taken off work that was declined: "));
+    await waitFor(() => expect(panel("Runs").textContent).toContain("Taken off work that was declined or taken back: "));
     expect(panel("Runs").textContent).toContain("A merge waits for your signature.");
     expect(panel("Runs").textContent).not.toContain("Started from the finished work");
   });

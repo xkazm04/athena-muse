@@ -1,9 +1,9 @@
 // How the trusted frame shows an agent run's merge (`run_merge`, LIFECYCLE.md "A run"): the goal, the
 // branch and where it goes, which agent, what changed, what the checks said and the agent's own words.
 // What the person should weigh stands above the hold button: whether it ran without a sandbox, that
-// Athena has not read the change, and that what it was built on was declined since.
+// Athena has not read the change, that what it was built on is gone since, and what was built on it.
 
-import { namedRuns } from "../../lib/cards";
+import { above, namedRuns } from "../../lib/cards";
 import type { Card, RunCheck } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { isolated, t } from "../locale/t";
@@ -14,7 +14,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const isCheck = (v: unknown): v is RunCheck => typeof v === "object" && v !== null && typeof (v as RunCheck).command === "string";
 
-export function describeRunCard(card: Card): CardView | null {
+export function describeRunCard(card: Card, waiting: readonly Card[] = []): CardView | null {
   const a = card.args;
   const run = Array.isArray(a.checks) ? a.checks.filter(isCheck) : [];
   const agent = a.agent === "codex" ? "codex" : "claude_code";
@@ -40,6 +40,8 @@ export function describeRunCard(card: Card): CardView | null {
   if (restored.length) checks.push({ text: t("runs.card.restored", { names: restored.map(isolated).join(comma()) }), warn: true });
   const off = namedRuns(card, "taken_off");
   if (off.length) checks.push({ text: t("runs.card.takenOff", { names: off.map((r) => isolated(r.goal)).join(comma()) }), warn: true });
+  const upon = above(card, waiting).map((c) => isolated(str(c.args.goal)));
+  if (upon.length) checks.push({ text: t("runs.card.above", { names: upon.join(comma()) }) });
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
   if (run.length) checks.push({ text: off.length ? t("runs.card.checked.before") : t("runs.card.moved", { branch: isolated(str(a.where)) }) });
   // the checks' own entries and anything else the card carries stay in the exact details

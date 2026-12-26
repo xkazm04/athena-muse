@@ -70,10 +70,17 @@ describe("the merge card", () => {
   it("warns that work under it was declined, and that its checks ran before that", () => {
     const taken_off = [{ run: "agrun_a", goal: "First" }];
     const said = describeRunCard(card({ taken_off }))!.checks!;
-    expect(said.filter((c) => c.warn).at(-1)!.text).toBe("It was built on work that was declined since, and now stands without it: First");
+    expect(said.filter((c) => c.warn).at(-1)!.text).toBe("It was built on work that was declined or taken back since, and now stands without it: First");
     expect(said.at(-1)!.text).toContain("The checks ran before that");
     // without checks there is nothing that ran before
     expect(describeRunCard(card({ taken_off, checks: [] }))!.checks!.at(-1)!.text).toContain("It merges only when");
+  });
+
+  it("says what a decline does to the work that was built on it", () => {
+    const upon = (run: string, goal: string) => card({ run, goal, builds_on: [{ run: "agrun_1", goal: "Describe the project" }] });
+    const said = describeRunCard(card({}), [card({}), upon("agrun_2", "Second"), upon("agrun_3", "Third")])!.checks!.map((c) => c.text);
+    expect(said).toContain("Built on this one and waiting too: Second, Third. If you decline it, they are taken off its work, and one that does not stand without it ends.");
+    expect(describeRunCard(card({}), [card({})])!.checks!.map((c) => c.text).join()).not.toContain("Built on this one");
   });
 
   it("warns when nothing tested the change, and not of a sandbox it ran in", () => {

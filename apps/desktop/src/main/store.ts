@@ -95,6 +95,9 @@ interface Data {
   resynced: number;
   /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
   cardsRev: number;
+  /** Counts each project's `space_changed` events, by project id: what its page read is read again. Its
+   *  `updated` alone does not say it: it counts whole seconds, and not all that changes moves it. */
+  spaceRevs: Record<string, number>;
   /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
    *  new: a project's page reads its apps again. */
   appsChanged: { space: string; n: number };
@@ -177,6 +180,7 @@ const initial = (): Data => ({
   turnDone: { space: "", turn: "", n: 0 },
   resynced: 0,
   cardsRev: 0,
+  spaceRevs: {},
   appsChanged: { space: "", n: 0 },
   sites: {},
   wheel: null,
@@ -316,6 +320,7 @@ export const useMain = create<MainState>()((set, get) => ({
         set({
           resynced: s.resynced + 1,
           cardsRev: s.cardsRev + 1,
+          spaceRevs: Object.fromEntries(s.spaces.map((p) => [p.id, (s.spaceRevs[p.id] ?? 0) + 1])),
           memoryRev: s.memoryRev + 1,
           turnDone: { ...s.turnDone, n: s.turnDone.n + 1 },
           appsChanged: { space: "", n: s.appsChanged.n + 1 },
@@ -340,6 +345,7 @@ export const useMain = create<MainState>()((set, get) => ({
         // The open project's report follows its kinds: a kind added or dropped changes what it shows.
         const open = openReport(s);
         const before = open ? kindsOf(s.spaces, open) : "";
+        if (e.space_id) set({ spaceRevs: { ...s.spaceRevs, [e.space_id]: (s.spaceRevs[e.space_id] ?? 0) + 1 } });
         void s.loadSpaces().then(() => {
           if (open && get().reports[open] && kindsOf(get().spaces, open) !== before) void get().loadReport(open);
         });

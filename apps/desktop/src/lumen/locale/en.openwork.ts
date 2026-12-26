@@ -249,7 +249,7 @@ export const openwork = {
   "openwork.runs.mergeAfter": "Its merge comes after one that waits for you too: {goal}",
   "openwork.runs.buildsOn": "Started from the finished work of: {goals}",
   "openwork.runs.leftOut": "Started without work that waits for your signature: {goals}",
-  "openwork.runs.takenOff": "Taken off work that was declined: {goals}",
+  "openwork.runs.takenOff": "Taken off work that was declined or taken back: {goals}",
   "openwork.runs.started": "Started {when}",
   "openwork.runs.byItself": "Started by itself",
 

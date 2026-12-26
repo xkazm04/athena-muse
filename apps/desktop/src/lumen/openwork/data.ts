@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { AgentRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
-import { reasonOf } from "../../main/store";
+import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useRead, type Load } from "../places/load";
 
@@ -19,8 +19,12 @@ export interface RoadmapHandle {
   reload: () => void;
 }
 
-/** The roadmap of `id`, read again whenever the project changes (`updated`: a run moved a goal). */
+/** What tells one state of a project from the next: its own time, and each word of a change since. */
+const useChange = (id: string, updated: string): string => `${updated} ${useMain((s) => s.spaceRevs[id] ?? 0)}`;
+
+/** The roadmap of `id`, read again whenever the project changes (a run moved a goal). */
 export function useRoadmap(id: string, updated: string): RoadmapHandle {
+  const change = useChange(id, updated);
   const [load, setLoad] = useState<Load<Roadmap>>({ state: "reading" });
   const [refusal, setRefusal] = useState("");
   const [saving, setSaving] = useState(false);
@@ -38,7 +42,7 @@ export function useRoadmap(id: string, updated: string): RoadmapHandle {
       },
     );
   }, [id]);
-  useEffect(reload, [reload, updated]);
+  useEffect(reload, [reload, change]);
   const save = useCallback(
     async (body: RoadmapBody, now = false) => {
       setRefusal("");
@@ -92,12 +96,13 @@ export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
     t("openwork.runs.problem"),
   );
   // the project changed: read again, keeping what is on screen until the answer
-  const seen = useRef(updated);
+  const change = useChange(id, updated);
+  const seen = useRef(change);
   useEffect(() => {
-    if (seen.current === updated) return;
-    seen.current = updated;
+    if (seen.current === change) return;
+    seen.current = change;
     reload();
-  }, [updated, reload]);
+  }, [change, reload]);
   useEffect(() => {
     if (load.state !== "ready" || !load.data.runs.some(underWay)) return;
     const timer = setTimeout(reload, RUNNING_EVERY_MS);

@@ -244,7 +244,8 @@ export interface CardView {
   copy?: { label: string; done: string };
 }
 
-export type CardDescriber = (card: Card) => CardView | null;
+/** `waiting`: the cards that wait with it, for one that says what its answer means for them. */
+export type CardDescriber = (card: Card, waiting?: readonly Card[]) => CardView | null;
 
 /** How the default Use stage draws one kind of report part; the use track registers these. */
 export interface BlockRenderer {

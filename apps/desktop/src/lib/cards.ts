@@ -33,6 +33,10 @@ function below(card: Card, waiting: readonly Card[]): Card[] {
     .flatMap(({ run }) => waiting.find((c) => c.action === "run_merge" && (c.args as Record<string, unknown>).run === run) ?? []);
 }
 
+/** The merges among `waiting` that were built on `card`'s own: a decline of it takes them off its work. */
+export const above = (card: Card, waiting: readonly Card[]): Card[] =>
+  card.action === "run_merge" ? waiting.filter((c) => namedRuns(c, "builds_on").some(({ run }) => run === (card.args as Record<string, unknown>).run)) : [];
+
 /** The waiting card that is decided before `card`: the first merge its own was built on (ADR 0102). */
 export const decidedFirst = (card: Card, waiting: readonly Card[]): Card | undefined => below(card, waiting)[0];
 

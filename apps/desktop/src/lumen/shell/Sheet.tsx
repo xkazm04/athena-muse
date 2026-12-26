@@ -33,12 +33,12 @@ function draftText(card: Card): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
-export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatus | null): SheetItem {
+export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatus | null, waiting: readonly Card[] = []): SheetItem {
   const simulated = !!engine?.simulated;
   const body = draftText(card);
   // A track or the shell says what this kind of card's args mean; any other card shows its args, and says
   // that it has no words for them.
-  const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
+  const own = useRegistry.getState().cards[card.action]?.(card, waiting) ?? null;
   // A record card and a brief say what they would change.
   const change = own ? null : describeChange(card, spaces);
   const args: [string, ReactNode][] = own
@@ -161,7 +161,7 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
   const { cards, held } = usePending(project);
 
   const items = useMemo(() => {
-    const live = [...held.map(localItem), ...cards.map((c) => ({ ...cardItem(c, spaces, engine), after: decidedFirst(c, cards)?.id }))];
+    const live = [...held.map(localItem), ...cards.map((c) => ({ ...cardItem(c, spaces, engine, cards), after: decidedFirst(c, cards)?.id }))];
     const ids = new Set(live.map((i) => i.id));
     // What is being decided, or was just decided here, stays though the daemon no longer lists it.
     const decided = Object.values(runs)

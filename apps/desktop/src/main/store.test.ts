@@ -24,8 +24,9 @@ describe("events were missed", () => {
     vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "spc_b" });
     vi.mocked(api.memory).mockResolvedValue({ items: [], total: 0 } as never);
     vi.mocked(api.spaceSites).mockResolvedValue([]);
-    useMain.setState({ sites: { spc_a: [] } });
+    useMain.setState({ sites: { spc_a: [] }, spaces: [{ id: "spc_a" } as never], spaceRevs: { spc_a: 2 } });
     useMain.getState().handleEvent({ type: "resync" });
+    expect(useMain.getState().spaceRevs).toEqual({ spc_a: 3 });
     await vi.waitFor(() => expect(useMain.getState().active).toBe("spc_b"));
     for (const read of [api.spaces, api.ledger, api.engine, api.settings]) expect(read).toHaveBeenCalled();
     expect(api.cards).toHaveBeenCalledWith("waiting");
