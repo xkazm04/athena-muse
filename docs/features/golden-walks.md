@@ -14,7 +14,7 @@ Use is its signed blueprint, below. It needs an ADR number, which the Director a
   3. the one signature, held;
   4. the workspace in Use, at L0 and L1;
   5. a turn;
-  6. "It's delivered. What next?";
+  6. delivered, on the step after Use (the dock suggests it only once something is in the project);
   7. Develop, with its suggested path signed.
 
   Each path gets `run.json` and a screenshot per stage. The run gets `report.md` and `report.json`.

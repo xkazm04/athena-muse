@@ -15,7 +15,8 @@ feature, what it found and the decision it led to are in `docs/features/golden-w
 4. **Use**: the workspace is drawn and checked at 1366 × 768. L1 is opened on its first panel. Then the
    workspace is checked again at 1280 × 720 and 1920 × 1080.
 5. **A turn**: a question typed in the dock, read to its end.
-6. **Delivered**: "It's delivered. What next?" is pressed.
+6. **Delivered**: marked delivered on the step after Use. The dock does not suggest it for a project with
+   nothing in it, and a path on the scripted engine keeps nothing.
 7. **Develop**: the suggested path is read, then signed with a hold.
 
 ## What it records per path (`NN-id/run.json`)

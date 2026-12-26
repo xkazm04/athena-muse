@@ -41,7 +41,8 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   dimension correctable); a pill, Enter or Escape returns to the question.
 - **One signature.** When the plan is ready she summarises it and the trusted frame holds one item:
   read-only access to the chosen sources, what was checked, the steps that wait for the person, and
-  what she assumed. Holding signs it; the tiles glide into the panels of Use. A build-up that grows a
+  what she assumed. Holding signs it; the tiles glide into the panels of Use, which stand empty until something
+  goes in, and the signed build-up says "Set up", never "Built" (ADR 0106). A build-up that grows a
   project names that project in its head and its signature, not the plan it replayed; when the person
   changed that project's brief, it says the brief stays as they wrote it
   ([buildup.md](buildup.md#growing-keeps-the-persons-words)). The

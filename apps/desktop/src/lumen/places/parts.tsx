@@ -7,18 +7,18 @@ import { reasonOf, useMain } from "../../main/store";
 import type { Route } from "../../main/route";
 import { t, type MessageKey } from "../locale/t";
 import { HoldButton, useCutTip } from "../shell/parts";
-import { defaultPhase } from "../shell/Head";
+import { defaultPhase, howItStands } from "../shell/Head";
 
 /** A project's colour as a dot, as the bar's pills draw it. */
 export function Hue({ hue }: { hue: number }) {
   return <i className="lm-pl-hue" data-hue="" aria-hidden="true" style={{ "--lm-hue": hue } as CSSProperties} />;
 }
 
-/** Where a project stands in its life, in words: open in Use, delivered, or closed. */
+/** Where a project stands, in words: closed, delivered, or how what is in it stands. */
 export function lifeOf(project: SpaceSummary): string {
   if (project.phase === "closed") return t("places.life.closed");
   if (project.phase === "delivered") return t("places.life.delivered");
-  return t("places.life.active");
+  return howItStands(project);
 }
 
 /** What waits on the person in a project, in words; "" when nothing does. */

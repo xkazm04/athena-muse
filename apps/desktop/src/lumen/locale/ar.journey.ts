@@ -128,7 +128,7 @@ export const journey = {
 
   // nothing left to ask
   "journey.ready.title": "جاهز للبناء",
-  "journey.ready.built": "تم البناء",
+  "journey.ready.built": "تم الإعداد",
   "journey.ready.summary": "{panels}، {sources}، {gates}.",
   "journey.ready.panels": {
     zero: "لا لوحات",
@@ -185,7 +185,7 @@ export const journey = {
   "journey.ready.access": "وصول للقراءة فقط إلى {list}.",
   "journey.ready.nothing": "لا شيء خارج هذا المشروع",
   "journey.ready.then": "ثم",
-  "journey.ready.builtStep": "تم البناء",
+  "journey.ready.builtStep": "تم الإعداد",
   "journey.ready.builds": {
     zero: "أبني ما يلي: {list}.",
     one: "أبني لوحة واحدة: {list}.",
@@ -193,6 +193,14 @@ export const journey = {
     few: "أبني {n} لوحات: {list}.",
     many: "أبني {n} لوحة: {list}.",
     other: "أبني {n} لوحة: {list}.",
+  },
+  "journey.ready.made": {
+    zero: "{list}.",
+    one: "لوحة واحدة: {list}. تبقى فارغة حتى يدخلها شيء.",
+    two: "لوحتان: {list}. تبقى كل منهما فارغة حتى يدخلها شيء.",
+    few: "{n} لوحات: {list}. تبقى كل منها فارغة حتى يدخلها شيء.",
+    many: "{n} لوحة: {list}. تبقى كل منها فارغة حتى يدخلها شيء.",
+    other: "{n} لوحة: {list}. تبقى كل منها فارغة حتى يدخلها شيء.",
   },
   "journey.ready.always": "دائمًا",
   "journey.ready.asksFirst": "أسألك قبل {list}.",
@@ -382,7 +390,7 @@ export const journey = {
   "journey.sign.assumed": "مفترض: {line}",
   "journey.sign.briefKept": "يبقى موجزك كما كتبته، وما يضيفه هذا التوسيع يأتي تحته",
   "journey.sign.action": "اضغط مطولًا للسماح والبناء",
-  "journey.sign.done": "تم السماح. بدأ بناء المشروع.",
+  "journey.sign.done": "تم السماح. أُعدّ المشروع الآن.",
   "journey.sign.stale": "تغيّرت الخطة منذ قراءتك لها. يُرجى قراءتها مجددًا ثم التوقيع.",
 
   // the dock

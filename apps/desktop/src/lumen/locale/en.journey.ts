@@ -98,7 +98,7 @@ export const journey = {
 
   // nothing left to ask
   "journey.ready.title": "Ready to build",
-  "journey.ready.built": "Built",
+  "journey.ready.built": "Set up",
   "journey.ready.summary": "{panels}, {sources}, {gates}.",
   "journey.ready.panels": { one: "{n} panel", other: "{n} panels" },
   "journey.ready.sources": { one: "{n} source", other: "{n} sources" },
@@ -113,8 +113,9 @@ export const journey = {
   "journey.ready.access": "Read-only access to {list}.",
   "journey.ready.nothing": "nothing outside this project",
   "journey.ready.then": "Then",
-  "journey.ready.builtStep": "Built",
+  "journey.ready.builtStep": "Set up",
   "journey.ready.builds": { one: "I build {n} panel: {list}.", other: "I build {n} panels: {list}." },
+  "journey.ready.made": { one: "{n} panel: {list}. It is empty until something goes in.", other: "{n} panels: {list}. Each is empty until something goes in." },
   "journey.ready.always": "Always",
   "journey.ready.asksFirst": "I ask before {list}.",
   "journey.ready.nothingLeaves": "Nothing leaves this computer without your signature.",
@@ -268,7 +269,7 @@ export const journey = {
   "journey.sign.assumed": "Assumed: {line}",
   "journey.sign.briefKept": "Your brief stays as you wrote it; what this adds goes under it",
   "journey.sign.action": "Hold to allow and build",
-  "journey.sign.done": "Allowed. Building the project.",
+  "journey.sign.done": "Allowed. Setting the project up.",
   "journey.sign.stale": "The plan changed since you read it. Read it again, then sign.",
 
   // the dock

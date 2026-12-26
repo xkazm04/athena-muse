@@ -177,7 +177,6 @@ function projectPanel(project: SpaceSummary, active: boolean): PanelDef {
   return {
     id: `project:${project.id}`,
     title: project.name,
-    sub: lifeOf(project),
     tag: project.draft ? t("places.projects.draft") : active ? t("places.active") : undefined,
     span: 4,
     state: "ready",
@@ -199,6 +198,8 @@ function projectPanel(project: SpaceSummary, active: boolean): PanelDef {
             </span>
           </p>
           <p className="lm-pl-meta">
+            {lifeOf(project)}
+            {" · "}
             {t("places.projects.kept", { facts: project.counts.facts, episodes: project.counts.episodes })}
             {" · "}
             {t("places.projects.used", { when: ago(usedAt(project)) })}

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1494
+    "files": 1496
   },
   "groups": [
     {
@@ -803,6 +803,7 @@
         "tests/test_space_admission.py",
         "tests/test_space_file.py",
         "tests/test_space_phase.py",
+        "tests/test_space_stands.py",
         "tests/test_spaces_list_cost.py",
         "tests/test_state_core.py",
         "tests/test_state_http.py"
@@ -1979,6 +1980,7 @@
         "apps/desktop/src/lumen/shell/shell.test.tsx",
         "apps/desktop/src/lumen/shell/signed.tsx",
         "apps/desktop/src/lumen/shell/stage.css",
+        "apps/desktop/src/lumen/shell/stands.test.tsx",
         "apps/desktop/src/lumen/shell/state.ts",
         "apps/desktop/src/lumen/shell/stop.test.tsx",
         "apps/desktop/src/lumen/shell/turn.ts",

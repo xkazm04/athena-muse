@@ -55,7 +55,8 @@ layers.
     turn, or found for the question), who noted it, and whether it is a fact. "Not this one" asks the
     same question again without it (`exclude`).
   - **The lens follows.** It moves to the part she just showed, and to a report panel her words name.
-- **Delivery.** While the project is active, the dock offers "It's delivered. What next?". It marks
+- **Delivery.** While the project is active and something is in it, the dock offers "It's delivered. What
+  next?"; an empty one is delivered on the Develop step. It marks
   the project delivered (`POST /spaces/{id}/phase`, which asks no signature), reads the projects again
   so the bar says Delivered, and opens Develop. A refusal shows as "Not delivered" in the head, with its
   reason as the tooltip.

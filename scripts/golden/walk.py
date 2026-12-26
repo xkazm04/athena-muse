@@ -3,7 +3,7 @@
 The stages, each with a screenshot and the on-screen checks (checks.py): the sentence on `#start`; the
 build-up through its intake, one question card at a time, answered by the persona through the card's
 own controls; the one access signature, held; the workspace in Use (at 1366 x 768, then 1280 x 720 and
-1920 x 1080), one panel opened at L1; a turn in the dock; "It's delivered. What next?"; Develop with its
+1920 x 1080), one panel opened at L1; a turn in the dock; delivered on the step after Use; Develop with its
 suggestion, signed. What the screen cannot say (the question the daemon asks, the answers' sources, the
 signed workspace) is read back from the daemon's own routes with the run's token.
 """
@@ -302,11 +302,11 @@ class Walk:
     def start(self) -> None:
         app = f"http://localhost:{self.lane.app_port}/?daemon=http://127.0.0.1:{self.lane.daemon_port}&token={TOKEN}"
         self.pg.goto(app + "#start")
-        self.pg.wait_for_selector("#jr-sentence", timeout=30000)
+        self.pg.wait_for_selector(".jr-startf textarea", timeout=30000)
         self.settle(600)
         self.step("start")
         self.check("start")
-        self.pg.fill("#jr-sentence", self.case.request)
+        self.pg.fill(".jr-startf textarea", self.case.request)
         self.t0 = time.monotonic()
         self.pg.keyboard.press("Enter")
         self.pg.wait_for_function("() => location.hash.startsWith('#build/')", timeout=20000)
@@ -597,8 +597,11 @@ class Walk:
         self.check("turn")
 
     def deliver(self) -> None:
+        """A path keeps nothing on the scripted engine, and delivering is not suggested for an empty project
+        (ADR 0106): it is on the step after Use."""
         self.step("deliver")
-        self.pg.click('.lm-suggest button:has-text("It\'s delivered")')
+        self.pg.click(".lm-stepper .lm-step >> nth=2")
+        self.pg.click(".lm-dv-primary", timeout=20000)
         self.pg.wait_for_function("() => /^#p\\/[^/]+\\/develop/.test(location.hash)", timeout=20000)
         self.pg.wait_for_selector(".lm-dv-path", timeout=20000)
         self.settle(1500)

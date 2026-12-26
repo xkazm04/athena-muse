@@ -43,7 +43,6 @@ export const places = {
     many: "{n} جديدًا",
     other: "{n} جديد",
   },
-  "places.life.active": "قيد الاستخدام",
   "places.life.delivered": "تم التسليم",
   "places.life.closed": "مغلق",
   "places.blueprint.none": "هذا المكان واحد للجميع: لم يُرتَّب فيه شيء لك خصيصًا",

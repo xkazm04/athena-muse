@@ -23,7 +23,7 @@ export const develop = {
   "develop.active.title": "بعد التسليم",
   "develop.active.panel": "لم يُسلَّم بعد",
   "develop.active.empty":
-    "ما زال {name} قيد الاستخدام. يأتي التطوير بعد التسليم: ما نتج عنه بإيصالاته، ثم توسيعه أو إعادة استخدام هيكله أو إغلاقه.",
+    "يأتي التطوير بعد التسليم: ما نتج عن {name} بإيصالاته، ثم توسيعه أو إعادة استخدام هيكله أو إغلاقه.",
   "develop.active.deliver": "اعتبار {name} مُسلَّمًا",
   "develop.active.delivering": "قيد التسليم…",
   "develop.active.problem": "تعذّر اعتبار المشروع مُسلَّمًا.",

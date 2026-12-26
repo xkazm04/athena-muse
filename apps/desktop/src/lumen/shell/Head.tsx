@@ -101,6 +101,14 @@ export const onWorkView = (project: SpaceSummary): boolean => project.life === "
  *  delivered, so it has no Build-up and, while in use, no Develop. */
 export const keptToWait = (project: SpaceSummary): boolean => project.kept_turn !== undefined && project.life !== "open";
 
+/** How a project in use stands, from what is in it and not from its phase (ADR 0106): an open-ended one by
+ *  the goals that are done, any other by whether something is there to use. */
+export function howItStands(project: SpaceSummary): string {
+  if (!onWorkView(project)) return project.empty ? t("phase.use.empty") : t("phase.use.sub");
+  const { done, of: n } = project.goals ?? { done: 0, of: 0 };
+  return n ? t("phase.use.goals", { done, n }) : t("phase.use.noGoals");
+}
+
 /**
  * A project's phases, bound to its own: an open project has been set up; delivered and closed are past Use.
  * One that is worked on without an end has no Develop step while it is in use, unless that is where the
@@ -108,9 +116,10 @@ export const keptToWait = (project: SpaceSummary): boolean => project.kept_turn 
  */
 export function projectSteps(project: SpaceSummary | null, current: Phase | null = null): StageStep[] {
   const life = project?.phase ?? "active";
+  const use = !project ? t("phase.use.next") : life === "active" ? howItStands(project) : t("phase.use.done");
   const steps: StageStep[] = [
     { id: "build", label: t("phase.build"), sub: project ? t("phase.build.done") : t("phase.build.sub"), done: !!project },
-    { id: "use", label: t("phase.use"), sub: life === "active" ? t("phase.use.sub") : t("phase.use.done"), done: life !== "active" },
+    { id: "use", label: t("phase.use"), sub: use, done: life !== "active" },
     {
       id: "develop",
       label: t("phase.develop"),

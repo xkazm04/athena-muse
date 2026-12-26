@@ -413,6 +413,8 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "site":
         if (e.space_id !== undefined && e.site) s.putSite(e.space_id, e.site);
+        // the first thing in a project that was empty: how it stands changes (ADR 0106)
+        if (s.spaces.some((one) => one.id === e.space_id && one.empty)) void s.loadSpaces();
         break;
       case "wheel":
         if (e.wheel) set({ wheel: { tab: e.wheel.tab, state: e.wheel.state, n: (s.wheel?.n ?? 0) + 1 } });

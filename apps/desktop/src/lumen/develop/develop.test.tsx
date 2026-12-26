@@ -393,7 +393,7 @@ describe("The Develop stage", () => {
     vi.mocked(api.setPhase).mockResolvedValue(space());
     await open(space({ phase: "active" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("After delivery");
-    expect(screen.getByText(/still in use/)).toBeTruthy();
+    expect(screen.getByText(/Develop comes after delivery: what came of/)).toBeTruthy();
     expect(api.spaceOutcome).not.toHaveBeenCalled();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Mark Window quotes delivered" })));
     expect(api.setPhase).toHaveBeenCalledWith("spc_a", "delivered");

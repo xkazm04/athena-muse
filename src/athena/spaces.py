@@ -8,7 +8,7 @@ import re
 import sqlite3
 import typing
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
 from athena import leftovers
@@ -32,6 +32,7 @@ from athena.contracts import (
     PhraseValue,
     SpaceCounts,
     SpaceErased,
+    SpaceGoals,
     SpacePhase,
     SpaceSummary,
 )
@@ -61,9 +62,17 @@ from athena.usage.params import Params
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
-#: Every project's memory counts and newest open draft, which ones a build-up made and which are a lab, read
-#: once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], set[str], set[str]]
+
+
+class Marks(NamedTuple):
+    built: set[str]  # a signed build-up made a workspace for it
+    labs: set[str]  # a design in Think lab (ADR 0101)
+    holds: set[str]  # a file, a site, an app or a twin is in it
+    goals: dict[str, SpaceGoals]  # an open-ended project's
+
+
+#: Every project's memory counts, newest open draft and marks, read once for the list (ADR 0061).
+Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], Marks]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -262,25 +271,37 @@ class Spaces:
         )
         return {r["space_id"]: r for r in rows}
 
-    def _marked(self, space_id: str | None) -> tuple[set[str], set[str]]:
-        """The projects a signed build-up made a workspace for, and those that are a design in Think lab
-        (ADR 0101): one project's, or all; one read for both, since the list has a bound on its reads."""
+    def _marked(self, space_id: str | None) -> Marks:
+        """What a project is marked with, one project's or all; one read for every mark, since the list has a
+        bound on its reads."""
         where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        held = " UNION ".join(f"SELECT space_id FROM {t}{where}" for t in ("files", "sites", "apps", "twins"))
         rows = self._store.query(
-            f"SELECT space_id, 'built' AS mark FROM workspaces{where}"
-            f" UNION ALL SELECT space_id, 'lab' FROM labs{where}",
-            params * 2,
+            f"SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n FROM workspaces{where}"
+            f" UNION ALL SELECT space_id, 'lab', 0, 0 FROM labs{where}"
+            f" UNION ALL SELECT space_id, 'holds', 0, 0 FROM ({held})"
+            " UNION ALL SELECT space_id, 'goals', SUM(status = 'done'), COUNT(*) FROM"
+            " (SELECT space_id, json_extract(value, '$.status') AS status"
+            f" FROM open_projects, json_each(body, '$.goals'){where})"
+            " WHERE status != 'dropped' GROUP BY space_id",
+            params * 7,
         )
-        built = {r["space_id"] for r in rows if r["mark"] == "built"}
-        return built, {r["space_id"] for r in rows if r["mark"] == "lab"}
+        marks = Marks(set(), set(), set(), {})
+        of = {"built": marks.built, "lab": marks.labs, "holds": marks.holds}
+        for r in rows:
+            if r["mark"] == "goals":
+                marks.goals[r["space_id"]] = {"done": r["done"], "of": r["n"]}
+            else:
+                of[r["mark"]].add(r["space_id"])
+        return marks
 
     def _grouped(self, space_id: str | None) -> Grouped:
-        return self._counts(space_id), self._drafts(space_id), *self._marked(space_id)
+        return self._counts(space_id), self._drafts(space_id), self._marked(space_id)
 
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
-        """One project's summary. `grouped`: every project's memory counts, open drafts, build-ups and
-        labs, read once for the list (ADR 0061); without it, this project's are read."""
-        counted, drafts, built, labs = grouped or self._grouped(r["id"])
+        """One project's summary. `grouped`: every project's memory counts, open drafts and marks, read once
+        for the list (ADR 0061); without it, this project's are read."""
+        counted, drafts, marks = grouped or self._grouped(r["id"])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -305,10 +326,18 @@ class Spaces:
                 summary["expires"] = r["expires"]
         if r["kept_turn"] is not None:  # kept from a need: the answer it was kept with, "" for none
             summary["kept_turn"] = r["kept_turn"]
-        if r["id"] in built:  # omitted for a project no build-up made: its workspace is not asked for
+        if r["id"] in marks.built:  # omitted for a project no build-up made: its workspace is not asked for
             summary["built_up"] = True
-        if r["id"] in labs:  # omitted for every other project
+        if r["id"] in marks.labs:  # omitted for every other project
             summary["lab"] = True
+        if r["life"] == "open":
+            if r["id"] in marks.goals:
+                summary["goals"] = marks.goals[r["id"]]
+        elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs:
+            holds = counts.get("records") or summary["apps"] or r["id"] in marks.holds
+            words = counts["facts"] or counts["episodes"]  # what a build-up promised is more than words
+            if not holds and (r["id"] in marks.built or not words):
+                summary["empty"] = True
         character = _stored_character(r["character"])
         if character is not None:  # ADR NEXT-a (lumen.md): omitted when none was chosen
             summary["character"] = character

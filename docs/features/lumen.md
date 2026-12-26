@@ -20,7 +20,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   (only on the setup) and Pages: the twins, devices and Settings.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
-  Its page, the project's own page.
+  Its page, the project's own page. Under Use it says how the project stands from what is in it, as every
+  list of projects does ([ADR 0106](../adr/0106-how-a-project-stands-is-read-from-what-is-in-it.md)): "In use",
+  "Empty so far", or for one worked on without an end "2 of 7 goals done".
   Below it, panels on a twelve-column grid in layers: L0 the overview; L1 one panel over the stage with
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,

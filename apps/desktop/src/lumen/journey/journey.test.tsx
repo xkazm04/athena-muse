@@ -11,6 +11,7 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, useVoice } from "../shell/words";
+import { Ready } from "./Ask";
 import { refreshBuildUp, resetSession, useSession } from "./session";
 import { accessItem } from "./sign";
 import { FakeEngine } from "./testing/engine";
@@ -191,6 +192,18 @@ describe("the build-up", () => {
     await waitFor(() => expect(window.location.hash).toBe("#p/sp_fake1/use"), { timeout: 2000 });
     // the line that asked for the signature does not follow to the project
     expect(useVoice.getState().full).toBe(t("journey.sign.done"));
+  });
+
+  it("says of a signed one that it is set up and its panels are empty until something goes in, never that it is built", async () => {
+    wireEngine();
+    await started();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Decide the rest for me" })));
+    const b = useSession.getState().buildup!;
+    cleanup();
+    render(<Ready b={{ ...b, state: "signed" }} wide={false} />);
+    const words = document.body.textContent!;
+    expect(words).toMatch(/^Set up.*Set up\d panels: .*\. Each is empty until something goes in\./);
+    expect(words).not.toMatch(/Built|I build/);
   });
 
   it("reopens an answer to change it, and keeps the answer if asked", async () => {

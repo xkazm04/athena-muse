@@ -202,7 +202,7 @@ export function Ready({ b, wide }: { b: BuildUp; wide: boolean }) {
         </li>
         <li>
           <b>{built ? t("journey.ready.builtStep") : t("journey.ready.then")}</b>
-          <span>{t("journey.ready.builds", { n: tiles.length, list: tiles.map((x) => x.label).join(comma()) })}</span>
+          <span>{t(built ? "journey.ready.made" : "journey.ready.builds", { n: tiles.length, list: tiles.map((x) => x.label).join(comma()) })}</span>
         </li>
         <li>
           <b>{t("journey.ready.always")}</b>

@@ -36,6 +36,11 @@ class SpaceCounts(TypedDict):
     records: NotRequired[int]  # records it keeps (one per key): a project kept from a need holds no facts
 
 
+class SpaceGoals(TypedDict):
+    done: int
+    of: int  # all that were not dropped
+
+
 class SpaceSummary(TypedDict):
     id: str
     name: str
@@ -73,6 +78,11 @@ class SpaceSummary(TypedDict):
     built_up: NotRequired[bool]
     #: A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project.
     lab: NotRequired[bool]
+    #: Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
+    #: word said or kept. Omitted otherwise, and for an open-ended project, whose `goals` say how it stands.
+    empty: NotRequired[bool]
+    #: How many of an open-ended project's goals are done; omitted when it has none.
+    goals: NotRequired[SpaceGoals]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
     #: the core look with the space's hue.
     character: NotRequired[Character]

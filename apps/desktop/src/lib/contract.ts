@@ -2931,6 +2931,12 @@ export interface SpaceCounts {
   records?: number;
 }
 
+export interface SpaceGoals {
+  done: number;
+  /** all that were not dropped */
+  of: number;
+}
+
 export interface SpaceSummary {
   id: string;
   name: string;
@@ -2984,6 +2990,13 @@ export interface SpaceSummary {
   built_up?: boolean;
   /** A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project. */
   lab?: boolean;
+  /**
+   * Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
+   * word said or kept. Omitted otherwise, and for an open-ended project, whose `goals` say how it stands.
+   */
+  empty?: boolean;
+  /** How many of an open-ended project's goals are done; omitted when it has none. */
+  goals?: SpaceGoals;
   /**
    * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
    * the core look with the space's hue.

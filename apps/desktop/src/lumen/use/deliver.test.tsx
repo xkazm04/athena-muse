@@ -11,7 +11,7 @@ import { deliver, useUsePrompts } from "./deliver";
 
 vi.mock("../../lib/api");
 
-const project = (phase?: SpaceSummary["phase"]) => ({ id: "spc_a", name: "Music channel", phase }) as unknown as SpaceSummary;
+const project = (phase?: SpaceSummary["phase"], empty?: boolean) => ({ id: "spc_a", name: "Music channel", phase, empty }) as unknown as SpaceSummary;
 
 function Prompts({ of, go, onProblem }: { of: SpaceSummary; go: (p: Phase) => void; onProblem: (r: string) => void }) {
   useUsePrompts(of, go, onProblem);
@@ -44,7 +44,7 @@ describe("delivery", () => {
     expect(go).not.toHaveBeenCalled();
   });
 
-  it("offers delivery on the dock only while the project is active", async () => {
+  it("offers delivery on the dock only while the project is active and something is in it", async () => {
     vi.mocked(api.setPhase).mockResolvedValue({ id: "spc_a", phase: "delivered" } as never);
     const go = vi.fn();
     const { rerender } = render(<Prompts of={project()} go={go} onProblem={() => undefined} />);
@@ -52,7 +52,10 @@ describe("delivery", () => {
     expect(offer.when!()).toBe(true);
     await offer.run!();
     expect(go).toHaveBeenCalledWith("develop");
+    const offered = () => useStageHooks.getState().prompts!.find((p) => p.label === "It's delivered. What next?")!.when!();
     rerender(<Prompts of={project("delivered")} go={go} onProblem={() => undefined} />);
-    expect(useStageHooks.getState().prompts!.find((p) => p.label === "It's delivered. What next?")!.when!()).toBe(false);
+    expect(offered()).toBe(false);
+    rerender(<Prompts of={project(undefined, true)} go={go} onProblem={() => undefined} />);
+    expect(offered()).toBe(false); // nothing is in it that could be delivered (ADR 0106)
   });
 });

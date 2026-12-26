@@ -19,7 +19,7 @@ export const develop = {
 
   "develop.active.title": "After delivery",
   "develop.active.panel": "Not delivered yet",
-  "develop.active.empty": "{name} is still in use. Develop comes after delivery: what came of it, with its receipts, then grow it, reuse its shape or close it.",
+  "develop.active.empty": "Develop comes after delivery: what came of {name}, with its receipts, then grow it, reuse its shape or close it.",
   "develop.active.deliver": "Mark {name} delivered",
   "develop.active.delivering": "Delivering…",
   "develop.active.problem": "The project could not be marked delivered.",

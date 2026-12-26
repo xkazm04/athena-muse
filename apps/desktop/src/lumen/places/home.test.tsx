@@ -115,6 +115,8 @@ describe("home", () => {
     const many = Array.from({ length: 8 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, updated: `2026-12-1${i}T10:00:00Z`, counts: { episodes: 0, facts: i } }));
     many[7] = { ...many[7]!, pending: pending(2) };
     many[6] = { ...many[6]!, phase: "delivered" };
+    many[4] = { ...many[4]!, empty: true };
+    many[3] = { ...many[3]!, life: "open", goals: { done: 2, of: 7 } };
     await open("#home", { spaces: many, active: "spc_5" });
     const projects = panel("Your projects");
     expect(within(projects).getByText("8 projects, last used first")).toBeTruthy();
@@ -123,7 +125,9 @@ describe("home", () => {
     expect(rows[0]!.textContent).toContain("2 wait on you");
     expect(rows[1]!.textContent).toContain("Delivered");
     expect(rows[2]!.textContent).toContain("In use · Athena works here");
+    expect(rows[3]!.textContent).toContain("Empty so far");
     expect(rows[3]!.textContent).toContain("4 facts");
+    expect(rows[4]!.textContent).toContain("2 of 7 goals done");
     expect(within(projects).getByRole("button", { name: "All projects (8)" })).toBeTruthy();
     await act(async () => void fireEvent.click(rows[0]!));
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
@@ -258,10 +262,14 @@ describe("every project", () => {
     expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
   });
 
-  it("tags the project with a draft open and the one Athena works in", async () => {
-    await open("#projects", { spaces: [space({ draft: { id: "drf_1", step: "shape" } }), B], active: "spc_b" });
+  it("tags the project with a draft open and the one Athena works in, and says how each stands", async () => {
+    const garden = { ...B, life: "open" as const, goals: { done: 2, of: 7 } };
+    await open("#projects", { spaces: [space({ draft: { id: "drf_1", step: "shape" }, empty: true }), garden], active: "spc_b" });
     expect(panel("Taxes").querySelector(".lm-tag")?.textContent).toBe("Draft open");
     expect(panel("Garden").querySelector(".lm-tag")?.textContent).toBe("Athena works here");
+    // in the line under the brief: beside the name there is no room for it next to a tag
+    expect(panel("Taxes").querySelector(".lm-pl-meta")?.textContent).toMatch(/^Empty so far · /);
+    expect(panel("Garden").querySelector(".lm-pl-meta")?.textContent).toMatch(/^2 of 7 goals done · /);
   });
 
   it("at as many open projects as the limit allows, the name form is closed and says why; closed ones do not count", async () => {

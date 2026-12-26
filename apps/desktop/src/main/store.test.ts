@@ -34,6 +34,21 @@ describe("events were missed", () => {
   });
 });
 
+describe("a site", () => {
+  it("reads the projects again when it is the first thing in an empty one, and not otherwise", () => {
+    resetMain();
+    vi.clearAllMocks();
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    const one = { id: "spc_a", name: "A", brief: "", apps: [], hue: 1, created: "", updated: "", counts: { episodes: 0, facts: 0 } };
+    const site = { origin: "https://a.example" } as never;
+    useMain.setState({ spaces: [{ ...one, empty: true }, { ...one, id: "spc_b" }] });
+    useMain.getState().handleEvent({ type: "site", space_id: "spc_b", site });
+    expect(api.spaces).not.toHaveBeenCalled();
+    useMain.getState().handleEvent({ type: "site", space_id: "spc_a", site });
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("a card filed or resolved", () => {
   const card = { id: "card_1", space_id: "spc_a", action: "add_app" as const, label: "Add", args: {}, state: "waiting" as const, created: "2026-12-21T10:00:00Z" };
   beforeEach(() => {
