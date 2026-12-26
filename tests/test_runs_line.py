@@ -12,7 +12,7 @@ import pytest
 
 from athena.contracts import AgentRun, Card
 from athena.errors import ApiError
-from athena.runs.git import GitError
+from athena.runs.git import Git, GitError
 from athena.runs.service import Runs
 from athena.runs.store import RunTable
 from runs_kit import Kit, git, goal, kit, until
@@ -20,6 +20,7 @@ from runs_kit import Kit, git, goal, kit, until
 __all__ = ["kit"]
 
 LINES = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\n"
+FAILS = 'python -c "raise SystemExit(1)"'
 
 
 @pytest.fixture(autouse=True)
@@ -130,7 +131,7 @@ def test_a_night_builds_each_piece_on_the_last(kit: Kit) -> None:
 
 
 def test_only_work_that_waits_is_started_from(kit: Kit) -> None:
-    kit.road["checks"] = ['python -c "raise SystemExit(1)"']
+    kit.road["checks"] = [FAILS]
     failed = work(kit, "g1", **{"a.txt": "a\n"})
     assert failed["status"] == "failed"
     kit.road["checks"] = []
@@ -175,7 +176,7 @@ def test_changing_nothing_is_measured_from_where_it_started(kit: Kit) -> None:
 
 
 def test_going_on_from_earlier_work_starts_from_the_line_too(kit: Kit) -> None:
-    kit.road["checks"] = ['python -c "raise SystemExit(1)"']
+    kit.road["checks"] = [FAILS]
     half = work(kit, "g2", **{"half.txt": "half\n"})
     kit.road["checks"] = []
     first = work(kit, "g1", **{"a.txt": "a\n"})
@@ -188,7 +189,7 @@ def test_going_on_from_earlier_work_starts_from_the_line_too(kit: Kit) -> None:
 
 def test_going_on_keeps_what_the_earlier_work_stood_on_apart_from_its_own(kit: Kit) -> None:
     first = work(kit, "g1", **{"a.txt": "a\n"})
-    kit.road["checks"] = ['python -c "raise SystemExit(1)"']
+    kit.road["checks"] = [FAILS]
     half = work(kit, "g2", **{"same.txt": "half\n"})
     kit.road["checks"] = []
     third = work(kit, "g3", **{"same.txt": "another\n"})  # does not go together with the earlier work
@@ -202,7 +203,7 @@ def test_going_on_keeps_what_the_earlier_work_stood_on_apart_from_its_own(kit: K
 
 
 def test_going_on_from_work_that_conflicts_with_the_line_goes_on_without_it(kit: Kit) -> None:
-    kit.road["checks"] = ['python -c "raise SystemExit(1)"']
+    kit.road["checks"] = [FAILS]
     half = work(kit, "g2", **{"same.txt": "half\n"})
     kit.road["checks"] = []
     first = work(kit, "g1", **{"same.txt": "another\n"})
@@ -210,6 +211,48 @@ def test_going_on_from_work_that_conflicts_with_the_line_goes_on_without_it(kit:
     second = work(kit, "g2", **{"b.txt": "b\n"})
     assert second["status"] == "review", second.get("reason")
     assert "builds_on" not in second and second["left_out"] == [first["id"]]
+
+
+@pytest.mark.parametrize("ended", ["declined", "failed"])
+def test_going_on_works_once_all_that_the_work_stood_on_is_signed(kit: Kit, ended: str) -> None:
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    kit.road["checks"] = [FAILS] if ended == "failed" else []
+    half = work(kit, "g2", **{"half.txt": "half\n"})
+    kit.road["checks"] = []
+    sign(kit, first)
+    if ended == "declined":
+        decline(kit, half)
+    kit.road["goals"][1].update(status="queued", continues=half["id"])
+    second = work(kit, "g2", **{"b.txt": "b\n"})
+    assert second["status"] == "review", second.get("reason")
+    assert args(kit, second)["paths"] == ["b.txt", "half.txt"]
+    assert sign(kit, second)["state"] == "approved"
+    assert files(kit, "main") == {"lines.txt", "a.txt", "half.txt", "b.txt"}
+
+
+def test_going_on_brings_nothing_back_that_the_person_took_out(kit: Kit) -> None:
+    commit(kit, **{"mine.txt": "mine\n"})
+    kit.road["checks"] = [FAILS]
+    half = work(kit, "g1", **{"half.txt": "half\n"})
+    kit.road["checks"] = []
+    git(kit.repo, "reset", "-q", "--hard", "HEAD~1")
+    kit.road["goals"][0].update(status="queued", continues=half["id"])
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    assert args(kit, first)["paths"] == ["a.txt", "half.txt"]
+    assert files(kit, first["branch"]) == {"lines.txt", "half.txt", "a.txt"}
+
+
+def test_going_on_from_work_the_branch_has_by_now(kit: Kit) -> None:
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    kit.road["checks"] = [FAILS]
+    half = work(kit, "g2", **{"half.txt": "half\n"})
+    kit.road["checks"] = []
+    git(kit.repo, "cherry-pick", half["branch"])
+    decline(kit, first)
+    kit.road["goals"][1].update(status="queued", continues=half["id"])
+    second = work(kit, "g2", **{"b.txt": "b\n"})
+    assert second["status"] == "review", second.get("reason")
+    assert args(kit, second)["paths"] == ["b.txt"]
 
 
 # --- signing ----------------------------------------------------------------------------------------------
@@ -368,7 +411,7 @@ def test_what_git_could_not_take_off_then_is_taken_off_at_the_signature(
     decline(kit, first)
     assert listed(kit, second)["builds_on"] == [first["id"]]
     stuck = refused(kit, second)
-    assert stuck == {"code": "runs.base_stuck", "values": {"goal": "Goal 1", "why": "the disk is full"}}
+    assert stuck == {"code": "runs.base_stuck", "values": {"why": "the disk is full"}}
     # and nothing starts from it meanwhile
     assert files(kit, work(kit, "g4", **{"d.txt": "d\n"})["branch"]) == {"lines.txt", "d.txt"}
     monkeypatch.setattr(Runs, "_lift", lift)
@@ -377,9 +420,34 @@ def test_what_git_could_not_take_off_then_is_taken_off_at_the_signature(
     assert sign(kit, second)["state"] == "approved" and files(kit, "main") == {"lines.txt", "b.txt"}
 
 
+def test_a_run_that_could_not_be_moved_brings_what_was_declined_in_by_no_other(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second, third = line(kit)
+    stand_on = Git.stand_on
+
+    def held_open(self: Git, copy: Any, sha: str) -> None:
+        if copy.root.name == second["id"]:
+            raise GitError("a file of its copy is open in another program")
+        stand_on(self, copy, sha)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Git, "stand_on", held_open)
+        decline(kit, first)
+    # the third is not said to be off the declined work while the second under it still holds it
+    assert listed(kit, third)["builds_on"] == [second["id"], first["id"]]
+    assert refused(kit, third) == {"code": "runs.merge_order", "values": {"goal": "Goal 2"}}
+    assert sign(kit, second)["state"] == "superseded"  # both are moved now, and have new cards
+    assert listed(kit, third)["builds_on"] == [second["id"]]
+    assert listed(kit, third)["taken_off"] == listed(kit, second)["taken_off"] == [first["id"]]
+    for run in (second, third):
+        assert sign(kit, run)["state"] == "approved"
+    assert files(kit, "main") == {"lines.txt", "b.txt", "c.txt"}
+
+
 def test_going_on_from_work_leaves_out_what_was_declined_under_it(kit: Kit) -> None:
     first = work(kit, "g1", **{"a.txt": "a\n"})
-    kit.road["checks"] = ['python -c "raise SystemExit(1)"']
+    kit.road["checks"] = [FAILS]
     half = work(kit, "g2", **{"half.txt": "half\n"})
     assert half["builds_on"] == [first["id"]] and half["status"] == "failed"
     kit.road["checks"] = []
@@ -388,6 +456,118 @@ def test_going_on_from_work_leaves_out_what_was_declined_under_it(kit: Kit) -> N
     second = work(kit, "g2", **{"b.txt": "b\n"})
     assert second["status"] == "review", second.get("reason")
     assert files(kit, second["branch"]) == {"lines.txt", "half.txt", "b.txt"}
+
+
+# --- what the person does in git meanwhile ----------------------------------------------------------------
+
+
+def test_a_merge_taken_back_does_not_return_with_the_next_signature(kit: Kit) -> None:
+    first, second, third = line(kit)
+    sign(kit, first)
+    git(kit.repo, "reset", "-q", "--hard", "HEAD~1")
+    assert sign(kit, second)["state"] == "superseded"  # a new card, without it
+    assert files(kit, "main") == {"lines.txt"}
+    assert listed(kit, second)["taken_off"] == [first["id"]]
+    assert listed(kit, third)["builds_on"] == [second["id"]]
+    for run in (second, third):
+        assert sign(kit, run)["state"] == "approved"
+    assert files(kit, "main") == {"lines.txt", "b.txt", "c.txt"}
+
+
+def test_a_commit_written_anew_does_not_return_with_the_work_that_started_from_it(kit: Kit) -> None:
+    commit(kit, **{"mine.txt": "mine\n", "by-mistake.txt": "not meant to be here\n"})
+    first, second, third = line(kit)
+    git(kit.repo, "rm", "-q", "by-mistake.txt")
+    git(kit.repo, "commit", "-q", "--amend", "-m", "mine")
+    # nothing new starts from it either
+    fourth = work(kit, "g4", **{"d.txt": "d\n"})
+    assert fourth["left_out"] == [third["id"], second["id"], first["id"]]
+    assert files(kit, fourth["branch"]) == {"lines.txt", "mine.txt", "d.txt"}
+    for run in (first, second, third):
+        checked = ran(kit)
+        assert sign(kit, run)["state"] == "approved"
+        assert ran(kit) == checked + 1  # its checks saw it on the commit as it was
+    assert files(kit, "main") == {"lines.txt", "mine.txt", "a.txt", "b.txt", "c.txt"}
+    assert "by-mistake.txt" not in git(kit.repo, "log", "--format=", "--name-only", "main").splitlines()
+
+
+def test_a_line_goes_on_after_a_pull_with_rebase(kit: Kit) -> None:
+    first = work(kit, "g1", **{"lines.txt": LINES + "ten\n"})
+    second = work(kit, "g2", **{"lines.txt": LINES + "ten\neleven\n"})
+    third = work(kit, "g3", **{"lines.txt": LINES + "ten\neleven\ntwelve\n"})
+    sign(kit, first)
+    git(kit.repo, "checkout", "-q", "-b", "theirs", "HEAD~1")
+    commit(kit, **{"theirs.txt": "theirs\n"})
+    git(kit.repo, "checkout", "-q", "main")
+    git(kit.repo, "rebase", "-q", "theirs")  # the first is in the branch by a commit of its own now
+    fourth = work(kit, "g4", **{"d.txt": "d\n"})
+    assert fourth["builds_on"] == [third["id"], second["id"]] and "left_out" not in fourth
+    assert args(kit, fourth)["paths"] == ["d.txt"]
+    for run in (second, third, fourth):
+        assert sign(kit, run)["state"] == "approved"
+    assert files(kit, "main") == {"lines.txt", "theirs.txt", "d.txt"}
+    assert git(kit.repo, "show", "main:lines.txt").splitlines()[-3:] == ["ten", "eleven", "twelve"]
+
+
+def test_a_decline_ends_nothing_that_only_meets_a_commit_of_the_persons(kit: Kit) -> None:
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    second = work(kit, "g2", **{"lines.txt": LINES.replace("five", "FIVE")})
+    commit(kit, **{"lines.txt": LINES.replace("five", "5")})
+    decline(kit, first)
+    assert listed(kit, second)["status"] == "review" and "builds_on" not in listed(kit, second)
+    assert refused(kit, second)["code"] == "runs.merge_conflict"  # and that is what stands in its way
+
+
+def test_work_the_person_took_into_the_branch_themselves_counts_as_in(kit: Kit) -> None:
+    commit(kit, **{"mine.txt": "mine\n"})
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    git(kit.repo, "reset", "-q", "--hard", "HEAD~1")
+    git(kit.repo, "cherry-pick", first["branch"])
+    second = work(kit, "g2", **{"b.txt": "b\n"})
+    assert "left_out" not in second and files(kit, second["branch"]) == {"lines.txt", "a.txt", "b.txt"}
+    assert sign(kit, first)["outcome"] == "It was merged already."
+
+
+def test_a_decline_ends_nothing_the_person_merged_as_one_commit(kit: Kit) -> None:
+    first = work(kit, "g1", **{"new.txt": LINES})
+    second = work(kit, "g2", **{"new.txt": LINES.replace("five", "FIVE")})  # a file only the first made
+    git(kit.repo, "merge", "-q", "--squash", second["branch"])
+    git(kit.repo, "commit", "-q", "-m", "both")
+    decline(kit, first)
+    assert listed(kit, second)["status"] == "review"
+    assert sign(kit, second)["outcome"] == "It was merged already."
+    assert kit.work.status(kit.space, "g2") == "done"
+
+
+# --- work whose checks fail with the branch ---------------------------------------------------------------
+
+NOT_BOTH = (
+    "from pathlib import Path\nassert not (Path('a.txt').exists() and Path('mine.txt').exists()), 'both'\n"
+)
+
+
+def test_nothing_starts_from_work_whose_checks_failed_at_its_signature(kit: Kit) -> None:
+    commit(kit, **{"check.py": NOT_BOTH})
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    commit(kit, **{"mine.txt": "mine\n"})
+    assert refused(kit, first)["code"] == "runs.merged_check"
+    second = work(kit, "g2", **{"b.txt": "b\n"})
+    assert second["status"] == "review" and second["left_out"] == [first["id"]]
+
+
+def test_one_run_at_most_fails_of_work_that_fails_with_the_branch(kit: Kit) -> None:
+    commit(kit, **{"check.py": NOT_BOTH})
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    commit(kit, **{"mine.txt": "mine\n"})
+    second = work(kit, "g2", **{"b.txt": "b\n"})
+    assert second["reason_code"]["code"] == "runs.check_failed_before"
+    third = work(kit, "g3", **{"c.txt": "c\n"})
+    assert third["status"] == "review" and third["left_out"] == [first["id"]]
+    # on another commit of theirs nobody knows, so it is tried again
+    git(kit.repo, "rm", "-q", "mine.txt")
+    git(kit.repo, "commit", "-q", "-m", "not needed")
+    fourth = work(kit, "g4", **{"d.txt": "d\n"})
+    assert fourth["status"] == "review" and fourth["builds_on"] == [third["id"], first["id"]]
 
 
 def test_a_project_closed_lifts_nothing(kit: Kit) -> None:

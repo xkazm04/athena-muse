@@ -161,16 +161,24 @@ to proposed. A failed goal can be marked done by hand.
 The runs of a project that wait for the signature stand in a line: a new one starts from the branch with the
 work of all of them in it (`builds_on`, the newest first), is told their goals in its brief, and counts and
 shows only what it changed itself. So a night builds one piece on the last. Left out, and named (`left_out`),
-is a run whose work conflicts with the branch, and one whose checks have not passed since it was moved.
+is a run whose work conflicts with the branch, one whose checks have not passed since it was moved, one whose
+checks fail with the branch as it is, and one that started from a commit the person took back since.
 
 A line is signed in its order. A card whose lower piece still waits is refused with that piece's name; the
-window lists a line's cards in the order they are signed and offers **Go to that card** in the hold's place.
-**Declining** one moves each waiting run built on it: its own changes are made again on what is left, on the
-same branch and in its copy, its old card goes and a new one asks, naming what it was moved off (`taken_off`).
-The checks have not seen that, so its signature runs them. A run whose changes do not stand without the
-declined work fails with that reason and its goal is started over. One declined while the next still works is
-taken out when that one ends, before its card. What git could not move then is tried again at the signature;
-until it is moved, nothing of it is merged and nothing starts from it.
+window and the phone page list a line's cards in the order they are signed, and the window offers **Go to that
+card** in the hold's place. **Declining** one moves each waiting run built on it: its own changes are made
+again on what is left, on the same branch and in its copy, its old card goes and a new one asks, naming what it
+was moved off (`taken_off`). The card of the lower one says so beforehand and names them. The checks have not
+seen the result, so its signature runs them. A run whose changes do not stand without the declined work fails
+with that reason and its goal is started over. One declined while the next still works is taken out when that
+one ends, before its card. What git could not move then is tried again at the signature; until it is moved,
+nothing of it is merged and nothing starts from it.
+
+**A merge brings in what the run itself changed, and nothing else.** The person may undo a merge, write their
+last commit anew or pull with a rebase while pieces wait. A run whose starting commit is not in the branch any
+more is moved onto the branch as it is, with its own changes alone, and checked there at its signature, so
+nothing the person took out returns with it. Work the branch has under another commit (a rebase, a squash, a
+cherry-pick) counts as merged.
 
 **A new project's own tests are its check** ([ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md)). A
 folder made for an idea has no command to agree to yet, so the person agrees to its tests (`own_tests` on the
@@ -210,18 +218,18 @@ merge. No answer is carried past a program of the run, a wait or a change of Ath
 half of a checked merge asks everything again. On 24 Dec 2026 (Windows, git 2.56) a run with one check
 started 18 git processes up to its card (23 before), its merge 12 (17), and a merge whose result is checked
 first 25 (35). On 26 Dec, the same way: 20 for a run that starts from another's work, 12 for its merge right
-after that one's, and 12 to take it off that one's work when that is declined.
+after that one's, and 17 to take it off that one's work when that is declined.
 
-**Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch
-holds it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled
-at the next start commit what the agent had changed, under the same rules as a finished run and without a
-card; a project closed or erased keeps nothing, and work that cannot be taken safely is dropped as before.
-Where there is such work the goal offers **Continue** and **Start over** in the place of queueing it again.
-Continue starts a new branch from the earlier commit with the person's branch and the work that waits merged
-in, before setup; when that conflicts, with only the waiting work the earlier run stood on itself. What was
-declined under it since is left out. A conflict with the branch, or a commit that is gone, fails the run with
-that reason, starts no agent and leaves the goal to be started over. The counts and the merge show the whole
-change of the goal, and "it changed nothing" is measured from where the run started. The brief says an
+**Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch holds
+it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled at the
+next start commit what the agent had changed, under the same rules as a finished run and without a card; a
+project closed or erased keeps nothing, and work that cannot be taken safely is dropped as before. Where there
+is such work the goal offers **Continue** and **Start over** in the place of queueing it again. Continue
+starts a new branch from the earlier commit with the person's branch and the work that waits merged in, before
+setup; when that conflicts, with only the waiting work the earlier run stood on itself. What was declined
+under it or taken back since is left out. A conflict with the branch, or a commit that is gone, fails the run
+with that reason, starts no agent and leaves the goal to be started over. The counts and the merge show the
+whole change of the goal, and "it changed nothing" is measured from where the run started. The brief says an
 earlier run left work and how it ended, from Athena's own data (the check that did not pass, a stop, the time
 limit), never a check's output or the agent's words.
 
@@ -475,7 +483,9 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 - `tests/test_runs_line.py`: a run started from the work that waits, by hand and at night, with only its own
   counted; a line signed in order without a check again, out of order refused; a declined piece taken out from
   under the ones on it, also while the next still works, after a restart and when git failed at first; work that
-  does not stand alone; what is left out, and going on from earlier work with and without the line.
+  does not stand alone; what is left out, and going on from earlier work with and without the line. What the
+  person does in git meanwhile: a merge undone, a commit written anew, a pull with rebase, a cherry-pick, a
+  squash, a commit on the same line. Work whose checks fail with the branch.
 - `tests/test_runs_merged.py`: the merge at once, the checked merge, a failure of the merged result alone, a
   check already failing on the branch, a control that cannot run, the branch moving meanwhile, Stop and both
   closings, another run working meanwhile, and the next start after a kill.

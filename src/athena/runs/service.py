@@ -305,7 +305,7 @@ class Runs:
                     return self._no_going_on(run, earlier, said("runs.continue_gone"))
                 # from the branch with every finished run that waits for the signature: the work before it
                 before = self._line(space_id, top, base_branch)
-                unproven = self._unproven(git, before, _checked(road))
+                unproven = self._unproven(git, before, _checked(road), base)
                 if earlier is None:
                     start = line.start(git, top, base, before, unproven)
                     at = start.at
@@ -380,14 +380,17 @@ class Runs:
         together with it."""
         own = earlier.body.get("builds_on", [])
         others = frozenset(run.id for run in before if run.id not in own)
-        declined = self._turned_down(git, earlier) is not None
+        head, base = earlier.place["head"], earlier.place["base"]
         for skip in dict.fromkeys((unproven, others)):
             start = line.start(git, top, tip, before, skip)
-            head: str | None = earlier.place["head"]
-            if declined or any(run.id in own for run in start.without):
-                # it stood on work that is not in here: what it changed itself, and nothing of that
-                head = line.lifted(git, top, earlier, start.at, self._message(earlier))
-            at = git.joined(top, start.at, head, message) if head else None
+            if git.holds(top, start.at, base):
+                at = git.joined(top, start.at, head, message, both=True)
+            else:  # it stood on work that is not in here: what it changed itself, and nothing of that
+                tree, there = line.alone(git, top, earlier, start.at)
+                if there:
+                    at = start.at
+                else:
+                    at = git.commit_of(top, tree, [start.at], self._message(earlier)) if tree else None
             if at is not None:
                 return start, at
         return None
@@ -569,17 +572,21 @@ class Runs:
             top, head, wanted = Path(run.place["repo"]), run.place["head"], run.place["base_branch"]
             if not top.is_dir():
                 raise ApiError("bad_request", said("runs.merge_no_folder"))
-            merged = git.merged_or_gone(top, head, wanted)
-            if merged is None:
+            branch, base = f"refs/heads/{wanted}", run.place["base"]
+            shared = git.common(top, branch, head)
+            if shared is None and not git.has(top, head):
                 raise SetAside(said("runs.merge_gone").text)
-            if merged:
+            # with the commit it started from in the branch, a merge brings in its own changes and no more
+            plain = shared in (base, head) or (shared is not None and git.holds(top, branch, base))
+            if shared == head or (not plain and self._is_in(git, run)):
                 self._merged(run)
                 return said("runs.merged_before").text, None
-            self._in_order(git, run)
+            if not plain:
+                self._in_order(git, run)
             try:
                 self._guards.settle(git, top)
-                tip, branch = git.head(top)
-                if branch != wanted:
+                tip, out = git.head(top)
+                if out != wanted:
                     raise ApiError("bad_request", said("runs.merge_branch", branch=wanted))
                 if unclean := git.unclean(top):
                     code = "runs.merge_busy" if unclean == "busy" else "runs.merge_dirty"
@@ -587,6 +594,11 @@ class Runs:
                 if checked is not None and tip != checked.tip:
                     raise ApiError("bad_request", said("runs.merge_moved", branch=wanted))
                 tree = git.merged_tree(top, "HEAD", head)
+                if not plain:
+                    own, _ = line.alone(git, top, run, tip)
+                    if own is not None and own != tree:  # its branch holds more than what was signed
+                        self._set_alone(git, run, tip, own)
+                    head, tree = run.place["head"], own
                 if tree is None:  # found here, before any check runs
                     raise GitError("a conflict")
                 if kept_file := git.in_the_way(top, git.paths(top, "HEAD", tree, "--diff-filter=d")):
@@ -614,51 +626,78 @@ class Runs:
             if run.status == "review" and (run.place["repo"], run.place["base_branch"]) == (str(top), branch)
         ]
 
-    def _unproven(self, git: Git, before: list[Run], checked: bool) -> frozenset[str]:
-        """The waiting runs nothing starts from: the checks (`checked`: the project has some) have not
-        passed since they were taken off declined work, or they could not be taken off it."""
-        return frozenset(
-            run.id
-            for run in before
-            if (checked and "unchecked" in run.place) or self._turned_down(git, run) is not None
-        )
+    def _unproven(self, git: Git, before: list[Run], checked: bool, tip: str) -> frozenset[str]:
+        """The waiting runs nothing starts from, and with each those that stand on it. Its checks (`checked`:
+        the project has some) have not passed since it was taken off other work, or they fail on it with
+        the branch as it is at `tip`; or it holds what is not going in: work that was declined, or a commit
+        the person took back."""
+        asked: dict[str, bool] = {}
+        out: set[str] = set()
+        for run in reversed(before):  # the oldest first
+            failing = checked and ("unchecked" in run.place or run.place.get("refused_on") == tip)
+            if (
+                failing
+                or not out.isdisjoint(run.body.get("builds_on", []))
+                or self._missing(git, run, asked)
+                or line.brings_back(git, Path(run.place["repo"]), run, tip)
+            ):
+                out.add(run.id)
+        return frozenset(out)
 
     def _in_order(self, git: Git, run: Run) -> None:
         """A merge brings in the work its run stands on, so that has to be signed first, and nothing of
-        what was declined may come with it. Raises with why this one does not go now."""
-        if (gone := self._turned_down(git, run)) is not None:  # it could not be taken off it then
-            try:
-                words = self._take_off(git, run, gone)
-            except GitError as e:
-                why = said("runs.base_stuck", goal=gone.body["title"], why=str(e))
-                raise ApiError("bad_request", why) from None
-            raise SetAside(words)
+        what was declined or taken back may come with it. Raises with why this one does not go now."""
         for run_id in reversed(run.body.get("builds_on", [])):  # the oldest first
             under = self._table().get(run_id)
             if under is not None and under.status == "review" and not self._is_in(git, under):
                 code = "runs.merge_order_checking" if under.body.get("merging") else "runs.merge_order"
                 raise ApiError("bad_request", said(code, goal=under.body["title"]))
+        if missing := self._missing(git, run):  # it could not be taken off it then
+            try:
+                words = self._take_off(git, run, missing[0])
+            except GitError as e:
+                raise ApiError("bad_request", said("runs.base_stuck", why=str(e))) from None
+            self._take_out(missing[0], run.id)
+            raise SetAside(words)
 
-    def _turned_down(self, git: Git, run: Run) -> Run | None:
-        """The newest run `run` stands on that ended without its merge, and whose work is not in the
-        branch by another way."""
+    def _missing(self, git: Git, run: Run, asked: dict[str, bool] | None = None) -> list[Run]:
+        """The runs `run` stands on whose work is not going in, the newest first: they ended without their
+        merge, or the person took it back, and the branch does not hold the work by another way. `asked`
+        keeps what git said of each."""
+        asked = {} if asked is None else asked
+        out: list[Run] = []
         for run_id in run.body.get("builds_on", []):
             under = self._table().get(run_id)
-            if under is not None and under.status in ("stopped", "failed") and not self._is_in(git, under):
-                return under
-        return None
+            if under is None or under.status not in ("stopped", "failed", "done"):
+                continue
+            if run_id not in asked:
+                asked[run_id] = self._is_in(git, under)
+            if not asked[run_id]:
+                out.append(under)
+        return out
 
     @staticmethod
     def _is_in(git: Git, run: Run) -> bool:
-        """Whether the branch a run started from holds its work."""
-        head = run.place.get("head")
-        return bool(head) and git.merged(Path(run.place["repo"]), str(head), run.place["base_branch"])
+        """Whether the branch a run started from holds its work: its commits, or the same changes in commits
+        of its own (a rebase, a cherry-pick) or in one of them (a squash)."""
+        head, top, branch = run.place.get("head"), Path(run.place["repo"]), run.place["base_branch"]
+        if not head:
+            return False
+        if git.taken_in(top, run.place["base"], str(head), branch):
+            return True
+        try:
+            return line.alone(git, top, run, f"refs/heads/{branch}")[1]
+        except GitError:  # the branch or the commit is not there to be asked
+            return False
 
-    def _take_out(self, gone: Run) -> None:
+    def _take_out(self, gone: Run, moved: str = "") -> None:
         """A run was declined: the waiting runs that stand on its work are taken off it, the oldest first,
-        so nothing that starts or is signed from now on brings it in."""
+        so nothing that starts or is signed from now on brings it in. What stands on one that is moved is
+        moved with it; `moved`: one that was already."""
         git, top = self._git(), Path(gone.place["repo"])
-        if not top.is_dir():
+        off = {gone.id, moved}
+        waiting = self._line(gone.space_id, top, gone.place["base_branch"])
+        if not top.is_dir() or all(off.isdisjoint(run.body.get("builds_on", [])) for run in waiting):
             return
         try:
             if self._is_in(git, gone):
@@ -667,9 +706,10 @@ class Runs:
         except GitError as e:
             log.warning("a declined run's work was not looked at (%s)", type(e).__name__)
             return
-        for run in reversed(self._line(gone.space_id, top, gone.place["base_branch"])):
-            if gone.id not in run.body.get("builds_on", []):
+        for run in reversed(waiting):
+            if off.isdisjoint(run.body.get("builds_on", [])):
                 continue
+            off.add(run.id)
             card = run.body.get("card")
             if card is not None and self._need().gate.get(card)["state"] != "waiting":
                 continue  # it is being decided itself
@@ -679,10 +719,12 @@ class Runs:
                 log.warning("a run was not taken off a declined one (%s)", type(e).__name__)
 
     def _take_off(self, git: Git, run: Run, gone: Run) -> str:
-        """Takes a waiting run off the declined work it stands on and files its merge anew, or ends it
-        when its changes do not stand without that work. Answers what came of it."""
+        """Takes a waiting run off the work it stands on that is not going in, and files its merge anew, or
+        ends it when its changes do not stand without that work. Answers what came of it."""
         had = run.body.get("card")
         reason = self._lift(git, run, gone)
+        if reason is not None and self._is_in(git, run):
+            return ""  # the branch has its work by another way: its signature closes the goal as it is
         if reason is None:
             self._table().save(run)
             self._file_card(run)
@@ -696,20 +738,46 @@ class Runs:
             words = reason.text
         if had is not None:
             self._need().gate.withdraw(had, words)
-        self._changed(run.space_id)
+        openwork.announce(self._need(), run.space_id)
         return words
 
     def _lift(self, git: Git, run: Run, gone: Run) -> Said | None:
-        """Moves what `run` itself changed onto the work it stood on that is still wanted. Its branch and
-        its copy move with it; the checks have not seen the result, so its signature runs them. Answers
-        why it cannot be done, None when it is."""
+        """Moves what `run` itself changed onto the work it stood on that is still wanted, with the branch as
+        it was when they started: what the person has committed since is for the signature to meet. Where
+        that does not go (their history was rewritten), with the branch as it is. The checks have not seen
+        the result, so the signature runs them. Answers why it cannot be done, None when it is."""
         top, branch = Path(run.place["repo"]), run.place["base_branch"]
         on = run.body.get("builds_on", [])
         still = [one for one in self._line(run.space_id, top, branch) if one.id in on]
-        start = line.start(git, top, git.tip_of(top, branch), still)
-        moved = line.lifted(git, top, run, start.at, self._message(run))
-        if moved is None:
+        asked = {gone.id: False}
+        missing = [one.id for one in self._missing(git, run, asked)]
+        if any(self._missing(git, one, asked) for one in still):
+            raise GitError("what it stands on has to be taken off that work first")
+        tip = git.tip_of(top, branch)
+        for at in dict.fromkeys([git.common(top, tip, run.place["base"]) or tip, tip]):
+            start = line.start(git, top, at, still)
+            if (moved := line.lifted(git, top, run, start.at, self._message(run))) is not None:
+                break
+        else:
             return said("runs.base_declined", goal=gone.body["title"])
+        self._move(git, run, start, moved)
+        run.body["taken_off"] = list(dict.fromkeys([*run.body.get("taken_off", []), gone.id, *missing]))
+        return None
+
+    def _set_alone(self, git: Git, run: Run, tip: str, tree: str) -> None:
+        """Signed: what `run` itself changed is put on the branch as it is (`tree`), since its own branch
+        would bring in more than that: a commit the person took out since, say."""
+        try:
+            moved = git.commit_of(Path(run.place["repo"]), tree, [tip], self._message(run))
+            self._move(git, run, line.Start(tip, tip, [], []), moved)
+        except GitError as e:
+            raise ApiError("bad_request", said("runs.base_stuck", why=str(e))) from None
+        self._table().save(run)
+
+    def _move(self, git: Git, run: Run, start: line.Start, moved: str) -> None:
+        """Moves a run's branch, and its copy with it, to `moved`, which grew from `start` and which no
+        check has seen."""
+        top = Path(run.place["repo"])
         copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
         if run.place.get("gitdir") and copy.root.is_dir():
             git.stand_on(copy, moved)
@@ -717,12 +785,11 @@ class Runs:
             git.forget_copy(top, copy.root)
             git.move_branch(top, run.body["branch"], moved)
         run.place["head"], run.place["unchecked"] = moved, "1"
-        run.place.pop("start", None)
+        for told in ("start", "refused_on"):  # of what it was before
+            run.place.pop(told, None)
         _stands_on(run, start)
         run.body["committed"] = moved[:COMMIT_CHARS]
         run.body["changed"] = git.changed(top, start.at, moved)
-        run.body["taken_off"] = [*run.body.get("taken_off", []), gone.id]
-        return None
 
     def _message(self, run: Run) -> str:
         """What a run's own commit says."""
@@ -866,6 +933,7 @@ class Runs:
                 raise refuse("runs.merged_unknown", command=(unknown or failed[0])["command"])
             broke = next((c for c in failed if not c["already"]), None)
             if broke is not None:
+                run.place["refused_on"] = tip  # nothing starts from the two together
                 wanted = run.place["base_branch"]
                 raise refuse("runs.merged_check", command=broke["command"], branch=wanted)
             return failed[0]["command"]
@@ -1322,6 +1390,9 @@ class Runs:
         if run.status != "review":
             self._keep(run)
         self._table().save(run)
+        if any(c.get("already") for c in run.body["checks"]):
+            # they failed on what it started from: no other run is to start from that and fail of it
+            self._table().refuse(run.body.get("builds_on", []), run.place["tip"])
         if run.status == "stopped":
             self._goal_after_stop(run, live.why)
         elif run.blameless:
@@ -1352,8 +1423,8 @@ class Runs:
         before it waits for a signature. Answers why it cannot be."""
         git = self._git()
         try:
-            gone = self._turned_down(git, run)
-            return self._lift(git, run, gone) if gone is not None else None
+            missing = self._missing(git, run)
+            return self._lift(git, run, missing[0]) if missing else None
         except GitError as e:  # its signature tries once more
             log.warning("a run was not taken off a declined one (%s)", type(e).__name__)
             return None
@@ -1779,8 +1850,9 @@ def _shown(path: str) -> str:
 
 
 def _stands_on(run: Run, start: line.Start) -> None:
-    """Keeps the commit a run starts from, and the waiting runs whose work is in it."""
-    run.place["base"] = start.at
+    """Keeps the commit a run starts from, and what is in it: the branch as it is then, and the work of the
+    waiting runs."""
+    run.place["base"], run.place["tip"] = start.at, start.tip
     run.body.pop("builds_on", None)
     if start.on:
         run.body["builds_on"] = [one.id for one in start.on]

@@ -72,8 +72,8 @@ CODES: dict[str, Entry] = {
         "Look at .git/config and .git/hooks before you commit."
     ),
     "runs.base_declined": (
-        'It was built on "{goal}", which you declined, and its changes do not stand without that work. '
-        "Start the goal over."
+        'It was built on "{goal}", which was declined or taken back, and its changes do not stand without '
+        "that work. Start the goal over."
     ),
     "runs.linked": (
         "A folder of the run's working copy became a link to somewhere else ({path}), "
@@ -91,8 +91,8 @@ CODES: dict[str, Entry] = {
     ),
     "runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
     "runs.merge_conflict": (
-        "It conflicts, so nothing was merged. Merge {branch} by hand and sign to close the goal, "
-        "or decline and go on from this work."
+        "It conflicts with what your branch holds by now, so nothing was merged. Merge {branch} by hand "
+        "and sign to close the goal, or decline it and start the goal over."
     ),
     "runs.merge_in_way": (
         "Your folder has {path}, which git does not track and this merge would write over. "
@@ -106,11 +106,12 @@ CODES: dict[str, Entry] = {
         'It builds on "{goal}", whose merge is being checked now. Sign this one when that is done.'
     ),
     "runs.merge_renewed": (
-        "Work it was built on was declined, so it was taken off that work. A new card asks for its merge."
+        "Work it was built on was declined or taken back, so it was taken off that work. A new card asks "
+        "for its merge."
     ),
     "runs.base_stuck": (
-        'Nothing was merged: it was built on "{goal}", which you declined, and git could not take it off '
-        "that work: {why}"
+        "Nothing was merged: it was built on work that your branch does not hold, and git could not take "
+        "it off that work: {why}"
     ),
     "runs.merged": "Merged into {branch}.",
     # A branch that moved on since the run started: the merged result is checked before the merge.

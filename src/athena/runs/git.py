@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from athena import clock
 from athena.contracts import RunChanged
 from athena.runs.agents import run_env
 
@@ -29,6 +30,7 @@ log = logging.getLogger(__name__)
 GIT_TIMEOUT_S = 120.0
 #: Who commits when this computer's git names nobody.
 FALLBACK_NAME, FALLBACK_EMAIL = "Athena", "athena@localhost"
+_FALLBACK = ["-c", f"user.name={FALLBACK_NAME}", "-c", f"user.email={FALLBACK_EMAIL}"]
 #: What a reflog says of a HEAD that moved to a commit already there, not one made where it is.
 _MOVED = ("checkout:", "reset:", "rebase (start)", "rebase (finish)", "rebase (abort)")
 #: The commit checked out, then its branch (`HEAD` when none is), a line each.
@@ -72,23 +74,34 @@ class Git:
             argv += [f"--git-dir={copy.gitdir}", f"--work-tree={copy.root}"]
             cwd = copy.root
         try:
-            return subprocess.run(
+            git = subprocess.Popen(
                 [*argv, *args],
                 cwd=cwd,
                 env=run_env(),
-                capture_output=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=self._timeout,
-                stdin=subprocess.DEVNULL,
                 creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
-                check=False,
             )
-        except subprocess.TimeoutExpired as e:
-            raise GitError(f"git {args[0]} took too long") from e
         except OSError as e:
             raise GitError("git could not be started; is it installed?") from e
+        ends = clock.awake_s() + self._timeout
+        with git:
+            while True:
+                try:
+                    out, err = git.communicate(timeout=max(ends - clock.awake_s(), 0.1))
+                    return subprocess.CompletedProcess(argv, git.returncode, out, err)
+                except subprocess.TimeoutExpired:
+                    if clock.awake_s() < ends:  # the computer slept in the middle: git goes on
+                        continue
+                    git.kill()
+                    raise GitError(f"git {args[0]} took too long") from None
+                except BaseException:
+                    git.kill()
+                    raise
 
     def _out(self, args: list[str], *, cwd: Path, copy: Copy | None = None) -> str:
         done = self._run(args, cwd=cwd, copy=copy)
@@ -144,6 +157,11 @@ class Git:
     def has(self, top: Path, sha: str) -> bool:
         return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
 
+    def common(self, top: Path, one: str, other: str) -> str | None:
+        """The newest commit that is inside both; None when there is none, or one of them is not there."""
+        done = self._run(["merge-base", one, other], cwd=top)
+        return done.stdout.strip() or None if done.returncode == 0 else None
+
     def tip_of(self, top: Path, branch: str) -> str:
         """The commit a branch stands at, whatever is checked out."""
         return self._out(["rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}"], cwd=top)
@@ -163,6 +181,12 @@ class Git:
     def merged(self, top: Path, sha: str, branch: str) -> bool:
         """Whether `branch` holds `sha`, whatever is checked out."""
         return self._holds(top, f"refs/heads/{branch}", sha)
+
+    def taken_in(self, top: Path, base: str, head: str, branch: str) -> bool:
+        """Whether `branch` holds each commit from `base` to `head`, or one of its own that changes the
+        same, as a rebase or a cherry-pick leaves it, whatever was changed there since."""
+        done = self._run(["cherry", f"refs/heads/{branch}", head, base], cwd=top)
+        return done.returncode == 0 and "+" not in {line[:1] for line in done.stdout.split("\n")}
 
     def merged_or_gone(self, top: Path, sha: str, branch: str) -> bool | None:
         """`merged`, or None when `sha` is not in the repository. An answer of "not inside" already says
@@ -210,9 +234,13 @@ class Git:
 
     def merged_tree(self, top: Path, ours: str, theirs: str, base: str | None = None) -> str | None:
         """The tree a merge of two commits gives, None when they conflict; nothing on disk is touched.
-        `base`: what the two are compared with, in place of the commit git finds."""
-        ask = ["merge-tree", "--write-tree", "--no-messages", *([f"--merge-base={base}"] if base else [])]
-        done = self._run([*ask, ours, theirs], cwd=top)
+        `base`: what the two are compared with, in place of the commit git finds; `theirs` grew from it."""
+        if base is not None:
+            # merge-tree itself takes a base only since git 2.40. Any git that has it finds the base when
+            # `ours` is given as a commit that grew from there too, which nothing ever names again
+            alone = ["commit-tree", f"{ours}^{{tree}}", "-p", base, "-m", "compared"]
+            ours = self._out([*_FALLBACK, *alone], cwd=top)
+        done = self._run(["merge-tree", "--write-tree", "--no-messages", ours, theirs], cwd=top)
         if done.returncode not in (0, 1):
             raise GitError("git merge-tree")
         return done.stdout.strip() if done.returncode == 0 else None
@@ -222,9 +250,10 @@ class Git:
         on = [word for parent in parents for word in ("-p", parent)]
         return self._out([*self._who(top), "commit-tree", tree, *on, "-m", message], cwd=top)
 
-    def joined(self, top: Path, ours: str, theirs: str, message: str) -> str | None:
+    def joined(self, top: Path, ours: str, theirs: str, message: str, *, both: bool = False) -> str | None:
         """A commit that holds what both hold: one of the two when it does already, else a merge of them.
-        None when they conflict."""
+        None when they conflict. `both`: the two commits themselves are to be inside it, so one whose files
+        are all there is does not do."""
         if self._holds(top, theirs, ours):
             return theirs
         if self._holds(top, ours, theirs):
@@ -232,7 +261,7 @@ class Git:
         tree = self.merged_tree(top, ours, theirs)
         if tree is None:
             return None
-        same = next((one for one in (theirs, ours) if self.tree(top, one) == tree), None)
+        same = None if both else next((one for one in (theirs, ours) if self.tree(top, one) == tree), None)
         return same or self.commit_of(top, tree, [theirs, ours], message)
 
     def in_the_way(self, top: Path, paths: list[str]) -> str | None:
@@ -282,7 +311,7 @@ class Git:
     def _who(self, cwd: Path, copy: Copy | None = None) -> list[str]:
         if self._run(["config", "user.email"], cwd=cwd, copy=copy).returncode == 0:
             return []
-        return ["-c", f"user.name={FALLBACK_NAME}", "-c", f"user.email={FALLBACK_EMAIL}"]
+        return _FALLBACK
 
     def merge(self, top: Path, sha: str, message: str) -> None:
         """One merge commit of `sha` into what is checked out; on a conflict nothing is left of it."""

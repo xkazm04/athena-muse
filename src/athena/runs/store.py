@@ -104,6 +104,16 @@ class RunTable:
             ),
         )
 
+    def refuse(self, run_ids: list[str], tip: str) -> None:
+        """Notes on the runs of `run_ids` that still wait that the checks fail with their work in the branch
+        as it is at `tip`. Written into the row as it is by now: a signature may be writing it too."""
+        for run_id in run_ids:
+            self._store.run(
+                "UPDATE agent_runs SET place = json_set(place, '$.refused_on', ?) "
+                "WHERE id = ? AND status = 'review'",
+                (tip, run_id),
+            )
+
     def get(self, run_id: str) -> Run | None:
         rows = self._store.query("SELECT * FROM agent_runs WHERE id = ?", (run_id,))
         return self._run(rows[0]) if rows else None

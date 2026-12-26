@@ -23,8 +23,9 @@ __all__ = ["kit"]
 #: before the merge, is in the last. Raise one only for a question that has to be asked.
 MOST_TO_REVIEW, MOST_TO_MERGE, MOST_TO_CHECKED_MERGE = 18, 12, 25
 #: Counted 26 Dec 2026, the same way: a run that starts from the work of one that waits (ADR 0102), its
-#: merge right after that one's, and taking it off that one's work when that is declined.
-MOST_ON_ANOTHER, MOST_TO_MERGE_NEXT, MOST_TO_TAKE_OFF = 20, 12, 12
+#: merge right after that one's, and taking it off that one's work when that is declined. The last asks
+#: whether the branch has the declined work by another way (a cherry-pick) before anything is moved.
+MOST_ON_ANOTHER, MOST_TO_MERGE_NEXT, MOST_TO_TAKE_OFF = 20, 12, 17
 
 
 @contextmanager
@@ -154,6 +155,21 @@ def test_a_commit_is_inside_the_branch_or_not_or_gone(repo: tuple[Git, Path]) ->
     assert asking.merged_or_gone(top, work, "main") is False
     assert asking.merged_or_gone(top, "1" * 40, "main") is None
     assert asking.merged_or_gone(top, work, "no-such-branch") is False  # the branch is gone, not the work
+
+    # the same change in a commit of the branch's own, and more on the same line since
+    (top / "README.md").write_text("# Tiny\nmore\n", encoding="utf-8")
+    git(top, "commit", "-q", "-am", "more")
+    more = git(top, "rev-parse", "HEAD")
+    git(top, "checkout", "-q", "-b", "other", base)
+    assert not asking.taken_in(top, base, more, "other")
+    git(top, "commit", "-q", "--allow-empty", "-m", "before it")
+    git(top, "cherry-pick", more)
+    (top / "README.md").write_text("# Tiny\nmore of it\n", encoding="utf-8")
+    git(top, "commit", "-q", "-am", "more of it")
+    assert asking.taken_in(top, base, more, "other") and asking.taken_in(top, base, more, "work")
+    assert not asking.taken_in(top, base, "1" * 40, "other")
+    git(top, "checkout", "-q", "work")
+    git(top, "reset", "-q", "--hard", work)
 
     assert not asking.reached(top, "main", base, [base, work])
     git(top, "branch", "-f", "main", "work")
