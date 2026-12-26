@@ -64,6 +64,7 @@ from athena.errors import ApiError
 from athena.peer.client import CALL_TIMEOUT_S, MAX_ANSWER_BYTES, call
 from athena.peer.events import RETRY_MS, event_frame
 from athena.peer.listener import EventStream, PeerRequest, PeerRoute, peer_error, peer_of
+from athena.runs.line import in_turn
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -405,7 +406,8 @@ def card_view(card: Card) -> dict[str, Any]:
 
 
 def peer_decisions(daemon: Daemon) -> Reply:
-    return 200, {"ok": True, "pending": [card_view(c) for c in daemon.gate.list("waiting")]}
+    """What waits, a line of merges in the order it is signed (ADR 0102), as the window shows it."""
+    return 200, {"ok": True, "pending": [card_view(c) for c in in_turn(daemon.gate.list("waiting"))]}
 
 
 def peer_decide(daemon: Daemon, request: PeerRequest) -> Reply:

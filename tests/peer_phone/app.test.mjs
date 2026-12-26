@@ -164,6 +164,41 @@ test("a waiting card is drawn inside a live region, so the person hears that Ath
   phone.close();
 });
 
+/** Signs the one card that waits, answered with `status` and `body`; what the page then says. */
+async function signed(status, body) {
+  const card = { id: "card_1", action: "run_merge", rationale: "r", params: {} };
+  const phone = await page({
+    route: (method, path) => {
+      if (method === "POST") return json(status, body);
+      return path === "/peer/decisions" ? json(200, { pending: [card] }) : json(200, { name: "Desk" });
+    },
+  });
+  const button = await until(() => phone.document.querySelector("article.card .sign"), "the card");
+  button.click();
+  const line = await until(() => phone.document.querySelector(".log .step, .log .trouble"), "what came of it");
+  const said = [line.textContent, button.disabled];
+  phone.close();
+  return said;
+}
+
+test("a signature that does not go says why, and can be given again", { skip }, async () => {
+  const why = 'It builds on "Add a search", which waits for you too. Sign or decline that one first.';
+  const [refused, stuck] = await signed(400, { ok: false, error: "bad_request", reason: why, detail: why });
+  assert.ok(refused.includes(why), refused);
+  assert.equal(stuck, false);
+  // a computer that broke has no words for a person
+  const [broke] = await signed(500, { ok: false, error: "unknown", detail: "unknown" });
+  assert.ok(broke.includes("That answer did not go through. Try again."), broke);
+});
+
+test("a card set aside at the signature is not said to be signed", { skip }, async () => {
+  const outcome = "Work it was built on was declined, so it was taken off that work.";
+  const [aside] = await signed(200, { ok: true, id: "card_1", state: "superseded", outcome });
+  assert.ok(aside.includes(outcome) && !aside.includes("You signed"), aside);
+  const [went] = await signed(200, { ok: true, id: "card_1", state: "approved", outcome: "Merged into main." });
+  assert.ok(went.includes("You signed: run merge"), went);
+});
+
 // --- the look follows the computer's Settings ------------------------------------------------------
 
 test("the page takes the look the computer sends, and only its three known words", { skip }, async () => {

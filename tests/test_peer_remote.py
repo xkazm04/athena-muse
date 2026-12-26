@@ -18,6 +18,7 @@ from starlette.testclient import TestClient
 
 from athena import engine as engine_mod
 from athena.app import Daemon
+from athena.contracts import ActionName
 from athena.keys import KeyStore
 from athena.peer import remote
 from athena.peer.listener import PeerHost, build_peer_handler
@@ -242,6 +243,21 @@ def test_a_waiting_card_is_listed_and_answered_through_the_gate(rig: Rig) -> Non
     assert refused[0] == 409 and refused[1]["error"] == "already_decided"
     assert rig.post("/peer/decisions/card_000000000000", {"choice": "approve"})[0] == 404
     assert json.loads(rig.get("/peer/decisions")[1])["pending"] == []
+
+
+def test_a_line_of_merges_is_listed_in_the_order_it_is_signed(rig: Rig) -> None:
+    def filed(run: str, *on: str, action: ActionName = "run_merge") -> str:
+        under = [{"run": one, "goal": one} for one in on]
+        return rig.a.gate.file("", action, {"run": run, "builds_on": under}, run)["id"]
+
+    first = filed("one")
+    other = filed("another", action="remember")
+    second = filed("two", "one")
+    third = filed("three", "two", "one")
+    alone = filed("alone")
+    assert [c["id"] for c in rig.a.gate.list("waiting")] == [alone, third, second, other, first]
+    listed = json.loads(rig.get("/peer/decisions")[1])["pending"]
+    assert [c["id"] for c in listed] == [alone, first, second, third, other]
 
 
 def test_a_peer_without_approve_cannot_list_cards(rig: Rig) -> None:

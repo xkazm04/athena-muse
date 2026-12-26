@@ -652,12 +652,17 @@ async function answerCard(card, choice, button) {
     return;
   }
   if (common(answer)) return;
-  if (answer.status === 200) {
-    say("step", choice === "approve" ? `You signed: ${plainAction(card.action)}` : `You declined: ${plainAction(card.action)}`);
+  const what = plainAction(card.action);
+  if (answer.status === 200 && answer.body.state === "superseded") {
+    // Set aside at the signature: what it was signed for no longer held, so nothing ran.
+    say("step", answer.body.outcome || `Nothing was done: ${what}`);
+  } else if (answer.status === 200) {
+    say("step", choice === "approve" ? `You signed: ${what}` : `You declined: ${what}`);
   } else if (answer.status === 409 || answer.status === 404) {
     say("step", "That one was already answered.");
   } else {
-    say("trouble", "That answer did not go through. Try again.");
+    // A refusal says why in her own words: "Try again" alone sends a person round in circles.
+    say("trouble", (answer.status < 500 && answer.body.detail) || "That answer did not go through. Try again.");
     button.disabled = false;
   }
   loadCards();
