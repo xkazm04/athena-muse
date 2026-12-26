@@ -15,7 +15,7 @@ import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
-import { keptRuns, mayRun, waitingRuns } from "./model";
+import { keptRuns, mayRun, undropped, waitingRuns } from "./model";
 import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
@@ -112,7 +112,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const roadmap: PanelDef = {
     id: "roadmap",
     title: t("openwork.roadmap.title"),
-    sub: plan ? t("openwork.roadmap.sub", { n: plan.goals.length }) : undefined,
+    sub: plan ? t("openwork.roadmap.sub", { n: undropped(plan.goals).length }) : undefined,
     span: 6,
     rows: 2,
     ...roadmapState(),

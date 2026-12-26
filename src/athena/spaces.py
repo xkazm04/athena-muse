@@ -68,6 +68,7 @@ class Marks(NamedTuple):
     built: set[str]  # a signed build-up made a workspace for it
     labs: set[str]  # a design in Think lab (ADR 0101)
     holds: set[str]  # a file, a site, an app or a twin is in it
+    folders: set[str]  # it was pointed at a folder
     goals: dict[str, SpaceGoals]  # an open-ended project's
 
 
@@ -280,14 +281,16 @@ class Spaces:
             f"SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n FROM workspaces{where}"
             f" UNION ALL SELECT space_id, 'lab', 0, 0 FROM labs{where}"
             f" UNION ALL SELECT space_id, 'holds', 0, 0 FROM ({held})"
+            " UNION ALL SELECT space_id, 'folder', 0, 0 FROM"
+            f" (SELECT space_id, folder FROM open_projects{where}) WHERE folder != ''"
             " UNION ALL SELECT space_id, 'goals', SUM(status = 'done'), COUNT(*) FROM"
             " (SELECT space_id, json_extract(value, '$.status') AS status"
             f" FROM open_projects, json_each(body, '$.goals'){where})"
             " WHERE status != 'dropped' GROUP BY space_id",
-            params * 7,
+            params * 8,
         )
-        marks = Marks(set(), set(), set(), {})
-        of = {"built": marks.built, "lab": marks.labs, "holds": marks.holds}
+        marks = Marks(set(), set(), set(), set(), {})
+        of = {"built": marks.built, "lab": marks.labs, "holds": marks.holds, "folder": marks.folders}
         for r in rows:
             if r["mark"] == "goals":
                 marks.goals[r["space_id"]] = {"done": r["done"], "of": r["n"]}
@@ -333,6 +336,8 @@ class Spaces:
         if r["life"] == "open":
             if r["id"] in marks.goals:
                 summary["goals"] = marks.goals[r["id"]]
+        elif r["id"] in marks.folders:  # nothing works in its folder before the signature
+            summary["onboarding"] = True
         elif r["life"] is None and r["kept_turn"] is None and r["id"] not in marks.labs:
             holds = counts.get("records") or summary["apps"] or r["id"] in marks.holds
             words = counts["facts"] or counts["episodes"]  # what a build-up promised is more than words

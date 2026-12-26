@@ -102,8 +102,10 @@ export const onWorkView = (project: SpaceSummary): boolean => project.life === "
 export const keptToWait = (project: SpaceSummary): boolean => project.kept_turn !== undefined && project.life !== "open";
 
 /** How a project in use stands, from what is in it and not from its phase (ADR 0106): an open-ended one by
- *  the goals that are done, any other by whether something is there to use. */
+ *  the goals that are done, any other by whether something is there to use. One whose folder's onboarding
+ *  nobody signed is not in use yet. */
 export function howItStands(project: SpaceSummary): string {
+  if (project.onboarding) return t("phase.use.unsigned");
   if (!onWorkView(project)) return project.empty ? t("phase.use.empty") : t("phase.use.sub");
   const { done, of: n } = project.goals ?? { done: 0, of: 0 };
   return n ? t("phase.use.goals", { done, n }) : t("phase.use.noGoals");
@@ -116,9 +118,10 @@ export function howItStands(project: SpaceSummary): string {
  */
 export function projectSteps(project: SpaceSummary | null, current: Phase | null = null): StageStep[] {
   const life = project?.phase ?? "active";
-  const use = !project ? t("phase.use.next") : life === "active" ? howItStands(project) : t("phase.use.done");
+  const set = !!project && !project.onboarding;
+  const use = project && life !== "active" ? t("phase.use.done") : set ? howItStands(project) : t("phase.use.next");
   const steps: StageStep[] = [
-    { id: "build", label: t("phase.build"), sub: project ? t("phase.build.done") : t("phase.build.sub"), done: !!project },
+    { id: "build", label: t("phase.build"), sub: set ? t("phase.build.done") : t("phase.build.sub"), done: set },
     { id: "use", label: t("phase.use"), sub: use, done: life !== "active" },
     {
       id: "develop",

@@ -72,6 +72,7 @@ export const shell = {
   "phase.use.sub": "قيد الاستخدام",
   "phase.use.next": "بعد توقيعك",
   "phase.use.empty": "فارغ حتى الآن",
+  "phase.use.unsigned": "لم يكتمل إعداده بعد",
   "phase.use.goals": {
     zero: "أُنجز {done} من {n} هدف",
     one: "أُنجز {done} من هدف واحد",

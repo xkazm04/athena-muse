@@ -36,6 +36,12 @@ describe("how a project stands", () => {
     expect([sub(null, "build"), sub(null, "use")]).toEqual(["Questions", "After you sign"]);
   });
 
+  it("says that a folder whose onboarding nobody signed is not set up, whatever was said in it", () => {
+    const p = project({ onboarding: true });
+    expect([sub(p, "build"), sub(p, "use"), lifeOf(p)]).toEqual(["Questions", "After you sign", "Not set up yet"]);
+    expect(projectSteps(p).find((s) => s.id === "build")?.done).toBe(false);
+  });
+
   it("counts in Arabic too", () => {
     setLocale("ar");
     expect(howItStands(project({ life: "open", goals: { done: 2, of: 7 } }))).toBe("أُنجز 2 من 7 أهداف");

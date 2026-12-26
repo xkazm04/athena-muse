@@ -7,7 +7,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
 import { t } from "../locale/t";
 import { openSheet } from "../shell/state";
-import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, withKept, withStatus, type GoalAct } from "./model";
+import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, undropped, withKept, withStatus, type GoalAct } from "./model";
 import type { RoadmapHandle } from "./data";
 
 export interface RoadmapProps {
@@ -139,6 +139,7 @@ function PriorityItem({
   onDown: (e: ReactPointerEvent<HTMLButtonElement>) => void;
 }) {
   const goals = goalsOf(plan, priority);
+  const total = undropped(goals).length;
   const done = goals.filter((g) => g.status === "done").length;
   return (
     <li className="ow-priority" data-id={priority.id} data-dragged={dragged ? "" : undefined}>
@@ -161,7 +162,7 @@ function PriorityItem({
         <span className="ow-priority__t" dir="auto" title={priority.why}>
           {priority.title}
         </span>
-        {goals.length ? <span className="ow-count">{t("openwork.roadmap.done", { done, total: goals.length })}</span> : null}
+        {total ? <span className="ow-count">{t("openwork.roadmap.done", { done, total })}</span> : null}
         {!closed && !goals.length ? (
           <button type="button" className="lm-link" disabled={handle.saving} onClick={() => void handle.save({ priorities: plan.priorities.filter((p) => p.id !== priority.id) })}>
             {t("openwork.roadmap.remove")}

@@ -496,6 +496,20 @@ def test_a_folder_whose_questions_were_discarded_can_be_named_again(
     assert _sign(client, again)["space"]["id"] == space and len(daemon.spaces.list()) == 1
 
 
+def test_a_folder_nobody_signed_for_is_not_said_to_be_in_use(
+    home: tuple[Daemon, TestClient], shop: Path
+) -> None:
+    daemon, client = home
+    b = _start(client)["id"]
+    space = _folder(client, b, how="have", folder=str(shop)).json()["adopts"]
+    daemon.memory.add(space, "It is for bread")  # a word said there makes nothing of it
+    for found in (daemon.spaces.get(space), daemon.spaces.list()[0]):
+        assert found["onboarding"] is True and "empty" not in found and "goals" not in found
+    _say(client, b)
+    signed = _sign(client, b)["space"]
+    assert "onboarding" not in signed and signed["goals"]["done"] == 0
+
+
 def test_a_model_is_told_what_they_want_done_with_the_folder(shop: Path) -> None:
     from athena.openwork import reader
 

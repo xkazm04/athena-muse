@@ -16,7 +16,7 @@ import type { HeadSpec } from "../shell/state";
 import { runTurn } from "../shell/turn";
 import type { PanelDef } from "../shell/types";
 import { useRoadmap, type RoadmapHandle } from "./data";
-import { planned, withStatus } from "./model";
+import { planned, undropped, withStatus } from "./model";
 import { RoadmapBody } from "./roadmap";
 import { withTheWay } from "./view";
 import "./openwork.css";
@@ -76,7 +76,7 @@ export function OwnWork({ project }: { project: SpaceSummary }) {
   const roadmap: PanelDef = {
     id: "roadmap",
     title: t("openwork.roadmap.title"),
-    sub: plan?.priorities.length ? t("openwork.roadmap.sub", { n: plan.goals.length }) : undefined,
+    sub: plan?.priorities.length ? t("openwork.roadmap.sub", { n: undropped(plan.goals).length }) : undefined,
     span: kept ? 6 : 8,
     rows: 2,
     ...roadmapState(handle, plan, asking, draft),

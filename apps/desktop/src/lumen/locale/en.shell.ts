@@ -71,6 +71,7 @@ export const shell = {
   "phase.use.sub": "In use",
   "phase.use.next": "After you sign",
   "phase.use.empty": "Empty so far",
+  "phase.use.unsigned": "Not set up yet",
   "phase.use.goals": { one: "{done} of {n} goal done", other: "{done} of {n} goals done" },
   "phase.use.noGoals": "No goals yet",
   "phase.use.done": "Delivered",

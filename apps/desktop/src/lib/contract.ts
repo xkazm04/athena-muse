@@ -2992,9 +2992,12 @@ export interface SpaceSummary {
   lab?: boolean;
   /**
    * Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
-   * word said or kept. Omitted otherwise, and for an open-ended project, whose `goals` say how it stands.
+   * word said or kept. Omitted otherwise, for an open-ended project, whose `goals` say how it stands, and
+   * beside `onboarding`.
    */
   empty?: boolean;
+  /** It has a folder, and nobody signed how she works in it yet; omitted otherwise. */
+  onboarding?: boolean;
   /** How many of an open-ended project's goals are done; omitted when it has none. */
   goals?: SpaceGoals;
   /**

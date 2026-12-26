@@ -20,6 +20,9 @@ export function inOrder(plan: Roadmap): Goal[] {
   return plan.priorities.flatMap((p) => goalsOf(plan, p));
 }
 
+/** The goals that still count: a dropped one is off the roadmap, as the daemon counts them (ADR 0106). */
+export const undropped = (goals: readonly Goal[]): Goal[] => goals.filter((g) => g.status !== "dropped");
+
 export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge" | "continue" | "startover";
 
 /** What the person may do with a goal, by where it stands. A running goal is the run's. */

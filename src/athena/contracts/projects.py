@@ -79,8 +79,11 @@ class SpaceSummary(TypedDict):
     #: A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project.
     lab: NotRequired[bool]
     #: Nothing is in it yet (ADR 0106): no record, file, site, app or twin, and, where no build-up made it, no
-    #: word said or kept. Omitted otherwise, and for an open-ended project, whose `goals` say how it stands.
+    #: word said or kept. Omitted otherwise, for an open-ended project, whose `goals` say how it stands, and
+    #: beside `onboarding`.
     empty: NotRequired[bool]
+    #: It has a folder, and nobody signed how she works in it yet; omitted otherwise.
+    onboarding: NotRequired[bool]
     #: How many of an open-ended project's goals are done; omitted when it has none.
     goals: NotRequired[SpaceGoals]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears

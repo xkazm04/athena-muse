@@ -416,6 +416,14 @@ describe("the work view", () => {
     expect(within(panel("Roadmap")).getByRole("button", { name: "Add a priority" })).toBeTruthy();
   });
 
+  it("counts no goal that was dropped, as the project's head does", async () => {
+    const goal = (id: string, status: Roadmap["goals"][number]["status"]) => ({ id, priority: "pri_a", title: id, done_when: "It is there.", status });
+    await open({ goals: [goal("goal_1", "done"), goal("goal_2", "queued"), goal("goal_3", "dropped")] });
+    await waitFor(() => expect(panel("Roadmap").textContent).toContain("1 of 2 done"));
+    expect(panel("Roadmap").textContent).toContain("2 goals");
+    expect(within(panel("Roadmap")).getByText("goal_3")).toBeTruthy(); // it stays in sight, to take up again
+  });
+
   it("is read only once the project is closed", async () => {
     await open({}, { phase: "closed" });
     await waitFor(() => expect(priorities().length).toBe(3));
