@@ -438,13 +438,16 @@ def test_a_night_nobody_was_there_for_is_told_where_work_waited(
     assert "last_night" not in kit.daemon.runs.view(idle)
 
 
-@pytest.mark.parametrize("left", ["nothing", "past the night's number", "no program"])
+@pytest.mark.parametrize("left", ["nothing", "past the night's number", "no program", "no room till morning"])
 def test_a_sleep_that_took_no_work_is_not_blamed(
-    kit: Kit, now: list[datetime], mains: Mains, left: str
+    kit: Kit, now: list[datetime], mains: Mains, monkeypatch: pytest.MonkeyPatch, left: str
 ) -> None:
     kit.daemon.usage.params.set("night_max_runs", 1 if left == "past the night's number" else 2)
     if left != "nothing":
         kit.road["goals"].append(goal("g2", "The next one"))
+    if left == "no room till morning":
+        full = Reading((Window("session", "Session", 95.0, 5 * 3600, at(9, 0, 4)),))
+        monkeypatch.setattr(kit.daemon.runs._readings, "_read", lambda *_: full)
     look(kit, now, at(23))
     ended(kit)
     if left == "nothing":
@@ -452,7 +455,7 @@ def test_a_sleep_that_took_no_work_is_not_blamed(
     elif left == "no program":
         kit.fakes.missing.add("claude_code")
     slept(kit, now, at(2, 0, 4), at(6, 0, 4))
-    assert "gaps" not in told(kit) and len(told(kit)["runs"]) == 1
+    assert "gaps" not in told(kit) and len(told(kit)["runs"]) == (left != "no room till morning")
 
 
 @pytest.mark.parametrize("how", ["going", "closed"])

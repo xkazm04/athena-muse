@@ -492,21 +492,35 @@ def test_a_commit_written_anew_does_not_return_with_the_work_that_started_from_i
 
 
 def test_a_line_goes_on_after_a_pull_with_rebase(kit: Kit) -> None:
+    commit(kit, **{"mine.txt": "mine\n"})
     first = work(kit, "g1", **{"lines.txt": LINES + "ten\n"})
     second = work(kit, "g2", **{"lines.txt": LINES + "ten\neleven\n"})
     third = work(kit, "g3", **{"lines.txt": LINES + "ten\neleven\ntwelve\n"})
     sign(kit, first)
-    git(kit.repo, "checkout", "-q", "-b", "theirs", "HEAD~1")
+    git(kit.repo, "checkout", "-q", "-b", "theirs", "HEAD~2")
     commit(kit, **{"theirs.txt": "theirs\n"})
     git(kit.repo, "checkout", "-q", "main")
-    git(kit.repo, "rebase", "-q", "theirs")  # the first is in the branch by a commit of its own now
+    git(kit.repo, "rebase", "-q", "theirs")  # what they started from and the first are other commits now
     fourth = work(kit, "g4", **{"d.txt": "d\n"})
     assert fourth["builds_on"] == [third["id"], second["id"]] and "left_out" not in fourth
     assert args(kit, fourth)["paths"] == ["d.txt"]
     for run in (second, third, fourth):
         assert sign(kit, run)["state"] == "approved"
-    assert files(kit, "main") == {"lines.txt", "theirs.txt", "d.txt"}
+    assert files(kit, "main") == {"lines.txt", "mine.txt", "theirs.txt", "d.txt"}
     assert git(kit.repo, "show", "main:lines.txt").splitlines()[-3:] == ["ten", "eleven", "twelve"]
+
+
+def test_after_a_rebase_too_nothing_starts_from_what_stands_on_work_left_out(kit: Kit) -> None:
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    second = work(kit, "g2", **{"lines.txt": LINES + "hers\n"})
+    third = work(kit, "g3", **{"c.txt": "c\n"})
+    sign(kit, first)
+    git(kit.repo, "checkout", "-q", "-b", "theirs", "HEAD~1")
+    commit(kit, **{"lines.txt": LINES + "theirs\n"})
+    git(kit.repo, "checkout", "-q", "main")
+    git(kit.repo, "rebase", "-q", "theirs")
+    fourth = work(kit, "g4", **{"d.txt": "d\n"})
+    assert "builds_on" not in fourth and fourth["left_out"] == [third["id"], second["id"]]
 
 
 def test_a_decline_ends_nothing_that_only_meets_a_commit_of_the_persons(kit: Kit) -> None:
@@ -516,6 +530,17 @@ def test_a_decline_ends_nothing_that_only_meets_a_commit_of_the_persons(kit: Kit
     decline(kit, first)
     assert listed(kit, second)["status"] == "review" and "builds_on" not in listed(kit, second)
     assert refused(kit, second)["code"] == "runs.merge_conflict"  # and that is what stands in its way
+
+
+def test_a_decline_ends_nothing_that_stands_on_a_commit_the_person_wrote_anew(kit: Kit) -> None:
+    commit(kit, **{"mine.txt": LINES})
+    first = work(kit, "g1", **{"a.txt": "a\n"})
+    second = work(kit, "g2", **{"mine.txt": LINES.replace("five", "FIVE")})
+    git(kit.repo, "commit", "-q", "--amend", "-m", "mine, in better words")
+    decline(kit, first)
+    assert listed(kit, second)["status"] == "review" and "builds_on" not in listed(kit, second)
+    assert sign(kit, second)["state"] == "approved" and files(kit, "main") == {"lines.txt", "mine.txt"}
+    assert "FIVE" in git(kit.repo, "show", "main:mine.txt")
 
 
 def test_work_the_person_took_into_the_branch_themselves_counts_as_in(kit: Kit) -> None:
@@ -549,10 +574,12 @@ NOT_BOTH = (
 def test_nothing_starts_from_work_whose_checks_failed_at_its_signature(kit: Kit) -> None:
     commit(kit, **{"check.py": NOT_BOTH})
     first = work(kit, "g1", **{"a.txt": "a\n"})
+    second = work(kit, "g2", **{"b.txt": "b\n"})
     commit(kit, **{"mine.txt": "mine\n"})
     assert refused(kit, first)["code"] == "runs.merged_check"
-    second = work(kit, "g2", **{"b.txt": "b\n"})
-    assert second["status"] == "review" and second["left_out"] == [first["id"]]
+    # nor from what stands on it
+    third = work(kit, "g3", **{"c.txt": "c\n"})
+    assert third["status"] == "review" and third["left_out"] == [second["id"], first["id"]]
 
 
 def test_one_run_at_most_fails_of_work_that_fails_with_the_branch(kit: Kit) -> None:

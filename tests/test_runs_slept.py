@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from athena import clock
+from athena.runs.git import Git, GitError
 from runs_kit import Kit, git, goal, kit
 
 __all__ = ["kit"]
@@ -138,6 +139,16 @@ def test_a_command_that_never_answers_after_the_sleep_ends_the_run_and_not_its_g
     assert first(kit)["status"] == "queued"
     # with the agent's work done it is gone on with, and before that there is none
     assert first(kit).get("continues") == (run["id"] if part == "checks" else None)
+
+
+def test_git_that_the_computer_slept_in_is_not_said_to_be_slow(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slow, asked = Git(kit.data / "no-hooks", timeout=0.2), ["-c", "alias.nap=!sleep 1", "nap"]
+    with pytest.raises(GitError, match="took too long"):
+        slow._run(asked, cwd=kit.repo)
+    monkeypatch.setattr(clock, "awake_s", lambda: 100.0)  # it stands still while the computer sleeps
+    assert slow._run(asked, cwd=kit.repo).returncode == 0
 
 
 def test_a_night_goes_on_after_the_sleep_and_ends_all_the_same(kit: Kit, naps: str) -> None:

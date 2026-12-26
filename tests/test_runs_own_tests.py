@@ -13,10 +13,12 @@ from typing import Any
 import pytest
 
 from athena.contracts import AgentRun
+from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.openwork.facts import TEST_COMMANDS, is_test, own_tests
 from athena.runs import output
 from athena.runs.agents import ClaudeCode, check_rules
+from athena.runs.brief import brief
 from runs_kit import CHECK, Kit, git, goal, kit, real_roadmap
 
 __all__ = ["kit"]
@@ -28,6 +30,7 @@ FAILS = PASSES.replace("pass\n", "self.fail('not yet')\n")
 SCRIPT = json.dumps({"scripts": {"test": "node --test"}})
 #: A check that goes through whatever is there, and says what it ran as a test program does.
 COUNTS = "python -c \"import glob; n = len(glob.glob('*_test.py')); print(n, 'passed')\""
+NONE = "python -c \"print('0 passed')\""  # one that finds nothing to run
 
 
 def put(root: Path, files: dict[str, str]) -> Path:
@@ -235,7 +238,7 @@ def test_a_run_that_deletes_its_tests_fails_when_no_test_is_left_to_run(kit: Kit
 
 
 def test_a_test_renamed_is_not_gone_unless_its_new_name_is_no_tests(kit: Kit) -> None:
-    kit.road.update(checks=[COUNTS])
+    kit.road.update(checks=[COUNTS, NONE])
     tests = {f"{name}_test.py": f"# {name}\n" * 5 for name in ("a", "b", "c d é")}
     put(kit.repo, tests | {"notes.md": "n\n"})
     git(kit.repo, "add", "-A")
@@ -246,6 +249,38 @@ def test_a_test_renamed_is_not_gone_unless_its_new_name_is_no_tests(kit: Kit) ->
     assert run["status"] == "review", run.get("reason")  # one of them ran
     assert run["tests_gone"] == ["b_test.py", "c d é_test.py"]
     assert run["changed"] == {"files": 4, "added": 0, "removed": 6}
+
+
+def test_deleted_tests_are_counted_again_when_the_work_under_a_run_is_declined(kit: Kit) -> None:
+    goals = [goal(g, f"Piece {g}") for g in ("g1", "g2", "g3")]
+    kit.road.update(checks=[COUNTS], goals=goals)
+    put(kit.repo, {"old_test.py": "# old\n"})
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "tests")
+
+    def after_a_no_to_the_first(first: dict[str, str], gone: str) -> AgentRun:
+        writes(kit, first)
+        under = kit.run()
+        writes(kit, {"more.txt": gone}, git=[["rm", "-q", gone]])
+        upon = kit.run()
+        assert upon["status"] == "review" and upon["tests_gone"] == [gone]
+        kit.daemon.gate.resolve(under["card"], "decline")
+        return next(r for r in kit.daemon.runs.view(kit.space)["runs"] if r["id"] == upon["id"])
+
+    # it deleted a test of the declined work: now it deletes none
+    run = after_a_no_to_the_first({"new_test.py": "# new\n"}, "new_test.py")
+    assert "tests_gone" not in run and "tests_gone" not in kit.daemon.gate.get(run["card"])["args"]
+    kit.daemon.gate.resolve(run["card"], "decline")
+
+    # the tests that ran in the place of the deleted one were the declined work's: none is left
+    for one, status in (("g1", "queued"), ("g2", "queued"), ("g3", "done")):
+        kit.work.set_goal_status(kit.daemon, kit.space, one, status)  # type: ignore[arg-type]
+    run = after_a_no_to_the_first({"newer_test.py": "# newer\n"}, "old_test.py")
+    before = git(kit.repo, "rev-parse", "HEAD")
+    with pytest.raises(ApiError) as no:
+        kit.daemon.gate.resolve(run["card"], "approve")
+    assert no.value.code is not None and no.value.code["code"] == "runs.tests_gone"
+    assert git(kit.repo, "rev-parse", "HEAD") == before
 
 
 def test_a_long_list_of_deleted_tests_says_that_it_goes_on(kit: Kit) -> None:
@@ -308,8 +343,59 @@ def test_a_command_that_ran_no_test_or_is_named_no_more_is_not_made_a_check(
     assert openwork.roadmap(kit.daemon, kit.space)["checks"] == [UNITTEST]
 
 
-def test_a_merge_after_the_branch_moved_is_checked_with_the_own_tests(kit: Kit) -> None:
+def test_a_command_the_run_itself_replaced_is_not_made_a_check(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
     new(kit)
+    real_roadmap(kit, monkeypatch)
+    put(kit.repo, {"app.test.js": ""})
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "a test")
+    writes(kit, {"package.json": SCRIPT})
+    run = kit.run()
+    assert sorted(c["command"] for c in run["checks"] if c["ok"]) == ["node --test", "npm test"]
+    kit.daemon.gate.resolve(run["card"], "approve")
+    assert openwork.roadmap(kit.daemon, kit.space)["checks"] == ["npm test"]
+
+
+def test_what_an_earlier_signature_found_says_nothing_of_the_one_that_merged(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    new(kit)
+    real_roadmap(kit, monkeypatch)
+    alone = PASSES.replace("pass\n", "self.assertFalse(__import__('os').path.exists('mine.txt'))\n")
+    writes(kit, {"test_app.py": alone})
+    run = kit.run()
+    put(kit.repo, {"mine.txt": "the person's own\n"})
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "the person's own")
+
+    def now() -> AgentRun:
+        return kit.daemon.runs.view(kit.space)["runs"][0]
+
+    with pytest.raises(ApiError):
+        kit.daemon.gate.resolve(run["card"], "approve")
+    assert [c["ok"] for c in now()["merged_checks"]] == [False]
+    git(kit.repo, "reset", "-q", "--hard", "HEAD~1")
+    kit.daemon.gate.resolve(run["card"], "approve")
+    assert now()["status"] == "done" and "merged_checks" not in now()
+    assert openwork.roadmap(kit.daemon, kit.space)["checks"] == [UNITTEST]
+
+
+def test_a_brief_says_that_nothing_is_installed_only_where_no_setup_installs_it() -> None:
+    def told(setup: tuple[str, ...]) -> str:
+        return brief(goal("g1", "a"), None, ("npm test",), setup, own_tests="named")
+
+    assert "No package is installed" in told(()) and "No package is installed" not in told(("npm ci",))
+    assert "Cover what you build with tests that they run" in told(("npm ci",))
+    assert "Cover what you build" not in brief(goal("g1", "a"), None, ("npm test",))
+
+
+def test_a_merge_after_the_branch_moved_is_checked_with_the_own_tests(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    new(kit)
+    real_roadmap(kit, monkeypatch)
     writes(kit, {"app.py": "x = 1\n", "test_app.py": PASSES})
     run = kit.run()
     put(kit.repo, {"test_mine.py": FAILS})
@@ -321,6 +407,7 @@ def test_a_merge_after_the_branch_moved_is_checked_with_the_own_tests(kit: Kit) 
         (UNITTEST, False, True)
     ]
     assert card["state"] == "approved" and UNITTEST in card["outcome"]
+    assert openwork.roadmap(kit.daemon, kit.space)["checks"] == []  # no run could pass it as things stand
 
 
 # --- what the person says of it -----------------------------------------------------------------------------
