@@ -64,6 +64,8 @@ CODES: dict[str, Entry] = {
     "runs.check_failed_before": (
         "A check did not pass, and it did not pass before the agent started either: {command}"
     ),
+    # It deleted tests, and what checks the project then says that it ran none (ADR 0105).
+    "runs.tests_gone": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",

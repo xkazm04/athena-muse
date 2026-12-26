@@ -324,6 +324,31 @@ describe("the work view", () => {
     expect(panel("Runs").textContent).toContain("core.hookspath, hooks/pre-commit");
   });
 
+  it("does not count a check that ran no test, and names the tests a run deleted", async () => {
+    const run: AgentRun = {
+      id: "run_t",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: true,
+      branch: "athena/x",
+      started: "2026-12-20T22:05:00Z",
+      status: "review",
+      checks: [
+        { command: "npm test", ok: true, tests: false },
+        { command: "npm run lint", ok: true },
+      ],
+      tests_gone: ["app.test.js", "tests/b.js"],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run, { ...run, id: "run_u", checks: [run.checks[0]!], tests_gone: undefined }] });
+    await open();
+    await waitFor(() => expect(panel("Runs").querySelectorAll("li").length).toBe(2));
+    const [mixed, bare] = [...panel("Runs").querySelectorAll("li")].map((li) => li.textContent);
+    expect(mixed).toContain("1 of 1 check passed · No test ran in npm test");
+    expect(mixed).toContain("Test files it deleted: app.test.js, tests/b.js");
+    expect(bare).toContain("No test ran in npm test");
+    expect(bare).not.toMatch(/passed|No checks ran|deleted/);
+  });
+
   it("shows what a failed command printed, folded and as plain text, and when its check failed before", async () => {
     const run: AgentRun = {
       id: "run_4",

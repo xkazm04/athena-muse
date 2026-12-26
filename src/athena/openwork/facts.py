@@ -412,6 +412,13 @@ TEST_COMMANDS = (
     "go test",
     "make test",
 )
+
+
+def runs_tests(command: str) -> bool:
+    """Whether a command is one of the fixed few that run a project's own tests."""
+    return any(command == one or command.startswith(f"{one} ") for one in TEST_COMMANDS)
+
+
 #: The files `node --test` finds by itself (in a folder named test it runs every script), and those Python's
 #: own runner does.
 _NODE_TEST = re.compile(r"(test|test-.+|.+[._-]test)\.[cm]?js", re.I)
@@ -462,6 +469,18 @@ def own_tests(root: Path) -> list[str]:
     if re.search(r"^test:", text("Makefile"), re.M):
         out.append("make test")
     return out
+
+
+#: A file or folder of tests in any language, by its name: `test_app`, `app.spec`, `__tests__`, `AppTest`.
+_ANY_TEST = re.compile(r"(?i:(?:^|[._-])(?:tests?|specs?)(?:[._-]|$))|[a-z0-9](?:Tests?|Spec)$")
+_CODE = re.compile(r"\.(?:[cm]?[jt]sx?|py|rs|go|rb|java|kt|cs|php|swift|c|cc|cpp|dart|exs?)$", re.I)
+
+
+def is_test(path: str) -> bool:
+    """Whether a file of a repository holds tests, by its name or by that of a folder it is in."""
+    *folders, name = path.split("/")
+    code = _CODE.search(name)
+    return code is not None and any(_ANY_TEST.search(part) for part in (*folders, name[: code.start()]))
 
 
 #: A lockfile's folder is offered only when its name can go into a command as it is written.

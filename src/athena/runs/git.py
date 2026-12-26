@@ -459,19 +459,32 @@ class Git:
             if not what.startswith(_MOVED) and not what.endswith(": Fast-forward")
         ]
 
-    def changed(self, at: Copy | Path, base: str, head: str) -> RunChanged:
-        """How much differs between two commits, counted in a working copy or in the person's checkout."""
-        args = ["diff", "--numstat", "--no-ext-diff", "--no-textconv", base, head]
+    def changed(self, at: Copy | Path, base: str, head: str) -> tuple[RunChanged, dict[str, str]]:
+        """How much differs between two commits, and the files whose names the second no longer has, each
+        with the name it has there instead ("" when it is deleted). Counted in a working copy or in the
+        person's checkout."""
+        args = ["diff", "--raw", "--numstat", "-z", "--find-renames", "--no-ext-diff", "--no-textconv"]
+        args += [base, head]
         out = self._out(args, cwd=at.root, copy=at) if isinstance(at, Copy) else self._out(args, cwd=at)
         files = added = removed = 0
-        for line in out.splitlines():
-            parts = line.split("\t", 2)
+        gone: dict[str, str] = {}
+        fields = iter(out.split("\0"))
+        for field in fields:
+            if field.startswith(":"):  # first each file and what became of it, then the lines of each
+                how, name = field.rsplit(" ", 1)[-1], next(fields, "")
+                if how[:1] in "DR":
+                    gone[name] = next(fields, "") if how.startswith("R") else ""
+                continue
+            parts = field.split("\t", 2)
             if len(parts) != 3:
                 continue
             files += 1
             added += int(parts[0]) if parts[0].isdigit() else 0  # "-" for a binary file
             removed += int(parts[1]) if parts[1].isdigit() else 0
-        return {"files": files, "added": added, "removed": removed}
+            if not parts[2]:  # a rename: its two names follow
+                next(fields, "")
+                next(fields, "")
+        return {"files": files, "added": added, "removed": removed}, gone
 
 
 def _is_link(path: Path) -> bool:

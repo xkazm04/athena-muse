@@ -41,7 +41,7 @@ from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
-from athena.openwork.facts import own_tests
+from athena.openwork.facts import is_test, own_tests
 from athena.runs import guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
@@ -63,6 +63,8 @@ NIGHT_TICK_S = 60.0
 STOP_WAIT_S = 30.0
 #: More than this asleep while something worked is the computer's sleep, not a clock that was set.
 SLEPT_S = 60.0
+#: How many of the test files a run deleted are named on it.
+TESTS_GONE_MAX = 20
 #: How much of the commit Athena made is shown: git's own short length.
 COMMIT_CHARS = 7
 #: The second working copy of a run, beside its own: the commit the run started from, for its checks.
@@ -88,6 +90,10 @@ _NOT_KEPT = frozenset(
         "runs.not_restored",
     }
 )
+
+
+#: The two lists of commands a roadmap has.
+_Part = Literal["setup", "checks"]
 
 
 class LimitReached(ApiError):
@@ -117,13 +123,14 @@ class _Checked:
 
 @dataclass(frozen=True)
 class _Ran:
-    """One command's end: whether it passed, what ended it (None: itself) and the end of what it
-    printed when it did not pass."""
+    """One command's end: whether it passed, what ended it (None: itself), the end of what it printed when
+    it did not pass, and whether it says that a test ran when it did (None: it says neither)."""
 
     ok: bool
     why: str | None = None  # "stopped" or "timeout"
     printed: str = ""
     started: bool = True
+    tests: bool | None = None
 
 
 @dataclass
@@ -343,7 +350,7 @@ class Runs:
                     setup,
                     earlier.wire() if earlier else None,
                     waiting=[one.body["title"] for one in reversed(start.on)],
-                    own_tests=own,
+                    own_tests="open" if own else "named" if road.get("own_tests") else None,
                 ),
                 checks=checks,
                 setup=setup,
@@ -608,6 +615,8 @@ class Runs:
                 if unseen and _checked(openwork.roadmap(self._need(), run.space_id)):
                     return "", tip
                 git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
+                if checked is None:  # nothing of an earlier signature's checks is said of this one
+                    run.body.pop("merged_checks", None)
             except GitError:
                 reason = said("runs.merge_conflict", branch=run.body["branch"])
                 raise ApiError("bad_request", reason) from None
@@ -789,7 +798,7 @@ class Runs:
             run.place.pop(told, None)
         _stands_on(run, start)
         run.body["committed"] = moved[:COMMIT_CHARS]
-        run.body["changed"] = git.changed(top, start.at, moved)
+        _count(git, run, top, start.at, moved)
 
     def _message(self, run: Run) -> str:
         """What a run's own commit says."""
@@ -897,18 +906,16 @@ class Runs:
             self._back(run, held)
             job = _with_own_tests(replace(job, cwd=_inside(copy, repo, folder)))
             inside = job.cwd.relative_to(copy.root)
-            for part, commands in (("setup", job.setup), ("checks", job.checks)):
+            parts: list[tuple[_Part, tuple[str, ...]]] = [("setup", job.setup), ("checks", job.checks)]
+            for part, commands in parts:
                 for number, command in enumerate(commands):
                     if clock.awake_s() >= deadline:
                         raise late()
                     ran = self._command(live, chosen, job, command, number, deadline)
                     if live.stop.is_set():
                         raise refuse("runs.merged_stopped")
-                    done: RunCheck = {"command": command, "ok": ran.ok}
-                    if not ran.ok and ran.printed:
-                        done["tail"] = ran.printed
                     if part == "checks" or not ran.ok:
-                        checks.append(done)
+                        checks.append(_came_to(command, ran, part))
                     if ran.why == "timeout":
                         raise late()
                     if part == "setup" and not ran.ok:
@@ -921,6 +928,8 @@ class Runs:
                         raise refuse("runs.linked", path=_shown(e.path)) from None
             failed = [c for c in checks if not c["ok"]]
             if not failed:
+                if (untested := _untested(run, checks)) is not None:
+                    raise ApiError("bad_request", untested)
                 return ""
             # the control: the same checks on the branch alone
             self._second_look(
@@ -956,10 +965,24 @@ class Runs:
     def _merged(self, run: Run) -> None:
         run.status = "done"
         self._table().save(run)
-        openwork.name_checks(self._need(), run.space_id, [c["command"] for c in run.body["checks"]])
+        self._name_checks(run)
         self._drop_copy(run)
         self._resolved(run, "done")
         self._changed(run.space_id)
+
+    def _name_checks(self, run: Run) -> None:
+        """The first merged run whose tests ran names the project's checks (ADR 0105): what it passed last,
+        at the signature where that ran them again, as far as the project's files name it now."""
+        folder = openwork.folder_of(self._need(), run.space_id)
+        last: list[RunCheck] = [] if "unchecked" in run.place else run.body["checks"]
+        passed = [
+            c["command"]
+            for c in run.body.get("merged_checks", last)
+            if c["ok"] and c.get("tests") is not False
+        ]
+        if passed and folder is not None:
+            there = own_tests(folder)
+            openwork.name_checks(self._need(), run.space_id, [c for c in passed if c in there])
 
     def _heard(self, event: AppEvent) -> None:
         """A declined merge drops the run: its working copy goes, its branch stays. So does one set
@@ -1136,8 +1159,8 @@ class Runs:
         reason: Said | None,
     ) -> Said | None:
         """Takes the work from the copy: the checks, then the commit of what was there before them (so
-        what a check writes is not committed, nor what setup left), then the count. Answers why the run
-        fails."""
+        what a check writes is not committed, nor what setup left), then the count and whether it took its
+        tests away. Answers why the run fails."""
         git = self._git()
         branch, base = run.body["branch"], run.place["base"]
         start = run.place.get("start", base)
@@ -1162,7 +1185,7 @@ class Runs:
         if live.stop.is_set() and live.why not in _KEEPS:
             return reason
         self._commit(git, run, copy, staged)
-        return reason
+        return reason or _untested(run, run.body["checks"])
 
     def _commit(self, git: Git, run: Run, copy: Copy, staged: bool) -> None:
         """Commits what is staged on the run's branch, and counts what the branch holds past its base."""
@@ -1173,7 +1196,7 @@ class Runs:
             run.body["committed"] = head[:COMMIT_CHARS]  # hers, shown above the agent's own words
         if head != base:
             run.place["head"] = head
-            run.body["changed"] = git.changed(copy, base, head)
+            _count(git, run, copy, base, head)
 
     def _set_up(self, run: Run, left: list[str]) -> None:
         """Keeps what setup left before the agent starts: what a run ended from outside must not take."""
@@ -1203,7 +1226,7 @@ class Runs:
         run: Run,
         chosen: _Chosen,
         job: Job,
-        part: Literal["setup", "checks"],
+        part: _Part,
         deadline: float,
         minutes: float,
     ) -> Said | None:
@@ -1215,10 +1238,7 @@ class Runs:
             if clock.awake_s() >= deadline:
                 return said("runs.too_long", n=int(minutes))
             ran = self._command(live, chosen, job, command, number, deadline)
-            done: RunCheck = {"command": command, "ok": ran.ok}
-            if not ran.ok and ran.printed:
-                done["tail"] = ran.printed
-            run.body[part].append(done)
+            run.body[part].append(_came_to(command, ran, part))
             if ran.why == "timeout":
                 return said("runs.too_long", n=int(minutes))
             if part == "setup" and not ran.ok and not live.stop.is_set():
@@ -1252,9 +1272,10 @@ class Runs:
         live.program = program
         with watched(program, live.stop, deadline) as watch:
             code = program.wait()
-        ok = watch.why is None and code == 0
+        if watch.why is None and code == 0:
+            return _Ran(ok=True, tests=output.ran_tests(program.printed()))
         lines = int(self._need().usage.params.number("run_tail_lines"))
-        return _Ran(ok, watch.why, "" if ok else output.tail(program.printed(), lines))
+        return _Ran(ok=False, why=watch.why, printed=output.tail(program.printed(), lines))
 
     def _look_before(
         self,
@@ -1484,7 +1505,7 @@ class Runs:
                 "paths": paths,
                 "checks": body["checks"],
                 "summary": body.get("summary", ""),
-                **({"restored": body["restored"]} if body.get("restored") else {}),
+                **{key: body[key] for key in ("restored", "tests_gone") if body.get(key)},
                 **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
             },
             said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"]),
@@ -1758,6 +1779,36 @@ def _own_tests(road: Roadmap) -> bool:
 
 def _checked(road: Roadmap) -> bool:
     return bool(road["checks"]) or _own_tests(road)
+
+
+def _came_to(command: str, ran: _Ran, part: _Part) -> RunCheck:
+    """What a command of the roadmap's came to, as the run keeps it."""
+    done: RunCheck = {"command": command, "ok": ran.ok}
+    if not ran.ok and ran.printed:
+        done["tail"] = ran.printed
+    if ran.tests is not None and part == "checks":
+        done["tests"] = ran.tests
+    return done
+
+
+def _count(git: Git, run: Run, at: Copy | Path, base: str, head: str) -> None:
+    """Keeps how much a run changed, and which test files it took away: deleted, or named so that they are
+    none."""
+    run.body["changed"], gone = git.changed(at, base, head)
+    tests = [_shown(name) for name, now in gone.items() if is_test(name) and not is_test(now)]
+    if tests:
+        run.body["tests_gone"] = tests[:TESTS_GONE_MAX] + (["…"] if len(tests) > TESTS_GONE_MAX else [])
+    else:
+        run.body.pop("tests_gone", None)
+
+
+def _untested(run: Run, checks: list[RunCheck]) -> Said | None:
+    """Why a run whose checks all passed fails all the same: it took tests away, and by their own words one
+    of `checks` ran no test and none ran one. So a project does not lose what checks it unnoticed."""
+    ran = [c.get("tests") for c in checks]
+    if not run.body.get("tests_gone") or False not in ran or True in ran:
+        return None
+    return said("runs.tests_gone")
 
 
 def _with_own_tests(job: Job) -> Job:

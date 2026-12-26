@@ -857,6 +857,7 @@ export const codes = {
   "codes.runs.setup_failed": "لم ينجح الإعداد، فلم يبدأ أي وكيل: {command}",
   "codes.runs.check_failed": "لم ينجح فحص: {command}",
   "codes.runs.check_failed_before": "لم ينجح فحص، ولم يكن ينجح قبل أن يبدأ الوكيل أيضًا: {command}",
+  "codes.runs.tests_gone": "حذف اختبارات، ولم يجرِ أي اختبار في النهاية، فلم يختبر ما بناه شيء.",
   "codes.runs.nothing_changed": "لم يغيّر شيئًا.",
   "codes.runs.left_branch": "غادر الوكيل فرعه، فلم يُؤخذ شيء من نسخة عمله.",
   "codes.runs.broke": "حدث خطأ في Athena أثناء هذا التشغيل.",

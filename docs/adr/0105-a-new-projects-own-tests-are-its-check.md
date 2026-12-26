@@ -25,8 +25,16 @@ No model writes a command that is run with the person's rights (ADR NEXT-b). Tha
    given `npm`, `node` or `python` as such, since each of those runs anything.
 4. **A run passes what its files name at the end and what they named at its start**, so it does not pass by
    taking its tests away. A piece that brings none is reviewed as before, and its card says that none ran.
-5. **The first merged run whose tests ran names the project's checks.** From then on they are commands like
-   any others: listed in How she works, run for each piece, changed by the person only.
+5. **A command that ran no test tested nothing, whatever it says at its end.** Several of these programs go
+   through with nothing to run. So she reads how many tests a command that passed says it ran, does not count one
+   that ran none, and says so on the card. A run that deleted test files, after which one command says that it
+   ran no test and none says that it ran one, fails. That holds for every project, and the card of any run
+   names the test files it deleted.
+6. **The first merged run whose tests ran names the project's checks:** what it passed last (at the signature,
+   where that ran them once more), as far as the branch's files name it now. From then on they are commands
+   like any others: listed in How she works, run for each piece, changed by the person only. The yes to the
+   project's own tests stays beside them while one of them runs tests, so that the next agent, too, is told to
+   cover what it builds, and that nothing is installed.
 
 ## Consequences
 
@@ -37,6 +45,9 @@ No model writes a command that is run with the person's rights (ADR NEXT-b). Tha
   it, and says in its summary when it needs a package. The person can add a setup command then.
 - **Open:** tests of any other kind are not found, and then the card says that none ran. When a later piece
   brings a second kind of test, its command is not added by itself.
+- **Open:** what a program says of its tests is known for Node, Python's two, Rust, Go, Vitest, Jest, Mocha and
+  Deno. Any other passes by its exit code, as before. A test changed so that it tests nothing is not noticed:
+  the branch shows it, and so do the files on the card.
 - Rejected: asking the person for a command (this road is for somebody who does not program); taking the
   command from the agent's words (point 2); allowing `npm` as a whole (its `exec` fetches and runs anything);
   letting the first piece pass without tests for good (the next ones build on it).

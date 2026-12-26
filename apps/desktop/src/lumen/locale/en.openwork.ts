@@ -230,6 +230,8 @@ export const openwork = {
   "openwork.runs.unsandboxed": "No sandbox",
   "openwork.runs.checks": { one: "{ok} of {n} check passed", other: "{ok} of {n} checks passed" },
   "openwork.runs.noChecks": "No checks ran",
+  "openwork.runs.untested": "No test ran in {commands}",
+  "openwork.runs.testsGone": "Test files it deleted: {names}",
   "openwork.runs.setup": { one: "{ok} of {n} setup command passed", other: "{ok} of {n} setup commands passed" },
   "openwork.runs.changed": { one: "+{added} −{removed} in {n} file", other: "+{added} −{removed} in {n} files" },
   "openwork.runs.already": "This check failed before the agent started: {command}",

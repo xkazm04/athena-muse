@@ -368,9 +368,9 @@ class Roadmap(TypedDict):
     checks: list[str]  # the commands a run must pass, as the person agreed them
     setup: list[str]  # run in a run's fresh copy before its agent starts, as the person agreed them
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
-    #: True while no command is agreed and the person said yes to the project's own tests (ADR 0105): a run
-    #: must pass the test command the folder's files name, and the first merged one that ran it puts it into
-    #: `checks`. Omitted when false.
+    #: The person said yes to the project's own tests (ADR 0105): while `checks` is empty a run must pass
+    #: the test command the folder's files name, and the first merged one that ran it puts it into `checks`.
+    #: It stays true beside a command that came there so. Omitted when false.
     own_tests: NotRequired[bool]
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
@@ -402,6 +402,9 @@ class RunCheck(TypedDict):
     #: A failed check, run again on the commit the run started from: true when it fails there too, so the
     #: agent did not break it; false when it passes there. Omitted when that is not known.
     already: NotRequired[bool]
+    #: Of a command that passed, by its own words: whether a test ran. With false it tested nothing. Omitted
+    #: when it says neither.
+    tests: NotRequired[bool]
 
 
 class RunChanged(TypedDict):
@@ -435,6 +438,8 @@ class AgentRun(TypedDict):
     checks: list[RunCheck]
     setup: NotRequired[list[RunCheck]]  # what ran before the agent; omitted when nothing was listed
     changed: NotRequired[RunChanged]
+    #: The test files it deleted, at most 20 and then `…` for the rest; omitted when there are none.
+    tests_gone: NotRequired[list[str]]
     used: NotRequired[RunUsed]
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
     night: NotRequired[str]  # the night it was started in by itself (the date it began); omitted by day

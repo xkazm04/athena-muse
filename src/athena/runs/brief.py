@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from typing import Literal
 
 from athena.contracts import AgentRun, Goal, Priority
 from athena.openwork.facts import TEST_COMMANDS
@@ -25,14 +26,21 @@ _RULES = (
 )
 
 
-#: A project whose person agreed to its own tests and to no command by name (ADR 0105).
+#: A project whose person agreed to its own tests (ADR 0105): while no command is known by name, and once
+#: a merged run has named one.
 _OWN_TESTS = (
     "Its own tests are what checks this project. Cover what you build with tests that one command runs from "
     "this folder, and let the files here name that command as their kind of project does (the test script of "
     "a package.json, say). When you finish it is run, and it must pass. Run it yourself first; these you may "
-    f"run: {', '.join(TEST_COMMANDS)}.",
+    f"run: {', '.join(TEST_COMMANDS)}."
+)
+_NAMED_TESTS = (
+    "They run this project's own tests, which are what checks it. Cover what you build with tests that they "
+    "run, and run them yourself first."
+)
+_NO_PACKAGES = (
     "No package is installed in this copy, nor in the next one: use what the language brings with it. When "
-    "the goal cannot be met without a package, say in your summary which one and what for.",
+    "the goal cannot be met without a package, say in your summary which one and what for."
 )
 
 
@@ -46,6 +54,8 @@ def _ended(earlier: AgentRun) -> str:
     code = reason["code"] if reason else ""
     if reason and code in ("runs.check_failed", "runs.check_failed_before"):
         return f"It ended because this check did not pass: {reason.get('values', {}).get('command', '')}"
+    if code == "runs.tests_gone":
+        return "It ended because it had deleted tests and no test ran when its work was checked."
     if code in ("runs.stopped", "runs.stopped_closing"):
         return "It was stopped before it finished."
     return "It ran out of time." if code == "runs.too_long" else ""
@@ -58,10 +68,11 @@ def brief(
     setup: tuple[str, ...] = (),
     earlier: AgentRun | None = None,
     waiting: Sequence[str] = (),
-    own_tests: bool = False,
+    own_tests: Literal["open", "named"] | None = None,
 ) -> str:
-    """`waiting`: the goals whose finished work this one starts from, the oldest first. `own_tests`: no
-    command is agreed, the project's own tests are; `checks` are those its files name already."""
+    """`waiting`: the goals whose finished work this one starts from, the oldest first. `own_tests`: the
+    project's own tests are agreed, and `checks` runs them (`named`) or, with no command known by name yet
+    (`open`), holds what its files name already."""
     lines = [_OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
@@ -88,8 +99,9 @@ def brief(
         lines += [f"- {c}" for c in setup]
     if checks:
         lines += ["", "When you finish, these commands are run and must pass:", *[f"- {c}" for c in checks]]
-    if own_tests:
-        lines += ["", *_OWN_TESTS]
+    if own_tests is not None:
+        lines += ["", _OWN_TESTS if own_tests == "open" else _NAMED_TESTS]
+        lines += [] if setup else [_NO_PACKAGES]
     lines += ["", "Rules:", *[f"- {rule}" for rule in _RULES]]
     return "\n".join(lines) + "\n"
 

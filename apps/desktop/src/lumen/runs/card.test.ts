@@ -60,6 +60,21 @@ describe("the merge card", () => {
     expect(warned[1]).toContain("core.hookspath, hooks/pre-commit");
   });
 
+  it("warns that no test ran, and that tests are gone", () => {
+    const none = { command: "npm test", ok: true, tests: false };
+    const view = describeRunCard(card({ sandboxed: true, checks: [none], tests_gone: ["app.test.js", "b.test.js"] }))!;
+    expect(view.fields).toContainEqual(["Check", "No test ran: npm test"]);
+    expect(view.checks!.filter((c) => c.warn).map((c) => c.text)).toEqual([
+      "The checks ran no test, so nothing tested the change.",
+      "It deleted test files: app.test.js, b.test.js",
+    ]);
+    expect(view.shown).toContain("tests_gone");
+    // one of the checks did test it
+    const both = describeRunCard(card({ sandboxed: true, checks: [none, { command: "python check.py", ok: true, tests: true }] }))!;
+    expect(both.checks!.filter((c) => c.warn)).toEqual([]);
+    expect(both.fields.filter(([name]) => name === "Check").map(([, said]) => said)).toEqual(["No test ran: npm test", "Passed: python check.py"]);
+  });
+
   it("says what it was built on, the first to sign first", () => {
     const builds_on = [{ run: "agrun_b", goal: "Second" }, { run: "agrun_a", goal: "First" }];
     const view = describeRunCard(card({ builds_on }))!;

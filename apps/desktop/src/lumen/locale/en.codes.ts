@@ -570,6 +570,7 @@ export const codes = {
   "codes.runs.setup_failed": "Setup did not pass, so no agent was started: {command}",
   "codes.runs.check_failed": "A check did not pass: {command}",
   "codes.runs.check_failed_before": "A check did not pass, and it did not pass before the agent started either: {command}",
+  "codes.runs.tests_gone": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
   "codes.runs.nothing_changed": "It changed nothing.",
   "codes.runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
   "codes.runs.broke": "Something went wrong in Athena while this ran.",

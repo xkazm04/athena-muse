@@ -32,7 +32,7 @@ from athena.contracts import (
     Roadmap,
 )
 from athena.errors import ApiError
-from athena.openwork.facts import reads_as_run
+from athena.openwork.facts import reads_as_run, runs_tests
 from athena.runs.store import RunTable
 from athena.runs.store import kept as work_kept
 
@@ -148,13 +148,13 @@ def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
 
 def name_checks(daemon: Daemon, space_id: str, commands: list[str]) -> None:
     """The project's own tests, by the commands a run passed them with, are its checks from now on: while
-    the person had agreed to its tests and to no command by name (ADR 0105)."""
+    the person had agreed to its tests and to no command by name (ADR 0105). The yes stays beside them, so
+    the next agent is told that what it builds needs tests."""
     with daemon.store.tx():
         row = _row(daemon, space_id)
         if row is None or not commands or row[1]["checks"] or not row[1].get("own_tests"):
             return
-        body = {k: v for k, v in row[1].items() if k != "own_tests"}
-        _put(daemon, space_id, row[0], {**body, "checks": commands[:CHECKS_MAX]})
+        _put(daemon, space_id, row[0], {**row[1], "checks": commands[:CHECKS_MAX]})
 
 
 def drafted(
@@ -444,6 +444,7 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
                 raise _bad(f"agents is a list of {', '.join(AGENTS)}, preferred first")
             kept["agents"] = list(dict.fromkeys(agents))
         # commands: only this route, the signature and `name_checks` write them
+        had = bool(kept["checks"])
         for part in ("checks", "setup"):
             if part in body:
                 kept[part] = _commands(body[part], part)
@@ -452,7 +453,9 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
                 if not isinstance(body[part], bool):
                     raise _bad(f"{part} is true or false")
                 kept[part] = body[part]
-        if kept["checks"]:  # a command by name stands in for the project's own tests
+        # Commands that are none of its tests stand in for them, and so does none once the last is taken away.
+        asked = body.get("own_tests") and not kept["checks"]
+        if (had or kept["checks"]) and not asked and not any(map(runs_tests, kept["checks"])):
             kept.pop("own_tests", None)
         _put(daemon, space_id, folder, kept)
         _touch(daemon, space_id)

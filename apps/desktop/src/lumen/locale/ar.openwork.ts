@@ -320,6 +320,8 @@ export const openwork = {
     other: "نجح {ok} من {n} فحص",
   },
   "openwork.runs.noChecks": "لم يُشغَّل أي فحص",
+  "openwork.runs.untested": "لم يجرِ أي اختبار في {commands}",
+  "openwork.runs.testsGone": "ملفات الاختبار التي حذفها: {names}",
   "openwork.runs.setup": {
     zero: "نجح {ok} من {n} أمر إعداد",
     one: "نجح {ok} من أمر إعداد واحد",

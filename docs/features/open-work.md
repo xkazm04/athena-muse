@@ -194,8 +194,17 @@ roadmap, while `checks` is empty). What runs is named by rule from the files at 
 
 The agent may run the same few and is told to leave tests that one of them runs. A run must pass what its copy
 names at the end and what it named at the start; one that names none is reviewed, and its card says that none
-ran. The first merged run whose tests ran writes their commands into `checks`, and the flag goes. A command given
-by name does that too. How she works turns it off, or on for any folder without a command.
+ran. The first merged run whose tests ran writes their commands into `checks`, those the branch names. The flag
+stays while one of them runs tests, and the next agent is told the same; a command by name that runs none takes
+its place. How she works turns it off, or on for any folder without a command.
+
+**A command that ran no test tested nothing.** `node --test`, `cargo test` and `go test` go through with nothing
+to run. Of a check that passed, what it prints is read for the number of tests that ran
+(`output.ran_tests`: known for Node, unittest, pytest, Rust, Go, Vitest, Jest, Mocha and Deno). One that ran
+none is marked (`tests` false), is not counted as passed, and stands on the card and in the panel. The test files a run
+deleted, or renamed so that they are none, are named there too (`tests_gone`, by the file's or its folder's name
+in any language). When files are gone, a check says that it ran no test and none says that it ran one, the run
+fails, by whatever commands the project is checked. The same holds for the merged result.
 
 **The repository is kept as it was.** A run's copy shares the git folder with the person's checkout, so what
 is written there runs at their next commit or push. From before setup to the end of the checks, what git
@@ -231,7 +240,7 @@ under it or taken back since is left out. A conflict with the branch, or a commi
 with that reason, starts no agent and leaves the goal to be started over. The counts and the merge show the
 whole change of the goal, and "it changed nothing" is measured from where the run started. The brief says an
 earlier run left work and how it ended, from Athena's own data (the check that did not pass, a stop, the time
-limit), never a check's output or the agent's words.
+limit, tests it had deleted), never a check's output or the agent's words.
 
 **A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
 both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
@@ -474,8 +483,10 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 ## Verified
 
 - `tests/test_runs_own_tests.py`: which files name which command and which never do, what an agent may run by
-  itself, a first piece that brings its tests, fails them or brings none, one that takes them away, the commands
-  written into the roadmap by the first merge that ran them, and a command by name in their place.
+  itself, a first piece that brings its tests, fails them or brings none, one that takes them away, renames them
+  or deletes many, what each test program prints with and without a test (all but Go's, Jest's, Mocha's and Deno's
+  printed by the programs themselves), the commands written into the roadmap by the first merge that ran them and
+  which never are, and a command by name in their place.
   `tests/test_idea.py` is told in [the build-up](buildup.md#how-it-was-verified).
 - `tests/test_runs_slept.py`: an agent broken off by a sleep, one never heard of again, one that goes on; the
   goal going on from the work, by day and at night, and a night that ends all the same; a check asked again.

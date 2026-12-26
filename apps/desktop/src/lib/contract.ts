@@ -3321,9 +3321,9 @@ export interface Roadmap {
   /** without it no run starts while containment is `none` */
   unsandboxed_agreed: boolean;
   /**
-   * True while no command is agreed and the person said yes to the project's own tests (ADR 0105): a run
-   * must pass the test command the folder's files name, and the first merged one that ran it puts it into
-   * `checks`. Omitted when false.
+   * The person said yes to the project's own tests (ADR 0105): while `checks` is empty a run must pass
+   * the test command the folder's files name, and the first merged one that ran it puts it into `checks`.
+   * It stays true beside a command that came there so. Omitted when false.
    */
   own_tests?: boolean;
   /** the folder it was adopted from; omitted when it has none */
@@ -3363,6 +3363,11 @@ export interface RunCheck {
    * agent did not break it; false when it passes there. Omitted when that is not known.
    */
   already?: boolean;
+  /**
+   * Of a command that passed, by its own words: whether a test ran. With false it tested nothing. Omitted
+   * when it says neither.
+   */
+  tests?: boolean;
 }
 
 export interface RunChanged {
@@ -3402,6 +3407,8 @@ export interface AgentRun {
   /** what ran before the agent; omitted when nothing was listed */
   setup?: RunCheck[];
   changed?: RunChanged;
+  /** The test files it deleted, at most 20 and then `…` for the rest; omitted when there are none. */
+  tests_gone?: string[];
   used?: RunUsed;
   /** its merge card, when one is filed (action `run_merge`) */
   card?: string;

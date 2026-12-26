@@ -269,7 +269,8 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
   return (
     <ul className="ow-runs" data-lm-stay="">
       {runs.map((run) => {
-        const ok = run.checks.filter((c) => c.ok).length;
+        const untested = run.checks.filter((c) => c.tests === false); // passed, and tested nothing
+        const tested = run.checks.filter((c) => c.tests !== false);
         const setup = run.setup ?? [];
         // where it stands in the line matters until its merge is decided
         const open = run.status === "running" || run.status === "review";
@@ -297,9 +298,14 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {run.branch}
               </bdi>
             </p>
-            <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
+            <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${untested.includes(c) ? "–" : c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
               {setup.length ? `${t("openwork.runs.setup", { ok: setup.filter((c) => c.ok).length, n: setup.length })} · ` : ""}
-              {run.checks.length ? t("openwork.runs.checks", { ok, n: run.checks.length }) : t("openwork.runs.noChecks")}
+              {[
+                tested.length ? t("openwork.runs.checks", { ok: tested.filter((c) => c.ok).length, n: tested.length }) : "",
+                untested.length ? t("openwork.runs.untested", { commands: untested.map((c) => isolated(c.command)).join(comma()) }) : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || t("openwork.runs.noChecks")}
               {run.changed ? ` · ${t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}` : ""}
             </p>
             {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
@@ -311,6 +317,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
+            {run.tests_gone?.length ? <p className="ow-warn">{t("openwork.runs.testsGone", { names: run.tests_gone.map(isolated).join(comma()) })}</p> : null}
             {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: run.restored.map(isolated).join(comma()) })}</p> : null}
             {[...setup, ...run.checks]
               .filter((c) => !c.ok && (c.tail || c.already))

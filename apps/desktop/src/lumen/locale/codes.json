@@ -3055,6 +3055,10 @@
     "en": "Athena stopped while it ran.",
     "slots": []
   },
+  "runs.tests_gone": {
+    "en": "It deleted tests, and no test ran in the end, so nothing tested what it built.",
+    "slots": []
+  },
   "runs.too_long": {
     "en": {
       "one": "It ran past its {n} minute.",
