@@ -272,15 +272,30 @@ class BackstopState(TypedDict):
     problem_code: NotRequired[Phrase]
 
 
+class AwakeState(TypedDict):
+    """Whether Athena may keep the computer awake while she works, and whether she does (ADR 0103)."""
+
+    available: bool  # false where she cannot do it (off Windows)
+    answer: NotRequired[BackstopAnswerWord]  # omitted until the person says; nothing is held before a yes
+    plugged: bool  # on mains now; on battery the computer goes to sleep as it always does
+    held: bool  # she keeps it awake now
+
+
 class StandingView(TypedDict):
-    """GET /standing and POST /standing/backstop: what keeps running with the window closed."""
+    """GET /standing, POST /standing/backstop and POST /standing/awake: what keeps running with the window
+    closed."""
 
     active: int  # schedules that are on, on trusted sites, in projects that are not closed
     night: int  # open-ended projects a night run can work; `active` or `night` above 0 keeps the tray
     backstop: BackstopState
+    awake: AwakeState
 
 
 class BackstopBody(TypedDict):
+    agree: bool
+
+
+class AwakeBody(TypedDict):
     agree: bool
 
 
@@ -438,6 +453,20 @@ class Tonight(TypedDict):
     problem_code: NotRequired[Phrase]
 
 
+#: Why nothing could run for a part of a night (ADR 0103). `slept`: the computer slept; `battery`: it did, on
+#: battery; `kept`: it did although she was keeping it awake (the lid or the power button does that);
+#: `stopped`: Athena was not running.
+NightGapWhy = Literal["slept", "battery", "kept", "stopped"]
+
+
+class NightGap(TypedDict):
+    """A time in which nothing could run. It may begin before the night, and end after it."""
+
+    since: str
+    until: str
+    why: NightGapWhy
+
+
 class NightReport(TypedDict):
     """The last night she could have worked in this project: what she started, or why nothing did."""
 
@@ -445,6 +474,11 @@ class NightReport(TypedDict):
     runs: list[str]  # AgentRun ids, in the order they started
     problem: NotRequired[str]  # why a run did not start, or came to nothing by no fault of its goal
     problem_code: NotRequired[Phrase]
+    #: When nothing could run, the oldest first, with how many minutes of the night that took and how many
+    #: the night had by its hours; all three omitted for a night that could be worked through.
+    gaps: NotRequired[list[NightGap]]
+    lost_min: NotRequired[int]
+    night_min: NotRequired[int]
 
 
 class AgentRuns(TypedDict):

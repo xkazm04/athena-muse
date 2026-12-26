@@ -38,6 +38,7 @@ from athena.settings import Settings
 from athena.spaces import Spaces
 from athena.spend import Spend
 from athena.standing import trust as standing_trust
+from athena.standing.awake import Keeper
 from athena.store import Store
 from athena.twins.store import Twins
 from athena.usage.part import Usage
@@ -77,6 +78,7 @@ class Daemon:
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
+    awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
 
@@ -149,6 +151,7 @@ class Daemon:
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
+        daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         needs.sweep(daemon)  # LIFECYCLE.md §4: needs left past their days are erased
         return daemon

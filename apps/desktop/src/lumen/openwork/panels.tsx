@@ -2,13 +2,15 @@
 // works (with the one consent the person gives by holding the button).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
-import { comma, dateFormat, numberFormat } from "../locale/format";
+import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, NightGap, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
+import { clockOf, comma, dateFormat, lengthOf, numberFormat, stampOf } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
 import { focusPanel, openSheet } from "../shell/state";
+import { useUnplugged } from "../standing/Awake";
+import { useStanding } from "../standing/state";
 import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
 import { inOrder, mayRun, withStatus } from "./model";
@@ -45,8 +47,9 @@ export function TonightBody({
   closed: boolean;
   settings?: readonly UsageSetting[];
 }) {
+  const unplugged = useUnplugged(!closed && !!tonight?.runs.length);
   // the goals that do not fit step aside whole, counted, and read at L1
-  const { ref, more } = useWhole<HTMLDivElement>("tonight", `${plan.goals.map((g) => g.id + g.status).join()}|${tonight?.runs.join()}|${tonight?.proposes.join()}`);
+  const { ref, more } = useWhole<HTMLDivElement>("tonight", `${plan.goals.map((g) => g.id + g.status).join()}|${tonight?.runs.join()}|${tonight?.proposes.join()}|${unplugged}`);
   const goalsNamed = (ids: readonly string[]) => ids.flatMap((id) => plan.goals.find((g) => g.id === id) ?? []);
   const runs = goalsNamed(tonight?.runs ?? []);
   const proposes = goalsNamed(tonight?.proposes ?? []);
@@ -69,6 +72,8 @@ export function TonightBody({
         <p className="ow-warn" dir="auto">
           {t("openwork.tonight.stopped", { why: said(tonight.problem, tonight.problem_code) })}
         </p>
+      ) : unplugged ? (
+        <p className="ow-warn">{t("standing.awake.battery")}</p>
       ) : null}
       {runs.length ? (
         <div className="lm-whole-group" data-line-group="">
@@ -123,11 +128,19 @@ function NightHours({ settings, children }: { settings?: readonly UsageSetting[]
   );
 }
 
-const NIGHT_SETTINGS = ["night_from_hour", "night_until_hour", "night_max_runs"] as const;
+const NIGHT_SETTINGS = ["night_from_hour", "night_until_hour", "night_max_runs", "awake_before_h"] as const;
 
-/** L1: the night's hours and number of runs, to change, within each setting's range. */
+/** One choice of a night setting: an hour of the day, a number of runs, or how many hours before. */
+function nightChoice(key: (typeof NIGHT_SETTINGS)[number], n: number): string {
+  if (key === "night_max_runs") return numberFormat().format(n);
+  return key === "awake_before_h" ? numberFormat({ style: "unit", unit: "hour", unitDisplay: "long" }).format(n) : hour(n);
+}
+
+/** L1: the night's hours and number of runs, to change, within each setting's range; and, once she may keep
+ *  the computer awake, from when. */
 export function NightControls({ settings, closed, onSet }: { settings?: readonly UsageSetting[]; closed: boolean; onSet: (key: string, value: number) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  const keeps = useStanding((s) => !!s.view?.awake.available && s.view.awake.answer === "yes");
   const set = (key: string, value: number) => {
     setBusy(true);
     void onSet(key, value).finally(() => setBusy(false));
@@ -136,7 +149,7 @@ export function NightControls({ settings, closed, onSet }: { settings?: readonly
     <div className="ow-stack ow-controls">
       {closed
         ? null
-        : NIGHT_SETTINGS.map((key) => {
+        : NIGHT_SETTINGS.filter((key) => keeps || key !== "awake_before_h").map((key) => {
             const found = settings?.find((s) => s.key === key);
             const value = numberOf(settings, key);
             if (value === undefined || found?.min === undefined || found.max === undefined) return null;
@@ -148,7 +161,7 @@ export function NightControls({ settings, closed, onSet }: { settings?: readonly
                 <select className="lm-pl-input" value={value} disabled={busy} onChange={(e) => set(key, Number(e.target.value))}>
                   {choices.map((n) => (
                     <option key={n} value={n}>
-                      {key === "night_max_runs" ? numberFormat().format(n) : hour(n)}
+                      {nightChoice(key, n)}
                     </option>
                   ))}
                 </select>
@@ -159,14 +172,33 @@ export function NightControls({ settings, closed, onSet }: { settings?: readonly
   );
 }
 
-/** What came of the last night, above the runs: how they stand, or why nothing started. */
+const GAPS = ["slept", "battery", "kept", "stopped"] as const;
+const DAY_MS = 24 * 3600 * 1000;
+
+/** When nothing could run: a sentence for each cause, by its longest stretch. */
+function gapLines(gaps: readonly NightGap[]): string[] {
+  const length = (g: NightGap) => Date.parse(g.until) - Date.parse(g.since);
+  return GAPS.flatMap((why) => {
+    const mine = gaps.filter((g) => g.why === why).sort((a, b) => length(b) - length(a));
+    const longest = mine[0];
+    if (!longest) return [];
+    const at = length(longest) > DAY_MS ? stampOf : clockOf; // days off: an hour alone would be last night's
+    return [t(`openwork.night.gap.${why}`, { n: mine.length, from: at(longest.since), until: at(longest.until) })];
+  });
+}
+
+/** What came of the last night, above the runs: how they stand, or why nothing started, and how much of
+ *  the night the computer slept through. */
 export function LastNight({ report, runs }: { report: NightReport; runs: AgentRun[] }) {
   const mine = runs.filter((r) => report.runs.includes(r.id));
   const counted = (["review", "failed", "running", "done", "stopped"] as const).flatMap((status) => {
     const n = mine.filter((r) => r.status === status).length;
     return n ? [t(`openwork.night.${status}`, { n })] : [];
   });
-  const why = report.problem ? said(report.problem, report.problem_code) : "";
+  const gaps = gapLines(report.gaps ?? []);
+  // with nothing started and nothing else to say, the sleep is why
+  const why = report.problem ? said(report.problem, report.problem_code) : mine.length ? "" : (gaps.shift() ?? "");
+  const left = report.night_min !== undefined && report.lost_min !== undefined ? report.night_min - report.lost_min : 0;
   // a run that did start and whose agent broke is not "one more that did not start"
   const code = report.problem_code?.code;
   const after = code === "runs.agent_failed" || code === "runs.no_start" ? "openwork.night.broke" : "openwork.night.next";
@@ -177,6 +209,11 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
       {why ? (
         <p className="ow-warn" dir="auto">
           {mine.length ? t(after, { why }) : t("openwork.night.none", { why })}
+        </p>
+      ) : null}
+      {gaps.length || left ? (
+        <p className="ow-meta">
+          {[...gaps, left ? t("openwork.night.left", { left: lengthOf(left), night: lengthOf(report.night_min ?? 0) }) : ""].filter(Boolean).join(" ")}
         </p>
       ) : null}
     </div>

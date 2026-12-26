@@ -86,11 +86,9 @@ def test_an_open_project_with_night_work_is_counted_and_said(
     space = opened.project(daemon, road(("p1", "queued")))
     opened.project(daemon, road(("p1", "done")))
     opened.project(daemon, road(("p1", "queued")), folder=False)  # never adopted: no run starts
-    assert client.get("/standing").json() == {
-        "active": 0,
-        "night": 1,
-        "backstop": {"available": False, "registered": False},
-    }
+    said = client.get("/standing").json()
+    assert said.pop("awake")["held"] is False  # nobody has said she may (test_awake.py)
+    assert said == {"active": 0, "night": 1, "backstop": {"available": False, "registered": False}}
     daemon.store.run("UPDATE spaces SET phase = 'closed' WHERE id = ?", (space,))
     assert night.projects(daemon) == 0
 

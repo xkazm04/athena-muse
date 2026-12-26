@@ -222,6 +222,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.voice.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
+            daemon.awake.close()  # the computer sleeps again as it always did
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 

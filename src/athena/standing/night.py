@@ -5,7 +5,7 @@ the night host's own rule (`athena.runs.night.pick`), so the two cannot disagree
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING
 
 from athena.contracts import Roadmap
@@ -38,24 +38,46 @@ def open_projects(daemon: Daemon) -> list[str]:
     ]
 
 
-def projects(daemon: Daemon) -> int:
-    """How many open-ended projects keep her on: one with a run going (closing would end it), or one a
-    night run could start in."""
+def _opens(daemon: Daemon) -> bool:
+    """Whether any night's work starts: an agent sends code out, and equal hours never open."""
     hours = Params(daemon.settings)
-    starts = not daemon.settings.local_only() and (
-        hours.number("night_from_hour") != hours.number("night_until_hour")  # equal: the night never opens
+    return not daemon.settings.local_only() and (
+        hours.number("night_from_hour") != hours.number("night_until_hour")
     )
+
+
+def _starts_in(daemon: Daemon, space_id: str, road: Roadmap) -> bool:
+    """A night run could start in this project."""
+    return (
+        openwork.folder_of(daemon, space_id) is not None
+        and waiting_work(road, daemon.runs.worked(space_id), RunTable(daemon.store).waiting(space_id))
+        and daemon.runs.containable(road)
+    )
+
+
+def _count(daemon: Daemon, counts: Callable[[str, Roadmap], bool]) -> int:
+    """The open-ended projects of which `counts` says yes."""
     found = 0
     for space_id in open_projects(daemon):
         try:
-            road = openwork.roadmap(daemon, space_id)
-            if any(g["status"] == "running" for g in road["goals"]) or (
-                starts
-                and openwork.folder_of(daemon, space_id) is not None
-                and waiting_work(road, daemon.runs.worked(space_id), RunTable(daemon.store).waiting(space_id))
-                and daemon.runs.containable(road)
-            ):
-                found += 1
+            found += counts(space_id, openwork.roadmap(daemon, space_id))
         except Exception as e:  # one unreadable roadmap never quits her while a schedule is on
             log.warning("a project's night work was not read (%s)", type(e).__name__)
     return found
+
+
+def projects(daemon: Daemon) -> int:
+    """How many open-ended projects keep her on: one with a run going (closing would end it), or one a
+    night run could start in."""
+    starts = _opens(daemon)
+
+    def keeps_on(space_id: str, road: Roadmap) -> bool:
+        going = any(g["status"] == "running" for g in road["goals"])
+        return going or (starts and _starts_in(daemon, space_id, road))
+
+    return _count(daemon, keeps_on)
+
+
+def startable(daemon: Daemon) -> bool:
+    """Whether a night run could start in any project."""
+    return _opens(daemon) and _count(daemon, lambda space_id, road: _starts_in(daemon, space_id, road)) > 0

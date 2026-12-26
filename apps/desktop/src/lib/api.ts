@@ -19,6 +19,7 @@ import {
   type AppRemoteNew,
   type AuthorEvent,
   type AutonomyBody,
+  type AwakeBody,
   type BackstopBody,
   type Card,
   type CardList,
@@ -918,6 +919,8 @@ export const removeRoutine = (id: string) => request<RoutineRemoved>("DELETE", p
 export const standing = () => request<StandingView>("GET", ROUTES.standing);
 export const answerBackstop = (agree: boolean) =>
   request<StandingView>("POST", ROUTES.standing_backstop, { agree } satisfies BackstopBody);
+export const answerAwake = (agree: boolean) =>
+  request<StandingView>("POST", ROUTES.standing_awake, { agree } satisfies AwakeBody);
 export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
 export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));
 /** A project kept from a need: she drafts its first roadmap from what was said in it (answers with `drafting`). */

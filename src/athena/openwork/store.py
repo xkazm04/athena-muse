@@ -13,10 +13,12 @@ import json
 import logging
 import os
 import typing
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from athena.clock import mint, now_iso
+from athena.clock import mint, now_iso, parse_iso
 from athena.codes import Said, said
 from athena.contracts import (
     CodingAgent,
@@ -24,6 +26,7 @@ from athena.contracts import (
     Goal,
     GoalStatus,
     NightAutonomy,
+    NightGap,
     NightReport,
     Priority,
     Roadmap,
@@ -234,13 +237,8 @@ def note_night(
     stands; a run that starts after all takes it away). `if_silent` adds the reason only to a night that
     has nothing to say yet. `stands`: an agent broke, which stays the night's reason whatever starts or
     is refused after it."""
-    with daemon.store.tx():
-        if not daemon.spaces.exists(space_id):
-            return
-        row = _row(daemon, space_id)
-        folder, body = row if row is not None else ("", empty())
-        had = body.get(_NIGHT)
-        report: dict[str, Any] = dict(had) if had and had["night"] == night else {"night": night, "runs": []}
+
+    def add(report: dict[str, Any]) -> None:
         if if_silent and (report["runs"] or "problem" in report):
             return
         if run is not None:
@@ -252,7 +250,42 @@ def note_night(
             report["problem"], report["problem_code"] = problem.text, problem.code
             if stands:
                 report["stands"] = True
-        if report == had:
+
+    _on_night(daemon, space_id, night, add)
+
+
+def note_gap(
+    daemon: Daemon, space_id: str, night: str, gap: NightGap, span: tuple[datetime, datetime]
+) -> None:
+    """Adds to `night`'s one entry a time in which nothing could run (ADR 0103), and how much of the night,
+    from `span[0]` to `span[1]`, such times took altogether."""
+
+    def add(report: dict[str, Any]) -> None:
+        report["gaps"] = gaps = [*report.get("gaps", []), gap]
+        began, ended = span
+        lost = 0.0
+        for one in gaps:
+            since, until = parse_iso(one["since"]), parse_iso(one["until"])
+            assert since is not None and until is not None
+            lost += max(0.0, (min(until, ended) - max(since, began)).total_seconds())
+        report["lost_min"] = round(lost / 60)
+        report["night_min"] = round((ended - began).total_seconds() / 60)
+
+    _on_night(daemon, space_id, night, add)
+
+
+def _on_night(daemon: Daemon, space_id: str, night: str, add: Callable[[dict[str, Any]], None]) -> None:
+    """Changes `night`'s one entry, a new one when the last kept is another night's."""
+    with daemon.store.tx():
+        if not daemon.spaces.exists(space_id):
+            return
+        row = _row(daemon, space_id)
+        folder, body = row if row is not None else ("", empty())
+        had = body.get(_NIGHT)
+        new: dict[str, Any] = {"night": night, "runs": []}
+        report = dict(had) if had and had["night"] == night else dict(new)
+        add(report)
+        if report in (had, new):
             return
         _put(daemon, space_id, folder, {**body, _NIGHT: report})
     announce(daemon, space_id)

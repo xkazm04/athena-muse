@@ -11,6 +11,8 @@ interface Standing {
   load: () => Promise<void>;
   /** The person's yes or no to the Task Scheduler entry; throws the daemon's refusal. */
   answer: (agree: boolean) => Promise<void>;
+  /** The person's yes or no to keeping the computer awake while she works; throws the daemon's refusal. */
+  answerAwake: (agree: boolean) => Promise<void>;
 }
 
 export const useStanding = create<Standing>((set) => ({
@@ -25,5 +27,8 @@ export const useStanding = create<Standing>((set) => ({
   },
   answer: async (agree) => {
     set({ view: await api.answerBackstop(agree) });
+  },
+  answerAwake: async (agree) => {
+    set({ view: await api.answerAwake(agree) });
   },
 }));

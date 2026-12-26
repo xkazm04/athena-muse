@@ -186,7 +186,7 @@ class Kit:
         return self.work.roads[self.space]
 
     def project(self, name: str = "Another", **over: Any) -> str:
-        space = self.daemon.spaces.create({"name": name})["id"]
+        space = open_ended(self.daemon, name)
         self.work.folders[space] = self.repo
         self.work.roads[space] = road(**over)
         return space
@@ -204,6 +204,13 @@ class Kit:
         self.daemon.store.close()
         self.daemon = open_daemon(self.data, self.plans, self.fakes)
         return self.daemon
+
+
+def open_ended(daemon: Daemon, name: str) -> str:
+    """A new project whose life is open: only such a one has a roadmap to work on."""
+    space = daemon.spaces.create({"name": name})["id"]
+    daemon.store.run("UPDATE spaces SET life = 'open' WHERE id = ?", (space,))
+    return space
 
 
 def open_daemon(data: Path, plans: Plans, fakes: Fakes) -> Daemon:
@@ -273,7 +280,7 @@ def kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Kit]:
     plans = Plans()
     repo = make_repo(tmp_path / "repo")
     daemon = open_daemon(tmp_path / "data", plans, fakes)
-    space = daemon.spaces.create({"name": "Tiny"})["id"]
+    space = open_ended(daemon, "Tiny")
     work.folders[space] = repo
     work.roads[space] = road()
     held = Kit(daemon, tmp_path / "data", repo, space, work, plans, fakes)

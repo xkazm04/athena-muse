@@ -53,6 +53,8 @@ CODES: dict[str, Entry] = {
     "standing.since.request": "A request came due",
     "standing.since.commitment": "A promise came due",
     "standing.since.event": "On the calendar",
+    # the computer kept awake
+    "standing.awake.unavailable": "Athena cannot keep this computer awake.",
     # the Windows Task Scheduler entry
     "standing.backstop.unavailable": "Windows Task Scheduler is not available to Athena here.",
     "standing.backstop.refused": "Windows did not take the entry: {why}",

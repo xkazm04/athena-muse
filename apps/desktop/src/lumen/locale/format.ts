@@ -47,6 +47,14 @@ export function clockOf(at: string | number | Date): string {
   return stampOf(at, { hour: "2-digit", minute: "2-digit" });
 }
 
+/** A length of time in hours and minutes ("6 hr 58 min", "45 min"; in Arabic "6 س 58 د"). */
+export function lengthOf(minutes: number): string {
+  const part = (n: number, unit: string) => numberFormat({ style: "unit", unit, unitDisplay: "short" }).format(n);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours ? part(hours, "hour") : "", rest || !hours ? part(rest, "minute") : ""].filter(Boolean).join(" ");
+}
+
 /** The comma that separates a list's items: ", " in English, "، " in Arabic. */
 export function comma(): string {
   return getLocale() === "ar" ? "، " : ", ";

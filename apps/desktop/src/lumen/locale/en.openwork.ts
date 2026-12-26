@@ -129,6 +129,7 @@ export const openwork = {
   "openwork.tonight.set.night_from_hour": "Night work starts",
   "openwork.tonight.set.night_until_hour": "Night work ends",
   "openwork.tonight.set.night_max_runs": "Runs a night, all projects together",
+  "openwork.tonight.set.awake_before_h": "Kept awake before the night, for",
   "openwork.night.title": "Last night",
   "openwork.night.ran": { one: "{n} run", other: "{n} runs" },
   "openwork.night.review": { one: "{n} waits for your signature", other: "{n} wait for your signature" },
@@ -139,6 +140,23 @@ export const openwork = {
   "openwork.night.none": "Nothing started: {why}",
   "openwork.night.next": "One more did not start: {why}",
   "openwork.night.broke": "No more runs with that agent tonight: {why}",
+  "openwork.night.gap.slept": {
+    one: "The computer slept from {from} to {until}.",
+    other: "The computer slept {n} times, the longest from {from} to {until}.",
+  },
+  "openwork.night.gap.battery": {
+    one: "On battery, the computer slept from {from} to {until}.",
+    other: "On battery, the computer slept {n} times, the longest from {from} to {until}.",
+  },
+  "openwork.night.gap.kept": {
+    one: "The computer slept from {from} to {until} although she was keeping it awake. Closing the lid or pressing the power button does that.",
+    other: "The computer slept {n} times although she was keeping it awake, the longest from {from} to {until}. Closing the lid or pressing the power button does that.",
+  },
+  "openwork.night.gap.stopped": {
+    one: "Athena was not running from {from} to {until}.",
+    other: "Athena was not running {n} times, the longest from {from} to {until}.",
+  },
+  "openwork.night.left": "That left {left} of the night's {night}.",
   "openwork.tonight.stopped": "None of this will start as things stand: {why}",
   "openwork.tonight.blocked": "No run starts: unsandboxed runs are off.",
   "openwork.off.turnOn": "Turn them on in How she works",

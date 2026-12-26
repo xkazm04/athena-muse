@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AgentRun, BuildUp, EngineStatus, Roadmap, SpaceSummary, UsageSetting } from "../../lib/contract";
+import type { AgentRun, AwakeState, BuildUp, EngineStatus, NightReport, Roadmap, SpaceSummary, StandingView, UsageSetting } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -15,6 +15,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { inOrder, moved } from "./model";
 import { counted } from "../journey/rules";
+import { useStanding } from "../standing/state";
 import { AdoptReady, adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
 
@@ -66,6 +67,7 @@ const SETTINGS: UsageSetting[] = [
   { key: "night_from_hour", label: "From", kind: "number", value: 22, min: 0, max: 23 },
   { key: "night_until_hour", label: "Until", kind: "number", default: 7, min: 0, max: 23 },
   { key: "night_max_runs", label: "Runs", kind: "number", value: 3, min: 1, max: 20 },
+  { key: "awake_before_h", label: "Awake", kind: "number", default: 4, min: 0, max: 12 },
   { key: "limit_stop_pct", label: "Stop", kind: "number", value: 75 },
 ];
 
@@ -91,6 +93,7 @@ beforeEach(() => {
   resetShell();
   resetVoice();
   resetTurn();
+  useStanding.setState({ view: null });
   document.documentElement.setAttribute("data-motion", "calm");
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
@@ -494,6 +497,94 @@ describe("tonight and last night", () => {
     await open({ unsandboxed_agreed: true });
     await waitFor(() => expect(panel("Runs").textContent).toContain("Nothing started: "));
     expect(panel("Runs").textContent).toContain("you have not agreed to that");
+  });
+});
+
+describe("a night the computer may sleep through", () => {
+  const standing = (awake: Partial<AwakeState> = {}): StandingView => ({
+    active: 0,
+    night: 1,
+    backstop: { available: true, registered: false },
+    awake: { available: true, plugged: true, held: false, ...awake },
+  });
+  const OFFER = "Keeping the computer awake";
+  const change = async () => act(async () => void fireEvent.click(await within(panel("Tonight")).findByRole("button", { name: "Change" })));
+  const KEPT = "Kept awake before the night, for";
+
+  beforeEach(() => vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: ["goal_1"], proposes: [] } }));
+
+  it("asks once whether she may keep it awake, before it asks about the Task Scheduler", async () => {
+    vi.mocked(api.standing).mockResolvedValue(standing());
+    vi.mocked(api.answerAwake).mockResolvedValue(standing({ answer: "yes" }));
+    await open({ unsandboxed_agreed: true });
+    const offer = await screen.findByRole("region", { name: OFFER });
+    expect(offer.textContent).toContain("leave it plugged in with the lid open");
+    expect(screen.queryByRole("region", { name: "Running after you quit" })).toBeNull();
+    await act(async () => void fireEvent.click(within(offer).getByRole("button", { name: "Keep it awake while she works" })));
+    expect(api.answerAwake).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("region", { name: OFFER })).toBeNull();
+    expect(screen.getByRole("region", { name: "Running after you quit" })).toBeTruthy();
+  });
+
+  it("asks nothing where she cannot, or with no night work to ask it for", async () => {
+    vi.mocked(api.standing).mockResolvedValue({ ...standing(), night: 0 });
+    await open();
+    await waitFor(() => expect(useStanding.getState().view).toBeTruthy());
+    expect(screen.queryByRole("region", { name: OFFER })).toBeNull();
+    act(() => useStanding.setState({ view: standing({ available: false }) }));
+    expect(screen.queryByRole("region", { name: OFFER })).toBeNull();
+  });
+
+  it("says where it stands beside the night's hours, with a way back", async () => {
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "yes", held: true }));
+    vi.mocked(api.answerAwake).mockResolvedValue(standing({ answer: "no" }));
+    await open();
+    await change();
+    expect(panel("Tonight").textContent).toContain("as long as it is plugged in. It is kept awake now.");
+    const before = screen.getByRole<HTMLSelectElement>("combobox", { name: KEPT });
+    expect([before.value, before.selectedOptions[0]!.textContent, before.options.length]).toEqual(["4", "4 hours", 13]);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Let it sleep" })));
+    expect(api.answerAwake).toHaveBeenCalledWith(false);
+    expect(panel("Tonight").textContent).toContain("her work stops with it");
+    expect(screen.queryByRole("combobox", { name: KEPT })).toBeNull();
+  });
+
+  it("warns before bed while it runs on battery, until it is plugged in", async () => {
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "yes", plugged: false }));
+    await open({ unsandboxed_agreed: true });
+    await waitFor(() => expect(panel("Tonight").textContent).toContain("Plug it in for the night."));
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "yes" }));
+    await act(async () => void window.dispatchEvent(new Event("focus")));
+    expect(panel("Tonight").textContent).not.toContain("Plug it in");
+    act(() => useStanding.setState({ view: standing({ answer: "no", plugged: false }) }));
+    expect(panel("Tonight").textContent).not.toContain("Plug it in"); // it sleeps as the person wants it to
+  });
+
+  const at = (hour: number, minute: number, day = 21) => new Date(2026, 11, day, hour, minute).toISOString();
+  const morning = async (report: Omit<NightReport, "night">, runs: AgentRun[] = []) => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs, last_night: { night: "2026-12-20", ...report } });
+    await open();
+    await waitFor(() => expect(panel("Runs").querySelector(".ow-night")).toBeTruthy());
+    return [...panel("Runs").querySelectorAll(".ow-night p")].map((p) => p.textContent);
+  };
+
+  it("says in the morning how much of the night there was", async () => {
+    const ran: AgentRun = { id: "run_n", goal: "goal_1", agent: "claude_code", sandboxed: false, branch: "b", started: at(22, 5, 20), status: "review", checks: [] };
+    const gaps: NightReport["gaps"] = [
+      { since: at(23, 0, 20), until: at(23, 30, 20), why: "slept" },
+      { since: at(4, 58), until: at(7, 33), why: "slept" },
+    ];
+    expect(await morning({ runs: ["run_n"], gaps, lost_min: 152, night_min: 540 }, [ran])).toEqual([
+      "1 run · 1 waits for your signature",
+      "The computer slept 2 times, the longest from 04:58 AM to 07:33 AM. That left 6 hr 28 min of the night's 9 hr.",
+    ]);
+  });
+
+  it("names the sleep as the reason when nothing started for it", async () => {
+    const gaps: NightReport["gaps"] = [{ since: at(20, 0, 18), until: at(8, 0), why: "stopped" }];
+    expect(await morning({ runs: [], gaps, lost_min: 540, night_min: 540 })).toEqual([
+      "Nothing started: Athena was not running from Dec 18, 2026, 8:00 PM to Dec 21, 2026, 8:00 AM.",
+    ]);
   });
 });
 

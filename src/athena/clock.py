@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import ctypes
 import secrets
+import sys
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 
@@ -34,6 +37,37 @@ def monotonic_ms() -> int:
     """A steady clock in milliseconds, for how long something took (never a wall-clock time). Read it
     through this module (`clock.monotonic_ms()`) so a test can pin it."""
     return int(time.monotonic() * 1000)
+
+
+def awake_s() -> float:
+    """Seconds this computer has been awake: a steady clock that stands still while it sleeps, for how long
+    something may work (ADR 0103). Elsewhere than on Windows the steady clock itself does. Read it through
+    this module so a test can pin it."""
+    if sys.platform != "win32":
+        return time.monotonic()
+    count = ctypes.c_uint64()
+    ctypes.WinDLL("kernel32").QueryUnbiasedInterruptTime(ctypes.byref(count))
+    return count.value / 10_000_000
+
+
+@dataclass(frozen=True)
+class Moment:
+    """One reading of the wall clock and of the time awake, to tell later how much of what passed was
+    sleep."""
+
+    wall: float
+    awake: float
+
+
+def moment() -> Moment:
+    return Moment(now().timestamp(), awake_s())
+
+
+def asleep_since(then: Moment) -> float:
+    """How many of the seconds since `then` the computer slept. A wall clock set forward by hand reads as
+    sleep; one set back is none."""
+    here = moment()
+    return max(0.0, (here.wall - then.wall) - (here.awake - then.awake))
 
 
 def mint(prefix: str) -> str:

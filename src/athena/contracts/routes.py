@@ -14,6 +14,7 @@ ROUTES = {
     "space_since": "/spaces/{id}/since",
     "standing": "/standing",
     "standing_backstop": "/standing/backstop",
+    "standing_awake": "/standing/awake",
     "adopt": "/adopt",
     "space_roadmap": "/spaces/{id}/roadmap",
     # POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;

@@ -2999,6 +2999,10 @@
       "command"
     ]
   },
+  "runs.slept": {
+    "en": "The computer went to sleep while the agent worked, and the agent could not go on after it. The goal is queued again, to go on from where it was.",
+    "slots": []
+  },
   "runs.stopped": {
     "en": "You stopped it.",
     "slots": []
@@ -3085,6 +3089,10 @@
   },
   "standing.at": {
     "en": "Give the time of day as HH:MM, like 09:00.",
+    "slots": []
+  },
+  "standing.awake.unavailable": {
+    "en": "Athena cannot keep this computer awake.",
     "slots": []
   },
   "standing.backstop.kept": {

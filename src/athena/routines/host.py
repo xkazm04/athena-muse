@@ -189,6 +189,10 @@ class Host:
         daemon = self._daemon
         span = record(daemon, since, until, why)
         try:
+            daemon.runs.woke(since, until, why)  # the last night's report says what it lost (ADR 0103)
+        except Exception as e:
+            log.warning("a night's report was not told of the sleep (%s)", type(e).__name__)
+        try:
             missions.recheck_all(daemon)
         except Exception as e:  # the routines still run first
             log.warning("unconfirmed sends were not looked for again (%s)", type(e).__name__)

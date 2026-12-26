@@ -14,6 +14,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **A site that moved** (to `www.`, to https, to another host) is said, with where to. One card asks you to trust the new site, showing the old address and the new; nothing is read there before you sign, and once signed the schedule reads the new address. While the card waits it is the one thing that waits: the failed run is not counted beside it. A page that answers with a sign-in is still said as signed out.
 - **With the window closed.** While a schedule is on, or an open-ended project has night work, closing the window hides Athena to a tray icon (Open Athena, Quit Athena, in the person's language) and her background service keeps running. Quit ends both. With neither, closing quits as before.
 - **After she was quit.** With the first schedule, or the first night work, she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due or at the night's start hour. It is made only on a yes.
+- **The computer awake.** Before the first night's work she asks, once, whether she may keep the computer awake while she works. With a yes it stays awake while a run works, and for a night from four hours before it begins until nothing more can start; only while it is plugged in, and the screen may go dark. Closing the lid, the power button and Sleep in the menu still put it to sleep. Tonight says before bed when it runs on battery, and how it stands is beside the night's hours, with a way to change it.
 
 ## How it works
 
@@ -32,6 +33,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **What tells a move from a sign-in.** The page ended on another origin that shows no password field, has no sign-in path and whose host does not begin like a sign-in one (`login.`, `accounts.`, `sso.`, `id.`…). That cannot tell apart a consent or interstitial page on another host, which is asked for as a move and named on the card, nor a site whose every page carries a password field, which reads as signed out. A move to a site the project already trusts is followed without a card. A declined move is not asked again, and the run keeps saying where the page went.
 - **What keeps running** is `GET /standing`: `active`, the schedules that may run; `night`, the open-ended projects with a run going or one a night run could start (`standing/night.py`: an adopted folder, an agent chosen that can work contained as asked, and a goal the night host itself would take, `runs/night.pick`: a queued one, or under `picks` a proposed one of the first priority that no run has worked; none while engines are local only or the night hours are equal). The shell asks it when the window is closed (`apps/desktop/src-tauri/src/tray.rs`). A second launch reaches the running Athena; `--background` starts hidden and ends again if nothing keeps her.
 - **The task entry** (`standing/backstop.py`) has a daily trigger per time of day, one at `night_from_hour` while a project can run at night, and one repeating at the shortest interval. It starts the program the shell names (`ATHENA_SHELL_EXE`), which it does only on the person's own data folder, so a daemon run by hand, a test or an `ATHENA_DATA_DIR` run never touches the computer's tasks. It is made again when the times change and at each start, and removed when no schedule is on and no project can run at night (read on each tick of the routine host). A yes lasts while there is a schedule or an open-ended project; a no is kept.
+- **Keeping it awake** (`standing/awake.py`, `power.py`; [ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md)) is one request to Windows for the system and her own execution, which `powercfg /requests` lists as "Athena is working on a project". The night host looks once a minute, after it has looked for a goal to start, and at once when a setting changes: held when the answer is yes, the computer is on mains, and a run or a signed merge's checks work or a night is under way or near (`awake_before_h`) in which a goal can still start (`standing/night.startable`, the host's own rule). A plan past its limit keeps the night open only when its window is known to start again before the night ends.
 
 ## Routes
 
@@ -40,15 +42,16 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 | `POST /spaces/{id}/schedules` | a new `fetch` routine |
 | `DELETE /routines/{id}` | removes a schedule (only a `fetch`); what it found stays |
 | `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking (at what was read at `until`; omitted, now), and what changed since |
-| `GET /standing`, `POST /standing/backstop` | what keeps running; the yes or no to the task entry |
+| `GET /standing`, `POST /standing/backstop`, `POST /standing/awake` | what keeps running; the yes or no to the task entry, and to keeping the computer awake |
 
 ## Settings
 
-`schedules_max` (10 per project), `fetch_max_items` (30 per run), `page_read_chars` (20,000 per page), `since_lines` (3 rows before the strip folds), `fetch_retry_minutes` (30), `blind_after_runs` (3), `notify_finds` (on). They change in a chat like every other usage setting.
+`schedules_max` (10 per project), `fetch_max_items` (30 per run), `page_read_chars` (20,000 per page), `since_lines` (3 rows before the strip folds), `fetch_retry_minutes` (30), `blind_after_runs` (3), `notify_finds` (on), `keep_awake` (ask, yes or no; ask), `awake_before_h` (4 hours, 0 to 12). They change in a chat like every other usage setting.
 
 ## Verified by
 
 - `tests/test_standing_*.py`: the rules of a schedule; two runs over a page really served on loopback that keep only new finds and only read it; the taint of what was fetched; the strip's answers; the chat tool, clean and tainted; the signature for a site, signed, declined and withdrawn; what counts as night work, with `openwork`'s two calls faked; the task entry against a fake runner (never `schtasks`).
+- `tests/test_awake.py`: when the computer is held and let go, with a request that asks for nothing (one test makes the real one and ends it at once).
 - `apps/desktop/src/lumen/standing/standing.test.tsx`; `tray.rs`'s unit tests.
 - By hand on Windows 11, the built shell on a scratch data folder: with a schedule on, closing the window left the service answering and a tray window up, and the tray's Quit ended both; with none, closing quit; `--background` started with no window. A second launch was tried with a build that forced one instance on: `--background` left the window hidden, a plain launch showed it, and the same service kept answering. The task XML was parsed by Windows' Task Scheduler without being registered.
 
@@ -67,7 +70,8 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 ## Open
 
 - Not tried: a schedule reading a real site with a real model; the task entry registered for real.
-- The computer is not kept awake during a run; a run missed in sleep is caught up once (ADR 0051).
+- The computer is kept awake for agent runs only, and on Windows only; a schedule missed in sleep is caught up once (ADR 0051).
+- Not tried: a whole night with the computer held awake and nobody at it.
 
 ## Decisions
 

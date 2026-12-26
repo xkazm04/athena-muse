@@ -113,6 +113,23 @@ CATALOGUE: tuple[Param, ...] = (
     Param("night_from_hour", "Night work starts at this hour", "number", 22.0, 0, 23, "hour"),
     Param("night_until_hour", "Night work ends at this hour", "number", 7.0, 0, 23, "hour"),
     Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 20, "runs"),
+    # The computer kept awake for them (ADR 0103): nothing is held while the person has not said.
+    Param(
+        "keep_awake",
+        "Keep the computer awake while she works on a project, only while it is plugged in",
+        "choice",
+        "ask",
+        choices=("ask", "yes", "no"),
+    ),
+    Param(
+        "awake_before_h",
+        "Keep it awake from this long before the night's work starts",
+        "number",
+        4.0,
+        0,
+        12,
+        "hours",
+    ),
     Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
     Param(
         "run_tail_lines",

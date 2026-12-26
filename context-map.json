@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1479
+    "files": 1489
   },
   "groups": [
     {
@@ -935,8 +935,10 @@
         "autonomy"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/standing/Awake.tsx",
         "apps/desktop/src/lumen/standing/Backstop.tsx",
         "apps/desktop/src/lumen/standing/Finds.tsx",
+        "apps/desktop/src/lumen/standing/Offer.tsx",
         "apps/desktop/src/lumen/standing/Schedules.tsx",
         "apps/desktop/src/lumen/standing/ShellWords.tsx",
         "apps/desktop/src/lumen/standing/SinceStrip.tsx",
@@ -946,7 +948,9 @@
         "apps/desktop/src/lumen/standing/standing.css",
         "apps/desktop/src/lumen/standing/standing.test.tsx",
         "apps/desktop/src/lumen/standing/state.ts",
+        "src/athena/power.py",
         "src/athena/standing/__init__.py",
+        "src/athena/standing/awake.py",
         "src/athena/standing/backstop.py",
         "src/athena/standing/night.py",
         "src/athena/standing/routes.py",
@@ -955,6 +959,7 @@
         "src/athena/standing/tools.py",
         "src/athena/standing/trust.py",
         "tests/standing_kit.py",
+        "tests/test_awake.py",
         "tests/test_standing_backstop.py",
         "tests/test_standing_blind.py",
         "tests/test_standing_fetch.py",
@@ -1014,6 +1019,7 @@
         "src/athena/runs/git.py",
         "src/athena/runs/guard.py",
         "src/athena/runs/limits.py",
+        "src/athena/runs/line.py",
         "src/athena/runs/night.py",
         "src/athena/runs/output.py",
         "src/athena/runs/process.py",
@@ -1033,10 +1039,13 @@
         "tests/test_runs.py",
         "tests/test_runs_cause.py",
         "tests/test_runs_continue.py",
+        "tests/test_runs_git_calls.py",
         "tests/test_runs_kept.py",
+        "tests/test_runs_line.py",
         "tests/test_runs_merged.py",
         "tests/test_runs_night.py",
         "tests/test_runs_output.py",
+        "tests/test_runs_slept.py",
         "tests/test_runs_waiting.py"
       ],
       "entry_points": [
@@ -2175,6 +2184,7 @@
         "apps/desktop/src/athena/main.tsx",
         "apps/desktop/src/athena/setup.test.tsx",
         "apps/desktop/src/athena/store.ts",
+        "apps/desktop/src/lib/cards.test.ts",
         "apps/desktop/src/lib/cards.ts",
         "apps/desktop/src/lib/dev/Inspector.test.tsx",
         "apps/desktop/src/lib/dev/Inspector.tsx",

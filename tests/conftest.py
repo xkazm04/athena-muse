@@ -79,6 +79,16 @@ def _no_cli_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _computer_sleeps(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test keeps this computer awake (ADR 0103): a test that needs a request puts its own there."""
+
+    def refuse(_why: str) -> None:
+        raise OSError("no test asks the computer for anything")
+
+    monkeypatch.setattr("athena.power._ask", refuse)
+
+
+@pytest.fixture(autouse=True)
 def _no_twin_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """The twins' poller never runs in a test: a test works a mission by calling it."""
     monkeypatch.setenv("ATHENA_TWIN_POLL", "0")

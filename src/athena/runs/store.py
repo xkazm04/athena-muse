@@ -31,6 +31,12 @@ class Run:
         about its goal."""
         return bool(self.place.get("blameless"))
 
+    @property
+    def slept(self) -> bool:
+        """The computer's sleep broke its agent off (ADR 0103), so its goal goes on from what was done."""
+        code: str = self.body.get("reason_code", {}).get("code", "")
+        return code == "runs.slept"
+
     def wire(self) -> AgentRun:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
         if self.night:
@@ -122,9 +128,12 @@ class RunTable:
         rows = self._store.query("SELECT * FROM agent_runs WHERE night = ? ORDER BY started", (night,))
         return [self._run(r) for r in rows]
 
-    def on_night(self, night: str) -> int:
-        """The runs a night has used: one whose agent broke and changed nothing is not one."""
-        return sum(not run.blameless for run in self._of_night(night))
+    def on_night(self, night: str, spared: int = 0) -> int:
+        """The runs a night has used: one whose agent broke and changed nothing is not one, nor are the
+        first `spared` that the computer's sleep broke off."""
+        runs = self._of_night(night)
+        slept = sum(run.slept for run in runs)
+        return sum(not (run.blameless or run.slept) for run in runs) + max(0, slept - spared)
 
     def broken(self, night: str) -> dict[str, Run]:
         """The agents that broke on a night, each with the run that says how."""

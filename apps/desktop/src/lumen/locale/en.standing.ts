@@ -1,5 +1,5 @@
 // Static projects (LIFECYCLE.md, 5): a project's schedules, what changed since the person looked, what
-// keeps running with the window closed, and the tray's words.
+// keeps running with the window closed and the computer awake for it, and the tray's words.
 
 export const standing = {
   "standing.title": "Schedules",
@@ -48,6 +48,18 @@ export const standing = {
   "standing.backstop.remove": "Remove the entry",
   "standing.backstop.add": "Add the entry",
   "standing.backstop.problem": "The Task Scheduler entry was not changed.",
+  "standing.awake.label": "Keeping the computer awake",
+  "standing.awake.offer": "Her work stops when the computer goes to sleep. She can keep it awake while she works on a project.",
+  "standing.awake.how": "For a night, leave it plugged in with the lid open. The screen may go dark.",
+  "standing.awake.yes": "Keep it awake while she works",
+  "standing.awake.no": "No, let it sleep",
+  "standing.awake.on": "She keeps the computer awake while she works, as long as it is plugged in.",
+  "standing.awake.now": "It is kept awake now.",
+  "standing.awake.off": "The computer goes to sleep as usual, and her work stops with it.",
+  "standing.awake.stop": "Let it sleep",
+  "standing.awake.start": "Keep it awake",
+  "standing.awake.problem": "Keeping the computer awake was not changed.",
+  "standing.awake.battery": "On battery now, so the computer goes to sleep as usual. Plug it in for the night.",
   "standing.card.site": "Site",
   "standing.card.was": "Moved from",
   "standing.card.page": "Page",

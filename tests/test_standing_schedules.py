@@ -123,11 +123,9 @@ def test_a_paused_or_closed_schedule_keeps_nothing_running(client: TestClient, d
     routine = post(client, space, schedule(ORIGIN)).json()["routine"]
     assert client.get("/standing").json()["active"] == 1
     client.patch(f"/routines/{routine['id']}", json={"state": "paused"})
-    assert client.get("/standing").json() == {
-        "active": 0,
-        "night": 0,
-        "backstop": {"available": False, "registered": False},
-    }
+    shown = client.get("/standing").json()
+    assert (shown["active"], shown["night"], shown["awake"]["held"]) == (0, 0, False)
+    assert shown["backstop"] == {"available": False, "registered": False}
     client.patch(f"/routines/{routine['id']}", json={"state": "on"})
     daemon.store.run("UPDATE spaces SET phase = 'closed' WHERE id = ?", (space,))
     assert client.get("/standing").json()["active"] == 0

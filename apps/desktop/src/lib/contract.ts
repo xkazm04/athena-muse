@@ -3211,16 +3211,36 @@ export interface BackstopState {
   problem_code?: Phrase;
 }
 
-/** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
+/** Whether Athena may keep the computer awake while she works, and whether she does (ADR 0103). */
+export interface AwakeState {
+  /** false where she cannot do it (off Windows) */
+  available: boolean;
+  /** omitted until the person says; nothing is held before a yes */
+  answer?: BackstopAnswerWord;
+  /** on mains now; on battery the computer goes to sleep as it always does */
+  plugged: boolean;
+  /** she keeps it awake now */
+  held: boolean;
+}
+
+/**
+ * GET /standing, POST /standing/backstop and POST /standing/awake: what keeps running with the window
+ * closed.
+ */
 export interface StandingView {
   /** schedules that are on, on trusted sites, in projects that are not closed */
   active: number;
   /** open-ended projects a night run can work; `active` or `night` above 0 keeps the tray */
   night: number;
   backstop: BackstopState;
+  awake: AwakeState;
 }
 
 export interface BackstopBody {
+  agree: boolean;
+}
+
+export interface AwakeBody {
   agree: boolean;
 }
 
@@ -3413,6 +3433,19 @@ export interface Tonight {
   problem?: string;
   problem_code?: Phrase;
 }
+/**
+ * Why nothing could run for a part of a night (ADR 0103). `slept`: the computer slept; `battery`: it did, on
+ * battery; `kept`: it did although she was keeping it awake (the lid or the power button does that);
+ * `stopped`: Athena was not running.
+ */
+export type NightGapWhy = "slept" | "battery" | "kept" | "stopped";
+
+/** A time in which nothing could run. It may begin before the night, and end after it. */
+export interface NightGap {
+  since: string;
+  until: string;
+  why: NightGapWhy;
+}
 
 /** The last night she could have worked in this project: what she started, or why nothing did. */
 export interface NightReport {
@@ -3423,6 +3456,13 @@ export interface NightReport {
   /** why a run did not start, or came to nothing by no fault of its goal */
   problem?: string;
   problem_code?: Phrase;
+  /**
+   * When nothing could run, the oldest first, with how many minutes of the night that took and how many
+   * the night had by its hours; all three omitted for a night that could be worked through.
+   */
+  gaps?: NightGap[];
+  lost_min?: number;
+  night_min?: number;
 }
 
 /** GET /spaces/{id}/runs, newest first. */
@@ -7541,6 +7581,7 @@ export const ROUTES = {
   space_since: "/spaces/{id}/since",
   standing: "/standing",
   standing_backstop: "/standing/backstop",
+  standing_awake: "/standing/awake",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
   // POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;

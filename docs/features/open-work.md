@@ -255,14 +255,25 @@ is the goal's own failure. At night that agent takes no more runs that night, in
 next agent is used when the person listed one. Such a run is none of the night's runs and the goal does not
 count as worked, and its reason stands in the night's report.
 
+**The computer asleep** ([ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md)). With the
+person's yes she keeps it awake while she works ([Static projects](standing.md)). Whatever puts it to sleep
+all the same, `run_max_minutes` counts only the time it was awake (`clock.awake_s`). An agent that fails after
+a sleep in its turn, or is never heard of again after one, is stopped with that reason (`runs.slept`), not
+failed: its goal is queued and goes on from what was done, also at night. A setup command or check that did
+not pass across a sleep is run once more. Such a run is none of the night's runs, up to as many as
+`night_max_runs`.
+
 **Before bed.** When something is listed for tonight but would not start as things stand, Tonight says why:
 local-only, the folder gone, no consent, no agent chosen, none of them on this computer, no repository, no
-branch checked out. These are read on this computer at once; no sign-in and no plan is asked.
+branch checked out. These are read on this computer at once; no sign-in and no plan is asked. Where nothing
+of that stands in the way but the computer runs on battery, though she may keep it awake, it says to plug it in.
 
 **What came of the night** (`last_night`) is above the runs until the next night begins: how many she
 started, how many wait for the signature, failed or are still going, or why nothing started (no consent,
 local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
-with the reason in force at the latest try; being busy with another run is not a reason. A project whose
+with the reason in force at the latest try; being busy with another run is not a reason. When the computer
+slept, or Athena was not running, for five minutes of the night or more, it says from when to when, why, and
+how much of the night was left (`gaps`, `lost_min`, `night_min`), also when nothing started at all. A project whose
 roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
 survives a restart, is exported and goes with the project. A run she started by herself says so.
 
@@ -317,8 +328,8 @@ Athena's.
 | `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |
 | `roadmap_draft_kb` | 24 | how much of the need's conversation the draft reads (4 to 96) |
 
-Night hours, runs per night, minutes per run and the plan limits are settings of their own. A run's
-minutes cover its setup, the agent and the checks. A roadmap holds at most 12 setup commands and 12 checks,
+Night hours, runs per night, minutes per run, keeping the computer awake and the plan limits are settings of
+their own. A run's minutes cover its setup, the agent and the checks. A roadmap holds at most 12 setup commands and 12 checks,
 of 500 characters each.
 
 ## Decisions
@@ -421,10 +432,14 @@ failing there blocks nothing. Rejected: checking every merge (the same tree twic
 is shown (the branch moves while it waits), and merging first and warning after.
 
 **A run starts from the finished work that waits, and a line is signed in its order** is
-[ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md).
+[ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md). **The computer is kept awake on a
+yes, and sleep is no time worked** is [ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md).
 
 ## Verified
 
+- `tests/test_runs_slept.py`: an agent broken off by a sleep, one never heard of again, one that goes on; the
+  goal going on from the work, by day and at night, and a night that ends all the same; a check asked again.
+  The sleep is a clock moved by the test. `tests/test_awake.py`: what the morning says of it.
 - `tests/test_runs_line.py`: a run started from the work that waits, by hand and at night, with only its own
   counted; a line signed in order without a check again, out of order refused; a declined piece taken out from
   under the ones on it, also while the next still works, after a restart and when git failed at first; work that

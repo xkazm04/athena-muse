@@ -19,11 +19,11 @@ import signal
 import subprocess
 import sys
 import threading
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from athena import clock
 from athena.engine import cli
 
 WATCH_S = 0.1
@@ -218,15 +218,15 @@ class Watch:
 
 @contextmanager
 def watched(program: Program, stop: threading.Event, deadline: float | None) -> Iterator[Watch]:
-    """Ends `program`'s tree when `stop` is set, at `deadline` (a `time.monotonic()` moment) and shortly
-    after the program itself ended. Closes it on the way out."""
+    """Ends `program`'s tree when `stop` is set, at `deadline` (a `clock.awake_s()` moment, so the time the
+    computer sleeps is not counted) and shortly after the program itself ended. Closes it on the way out."""
     watch = Watch()
     done = threading.Event()
 
     def look() -> None:
         gone: float | None = None
         while not done.wait(WATCH_S):
-            now = time.monotonic()
+            now = clock.awake_s()
             if stop.is_set():
                 watch.why = "stopped"
             elif deadline is not None and now >= deadline:

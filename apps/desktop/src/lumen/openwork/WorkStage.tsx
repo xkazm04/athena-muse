@@ -9,7 +9,8 @@ import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
-import { BackstopLine, BackstopOffer } from "../standing/Backstop";
+import { AwakeLine, NightOffers } from "../standing/Awake";
+import { BackstopLine } from "../standing/Backstop";
 import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
@@ -61,9 +62,12 @@ function Work({ project }: { project: SpaceSummary }) {
   usePrompts(null);
   useEffect(() => setRefused(""), [project.updated]);
 
-  // what she would run tonight decides whether she stays on, and whether the Task Scheduler is offered
+  // what she would run tonight decides whether she stays on, and what is asked before it; whether she may
+  // keep the computer awake can change in chat
   const loadStanding = useStanding((s) => s.load);
-  const scheduled = plan ? [plan.autonomy, plan.containment, plan.unsandboxed_agreed, plan.agents, plan.goals.map((g) => g.status)].join() : "";
+  const settings = plansLoad.state === "ready" ? plansLoad.data.settings : undefined;
+  const awake = settings?.find((s) => s.key === "keep_awake")?.value;
+  const scheduled = plan ? [plan.autonomy, plan.containment, plan.unsandboxed_agreed, plan.agents, plan.goals.map((g) => g.status), awake].join() : "";
   useEffect(() => {
     if (scheduled) void loadStanding();
   }, [scheduled, loadStanding]);
@@ -132,7 +136,6 @@ function Work({ project }: { project: SpaceSummary }) {
       : undefined,
   };
 
-  const settings = plansLoad.state === "ready" ? plansLoad.data.settings : undefined;
   const tonight = runsLoad.state === "ready" && runsLoad.data.built ? (runsLoad.data.tonight ?? { runs: [], proposes: [] }) : null;
   const tonightPanel: PanelDef = {
     id: "tonight",
@@ -140,11 +143,12 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 3,
     ...fromPlan(),
     body: plan ? <TonightBody plan={plan} tonight={tonight} handle={handle} closed={closed} settings={settings} /> : undefined,
-    // the night's hours and number, then the tray and the Task Scheduler entry, where night work is looked at
+    // the night's hours and number, then what keeps the computer and her on, where night work is looked at
     more: plan
       ? () => (
           <div className="ow-stack">
             <NightControls settings={settings} closed={closed} onSet={onSet} />
+            <AwakeLine />
             <BackstopLine />
           </div>
         )
@@ -204,7 +208,7 @@ function Work({ project }: { project: SpaceSummary }) {
 
   return (
     <>
-      {closed ? null : <BackstopOffer />}
+      {closed ? null : <NightOffers />}
       <PanelGrid panels={[roadmap, tonightPanel, runsPanel, plansPanel, how]} label={t("openwork.panels")} rows={2} />
     </>
   );

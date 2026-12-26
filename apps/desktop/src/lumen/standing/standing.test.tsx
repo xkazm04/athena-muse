@@ -59,6 +59,7 @@ const standing = (over: Partial<StandingView["backstop"]> = {}, active = 1): Sta
   active,
   night: 0,
   backstop: { available: true, registered: false, ...over },
+  awake: { available: true, plugged: true, held: false },
 });
 
 const AT = "2026-12-22T10:30:00Z";

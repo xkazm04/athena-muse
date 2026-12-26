@@ -4,6 +4,7 @@ plan nothing could be read of never holds a run back (ADR 0072)."""
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from athena import clock
@@ -42,6 +43,14 @@ class PlanReadings:
         if reading is None:
             return None
         return max((w.used_pct for w in reading.windows if counts(w.id, model)), default=None)
+
+    def opens(self, agent: CodingAgent, model: str, line: float) -> datetime | None:
+        """When the plan last read has room under `line` again: the last reset of the windows past it. None
+        when that is not known."""
+        reading = self._kept.get(agent, (0.0, None))[1]
+        past = [w for w in reading.windows if counts(w.id, model) and w.used_pct >= line] if reading else []
+        resets = [w.resets_at for w in past if w.resets_at is not None]
+        return max(resets) if past and len(resets) == len(past) else None
 
     def _read(self, daemon: Daemon, agent: CodingAgent, program: str) -> readers.Reading | None:
         accounts = daemon.usage.accounts

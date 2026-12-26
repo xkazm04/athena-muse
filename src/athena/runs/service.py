@@ -13,7 +13,6 @@ import logging
 import os
 import re
 import threading
-import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -24,13 +23,17 @@ from athena import clock
 from athena.admission import admit
 from athena.codes import Said, said
 from athena.contracts import (
+    ASLEEP_MIN_S,
     AgentRun,
     AgentRuns,
     AppEvent,
+    AsleepWhy,
     Card,
     CodingAgent,
     Goal,
     GoalStatus,
+    NightGap,
+    NightGapWhy,
     Roadmap,
     RunCheck,
 )
@@ -57,6 +60,8 @@ log = logging.getLogger(__name__)
 NIGHT_TICK_S = 60.0
 #: How long a Stop waits for the run to be written down before it answers.
 STOP_WAIT_S = 30.0
+#: More than this asleep while something worked is the computer's sleep, not a clock that was set.
+SLEPT_S = 60.0
 #: How much of the commit Athena made is shown: git's own short length.
 COMMIT_CHARS = 7
 #: The second working copy of a run, beside its own: the commit the run started from, for its checks.
@@ -71,7 +76,7 @@ _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 #: An agent's own failures: with nothing changed they are the agent's, not the goal's.
 _AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
-_KEEPS = frozenset({"runs.stopped", "runs.stopped_closing"})
+_KEEPS = frozenset({"runs.stopped", "runs.stopped_closing", "runs.slept"})
 #: A failure that says the run's work is not to be built on.
 _NOT_KEPT = frozenset(
     {
@@ -85,10 +90,12 @@ _NOT_KEPT = frozenset(
 
 
 class LimitReached(ApiError):
-    """A run not started because the plan is past the person's line."""
+    """A run not started because the plan is past the person's line; `opens`: when it has room again, where
+    that is known."""
 
-    def __init__(self, reason: Said) -> None:
+    def __init__(self, reason: Said, opens: datetime | None = None) -> None:
         super().__init__("engine_unavailable", reason)
+        self.opens = opens
 
 
 @dataclass(frozen=True)
@@ -150,6 +157,7 @@ class Runs:
         self._guards = guard.Guards()
         self._live: dict[str, _Live] = {}
         self._checking: dict[str, _Live] = {}  # signed merges whose checks run now, by run
+        self._over: str | None = None  # the night in which nothing more starts by itself, as last seen
         self._closing = False
 
     # --- the daemon's life ----------------------------------------------------------------------------
@@ -168,13 +176,30 @@ class Runs:
         self._end(lambda live: True, "runs.stopped_closing")
 
     async def watch(self) -> None:
-        """The night host: looks every minute for a goal to start."""
+        """The night host: looks every minute for a goal to start, then whether the computer is to stay
+        awake for it (ADR 0103). A computer that has just woken gets a minute to find its network."""
         while True:
+            before = clock.moment()
             await asyncio.sleep(NIGHT_TICK_S)
-            try:
-                await asyncio.to_thread(self.tick)
-            except Exception as e:
-                log.warning("the night host could not look (%s)", type(e).__name__)
+            if clock.asleep_since(before) > SLEPT_S:
+                continue
+            for look in (self.tick, self._look_awake):
+                try:
+                    await asyncio.to_thread(look)
+                except Exception as e:
+                    log.warning("the night host could not look (%s)", type(e).__name__)
+
+    def _look_awake(self) -> None:
+        self._need().awake.look(self._need())
+
+    def working(self) -> bool:
+        """Whether a run, or the checks of a signed merge, are going now."""
+        with self._lock:
+            return bool(self._live or self._checking)
+
+    def over(self, night: str) -> bool:
+        """Whether the last look of `night` found nothing that can still start in it by itself."""
+        return self._over == night
 
     # --- what the routes ask --------------------------------------------------------------------------
 
@@ -201,11 +226,7 @@ class Runs:
                     tonight["problem"], tonight["problem_code"] = why.text, why.code
                 out["tonight"] = tonight
         report = openwork.night_report(daemon, space_id)
-        latest = nights.latest_night(
-            clock.now().astimezone(),
-            int(params.number("night_from_hour")),
-            int(params.number("night_until_hour")),
-        )
+        latest = nights.latest_night(clock.now().astimezone(), *self._hours())
         # kept until the next night begins: what an earlier one came to is no longer news
         if report is not None and (latest is None or report["night"] >= latest):
             out["last_night"] = report
@@ -418,22 +439,18 @@ class Runs:
         daemon = self._daemon
         if daemon is None or self._closing or self._live:
             return None
-        params = daemon.usage.params
-        night = nights.night_of(
-            (now or clock.now()).astimezone(),
-            int(params.number("night_from_hour")),
-            int(params.number("night_until_hour")),
-        )
+        night = nights.night_of((now or clock.now()).astimezone(), *self._hours())
         if night is None:
             return None
         table = self._table()
-        most = int(params.number("night_max_runs"))
+        most = int(daemon.usage.params.number("night_max_runs"))
         local = daemon.settings.local_only()
         held: Said | None = None  # why no project gets a run now
         if local:
             held = said("runs.local_only")
-        elif table.on_night(night) >= most:
+        elif table.on_night(night, spared=most) >= most:
             held = said("runs.night_used", n=most)
+        later = False  # something is held back by what passes before the night does
         spaces = [s["id"] for s in daemon.spaces.list() if s["id"]]
         for space_id in sorted(spaces, key=table.last_started):  # the longest left waits no longer
             try:
@@ -450,17 +467,63 @@ class Runs:
                     openwork.note_night(daemon, space_id, night, problem=held, if_silent=not local)
                     continue
                 run = self.begin(space_id, goal["id"], night=night)
+                self._over = None
                 openwork.note_night(daemon, space_id, night, run=run["id"])
                 return run
             except ApiError as e:
                 log.info("no night run in a project: %s", e.code["code"] if e.code else e.error)
-                if e.error != "space_busy":  # busy passes by itself
-                    why = Said(e.reason, e.code) if e.code else said("runs.night_broke")
-                    self._tell(space_id, night, why)
+                if e.error == "space_busy":  # busy passes by itself
+                    later = True
+                    continue
+                if isinstance(e, LimitReached) and e.opens is not None:
+                    later = later or e.opens < nights.span_of(night, *self._hours())[1]
+                self._tell(space_id, night, Said(e.reason, e.code) if e.code else said("runs.night_broke"))
             except Exception as e:
                 log.warning("a night run did not start (%s)", type(e).__name__)
                 self._tell(space_id, night, said("runs.night_broke"))
+        self._over = None if later else night
         return None
+
+    def _hours(self) -> tuple[int, int]:
+        """The hours the night's work starts and ends at."""
+        params = self._need().usage.params
+        return int(params.number("night_from_hour")), int(params.number("night_until_hour"))
+
+    def woke(self, since: datetime, until: datetime, why: AsleepWhy) -> None:
+        """The computer slept, or Athena was not running, from `since` to `until`: the last night's report
+        of each project that had work in it says how much of the night that took (ADR 0103). Asked on
+        waking, so the roadmaps stand as they did before."""
+        daemon = self._need()
+        night = nights.latest_night(until.astimezone(), *self._hours())
+        if night is None:
+            return
+        began, ended = nights.span_of(night, *self._hours())
+        lost = min(until, ended) - max(since, began)
+        if lost.total_seconds() < ASLEEP_MIN_S:
+            return
+        stood = daemon.awake.stood(since) if why == "slept" else None
+        cause: NightGapWhy = why
+        if stood is not None and (stood.held or not stood.plugged):
+            cause = "kept" if stood.held else "battery"
+        gap: NightGap = {"since": clock.iso(since), "until": clock.iso(until), "why": cause}
+        table = self._table()
+        for space in daemon.spaces.list():
+            space_id = space["id"]
+            try:
+                if not space_id or daemon.spaces.phase(space_id) == "closed":
+                    continue
+                if openwork.folder_of(daemon, space_id) is None:
+                    continue
+                road = openwork.roadmap(daemon, space_id)
+                report = openwork.night_report(daemon, space_id)
+                if (
+                    (report is not None and report["night"] == night)
+                    or any(g["status"] == "running" for g in road["goals"])
+                    or nights.pick(road, self.worked(space_id), table.waiting(space_id)) is not None
+                ):
+                    openwork.note_gap(daemon, space_id, night, gap, (began, ended))
+            except Exception as e:  # the other projects are told all the same
+                log.warning("a night's gap was not kept (%s)", type(e).__name__)
 
     def _tell(self, space_id: str, night: str, why: Said) -> None:
         try:
@@ -690,7 +753,7 @@ class Runs:
             self._table().save(run)
             openwork.announce(daemon, run.space_id)
             minutes = daemon.usage.params.number("run_max_minutes")
-            deadline = time.monotonic() + minutes * 60
+            deadline = clock.awake_s() + minutes * 60
             work = Path(run.place["work"])
             job = Job(
                 brief="",
@@ -762,7 +825,7 @@ class Runs:
             inside = job.cwd.relative_to(copy.root)
             for part, commands in (("setup", job.setup), ("checks", job.checks)):
                 for number, command in enumerate(commands):
-                    if time.monotonic() >= deadline:
+                    if clock.awake_s() >= deadline:
                         raise late()
                     ran = self._command(live, chosen, job, command, number, deadline)
                     if live.stop.is_set():
@@ -789,7 +852,7 @@ class Runs:
             self._second_look(
                 live, run, chosen, job, checks, held, deadline, at=tip, root=_look_at(run), inside=inside
             )
-            if time.monotonic() >= deadline and any("already" not in c for c in failed):
+            if clock.awake_s() >= deadline and any("already" not in c for c in failed):
                 raise late()
             unknown = next((c for c in failed if "already" not in c), None)
             if unknown is not None or live.stop.is_set():
@@ -888,7 +951,7 @@ class Runs:
     # --- working one run ------------------------------------------------------------------------------
 
     def _work(self, live: _Live, run: Run, chosen: _Chosen, job: Job, copy: Copy) -> None:
-        began = time.monotonic()
+        began = clock.awake_s()  # time the computer sleeps is no time worked (ADR 0103)
         minutes = self._need().usage.params.number("run_max_minutes")
         deadline = began + minutes * 60
         result = Result()
@@ -918,7 +981,7 @@ class Runs:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
         try:
-            self._finish(live, run, copy, chosen, result, reason, int((time.monotonic() - began) * 1000))
+            self._finish(live, run, copy, chosen, result, reason, int((clock.awake_s() - began) * 1000))
             delete_tree(job.scratch)
         except Exception as e:
             log.warning("a run could not be written down (%s)", type(e).__name__)
@@ -939,10 +1002,16 @@ class Runs:
         except OSError:
             return Result(), said("runs.no_start", agent=name)
         live.program = session.program
+        began = heard = clock.moment()
         with watched(session.program, live.stop, deadline) as watch:
             for _ in session.events():
-                pass
+                heard = clock.moment()
             result = session.result()
+        # It broke after the computer had slept, or was never heard of again: the sleep did that.
+        since = heard if watch.why == "timeout" else began
+        if (watch.why == "timeout" or result.error) and clock.asleep_since(since) > SLEPT_S:
+            live.end("runs.slept")
+            return result, None
         if watch.why == "timeout":
             return result, said("runs.too_long", n=int(minutes))
         if result.error:
@@ -1067,7 +1136,7 @@ class Runs:
         for number, command in enumerate(job.setup if part == "setup" else job.checks):
             if live.stop.is_set():
                 break
-            if time.monotonic() >= deadline:
+            if clock.awake_s() >= deadline:
                 return said("runs.too_long", n=int(minutes))
             ran = self._command(live, chosen, job, command, number, deadline)
             done: RunCheck = {"command": command, "ok": ran.ok}
@@ -1084,7 +1153,17 @@ class Runs:
     def _command(
         self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
     ) -> _Ran:
-        """One command of the roadmap's, in `job`'s copy."""
+        """One command of the roadmap's, in `job`'s copy. One that did not pass while the computer slept
+        in the middle of it is run once more: what it waited for may only have gone with the sleep."""
+        began = clock.moment()
+        ran = self._command_once(live, chosen, job, command, number, deadline)
+        if ran.ok or ran.why == "stopped" or not ran.started or clock.asleep_since(began) <= SLEPT_S:
+            return ran
+        return self._command_once(live, chosen, job, command, number, deadline)
+
+    def _command_once(
+        self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
+    ) -> _Ran:
         argv: list[str] | str = command
         if job.sandboxed:
             argv = chosen.agent.check_argv(chosen.program, command, job, number)
@@ -1115,7 +1194,7 @@ class Runs:
         whether it failed there too (`already`); what cannot be known is left out. The run is failed
         either way; answers why, naming a check the agent broke before one that was broken already."""
         checks: list[RunCheck] = run.body["checks"]
-        if live.stop.is_set() or time.monotonic() >= deadline:
+        if live.stop.is_set() or clock.awake_s() >= deadline:
             return reason
         live.judged = True
         run.place["failed"] = next(c["command"] for c in checks if not c["ok"])
@@ -1167,7 +1246,7 @@ class Runs:
                 git.after_setup(copy)
             last = max(n for n, c in enumerate(checks) if not c["ok"])
             for number, check in enumerate(checks[: last + 1]):
-                if live.stop.is_set() or time.monotonic() >= deadline:
+                if live.stop.is_set() or clock.awake_s() >= deadline:
                     return
                 ran = self._command(live, chosen, job, check["command"], number, deadline)
                 if ran.why is not None or not ran.started:
@@ -1231,8 +1310,7 @@ class Runs:
             self._keep(run)
         self._table().save(run)
         if run.status == "stopped":
-            # The person's Stop takes the goal back off the queue; anything else leaves it as it was.
-            self._goal_after_closing(run) if live.why != "runs.stopped" else self._goal(run, "proposed")
+            self._goal_after_stop(run, live.why)
         elif run.blameless:
             self._goal(run, run.place["was"])
             if run.night and reason is not None and daemon.spaces.exists(run.space_id):
@@ -1272,6 +1350,16 @@ class Runs:
         code = run.body.get("reason_code", {}).get("code")
         if run.place.get("head") and not run.blameless and code not in _NOT_KEPT:
             run.place["kept"] = "1"
+
+    def _goal_after_stop(self, run: Run, why: str) -> None:
+        """The person's Stop takes the goal back off the queue. The computer's sleep judged nothing, so the
+        goal waits in the queue and goes on from what was done. Anything else leaves it as it was."""
+        if why == "runs.stopped":
+            self._goal(run, "proposed")
+        elif why == "runs.slept":
+            self._goal(run, "queued", run.id if run.place.get("kept") else None)
+        else:
+            self._goal_after_closing(run)
 
     def _goal_after_closing(self, run: Run) -> None:
         """The goal goes back to where it was. One that was going on goes on from this run's work."""
@@ -1399,7 +1487,8 @@ class Runs:
         if first is not None:
             code = "runs.limit_first" if near == "essential" else "runs.limit"
             agent = first[0].agent.name
-            raise LimitReached(said(code, agent=agent, pct=int(first[1]), line=int(line)))
+            opens = self._readings.opens(first[0].agent.id, first[0].model, line)
+            raise LimitReached(said(code, agent=agent, pct=int(first[1]), line=int(line)), opens)
         raise ApiError("engine_unavailable", refused[0] if refused else said("runs.no_agent"))
 
     def _able(

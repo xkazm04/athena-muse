@@ -35,6 +35,24 @@ def latest_night(now: datetime, start_hour: int, end_hour: int) -> str | None:
     return began.isoformat()
 
 
+def span_of(night: str, start_hour: int, end_hour: int) -> tuple[datetime, datetime]:
+    """When the night named `night` begins and ends, by this computer's clock."""
+    began = datetime.fromisoformat(night).replace(hour=start_hour)
+    ended = began.replace(hour=end_hour) + timedelta(days=int(start_hour >= end_hour))
+    return began.astimezone(), ended.astimezone()
+
+
+def coming(now: datetime, start_hour: int, end_hour: int, within: timedelta) -> str | None:
+    """The night that is under way at `now` (local time) or begins `within` that time; None when none does."""
+    if start_hour == end_hour:
+        return None
+    opens = now.replace(hour=start_hour, minute=0, second=0, microsecond=0)
+    if opens < now:
+        opens += timedelta(days=1)
+    soon = opens if opens - now <= within else now
+    return night_of(now, start_hour, end_hour) or night_of(soon, start_hour, end_hour)
+
+
 def ordered(road: Roadmap, status: str) -> list[Goal]:
     """The goals in `status`, in the person's order: by priority, then as listed."""
     rank = {p["id"]: n for n, p in enumerate(road["priorities"])}
