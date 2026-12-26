@@ -257,6 +257,10 @@ export const openwork = {
   "openwork.roadmap.continues": "يتابع تشغيله القادم العمل السابق.",
   "openwork.runs.restored": "تغيّر شيء في إعدادات مستودعك أو ملفاته أثناء التشغيل، فأعادته Athena كما كان. إن كنت أنت من غيّره فأعد التغيير: {names}",
   "openwork.runs.merge": "دمجٌ ينتظر توقيعك.",
+  "openwork.runs.mergeAfter": "يأتي دمجه بعد دمج آخر ينتظرك أيضًا: {goal}",
+  "openwork.runs.buildsOn": "بدأ من العمل المنجز في: {goals}",
+  "openwork.runs.leftOut": "بدأ من دون عمل ينتظر توقيعك: {goals}",
+  "openwork.runs.takenOff": "أُخرج من تحته عمل رُفض: {goals}",
   "openwork.runs.started": "بدأ {when}",
   "openwork.runs.byItself": "بدأ من تلقاء نفسه",
 

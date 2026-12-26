@@ -1,8 +1,9 @@
 // How the trusted frame shows an agent run's merge (`run_merge`, LIFECYCLE.md "A run"): the goal, the
 // branch and where it goes, which agent, what changed, what the checks said and the agent's own words.
-// What the person should weigh stands above the hold button: whether it ran without a sandbox, and that
-// Athena has not read the change.
+// What the person should weigh stands above the hold button: whether it ran without a sandbox, that
+// Athena has not read the change, and that what it was built on was declined since.
 
+import { namedRuns } from "../../lib/cards";
 import type { Card, RunCheck } from "../../lib/contract";
 import { comma } from "../locale/format";
 import { isolated, t } from "../locale/t";
@@ -22,8 +23,11 @@ export function describeRunCard(card: Card): CardView | null {
     [t("runs.card.into"), str(a.where)],
     [t("runs.card.branch"), str(a.branch)],
     [t("runs.card.agent"), engineName(agent)],
-    [t("runs.card.changed"), t("runs.card.files", { n: num(a.files), added: num(a.added), removed: num(a.removed) })],
   ];
+  // the oldest first, as they are signed
+  const under = namedRuns(card, "builds_on").reverse();
+  if (under.length) fields.push([t("runs.card.under"), under.map((r) => r.goal).join("\n")]);
+  fields.push([t("runs.card.changed"), t("runs.card.files", { n: num(a.files), added: num(a.added), removed: num(a.removed) })]);
   // the files whole, one to a line: the merge writes them into the person's own folder
   const paths = Array.isArray(a.paths) ? a.paths.filter((p): p is string => typeof p === "string") : [];
   if (paths.length) fields.push([t("runs.card.paths"), paths.join("\n")]);
@@ -34,8 +38,10 @@ export function describeRunCard(card: Card): CardView | null {
   if (!run.length) checks.push({ text: t("runs.card.unchecked"), warn: true });
   const restored = Array.isArray(a.restored) ? a.restored.filter((n): n is string => typeof n === "string") : [];
   if (restored.length) checks.push({ text: t("runs.card.restored", { names: restored.map(isolated).join(comma()) }), warn: true });
+  const off = namedRuns(card, "taken_off");
+  if (off.length) checks.push({ text: t("runs.card.takenOff", { names: off.map((r) => isolated(r.goal)).join(comma()) }), warn: true });
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
-  if (run.length) checks.push({ text: t("runs.card.moved", { branch: isolated(str(a.where)) }) });
+  if (run.length) checks.push({ text: off.length ? t("runs.card.checked.before") : t("runs.card.moved", { branch: isolated(str(a.where)) }) });
   // the checks' own entries and anything else the card carries stay in the exact details
   const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored"];
   return { fields, shown, checks, action: t("runs.card.action"), working: t("runs.card.working") };

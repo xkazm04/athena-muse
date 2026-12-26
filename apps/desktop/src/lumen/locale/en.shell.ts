@@ -162,6 +162,8 @@ export const shell = {
   "sheet.edited.undo": "Put the original back",
   "sheet.gone": "This was decided elsewhere. Nothing was signed here.",
   "sheet.gone.next": "Next card",
+  "sheet.after": "This was built on work that waits for you too. Sign or decline that first.",
+  "sheet.after.go": "Go to that card",
   "sheet.checks": "What was checked",
   "sheet.field.project": "Project",
   "sheet.field.action": "Action",

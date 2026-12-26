@@ -39,6 +39,9 @@ def main() -> int:
     for name, text in spec.get("files", {}).items():
         Path(name).parent.mkdir(parents=True, exist_ok=True)
         Path(name).write_text(text, encoding="utf-8", newline="\n")
+    for name, text in spec.get("add", {}).items():  # work of its own for each run that starts from the last
+        with Path(name).open("a", encoding="utf-8", newline="\n") as out:
+            out.write(text)
     ran = []
     for command in spec.get("git", []):
         done = subprocess.run(["git", *command], capture_output=True, text=True, check=False)

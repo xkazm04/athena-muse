@@ -10,7 +10,7 @@ import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
 import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
-import { triedAt } from "../../lib/cards";
+import { decidedFirst, triedAt } from "../../lib/cards";
 import { describeChange, MACHINERY } from "./changes";
 import { doesOf, leftover } from "./describe";
 import { clock, usePending } from "./Dock";
@@ -161,7 +161,7 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
   const { cards, held } = usePending(project);
 
   const items = useMemo(() => {
-    const live = [...held.map(localItem), ...cards.map((c) => cardItem(c, spaces, engine))];
+    const live = [...held.map(localItem), ...cards.map((c) => ({ ...cardItem(c, spaces, engine), after: decidedFirst(c, cards)?.id }))];
     const ids = new Set(live.map((i) => i.id));
     // What is being decided, or was just decided here, stays though the daemon no longer lists it.
     const decided = Object.values(runs)
@@ -334,6 +334,7 @@ function ItemView({
   const problem = run?.status === "refused" && !gone ? run.why : "";
   const aside = run?.status === "aside" ? run.why : null;
   const fixed = !!done || aside !== null || gone || busy;
+  const first = item.after === undefined ? undefined : items.find((i) => i.id === item.after);
   const finish = (how: "sign" | "decline") => void decide(item, how, item.body !== undefined ? body : undefined);
 
   return (
@@ -438,15 +439,21 @@ function ItemView({
           </div>
         ) : (
           <>
-            <span className="lm-note">{item.note}</span>
+            <span className="lm-note">{first ? t("sheet.after") : item.note}</span>
             {item.decline ? (
               <button type="button" className="lm-decline" disabled={busy} onClick={() => finish("decline")}>
                 {t("sheet.decline")}
               </button>
             ) : null}
-            <HoldButton key={run?.tries ?? 0} disabled={busy} onDone={() => finish("sign")}>
-              {item.action}
-            </HoldButton>
+            {first ? (
+              <button type="button" className="lm-btn" data-primary="" title={first.title} onClick={() => useSheet.setState({ at: first.id })}>
+                {t("sheet.after.go")}
+              </button>
+            ) : (
+              <HoldButton key={run?.tries ?? 0} disabled={busy} onDone={() => finish("sign")}>
+                {item.action}
+              </HoldButton>
+            )}
           </>
         )}
       </footer>

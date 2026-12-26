@@ -576,6 +576,27 @@ describe("a goal whose run waits for the signature", () => {
     expect(useSheet.getState()).toMatchObject({ open: true, at: "card_w" });
   });
 
+  it("says what a run started from and without, and which merge comes before its own", async () => {
+    const first: AgentRun = { ...waiting, id: "run_f", goal: "goal_2", card: "card_f", branch: "athena/first-f" };
+    const other: AgentRun = { ...waiting, id: "run_o", goal: "goal_gone", card: "card_o", branch: "athena/other-o" };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, builds_on: ["run_f"], left_out: ["run_o"] }, first, other] });
+    await open({ goals: goals("review") });
+    const title = roadmap().goals.find((g) => g.id === "goal_2")!.title;
+    const row = await waitFor(() => panel("Runs").querySelector<HTMLElement>(".ow-runs li")!);
+    expect(row.textContent).toContain(`Started from the finished work of: ${title}`);
+    expect(row.textContent).toContain("Started without work that waits for your signature: athena/other-o");
+    expect(row.textContent).toContain(`Its merge comes after one that waits for you too: ${title}`);
+  });
+
+  it("says that a run was taken off declined work, and nothing of the line once it is decided", async () => {
+    const gone: AgentRun = { ...waiting, id: "run_g", goal: "goal_2", status: "stopped", card: undefined };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, taken_off: ["run_g"] }, { ...waiting, id: "run_d", status: "done", builds_on: ["run_g"] }, gone] });
+    await open({ goals: goals("review") });
+    await waitFor(() => expect(panel("Runs").textContent).toContain("Taken off work that was declined: "));
+    expect(panel("Runs").textContent).toContain("A merge waits for your signature.");
+    expect(panel("Runs").textContent).not.toContain("Started from the finished work");
+  });
+
   it("still moves a goal in review whose run is gone", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
     await open({ goals: goals("review") });

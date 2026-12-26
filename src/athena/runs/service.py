@@ -38,7 +38,7 @@ from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
-from athena.runs import guard, output
+from athena.runs import guard, line, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
@@ -73,7 +73,15 @@ _AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
 #: The ends from outside that keep what the agent had changed; a project closed or erased does not.
 _KEEPS = frozenset({"runs.stopped", "runs.stopped_closing"})
 #: A failure that says the run's work is not to be built on.
-_NOT_KEPT = frozenset({"runs.left_branch", "runs.linked", "runs.moved_branch", "runs.not_restored"})
+_NOT_KEPT = frozenset(
+    {
+        "runs.base_declined",
+        "runs.left_branch",
+        "runs.linked",
+        "runs.moved_branch",
+        "runs.not_restored",
+    }
+)
 
 
 class LimitReached(ApiError):
@@ -273,15 +281,25 @@ class Runs:
                 self._guards.settle(git, top)
                 if wanted and not (from_sha and git.has(top, from_sha)):
                     return self._no_going_on(run, earlier, said("runs.continue_gone"))
-                copy = git.add_copy(top, work / run_id, branch, from_sha or base)
-                run.place["gitdir"] = str(copy.gitdir)
-                if from_sha:
-                    if not git.take_in(copy, base, f"Merge {base_branch} into {branch}"):
-                        self._remove_tree(top, copy.root)
-                        git.drop_empty_branch(top, branch, from_sha)
+                # from the branch with every finished run that waits for the signature: the work before it
+                before = self._line(space_id, top, base_branch)
+                unproven = self._unproven(git, before, bool(road["checks"]))
+                if earlier is None:
+                    start = line.start(git, top, base, before, unproven)
+                    at = start.at
+                else:
+                    message = f"Merge {base_branch} into {branch}"
+                    found = self._going_on(git, top, earlier, base, before, unproven, message)
+                    if found is None:
                         why = said("runs.continue_conflict", branch=base_branch)
                         return self._no_going_on(run, None, why)
-                    run.place["start"] = git.tip(copy)  # "it changed nothing" is measured from here
+                    start, at = found
+                    run.place["start"] = at  # "it changed nothing" is measured from here
+                _stands_on(run, start)
+                if start.without:
+                    run.body["left_out"] = [one.id for one in start.without]
+                copy = git.add_copy(top, work / run_id, branch, at)
+                run.place["gitdir"] = str(copy.gitdir)
             except GitError as e:
                 self._drop_copy(run)
                 raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
@@ -293,7 +311,14 @@ class Runs:
                 raise
             checks, setup = tuple(road["checks"]), tuple(road["setup"])
             job = Job(
-                brief=brief(goal, priority, checks, setup, earlier.wire() if earlier else None),
+                brief=brief(
+                    goal,
+                    priority,
+                    checks,
+                    setup,
+                    earlier.wire() if earlier else None,
+                    waiting=[one.body["title"] for one in reversed(start.on)],
+                ),
                 checks=checks,
                 setup=setup,
                 sandboxed=sandboxed,
@@ -312,6 +337,33 @@ class Runs:
             live.thread.start()
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return answer
+
+    def _going_on(
+        self,
+        git: Git,
+        top: Path,
+        earlier: Run,
+        tip: str,
+        before: list[Run],
+        unproven: frozenset[str],
+        message: str,
+    ) -> tuple[line.Start, str] | None:
+        """Where a run that goes on from earlier work starts, and the commit that holds both: with all the
+        work that waits, else with only what the earlier run itself stood on. None when neither goes
+        together with it."""
+        own = earlier.body.get("builds_on", [])
+        others = frozenset(run.id for run in before if run.id not in own)
+        declined = self._turned_down(git, earlier) is not None
+        for skip in dict.fromkeys((unproven, others)):
+            start = line.start(git, top, tip, before, skip)
+            head: str | None = earlier.place["head"]
+            if declined or any(run.id in own for run in start.without):
+                # it stood on work that is not in here: what it changed itself, and nothing of that
+                head = line.lifted(git, top, earlier, start.at, self._message(earlier))
+            at = git.joined(top, start.at, head, message) if head else None
+            if at is not None:
+                return start, at
+        return None
 
     def _no_going_on(self, run: Run, gone: Run | None, reason: Said) -> AgentRun:
         """A run that was to go on from earlier work and cannot: written down as failed, no agent started,
@@ -438,6 +490,8 @@ class Runs:
                 return said("runs.merged_before").text, None
             if run is None or run.status != "review" or run.space_id != card["space_id"]:
                 raise SetAside(said("runs.merge_no_run").text)
+            if run.body.get("card", card["id"]) != card["id"]:  # its work has moved since this card
+                raise SetAside(said("runs.merge_renewed").text)
             if checked is not None:  # minutes passed: the app may be closing, or the project closed
                 if self._closing:
                     raise ApiError("bad_request", said("runs.merged_stopped"))
@@ -452,6 +506,7 @@ class Runs:
             if merged:
                 self._merged(run)
                 return said("runs.merged_before").text, None
+            self._in_order(git, run)
             try:
                 self._guards.settle(git, top)
                 tip, branch = git.head(top)
@@ -462,11 +517,13 @@ class Runs:
                     raise ApiError("bad_request", said(code))
                 if checked is not None and tip != checked.tip:
                     raise ApiError("bad_request", said("runs.merge_moved", branch=wanted))
-                # a conflict is found here, before any check runs
-                if kept_file := git.in_the_way(top, git.incoming(top, head)):
+                tree = git.merged_tree(top, "HEAD", head)
+                if tree is None:  # found here, before any check runs
+                    raise GitError("a conflict")
+                if kept_file := git.in_the_way(top, git.paths(top, "HEAD", tree, "--diff-filter=d")):
                     raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept_file)))
-                # a tip inside the run's commit: the merged tree is the tree that was checked
-                unseen = checked is None and not git.holds(top, head, tip)
+                # the merged tree is the tree its checks saw: nothing new to check
+                unseen = checked is None and ("unchecked" in run.place or tree != git.tree(top, head))
                 if unseen and openwork.roadmap(self._need(), run.space_id)["checks"]:
                     return "", tip
                 git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
@@ -477,6 +534,131 @@ class Runs:
             if checked is not None and checked.already:
                 return said("runs.merged_already", branch=wanted, command=checked.already).text, None
             return said("runs.merged", branch=wanted).text, None
+
+    # --- the line: finished runs, each on the work before it ------------------------------------------
+
+    def _line(self, space_id: str, top: Path, branch: str) -> list[Run]:
+        """The project's runs that wait for the signature to go into `branch`, newest first."""
+        return [
+            run
+            for run in self._table().of_space(space_id)
+            if run.status == "review" and (run.place["repo"], run.place["base_branch"]) == (str(top), branch)
+        ]
+
+    def _unproven(self, git: Git, before: list[Run], checked: bool) -> frozenset[str]:
+        """The waiting runs nothing starts from: the checks (`checked`: the project has some) have not
+        passed since they were taken off declined work, or they could not be taken off it."""
+        return frozenset(
+            run.id
+            for run in before
+            if (checked and "unchecked" in run.place) or self._turned_down(git, run) is not None
+        )
+
+    def _in_order(self, git: Git, run: Run) -> None:
+        """A merge brings in the work its run stands on, so that has to be signed first, and nothing of
+        what was declined may come with it. Raises with why this one does not go now."""
+        if (gone := self._turned_down(git, run)) is not None:  # it could not be taken off it then
+            try:
+                words = self._take_off(git, run, gone)
+            except GitError as e:
+                why = said("runs.base_stuck", goal=gone.body["title"], why=str(e))
+                raise ApiError("bad_request", why) from None
+            raise SetAside(words)
+        for run_id in reversed(run.body.get("builds_on", [])):  # the oldest first
+            under = self._table().get(run_id)
+            if under is not None and under.status == "review" and not self._is_in(git, under):
+                code = "runs.merge_order_checking" if under.body.get("merging") else "runs.merge_order"
+                raise ApiError("bad_request", said(code, goal=under.body["title"]))
+
+    def _turned_down(self, git: Git, run: Run) -> Run | None:
+        """The newest run `run` stands on that ended without its merge, and whose work is not in the
+        branch by another way."""
+        for run_id in run.body.get("builds_on", []):
+            under = self._table().get(run_id)
+            if under is not None and under.status in ("stopped", "failed") and not self._is_in(git, under):
+                return under
+        return None
+
+    @staticmethod
+    def _is_in(git: Git, run: Run) -> bool:
+        """Whether the branch a run started from holds its work."""
+        head = run.place.get("head")
+        return bool(head) and git.merged(Path(run.place["repo"]), str(head), run.place["base_branch"])
+
+    def _take_out(self, gone: Run) -> None:
+        """A run was declined: the waiting runs that stand on its work are taken off it, the oldest first,
+        so nothing that starts or is signed from now on brings it in."""
+        git, top = self._git(), Path(gone.place["repo"])
+        if not top.is_dir():
+            return
+        try:
+            if self._is_in(git, gone):
+                return
+            self._guards.settle(git, top)
+        except GitError as e:
+            log.warning("a declined run's work was not looked at (%s)", type(e).__name__)
+            return
+        for run in reversed(self._line(gone.space_id, top, gone.place["base_branch"])):
+            if gone.id not in run.body.get("builds_on", []):
+                continue
+            card = run.body.get("card")
+            if card is not None and self._need().gate.get(card)["state"] != "waiting":
+                continue  # it is being decided itself
+            try:
+                self._take_off(git, run, gone)
+            except GitError as e:  # its signature tries once more
+                log.warning("a run was not taken off a declined one (%s)", type(e).__name__)
+
+    def _take_off(self, git: Git, run: Run, gone: Run) -> str:
+        """Takes a waiting run off the declined work it stands on and files its merge anew, or ends it
+        when its changes do not stand without that work. Answers what came of it."""
+        had = run.body.get("card")
+        reason = self._lift(git, run, gone)
+        if reason is None:
+            self._table().save(run)
+            self._file_card(run)
+            words = said("runs.merge_renewed").text
+        else:
+            run.status = "failed"
+            _why(run, reason)
+            self._table().save(run)
+            self._drop_copy(run)
+            self._resolved(run, "failed")
+            words = reason.text
+        if had is not None:
+            self._need().gate.withdraw(had, words)
+        self._changed(run.space_id)
+        return words
+
+    def _lift(self, git: Git, run: Run, gone: Run) -> Said | None:
+        """Moves what `run` itself changed onto the work it stood on that is still wanted. Its branch and
+        its copy move with it; the checks have not seen the result, so its signature runs them. Answers
+        why it cannot be done, None when it is."""
+        top, branch = Path(run.place["repo"]), run.place["base_branch"]
+        on = run.body.get("builds_on", [])
+        still = [one for one in self._line(run.space_id, top, branch) if one.id in on]
+        start = line.start(git, top, git.tip_of(top, branch), still)
+        moved = line.lifted(git, top, run, start.at, self._message(run))
+        if moved is None:
+            return said("runs.base_declined", goal=gone.body["title"])
+        copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
+        if run.place.get("gitdir") and copy.root.is_dir():
+            git.stand_on(copy, moved)
+        else:
+            git.forget_copy(top, copy.root)
+            git.move_branch(top, run.body["branch"], moved)
+        run.place["head"], run.place["unchecked"] = moved, "1"
+        run.place.pop("start", None)
+        _stands_on(run, start)
+        run.body["committed"] = moved[:COMMIT_CHARS]
+        run.body["changed"] = git.changed(top, start.at, moved)
+        run.body["taken_off"] = [*run.body.get("taken_off", []), gone.id]
+        return None
+
+    def _message(self, run: Run) -> str:
+        """What a run's own commit says."""
+        title, agent = run.body["title"].strip()[:72], _agent_name(self.agents, run)
+        return f"{title}\n\nAthena run {run.id}, by {agent}. Not reviewed yet."
 
     # --- checking the merged result -------------------------------------------------------------------
 
@@ -648,17 +830,20 @@ class Runs:
         card = event["card"]
         if card["action"] != "run_merge" or card["state"] not in ("declined", "superseded"):
             return
-        run = self._table().get(str(card["args"].get("run", "")))
-        if run is not None and run.status == "review" and run.body.get("card") == card["id"]:
-            self._dropped(run, card["state"])
+        self._dropped(str(card["args"].get("run", "")), card)
 
-    def _dropped(self, run: Run, state: str) -> None:
-        run.status = "stopped"
-        _why(run, said("runs.declined" if state == "declined" else "runs.merge_gone"))
-        if state == "declined":
-            self._keep(run)
-        self._table().save(run)
-        self._drop_copy(run)
+    def _dropped(self, run_id: str, card: Card) -> None:
+        with self._starting:  # nothing starts from its work, and nothing on it is merged, meanwhile
+            run = self._table().get(run_id)
+            if run is None or run.status != "review" or run.body.get("card") != card["id"]:
+                return
+            run.status = "stopped"
+            _why(run, said("runs.declined" if card["state"] == "declined" else "runs.merge_gone"))
+            if card["state"] == "declined":
+                self._keep(run)
+            self._table().save(run)
+            self._drop_copy(run)
+            self._take_out(run)
         self._resolved(run, "proposed")
         self._changed(run.space_id)
 
@@ -717,7 +902,7 @@ class Runs:
                     result, reason = self._agent(live, chosen, job, deadline, minutes)
                     self._back(run, held)  # before any git of Athena's reads what the agent left
                     if live.stop.is_set():
-                        self._salvage(live, run, chosen.agent.name, job.scratch, copy)
+                        self._salvage(live, run, job.scratch, copy)
                     else:
                         reason = self._take(
                             live, run, chosen, job, copy, left, held, deadline, minutes, reason
@@ -831,14 +1016,13 @@ class Runs:
             self._back(run, held)
         if live.stop.is_set() and live.why not in _KEEPS:
             return reason
-        self._commit(git, run, copy, chosen.agent.name, staged)
+        self._commit(git, run, copy, staged)
         return reason
 
-    def _commit(self, git: Git, run: Run, copy: Copy, agent: str, staged: bool) -> None:
+    def _commit(self, git: Git, run: Run, copy: Copy, staged: bool) -> None:
         """Commits what is staged on the run's branch, and counts what the branch holds past its base."""
         if staged:
-            title = run.body["title"].strip()[:72]
-            git.commit(copy, f"{title}\n\nAthena run {run.id}, by {agent}. Not reviewed yet.")
+            git.commit(copy, self._message(run))
         base, head = run.place["base"], git.tip(copy)
         if staged:
             run.body["committed"] = head[:COMMIT_CHARS]  # hers, shown above the agent's own words
@@ -853,7 +1037,7 @@ class Runs:
         if left:
             self._changed(run.space_id)
 
-    def _salvage(self, live: _Live | None, run: Run, agent: str, scratch: Path, copy: Copy) -> None:
+    def _salvage(self, live: _Live | None, run: Run, scratch: Path, copy: Copy) -> None:
         """A run stopped, or cut off by the app closing, keeps what its agent had changed, on its own
         branch and under the same rules as a finished one. What cannot be taken safely goes as before,
         and nothing is said of it."""
@@ -864,7 +1048,7 @@ class Runs:
             if git.on_branch(copy, run.body["branch"], run.place["base"]):
                 scratch.mkdir(parents=True, exist_ok=True)
                 staged = git.stage(copy, json.loads(run.place["left"]), scratch)
-                self._commit(git, run, copy, agent, staged)
+                self._commit(git, run, copy, staged)
         except (GitError, OSError) as e:
             log.warning("a stopped run's work was not kept (%s)", type(e).__name__)
 
@@ -1006,12 +1190,30 @@ class Runs:
         reason: Said | None,
         latency_ms: int,
     ) -> None:
+        landed = self._landed(run, copy)
+        with self._starting:  # what it stands on is not declined while it is written down
+            self._write_down(live, run, chosen, result, reason, latency_ms, landed)
+        if run.status != "review":
+            self._drop_copy(run)
+        self._changed(run.space_id)
+
+    def _write_down(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        result: Result,
+        reason: Said | None,
+        latency_ms: int,
+        landed: bool,
+    ) -> None:
         daemon = self._need()
-        if self._landed(run, copy):  # said whatever else happened: the branch needs a look
+        if landed:  # said whatever else happened: the branch needs a look
             run.status, reason = "failed", said("runs.moved_branch", branch=run.place["base_branch"])
         elif live.stop.is_set() and not live.judged:
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
+            reason = reason or self._still_stands(run)
             run.status = "review" if reason is None else "failed"
         if run.status != "failed" or (reason is not None and reason.code["code"] not in _AGENT_BROKE):
             run.place.pop("blameless", None)
@@ -1028,8 +1230,6 @@ class Runs:
         if run.status != "review":
             self._keep(run)
         self._table().save(run)
-        if run.status != "review":
-            self._drop_copy(run)
         if run.status == "stopped":
             # The person's Stop takes the goal back off the queue; anything else leaves it as it was.
             self._goal_after_closing(run) if live.why != "runs.stopped" else self._goal(run, "proposed")
@@ -1055,7 +1255,17 @@ class Runs:
             )
         if run.status == "review":
             self._file_card(run)
-        self._changed(run.space_id)
+
+    def _still_stands(self, run: Run) -> Said | None:
+        """A run under this one may have been declined while it worked: its work is taken off that one's
+        before it waits for a signature. Answers why it cannot be."""
+        git = self._git()
+        try:
+            gone = self._turned_down(git, run)
+            return self._lift(git, run, gone) if gone is not None else None
+        except GitError as e:  # its signature tries once more
+            log.warning("a run was not taken off a declined one (%s)", type(e).__name__)
+            return None
 
     def _keep(self, run: Run) -> None:
         """Marks a run that ended without a card and left work a new run can go on from."""
@@ -1103,11 +1313,17 @@ class Runs:
                 "checks": body["checks"],
                 "summary": body.get("summary", ""),
                 **({"restored": body["restored"]} if body.get("restored") else {}),
+                **{key: found for key in ("builds_on", "taken_off") if (found := self._named_runs(run, key))},
             },
             said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"]),
         )
         run.body["card"] = card["id"]
         self._table().save(run)
+
+    def _named_runs(self, run: Run, key: str) -> list[dict[str, str]]:
+        """The runs a list of `run`'s names, each with its goal's title, for its card."""
+        found = [self._table().get(run_id) for run_id in run.body.get(key, [])]
+        return [{"run": one.id, "goal": one.body["title"]} for one in found if one is not None]
 
     # --- the person's repository ----------------------------------------------------------------------
 
@@ -1282,7 +1498,7 @@ class Runs:
                 _why(run, reason)
                 scratch = copy.root.with_name(f"{run.id}.scratch")
                 if not (moved or run.place.get("unrestored")):
-                    self._salvage(None, run, _agent_name(self.agents, run), scratch, copy)
+                    self._salvage(None, run, scratch, copy)
                 self._keep(run)
                 table.save(run)
                 self._drop_copy(run)
@@ -1294,16 +1510,20 @@ class Runs:
                     self._goal_after_closing(run)
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
-        for run in table.with_status("review"):
+        # the newest first: one declined itself is settled before what it stands on
+        for run_id in [run.id for run in reversed(table.with_status("review"))]:
             try:
-                if run.body.pop("merging", None):  # the app closed while its merge was checked
-                    table.save(run)
-                    self._drop_merged(run)
-                card_id = run.body.get("card")
+                held = table.get(run_id)
+                if held is None or held.status != "review":  # settled with the one before
+                    continue
+                if held.body.pop("merging", None):  # the app closed while its merge was checked
+                    table.save(held)
+                    self._drop_merged(held)
+                card_id = held.body.get("card")
                 if card_id is None:
-                    self._file_card(run)
-                elif (state := daemon.gate.get(card_id)["state"]) in ("declined", "superseded"):
-                    self._dropped(run, state)
+                    self._file_card(held)
+                elif (card := daemon.gate.get(card_id))["state"] in ("declined", "superseded"):
+                    self._dropped(held.id, card)
             except Exception as e:
                 log.warning("a run waiting to be merged was not settled (%s)", type(e).__name__)
 
@@ -1437,6 +1657,14 @@ def _there(root: Path, inside: Path) -> Path:
 def _shown(path: str) -> str:
     """A file's name as the person reads it: nothing in it can break the line or reorder it."""
     return "".join(c if c.isprintable() else "?" for c in path)
+
+
+def _stands_on(run: Run, start: line.Start) -> None:
+    """Keeps the commit a run starts from, and the waiting runs whose work is in it."""
+    run.place["base"] = start.at
+    run.body.pop("builds_on", None)
+    if start.on:
+        run.body["builds_on"] = [one.id for one in start.on]
 
 
 def _why(run: Run, reason: Said) -> None:

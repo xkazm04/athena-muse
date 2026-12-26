@@ -149,6 +149,21 @@ moves as any other. A card decided late changes the goal only while it still sta
 run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
 to proposed. A failed goal can be marked done by hand.
 
+**Each run starts from the finished work that waits** ([ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md)).
+The runs of a project that wait for the signature stand in a line: a new one starts from the branch with the
+work of all of them in it (`builds_on`, the newest first), is told their goals in its brief, and counts and
+shows only what it changed itself. So a night builds one piece on the last. Left out, and named (`left_out`),
+is a run whose work conflicts with the branch, and one whose checks have not passed since it was moved.
+
+A line is signed in its order. A card whose lower piece still waits is refused with that piece's name; the
+window lists a line's cards in the order they are signed and offers **Go to that card** in the hold's place.
+**Declining** one moves each waiting run built on it: its own changes are made again on what is left, on the
+same branch and in its copy, its old card goes and a new one asks, naming what it was moved off (`taken_off`).
+The checks have not seen that, so its signature runs them. A run whose changes do not stand without the
+declined work fails with that reason and its goal is started over. One declined while the next still works is
+taken out when that one ends, before its card. What git could not move then is tried again at the signature;
+until it is moved, nothing of it is merged and nothing starts from it.
+
 **The repository is kept as it was.** A run's copy shares the git folder with the person's checkout, so what
 is written there runs at their next commit or push. From before setup to the end of the checks, what git
 reads there is guarded (`athena.runs.guard`) and put back after setup, after the agent's turn (before any git
@@ -169,18 +184,21 @@ moment are one command: the top, the commit and the branch at the start, and wha
 merge. No answer is carried past a program of the run, a wait or a change of Athena's own, and the second
 half of a checked merge asks everything again. On 24 Dec 2026 (Windows, git 2.56) a run with one check
 started 18 git processes up to its card (23 before), its merge 12 (17), and a merge whose result is checked
-first 25 (35).
+first 25 (35). On 26 Dec, the same way: 20 for a run that starts from another's work, 12 for its merge right
+after that one's, and 12 to take it off that one's work when that is declined.
 
 **Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch
 holds it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled
 at the next start commit what the agent had changed, under the same rules as a finished run and without a
 card; a project closed or erased keeps nothing, and work that cannot be taken safely is dropped as before.
 Where there is such work the goal offers **Continue** and **Start over** in the place of queueing it again.
-Continue starts a new branch from the earlier commit with the person's branch merged in, before setup; a
-conflict there, or a commit that is gone, fails the run with that reason, starts no agent and leaves the goal
-to be started over. The counts and the merge show the whole change, and "it changed nothing" is measured from
-where the run started. The brief says an earlier run left work and how it ended, from Athena's own data (the
-check that did not pass, a stop, the time limit), never a check's output or the agent's words.
+Continue starts a new branch from the earlier commit with the person's branch and the work that waits merged
+in, before setup; when that conflicts, with only the waiting work the earlier run stood on itself. What was
+declined under it since is left out. A conflict with the branch, or a commit that is gone, fails the run with
+that reason, starts no agent and leaves the goal to be started over. The counts and the merge show the whole
+change of the goal, and "it changed nothing" is measured from where the run started. The brief says an
+earlier run left work and how it ended, from Athena's own data (the check that did not pass, a stop, the time
+limit), never a check's output or the agent's words.
 
 **A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
 both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
@@ -203,8 +221,9 @@ the setup again and the checks again.
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason. Declining removes the working copy and keeps the branch.
 
-**A branch that moved on is checked first.** When the branch's tip is already inside the run's commit, or the
-roadmap has no checks, the signature merges at once. Otherwise a copy of the tip on no branch, with the run
+**A branch that moved on is checked first.** When the merged files are the ones the run's checks ran on (the
+branch did not move, or only took in the work under this run), or the roadmap has no checks, the signature
+merges at once. Otherwise a copy of the tip on no branch, with the run
 merged into it, gets the roadmap's setup and checks as they stand then, contained as the run was, guarded and
 within `run_max_minutes`. When they pass, the branch, its tip and the folder are looked at again before the
 merge. A check that fails there is run on the tip alone, the control: failing there too, the run did not
@@ -401,8 +420,15 @@ The signature pays the minutes only in that case, with the branch alone as the c
 failing there blocks nothing. Rejected: checking every merge (the same tree twice), checking before the card
 is shown (the branch moves while it waits), and merging first and warning after.
 
+**A run starts from the finished work that waits, and a line is signed in its order** is
+[ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md).
+
 ## Verified
 
+- `tests/test_runs_line.py`: a run started from the work that waits, by hand and at night, with only its own
+  counted; a line signed in order without a check again, out of order refused; a declined piece taken out from
+  under the ones on it, also while the next still works, after a restart and when git failed at first; work that
+  does not stand alone; what is left out, and going on from earlier work with and without the line.
 - `tests/test_runs_merged.py`: the merge at once, the checked merge, a failure of the merged result alone, a
   check already failing on the branch, a control that cannot run, the branch moving meanwhile, Stop and both
   closings, another run working meanwhile, and the next start after a kill.

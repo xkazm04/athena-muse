@@ -2699,6 +2699,19 @@
       "agent"
     ]
   },
+  "runs.base_declined": {
+    "en": "It was built on \"{goal}\", which you declined, and its changes do not stand without that work. Start the goal over.",
+    "slots": [
+      "goal"
+    ]
+  },
+  "runs.base_stuck": {
+    "en": "Nothing was merged: it was built on \"{goal}\", which you declined, and git could not take it off that work: {why}",
+    "slots": [
+      "goal",
+      "why"
+    ]
+  },
   "runs.broke": {
     "en": "Something went wrong in Athena while this ran.",
     "slots": []
@@ -2828,6 +2841,22 @@
   },
   "runs.merge_no_run": {
     "en": "That run is not waiting to be merged.",
+    "slots": []
+  },
+  "runs.merge_order": {
+    "en": "It builds on \"{goal}\", which waits for you too. Sign or decline that one first.",
+    "slots": [
+      "goal"
+    ]
+  },
+  "runs.merge_order_checking": {
+    "en": "It builds on \"{goal}\", whose merge is being checked now. Sign this one when that is done.",
+    "slots": [
+      "goal"
+    ]
+  },
+  "runs.merge_renewed": {
+    "en": "Work it was built on was declined, so it was taken off that work. A new card asks for its merge.",
     "slots": []
   },
   "runs.merged": {

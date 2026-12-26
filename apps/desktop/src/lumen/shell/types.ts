@@ -141,6 +141,8 @@ export interface SheetItem {
   checks: { text: string; warn?: boolean }[];
   /** Said above the hold: the action may already have happened. */
   warning?: string;
+  /** The waiting item that is decided before this one, which stands in the hold's place. */
+  after?: string;
   note: ReactNode;
   action: string;
   /** Said in the buttons' place while a signature takes its time. */

@@ -3366,6 +3366,21 @@ export interface AgentRun {
   night?: string;
   /** the earlier run whose work it went on from */
   continues?: string;
+  /**
+   * The runs whose finished work it started from while they waited for the signature, the newest first.
+   * Those that still wait are signed before it.
+   */
+  builds_on?: string[];
+  /**
+   * The runs that waited then and whose work it started without: it did not go together with the rest,
+   * or the checks had not passed on it since something under it was declined.
+   */
+  left_out?: string[];
+  /**
+   * The declined runs whose work it was taken off, since it had been built on them; the checks have not
+   * seen the result, so its signature runs them.
+   */
+  taken_off?: string[];
   /** its branch still holds work that is not merged, so a new run can go on from it */
   kept?: boolean;
   /**

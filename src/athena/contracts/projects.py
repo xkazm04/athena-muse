@@ -406,6 +406,15 @@ class AgentRun(TypedDict):
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
     night: NotRequired[str]  # the night it was started in by itself (the date it began); omitted by day
     continues: NotRequired[str]  # the earlier run whose work it went on from
+    #: The runs whose finished work it started from while they waited for the signature, the newest first.
+    #: Those that still wait are signed before it.
+    builds_on: NotRequired[list[str]]
+    #: The runs that waited then and whose work it started without: it did not go together with the rest,
+    #: or the checks had not passed on it since something under it was declined.
+    left_out: NotRequired[list[str]]
+    #: The declined runs whose work it was taken off, since it had been built on them; the checks have not
+    #: seen the result, so its signature runs them.
+    taken_off: NotRequired[list[str]]
     kept: NotRequired[bool]  # its branch still holds work that is not merged, so a new run can go on from it
     #: The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
     #: ran and Athena put back; omitted when nothing was.

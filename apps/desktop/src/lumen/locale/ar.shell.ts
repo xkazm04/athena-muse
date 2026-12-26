@@ -172,6 +172,8 @@ export const shell = {
   "sheet.edited.undo": "أعد النص الأصلي",
   "sheet.gone": "حُسم أمر هذه البطاقة في مكان آخر. لم يُوقَّع شيء هنا.",
   "sheet.gone.next": "البطاقة التالية",
+  "sheet.after": "بُني هذا على عمل ينتظرك أيضًا. وقّع ذلك أو ارفضه أولًا.",
+  "sheet.after.go": "الانتقال إلى تلك البطاقة",
   "sheet.checks": "ما جرى التحقق منه",
   "sheet.field.project": "المشروع",
   "sheet.field.action": "الإجراء",

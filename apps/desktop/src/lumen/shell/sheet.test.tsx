@@ -298,6 +298,23 @@ describe("read what you sign", () => {
     expect(text().value).toBe("Draft of c5");
     expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
   });
+
+  it("offers no hold on a merge built on one that waits too, and leads to that one", async () => {
+    const merge = (id: string, on: string[]) =>
+      card(id, { action: "run_merge", label: `Merge ${id}`, args: { run: id, goal: id, where: "main", builds_on: on.map((run) => ({ run, goal: run })) } });
+    await open([merge("r2", ["r1"]), merge("r1", [])]);
+    await openSheetByDock();
+    expect(sheet().textContent).toContain("built on work that waits for you too");
+    expect(within(sheet()).queryByRole("button", { name: /Hold/ })).toBeNull();
+    expect(within(sheet()).getByRole("button", { name: "Decline" })).toBeTruthy();
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Go to that card" })));
+    expect(useSheet.getState().at).toBe("r1");
+    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    // decided, the other has its turn
+    await file([merge("r2", ["r1"])]);
+    await act(async () => useSheet.setState({ at: "r2" }));
+    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+  });
 });
 
 const press = (key: string, target: Element | Window = document.activeElement ?? window) => act(async () => void fireEvent.keyDown(target, { key }));

@@ -3,6 +3,7 @@
 
 import { create } from "zustand";
 import * as api from "../lib/api";
+import { inTurn } from "../lib/cards";
 import {
   CORE,
   type AppEvent,
@@ -222,7 +223,7 @@ export const useMain = create<MainState>()((set, get) => ({
     joined("cards", async () => {
       try {
         const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
-        set({ waiting, resolved: [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN) });
+        set({ waiting: inTurn(waiting), resolved: [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN) });
       } catch {
         // cards are shown again on the next event
       }

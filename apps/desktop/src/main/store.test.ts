@@ -96,6 +96,13 @@ describe("what is counted follows the clock", () => {
     vi.mocked(api.spaces).mockClear();
   };
 
+  it("puts the merges of a line in the order they are signed", async () => {
+    const merge = (run: string, on: string[]) => ({ id: run, action: "run_merge", args: { run, builds_on: on.map((r) => ({ run: r, goal: r })) } }) as never;
+    vi.mocked(api.cards).mockImplementation(async (s) => (s === "waiting" ? [merge("r2", ["r1"]), merge("r1", [])] : []));
+    await useMain.getState().loadCards();
+    expect(useMain.getState().waiting.map((c) => c.id)).toEqual(["r1", "r2"]);
+  });
+
   it("reads the waiting counts again when the local day turns, once", async () => {
     await started();
     vi.advanceTimersByTime(60_000);

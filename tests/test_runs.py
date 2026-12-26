@@ -783,6 +783,8 @@ def night(kit: Kit, hour: int, day: int = 3) -> AgentRun | None:
 
 def test_the_night_host_works_queued_goals_within_its_window_and_number(kit: Kit) -> None:
     kit.road["goals"] = [goal(f"g{n}", f"Goal {n}") for n in range(1, 6)]
+    kit.fakes.specs["claude_code"]["add"] = {"work.txt": "more\n"}
+    kit.fakes.set("claude_code", **kit.fakes.specs["claude_code"])
     set_param(kit, "night_max_runs", 2)
     assert night(kit, 12) is None
     assert night(kit, 7) is None  # the window ends as that hour begins

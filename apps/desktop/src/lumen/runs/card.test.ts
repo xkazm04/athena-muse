@@ -47,7 +47,7 @@ describe("the merge card", () => {
       ["The agent says", "I added a line."],
     ]);
     expect(view.action).toBe("Hold to merge");
-    expect(view.checks?.at(-1)?.text).toContain("has moved on since the run started");
+    expect(view.checks?.at(-1)?.text).toContain("If main holds anything this run did not start from");
     expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual([
       "The agent ran without a sandbox, as you: it could do anything you can on this computer, approving this merge included.",
     ]);
@@ -58,6 +58,22 @@ describe("the merge card", () => {
     const warned = view.checks!.filter((c) => c.warn).map((c) => c.text);
     expect(warned[1]).toContain("Athena put them back");
     expect(warned[1]).toContain("core.hookspath, hooks/pre-commit");
+  });
+
+  it("says what it was built on, the first to sign first", () => {
+    const builds_on = [{ run: "agrun_b", goal: "Second" }, { run: "agrun_a", goal: "First" }];
+    const view = describeRunCard(card({ builds_on }))!;
+    expect(view.fields[4]).toEqual(["Built on", "First\nSecond"]);
+    expect(view.shown).not.toContain("builds_on"); // its ids stay in the exact details
+  });
+
+  it("warns that work under it was declined, and that its checks ran before that", () => {
+    const taken_off = [{ run: "agrun_a", goal: "First" }];
+    const said = describeRunCard(card({ taken_off }))!.checks!;
+    expect(said.filter((c) => c.warn).at(-1)!.text).toBe("It was built on work that was declined since, and now stands without it: First");
+    expect(said.at(-1)!.text).toContain("The checks ran before that");
+    // without checks there is nothing that ran before
+    expect(describeRunCard(card({ taken_off, checks: [] }))!.checks!.at(-1)!.text).toContain("It merges only when");
   });
 
   it("warns when nothing tested the change, and not of a sandbox it ran in", () => {

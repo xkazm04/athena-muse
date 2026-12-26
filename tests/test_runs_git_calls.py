@@ -22,6 +22,9 @@ __all__ = ["kit"]
 #: Before the questions were joined these were 23, 17 and 35. A question asked again on purpose, just
 #: before the merge, is in the last. Raise one only for a question that has to be asked.
 MOST_TO_REVIEW, MOST_TO_MERGE, MOST_TO_CHECKED_MERGE = 18, 12, 25
+#: Counted 26 Dec 2026, the same way: a run that starts from the work of one that waits (ADR 0102), its
+#: merge right after that one's, and taking it off that one's work when that is declined.
+MOST_ON_ANOTHER, MOST_TO_MERGE_NEXT, MOST_TO_TAKE_OFF = 20, 12, 12
 
 
 @contextmanager
@@ -64,19 +67,53 @@ def test_a_run_and_its_merge_start_no_more_git_than_they_need(
     with started(monkeypatch) as to_review:
         first = kit.run("g1")
     assert first["status"] == "review", first.get("reason")
+    with started(monkeypatch) as to_merge:
+        kit.daemon.gate.resolve(first["card"], "approve")
+
     kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={"b.txt": "work\n"})
     kit.road["checks"] = ['python -c "pass"']
     second = kit.run("g2")
     assert second["status"] == "review", second.get("reason")
-
-    with started(monkeypatch) as to_merge:
-        kit.daemon.gate.resolve(first["card"], "approve")
+    (kit.repo / "mine.txt").write_text("mine\n", encoding="utf-8")
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "mine")
     with started(monkeypatch) as to_checked:  # the branch moved on: the merged result is checked first
         kit.daemon.gate.resolve(second["card"], "approve")
     assert kit.work.status(kit.space, "g1") == kit.work.status(kit.space, "g2") == "done"
     within(to_review, MOST_TO_REVIEW)
     within(to_merge, MOST_TO_MERGE)
     within(to_checked, MOST_TO_CHECKED_MERGE)
+
+
+def test_a_line_starts_no_more_git_than_it_needs(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
+    kit.road["goals"] = [goal(f"g{n}", f"Goal {n}") for n in range(1, 5)]
+    kit.road["checks"] = ['python -c "pass"']
+
+    def run(n: int) -> str:
+        kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={f"{n}.txt": "work\n"})
+        ended = kit.run(f"g{n}")
+        assert ended["status"] == "review", ended.get("reason")
+        return ended["card"]
+
+    first = run(1)
+    with started(monkeypatch) as on_another:
+        second = run(2)
+    kit.daemon.gate.resolve(first, "approve")
+    with started(monkeypatch) as to_merge:
+        kit.daemon.gate.resolve(second, "approve")
+    third = run(3)
+    run(4)
+    with started(monkeypatch) as to_take_off:
+        kit.daemon.gate.resolve(third, "decline")
+    assert [r["status"] for r in kit.daemon.runs.view(kit.space)["runs"]] == [
+        "review",
+        "stopped",
+        "done",
+        "done",
+    ]
+    within(on_another, MOST_ON_ANOTHER)
+    within(to_merge, MOST_TO_MERGE_NEXT)
+    within(to_take_off, MOST_TO_TAKE_OFF)
 
 
 @pytest.fixture

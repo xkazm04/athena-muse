@@ -227,11 +227,19 @@ function MergedChecks({ checks }: { checks: RunCheck[] }) {
 
 export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
   const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? run.branch;
+  const named = (ids: readonly string[] | undefined) => (ids ?? []).flatMap((id) => runs.find((r) => r.id === id) ?? []);
+  const goals = (of: readonly AgentRun[]) => of.map((r) => isolated(titleOf(r))).join(comma());
   return (
     <ul className="ow-runs" data-lm-stay="">
       {runs.map((run) => {
         const ok = run.checks.filter((c) => c.ok).length;
         const setup = run.setup ?? [];
+        // where it stands in the line matters until its merge is decided
+        const open = run.status === "running" || run.status === "review";
+        const under = open ? named(run.builds_on).reverse() : [];
+        const without = open ? named(run.left_out) : [];
+        const off = open ? named(run.taken_off) : [];
+        const first = under.find((r) => r.status === "review");
         return (
           <li key={run.id} data-status={run.status}>
             <div className="ow-run__head">
@@ -257,6 +265,9 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               {run.checks.length ? t("openwork.runs.checks", { ok, n: run.checks.length }) : t("openwork.runs.noChecks")}
               {run.changed ? ` · ${t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}` : ""}
             </p>
+            {under.length ? <p className="ow-meta">{t("openwork.runs.buildsOn", { goals: goals(under) })}</p> : null}
+            {without.length ? <p className="ow-meta">{t("openwork.runs.leftOut", { goals: goals(without) })}</p> : null}
+            {off.length ? <p className="ow-meta">{t("openwork.runs.takenOff", { goals: goals(off) })}</p> : null}
             {run.reason ? (
               // why it did not get to a review, before the agent's own words about what it did
               <p className="ow-warn" dir="auto">
@@ -296,7 +307,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             {!run.merging && run.merged_checks?.some((c) => !c.ok) ? <MergedChecks checks={run.merged_checks.filter((c) => !c.ok)} /> : null}
             {run.card && run.status === "review" && !run.merging ? (
               <>
-                <p className="ow-warn">{t("openwork.runs.merge")}</p>
+                <p className="ow-warn">{first ? t("openwork.runs.mergeAfter", { goal: titleOf(first) }) : t("openwork.runs.merge")}</p>
                 <button type="button" className="ow-mini" onClick={() => openSheet(run.card)}>
                   {t("openwork.act.merge")}
                 </button>

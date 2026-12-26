@@ -5,6 +5,7 @@ or anything fetched goes in; what is in the repository the agent reads itself (L
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from athena.contracts import AgentRun, Goal, Priority
 
@@ -43,13 +44,22 @@ def brief(
     checks: tuple[str, ...],
     setup: tuple[str, ...] = (),
     earlier: AgentRun | None = None,
+    waiting: Sequence[str] = (),
 ) -> str:
+    """`waiting`: the goals whose finished work this one starts from, the oldest first."""
     lines = [_OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
     if priority is not None:
         why = str(priority.get("why") or "").strip()
         lines.append(f"Why it matters: {why or priority['title'].strip()}")
+    if waiting:
+        lines += [
+            "",
+            "These goals are finished and wait for a person's signature. Their work is in this copy: build "
+            "on it, and do not do it again.",
+            *[f"- {title.strip()}" for title in waiting],
+        ]
     if earlier is not None:
         lines += [
             "",

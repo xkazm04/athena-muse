@@ -67,6 +67,10 @@ CODES: dict[str, Entry] = {
         "Athena could not put your repository's settings back. "
         "Look at .git/config and .git/hooks before you commit."
     ),
+    "runs.base_declined": (
+        'It was built on "{goal}", which you declined, and its changes do not stand without that work. '
+        "Start the goal over."
+    ),
     "runs.linked": (
         "A folder of the run's working copy became a link to somewhere else ({path}), "
         "so nothing was restored or taken from it."
@@ -93,6 +97,17 @@ CODES: dict[str, Entry] = {
     "runs.merge_no_folder": "The project's folder is not where it was.",
     "runs.merge_gone": "The run's commit is not in the folder any more.",
     "runs.merge_no_run": "That run is not waiting to be merged.",
+    "runs.merge_order": 'It builds on "{goal}", which waits for you too. Sign or decline that one first.',
+    "runs.merge_order_checking": (
+        'It builds on "{goal}", whose merge is being checked now. Sign this one when that is done.'
+    ),
+    "runs.merge_renewed": (
+        "Work it was built on was declined, so it was taken off that work. A new card asks for its merge."
+    ),
+    "runs.base_stuck": (
+        'Nothing was merged: it was built on "{goal}", which you declined, and git could not take it off '
+        "that work: {why}"
+    ),
     "runs.merged": "Merged into {branch}.",
     # A branch that moved on since the run started: the merged result is checked before the merge.
     "runs.merge_moved": "{branch} moved while the checks ran. Sign again.",

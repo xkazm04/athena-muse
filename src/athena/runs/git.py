@@ -132,6 +132,10 @@ class Git:
     def has(self, top: Path, sha: str) -> bool:
         return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
 
+    def tip_of(self, top: Path, branch: str) -> str:
+        """The commit a branch stands at, whatever is checked out."""
+        return self._out(["rev-parse", "--verify", f"refs/heads/{branch}^{{commit}}"], cwd=top)
+
     def _asked(self, top: Path, ref: str, sha: str) -> int:
         """0 when `sha` is inside `ref`, 1 when both are there and it is not, anything else when git
         cannot say."""
@@ -188,11 +192,36 @@ class Git:
             raise GitError("git diff")
         return [path for path in done.stdout.split("\0") if path]
 
-    def incoming(self, top: Path, sha: str) -> list[str]:
-        """The files a merge of `sha` into what is checked out would write. A conflict raises before
-        anything on disk is touched."""
-        tree = self._out(["merge-tree", "--write-tree", "--no-messages", "HEAD", sha], cwd=top)
-        return self.paths(top, "HEAD", tree, "--diff-filter=d")
+    def tree(self, top: Path, ref: str) -> str:
+        """What a commit holds, by its id: two commits with one tree hold the same files."""
+        return self._out(["rev-parse", "--verify", f"{ref}^{{tree}}"], cwd=top)
+
+    def merged_tree(self, top: Path, ours: str, theirs: str, base: str | None = None) -> str | None:
+        """The tree a merge of two commits gives, None when they conflict; nothing on disk is touched.
+        `base`: what the two are compared with, in place of the commit git finds."""
+        ask = ["merge-tree", "--write-tree", "--no-messages", *([f"--merge-base={base}"] if base else [])]
+        done = self._run([*ask, ours, theirs], cwd=top)
+        if done.returncode not in (0, 1):
+            raise GitError("git merge-tree")
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    def commit_of(self, top: Path, tree: str, parents: list[str], message: str) -> str:
+        """A commit of `tree` on no branch, unsigned."""
+        on = [word for parent in parents for word in ("-p", parent)]
+        return self._out([*self._who(top), "commit-tree", tree, *on, "-m", message], cwd=top)
+
+    def joined(self, top: Path, ours: str, theirs: str, message: str) -> str | None:
+        """A commit that holds what both hold: one of the two when it does already, else a merge of them.
+        None when they conflict."""
+        if self._holds(top, theirs, ours):
+            return theirs
+        if self._holds(top, ours, theirs):
+            return ours
+        tree = self.merged_tree(top, ours, theirs)
+        if tree is None:
+            return None
+        same = next((one for one in (theirs, ours) if self.tree(top, one) == tree), None)
+        return same or self.commit_of(top, tree, [theirs, ours], message)
 
     def in_the_way(self, top: Path, paths: list[str]) -> str | None:
         """The first file or folder on disk that git does not track and that writing `paths` would
@@ -367,6 +396,15 @@ class Git:
     def tip(self, copy: Copy) -> str:
         return self._out(["rev-parse", "HEAD"], cwd=copy.root, copy=copy)
 
+    def stand_on(self, copy: Copy, sha: str) -> None:
+        """Moves the copy's branch and its tracked files to `sha`; what git does not track stays."""
+        self._unlinked(copy, self._listed(copy, "--cached"))  # before anything is written there
+        self._out(["reset", "-q", "--hard", sha], cwd=copy.root, copy=copy)
+
+    def move_branch(self, top: Path, branch: str, sha: str) -> None:
+        """Moves a branch whose copy is gone. Git refuses it for one that is checked out anywhere."""
+        self._out(["branch", "-f", branch, sha], cwd=top)
+
     def made(self, copy: Copy) -> list[str]:
         """The commits made in the copy, by its HEAD's reflog: not one it only moved to (a checkout, a
         reset, a fast-forward), which may be the person's own."""
@@ -380,10 +418,10 @@ class Git:
             if not what.startswith(_MOVED) and not what.endswith(": Fast-forward")
         ]
 
-    def changed(self, copy: Copy, base: str, head: str) -> RunChanged:
-        out = self._out(
-            ["diff", "--numstat", "--no-ext-diff", "--no-textconv", base, head], cwd=copy.root, copy=copy
-        )
+    def changed(self, at: Copy | Path, base: str, head: str) -> RunChanged:
+        """How much differs between two commits, counted in a working copy or in the person's checkout."""
+        args = ["diff", "--numstat", "--no-ext-diff", "--no-textconv", base, head]
+        out = self._out(args, cwd=at.root, copy=at) if isinstance(at, Copy) else self._out(args, cwd=at)
         files = added = removed = 0
         for line in out.splitlines():
             parts = line.split("\t", 2)
