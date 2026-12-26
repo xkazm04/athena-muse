@@ -331,6 +331,37 @@ describe("the build-up's states", () => {
     expect(await screen.findByRole("heading", { level: 3 })).toBeTruthy();
   });
 
+  describe("left while she was reading", () => {
+    const reading = async (fake: FakeEngine) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { id } = fake.start({ sentence: RELAY });
+      vi.mocked(api.buildUpSay).mockRejectedValueOnce(new DaemonError(409, "space_busy", "Athena is still reading this; try again when she is done"));
+      await open(`#build/${id}`);
+      expect(screen.queryByRole("alert")).toBeNull(); // nothing went wrong
+      expect(useSession.getState().reading).toBe(true);
+      return id;
+    };
+    const later = () => act(async () => void (await vi.advanceTimersByTimeAsync(2100)));
+    afterEach(() => void vi.useRealTimers());
+
+    it("shows her questions once they are there, and does not ask her again", async () => {
+      const fake = wireEngine();
+      const id = await reading(fake);
+      fake.say(id, {}); // she is done, with nobody listening
+      await later();
+      expect(await screen.findByRole("heading", { level: 3 })).toBeTruthy();
+      expect(api.buildUpSay).toHaveBeenCalledTimes(1);
+      expect(useSession.getState().reading).toBe(false);
+    });
+
+    it("has her read it when nobody does after all", async () => {
+      await reading(wireEngine());
+      await later();
+      expect(await screen.findByRole("heading", { level: 3 })).toBeTruthy();
+      expect(api.buildUpSay).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("shows an unreachable daemon with a way to try again", async () => {
     wireEngine();
     vi.mocked(api.buildUp).mockRejectedValueOnce(new DaemonError(0, "unreachable" as never, "The daemon is not running."));

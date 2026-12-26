@@ -81,7 +81,7 @@ Software is files in a folder, so a request for it has to have one before a plan
   Windows keeps for a device, signs it allows in no name and a path past 200 characters there; the rules for an
   adopted folder hold too. From then on it is one.
 - **Goals she was drafting when the app closed** are drafted again when it starts, for an adopted folder too
-  (`openwork/first.recover`).
+  (`openwork/first.recover`). A page left while she reads shows her questions once they are there.
 
 ## Growing keeps the person's words
 

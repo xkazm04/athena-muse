@@ -85,8 +85,10 @@ function take(b: BuildUp): void {
   useSession.setState({ id: b.id, buildup: b, status: "ready", stopped: b.stopped ?? (s.reading ? s.stopped : ""), engineStopped: b.stopped ? s.engineStopped : false });
 }
 
-/** Opens a build-up by id; one that has not been read yet is read, unless she waits to hear where its
- *  software is built. */
+/** Nothing was found in the request yet, and she does not wait to hear where its software is built. */
+const waitsToBeRead = (b: BuildUp): boolean => !b.plan && !b.place && b.state === "reading" && !b.stopped;
+
+/** Opens a build-up by id; one that has not been read yet is read. */
 export async function openBuildUp(id: string): Promise<void> {
   const s = useSession.getState();
   if (s.id === id && (s.status === "ready" || s.status === "loading")) return;
@@ -96,7 +98,7 @@ export async function openBuildUp(id: string): Promise<void> {
     const b = await api.buildUp(id);
     if (useSession.getState().id !== id) return;
     take(b);
-    if (!b.plan && !b.place && b.state === "reading" && !b.stopped) void readBuildUp();
+    if (waitsToBeRead(b)) void readBuildUp();
   } catch (e) {
     if (useSession.getState().id !== id) return;
     if (api.isNotBuilt(e)) useSession.setState({ status: "planned", planned: e.reason });
@@ -192,6 +194,7 @@ export async function readBuildUp(body: SayBody = {}, you?: string): Promise<voi
     if (ctl.signal.aborted) return;
     if (spoke) endTurn();
     if (api.isNotBuilt(e)) useSession.setState(body.question ? { failed: { question: body.question, reason: e.reason, planned: true } } : { planned: e.reason });
+    else if (e instanceof DaemonError && e.error === "space_busy" && !Object.keys(body).length) await whenRead(ctl);
     else {
       const engine = e instanceof DaemonError && e.error === "engine_unavailable";
       const reason = reasonOf(e, unreachable());
@@ -204,6 +207,19 @@ export async function readBuildUp(body: SayBody = {}, you?: string): Promise<voi
       useSession.setState({ reading: false, busy: null });
     }
   }
+}
+
+/** How often a reading begun before is looked at again. */
+const READING_MS = 2000;
+
+/** She reads the request already, for a page that was left: what she finds is taken when it is there. One
+ *  that nobody reads after all (the app closed on it) is read now. */
+async function whenRead(ctl: AbortController): Promise<void> {
+  await new Promise((go) => setTimeout(go, READING_MS));
+  if (ctl.signal.aborted) return;
+  await refreshBuildUp();
+  const b = useSession.getState().buildup;
+  if (!ctl.signal.aborted && b && waitsToBeRead(b)) await readBuildUp();
 }
 
 /** One change through one route; the build-up it answers replaces the one on screen. */
