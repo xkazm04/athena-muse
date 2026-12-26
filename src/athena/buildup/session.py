@@ -7,6 +7,9 @@ Every read computes the wire view from what is kept (`view`). `sign` takes the r
 creates the project (or updates the one it grows), keeps its brief, its record kinds and its workspace
 spec, makes it the active project, and on a real engine arranges the report again when the project already
 keeps records.
+
+A sentence that asks for software gets no plan at first: she asks where it is built (ADR 0104, idea.py),
+and what follows is a folder's onboarding (adopt.py), or a plan that promises nothing built.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from athena.buildup import plan as plans
 from athena.buildup import reading, rules
 from athena.buildup.store import BuildUps, Kept, brief_of
 from athena.clock import mint, now_iso
+from athena.codes import said
 from athena.contracts import (
     BRIEF_MAX,
     BUILDUP_SENTENCE_MAX,
@@ -71,6 +75,16 @@ def _current(plan: BuildUpPlan, answers: list[Answer]) -> Question | None:
     return next((q for q in bp.applicable(plan, given) if q["id"] not in given), None)
 
 
+def _onboards(kept: Kept) -> bool:
+    """It sets up work in a folder: one the person pointed at, or one its signature makes."""
+    return bool(kept.get("adopts") or kept.get("makes"))
+
+
+def unplaced(kept: Kept) -> bool:
+    """It asks for software and the person has not said yet where that is built (ADR 0104)."""
+    return bool(kept.get("software")) and not _onboards(kept) and not kept.get("only_plan")
+
+
 def _settle(kept: Kept) -> None:
     plan = _plan(kept)
     if kept.get("state") == "signed":
@@ -100,6 +114,10 @@ def view(kept: Kept) -> BuildUp:
     for key in ("last", "grows", "adopts", "reuses", "space_id", "stopped"):
         if kept.get(key) is not None:
             out[key] = kept[key]
+    if kept.get("software"):
+        from athena.buildup import idea  # here: idea is built on this module
+
+        idea.place_of(kept, out)
     if plan is None:
         return cast("BuildUp", out)
     signed = kept["state"] == "signed"
@@ -121,7 +139,7 @@ def view(kept: Kept) -> BuildUp:
             out["signature"]["brief_kept"] = True
     if not signed:
         out["previews"] = bp.previews(plan, answers)
-    if kept.get("adopts"):  # LIFECYCLE.md, 6: a folder's onboarding has its own picture and signature lines
+    if _onboards(kept):  # LIFECYCLE.md, 6: a folder's onboarding has its own picture and signature lines
         from athena.buildup import adopt  # here: adopt is built on this module
 
         adopt.dress(kept, out)
@@ -353,6 +371,8 @@ def say(daemon: Daemon, keys: KeyStore, buildup_id: str, body: dict[str, Any]) -
             raise ApiError("unknown_ref", "there is no such question in this build-up")
         if not bp.applies(question, bp.given_of(_answers(kept))):
             raise ApiError("bad_request", "that question does not apply to your answers now")
+    elif unplaced(kept):
+        raise ApiError("bad_request", said("openwork.idea.first"))
     elif plan is not None and "stopped" not in kept and profile is None:
         raise ApiError("bad_request", "she has read it already: answer, or correct how she read it")
     key = kept.get("grows") or buildup_id
@@ -363,7 +383,7 @@ def say(daemon: Daemon, keys: KeyStore, buildup_id: str, body: dict[str, Any]) -
     except EngineError as e:
         _stopped(daemon, buildup_id, e.reason)
         raise ApiError("engine_unavailable", e.reason) from e
-    if kept.get("adopts"):
+    if _onboards(kept):
         from athena.buildup import adopt
 
         return adopt.say(daemon, engine, key, buildup_id, question, cast("str | None", text))
@@ -397,6 +417,9 @@ def _read(
         kept = store(daemon).get(buildup_id)
         grows, earlier = kept.get("grows"), kept.get("earlier")
         about = reading.about_project(daemon, grows) if grows and earlier is None else None
+        where: reading.Where | None = "nowhere" if kept.get("only_plan") else None
+        if where is None and not grows and "reuses" not in kept and kept.get("plan") is None:
+            where = "ask"  # a new request, read for the first time
         try:
             result, keep = reading.write_plan(
                 daemon,
@@ -411,6 +434,7 @@ def _read(
                 memory=kept.get("memory"),
                 about=about,
                 repeats="reuses" in kept,
+                where=where,
             )
         except EngineError as e:
             _stopped(daemon, buildup_id, e.reason)
@@ -418,7 +442,13 @@ def _read(
             return
         with daemon.store.tx():
             kept = store(daemon).get(buildup_id)
-            narration = _apply_plan(kept, result, keep, engine)
+            if isinstance(result, plans.Software):  # no plan before she knows where it is built
+                kept["software"] = {"name": result.name, "new": result.new}
+                kept.update(engine=engine.id, simulated=engine.simulated)
+                kept.pop("stopped", None)
+                narration = f"{result.reading} Before I plan anything: where is it built?".strip()
+            else:
+                narration = _apply_plan(kept, result, keep, engine)
             kept = store(daemon).put(kept)
         for chunk in _chunks(narration):
             yield {"type": "text", "delta": chunk}
@@ -578,8 +608,8 @@ def decide_rest(daemon: Daemon, buildup_id: str) -> Kept:
 
 
 def _after_answer(daemon: Daemon, kept: Kept) -> Kept:
-    """An adopted folder's goals are drafted once what they rest on is answered (openwork/first.py)."""
-    if not kept.get("adopts"):
+    """A folder's first goals are drafted once what they rest on is answered (openwork/first.py)."""
+    if not _onboards(kept):
         return kept
     from athena.buildup import adopt  # here: adopt is built on this module
 
@@ -632,10 +662,13 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
     nothing), creates the project or updates the one it grows, and keeps its workspace spec."""
     if not isinstance(rev, int) or isinstance(rev, bool):
         raise ApiError("bad_request", "send the revision you signed, as a whole number")
-    if store(daemon).get(buildup_id).get("adopts"):
-        from athena.buildup import adopt
+    kept = store(daemon).get(buildup_id)
+    if _onboards(kept):
+        from athena.buildup import adopt, idea
 
-        return adopt.sign(daemon, buildup_id, rev)
+        if kept.get("adopts"):
+            return adopt.sign(daemon, buildup_id, rev)
+        return idea.sign(daemon, buildup_id, rev)
     with daemon.store.tx():
         kept = store(daemon).get(buildup_id)
         plan = _open(kept)

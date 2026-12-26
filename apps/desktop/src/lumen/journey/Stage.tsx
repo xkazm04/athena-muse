@@ -18,7 +18,8 @@ import { phaseLabel } from "../shell/Head";
 import { closeSheet, focusPanel, unfocus, useLayers, type HeadSpec } from "../shell/state";
 import type { Prompt, StageProps } from "../shell/types";
 import { say } from "../shell/words";
-import { adoptItem, AdoptReady, useFolder } from "../openwork/onboard";
+import { ideaItem, IdeaReady, ideaSaid, isPath, PlaceCard } from "../openwork/idea";
+import { adoptItem, AdoptReady, reachWords, useFolder } from "../openwork/onboard";
 import { wordedBuildUp } from "../openwork/words";
 import { line } from "../voice/lines";
 import { Answers, answerWords } from "./Answers";
@@ -29,7 +30,7 @@ import { QuestionCard } from "./Card";
 import { Planned, Problem, SentenceForm } from "./SentenceForm";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
-import { answersOf, counted, currentQuestion, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
+import { answersOf, counted, currentQuestion, onboards, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
 import {
   answerQuestion,
   assumeFor,
@@ -38,6 +39,7 @@ import {
   dismissFailure,
   openBuildUp,
   openSigned,
+  placeSoftware,
   readBuildUp,
   refreshBuildUp,
   useSession,
@@ -214,6 +216,7 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   const whole = useLayers((s) => s.focused === BP_PANEL);
   const stageRef = useRef<HTMLDivElement>(null);
   const plan = b.plan;
+  const place = b.place; // she asks where its software is built, and has no plan before that
   const wide = !!plan && !!wideIntakes[plan.intake];
   const grown = b.grows ? spaces.find((x) => x.id === b.grows) : project;
   const signed = b.state === "signed";
@@ -226,7 +229,7 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   const qs = plan ? questionsNow(plan, a) : [];
   const next = currentQuestion(b);
   const q: Question | null = (reopened ? qs.find((x) => x.id === reopened) : null) ?? (signed ? null : next);
-  const numbered = plan ? counted(plan, a, !!b?.adopts) : [];
+  const numbered = plan ? counted(plan, a, onboards(b)) : [];
   const index = q ? numbered.indexOf(q) + 1 : 0;
   const rest = qs.filter((x) => !(x.id in a) && x !== q);
 
@@ -244,9 +247,9 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
     () => ({
       kicker: [grown?.name ?? t("journey.newProject"), phaseLabel("build"), ...(b.simulated ? [t("journey.simulated")] : [])],
       // a build-up that grows a project keeps the project's name; a new one takes its plan's title
-      title: grown ? grown.name : (plan?.title ?? t("journey.newProject")),
+      title: grown ? grown.name : (plan?.title ?? b.makes?.name ?? place?.name ?? t("journey.newProject")),
     }),
-    [grown, b.simulated, plan?.title],
+    [grown, b.simulated, plan?.title, b.makes?.name, place?.name],
   );
   useStageHead(head);
 
@@ -283,7 +286,8 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
     (s: BuildUpSigned) => {
       admit(s.space);
       useSession.setState({ buildup: s.buildup });
-      void say(b.adopts ? t("openwork.sign.done") : t("journey.sign.done")); // her line asking for it is done with
+      // her line asking for it is done with
+      void say(b.makes ? ideaSaid(b) : b.adopts ? t("openwork.sign.done") : t("journey.sign.done"));
       morph(stageRef.current, motionStilled());
       unfocus();
       openSigned(s.space.id, () => {
@@ -291,12 +295,13 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
         navigate(lumenRoute(s.space.id, "use"));
       });
     },
-    [navigate, b.adopts],
+    [navigate, b],
   );
   const folder = useFolder(b.adopts);
   const item = useMemo(() => {
     if (next || reopened) return null;
     const stale = () => void refreshBuildUp();
+    if (b.makes) return ideaItem(b, onSigned, stale);
     return b.adopts ? adoptItem(b, folder, onSigned, stale, grown?.name) : accessItem(b, onSigned, stale, grown?.name);
   }, [b, folder, next, reopened, onSigned, grown?.name]);
   const sid = signId(b);
@@ -311,13 +316,15 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
     readySaid.current = true;
     const parts = b.blueprint.parts;
     void say(
-      line("journey.say.ready", {
-        panels: t("journey.ready.panels", { n: parts.filter((p) => p.role === "tile").length }),
-        sources: t("journey.ready.sources", { n: parts.filter((p) => p.role === "source").length }),
-      }),
+      onboards(b)
+        ? t("openwork.say.ready")
+        : line("journey.say.ready", {
+            panels: t("journey.ready.panels", { n: parts.filter((p) => p.role === "tile").length }),
+            sources: t("journey.ready.sources", { n: parts.filter((p) => p.role === "source").length }),
+          }),
       { opening: true },
     );
-  }, [item, b.blueprint.parts]);
+  }, [item, b]);
 
   // ----- answering -----
   const lineFor = (question: Question, values: string[]) => {
@@ -395,29 +402,37 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   const prompts = useMemo<Prompt[]>(() => {
     const list: Prompt[] = [];
     if (next && !signed) list.push({ label: t("journey.prompt.rest"), run: onRest });
-    list.push({
-      label: t("journey.prompt.why"),
-      run: () => void say(line("journey.say.why", { n: numbered.length || plan?.budget.ceiling || 0 })),
-    });
+    list.push(
+      place
+        ? { label: t("openwork.place.prompt"), run: () => void say(t("openwork.place.because")) }
+        : { label: t("journey.prompt.why"), run: () => void say(line("journey.say.why", { n: numbered.length || plan?.budget.ceiling || 0 })) },
+    );
     list.push({
       label: t("journey.prompt.access"),
       run: () => {
+        if (onboards(b)) return void say(reachWords(b));
         const src = b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label);
         void say(src.length ? line("journey.say.access", { list: src.join(comma()) }) : line("journey.say.accessNone"));
       },
     });
-    if (plan && !b.adopts) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
+    if (plan && !onboards(b)) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
     if (signed && b.space_id) list.push({ label: t("journey.prompt.open"), run: () => navigate(lumenRoute(b.space_id!, "use")) });
     return list;
-  }, [next, signed, onRest, numbered.length, plan, b, setWhole, navigate]);
+  }, [next, signed, onRest, numbered.length, plan, place, b, setWhole, navigate]);
   usePrompts(prompts);
 
-  useAskHandler(async (text) => {
-    if (signed) return false;
-    if (q) await readBuildUp({ question: q.id, text }, text);
-    else await readBuildUp({ text }, text);
-    return true;
-  });
+  useAskHandler(
+    async (text) => {
+      if (signed) return false;
+      if (place) {
+        if (isPath(text)) await placeSoftware({ how: "have", folder: text.trim() });
+        else void say(t("openwork.place.first"), { you: text });
+      } else if (q) await readBuildUp({ question: q.id, text }, text);
+      else await readBuildUp({ text }, text);
+      return true;
+    },
+    place ? t("openwork.place.hint") : null,
+  );
 
   useKeyHandler((e) => {
     if (e.key === "b" || e.key === "B") {
@@ -440,7 +455,8 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   const preview = (qid: string) => (values: string[] | null) => setPv(values ? { q: qid, values } : null);
 
   let card;
-  if (!plan) {
+  if (place) card = <PlaceCard place={place} busy={!!busy || reading} onPlace={(body) => void placeSoftware(body)} />;
+  else if (!plan) {
     card = stopped ? (
       <Problem reason={stopped} retry={() => void readBuildUp()} settings={engineStopped} />
     ) : planned ? (
@@ -475,7 +491,8 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
         setNoteOpen={setNoteOpen}
       />
     );
-  } else card = b.adopts ? <AdoptReady b={b} wide={wide} /> : <Ready b={b} wide={wide} />;
+  } else if (b.makes) card = <IdeaReady b={b} wide={wide} busy={!!busy} />;
+  else card = b.adopts ? <AdoptReady b={b} wide={wide} /> : <Ready b={b} wide={wide} />;
 
   const failure =
     failed && (!failed.question || failed.question === q?.id) ? (

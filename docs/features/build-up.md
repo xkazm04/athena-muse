@@ -12,6 +12,14 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   still open, else shows the build-up the project was signed from (the one its workspace spec names)
   with a way to grow it, else offers to grow the project with one. A signed one's answers are read,
   not changed. An unsigned one is discarded there with a hold, with what goes said beside it.
+- **Where shall I build it?** Asked before anything else when the sentence asks for software
+  ([ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md)). The card holds a name and the folder
+  she would make, both to change (the path follows the name until the person writes one), and three ways on:
+  **Make a folder for it**, **It has a folder already** and **Only plan it here**. A path typed at the dock is
+  the second. Without git the first is off, with what to do and **Look again**; without a coding agent it says
+  that building waits. The questions after it are about the idea. Its last card says how many pieces come one
+  after another and in which folder, with **Change**. The signature starts with the person's own words; after it
+  she says that the folder is there, that nothing is built yet, and what starts the work.
 - **The question card.** One question at a time, with why she asks it and what she suggests and why.
   Kinds: a choice, a choice of several with the options that are needed kept, a scale, and an
   assumption ("Not quite" opens the alternatives). A locked option shows its rule. Hovering or focusing
@@ -82,6 +90,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   rest; the signature, signing and the stale revision; the whole blueprint with B, Enter and Escape; a
   profile correction sent as `say {profile}`; digit keys; planned (501), engine stopped (503),
   unreachable and refused answers.
+- `openwork/idea.test.tsx`: where an app is built: the name and the path that follows it, each of the three ways
+  and what the daemon refuses, a path at the dock, no git and no coding agent, the folder changed before the
+  signature, what the signature shows, and what she says after it.
 - `journey/kinds/*.test.tsx`: each intake's kind answers with values and payload, by mouse and by keys.
 - `tests/test_buildup_golden.py`: each of paths 2 to 5's intake questions passes the daemon's door with
   its kind, material and view, and takes the golden question's suggestion. A drawn question takes

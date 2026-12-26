@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type M
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
+import { onboards } from "../journey/rules";
 import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
@@ -128,8 +129,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
   const building = route.view === "buildup";
-  // a folder being adopted is becoming a project that is never delivered: its steps end at Use
-  const adopting = useSession((s) => !!s.buildup?.adopts) && building;
+  // work in a folder is becoming a project that is never delivered: its steps end at Use
+  const adopting = useSession((s) => onboards(s.buildup)) && building;
   // The twins and their pages stand on a stage of their own: a twin is not a project's phase.
   const twins = isTwinRoute(route);
   const place = placeOf(route);

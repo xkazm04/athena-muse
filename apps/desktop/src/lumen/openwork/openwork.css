@@ -493,6 +493,45 @@
   min-inline-size: 0;
 }
 
+/* Where an idea is built: its name and its folder side by side where there is room, the folder wider. */
+[data-lumen] .ow-place {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-place__two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+[data-lumen] .ow-place__two > .lm-pl-field {
+  flex: 1 1 16ch;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-place__two > .lm-pl-field + .lm-pl-field {
+  flex: 3 1 32ch;
+}
+
+[data-lumen] .ow-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-where > .lm-pl-label {
+  flex: 1 0 100%;
+}
+
+[data-lumen] .ow-where > .ow-code {
+  color: var(--lm-ink2);
+}
+
 [data-lumen] .ow-head-row {
   display: flex;
   flex-wrap: wrap;

@@ -72,6 +72,13 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_folder_at_home(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """An idea's signature makes a folder (ADR 0104), and she offers one under the home folder: in a test,
+    never the developer's own."""
+    monkeypatch.setattr("athena.buildup.idea.place", lambda: tmp_path_factory.getbasetemp() / "Athena")
+
+
+@pytest.fixture(autouse=True)
 def _no_cli_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """No CLI engine is installed in a test: with nothing chosen the default would otherwise start the
     developer's own `claude` (ADR 0012). A test that wants one puts it on the path itself."""

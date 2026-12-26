@@ -1,5 +1,5 @@
-"""The words of an open-ended project's refusals (LIFECYCLE.md, 6): adopting a folder and changing its
-roadmap. Each is said with `said()` where it is raised."""
+"""The words of an open-ended project's refusals (LIFECYCLE.md, 6): adopting a folder, making one for an
+idea (ADR 0104) and changing its roadmap. Each is said with `said()` where it is raised."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ CODES: dict[str, Entry] = {
     "openwork.adopt.missing": "There is no folder at that path.",
     "openwork.adopt.wide": "That is a whole drive or your home folder. Point at one project's folder.",
     "openwork.adopt.data": (
-        "Athena keeps her own data there, and writes nothing into a project's folder. "
-        "Point her at a folder apart from it."
+        "Athena keeps her own data there, and a project's folder stays apart from it. "
+        "Point her at another folder."
     ),
     "openwork.adopt.git": "Git is not installed on this computer, so she cannot work on a folder.",
     "openwork.adopt.top": (
@@ -24,6 +24,15 @@ CODES: dict[str, Entry] = {
     ),
     "openwork.adopt.commit": "That repository has no commit yet. Make one, then point her at it.",
     "openwork.adopt.taken": "That folder is already the project {name}.",
+    # POST /buildups/{id}/folder, and the signature that makes it
+    "openwork.idea.first": "Say first where it is built.",
+    "openwork.idea.settled": "Where it is built is settled already.",
+    "openwork.idea.name": "Give it a name of 1 to 40 characters.",
+    "openwork.idea.drive": "There is no such drive on this computer.",
+    "openwork.idea.there": (
+        "There is something at that place already. Pick another place, or say that it has a folder."
+    ),
+    "openwork.idea.unmade": "The folder could not be made: {reason}. Nothing was left there.",
     # the onboarding
     "openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
     "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",

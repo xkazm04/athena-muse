@@ -1,6 +1,8 @@
 """Git, as a run uses it: a working copy on a branch of its own, the work committed there and counted, and
 merged only into a clean checkout.
 
+It also starts the repository of an idea's folder (`begin`, ADR 0104).
+
 Nothing here fetches or pushes, and no hook runs: the checks are what a run must pass, and a hook in the
 working copy would run what the agent wrote with the person's rights. In a working copy the repository is
 named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowhere else."""
@@ -96,6 +98,16 @@ class Git:
         return done.stdout.strip()
 
     # --- the person's checkout ------------------------------------------------------------------------
+
+    def begin(self, root: Path, message: str) -> None:
+        """Makes `root` a repository whose first commit, unsigned, holds what is in it. Its branch is the
+        one this computer's git starts with, else `main`."""
+        self._out(["init", "-q"], cwd=root)
+        if self._run(["config", "init.defaultBranch"], cwd=root).returncode != 0:
+            self._out(["symbolic-ref", "HEAD", "refs/heads/main"], cwd=root)
+        self._out(["add", "-A"], cwd=root)
+        commit = ["-c", "commit.gpgsign=false", "commit", "--no-verify", "-q", "-m", message]
+        self._out([*self._who(root), *commit], cwd=root)
 
     def top(self, folder: Path) -> Path:
         return Path(self._out(["rev-parse", "--show-toplevel"], cwd=folder))

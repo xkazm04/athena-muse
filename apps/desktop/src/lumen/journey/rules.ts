@@ -37,13 +37,16 @@ export function holds(conditions: readonly Condition[] | undefined, a: Answers):
 /** The questions that apply to these answers, in the plan's order. */
 export const questionsNow = (plan: BuildUpPlan, a: Answers): Question[] => plan.questions.filter((q) => holds(q.when, a));
 
+/** It sets up work in a folder: one that is there, or one its signature makes for an idea (ADR 0104). */
+export const onboards = (b: BuildUp | null | undefined): boolean => !!(b?.adopts || b?.makes);
+
 /**
  * The questions "n of m" counts. A folder's onboarding counts a follow-up from the start when the question
  * it follows is suggested that way (the consent after "no sandbox"), so the total does not grow by one on
  * the way; the person's own answer still decides.
  */
-export const counted = (plan: BuildUpPlan, a: Answers, adopts: boolean): Question[] =>
-  questionsNow(plan, adopts ? { ...Object.fromEntries(plan.questions.map((q) => [q.id, q.suggest])), ...a } : a);
+export const counted = (plan: BuildUpPlan, a: Answers, onboarding: boolean): Question[] =>
+  questionsNow(plan, onboarding ? { ...Object.fromEntries(plan.questions.map((q) => [q.id, q.suggest])), ...a } : a);
 
 /** Drops the answers whose question no longer applies, until nothing changes (a pruned answer may prune another). */
 export function pruned(plan: BuildUpPlan, a: Answers): Answers {

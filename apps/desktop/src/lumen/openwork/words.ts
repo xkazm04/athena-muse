@@ -4,6 +4,7 @@
 // a file) stays as it was written.
 
 import type { BuildUp, BuildUpPlan, PlanPart, Question } from "../../lib/contract";
+import { onboards } from "../journey/rules";
 import { openwork } from "../locale/en.openwork";
 import { t, type MessageKey } from "../locale/t";
 
@@ -46,9 +47,9 @@ const plan = (p: BuildUpPlan): BuildUpPlan => ({
   done: p.done.map(fixed),
 });
 
-/** The build-up of a folder's onboarding as it is read; any other build-up, as it is. */
+/** The build-up of a folder's onboarding, or of an idea that gets one, as it is read; any other, as it is. */
 export function wordedBuildUp(b: BuildUp): BuildUp {
-  if (!b.adopts || !b.plan) return b;
+  if (!onboards(b) || !b.plan) return b;
   const picture = b.picture;
   return {
     ...b,

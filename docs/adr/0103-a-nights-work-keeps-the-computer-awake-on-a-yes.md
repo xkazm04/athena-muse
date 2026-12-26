@@ -37,9 +37,9 @@ Modern Standby, 26 December 2026):
    stands still.
 4. **What the sleep broke is not judged.** An agent that ends with an error after the computer slept in its
    turn, or is not heard of again until its time is up, is stopped with that reason. Its goal waits in the queue
-   and goes on from what was done, by itself too. ADR NEXT-ab refuses that for work that was judged bad; here
-   nothing judged it. A command that did not pass across a sleep is run once more. Such a run is none of the
-   night's runs, for as many of them as the night has.
+   and goes on from what was done, by itself too. ADR NEXT-ab ([open work](../features/open-work.md#decisions))
+   refuses that for work that was judged bad; here nothing judged it. A command that did not pass across a
+   sleep is run once more. Such a run is none of the night's runs, for as many of them as the night has.
 5. **The morning says how long the night was.** The night's report keeps each time in which nothing could run,
    with why (slept, slept on battery, slept although held, Athena not running), and what was left of the
    night. A night slept through whole is told as well, in each project that had work for it.

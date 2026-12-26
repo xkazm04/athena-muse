@@ -15,7 +15,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import regions
 from athena.app import Daemon
-from athena.buildup import session
+from athena.buildup import idea, session
 from athena.contracts import ROUTES, BuildUp
 from athena.develop import workspace as develop_workspace
 from athena.errors import ApiError
@@ -84,6 +84,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events = await run_in_threadpool(session.say, daemon, keys, request.path_params["id"], body)
         return await _stream(events)
 
+    async def folder(request: Request) -> Response:
+        body = await _body(request)
+        kept = await run_in_threadpool(idea.choose, daemon, request.path_params["id"], body)
+        return JSONResponse(session.view(kept))
+
     async def answer(request: Request) -> Response:
         body = await _body(request)
         values, note = body.get("values"), body.get("note")
@@ -135,6 +140,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["buildups"], buildups, methods=["GET", "POST"]),
         Route(ROUTES["buildup"], buildup, methods=["GET", "DELETE"]),
         Route(ROUTES["buildup_say"], say, methods=["POST"]),
+        Route(ROUTES["buildup_folder"], folder, methods=["POST"]),
         Route(ROUTES["buildup_answer"], answer, methods=["PUT"]),
         Route(ROUTES["buildup_decide"], decide, methods=["POST"]),
         Route(ROUTES["buildup_assume"], assume, methods=["POST"]),

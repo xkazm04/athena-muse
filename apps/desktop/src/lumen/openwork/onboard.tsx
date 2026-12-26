@@ -4,14 +4,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import * as api from "../../lib/api";
-import type { BuildUp, BuildUpSigned, SignedPriority } from "../../lib/contract";
+import type { AccessSignature, BuildUp, BuildUpSigned, SignedPriority } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
 import { refreshBuildUp } from "../journey/session";
 import { signId } from "../journey/sign";
 import { comma } from "../locale/format";
-import { t } from "../locale/t";
+import { t, type MessageKey } from "../locale/t";
 import type { SignItem } from "../shell/types";
 import { openSheet } from "../shell/state";
 import "./openwork.css";
@@ -72,15 +72,18 @@ export function AdoptStart({ full }: { full: boolean }) {
   );
 }
 
-const chosen = (b: BuildUp, question: string): string[] => b.answers.find((a) => a.question === question)?.values ?? [];
+export const chosen = (b: BuildUp, question: string): string[] => b.answers.find((a) => a.question === question)?.values ?? [];
 
 /** The options chosen for a question, by their labels; "none" is no choice. */
-function labels(b: BuildUp, question: string): string[] {
+export function labels(b: BuildUp, question: string): string[] {
   const q = b.plan?.questions.find((x) => x.id === question);
   return chosen(b, question)
     .filter((v) => v !== "none")
     .map((v) => q?.options.find((o) => o.value === v)?.label ?? v);
 }
+
+/** What the program that builds can reach, in her words: it runs as the person, unless a sandbox was picked. */
+export const reachWords = (b: BuildUp): string => t(chosen(b, "containment").includes("sandbox") ? "openwork.sign.sandboxNote" : "openwork.say.reach");
 
 /** Unsandboxed runs are on only by the person's own pick (the daemon holds the same rule). */
 export const unsandboxedOn = (b: BuildUp): boolean => b.answers.some((a) => a.question === "consent" && a.source === "you" && a.values.includes("agree"));
@@ -130,6 +133,27 @@ const workText = (p: SignedPriority) =>
     ...p.goals.flatMap((g) => [t("openwork.sign.goal", { title: g.title }), t("openwork.sign.doneWhen", { done: g.done_when })]),
   ].join("\n");
 
+/** The goals on the signature, as a run is told them: the night host may start one unasked. */
+export const workRows = (sig: AccessSignature) => (sig.work ?? []).map((p, i): [string, string] => [t("openwork.sign.priority", { n: i + 1 }), workText(p)]);
+
+/** Where the goals came from, when an engine read the answers: drafted (`drafted` says from what), or by rule. */
+export const goalsFrom = (b: BuildUp, drafted: MessageKey) =>
+  b.simulated || !b.goals ? [] : [b.goals === "drafted" ? { text: t(drafted) } : { text: t("openwork.sign.goalsByRule"), warn: true }];
+
+/** Signs the revision that was read; when it moved meanwhile nothing is made, and it is read again. */
+export const signs = (b: BuildUp, rev: number, done: string, onSigned: (s: BuildUpSigned) => void, onStale: () => void) => async () => {
+  try {
+    onSigned(await api.signBuildUp(b.id, rev));
+    return done;
+  } catch (e) {
+    if (e instanceof DaemonError && e.error === "review_stale") {
+      onStale();
+      throw new DaemonError(e.status, e.error, t("openwork.sign.stale"));
+    }
+    throw e;
+  }
+};
+
 /** The signature of a folder's onboarding, as the trusted frame shows it. */
 export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigned) => void, onStale: () => void, project?: string): SignItem | null {
   const sig = b.signature;
@@ -146,8 +170,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     fields: [
       [t("openwork.sign.project"), project ?? b.plan?.title ?? b.sentence],
       ...(folder ? ([[t("openwork.sign.folder"), folder]] as [string, string][]) : []),
-      // the goals as a run is told them: the night host may start one unasked
-      ...(sig.work ?? []).map((p, i): [string, string] => [t("openwork.sign.priority", { n: i + 1 }), workText(p)]),
+      ...workRows(sig),
       ...(setup.length ? ([[t("openwork.sign.setup"), setup.join("\n")]] as [string, string][]) : []),
       [t("openwork.sign.checks"), checks.join("\n") || t("openwork.sign.noChecks")],
       [t("openwork.sign.night"), labels(b, "autonomy").join(comma())],
@@ -160,24 +183,13 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
       ...(setup.length ? [{ text: t("openwork.sign.freshCopy") }] : checks.length ? [{ text: t("openwork.sign.noSetup"), warn: true }] : []),
       ...(setup.length && sandbox ? [{ text: t("openwork.sign.sandboxSetup"), warn: true }] : []),
       { text: b.simulated ? t("openwork.sign.byRule") : t("openwork.sign.readBy") },
-      ...(b.simulated || !b.goals ? [] : [b.goals === "drafted" ? { text: t("openwork.sign.goalsDrafted") } : { text: t("openwork.sign.goalsByRule"), warn: true }]),
+      ...goalsFrom(b, "openwork.sign.goalsDrafted"),
       sandbox ? { text: t("openwork.sign.sandboxNote"), warn: true } : { text: full ? t("openwork.sign.fullRights") : t("openwork.sign.notAgreed"), warn: true },
       ...sig.assumptions.map((a) => ({ text: t("journey.sign.assumed", { line: a.line }), warn: true })),
     ],
     action: t("openwork.sign.action"),
     simulated: b.simulated,
-    onSign: async () => {
-      try {
-        onSigned(await api.signBuildUp(b.id, sig.rev));
-        return t("openwork.sign.done");
-      } catch (e) {
-        if (e instanceof DaemonError && e.error === "review_stale") {
-          onStale();
-          throw new DaemonError(e.status, e.error, t("openwork.sign.stale"));
-        }
-        throw e;
-      }
-    },
+    onSign: signs(b, sig.rev, t("openwork.sign.done"), onSigned, onStale),
   };
 }
 

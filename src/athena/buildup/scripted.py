@@ -9,12 +9,26 @@ import re
 from typing import Any
 
 from athena.buildup import golden
-from athena.buildup.reading import GOLDEN_LINE, KEEP_KEY, PLAN_HEADING, WORDS_HEADING
+from athena.buildup.reading import (
+    GOLDEN_LINE,
+    KEEP_KEY,
+    PLAN_HEADING,
+    SOFTWARE_HEADING,
+    WORDS_HEADING,
+)
+from athena.contracts import BUILDUP_TITLE_MAX
 
 _OPTION = re.compile(r"^- ([a-z][a-z0-9_-]*): (.+?)( \[locked: .*\])?$", re.M)
 _MANY = re.compile(r"^Kind: \w+ \(one or more values\)", re.M)  # reading.words_messages
 _SUGGESTED = re.compile(r"^Suggested: (.*)$", re.M)
 _WORD = re.compile(r"[a-z0-9]+")
+#: A wish for software, by its words: "I want a small app", "build me a website", "change our app".
+_SOFTWARE = re.compile(
+    r"\b(?:build|make|create|write|code|develop|program|change|extend|want|need|like)(?: me| us)?"
+    r" (an?|my|our|the) ((?:(?!(?:for|of|about|to|with|on|in|and|or)\b)[\w-]+ ){0,3}"
+    r"(?:app|website|script|browser extension|video game))\b",
+    re.I,
+)
 
 
 def _words(text: str) -> set[str]:
@@ -23,11 +37,21 @@ def _words(text: str) -> set[str]:
 
 def plan(system: str, sentence: str) -> dict[str, Any]:
     """The golden path the sentence tells (or, growing a replayed project, its earlier path), else the
-    generic plan; a grown replay keeps every earlier answer but the outcome's: a new round, a new goal."""
+    generic plan; a grown replay keeps every earlier answer but the outcome's: a new round, a new goal. A
+    sentence no path tells that asks for software is answered so, where that is asked (ADR 0104)."""
     grows = next(
         (line[len(GOLDEN_LINE) :].strip() for line in system.splitlines() if line.startswith(GOLDEN_LINE)), ""
     )
     path = golden.by_id(grows) if grows else golden.find(sentence)
+    if path is None and SOFTWARE_HEADING in system and (wish := _SOFTWARE.search(sentence)) is not None:
+        name = " ".join(wish.group(2).split())[:BUILDUP_TITLE_MAX].strip()
+        return {
+            "reading": f"(Simulated) By its words you want software: {name}.",
+            "software": {
+                "name": name[0].upper() + name[1:],
+                "new": wish.group(1).lower() in ("a", "an"),
+            },
+        }
     if path is None:
         out = golden.generic(sentence)
         out["reading"] = (

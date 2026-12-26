@@ -3947,6 +3947,34 @@ export interface CarryLine {
 }
 
 /**
+ * ADR 0104: the request is for software. Software is built in a folder, so she asks where before she
+ * plans anything; what stands here is read each time, so it is as this computer is now.
+ */
+export interface FolderAsk {
+  /** the project's name, as she read it */
+  name: string;
+  /** where she would make one: a full path nothing stands at */
+  folder: string;
+  /** False: the request reads as work on software that is there already */
+  new: boolean;
+  /** git is on this computer; without it no folder can be worked in */
+  git: boolean;
+  /** the coding agents on this computer; with none, nothing can be built yet */
+  agents: CodingAgent[];
+}
+
+/**
+ * The folder a signature makes (ADR 0104): with a history of its own, a readme that holds the idea and
+ * the answers, and a list of what stays out of the history. Nothing of it is there before.
+ */
+export interface FolderMade {
+  name: string;
+  folder: string;
+  /** the coding agents on this computer now; with none, nothing can be built yet */
+  agents: CodingAgent[];
+}
+
+/**
  * A build-up session: the sentence, the plan once Athena has read it, the answers and what the
  * daemon computes from them. `rev` grows with every change; a signature names the one it was shown.
  */
@@ -3984,6 +4012,13 @@ export interface BuildUp {
   space_id?: string;
   /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
   adopts?: string;
+  /**
+   * She waits to hear where the software of this request is built (POST /buildups/{id}/folder); there is
+   * no plan before that.
+   */
+  place?: FolderAsk;
+  /** An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding. */
+  makes?: FolderMade;
   /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
   drafting?: boolean;
   /**
@@ -4034,6 +4069,20 @@ export interface BuildUpSayBody {
   question?: string;
   text?: string;
   profile?: Profile;
+}
+
+/**
+ * POST /buildups/{id}/folder: where the software of the request is built (ADR 0104). `make`: in a new
+ * folder, which the signature makes; sent again before that, the name and the folder change. `have`: in
+ * a folder that is there, the top of a git repository. `none`: nowhere, it is only planned here. Then
+ * `say` reads on. Answers the build-up.
+ */
+export interface BuildUpFolderBody {
+  how: "make" | "have" | "none";
+  /** make: the project's name; omitted, as it stands */
+  name?: string;
+  /** a full path; make: omitted, as it stands */
+  folder?: string;
 }
 
 /**
@@ -6773,7 +6822,9 @@ export type AppEventType =
   | "links"
   | "usage"
   /** ADR 0101 (Think lab) */
-  | "lab_changed";
+  | "lab_changed"
+  /** ADR 0104 */
+  | "buildup_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -6813,6 +6864,7 @@ export interface FindsNotice {
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
+ * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -6853,6 +6905,8 @@ export interface AppEvent {
   session?: VoiceNote;
   /** lab_changed */
   lab_rev?: number;
+  /** buildup_changed */
+  buildup_id?: string;
 }
 
 // === src/athena/contracts/lab.py
@@ -7749,6 +7803,7 @@ export const ROUTES = {
   buildups: "/buildups",
   buildup: "/buildups/{id}",
   buildup_say: "/buildups/{id}/say",
+  buildup_folder: "/buildups/{id}/folder",
   buildup_answer: "/buildups/{id}/answers/{question}",
   buildup_decide: "/buildups/{id}/answers/{question}/decide",
   buildup_assume: "/buildups/{id}/answers/{question}/assume",

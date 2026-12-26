@@ -18,6 +18,8 @@ wire carries it, or the problems in a developer's words for one repair round. On
 
 What the daemon then decides without asking (the questions beyond the budget, a question every one of
 whose options is read from a connected account) `Read.decided` names; the session answers those itself.
+
+A request for software is answered with no plan (ADR 0104): `software` reads that answer.
 """
 
 from __future__ import annotations
@@ -84,6 +86,25 @@ class Read(NamedTuple):
     decided: dict[str, str]  # question id -> why Athena answers it herself
     dropped: list[str]  # questions that changed nothing in the blueprint
     reading: str  # her narration, when the model wrote one
+
+
+class Software(NamedTuple):
+    """What she answers in place of a plan when the request is for software."""
+
+    name: str
+    new: bool  # nothing is there yet; False: it changes software that is there already
+    reading: str
+
+
+def software(raw: Any) -> Software | None:
+    """That answer, or None when it is none: then the answer is a plan, or not one."""
+    found = raw.get("software") if isinstance(raw, dict) else None
+    if not isinstance(found, dict) or not isinstance(found.get("name"), str):
+        return None
+    name = " ".join(found["name"].split())[:BUILDUP_TITLE_MAX].strip()
+    said = raw.get("reading")
+    narration = " ".join(said.split())[:READING_MAX] if isinstance(said, str) else ""
+    return Software(name, found.get("new") is not False, narration) if name else None
 
 
 class _Bad(Exception):

@@ -206,6 +206,9 @@ A_FOLDER = Fence(
 A_GROWTH = Fence(
     None, "a growing project's plan call: it offers no tools; its answer is a plan the person reads and signs"
 )
+AN_IDEA = Fence(
+    None, "a person's own words about software they want: the call offers no tools; its answer is questions"
+)
 A_KEPT_NEED = Fence(
     None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
 )
@@ -244,6 +247,7 @@ FENCES: dict[str, Fence] = {
     "athena.browser.actions.act": THE_PAGE,
     "athena.browser.actions.execute": AN_OUTCOME,
     "athena.buildup.adopt._messages": A_FOLDER,  # LIFECYCLE.md, 6: a folder she is pointed at
+    "athena.buildup.idea.by_engine": AN_IDEA,  # ADR 0104: an idea that has no folder yet
     "athena.buildup.reading.about_project": A_GROWTH,  # the records and facts of a project being grown
     "athena.openwork.first._messages": A_FOLDER,  # its goals, drafted from the answers and the folder
     "athena.chores.portal": THE_PORTAL,

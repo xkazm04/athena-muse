@@ -17,6 +17,7 @@ one read-only signature.
 | `GET /buildups` | the build-ups not signed yet, newest first |
 | `GET` / `DELETE /buildups/{id}` | the build-up as the wire carries it; abandon one not signed |
 | `POST /buildups/{id}/say` | NDJSON (`start`, `text`, `buildup`, `done`, or `error`): with no body she reads the sentence and writes the plan (again after a stop); `{profile}` reads it again under the person's correction; `{question, text}` reads the person's own words as that answer |
+| `POST /buildups/{id}/folder` `{how, name?, folder?}` | where software is built (`make`, `have` or `none`), asked when the sentence is a request for it ([below](#an-idea-for-software)) |
 | `PUT /buildups/{id}/answers/{question}` `{values, note?, payload?}` | an answer, or a change to one; what no longer applies is pruned |
 | `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
 | `POST /buildups/{id}/decide-rest` | every open question takes her suggestion |
@@ -52,6 +53,30 @@ one read-only signature.
 
 A build-up is kept in the daemon's store (`buildups`, `workspaces`), erased with its project and
 included in the export.
+
+## An idea for software
+
+Software is files in a folder, so a request for it has to have one before a plan means anything
+([ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md)).
+
+- **She says so instead of planning.** At the first reading of a new sentence the engine may answer
+  `{reading, software: {name, new}}`. Nothing is planned: the build-up stays `reading` and carries `place`,
+  her question where it is built, with a name, a path where nothing stands yet, whether git is on this computer
+  and which coding agents are. A project that grows, and one that starts from a playbook, are not asked. `say`
+  is refused until it is answered (`openwork.idea.first`).
+- **Three answers.** `make`: the build-up carries `makes` (name, folder, agents); sent again before the
+  signature it changes them. `have`: the folder is checked as an adopted one is, and the build-up becomes its
+  onboarding with the person's sentence as the request ([open work](open-work.md#the-onboarding)). `none`: it is
+  planned like any request, and the plan call is told that nobody builds from it.
+- **The questions are about the idea** (`buildup/idea.py`): purpose, features, up to four of her own, when she
+  may build, and whether the program that builds may run. One call with no tools and one repair; the sentence is
+  fenced as outside text. The scripted engine reads by rule: the first sentence is the purpose, each one after
+  it a feature. The goals follow the answers, as they do for an adopted folder (`openwork/first.py`), with a
+  first version to try at the head.
+- **The signature** makes the folder, `README.md`, `.gitignore`, a git history with one commit and the project,
+  or none of them: when a later step fails, what was made is taken back. Refused, with a code the window words
+  (`openwork.idea.*`), are a path where something stands already, a drive that is not there and a name Windows
+  keeps for a device; the rules for an adopted folder hold too. From then on it is one.
 
 ## Growing keeps the person's words
 
@@ -110,6 +135,12 @@ the concept and `--check` fails on drift.
   scripts/golden_buildup.mjs --check` pass unchanged (the daemon's copy of the paths is not touched:
   the door orders the plan). Walked on the showcase daemon (22 December 2026, Chromium): the calibrate
   build-up opens on its samples, the place one on its pin, the pick one on its decision, as before.
+
+- An idea for software (`tests/test_idea.py`): what is asked first and of whom, each of the three answers, each
+  refused path, a folder that is there and empty, a discarded idea leaving nothing on the disk, a step that
+  fails after the folder was made (a folder that was there stays), the readme and the first commit, a model's
+  reading cut to its limits and repaired once, and that only the person's own pick lets the program run. Played
+  in the app with Claude Code (Sonnet) on 26 December 2026, once, from the sentence to a signed folder.
 
 ## Measures (FRAMEWORK §10)
 
@@ -221,6 +252,9 @@ the first overview, signatures declined) wait for real use.
   answered by the person and the rest decided for them (`python -m athena.buildup.measure --decided`,
   about 3 s): median 628 characters, largest 1,007; own words add to that up to the bound. Whether her
   replies change on a real model is not measured (`tests/test_buildup_decided.py`: what she is told).
+
+- **An idea for software gets a folder of its own** is
+  [ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md) (26 December 2026).
 
 ## Open
 

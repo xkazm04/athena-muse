@@ -55,6 +55,7 @@ export const places = {
   // build-ups that stopped before their signature
   "places.unfinished": "Not finished",
   "places.unfinished.reading": "Still being read",
+  "places.unfinished.place": "She asks where it is built",
   "places.unfinished.stopped": "Reading stopped",
   "places.unfinished.ready": "Ready to sign",
   "places.unfinished.answered": "{n} of {total} answered",

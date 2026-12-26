@@ -107,6 +107,7 @@ export const places = {
   // build-ups that stopped before their signature
   "places.unfinished": "غير مكتملة",
   "places.unfinished.reading": "ما زالت قيد القراءة",
+  "places.unfinished.place": "تسأل أين يُبنى",
   "places.unfinished.stopped": "توقفت القراءة",
   "places.unfinished.ready": "جاهزة للتوقيع",
   "places.unfinished.answered": "المُجاب عنها: {n} من {total}",

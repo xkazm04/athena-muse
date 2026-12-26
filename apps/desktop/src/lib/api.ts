@@ -205,6 +205,7 @@ import {
   type BuildUpAbandoned,
   type BuildUpEvent,
   type BuildUpList,
+  type BuildUpFolderBody,
   type BuildUpSayBody,
   type BuildUpSignBody,
   type BuildUpSigned,
@@ -804,6 +805,10 @@ export const buildUpSay = (
   onEvent: (e: BuildUpEvent) => void,
   signal?: AbortSignal,
 ) => streamNdjson<BuildUpEvent>("POST", path(ROUTES.buildup_say, { id }), body, onEvent, signal);
+/** Where the software of a request is built (ADR 0104): in a folder its signature makes, in one that is
+ *  there, or nowhere. Go on with `buildUpSay`. */
+export const placeBuildUp = (id: string, body: BuildUpFolderBody) =>
+  request<BuildUp>("POST", path(ROUTES.buildup_folder, { id }), body);
 /** Answers, or changes an answer; `last.pruned` names the answers that no longer apply. */
 export const answerBuildUp = (id: string, question: string, body: AnswerBody) =>
   request<BuildUp>("PUT", path(ROUTES.buildup_answer, { id, question }), body);

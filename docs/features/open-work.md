@@ -1,8 +1,8 @@
 # Open-ended work: a folder Athena works on
 
 The third kind of need in [the lifecycle](../concepts/next-gen-ui/LIFECYCLE.md) (section 6): the person
-points Athena at a git repository, a few questions settle what it is for and how she may work on it, and
-from then on she keeps its roadmap. A project adopted this way has `life: "open"`.
+points Athena at a git repository, or has her make one for an idea, a few questions settle what it is for and
+how she may work on it, and from then on she keeps its roadmap. A project adopted this way has `life: "open"`.
 
 ## Adopting a folder
 
@@ -77,6 +77,14 @@ hidden or reordering character is neither proposed nor kept, so it reads on the 
 
 The signature shows each of the first priorities with its why, its goals and their "done when", as a run
 is told them: a model may have written them, and the night host may start one unasked.
+
+**A request for software comes here too** ([ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md),
+[the build-up](buildup.md#an-idea-for-software)). When its folder is there already, this is that folder's
+onboarding with the person's sentence at its head: the request, what the reading looks for and the brief. When it
+is still to be made, the questions are about the idea alone and the signature makes it. What is asked above about
+commands, agents and containment is then settled: the features come first, the coding agents on this computer, no
+sandbox and no command by name, and the consent is asked as one plain question. It begins with a first version to
+try.
 
 ## The roadmap
 
@@ -434,9 +442,13 @@ is shown (the branch moves while it waits), and merging first and warning after.
 **A run starts from the finished work that waits, and a line is signed in its order** is
 [ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md). **The computer is kept awake on a
 yes, and sleep is no time worked** is [ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md).
+**An idea for software gets a folder of its own** is
+[ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md).
 
 ## Verified
 
+- `tests/test_idea.py` and `lumen/openwork/idea.test.tsx`: a folder made for an idea, told in
+  [the build-up](buildup.md#how-it-was-verified).
 - `tests/test_runs_slept.py`: an agent broken off by a sleep, one never heard of again, one that goes on; the
   goal going on from the work, by day and at night, and a night that ends all the same; a check asked again.
   The sleep is a clock moved by the test. `tests/test_awake.py`: what the morning says of it.

@@ -1966,7 +1966,7 @@
     "slots": []
   },
   "openwork.adopt.data": {
-    "en": "Athena keeps her own data there, and writes nothing into a project's folder. Point her at a folder apart from it.",
+    "en": "Athena keeps her own data there, and a project's folder stays apart from it. Point her at another folder.",
     "slots": []
   },
   "openwork.adopt.git": {
@@ -2012,6 +2012,32 @@
   "openwork.draft.not_open": {
     "en": "Only an open-ended project has a roadmap.",
     "slots": []
+  },
+  "openwork.idea.drive": {
+    "en": "There is no such drive on this computer.",
+    "slots": []
+  },
+  "openwork.idea.first": {
+    "en": "Say first where it is built.",
+    "slots": []
+  },
+  "openwork.idea.name": {
+    "en": "Give it a name of 1 to 40 characters.",
+    "slots": []
+  },
+  "openwork.idea.settled": {
+    "en": "Where it is built is settled already.",
+    "slots": []
+  },
+  "openwork.idea.there": {
+    "en": "There is something at that place already. Pick another place, or say that it has a folder.",
+    "slots": []
+  },
+  "openwork.idea.unmade": {
+    "en": "The folder could not be made: {reason}. Nothing was left there.",
+    "slots": [
+      "reason"
+    ]
   },
   "openwork.onboard.consent": {
     "en": "Choose one of the two. She never takes this one from words.",

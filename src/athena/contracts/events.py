@@ -40,6 +40,7 @@ AppEventType = Literal[
     "links",
     "usage",
     "lab_changed",  # ADR 0101 (Think lab)
+    "buildup_changed",  # ADR 0104
 ]
 
 
@@ -79,6 +80,7 @@ class AppEvent(TypedDict):
     links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
     lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
     the revision drawn is newer; one that only changed what she is on carries the same revision).
+    buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
     """
 
     type: AppEventType
@@ -109,3 +111,4 @@ class AppEvent(TypedDict):
     voice: NotRequired[VoiceStatus]  # ADR 0069
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
     lab_rev: NotRequired[int]  # lab_changed
+    buildup_id: NotRequired[str]  # buildup_changed

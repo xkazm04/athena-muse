@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import AnswerSource, EngineId, Phrase, RecordKind
-from athena.contracts.projects import Retention, SpaceSummary
+from athena.contracts.projects import CodingAgent, Retention, SpaceSummary
 from athena.contracts.stream import DoneEvent, ErrorEvent, StartEvent, TextEvent, TurnStamp
 from athena.contracts.trust import KeepApplied, KeepBody, KeepReview, Receipt, SpendCaps
 
@@ -376,6 +376,26 @@ class CarryLine(TypedDict):
     line: str
 
 
+class FolderAsk(TypedDict):
+    """ADR 0104: the request is for software. Software is built in a folder, so she asks where before she
+    plans anything; what stands here is read each time, so it is as this computer is now."""
+
+    name: str  # the project's name, as she read it
+    folder: str  # where she would make one: a full path nothing stands at
+    new: bool  # False: the request reads as work on software that is there already
+    git: bool  # git is on this computer; without it no folder can be worked in
+    agents: list[CodingAgent]  # the coding agents on this computer; with none, nothing can be built yet
+
+
+class FolderMade(TypedDict):
+    """The folder a signature makes (ADR 0104): with a history of its own, a readme that holds the idea and
+    the answers, and a list of what stays out of the history. Nothing of it is there before."""
+
+    name: str
+    folder: str
+    agents: list[CodingAgent]  # the coding agents on this computer now; with none, nothing can be built yet
+
+
 class BuildUp(TypedDict):
     """A build-up session: the sentence, the plan once Athena has read it, the answers and what the
     daemon computes from them. `rev` grows with every change; a signature names the one it was shown."""
@@ -401,6 +421,11 @@ class BuildUp(TypedDict):
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
     #: LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up.
     adopts: NotRequired[str]
+    #: She waits to hear where the software of this request is built (POST /buildups/{id}/folder); there is
+    #: no plan before that.
+    place: NotRequired[FolderAsk]
+    #: An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding.
+    makes: NotRequired[FolderMade]
     #: An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet.
     drafting: NotRequired[bool]
     #: Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
@@ -444,6 +469,17 @@ class BuildUpSayBody(TypedDict):
     question: NotRequired[str]
     text: NotRequired[str]
     profile: NotRequired[Profile]
+
+
+class BuildUpFolderBody(TypedDict):
+    """POST /buildups/{id}/folder: where the software of the request is built (ADR 0104). `make`: in a new
+    folder, which the signature makes; sent again before that, the name and the folder change. `have`: in
+    a folder that is there, the top of a git repository. `none`: nowhere, it is only planned here. Then
+    `say` reads on. Answers the build-up."""
+
+    how: Literal["make", "have", "none"]
+    name: NotRequired[str]  # make: the project's name; omitted, as it stands
+    folder: NotRequired[str]  # a full path; make: omitted, as it stands
 
 
 class AnswerBody(TypedDict):

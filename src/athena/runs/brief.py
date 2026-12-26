@@ -13,7 +13,8 @@ _OPENING = (
     "You are working alone on one goal in a git working copy made for it. Nobody is there to answer you."
 )
 _RULES = (
-    "Read AGENTS.md or CLAUDE.md first when the repository has one, and follow it.",
+    "Read README.md first when the repository has one: it says what the project is for. Read AGENTS.md or "
+    "CLAUDE.md too when it has one, and follow it.",
     "Change only what this goal needs.",
     "Leave git to Athena: she commits what you changed on this branch after you finish, and a person merges "
     "it when they sign. Run no git command that commits, pushes, merges or changes remotes or branches.",

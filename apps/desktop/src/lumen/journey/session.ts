@@ -5,7 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { BuildUp, BuildUpEvent, BuildUpSayBody, KindPayload, Profile, Question } from "../../lib/contract";
+import type { BuildUp, BuildUpEvent, BuildUpFolderBody, BuildUpSayBody, KindPayload, Profile, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { lumenRoute, toHash } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
@@ -85,7 +85,8 @@ function take(b: BuildUp): void {
   useSession.setState({ id: b.id, buildup: b, status: "ready", stopped: b.stopped ?? (s.reading ? s.stopped : ""), engineStopped: b.stopped ? s.engineStopped : false });
 }
 
-/** Opens a build-up by id; one that has not been read yet is read. */
+/** Opens a build-up by id; one that has not been read yet is read, unless she waits to hear where its
+ *  software is built. */
 export async function openBuildUp(id: string): Promise<void> {
   const s = useSession.getState();
   if (s.id === id && (s.status === "ready" || s.status === "loading")) return;
@@ -95,7 +96,7 @@ export async function openBuildUp(id: string): Promise<void> {
     const b = await api.buildUp(id);
     if (useSession.getState().id !== id) return;
     take(b);
-    if (!b.plan && b.state === "reading" && !b.stopped) void readBuildUp();
+    if (!b.plan && !b.place && b.state === "reading" && !b.stopped) void readBuildUp();
   } catch (e) {
     if (useSession.getState().id !== id) return;
     if (api.isNotBuilt(e)) useSession.setState({ status: "planned", planned: e.reason });
@@ -228,6 +229,14 @@ export const answerQuestion = (q: Question, values: string[], payload?: KindPayl
 export const decideFor = (q: Question) => change(q.id, (id) => api.decideForMe(id, q.id));
 export const assumeFor = (q: Question) => change(q.id, (id) => api.notSureYet(id, q.id));
 export const decideRest = () => change(null, (id) => api.decideTheRest(id));
+
+/** Says where the software is built (ADR 0104), and she reads on; true once it is taken. An idea that has
+ *  its questions already only gets another name or folder. */
+export async function placeSoftware(body: BuildUpFolderBody): Promise<boolean> {
+  const placed = await change(null, (id) => api.placeBuildUp(id, body));
+  if (placed && !placed.plan) void readBuildUp();
+  return !!placed;
+}
 
 /** Clears what the last change said went wrong. */
 export function dismissFailure(): void {

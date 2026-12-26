@@ -54,6 +54,7 @@ export function useUnfinished(): Unfinished {
 /** How far one got, in a few words. */
 export function howFar(b: BuildUp): string {
   if (b.stopped) return t("places.unfinished.stopped");
+  if (b.place) return t("places.unfinished.place");
   if (!b.plan) return t("places.unfinished.reading");
   if (b.state === "ready") return t("places.unfinished.ready");
   const { answered, total } = counts(b);

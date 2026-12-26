@@ -182,6 +182,7 @@ ROUTES = {
     "buildups": "/buildups",
     "buildup": "/buildups/{id}",
     "buildup_say": "/buildups/{id}/say",
+    "buildup_folder": "/buildups/{id}/folder",
     "buildup_answer": "/buildups/{id}/answers/{question}",
     "buildup_decide": "/buildups/{id}/answers/{question}/decide",
     "buildup_assume": "/buildups/{id}/answers/{question}/assume",

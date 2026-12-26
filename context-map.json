@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1489
+    "files": 1493
   },
   "groups": [
     {
@@ -565,6 +565,7 @@
         "src/athena/buildup/decided.py",
         "src/athena/buildup/golden.json",
         "src/athena/buildup/golden.py",
+        "src/athena/buildup/idea.py",
         "src/athena/buildup/measure.py",
         "src/athena/buildup/plan.py",
         "src/athena/buildup/reading.py",
@@ -993,6 +994,8 @@
       "file_paths": [
         "apps/desktop/src/lumen/openwork/WorkStage.tsx",
         "apps/desktop/src/lumen/openwork/data.ts",
+        "apps/desktop/src/lumen/openwork/idea.test.tsx",
+        "apps/desktop/src/lumen/openwork/idea.tsx",
         "apps/desktop/src/lumen/openwork/model.ts",
         "apps/desktop/src/lumen/openwork/onboard.tsx",
         "apps/desktop/src/lumen/openwork/openwork.css",
@@ -1032,6 +1035,7 @@
         "tests/fixtures/runs_codex_failed.jsonl",
         "tests/runs_fake.py",
         "tests/runs_kit.py",
+        "tests/test_idea.py",
         "tests/test_openwork.py",
         "tests/test_openwork_done.py",
         "tests/test_openwork_own.py",

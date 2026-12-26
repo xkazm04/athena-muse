@@ -3,6 +3,9 @@ person's own words as an answer. Each is one call with no tools, ledgered on the
 JSON answer passes the door (plan.py, or the answer's checks here) before anything is kept. A plan the
 door refuses gets one repair round with the problems; a second refusal stops the reading with them.
 
+A new project's sentence may ask for software. That is answered with its name and no plan, because where it
+is built is settled first (ADR 0104, idea.py).
+
 An engine that cannot run, or a call that fails, raises EngineError with the reason: the build-up stops
 there and says why, and nothing switches to another engine (ADR 0006, ADR 0032)."""
 
@@ -10,7 +13,7 @@ from __future__ import annotations
 
 import json
 import typing
-from typing import Any
+from typing import Any, Literal
 
 from athena import language
 from athena.buildup import plan as plans
@@ -36,10 +39,14 @@ if typing.TYPE_CHECKING:
     from athena.app import Daemon
 
 PLAN_HEADING = "## Reading a request into a build-up plan"
+SOFTWARE_HEADING = "## When the request is for software"
+ONLY_PLAN_HEADING = "## This one is only planned"
 WORDS_HEADING = "## Reading the person's own words as an answer"
 GOLDEN_LINE = "Earlier golden path: "  # a grown build-up's earlier replay, which the scripted engine reads
 KEEP_KEY = "keep"  # a grown plan: the questions whose earlier answers still hold
 REPAIRS = 1
+#: Where software is built (idea.py): still to be asked, or nowhere, because it is only planned.
+Where = Literal["ask", "nowhere"]
 #: What the plan is told of a project it grows that was not built up, at most.
 PROJECT_HEADING = "## The project this grows, as it stands"
 PROJECT_BRIEF_CHARS = 1500
@@ -110,6 +117,24 @@ Rules:
 - Plain words throughout, never technical vocabulary."""
 
 
+SOFTWARE = f"""{SOFTWARE_HEADING}
+Software is files in a folder, so where it is built is settled before anything is planned. When what the
+person wants to have in the end is software that somebody has to write or change (an app, a website, a
+game, a script, a browser extension), write no plan. Answer with this JSON object only:
+
+{{"reading": "one or two plain sentences: what you understood they want to have",
+  "software": {{"name": "a short name, at most {BUILDUP_TITLE_MAX} characters", "new": true or false}}}}
+
+`new` is false when they speak of software of theirs that is there already. A request to choose, compare,
+buy, set up, plan, watch, review or write about software is not one for software, and neither is one for
+a document, a table, a schedule, a picture or work in services that exist: for those, write the plan."""
+
+ONLY_PLAN = f"""{ONLY_PLAN_HEADING}
+The request is for software, and the person chose to plan it here without building it. Plan the thinking:
+what it should do, for whom, what comes first, what it would take. What they get is that, a brief or a
+decision, never the software: nowhere say or draw that it is built, runs or is delivered."""
+
+
 def about_project(daemon: Daemon, space_id: str) -> str:
     """What a project that was not built up is, for the plan that grows it: its name, its brief, its kinds of
     record with their counts, its schedules' names and the facts signed into its own memory, fenced as
@@ -141,9 +166,12 @@ def _frame(
     memory: list[Answer] | None,
     about: str | None = None,
     repeats: bool = False,
+    where: Where | None = None,
     locale: Locale = "en",
 ) -> str:
     lines = [RULES, ""]
+    if where is not None:
+        lines += [SOFTWARE if where == "ask" else ONLY_PLAN, ""]
     if (words := language.json_lines(locale)) is not None:  # ADR 0089: her questions in the person's language
         lines += [words, ""]
     lines.append("Connected accounts you can read: " + (", ".join(connected) if connected else "none") + ".")
@@ -191,6 +219,7 @@ def plan_messages(
     memory: list[Answer] | None = None,
     about: str | None = None,
     repeats: bool = False,
+    where: Where | None = None,
     locale: Locale = "en",
 ) -> list[dict[str, Any]]:
     frame = _frame(
@@ -200,6 +229,7 @@ def plan_messages(
         memory=memory,
         about=about,
         repeats=repeats,
+        where=where,
         locale=locale,
     )
     return [{"role": "system", "content": frame}, {"role": "user", "content": sentence}]
@@ -223,9 +253,11 @@ def write_plan(
     memory: list[Answer] | None = None,
     about: str | None = None,
     repeats: bool = False,
-) -> tuple[plans.Read, list[str]]:
-    """The plan, and for a grown one the questions it keeps; EngineError when the engine fails or the
-    door refuses the plan after the repair round."""
+    where: Where | None = None,
+) -> tuple[plans.Read | plans.Software, list[str]]:
+    """The plan, and for a grown one the questions it keeps; or, while `where` it is built is still to be
+    asked, that the request is for software. EngineError when the engine fails or the door refuses the plan
+    after the repair round."""
     messages = plan_messages(
         sentence,
         connected=connected,
@@ -234,10 +266,13 @@ def write_plan(
         memory=memory,
         about=about,
         repeats=repeats,
+        where=where,
         locale=language.of(daemon.settings),
     )
     for attempt in range(REPAIRS + 1):
         text = call_model(daemon, engine, space_id, messages, "design", "buildup:plan")
+        if where == "ask" and (found := plans.software(first_object(text, "software"))) is not None:
+            return found, []
         raw = first_object(text, "questions")
         result = plans.read(raw, profile=profile, connected=connected)
         if result.plan is not None:
