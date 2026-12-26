@@ -80,6 +80,8 @@ class Keeper:
 
     def start(self, daemon: Daemon) -> None:
         """Follows the setting from now on, wherever it is changed."""
+        if power.available():  # what a window is told until the first look
+            self._stands = (power.plugged_in(), False, daemon.usage.params.get(SETTING))
 
         def heard(event: AppEvent) -> None:
             if event["type"] == "usage":
@@ -92,8 +94,8 @@ class Keeper:
         if not power.available():
             return
         with self._lock:
-            if self._request is not None and self._slept():
-                self._stands = None  # a window that asked since was told that it is not held
+            # a window that asked after a sleep was told that it is not held
+            slept = self._request is not None and self._slept()
             plugged, given = power.plugged_in(), daemon.usage.params.get(SETTING)
             if plugged and given == "yes" and wanted(daemon):
                 self._hold()
@@ -102,7 +104,7 @@ class Keeper:
             held = self._request is not None
             self._looks.append(Look(clock.now(), plugged, held))
             before, self._stands = self._stands, (plugged, held, given)
-            changed = before != self._stands
+            changed = slept or before != self._stands
         if changed:
             daemon.events.publish({"type": "standing_changed"})
 

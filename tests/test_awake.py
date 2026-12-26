@@ -19,6 +19,7 @@ from athena.engine import EngineError
 from athena.routines.host import Host
 from athena.runs import night as nights
 from athena.standing import night as standing
+from athena.standing.awake import Keeper
 from athena.usage.readers import Reading, Window
 from runs_kit import Kit, git, goal, kit
 
@@ -303,7 +304,7 @@ def test_the_windows_hear_every_change_and_nothing_else(
         return n
 
     look(kit, now, at(12))
-    heard()  # the first look says how things stand
+    heard()  # a test has its own mains only since the daemon started
     look(kit, now, at(12, 1))
     assert heard() == 0
     agree(kit)
@@ -315,6 +316,23 @@ def test_the_windows_hear_every_change_and_nothing_else(
     assert look(kit, now, at(21, 30)) and heard() == 1  # it slept: one that asked meanwhile was told no
     mains.plugged = False
     assert not look(kit, now, at(21, 31)) and heard() == 1  # the plug, and with it the request
+
+
+@pytest.mark.parametrize(("change", "times"), [("nothing", 0), ("the plug", 1), ("the answer", 1)])
+def test_the_first_look_tells_the_windows_what_changed_since_the_start(
+    kit: Kit, now: list[datetime], mains: Mains, change: str, times: int
+) -> None:
+    keeper = Keeper()
+    keeper.start(kit.daemon)
+    told: list[AppEvent] = []
+    kit.daemon.events.listen(told.append)
+    if change == "the plug":
+        mains.plugged = False
+    elif change == "the answer":
+        agree(kit)
+    for _ in range(2):
+        keeper.look(kit.daemon)
+    assert [e["type"] for e in told] == ["standing_changed"] * times
 
 
 @pytest.mark.parametrize(("opens", "held"), [(at(3, 0, 4), True), (at(9, 0, 4), False), (None, False)])
