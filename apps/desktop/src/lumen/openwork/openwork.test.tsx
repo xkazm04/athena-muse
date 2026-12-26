@@ -643,6 +643,25 @@ describe("a goal whose run waits for the signature", () => {
     expect(api.changeRoadmap).not.toHaveBeenCalled();
   });
 
+  it("looks again until the card is there that a finished run is signed with, and then no more", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, card: undefined }] });
+      await open({ goals: goals("review"), unsandboxed_agreed: true });
+      const row = await openGoal();
+      await waitFor(() => expect(panel("Runs").textContent).toContain("To review"));
+      expect(buttons(row)).toEqual([]);
+      vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+      expect(buttons(row)).toEqual(["Open the merge"]);
+      vi.mocked(api.agentRuns).mockClear();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(20000)));
+      expect(api.agentRuns).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers to go on from kept work or to start over, and sends which", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, status: "failed", card: undefined, kept: true }] });
     await open({ goals: goals("failed") });

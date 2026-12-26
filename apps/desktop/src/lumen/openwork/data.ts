@@ -65,6 +65,10 @@ export function useRoadmap(id: string, updated: string): RoadmapHandle {
 /** How often a run under way is looked at again. */
 const RUNNING_EVERY_MS = 5000;
 
+/** Something of the run is still to come: its end, its merge, or the card its signature needs, which is filed
+ *  a moment after the run says it waits for one. */
+const underWay = (run: AgentRun): boolean => run.status === "running" || !!run.merging || (run.status === "review" && !run.card);
+
 export interface Runs {
   /** False while this version of the daemon cannot run agents (501). */
   built: boolean;
@@ -95,7 +99,7 @@ export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
     reload();
   }, [updated, reload]);
   useEffect(() => {
-    if (load.state !== "ready" || !load.data.runs.some((r) => r.status === "running" || r.merging)) return;
+    if (load.state !== "ready" || !load.data.runs.some(underWay)) return;
     const timer = setTimeout(reload, RUNNING_EVERY_MS);
     return () => clearTimeout(timer);
   }, [load, reload]);
