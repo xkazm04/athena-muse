@@ -136,7 +136,7 @@ registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (bl
 
 ## Think lab's canvas
 
-`src/lumen/lab/` draws one large design on the whole window (ADR NEXT-a, `docs/features/think-lab.md`).
+`src/lumen/lab/` draws one large design on the whole window (ADR 0101, `docs/features/think-lab.md`).
 `<LabStage lab={lab} panel pill offer picture onKeep onIdea onAbout/>` needs a `Lab` and nothing else: it reads
 no store and calls no daemon. It holds only where the person stands and what is marked.
 

@@ -1,4 +1,4 @@
-"""What a model wrote, as plain text (ADR NEXT-a, lab/plain.py): marks that surround words go, and nothing
+"""What a model wrote, as plain text (ADR 0101, lab/plain.py): marks that surround words go, and nothing
 that only looks like one does."""
 
 from __future__ import annotations

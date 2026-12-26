@@ -1,4 +1,4 @@
-"""The scripted engine's answers in a lab (ADR NEXT-a): questions, drafts, words, scenes and what pages say by
+"""The scripted engine's answers in a lab (ADR 0101): questions, drafts, words, scenes and what pages say by
 rule, deterministic and marked simulated. The engine recognises the calls by their headings (lab/prompts.py);
 what it answers is read and checked like a model's (lab/reading.py). It cannot search or draw itself: a scene
 and a thing to look up are named only where the call offers them."""

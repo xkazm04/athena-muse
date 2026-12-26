@@ -1,4 +1,4 @@
-"""What Athena prepares behind a lab (ADR NEXT-a, docs/features/think-lab.md): questions kept ready, drafts
+"""What Athena prepares behind a lab (ADR 0101, docs/features/think-lab.md): questions kept ready, drafts
 that rest, the person's own words, and everything that may happen while a model is still writing.
 
 The model here answers what the test gives it; `during` is what the person does while it writes."""

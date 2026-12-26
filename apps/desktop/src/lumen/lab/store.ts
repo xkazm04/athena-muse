@@ -1,4 +1,4 @@
-// The lab on screen (ADR NEXT-a): read from the daemon, moved only through its routes, one move at a time. A
+// The lab on screen (ADR 0101): read from the daemon, moved only through its routes, one move at a time. A
 // lab is drawn as the daemon last answered it, never an older one over a newer. The question the person is
 // reading stays the one on show while it still waits, whatever she puts in front of it behind their back; only
 // what they caused themselves takes its place, and then it comes after that.

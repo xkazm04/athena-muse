@@ -1,1 +1,1 @@
-"""Think lab: designing something large from an empty page (ADR NEXT-a, docs/features/think-lab.md)."""
+"""Think lab: designing something large from an empty page (ADR 0101, docs/features/think-lab.md)."""

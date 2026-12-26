@@ -148,7 +148,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     was.current = here;
   }, [here]);
   const once = project?.life === "once";
-  // A design in Think lab stands whole on a stage of its own, whatever phase the address names (ADR NEXT-a).
+  // A design in Think lab stands whole on a stage of its own, whatever phase the address names (ADR 0101).
   const design = route.view === "lumen" && !!project?.lab;
   // These pages show her words themselves, in a panel of their own: the shell keeps no second copy of them.
   const ownWords = once || design;

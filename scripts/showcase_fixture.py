@@ -16,7 +16,7 @@ simulated, on a data folder of their own.
 - Vinohrady (simulated), in Use: golden path 5 signed; asking prices and days listed of twelve example
   listings nearby, the papers for the listing, two photos, and a booking waiting for a signature.
 
-Beside the five, a design in Think lab (ADR NEXT-a), Lighthouse keepers (simulated): the invented game the
+Beside the five, a design in Think lab (ADR 0101), Lighthouse keepers (simulated): the invented game the
 window's tests use, answered into six areas under one sentence, with two drafts and a question waiting.
 
 Each project's report is arranged by the scripted engine's showcase play (athena.engine.showcase), as a

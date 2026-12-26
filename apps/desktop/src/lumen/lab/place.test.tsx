@@ -319,7 +319,9 @@ describe("a question about looks", () => {
 
   it("shows its pictures large by itself, once, each with its name, its sentence and what drew it", async () => {
     await open(withPictures());
-    expect(sheet()!.getAttribute("aria-label")).toBe("(Simulated) one?");
+    // named apart from the panel, or the question would be read twice
+    expect(sheet()!.getAttribute("aria-label")).toBe("The pictures, large");
+    expect(within(sheet()!).getByRole("group", { name: "(Simulated) one?" })).toBeTruthy();
     expect(look(/Yes to one/).textContent).toContain("It gives more and costs time.");
     expect(within(sheet()!).getAllByText("Generated")).toHaveLength(2);
     // in the panel the small ones carry no mark on them

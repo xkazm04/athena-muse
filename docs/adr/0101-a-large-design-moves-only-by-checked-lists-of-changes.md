@@ -1,6 +1,6 @@
-# NEXT-a - A large design moves only by checked lists of changes
+# 0101 - A large design moves only by checked lists of changes
 
-Status: proposed
+Status: accepted
 Date: 2026-12-26
 
 ## Context

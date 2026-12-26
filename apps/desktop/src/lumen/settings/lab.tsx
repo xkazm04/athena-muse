@@ -1,4 +1,4 @@
-// Settings, Think lab (ADR NEXT-a): what she may use while the person designs. Pictures and looking things up
+// Settings, Think lab (ADR 0101): what she may use while the person designs. Pictures and looking things up
 // are where a design's own question leads ("she has no image tool"), drafting ahead is what she does unasked.
 // Only what the daemon answers is shown, each with its range.
 

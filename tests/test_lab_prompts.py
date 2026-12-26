@@ -1,4 +1,4 @@
-"""What a lab's calls say (ADR NEXT-a, lab/prompts.py): the person's words, the whole design under a budget,
+"""What a lab's calls say (ADR 0101, lab/prompts.py): the person's words, the whole design under a budget,
 and everything that is not to come back."""
 
 from __future__ import annotations

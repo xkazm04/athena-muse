@@ -1,4 +1,4 @@
-"""What a design needs to know from the web (ADR NEXT-a): a search, at most three pages read, and one model
+"""What a design needs to know from the web (ADR 0101): a search, at most three pages read, and one model
 call that says what they mean for the design.
 
 Her drafts name what to look up, at most `lab_lookups_max` at a time; the person's own words may ask for it

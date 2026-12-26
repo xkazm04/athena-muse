@@ -1,5 +1,5 @@
 // What gives way in the conversation's panel so that the question and all its answers stand in sight (ADR
-// NEXT-a): first the words about the last round, then what only explains the question. Each step is tried on
+// 0101): first the words about the last round, then what only explains the question. Each step is tried on
 // the page as it stands, the most said first, and nothing given up is lost: "More" shows it whole, and then
 // the panel scrolls. The sheet (lab.css, `data-less`) says how each looks.
 

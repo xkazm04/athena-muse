@@ -1,4 +1,4 @@
-"""Group `projects`: Think lab, where a person designs something large from an empty page (ADR NEXT-a)."""
+"""Group `projects`: Think lab, where a person designs something large from an empty page (ADR 0101)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Literal, NotRequired, TypedDict
 from athena.contracts.base import Phrase
 from athena.contracts.records import PictureRef
 
-# --- Think lab (ADR NEXT-a, docs/features/think-lab.md) -------------------------------------------------
+# --- Think lab (ADR 0101, docs/features/think-lab.md) -------------------------------------------------
 # The design is areas that hold points. It moves only by a short list of changes, checked one by one at one
 # door (`lab/changes.py`); nothing is ever deleted. An option of a question, an idea, a draft and a way out
 # of a clash all carry the same list, so a pick changes the canvas at once and no model has to be waited for.

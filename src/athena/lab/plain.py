@@ -1,4 +1,4 @@
-"""A model's words as they are shown: plain text (ADR NEXT-a). Pure.
+"""A model's words as they are shown: plain text (ADR 0101). Pure.
 
 Nothing in Think lab draws a mark, so the calls ask for none (`prompts.VOICE`) and what comes all the same is
 taken off here, before anything of an answer is read: marks that surround words, a heading's `#`, and what

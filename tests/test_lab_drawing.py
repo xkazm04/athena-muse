@@ -1,4 +1,4 @@
-"""The pictures of a design (ADR NEXT-a, docs/features/think-lab.md): which are drawn and when, what stands
+"""The pictures of a design (ADR 0101, docs/features/think-lab.md): which are drawn and when, what stands
 meanwhile, and what happens when one is not drawn; and the question whether to connect a tool that is missing.
 
 The drawer writes flat labelled pictures, each of its own colour, and remembers what it was asked."""

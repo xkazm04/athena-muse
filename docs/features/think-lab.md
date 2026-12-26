@@ -1,7 +1,7 @@
 # Think lab - something large, designed from an empty page
 
 Built 2026-12-26: the design and its rounds, the questions and drafts Athena prepares by herself, the
-person's own words, looking things up on the web, and pictures. Decisions: [ADR NEXT-a](../adr/NEXT-a-a-large-design-moves-only-by-checked-lists-of-changes.md). Contract:
+person's own words, looking things up on the web, and pictures. Decisions: [ADR 0101](../adr/0101-a-large-design-moves-only-by-checked-lists-of-changes.md). Contract:
 `src/athena/contracts/lab.py`.
 
 ## What it does

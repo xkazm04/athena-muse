@@ -818,7 +818,7 @@ export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
 
-// Think lab (ADR NEXT-a). `id` is the lab's project. Every change answers the whole lab and its round.
+// Think lab (ADR 0101). `id` is the lab's project. Every change answers the whole lab and its round.
 export const labs = async () => (await request<LabList>("GET", ROUTES.labs)).labs;
 /** A new, empty lab from one sentence. Nothing is asked yet: `thinkLab` starts the first question. */
 export const startLab = (body: LabNew) => request<Lab>("POST", ROUTES.labs, body);

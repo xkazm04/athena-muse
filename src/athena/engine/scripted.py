@@ -539,7 +539,7 @@ def _buildup_json(system: str, user: str) -> str | None:
 
 
 def _lab_json(system: str, user: str) -> str | None:
-    """A lab's three calls (ADR NEXT-a), deterministic and marked simulated."""
+    """A lab's three calls (ADR 0101), deterministic and marked simulated."""
     from athena.lab.scripted import answer  # imported here, as the build-up's
 
     return answer(system, user)

@@ -1,4 +1,4 @@
-// Think lab's stage: one design on the whole window, drawn from a `Lab` alone (ADR NEXT-a). The canvas, the
+// Think lab's stage: one design on the whole window, drawn from a `Lab` alone (ADR 0101). The canvas, the
 // page of a card or a point over it, the line under it, and beside it the place for the question's panel. It
 // keeps where the person stands and nothing else: every act is a callback, and every change comes back as a
 // new lab. Escape steps back through the shell's own layers, so it closes a sheet or a popover first.

@@ -1,4 +1,4 @@
-"""The one door a lab's design changes through (ADR NEXT-a): each change stands or falls alone, nothing is
+"""The one door a lab's design changes through (ADR 0101): each change stands or falls alone, nothing is
 deleted, and taking rounds back gives exactly the design there was, over random rounds as well."""
 
 from __future__ import annotations

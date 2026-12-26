@@ -1,4 +1,4 @@
-"""Writes the labs the window is built and tested on, through the daemon's own rules (Think lab, ADR NEXT-a).
+"""Writes the labs the window is built and tested on, through the daemon's own rules (Think lab, ADR 0101).
 
     uv run python scripts/lab_fixture.py            writes apps/desktop/src/lumen/lab/testing/labs.json
     uv run python scripts/lab_fixture.py --check    changes nothing; exit 1 when the committed file differs

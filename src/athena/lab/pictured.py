@@ -1,4 +1,4 @@
-"""Which picture stands for an area or a look, and which is still to be drawn (ADR NEXT-a). Pure.
+"""Which picture stands for an area or a look, and which is still to be drawn (ADR 0101). Pure.
 
 Pictures are kept beside the design (`Kept["pictures"]`), each with the scene it shows and the look it was
 drawn in, so no round makes one and no undo loses one: an area that comes back, or a look that was taken

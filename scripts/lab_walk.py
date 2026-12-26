@@ -1,4 +1,4 @@
-"""Walks a lab on a real engine through its real routes, the way a person would (Think lab, ADR NEXT-a).
+"""Walks a lab on a real engine through its real routes, the way a person would (Think lab, ADR 0101).
 
     uv run python scripts/lab_walk.py --engine claude_code --model sonnet
     uv run python scripts/lab_walk.py --engine codex --subject tools --rounds 12

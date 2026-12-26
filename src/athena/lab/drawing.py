@@ -1,4 +1,4 @@
-"""The pictures of a design (ADR NEXT-a): one for each kept area, and one for each look a question offers.
+"""The pictures of a design (ADR 0101): one for each kept area, and one for each look a question offers.
 
 They are drawn one at a time and only while she is on nothing else for this lab, since a picture takes half a
 minute and no answer waits for it. A picture is kept beside the design (`lab/pictured.py`): it makes no round,

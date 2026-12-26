@@ -1,4 +1,4 @@
-"""What a design may use beside the model that thinks: who looks things up and who draws (ADR NEXT-a).
+"""What a design may use beside the model that thinks: who looks things up and who draws (ADR 0101).
 
 Each is there or says why not, in words and with what changes it; one that is missing is never the same as
 one that found nothing. Whether a tool can work is asked of this computer alone, so a lab can be read at any

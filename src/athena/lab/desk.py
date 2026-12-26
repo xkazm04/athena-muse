@@ -1,4 +1,4 @@
-"""What Athena is on in each lab now (ADR NEXT-a): the calls under way, and how her tools did lately, in
+"""What Athena is on in each lab now (ADR 0101): the calls under way, and how her tools did lately, in
 memory for the daemon's life.
 
 At most one call of each kind runs for a lab. A call that was ended (`stop`, or an undo that took the design

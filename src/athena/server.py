@@ -143,7 +143,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
-        *routes_lab.routes(daemon),  # ADR NEXT-a: Think lab, a large design from one sentence
+        *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
         *need_asks.routes(daemon),  # panel: a question's own thread

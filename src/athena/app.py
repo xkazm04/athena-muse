@@ -78,7 +78,7 @@ class Daemon:
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
-    lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR NEXT-a)
+    lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
 
     @classmethod
     def open(

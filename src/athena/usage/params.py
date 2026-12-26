@@ -236,7 +236,7 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("overview_thread", "Draw the page's overview beside its parts", "flag", True),
     Param("listings_max", "Similar listings an overview shows, at most", "number", 12.0, 1, 30, "listings"),
-    # Think lab (ADR NEXT-a, think-lab.md): read by lab/think.py, lab/lookup.py and lab/drawing.py.
+    # Think lab (ADR 0101, think-lab.md): read by lab/think.py, lab/lookup.py and lab/drawing.py.
     Param("lab_ahead", "Draft ahead in a design while you think", "flag", True),
     Param(
         "lab_drafts_max",

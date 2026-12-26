@@ -1,4 +1,4 @@
-"""The showcase's design in Think lab (ADR NEXT-a): the one the window's tests draw, reached by answers, on
+"""The showcase's design in Think lab (ADR 0101): the one the window's tests draw, reached by answers, on
 the scripted engine and labelled simulated, so it can be looked at with `scripts/look.mjs`."""
 
 from __future__ import annotations

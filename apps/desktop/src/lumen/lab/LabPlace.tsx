@@ -1,4 +1,4 @@
-// Think lab's place (ADR NEXT-a). `#lab` begins a design from one sentence and lists the ones there are; a
+// Think lab's place (ADR 0101). `#lab` begins a design from one sentence and lists the ones there are; a
 // design itself stands on the same stage at its project's address: its canvas, the conversation beside it,
 // and the question box under both, whose words go to her reading of them and never to her chat.
 

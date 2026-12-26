@@ -1,4 +1,4 @@
-"""What a person picks from besides the next question (ADR NEXT-a, docs/features/think-lab.md): the ideas they
+"""What a person picks from besides the next question (ADR 0101, docs/features/think-lab.md): the ideas they
 ask for in their own words, those they take or refuse in words, the idea of hers that is due by rule, and the
 question they ask for."""
 

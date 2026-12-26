@@ -71,7 +71,7 @@ class SpaceSummary(TypedDict):
     kept_turn: NotRequired[str]
     #: A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise.
     built_up: NotRequired[bool]
-    #: A design worked on in Think lab (GET /labs/{id}, ADR NEXT-a); omitted for every other project.
+    #: A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project.
     lab: NotRequired[bool]
     #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
     #: the core look with the space's hue.

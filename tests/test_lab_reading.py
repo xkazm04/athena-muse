@@ -1,4 +1,4 @@
-"""What a model wrote for a lab, read (ADR NEXT-a, lab/reading.py): one bad part is left out with its reason
+"""What a model wrote for a lab, read (ADR 0101, lab/reading.py): one bad part is left out with its reason
 and the rest stands."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Lists of changes on their way into a design (ADR NEXT-a). Pure.
+"""Lists of changes on their way into a design (ADR 0101). Pure.
 
 `lab/changes.py` makes one list. Here a list written beside others is fitted to what is there by now
 (`homed`), and what makes one step of the person's together is put together: the ideas they took in their own

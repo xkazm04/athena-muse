@@ -107,7 +107,7 @@ TABLES: dict[str, dict[str, str]] = {
     "reuse_playbooks": {},
     # What coding agents did in a project (LIFECYCLE.md, 6): the goal, the branch, the report.
     "agent_runs": {"place": "folders and commits on this computer"},
-    # A design in Think lab and every round of it (ADR NEXT-a): the person's sentence, answers and points.
+    # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
 }

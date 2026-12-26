@@ -1,4 +1,4 @@
-"""One model call of a lab, whatever it is for (ADR NEXT-a): the engine, whether it may run now, the answer
+"""One model call of a lab, whatever it is for (ADR 0101): the engine, whether it may run now, the answer
 read and asked for once more, and what is kept when it did not work."""
 
 from __future__ import annotations

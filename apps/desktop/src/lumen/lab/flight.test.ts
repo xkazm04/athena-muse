@@ -1,5 +1,5 @@
 // A name under way is scaled, and measured then it is too small: what still glides is landed before the canvas
-// is measured again (flight.ts, ADR NEXT-a).
+// is measured again (flight.ts, ADR 0101).
 import { describe, expect, it, vi } from "vitest";
 import { land } from "./flight";
 

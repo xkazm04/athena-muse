@@ -1,4 +1,4 @@
-"""The labs and their rounds (ADR NEXT-a). A lab is one row, everything in it as JSON in `body`: the
+"""The labs and their rounds (ADR 0101). A lab is one row, everything in it as JSON in `body`: the
 person's sentence, the design (`lab/changes.py`), the questions ready, those put away, and how many ideas
 there ever were. A round is a row of its own, appended; the one later write to it marks it taken back. Both
 are erased with the project (spaces.erase) and carried by an export."""

@@ -1,4 +1,4 @@
-"""What a lab's calls say to a model (ADR NEXT-a, docs/features/think-lab.md): the next questions, drafting
+"""What a lab's calls say to a model (ADR 0101, docs/features/think-lab.md): the next questions, drafting
 ahead, the person's own words, what the pages she looked up mean for the design, and what its pictures show.
 Pure.
 

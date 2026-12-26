@@ -24,7 +24,7 @@ export type Route =
   | { view: "chores" }
   /** One chore, open over the library. */
   | { view: "chore"; id: string }
-  /** Think lab's door (ADR NEXT-a): begin a design, and the designs there are. A design itself opens at its
+  /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its
    *  project's address. */
   | { view: "lab" }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */

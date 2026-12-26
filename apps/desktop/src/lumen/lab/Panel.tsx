@@ -1,4 +1,4 @@
-// The conversation beside the canvas (ADR NEXT-a): what the person last did and what it changed, with "Take it
+// The conversation beside the canvas (ADR 0101): what the person last did and what it changed, with "Take it
 // back", and under it one question with everything needed to decide it. An answer goes with one click on its
 // option. What stands above a question is there before the question is and stays until the person moves on, so
 // nothing is pushed around while they read. It wears the decision panel's own rules (needs/decision.css).

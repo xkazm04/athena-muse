@@ -1,4 +1,4 @@
-"""What a model wrote for a lab, as questions, drafts, ideas, scenes and changes (ADR NEXT-a). Pure.
+"""What a model wrote for a lab, as questions, drafts, ideas, scenes and changes (ADR 0101). Pure.
 
 Every list of changes is tried, one change after another, on the design the call was given, through the one
 door (`lab/changes.py`). What does not fit there is left out here, with its reason for the repair and the

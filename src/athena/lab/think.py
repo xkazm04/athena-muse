@@ -1,4 +1,4 @@
-"""What Athena prepares behind a lab, off the person's way (ADR NEXT-a): the next questions, drafts ahead,
+"""What Athena prepares behind a lab, off the person's way (ADR 0101): the next questions, drafts ahead,
 the person's own words read as changes, things looked up, and pictures.
 
 A lab has at most one call of each kind under way (`lab/desk.py`). None holds `busy.turn`, so an answer never

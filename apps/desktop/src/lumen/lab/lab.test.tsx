@@ -1,4 +1,4 @@
-// Think lab's stage on simulated labs (LabStage.tsx, ADR NEXT-a): the three amounts, the steps in and out by
+// Think lab's stage on simulated labs (LabStage.tsx, ADR 0101): the three amounts, the steps in and out by
 // mouse, keys and wheel, the marks and the line that says them, one Tab stop, the order it is read in, both
 // directions, what gives way first, and one line heard after a round. How it stands on a real screen is held
 // by scripts/lab_fit.mjs: here nothing has a size unless a test gives it one.

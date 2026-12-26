@@ -1,4 +1,4 @@
-"""Think lab over HTTP (ADR NEXT-a, docs/features/think-lab.md): one lab walked from its sentence and taken
+"""Think lab over HTTP (ADR 0101, docs/features/think-lab.md): one lab walked from its sentence and taken
 back to nothing, over a restart; two windows at once; and a lab as a project, closed, exported and erased."""
 
 from __future__ import annotations

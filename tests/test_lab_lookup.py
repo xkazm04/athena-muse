@@ -1,4 +1,4 @@
-"""What a design needs to know from the web (ADR NEXT-a, docs/features/think-lab.md): what may be looked up,
+"""What a design needs to know from the web (ADR 0101, docs/features/think-lab.md): what may be looked up,
 what leaves this computer for it, and what a page can and cannot do to a design.
 
 The pages are a mock web read through the real reader; the searcher answers the addresses a test names."""

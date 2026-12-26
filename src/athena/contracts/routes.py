@@ -187,7 +187,7 @@ ROUTES = {
     "buildup_decide_rest": "/buildups/{id}/decide-rest",
     "buildup_sign": "/buildups/{id}/sign",
     "space_workspace": "/spaces/{id}/workspace",
-    # Think lab (ADR NEXT-a): `id` is the lab's project
+    # Think lab (ADR 0101): `id` is the lab's project
     "labs": "/labs",
     "lab": "/labs/{id}",
     "lab_answer": "/labs/{id}/answer",

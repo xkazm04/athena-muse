@@ -1,4 +1,4 @@
-"""What is done to a lab (ADR NEXT-a, docs/features/think-lab.md): a pick changes the design at once, every
+"""What is done to a lab (ADR 0101, docs/features/think-lab.md): a pick changes the design at once, every
 step can be taken back exactly, also after a restart, and a question that no longer fits is not asked.
 
 No model runs here: the questions, drafts and ideas are written by the tests, as Athena would bring them."""

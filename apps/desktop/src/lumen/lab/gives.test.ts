@@ -1,4 +1,4 @@
-// What gives way in the panel so that every answer stands in sight (gives.ts, ADR NEXT-a), over a body whose
+// What gives way in the panel so that every answer stands in sight (gives.ts, ADR 0101), over a body whose
 // height is counted by hand: each part so many lines, fewer with what is given up. How it stands in a real
 // panel is seen in the window.
 import { afterEach, describe, expect, it, vi } from "vitest";

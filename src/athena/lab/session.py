@@ -1,4 +1,4 @@
-"""What is done to a lab, by the person and by Athena (ADR NEXT-a, docs/features/think-lab.md).
+"""What is done to a lab, by the person and by Athena (ADR 0101, docs/features/think-lab.md).
 
 Every write takes the lab as it stands inside one transaction, changes its design through `lab/changes.py`
 alone, appends its round, moves `rev` one on and commits; the windows are told after that. Nothing here

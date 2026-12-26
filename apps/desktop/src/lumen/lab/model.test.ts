@@ -1,4 +1,4 @@
-// What the canvas reads from a lab (model.ts, ADR NEXT-a): every card once and in the order it is read, an
+// What the canvas reads from a lab (model.ts, ADR 0101): every card once and in the order it is read, an
 // idea at the points it touches, the marks each with its one reason, and the steps in and out. The labs are
 // simulated (testing/variants.ts).
 import { describe, expect, it } from "vitest";

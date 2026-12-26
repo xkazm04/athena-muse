@@ -264,7 +264,7 @@ class Spaces:
 
     def _marked(self, space_id: str | None) -> tuple[set[str], set[str]]:
         """The projects a signed build-up made a workspace for, and those that are a design in Think lab
-        (ADR NEXT-a): one project's, or all; one read for both, since the list has a bound on its reads."""
+        (ADR 0101): one project's, or all; one read for both, since the list has a bound on its reads."""
         where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
         rows = self._store.query(
             f"SELECT space_id, 'built' AS mark FROM workspaces{where}"
@@ -371,7 +371,7 @@ class Spaces:
             raise ApiError("bad_request", why)
 
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
-        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR NEXT-a) or
+        """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or
         `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
         one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
         last = {
@@ -589,7 +589,7 @@ class Spaces:
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
-                *LAB_TABLES,  # ADR NEXT-a: its design and every round of it
+                *LAB_TABLES,  # ADR 0101: its design and every round of it
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):

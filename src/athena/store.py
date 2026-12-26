@@ -350,7 +350,7 @@ DEVELOP_TABLES = ("develop_state",)
 #: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
 #: commits on this computer; `night` is the night it was started by itself. Erased with the space.
 RUN_TABLES = ("agent_runs",)
-#: A design worked on in Think lab and every round of it (ADR NEXT-a), by `space_id`: erased with the space.
+#: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).

@@ -39,7 +39,7 @@ AppEventType = Literal[
     "voice_session",
     "links",
     "usage",
-    "lab_changed",  # ADR NEXT-a (Think lab)
+    "lab_changed",  # ADR 0101 (Think lab)
 ]
 
 

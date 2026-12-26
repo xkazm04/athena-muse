@@ -1,4 +1,4 @@
-/* Think lab (ADR NEXT-a): the canvas of cards, the page of a card or a point over it, and the line under
+/* Think lab (ADR 0101): the canvas of cards, the page of a card or a point over it, and the line under
  * it. Every size hangs on one letter size, `--lm-fs-lab`: the app's smallest letters times `--lm-lab-k`,
  * which fit.ts and Page.tsx measure and which is never under one, so nothing here reads under the app's
  * floor. The cards are placed by fit.ts with logical offsets, so the canvas mirrors whole. An area's hue

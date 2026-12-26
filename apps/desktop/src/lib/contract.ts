@@ -2982,7 +2982,7 @@ export interface SpaceSummary {
   kept_turn?: string;
   /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
   built_up?: boolean;
-  /** A design worked on in Think lab (GET /labs/{id}, ADR NEXT-a); omitted for every other project. */
+  /** A design worked on in Think lab (GET /labs/{id}, ADR 0101); omitted for every other project. */
   lab?: boolean;
   /**
    * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
@@ -6717,7 +6717,7 @@ export type AppEventType =
   | "voice_session"
   | "links"
   | "usage"
-  /** ADR NEXT-a (Think lab) */
+  /** ADR 0101 (Think lab) */
   | "lab_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
@@ -6801,9 +6801,9 @@ export interface AppEvent {
 }
 
 // === src/athena/contracts/lab.py
-// Group `projects`: Think lab, where a person designs something large from an empty page (ADR NEXT-a).
+// Group `projects`: Think lab, where a person designs something large from an empty page (ADR 0101).
 
-// --- Think lab (ADR NEXT-a, docs/features/think-lab.md) -------------------------------------------------
+// --- Think lab (ADR 0101, docs/features/think-lab.md) -------------------------------------------------
 // The design is areas that hold points. It moves only by a short list of changes, checked one by one at one
 // door (`lab/changes.py`); nothing is ever deleted. An option of a question, an idea, a draft and a way out
 // of a clash all carry the same list, so a pick changes the canvas at once and no model has to be waited for.
@@ -7699,7 +7699,7 @@ export const ROUTES = {
   buildup_decide_rest: "/buildups/{id}/decide-rest",
   buildup_sign: "/buildups/{id}/sign",
   space_workspace: "/spaces/{id}/workspace",
-  // Think lab (ADR NEXT-a): `id` is the lab's project
+  // Think lab (ADR 0101): `id` is the lab's project
   labs: "/labs",
   lab: "/labs/{id}",
   lab_answer: "/labs/{id}/answer",

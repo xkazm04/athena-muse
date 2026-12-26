@@ -1,4 +1,4 @@
-"""The one door a design changes through (ADR NEXT-a, docs/features/think-lab.md).
+"""The one door a design changes through (ADR 0101, docs/features/think-lab.md).
 
 A design is what a lab has drawn: maps of areas, points, links, clashes and ideas by id, in the order they
 came, with how the cards are ordered and how it looks. Nothing in it is ever removed: what is taken out, a
