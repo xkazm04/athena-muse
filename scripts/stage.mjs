@@ -12,6 +12,7 @@ import { createServer as createTcp } from "node:net";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENGINE_ENV } from "../apps/desktop/scripts/app.mjs";
+import { builtPolicy } from "../apps/desktop/scripts/policy.mjs";
 
 export const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const WIN = process.platform === "win32";
@@ -90,14 +91,16 @@ export async function startDaemon(data, window, { scale = 0 } = {}) {
   return d;
 }
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
 /** The built window at `port`. */
 export function serve(dist, port) {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const file = join(dist, path === "/" ? "index.html" : path);
     if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    const head = { "content-type": TYPES[extname(file)] ?? "application/octet-stream" };
+    if (extname(file) === ".html") head["content-security-policy"] = builtPolicy(readFileSync(file, "utf8")); // as Tauri sends it
+    res.writeHead(200, head);
     createReadStream(file).pipe(res);
   });
   return new Promise((done, failed) => server.once("error", failed).listen(port, "localhost", () => done(server)));
@@ -233,7 +236,7 @@ export class Page {
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     if (slow > 1) await page.send("Emulation.setCPUThrottlingRate", { rate: slow });
-    const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=${JSON.stringify(css)};document.head.append(s)});` : "";
+    const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=new CSSStyleSheet();s.replaceSync(${JSON.stringify(css)});document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]});` : "";
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + (away ? AWAY : "") + (plain ? PLAIN : "") + style });
     page.off = browser.on((m) => {
       if (m.sessionId !== sessionId) return;

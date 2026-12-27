@@ -8,6 +8,7 @@
 // does not open are the same.
 
 import { MicError, type MicProblem, problemOf } from "../../voice/recorder";
+import framesUrl from "./ears.worklet.js?url&no-inline";
 import { FRAME, HZ } from "./tape";
 
 export interface Mic {
@@ -24,37 +25,6 @@ export type OpenMic = (gone: () => void) => Promise<Mic>;
 
 const refused = (e: unknown, kind: MicProblem) => Object.assign(new MicError(kind), { cause: e });
 
-/** Runs beside the sound card. A frame holds first the microphone, then what she played: FRAME samples each. */
-const FRAMES = `class AthenaEars extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.both = new Float32Array(${2 * FRAME});
-    this.n = 0;
-    this.on = true;
-    this.port.onmessage = (e) => {
-      if (e.data.to) this.to = e.data.to;
-      else this.on = false;
-    };
-  }
-  process([mic, hers]) {
-    const x = mic && mic[0];
-    const y = hers && hers[0];
-    if (!x || !this.to) return this.on;
-    for (let i = 0; i < x.length; i++) {
-      this.both[this.n] = x[i];
-      if (y) this.both[${FRAME} + this.n] = y[i];
-      if (++this.n < ${FRAME}) continue;
-      this.to.postMessage(this.both, [this.both.buffer]);
-      this.both = new Float32Array(${2 * FRAME});
-      this.n = 0;
-    }
-    return this.on;
-  }
-}
-registerProcessor("athena-ears", AthenaEars);`;
-
-let framesUrl: string | null = null;
-
 export const openMic: OpenMic = async (gone) => {
   let stream: MediaStream;
   try {
@@ -66,10 +36,9 @@ export const openMic: OpenMic = async (gone) => {
   let ac: AudioContext | null = null;
   try {
     ac = new AudioContext({ sampleRate: HZ, latencyHint: "interactive" }); // the rate her ears were taught with
-    framesUrl ??= URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" }));
     await ac.audioWorklet.addModule(framesUrl);
     if (ac.state === "suspended") await ac.resume();
-    const node = new AudioWorkletNode(ac, "athena-ears", { numberOfInputs: 2, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+    const node = new AudioWorkletNode(ac, "athena-ears", { numberOfInputs: 2, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit", processorOptions: { size: FRAME } });
     ac.createMediaStreamSource(stream).connect(node);
     stream.getAudioTracks().forEach((track) => (track.onended = gone));
     const context = ac;

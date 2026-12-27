@@ -89,6 +89,9 @@ says what the console said and which words do not fit. No waiting time has to be
   `--stop` ends it. `--css` tries a rule before it is written.
 - It exits 1 when the page threw or logged an error. The showcase has no other devices, so what a page asks of
   `/devices` is refused there and is not reported.
+- What the windows' content policy refuses is on that console too: the dev server sends the policy of the built app
+  ([ADR 0121](../adr/0121-the-windows-have-a-content-policy-written-once-and-sent-in-development-too.md)). A new outside address, or a
+  script made from text, needs a change in `apps/desktop/src-tauri/tauri.conf.json` and in `policy.test.ts`.
 - The window comes from the dev server, unbuilt; `scripts/perf/probe.mjs` measures the built one. Both stand on
   `scripts/stage.mjs`, which gives each run free ports and a folder of its own, so several can run beside each other.
 
