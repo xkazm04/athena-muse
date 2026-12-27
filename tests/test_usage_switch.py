@@ -20,7 +20,7 @@ from athena.engine.cli import CliCall, CliResult
 from athena.keys import KeyStore
 from athena.replay import run as replay
 from athena.usage.readers import claude_env
-from test_usage_holds import NOW, WEEK_END, Fakes, again, plan, window, wire
+from usage_kit import NOW, WEEK_END, Fakes, again, plan, window, wire
 
 DONE = json.dumps({"type": "result", "is_error": False, "usage": {"input_tokens": 1, "output_tokens": 1}})
 

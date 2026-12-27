@@ -12,15 +12,10 @@ from athena.app import Daemon
 from athena.contracts import AppEvent
 from athena.routines.context import RunContext
 from connectors_kit import conforms
-from records_kit import creator, project, stat, track
+from records_kit import creator, project, stat, told, track
 from routines_kit import host, kind, watch_of
 
-
-@pytest.fixture
-def told(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    published: list[dict[str, Any]] = []
-    monkeypatch.setattr(daemon.events, "publish", published.append)
-    return published
+__all__ = ["told"]
 
 
 def changed(told: list[dict[str, Any]]) -> list[dict[str, Any]]:

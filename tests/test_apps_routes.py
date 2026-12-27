@@ -4,21 +4,19 @@ any answer. The app clients and the peer side are fakes here: these tests stand 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
 
+from apps_kit import SECRET, shaped
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.apps.client import Probe
 from athena.apps.store import AppRow
 from athena.contracts import ROUTES, App, AppList, AppTool, OfferedApp
 from athena.server import create_app
-from test_apps_store import SECRET, shaped
 
 TOOL: AppTool = {"name": "render", "description": "Renders a mix.", "access": "gated"}
 
@@ -48,13 +46,6 @@ class FakeRegistry:
 
 class FakePeers:
     registry = FakeRegistry()
-
-
-@pytest.fixture
-def disk(tmp_path: Path) -> Iterator[Daemon]:
-    d = Daemon.open(tmp_path / "data")
-    yield d
-    d.store.close()
 
 
 @pytest.fixture

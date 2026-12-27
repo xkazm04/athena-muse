@@ -16,7 +16,7 @@ from athena.chores.spec import PLAYBOOKS_ENV, load_chore
 from athena.contracts import TOOL_ROUNDS_MAX
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
-from test_chores_spec import make_chore
+from chores_kit import make_chore
 
 
 class ScriptEngine:

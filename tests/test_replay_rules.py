@@ -17,11 +17,25 @@ from athena.contracts import ROUTES
 from athena.replay import examples
 from athena.replay import run as replays
 from athena.twins.decide import DraftFacts, decide
-from missions_kit import THEM, THREAD, MissionEngine, MissionWorld, live_twin, use
-from replay_kit import SIGNED, drafted
-from test_replay_gate import replay
-from test_twin_missions import asked_thread, get, sign, start, waiting
+from missions_kit import (
+    THEM,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    engine,
+    get,
+    live_twin,
+    sign,
+    start,
+    waiting,
+    world,
+)
+from replay_kit import SIGNED, drafted, replay
 from twins_kit import World
+
+__all__ = ["engine", "world"]
+
 
 SURE = json.dumps({"text": SIGNED, "confidence": 95, "risks": []})
 
@@ -76,18 +90,6 @@ def test_a_missions_held_draft_keeps_its_rules(
     # replayed, a sure answer waits on the recipient as the live draft did
     case = replays.rule(example, json.dumps({"text": "Happy to help.", "confidence": 99, "risks": []}))
     assert (case["decision"], case["reason"]) == ("waits", "recipient")
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 # --- applied in a replay ------------------------------------------------------------------------------

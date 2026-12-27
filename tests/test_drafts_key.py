@@ -4,7 +4,6 @@ person's marks turned into `truth.json` exactly (yes -> eligible, no -> traps, n
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -15,14 +14,9 @@ from athena.chores.spec import load_chore
 from athena.contracts import DraftKey, ExpectedCard, KeyBody
 from athena.drafts import author, key, preview
 from athena.errors import ApiError
-from drafts_kit import Fake, agreed_draft, data_daemon
+from drafts_kit import Fake, agreed_draft, daemon
 
-
-@pytest.fixture
-def daemon(tmp_path: Path) -> Iterator[Daemon]:
-    d = data_daemon(tmp_path)
-    yield d
-    d.store.close()
+__all__ = ["daemon"]
 
 
 def written(daemon: Daemon, fake: Fake | None = None) -> str:

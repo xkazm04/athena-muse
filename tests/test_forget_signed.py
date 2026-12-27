@@ -20,7 +20,7 @@ from athena.engine.scripted import ScriptedEngine
 from athena.errors import ApiError
 from athena.memory import Source, memory_sha
 from athena.routines import host
-from test_forget_bytes import Clock, holders, later, word
+from memory_kit import Clock, holders, later, word
 
 
 class Calls(ScriptedEngine):

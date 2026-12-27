@@ -5,7 +5,6 @@ value made of nothing, and none mixes two units."""
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,20 +18,16 @@ from athena.report.chat import shown
 from athena.report.validate import check, rules
 from athena.report.vocab import composer_docs
 from records_kit import utc_days
-from report_kit import MUSIC, QUESTION, Fake, block, project, put, spec, stat, use_sql_records
+from report_kit import MUSIC, QUESTION, Fake, block, daemon, project, put, spec, stat
+
+__all__ = ["daemon", "utc_days"]
+
 
 pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 VIEWS = {"kind": "stat", "filter": {"metric": "views"}, "field": "value"}
 CARDS = block("c", "cards", "For your signature", 4)
 NOW = datetime(2026, 1, 11, 12, tzinfo=UTC)
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 def _one(raw: dict[str, Any], kinds: list[Any] = MUSIC) -> Block:

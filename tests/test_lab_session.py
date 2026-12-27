@@ -5,7 +5,6 @@ No model runs here: the questions, drafts and ideas are written by the tests, as
 
 from __future__ import annotations
 
-import json
 import os
 import random
 import threading
@@ -23,65 +22,23 @@ from athena.lab import changes as lab
 from athena.lab import session
 from athena.lab.store import PERSONS, Labs
 from athena.usage.params import Params
-
-SENTENCE = "A bakery that bakes at night. People find it warm in the morning."
-Change = dict[str, Any]
-
-
-def area(key: str, name: str) -> Change:
-    return {"do": "area_add", "id": key, "name": name, "about": f"about {name.lower()}"}
-
-
-def point(key: str, name: str, where: str = "a_oven") -> Change:
-    return {"do": "point_add", "id": key, "area": where, "name": name, "text": f"{name}, decided."}
-
-
-def reword(key: str, text: str) -> Change:
-    return {"do": "point_change", "id": key, "text": text}
-
-
-def out(key: str) -> Change:
-    return {"do": "point_out", "id": key, "why": "not wanted"}
-
-
-def option(key: str, *changes: Change) -> dict[str, Any]:
-    return {"id": key, "label": f"Take {key}", "says": f"It means {key}.", "changes": list(changes)}
-
-
-def ask(words: str, *options: dict[str, Any], **more: Any) -> dict[str, Any]:
-    return {"kind": "choice", "ask": words, "why": "It decides a lot.", "options": list(options), **more}
-
-
-OVEN = [area("a_oven", "The oven"), point("p_bread", "Bread at five"), point("p_rolls", "Rolls at six")]
-FIRST = ask("What is baked?", option("both", *OVEN), option("bread", *OVEN[:2]))
-
-
-def design(daemon: Daemon, space: str) -> lab.Design:
-    made: lab.Design = Labs(daemon.store).get(space)["design"]
-    return made
-
-
-def text(daemon: Daemon, space: str) -> str:
-    """The design as it is kept, to the letter: every row, its place and its revisions."""
-    return json.dumps(design(daemon, space))
-
-
-def bring(daemon: Daemon, space: str, *asks: dict[str, Any]) -> list[str]:
-    """Athena's questions for the design as it stands."""
-    return session.ready(daemon, space, asks, Labs(daemon.store).get(space)["rev"])
-
-
-def begun(daemon: Daemon, sentence: str = SENTENCE) -> str:
-    """A lab with one area and two points, by its first answer."""
-    space = session.start(daemon, sentence)["space_id"]
-    (first,) = bring(daemon, space, FIRST)
-    session.answer(daemon, space, first, "both")
-    return space
-
-
-def asked(now: Lab) -> list[str]:
-    return [a["ask"] for a in now["asks"]]
-
+from lab_kit import (
+    FIRST,
+    SENTENCE,
+    Change,
+    area,
+    ask,
+    asked,
+    begun,
+    bring,
+    clashing,
+    design,
+    option,
+    out,
+    point,
+    reword,
+    text,
+)
 
 # --- a lab from one sentence ----------------------------------------------------------------------------
 
@@ -317,18 +274,6 @@ def test_what_a_question_touches_is_counted_for_the_design_as_it_stands(daemon: 
 
 
 # --- a clash ---------------------------------------------------------------------------------------------
-
-
-def clashing(**more: Any) -> Change:
-    ways = [option("drop", out("p_rolls")), option("later", reword("p_rolls", "Rolls at noon."))]
-    return {
-        "do": "clash",
-        "a": "p_bread",
-        "b": "p_rolls",
-        "why": "One oven is not enough.",
-        "ways": ways,
-        **more,
-    }
 
 
 def opened(daemon: Daemon, change: Change) -> tuple[str, Lab]:

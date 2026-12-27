@@ -6,20 +6,17 @@ its own and the outcome is filed; a new conversation's first message waits on As
 from __future__ import annotations
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena import contracts
 from athena.app import Daemon
 from athena.engine.scripted import ScriptedEngine
 from athena.twins import missions
-from missions_kit import ASKED, FIRST, THREAD, MissionWorld, live_twin, mine, theirs
+from missions_kit import ASKED, FIRST, THREAD, MissionWorld, live_twin, mine, theirs, world
+
+__all__ = ["world"]
+
 
 ROUTE = contracts.ROUTES
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
 
 
 @pytest.fixture(autouse=True)

@@ -23,7 +23,7 @@ from athena.needs import asks, lifecycle, threads
 from athena.needs import offer as offers
 from athena.needs import turn as need_turn
 from athena.usage.params import Params
-from test_need_threads import OUTLINE, Threaded, _of, _turn
+from needs_kit import OUTLINE, Threaded, _of, _turn
 
 CAKE = {
     "id": "cake/style",  # a model's own id may hold a slash, which no route segment can carry

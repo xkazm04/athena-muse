@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from athena import contracts
-from test_contract_parity import TS, _py_keys, _ts_interface_keys
+from contract_kit import TS, _py_keys, _ts_interface_keys
 
 SHAPES = ("SpendCaps", "SpendCapsBody", "SpendView")
 

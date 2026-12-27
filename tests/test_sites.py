@@ -18,11 +18,12 @@ from athena.drafts import access
 from athena.drafts.sketch import Said, SketchError, apply, confirm, drop
 from athena.engine import ToolCall
 from athena.errors import ApiError
-from athena.server import create_app
 from athena.turn import dispatch, execute
 from browser_kit import ORIGIN, FakeShell, trust
-from drafts_kit import Fake
-from test_drafts_rehearse import H, lines, to_rehearse
+from drafts_kit import Fake, H, client, lines, to_rehearse
+
+__all__ = ["client"]
+
 
 OTHER = "https://billing.sunbeam-club.example"
 
@@ -42,11 +43,6 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> Fake:
     f = Fake()
     monkeypatch.setattr(engine_mod, "build_engine", lambda *a, **k: f)
     return f
-
-
-@pytest.fixture
-def client(daemon: Daemon) -> TestClient:
-    return TestClient(create_app(daemon, "t"))
 
 
 def heard(daemon: Daemon) -> list[AppEvent]:

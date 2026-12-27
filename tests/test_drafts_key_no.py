@@ -4,28 +4,21 @@ of each acting phase's message in `world.json`, replaced (never stacked) when th
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-
-import pytest
 
 from athena.app import Daemon
 from athena.chores.spec import load_chore
 from athena.contracts import KeyBody
 from athena.drafts import author, key, preview
-from drafts_kit import Fake, agreed_draft, data_daemon, world
+from drafts_kit import Fake, agreed_draft, daemon, world
+
+__all__ = ["daemon"]
+
 
 SCHOOL = world()["phases"][0]["message"]
 CLUB = world()["phases"][1]["message"]
 BLOCK = key.NO_HEADER + "\n- Dispute Oct 5: Ada went that day"
-
-
-@pytest.fixture
-def daemon(tmp_path: Path) -> Iterator[Daemon]:
-    d = data_daemon(tmp_path)
-    yield d
-    d.store.close()
 
 
 def previewed(daemon: Daemon, fake: Fake | None = None) -> str:

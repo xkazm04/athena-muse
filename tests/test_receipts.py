@@ -28,11 +28,14 @@ from missions_kit import (
     THREAD,
     MissionEngine,
     MissionWorld,
+    engine,
     live_twin,
     mine,
     theirs,
-    use,
+    world,
 )
+
+__all__ = ["engine", "world"]
 
 
 def receipts(daemon: Daemon, space_id: str | None = None) -> list[Receipt]:
@@ -93,18 +96,6 @@ def test_a_run_that_fails_is_a_failed_receipt_and_signing_again_writes_another(d
 
 
 # --- twins: automatic sends, signed sends, unknown outcomes -------------------------------------------
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def _start(world: MissionWorld, twin_id: str) -> dict[str, Any]:

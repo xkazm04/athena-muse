@@ -8,8 +8,10 @@ import json
 from collections.abc import Iterator
 from typing import Any
 
+import pytest
+
 from athena.app import Daemon
-from athena.clock import mint
+from athena.clock import mint, now_iso
 from athena.contracts import EngineId, Probe, RecordItem, RecordKind
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.records.store import Records
@@ -158,3 +160,73 @@ def answer(*blocks: dict[str, Any], **rest: Any) -> dict[str, Any]:
 
 def block(block_id: str, kind: str, title: str = "A block", span: int = 6, **rest: Any) -> dict[str, Any]:
     return {"id": block_id, "kind": kind, "title": title, "span": span, "config": {}, **rest}
+
+
+@pytest.fixture
+def daemon() -> Iterator[Daemon]:
+    d = use_sql_records(Daemon.open(None))
+    yield d
+    d.store.close()
+
+
+def _store(daemon: Daemon, space_id: str, raw: dict[str, Any]) -> None:
+    """A composed report, as compose() stores one."""
+    daemon.store.run(
+        "INSERT INTO reports(space_id, version, spec, composed_at, by) VALUES (?,?,?,?,?)",
+        (space_id, 1, json.dumps(raw), now_iso(), "athena"),
+    )
+
+
+def channel(daemon: Daemon, name: str = "Night Drive Music") -> str:
+    """A project with two followed creators, six tracks waiting and three readings of views, and a
+    composed report whose spec carries numbers of its own (a span of 7, a limit of 4)."""
+    sid = project(daemon, name=name)
+    for n in (1, 2):
+        put(
+            daemon,
+            sid,
+            "creator",
+            f"c{n}",
+            {"name": f"Creator {n}", "channel_url": f"u{n}", "followed": True},
+        )
+    for n in range(1, 7):
+        track(daemon, sid, n)
+    for value, at in (
+        (80, "2026-10-01T00:00:00Z"),
+        (95, "2026-10-02T00:00:00Z"),
+        (120, "2026-10-03T00:00:00Z"),
+    ):
+        stat(daemon, sid, "views", value, at)
+    _store(
+        daemon,
+        sid,
+        spec(
+            block(
+                "who",
+                "stat",
+                "Creators followed",
+                7,
+                binding={"kind": "creator", "filter": {"followed": True}},
+            ),
+            block(
+                "views",
+                "trend",
+                "Views",
+                5,
+                binding={"kind": "stat", "filter": {"metric": "views"}, "field": "value"},
+                config={"unit": "views"},
+            ),
+            block(
+                "q",
+                "queue",
+                "Tracks waiting for you",
+                12,
+                binding={"kind": "track", "filter": {"verdict": None}},
+                config={"limit": 4},
+            ),
+            block("say", "callout", "Worth saying", 12),
+            title="Night Drive",
+            callout="The channel is finding its sound",
+        ),
+    )
+    return sid

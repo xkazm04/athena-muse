@@ -9,7 +9,6 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-import pytest
 from starlette.testclient import TestClient
 
 from athena import composer, regions
@@ -24,7 +23,10 @@ from athena.spaces import Spaces
 from athena.store import Store
 from athena.turn import dispatch, run_turn
 from connectors_kit import conforms
-from records_kit import creator, project, stat
+from records_kit import creator, project, stat, told
+
+__all__ = ["told"]
+
 
 # --- a turn's stream is numbered -------------------------------------------------------------------
 
@@ -73,13 +75,6 @@ def test_stamp_numbers_what_it_is_given_and_keeps_the_turn_of_its_start() -> Non
 
 
 # --- a project's regions carry its revision --------------------------------------------------------
-
-
-@pytest.fixture
-def told(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    published: list[dict[str, Any]] = []
-    monkeypatch.setattr(daemon.events, "publish", published.append)
-    return published
 
 
 def test_the_revision_only_grows_across_records_and_the_report(

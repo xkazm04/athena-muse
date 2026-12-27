@@ -19,8 +19,8 @@ from athena.buildup.reading import KEEP_KEY
 from athena.contracts import ROUTES, BuildUp
 from athena.develop.history import state
 from athena.develop.view import rev_of
-from test_buildup_grown import ready, sign
-from test_buildup_routes import draft, written
+from buildup_kit import draft, written
+from grown_kit import ready, sign
 
 __all__ = ["written"]  # fixtures
 

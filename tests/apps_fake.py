@@ -12,10 +12,13 @@ from __future__ import annotations
 import json
 import sys
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -199,3 +202,9 @@ def _serve_stdio(flags: list[str]) -> None:
 
 if __name__ == "__main__":
     _serve_stdio(sys.argv[1:])
+
+
+@pytest.fixture
+def app() -> Iterator[HttpApp]:
+    with HttpApp() as served:
+        yield served

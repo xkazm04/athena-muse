@@ -6,64 +6,17 @@ that did not load)."""
 from __future__ import annotations
 
 import json
-import socket
-import threading
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
-import uvicorn
-from starlette.applications import Starlette
 
 from athena import engine as engine_mod
-from athena.engine import TextDelta, ToolCall, Usage
 from athena.server import create_app
-from drafts_kit import Fake, agreed_draft, broken_table, chore_answer, data_daemon
+from drafts_kit import Held, agreed_draft, broken_table, chore_answer, data_daemon, serving
 
 H = {"Authorization": "Bearer t"}
-
-
-class Held(Fake):
-    """The stand-in model, whose first call waits on `gate` (a long writing call)."""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self.gate = threading.Event()
-        self.entered = threading.Event()
-        self.calls = 0
-
-    def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
-    ) -> Iterator[TextDelta | ToolCall | Usage]:
-        self.calls += 1
-        if self.calls == 1:
-            self.entered.set()
-            assert self.gate.wait(20)
-        yield from super().complete(messages, tools)
-
-
-@contextmanager
-def serving(app: Starlette) -> Iterator[str]:
-    """The app on a real loopback server, on a free port, for the test's life."""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", lifespan="off"))
-    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started and time.monotonic() < deadline:
-        time.sleep(0.01)
-    try:
-        yield f"http://127.0.0.1:{port}"
-    finally:
-        server.should_exit = True
-        thread.join(10)
-        sock.close()
 
 
 def test_a_closed_window_does_not_cut_her_writing_off(

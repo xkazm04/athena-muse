@@ -24,7 +24,11 @@ from athena.openwork import facts, first
 from athena.openwork import store as roadmaps
 from athena.runs.git import Git, delete_tree
 from athena.server import create_app
+from openwork_kit import _agents
 from shape_kit import conforms
+
+__all__ = ["_agents"]
+
 
 WISH = (
     "I want a small app. I put in an idea, or a picture, and it gives me six versions of it. "
@@ -32,11 +36,6 @@ WISH = (
 )
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
-
-
-@pytest.fixture(autouse=True)
-def _agents(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(facts, "installed_agents", lambda: ["claude_code"])
 
 
 @pytest.fixture

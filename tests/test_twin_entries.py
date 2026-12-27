@@ -9,7 +9,6 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena import contracts
 from athena import engine as engine_mod
@@ -18,18 +17,28 @@ from athena.contracts import GoalList, Mission, ThreadList
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.engine.scripted import ScriptedEngine
 from connectors_kit import BANNED, conforms
-from missions_kit import ASKED, FIRST, GOAL, THEM, THREAD, MissionWorld, live_twin, message, mine, theirs
+from missions_kit import (
+    ASKED,
+    FIRST,
+    GOAL,
+    THEM,
+    THREAD,
+    MissionWorld,
+    live_twin,
+    message,
+    mine,
+    theirs,
+    world,
+)
+
+__all__ = ["world"]
+
 
 ROUTE = contracts.ROUTES
 LONG = (
     "Sounds great! What would I get out of it &amp; would it be exclusive to your channel? "
     + "I ask because last time a channel wanted the track for itself and I said no. " * 4
 )
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
 
 
 class Spy(ScriptedEngine):

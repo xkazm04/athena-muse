@@ -12,7 +12,7 @@ from athena import clock
 from athena.app import Daemon
 from athena.contracts import UsageNotice, UsageWindow
 from routines_kit import project, watch_of
-from test_usage_holds import NOW, WEEK_END, Fakes, again, codex, fakes, key, plan, window
+from usage_kit import NOW, WEEK_END, Fakes, again, codex, fakes, key, plan, window
 
 __all__ = ["fakes"]  # the fixture, used by every test here
 

@@ -9,7 +9,7 @@ import pytest
 
 from athena import contracts
 from athena.routes_planned import PLANNED
-from test_contract_parity import _py_keys, _ts_interface_keys
+from contract_kit import _py_keys, _ts_interface_keys
 
 API = Path(__file__).resolve().parents[1] / "apps" / "desktop" / "src" / "lib" / "api.ts"
 

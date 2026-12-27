@@ -4,7 +4,6 @@ problems come back to the person in plain words and to the model whole, up to RE
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -18,16 +17,12 @@ from athena.contracts import REPAIRS_MAX
 from athena.drafts import author, shape
 from athena.errors import ApiError
 from athena.server import create_app
-from drafts_kit import NEED, Fake, agreed_draft, broken_table, chore_answer, data_daemon
+from drafts_kit import NEED, Fake, agreed_draft, broken_table, chore_answer, daemon, data_daemon
+
+__all__ = ["daemon"]
+
 
 H = {"Authorization": "Bearer t"}
-
-
-@pytest.fixture
-def daemon(tmp_path: Path) -> Iterator[Daemon]:
-    d = data_daemon(tmp_path)
-    yield d
-    d.store.close()
 
 
 def write(daemon: Daemon, engine: Fake, draft_id: str) -> list[dict[str, Any]]:

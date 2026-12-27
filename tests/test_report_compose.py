@@ -15,21 +15,17 @@ from athena.app import Daemon
 from athena.contracts import RECOMPOSE_MIN_S
 from athena.errors import ApiError
 from athena.report import compose
-from report_kit import QUESTION, Fake, block, project, spec, stat, track, use_sql_records
+from report_kit import QUESTION, Fake, block, daemon, project, spec, stat, track
 from report_kit import answer as composed
+
+__all__ = ["daemon"]
+
 
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
 CARDS = block("c", "cards", "For your signature", 4)
 VIEWS = block(
     "v", "trend", "Views", 12, binding={"kind": "stat", "filter": {"metric": "views"}, "field": "value"}
 )
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 def _versions(daemon: Daemon, sid: str) -> list[dict[str, Any]]:

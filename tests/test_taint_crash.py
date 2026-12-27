@@ -15,9 +15,8 @@ from athena.app import Daemon
 from athena.contracts import Card
 from athena.engine import ToolCall
 from athena.operations import NOT_RUN
-from crash_kit import Crash, approved_without_receipt, die, reopen, unsettled
-from test_send_crash import dies_before_the_receipt
-from test_taint import FACT, facts, live, remember
+from crash_kit import Crash, approved_without_receipt, die, dies_before_the_receipt, reopen, unsettled
+from taint_kit import FACT, facts, live, remember
 
 
 @pytest.fixture

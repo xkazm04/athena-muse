@@ -17,8 +17,8 @@ from athena.spend import GLOBAL_CAP_KEY, METERED, Guess, SpendRefused, refusal
 from athena.store import ERASED_SPACE
 from athena.turn import run_turn
 from shape_kit import conforms
+from spend_kit import Metered, OnPlan, errors, spent_before, studio
 from test_settings import heard
-from test_spend import Metered, OnPlan, errors, spent_before, studio
 
 EVERY = "monthly limit over every project"
 

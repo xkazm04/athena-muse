@@ -8,7 +8,7 @@ from pathlib import Path
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from test_openwork import _agents, _start, home, repo
+from openwork_kit import _agents, _start, home, repo
 
 __all__ = ["_agents", "home", "repo"]  # fixtures
 

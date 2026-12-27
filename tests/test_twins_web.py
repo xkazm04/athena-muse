@@ -11,12 +11,13 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import BAR_DEFAULT, PASTE_MAX, ROUTES, TwinChannel
+from athena.contracts import BAR_DEFAULT, PASTE_MAX, TwinChannel
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.twins import setup, view, web
 from athena.twins.decide import DraftFacts, decide
 from athena.twins.voice import EXAMPLES_MAX, compile_voice
+from twins_kit import url
 from twins_web_kit import (
     ADDRESS,
     BIO_URL,
@@ -32,10 +33,6 @@ from twins_web_kit import (
 )
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
-
-
-def url(key: str, twin_id: str) -> str:
-    return ROUTES[key].format(id=twin_id)
 
 
 def channel_of(daemon: Daemon, twin_id: str, kind: str) -> dict[str, Any]:

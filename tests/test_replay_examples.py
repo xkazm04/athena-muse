@@ -21,23 +21,27 @@ from athena.replay import examples
 from athena.replay.examples import Drafted
 from athena.store import Store
 from connectors_kit import conforms
-from missions_kit import ACCOUNT, REPLY, THEM, THREAD, MissionEngine, MissionWorld, live_twin, use
-from test_twin_missions import asked_thread, sign, start, waiting
+from missions_kit import (
+    ACCOUNT,
+    REPLY,
+    THEM,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    engine,
+    live_twin,
+    sign,
+    start,
+    waiting,
+    world,
+)
 from twins_kit import World
 
+__all__ = ["engine", "world"]
+
+
 GOAL = "Get Lumen Vale's yes to feature 'Glass Harbor'"
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def held(world: MissionWorld, engine: MissionEngine) -> tuple[str, dict[str, Any]]:

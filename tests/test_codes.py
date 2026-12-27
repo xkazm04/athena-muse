@@ -30,7 +30,7 @@ from athena.twins import missions, web
 from athena.twins import view as twin_view
 from browser_kit import ORIGIN, FakeShell, trust
 from codes_kit import worded
-from test_develop import OUTCOME, project, view
+from develop_kit import OUTCOME, project, view
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -156,7 +156,7 @@ def test_the_develop_view_codes_its_suggestion_paths_previews_and_signatures(
 
 
 def test_something_waiting_says_how_many_in_its_code(client: TestClient, daemon: Daemon) -> None:
-    from test_develop import _card
+    from develop_kit import _card
 
     space = project(daemon)
     _card(daemon, space, "waiting")

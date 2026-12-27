@@ -12,7 +12,7 @@ import pytest
 from athena.app import Daemon
 from athena.lab import changes as lab
 from athena.lab import prompts, session
-from test_lab_session import SENTENCE, ask, begun, bring, option, point, reword
+from lab_kit import SENTENCE, ask, begun, bring, option, point, reword
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import lab_fixture

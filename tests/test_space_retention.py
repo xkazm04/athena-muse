@@ -5,19 +5,20 @@ from the store; erasing still removes everything."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 from starlette.testclient import TestClient
 
 from agents_kit import connect
 from agents_kit import project as app_project
-from apps_fake import HttpApp
+from apps_fake import HttpApp, app
 from athena.app import Daemon
 from athena.contracts import ROUTES, RUNS_KEPT
 from athena.retention import ELSEWHERE, ERASE, NOTHING_NEW, TWIN_CLOSED, Held, Stopped, build, done_lines
 from records_kit import project as records_project
 from twins_web_kit import web_twin
+
+__all__ = ["app"]
+
 
 URL = ROUTES["space_retention"]
 
@@ -74,12 +75,6 @@ def test_what_a_close_did_in_plain_words(stopped: Stopped, lines: list[str]) -> 
 
 
 # --- through the daemon -------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def app() -> Iterator[HttpApp]:
-    with HttpApp() as served:
-        yield served
 
 
 def test_closing_stops_what_ran_and_answers_what_is_kept(

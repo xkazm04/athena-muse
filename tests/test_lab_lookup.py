@@ -15,12 +15,14 @@ from athena import web
 from athena.app import Daemon
 from athena.contracts import Lab
 from athena.engine import CannotRun, EngineError, Usage
-from athena.lab import calls, prompts, reading, session, think
+from athena.lab import prompts, reading, session, think
 from athena.lab.changes import empty
 from athena.lab.lookup import clean
 from athena.lab.store import Labs
-from test_lab_session import Change, out, point
-from test_lab_think import NOTHING, Model, at_once, choice, grown, pick, see, setting
+from lab_kit import NOTHING, Change, Model, choice, grown, model, out, pick, point, see, setting
+
+__all__ = ["model"]
+
 
 RULES = "https://oven-rules.example/night"
 PAGES = {
@@ -50,14 +52,6 @@ class Searcher:
             raise self.fails
         yield from ({"url": u, "title": "What the search calls it"} for u in self.finds[:limit])
         yield Usage(10, 1)
-
-
-@pytest.fixture
-def model(monkeypatch: pytest.MonkeyPatch) -> Model:
-    made = Model()
-    monkeypatch.setattr(calls, "engine_for", lambda _daemon, _space_id: made)
-    monkeypatch.setattr(think, "RUNNER", at_once)
-    return made
 
 
 @pytest.fixture

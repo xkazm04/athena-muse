@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +11,8 @@ from starlette.testclient import TestClient
 
 from athena import manner, turn
 from athena.app import Daemon
-from athena.engine import TextDelta, ToolCall, Usage
 from athena.twins.voice import compile_voice
+from turn_kit import system
 from twins_web_kit import web_twin
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "athena"
@@ -23,32 +22,6 @@ GROUPS: dict[str, dict[Any, str]] = {
     "challenge": dict(manner.CHALLENGE),
     "checkins": dict(manner.CHECKINS),
 }
-
-
-class Says:
-    id = "scripted"
-    model = "test"
-    simulated = True
-    cost_estimated = False
-
-    def __init__(self) -> None:
-        self.sent: list[list[dict[str, Any]]] = []
-
-    def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
-    ) -> Iterator[TextDelta | ToolCall | Usage]:
-        self.sent.append([dict(m) for m in messages])
-        yield TextDelta("Fine.")
-
-    def probe(self) -> Any:
-        return {"ok": True}
-
-
-def system(daemon: Daemon, space: str = "") -> str:
-    """The system text one whole turn sent its engine."""
-    engine = Says()
-    list(turn.run_turn(daemon, engine, "what next?", space))  # type: ignore[arg-type]
-    return str(engine.sent[0][0]["content"])
 
 
 def test_the_defaults_are_brief_plain_and_no_check_ins(client: TestClient, daemon: Daemon) -> None:

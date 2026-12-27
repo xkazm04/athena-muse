@@ -18,10 +18,29 @@ from athena.app import Daemon
 from athena.contracts import Lab
 from athena.engine import EngineError
 from athena.export import bundle
-from athena.lab import calls, drawing, pictured, prompts, session, think
+from athena.lab import drawing, pictured, prompts, session, think
 from athena.lab.store import Labs
-from test_lab_session import OVEN, SENTENCE, Change, area, ask, asked, bring, option, point
-from test_lab_think import NOTHING, Model, at_once, choice, pick, see, setting
+from lab_kit import (
+    NOTHING,
+    OVEN,
+    SENTENCE,
+    Change,
+    Model,
+    area,
+    ask,
+    asked,
+    bring,
+    choice,
+    model,
+    option,
+    pick,
+    point,
+    see,
+    setting,
+)
+
+__all__ = ["model"]
+
 
 DIM, LOUD = "Dim and blue, pencil lines.", "Loud paper cuts in red."
 
@@ -53,14 +72,6 @@ def disk(tmp_path: Path) -> Iterator[Daemon]:
     setting(d, "lab_asks_ready", 1)
     yield d
     d.store.close()
-
-
-@pytest.fixture
-def model(monkeypatch: pytest.MonkeyPatch) -> Model:
-    made = Model()
-    monkeypatch.setattr(calls, "engine_for", lambda _daemon, _space_id: made)
-    monkeypatch.setattr(think, "RUNNER", at_once)
-    return made
 
 
 @pytest.fixture

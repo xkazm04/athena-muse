@@ -9,9 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
-from athena.app import Daemon
 from athena.contracts import ROUTES as ROUTE
 from athena.twins import missions
 from athena.twins.claims import amounts, dates, grounds, outgoing, steering, steers, unread, unsupported
@@ -23,12 +21,19 @@ from missions_kit import (
     THREAD,
     MissionEngine,
     MissionWorld,
+    engine,
+    get,
     live_twin,
     mine,
+    sign,
+    start,
     theirs,
-    use,
+    waiting,
+    world,
 )
-from test_twin_missions import get, sign, start, waiting
+
+__all__ = ["engine", "world"]
+
 
 GMAIL = {
     "channel": "gmail",
@@ -36,18 +41,6 @@ GMAIL = {
     "bar": 80,
     "split": {"first_message": "assist", "reply": "auto"},
 }
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 # --- the checker ------------------------------------------------------------------------------------------

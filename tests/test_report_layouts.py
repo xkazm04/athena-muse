@@ -5,7 +5,6 @@ record's value or a private field."""
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -18,18 +17,14 @@ from athena.report.chat import shown
 from athena.report.layouts import export_layouts
 from athena.report.versions import listing
 from athena.server import create_app
-from report_kit import QUESTION, Fake, answer, block, project, put, track, use_sql_records
+from report_kit import QUESTION, Fake, answer, block, daemon, project, put, track
+
+__all__ = ["daemon"]
+
 
 H = {"Authorization": "Bearer t"}
 KEPT = {"kind": "stat", "title": "Tracks kept", "binding": {"kind": "track", "filter": {"verdict": "keep"}}}
 FOLLOWED = {"kind": "stat", "title": "Followed", "binding": {"kind": "creator", "filter": {"followed": True}}}
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 @pytest.fixture

@@ -11,16 +11,30 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.twins import missions
 from athena.twins.rehearse import DRAFT_RULES
 from crash_kit import Crash, CrashWorld, approved_without_receipt, client_of, die, unsettled
-from missions_kit import GOAL, THREAD, MissionEngine, MissionWorld, live_twin, use
-from test_twin_missions import asked_thread, get, sign, start, waiting
-from test_twin_send_checks import held
+from missions_kit import (
+    GOAL,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    get,
+    held,
+    live_twin,
+    sign,
+    start,
+    use,
+    waiting,
+    world,
+)
+
+__all__ = ["world"]
+
 
 NEW_PERSON = "new.person@example.org"
 OPENING = "Hi Lumen, I'd love to feature 'Glass Harbor' on my channel with a full visualizer. Up for it?"
@@ -47,11 +61,6 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> Drafting:
     found = Drafting()
     use(monkeypatch, found)
     return found
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
 
 
 def gmail_grant(world: MissionWorld, twin_id: str) -> dict[str, Any]:

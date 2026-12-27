@@ -22,10 +22,10 @@ from athena.links.asked import Asked
 from athena.memory import Source
 from athena.operations import checkers
 from athena.usage.tools import NAMES
+from chores_kit import make_chore
 from links_kit import Engine, linked, tool, use
-from test_chores_spec import make_chore
-from test_taint import live, signing, waiting
-from test_usage_holds import Fakes, codex, fakes, key, plan, window
+from taint_kit import live, signing, waiting
+from usage_kit import Fakes, codex, fakes, key, plan, window
 
 __all__ = ["fakes", "signing"]
 LABEL = "Hold routines that can wait once this much of a plan is used"

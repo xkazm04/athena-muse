@@ -4,20 +4,18 @@ once; app_fetch brings a file from an app's output folder only; add_app shows a 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from apps_fake import TOOLS, FakeApps, HttpApp
+from apps_fake import TOOLS, FakeApps, HttpApp, app
+from apps_kit import LISTED, row, wire
 from athena import mcp, told
 from athena.agents import tools as agent_tools
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
-from athena.apps.client import access_of
-from athena.apps.store import AppRow
 from athena.browser.actions import Dispatched
 from athena.contracts import AppAnswer, AppRemote, AppTool, Card
 from athena.engine import ToolCall
@@ -26,15 +24,7 @@ from athena.peer import apps as peer_apps
 from athena.peer.client import CallResult
 from athena.turn import dispatch, execute
 
-LISTED: list[AppTool] = [
-    {
-        "name": t["name"],
-        "description": t["description"],
-        "access": access_of(t["annotations"]),
-        "input_schema": t["inputSchema"],
-    }
-    for t in TOOLS
-]
+__all__ = ["app"]
 
 
 def remote(tools: list[AppTool] = LISTED) -> AppRemote:
@@ -47,27 +37,10 @@ def remote(tools: list[AppTool] = LISTED) -> AppRemote:
     }
 
 
-def row(space: str, url: str = "http://127.0.0.1:9/mcp", **kw: Any) -> AppRow:
-    fields: dict[str, Any] = {"status": "ok", "tools": LISTED, **kw}
-    return AppRow("app_q", space, "mcp_http", "Queue", "queue", url, **fields)
-
-
 @pytest.fixture
 def signing(daemon: Daemon) -> Daemon:
     daemon.gate.set_executor(lambda card: execute(daemon, card))
     return daemon
-
-
-@pytest.fixture
-def app() -> Iterator[HttpApp]:
-    with HttpApp() as served:
-        yield served
-
-
-def wire(d: Daemon, *rows: AppRow, remotes: dict[str, list[AppRemote]] | None = None) -> FakeApps:
-    fake = FakeApps(list(rows), remotes)  # type: ignore[arg-type]
-    d.apps = fake  # type: ignore[assignment]
-    return fake
 
 
 def call(d: Daemon, space: str, name: str, **args: Any) -> Dispatched:

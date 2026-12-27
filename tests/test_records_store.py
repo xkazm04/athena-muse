@@ -3,7 +3,6 @@ the person's verdict, the kinds a project keeps, erasing, and the rights rule (m
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -14,13 +13,6 @@ from athena.errors import ApiError
 from athena.records import store as store_mod
 from athena.records.store import may_render
 from records_kit import ALL, CREATOR, TRACK, creator, file_row, project, renderable, stat, track
-
-
-@pytest.fixture
-def disk(tmp_path: Path) -> Iterator[Daemon]:
-    d = Daemon.open(tmp_path / "data")
-    yield d
-    d.store.close()
 
 
 def test_a_change_appends_a_revision_and_an_unchanged_put_appends_nothing(daemon: Daemon) -> None:

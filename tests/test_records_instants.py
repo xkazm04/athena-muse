@@ -20,6 +20,9 @@ from athena.records.kinds import EARLIEST, LATEST, instant
 from athena.report.compute import due_by, value
 from records_kit import project, utc_days
 
+__all__ = ["utc_days"]
+
+
 pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)

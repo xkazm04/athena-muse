@@ -15,7 +15,6 @@ import pytest
 
 from athena.app import Daemon
 from athena.contracts import Card
-from athena.gate import Gate
 from athena.memory import memory_sha
 from athena.operations import INTERRUPTED, NOT_RUN
 from athena.turn import execute
@@ -26,25 +25,19 @@ from crash_kit import (
     approved_without_receipt,
     client_of,
     die,
+    dies_before_the_receipt,
     reopen,
     unsettled,
 )
-from missions_kit import MissionEngine, MissionWorld, use
+from missions_kit import MissionEngine, MissionWorld, engine, held, sign
 from records_kit import creator, project
-from test_twin_missions import sign
-from test_twin_send_checks import held
+
+__all__ = ["engine"]
 
 
 @pytest.fixture
 def home(tmp_path: Path) -> Path:
     return tmp_path / "data"
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 @pytest.fixture
@@ -66,20 +59,6 @@ def forget_args(row: Any) -> dict[str, Any]:
     """A forget card's arguments as a turn files them (ADR NEXT-O)."""
     text = row["line"]
     return {"id": row["id"], "text": text, "sha": memory_sha(text)}
-
-
-def dies_before_the_receipt(monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
-    """The run returned; the process dies before its end (receipt, operation, card) commits."""
-    real = Gate._close
-    fired: list[bool] = []
-
-    def closing(self: Gate, *args: Any, **kwargs: Any) -> Card:
-        if not fired:
-            fired.append(True)
-            die(daemon, "before the receipt")
-        return real(self, *args, **kwargs)
-
-    monkeypatch.setattr(Gate, "_close", closing)
 
 
 # --- any signed card ----------------------------------------------------------------------------------

@@ -24,7 +24,7 @@ from athena.runs.agents import ClaudeCode, Codex, check_rules, run_env
 from athena.runs.git import Git, LinkedFolder, delete_tree
 from athena.runs.process import Program, watched
 from athena.server import create_app
-from runs_kit import CHECK, Kit, alive, git, goal, kit, make_repo, road
+from runs_kit import CHECK, Kit, alive, branches, git, goal, kit, make_repo, night, road
 
 __all__ = ["kit"]
 
@@ -39,10 +39,6 @@ def sign(kit: Kit, run: AgentRun) -> Card:
 
 def reason(run: AgentRun) -> str:
     return run["reason_code"]["code"]
-
-
-def branches(kit: Kit) -> list[str]:
-    return git(kit.repo, "branch", "--format=%(refname:short)").splitlines()
 
 
 def copies(kit: Kit) -> list[str]:
@@ -768,17 +764,6 @@ def test_a_declined_merge_drops_the_copy_and_keeps_the_branch(kit: Kit) -> None:
 
 
 # --- the night --------------------------------------------------------------------------------------------
-
-
-def at(hour: int, day: int = 3) -> Any:
-    from datetime import datetime
-
-    return datetime(2030, 1, day, hour, 30).astimezone()  # local time, as the night host reads it
-
-
-def night(kit: Kit, hour: int, day: int = 3) -> AgentRun | None:
-    started = kit.daemon.runs.tick(at(hour, day))
-    return None if started is None else kit.ended(started["id"])
 
 
 def test_the_night_host_works_queued_goals_within_its_window_and_number(kit: Kit) -> None:

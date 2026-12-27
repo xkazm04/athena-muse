@@ -5,45 +5,20 @@ space."""
 
 from __future__ import annotations
 
-import typing
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
+from apps_kit import SECRET, shaped
 from athena.app import Daemon
 from athena.apps.store import web_id
-from athena.contracts import APPS_MAX, DEVICE_APPS_MAX, App, AppEvent, AppNew
+from athena.contracts import APPS_MAX, DEVICE_APPS_MAX, AppEvent, AppNew
 from athena.errors import ApiError
-
-SECRET = "tok-" + "9f3c" * 8  # a made-up token; never a real one
-
-
-_HINTS = typing.get_type_hints(App, include_extras=True)
-#: The contract's App keys, and the ones it requires (NotRequired read from the annotations).
-APP_KEYS = set(_HINTS)
-APP_REQUIRED = {k for k, v in _HINTS.items() if typing.get_origin(v) is not typing.NotRequired}
-
-
-def shaped(app: App) -> App:
-    """Every App answered keeps to the contract: no key outside it, every required key present."""
-    keys = set(app)
-    assert keys <= APP_KEYS, keys - APP_KEYS
-    assert keys >= APP_REQUIRED, APP_REQUIRED - keys
-    assert all(v is not None for v in app.values())
-    return app
 
 
 def new(**fields: Any) -> AppNew:
     return cast("AppNew", fields)
-
-
-@pytest.fixture
-def disk(tmp_path: Path) -> Iterator[Daemon]:
-    d = Daemon.open(tmp_path / "data")
-    yield d
-    d.store.close()
 
 
 def project(daemon: Daemon, apps: list[str] | None = None) -> str:

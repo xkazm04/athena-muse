@@ -5,14 +5,25 @@ from __future__ import annotations
 
 import copy
 import json
+import socket
+import threading
+import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+
+import httpx
+import pytest
+import uvicorn
+from starlette.applications import Starlette
+from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import Draft, EngineId, Probe
 from athena.drafts.demo import NEED, seed
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.server import create_app
 
 __all__ = ["NEED", "Fake", "agreed_draft", "chore_answer", "data_daemon"]
 
@@ -221,3 +232,79 @@ class Fake:
 
 def data_daemon(tmp_path: Path) -> Daemon:
     return Daemon.open(tmp_path / "data")
+
+
+class Held(Fake):
+    """The stand-in model, whose first call waits on `gate` (a long writing call)."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.gate = threading.Event()
+        self.entered = threading.Event()
+        self.calls = 0
+
+    def complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
+        self.calls += 1
+        if self.calls == 1:
+            self.entered.set()
+            assert self.gate.wait(20)
+        yield from super().complete(messages, tools)
+
+
+@contextmanager
+def serving(app: Starlette) -> Iterator[str]:
+    """The app on a real loopback server, on a free port, for the test's life."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning", lifespan="off"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.01)
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.should_exit = True
+        thread.join(10)
+        sock.close()
+
+
+H = {"Authorization": "Bearer t"}
+
+
+@pytest.fixture
+def daemon(tmp_path: Path) -> Iterator[Daemon]:
+    d = data_daemon(tmp_path)
+    yield d
+    d.store.close()
+
+
+@pytest.fixture
+def client(daemon: Daemon) -> TestClient:
+    return TestClient(create_app(daemon, "t"))
+
+
+def lines(r: httpx.Response) -> list[dict[str, Any]]:
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("application/x-ndjson")
+    events = [json.loads(line) for line in r.text.splitlines() if line]
+    assert events[0]["type"] == "job"  # a job stream opens with its snapshot (ADR 0020)
+    return events[1:]
+
+
+def to_rehearse(client: TestClient, daemon: Daemon) -> dict[str, Any]:
+    """An agreed draft written, previewed and keyed (yes, yes, no) over the routes."""
+    draft = agreed_draft(daemon)
+    assert lines(client.post(f"/drafts/{draft['id']}/write", headers=H))[-1]["type"] == "written"
+    previewed = lines(client.post(f"/drafts/{draft['id']}/preview", headers=H))
+    assert [e["type"] for e in previewed] == ["previewing", "previewed"]
+    assert [c["id"] for c in previewed[-1]["expected"]] == ["e1", "e2", "e3"]
+    marks = [{"expected_id": "e1", "mark": "yes"}, {"expected_id": "e2", "mark": "yes"}]
+    marks.append({"expected_id": "e3", "mark": "no"})
+    r = client.put(f"/drafts/{draft['id']}/key", json={"marks": marks, "missing": [], "never": []}, headers=H)
+    assert r.status_code == 200 and r.json()["step"] == "rehearse", r.text
+    return dict(r.json())

@@ -9,8 +9,7 @@ import asyncio
 import json
 import sqlite3
 import threading
-import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -23,31 +22,9 @@ from athena.memory import Swept
 from athena.peer.replicate import CONFLICTS_DIRNAME
 from athena.routines import host
 from athena.store import FTS_SECURE_DELETE, Store
+from memory_kit import T0, Clock, holders, later, word
 
 PEER = "dev_bbbbbbbbbbbb"
-T0 = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
-
-
-class Clock:
-    """The time the memory sweep reads, moved by hand."""
-
-    def __init__(self) -> None:
-        self.at = T0
-
-    def __call__(self) -> datetime:
-        return self.at
-
-
-def word() -> str:
-    """A word no other test writes, lower case so the full-text index holds it as written."""
-    return "zq" + uuid.uuid4().hex[:12]
-
-
-def holders(data_dir: Path, text: str) -> list[str]:
-    """Every file under the data folder whose bytes hold `text`."""
-    raw = text.encode("utf-8")
-    files = [p for p in data_dir.rglob("*") if p.is_file()]
-    return sorted(p.relative_to(data_dir).as_posix() for p in files if raw in p.read_bytes())
 
 
 def conflict(data_dir: Path, mem_id: str, theirs: str) -> list[Path]:
@@ -72,12 +49,6 @@ def opened(tmp_path: Path) -> Daemon:
     daemon = Daemon.open(tmp_path)
     daemon.memory._now = Clock()
     return daemon
-
-
-def later(daemon: Daemon, by: timedelta) -> None:
-    clock = daemon.memory._now
-    assert isinstance(clock, Clock)
-    clock.at += by
 
 
 def test_a_deleted_memory_leaves_no_byte_after_its_undo_window_and_a_sweep(

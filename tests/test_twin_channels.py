@@ -24,8 +24,11 @@ from athena.connectors.providers import outlook
 from athena.contracts import Mission
 from athena.twins import missions
 from connectors_kit import conforms
-from missions_kit import ASKED, FIRST, GOAL, REPLY, THEM, MissionEngine, MissionWorld, live_twin, use
+from missions_kit import ASKED, FIRST, GOAL, REPLY, THEM, MissionEngine, MissionWorld, engine, live_twin
 from twins_kit import ACCOUNT
+
+__all__ = ["engine"]
+
 
 ROUTE = contracts.ROUTES
 CONV = "AAQkADconv01="
@@ -252,13 +255,6 @@ class ChannelWorld(MissionWorld):
 @pytest.fixture
 def world(daemon: Daemon, client: TestClient) -> ChannelWorld:
     return ChannelWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def start(world: ChannelWorld, twin_id: str, thread: str, channel: str, status: int = 201) -> dict[str, Any]:

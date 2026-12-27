@@ -10,7 +10,7 @@ import pytest
 
 from athena.lab import changes as lab
 from athena.lab import reading
-from test_lab_session import OVEN, Change, area, ask, option, out, point, reword
+from lab_kit import OVEN, Change, area, ask, option, out, point, reword
 
 REV = 4
 

@@ -23,7 +23,7 @@ from athena.records.kinds import validate
 from athena.report import chat
 from athena.report.validate import check
 from athena.usage.params import Params
-from test_need_threads import OUTLINE, TRIP, Threaded, _of, _turn
+from needs_kit import OUTLINE, TRIP, Threaded, _of, _turn
 
 WEDDING = "Plan our wedding in Prague in June for 80 guests"
 FLAT = "I'd like to know what my flat is worth: 2+kk, 54 m², Prague 7, 4th floor with a lift, renovated 2019"

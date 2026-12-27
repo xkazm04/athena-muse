@@ -15,8 +15,7 @@ from athena.server import create_app
 from athena.standing import backstop, schedules
 from browser_kit import ORIGIN
 from conftest import TOKEN
-from standing_kit import Lister, Tasks, schedule, static_project
-from test_standing_night import Open, road
+from standing_kit import Lister, Open, Tasks, road, schedule, static_project
 
 EXE = "C:\\Apps\\Athena & co\\athena-desktop.exe"
 NS = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}

@@ -130,6 +130,15 @@ running. With other work on the computer it took 336 s.
 - **The desktop:** vitest runs in threads (27 s to 21-23 s alone); the typecheck (11 s to 1 s) and lint (9 s to 2 s) keep
   what did not change.
 
+## Where shared test code lives
+
+- **A kit** (`tests/<part>_kit.py`) holds what several test files of one part share: its worlds, engines, fixtures. A file
+  imports what it uses, and names an imported fixture in `__all__`. `tests/conftest.py` has only what any test may ask
+  for: `daemon` in memory, `disk` on a folder, `client`.
+- **A test file imports no other test file**, and `conftest.py` imports no kit (`tests/test_kits.py`). Otherwise a change to
+  one test would run every file that borrows from it, or a change to a kit would miss one. Three files are still on its list
+  of exceptions.
+
 ## How it works
 
 - **The inspect pass.** `apps/desktop/scripts/inspect/source-loc.mjs` is a Babel pass, run as a Vite
@@ -187,7 +196,7 @@ running. With other work on the computer it took 336 s.
   places), that "Show me what sets the date" fills Relay's critical-path tile, and that Eldervale's
   frames stand in their tile with their captions once its round is signed.
 - **The gates:** `tests/test_gates_script.py` deals, splits and narrows; `tests/test_reach_script.py` records and picks, by file
-  and by test.
+  and by test; `tests/test_kits.py` keeps the test files apart.
 - **Shell:** `cargo test daemon::tests` checks that `ATHENA_DATA_DIR` replaces the data folder, and
   that an empty or missing value keeps the app's own.
 - **Driven in headless Edge** at 1280 x 860, over the inspect dev server and a daemon on a fresh

@@ -17,7 +17,7 @@ from athena.standing import backstop, schedules
 from browser_kit import ORIGIN
 from links_kit import Engine
 from standing_kit import Tasks, as_once, kept_project, schedule, static_project
-from test_taint import live, signing, waiting
+from taint_kit import live, signing, waiting
 
 __all__ = ["signing"]
 

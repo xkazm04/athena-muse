@@ -6,7 +6,6 @@ questions were kept still reads."""
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 
 import pytest
 from starlette.testclient import TestClient
@@ -20,17 +19,24 @@ from athena.report import compose
 from athena.report.validate import answer_first, check, rules
 from athena.report.vocab import ANSWER_KINDS, composer_docs
 from athena.server import create_app
-from report_kit import HEAD, MUSIC, QUESTION, Fake, answer, block, project, spec, track, use_sql_records
+from report_kit import (
+    HEAD,
+    MUSIC,
+    QUESTION,
+    Fake,
+    answer,
+    block,
+    daemon,
+    project,
+    spec,
+    track,
+)
+
+__all__ = ["daemon"]
+
 
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
 CARDS = block("c", "cards", "For your signature", 4)
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 @pytest.fixture

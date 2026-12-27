@@ -20,7 +20,7 @@ from athena.openwork import store as roadmaps
 from athena.operations import checkers
 from athena.runs.store import Run, RunTable
 from links_kit import Engine
-from test_taint import live, signing, waiting
+from taint_kit import live, signing, waiting
 
 __all__ = ["signing"]
 

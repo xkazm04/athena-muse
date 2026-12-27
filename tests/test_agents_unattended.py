@@ -5,7 +5,6 @@ signed limits allow it, and every other call files the ordinary card. The app is
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -13,18 +12,15 @@ import pytest
 from starlette.testclient import TestClient
 
 from agents_kit import connect, project, text, tool
-from apps_fake import HttpApp
+from apps_fake import HttpApp, app
 from athena import mcp
 from athena.agents.ceiling import USED_UP
 from athena.app import Daemon
 
+__all__ = ["app"]
+
+
 ERASE = {"tools": ["queue__erase"], "max_calls": 2, "minutes": 30}
-
-
-@pytest.fixture
-def app() -> Iterator[HttpApp]:
-    with HttpApp() as served:
-        yield served
 
 
 def _grant(daemon: Daemon, lease_id: str) -> str:

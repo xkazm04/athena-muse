@@ -17,7 +17,7 @@ from athena.app import Daemon
 from athena.buildup import rules, scripted
 from athena.buildup.reading import KEEP_KEY
 from athena.contracts import ROUTES
-from test_buildup_routes import draft, put, started
+from buildup_kit import draft, put, started
 
 REVIEW = ROUTES["space_review"]
 DEVELOP = ROUTES["space_develop"]

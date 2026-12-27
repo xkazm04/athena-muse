@@ -13,7 +13,7 @@ from starlette.testclient import TestClient
 from athena.app import Daemon
 from athena.engine import TextDelta, Usage
 from athena.turn import run_turn
-from test_turn_left import Paid, _leave_after_first, _settled, _use
+from turn_kit import Paid, _leave_after_first, _settled, _use
 
 
 class _Engine:

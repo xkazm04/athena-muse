@@ -19,6 +19,9 @@ from athena.errors import ApiError
 from athena.memory import Memory, memory_sha
 from athena.spaces import Spaces
 from athena.store import Store
+from memory_kit import branch
+
+__all__ = ["branch"]
 
 
 class Says:
@@ -48,14 +51,6 @@ def prompt(daemon: Daemon, text: str, space: str) -> str:
     engine = Says()
     list(turn.run_turn(daemon, engine, text, space))  # type: ignore[arg-type]
     return "\n".join(str(m["content"]) for m in engine.sent[0])
-
-
-@pytest.fixture(params=["fts", "like"])
-def branch(request: pytest.FixtureRequest, daemon: Daemon) -> str:
-    """Both ways recall searches: the full-text index, and the fallback without it."""
-    if request.param == "like":
-        daemon.store.fts = False
-    return str(request.param)
 
 
 def _world(daemon: Daemon) -> tuple[str, str]:

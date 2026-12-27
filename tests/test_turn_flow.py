@@ -23,6 +23,11 @@ except NotImplementedError:
 H = {"Authorization": "Bearer t"}
 
 
+@pytest.fixture
+def client(daemon: Daemon) -> TestClient:
+    return TestClient(create_app(daemon, "t"))
+
+
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("META_API_KEY", raising=False)
@@ -34,11 +39,6 @@ def _clean(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 @pytest.fixture
 def daemon() -> Daemon:
     return Daemon.open(None)
-
-
-@pytest.fixture
-def client(daemon: Daemon) -> TestClient:
-    return TestClient(create_app(daemon, "t"))
 
 
 def run(client: TestClient, text: str, space_id: str = "") -> list[dict[str, Any]]:

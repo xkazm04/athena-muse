@@ -3,28 +3,21 @@ and sends nothing."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
-import pytest
-
 from athena import taint, turn
 from athena.app import Daemon
 from athena.engine import ToolCall
 from athena.engine.scripted import ScriptedEngine
 from athena.routines.host import Host
 from athena.standing import schedules
-from standing_kit import Lister, LoopbackShell, Pages, schedule, static_project
-from test_taint import live
+from standing_kit import Lister, LoopbackShell, Pages, pages, schedule, static_project
+from taint_kit import live
+
+__all__ = ["pages"]
+
 
 A = ("/flat/1", "Flat by the park", "two rooms, 62 m2")
 B = ("/flat/2", "Flat on Long Street", "two rooms, 48 m2")
 C = ("/flat/3", "Attic flat", "two rooms, 55 m2")
-
-
-@pytest.fixture
-def pages() -> Iterator[Pages]:
-    with Pages() as served:
-        yield served
 
 
 def made(daemon: Daemon, pages: Pages) -> tuple[str, str]:

@@ -21,10 +21,10 @@ from athena.app import Daemon
 from athena.contracts import ActionName
 from athena.keys import KeyStore
 from athena.peer import remote
-from athena.peer.listener import PeerHost, build_peer_handler
-from athena.peer.overlay import Overlay
+from athena.peer.listener import build_peer_handler
 from athena.peer.registry import PeerRow
 from athena.server import create_app
+from peer_kit import host
 
 TOKEN = "t"
 H = {"Authorization": f"Bearer {TOKEN}"}
@@ -32,27 +32,6 @@ ASKER = "dev_bbbbbbbbbbbb"
 OTHER = "dev_cccccccccccc"
 NARROW = "dev_dddddddddddd"
 MESSAGE = "hello there"
-
-
-class MemorySeal:
-    kind = "memory"
-
-    def __init__(self) -> None:
-        self.held: dict[str, str] = {}
-
-    def seal(self, name: str, value: str) -> None:
-        self.held[name] = value
-
-    def unseal(self, name: str) -> str | None:
-        return self.held.get(name)
-
-    def destroy(self, name: str) -> None:
-        self.held.pop(name, None)
-
-
-def host(root: Path) -> PeerHost:
-    up = Overlay("up", "127.0.0.1")
-    return PeerHost(root, port=0, probe=lambda: up, seal=MemorySeal(), admit_loopback=True)  # type: ignore[arg-type]
 
 
 def kind(thread: threading.Thread) -> str:

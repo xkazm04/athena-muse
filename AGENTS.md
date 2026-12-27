@@ -66,6 +66,9 @@ one that leaves no TIME_WAIT and cannot hang a run when suites sharing the machi
 `scripts/twin_fixture.py` installs it too (`hermetic.use_loopback_pair()`). `tests/quick.py` takes away the waits that say
 nothing about the code (the disk's sync, a page settling, git's maintenance); a test about one of them sets it back.
 
+What several test files share goes into `tests/<part>_kit.py`, never into a test file that another imports
+(`tests/test_kits.py`, [features/dev-modes](docs/features/dev-modes.md)). Look for a kit before writing a fixture.
+
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).
 The wire contract is `src/athena/contracts/`, one file per part of Athena; every name is given out by

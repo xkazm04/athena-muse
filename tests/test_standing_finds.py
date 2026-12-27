@@ -3,7 +3,6 @@ finds and changed figures are counted on the project and told once."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -13,18 +12,14 @@ from athena import clock
 from athena.app import Daemon
 from athena.routines.host import Host
 from athena.standing import schedules, since
-from standing_kit import Lister, LoopbackShell, Pages, schedule, static_project
-from test_standing_price import Priced
+from standing_kit import Lister, LoopbackShell, Pages, Priced, pages, schedule, static_project
+
+__all__ = ["pages"]
+
 
 A = ("/flat/1", "Flat by the park", "9,400,000 CZK")
 B = ("/flat/2", "Flat on Long Street", "8,000,000 CZK")
 C = ("/flat/3", "Attic flat", "7,000,000 CZK")
-
-
-@pytest.fixture
-def pages() -> Iterator[Pages]:
-    with Pages() as served:
-        yield served
 
 
 @pytest.fixture

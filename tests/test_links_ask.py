@@ -258,7 +258,7 @@ def test_spending_limits_and_a_missing_engine_refuse_it(
     client: TestClient, daemon: Daemon, space: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from athena.engine import EngineError
-    from test_spend import Metered
+    from spend_kit import Metered
 
     metered = Metered()
     use(monkeypatch, metered)

@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.routines.host import Host
@@ -23,25 +22,17 @@ from missions_kit import (
     THREAD,
     MissionEngine,
     MissionWorld,
+    engine,
     line,
     live_twin,
     mine,
     theirs,
     use,
+    world,
 )
 from twins_kit import INBOX_PAGE, PAGES
 
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
+__all__ = ["engine", "world"]
 
 
 def _routine(daemon: Daemon, twin_id: str) -> str:

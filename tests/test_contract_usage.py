@@ -12,7 +12,7 @@ from athena import contracts
 from athena.app import Daemon
 from athena.errors import ApiError
 from athena.usage.params import CATALOGUE, fault
-from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
+from contract_kit import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = [n for n in vars(contracts) if n.startswith("Usage") and hasattr(getattr(contracts, n), "__total__")]
 WORDS = [n for n in vars(contracts) if n.startswith("Usage") and n not in SHAPES]

@@ -16,6 +16,9 @@ from athena.contracts import EVIDENCE_MAX, Binding, Block
 from athena.report import compute
 from records_kit import CREATOR, creator, project, stat, track, utc_days
 
+__all__ = ["utc_days"]
+
+
 pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 NOBODY = "spc_000000000000"

@@ -20,24 +20,7 @@ from athena.peer.overlay import Overlay, parse_status
 from athena.peer.pairing import PairingBook, PairingRefused
 from athena.peer.registry import PeerRegistry, fingerprint
 from athena.server import create_app
-
-TOKEN = "t"
-
-
-class MemorySeal:
-    kind = "memory"
-
-    def __init__(self) -> None:
-        self.held: dict[str, str] = {}
-
-    def seal(self, name: str, value: str) -> None:
-        self.held[name] = value
-
-    def unseal(self, name: str) -> str | None:
-        return self.held.get(name)
-
-    def destroy(self, name: str) -> None:
-        self.held.pop(name, None)
+from peer_kit import TOKEN, MemorySeal
 
 
 def host(root: Path, overlay: Overlay | None = None) -> PeerHost:

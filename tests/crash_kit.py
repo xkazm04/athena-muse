@@ -16,9 +16,12 @@ import sqlite3
 from pathlib import Path
 from typing import Any, NoReturn
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
+from athena.contracts import Card
+from athena.gate import Gate
 from athena.server import create_app
 from missions_kit import MissionWorld
 
@@ -110,3 +113,17 @@ def approved_without_receipt(daemon: Daemon) -> list[str]:
             "AND id NOT IN (SELECT card_id FROM receipts WHERE card_id IS NOT NULL)"
         )
     ]
+
+
+def dies_before_the_receipt(monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
+    """The run returned; the process dies before its end (receipt, operation, card) commits."""
+    real = Gate._close
+    fired: list[bool] = []
+
+    def closing(self: Gate, *args: Any, **kwargs: Any) -> Card:
+        if not fired:
+            fired.append(True)
+            die(daemon, "before the receipt")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Gate, "_close", closing)

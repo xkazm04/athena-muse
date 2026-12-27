@@ -7,8 +7,11 @@ Nothing here reaches into the protocol: a side says and hears only what ``sync``
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from athena import turn
 from athena.app import Daemon
@@ -198,3 +201,18 @@ def join(owner: Side, guest: Side, share_id: str, role: str = "contributor") -> 
     sign(owner)
     exchange(guest, owner, share_id)
     assert guest.state(share_id) == "active"
+
+
+@pytest.fixture
+def people(tmp_path: Path) -> Iterator[Callable[..., list[Side]]]:
+    """Makes people who may share a project, each a whole Athena over its own folder."""
+    made: list[Side] = []
+
+    def make(*names: str) -> list[Side]:
+        fresh = [Side(n, tmp_path) for n in names]
+        made.extend(fresh)
+        return fresh
+
+    yield make
+    for side in made:
+        side.close()

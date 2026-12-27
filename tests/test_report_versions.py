@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -24,19 +23,15 @@ from athena.report.forget import forget_source
 from athena.report.versions import listing
 from athena.server import create_app
 from athena.store import Store
-from report_kit import HEAD, QUESTION, Fake, answer, block, project, spec, use_sql_records
+from report_kit import HEAD, QUESTION, Fake, answer, block, daemon, project, spec
+
+__all__ = ["daemon"]
+
 
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
 CARDS = block("c", "cards", "For your signature", 4)
 LATEST = block("l", "list", "Latest tracks", 12, binding={"kind": "track"}, config={"fields": ["title"]})
 H = {"Authorization": "Bearer t"}
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 @pytest.fixture

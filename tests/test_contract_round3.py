@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from athena import contracts
 from athena.usage.params import CATALOGUE
-from test_contract_parity import _py_keys, _ts_interface_keys, _ts_union
+from contract_kit import _py_keys, _ts_interface_keys, _ts_union
 
 
 def test_the_shapes_have_the_same_keys() -> None:

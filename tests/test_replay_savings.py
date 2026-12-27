@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -23,18 +22,15 @@ from athena.replay import __main__ as cli
 from athena.replay import savings
 from athena.report import compose
 from connectors_kit import conforms
-from report_kit import Fake, answer, block, project, put, stat, track, use_sql_records
+from replay_kit import history
+from report_kit import Fake, answer, block, daemon, project, put, stat, track, use_sql_records
+
+__all__ = ["daemon"]
+
 
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
 CARDS = block("c", "cards", "For your signature", 4)
 LAYOUT = re.compile(r"layout:(asked|shape):([0-9a-f]{12})")
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 def tags(daemon: Daemon, sid: str) -> list[str]:
@@ -98,18 +94,6 @@ def test_a_ledger_row_without_a_tag_reads_as_before(daemon: Daemon) -> None:
 
 
 # --- the savings replay ---------------------------------------------------------------------------------
-
-
-def history(daemon: Daemon) -> str:
-    """Six record changes, oldest first; two give a kind its first record: track 1 and the first stat."""
-    sid = project(daemon)
-    for i in range(1, 4):
-        track(daemon, sid, i)  # recorded on 2 to 4 October
-    for day, value in ((5, 10), (6, 20)):
-        at = f"2026-10-0{day}T12:00:00Z"
-        put(daemon, sid, "stat", f"views@{at}", {"metric": "views", "value": value, "measured_at": at}, at)
-    track(daemon, sid, 8)  # 9 October
-    return sid
 
 
 def test_three_arms_replay_the_record_changes_with_estimated_tokens(daemon: Daemon) -> None:

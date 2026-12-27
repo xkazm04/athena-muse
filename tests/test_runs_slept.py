@@ -14,7 +14,7 @@ import pytest
 
 from athena import clock
 from athena.runs.git import Git, GitError
-from runs_kit import Kit, git, goal, kit
+from runs_kit import Kit, branches, goal, kit
 
 __all__ = ["kit"]
 
@@ -41,10 +41,6 @@ def broken_off(kit: Kit, naps: str, **more: Any) -> None:
     kit.fakes.set(
         "claude_code", fixture="runs_claude_failed.jsonl", exit=1, add={naps: "z"}, **{"files": WORK, **more}
     )
-
-
-def branches(kit: Kit) -> list[str]:
-    return git(kit.repo, "branch", "--format=%(refname:short)").splitlines()
 
 
 def code(run: Any) -> str:

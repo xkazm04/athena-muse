@@ -4,7 +4,6 @@ lease as every other tool."""
 
 from __future__ import annotations
 
-import json
 from importlib import resources
 from typing import Any
 
@@ -12,9 +11,8 @@ from starlette.testclient import TestClient
 
 from athena import mcp_views
 from athena.app import Daemon
-from athena.clock import now_iso
 from athena.mcp import chat_tools
-from report_kit import block, project, put, spec, stat, track
+from report_kit import _store, block, channel, project, spec, track
 
 URL = "http://127.0.0.1:9/mcp"
 
@@ -32,14 +30,6 @@ def _lease(client: TestClient, daemon: Daemon, space_id: str) -> str:
     return token
 
 
-def _store(daemon: Daemon, space_id: str, raw: dict[str, Any]) -> None:
-    """A composed report, as compose() stores one."""
-    daemon.store.run(
-        "INSERT INTO reports(space_id, version, spec, composed_at, by) VALUES (?,?,?,?,?)",
-        (space_id, 1, json.dumps(raw), now_iso(), "athena"),
-    )
-
-
 def _numbers(value: Any) -> list[float]:
     if isinstance(value, bool):
         return []
@@ -52,63 +42,8 @@ def _numbers(value: Any) -> list[float]:
     return []
 
 
-def _channel(daemon: Daemon, name: str = "Night Drive Music") -> str:
-    """A project with two followed creators, six tracks waiting and three readings of views, and a
-    composed report whose spec carries numbers of its own (a span of 7, a limit of 4)."""
-    sid = project(daemon, name=name)
-    for n in (1, 2):
-        put(
-            daemon,
-            sid,
-            "creator",
-            f"c{n}",
-            {"name": f"Creator {n}", "channel_url": f"u{n}", "followed": True},
-        )
-    for n in range(1, 7):
-        track(daemon, sid, n)
-    for value, at in (
-        (80, "2026-10-01T00:00:00Z"),
-        (95, "2026-10-02T00:00:00Z"),
-        (120, "2026-10-03T00:00:00Z"),
-    ):
-        stat(daemon, sid, "views", value, at)
-    _store(
-        daemon,
-        sid,
-        spec(
-            block(
-                "who",
-                "stat",
-                "Creators followed",
-                7,
-                binding={"kind": "creator", "filter": {"followed": True}},
-            ),
-            block(
-                "views",
-                "trend",
-                "Views",
-                5,
-                binding={"kind": "stat", "filter": {"metric": "views"}, "field": "value"},
-                config={"unit": "views"},
-            ),
-            block(
-                "q",
-                "queue",
-                "Tracks waiting for you",
-                12,
-                binding={"kind": "track", "filter": {"verdict": None}},
-                config={"limit": 4},
-            ),
-            block("say", "callout", "Worth saying", 12),
-            title="Night Drive",
-            callout="The channel is finding its sound",
-        ),
-    )
-    return sid
-
-
 def test_initialize_advertises_resources_and_the_ui_extension(client: TestClient, daemon: Daemon) -> None:
-    token = _lease(client, daemon, _channel(daemon))
+    token = _lease(client, daemon, channel(daemon))
     init = _rpc(client, token, "initialize", {"protocolVersion": "2025-06-18"})["result"]
     caps = init["capabilities"]
     assert caps["tools"] == {"listChanged": False}
@@ -117,7 +52,7 @@ def test_initialize_advertises_resources_and_the_ui_extension(client: TestClient
 
 
 def test_the_view_is_listed_and_read_with_the_app_mime(client: TestClient, daemon: Daemon) -> None:
-    token = _lease(client, daemon, _channel(daemon))
+    token = _lease(client, daemon, channel(daemon))
     listed = _rpc(client, token, "resources/list")["result"]["resources"]
     assert [r["uri"] for r in listed] == ["ui://athena/report"]
     assert listed[0]["mimeType"] == "text/html;profile=mcp-app"
@@ -130,7 +65,7 @@ def test_the_view_is_listed_and_read_with_the_app_mime(client: TestClient, daemo
 
 
 def test_the_tool_links_its_view_and_is_read_only(client: TestClient, daemon: Daemon) -> None:
-    token = _lease(client, daemon, _channel(daemon))
+    token = _lease(client, daemon, channel(daemon))
     tools = {t["name"]: t for t in _rpc(client, token, "tools/list")["result"]["tools"]}
     shown = tools["show_report"]
     assert shown["_meta"]["ui"]["resourceUri"] == "ui://athena/report"
@@ -142,7 +77,7 @@ def test_the_tool_links_its_view_and_is_read_only(client: TestClient, daemon: Da
 def test_the_text_stands_alone_and_the_structure_carries_only_computed_figures(
     client: TestClient, daemon: Daemon
 ) -> None:
-    sid = _channel(daemon)
+    sid = channel(daemon)
     token = _lease(client, daemon, sid)
     result = _rpc(client, token, "tools/call", {"name": "show_report", "arguments": {}})["result"]
     assert result["isError"] is False
@@ -199,7 +134,7 @@ def test_the_tool_and_view_are_absent_where_the_project_keeps_no_report(
 
 
 def test_a_lease_reads_only_its_own_projects_report(client: TestClient, daemon: Daemon) -> None:
-    mine = _channel(daemon, name="Mine")
+    mine = channel(daemon, name="Mine")
     theirs = project(daemon, name="Theirs")
     _store(
         daemon,
@@ -214,7 +149,7 @@ def test_a_lease_reads_only_its_own_projects_report(client: TestClient, daemon: 
 
 
 def test_a_turns_lease_never_sees_the_view(client: TestClient, daemon: Daemon) -> None:
-    sid = _channel(daemon)
+    sid = channel(daemon)
     names = frozenset(t["function"]["name"] for t in chat_tools(daemon, sid))
     lease = daemon.mcp.mint(sid, tools=names)
     listed = {t["name"] for t in _rpc(client, lease.token, "tools/list")["result"]["tools"]}
@@ -223,7 +158,7 @@ def test_a_turns_lease_never_sees_the_view(client: TestClient, daemon: Daemon) -
 
 
 def test_an_unknown_resource_uri_is_an_error(client: TestClient, daemon: Daemon) -> None:
-    token = _lease(client, daemon, _channel(daemon))
+    token = _lease(client, daemon, channel(daemon))
     for uri in ("ui://athena/other", "file:///etc/passwd", None):
         answer = _rpc(client, token, "resources/read", {"uri": uri})
         assert answer["error"]["code"] == -32002 and "result" not in answer

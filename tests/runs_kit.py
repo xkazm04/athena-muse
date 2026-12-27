@@ -14,6 +14,7 @@ import tempfile
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -304,3 +305,17 @@ def until(done: Callable[[], object], seconds: float = 30.0) -> None:
     while not done():
         assert time.monotonic() < end, "it never happened"
         time.sleep(0.05)
+
+
+def branches(kit: Kit) -> list[str]:
+    return git(kit.repo, "branch", "--format=%(refname:short)").splitlines()
+
+
+def at(hour: int, day: int = 3) -> Any:
+
+    return datetime(2030, 1, day, hour, 30).astimezone()  # local time, as the night host reads it
+
+
+def night(kit: Kit, hour: int, day: int = 3) -> AgentRun | None:
+    started = kit.daemon.runs.tick(at(hour, day))
+    return None if started is None else kit.ended(started["id"])

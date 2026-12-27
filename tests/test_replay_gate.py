@@ -13,26 +13,16 @@ from starlette.testclient import TestClient
 
 from athena import engine as engine_mod
 from athena.app import Daemon
-from athena.contracts import REPLAY_MIN, REPLAY_TRIALS_MAX, ROUTES, ReplayRun
+from athena.contracts import REPLAY_MIN, REPLAY_TRIALS_MAX, ROUTES
 from athena.replay import examples, hold
 from athena.replay import run as replays
-from connectors_kit import conforms
-from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, drafted, judge, seed, timid, wise
+from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, drafted, judge, replay, seed, timid, wise
 
 CLAUDE = engine_mod.engine_model("claude_api")
 
 
 def project(client: TestClient, name: str = "Partnerships") -> str:
     return str(client.post(ROUTES["spaces"], json={"name": name}).json()["id"])
-
-
-def replay(client: TestClient, space_id: str, **body: Any) -> dict[str, Any]:
-    sent = {"arms": [{"engine": "local"}, {"engine": "claude_api"}], **body}
-    r = client.post(ROUTES["space_replays"].format(id=space_id), json=sent)
-    assert r.status_code == 202, r.text
-    found = client.get(ROUTES["replay"].format(id=r.json()["id"])).json()
-    conforms(found, ReplayRun)
-    return found  # type: ignore[no-any-return]
 
 
 def counted(run: dict[str, Any]) -> dict[str, Any]:

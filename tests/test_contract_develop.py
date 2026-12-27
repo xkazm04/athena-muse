@@ -9,10 +9,8 @@ import typing
 
 from athena import contracts
 from athena.contracts import DevelopView, KeepReview, Outcome, Retention, ReusePlaybook
+from contract_kit import _py_keys, _ts_interface_keys, _ts_union_in_order, golden, plans
 from shape_kit import conforms
-from test_contract_buildup import golden, plans
-from test_contract_parity import _py_keys, _ts_interface_keys
-from test_contract_port import _ts_union_in_order
 
 AT = "2026-03-25T09:00:00Z"
 REVIEW: KeepReview = {"space_id": "spc_relay", "items": [], "facts": 5, "episodes": 12, "decisions": []}

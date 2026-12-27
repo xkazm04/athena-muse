@@ -17,18 +17,12 @@ from athena.engine import TextDelta, ToolCall, Usage
 from athena.routines.host import Host
 from athena.routines.store import Routines
 from athena.standing import schedules, since
-from standing_kit import Lister, LoopbackShell, Pages, schedule, static_project
-from test_taint import signing, waiting
+from standing_kit import Lister, LoopbackShell, Pages, pages, schedule, static_project
+from taint_kit import signing, waiting
 
-__all__ = ["signing"]
+__all__ = ["pages", "signing"]
 
 A = ("/flat/1", "Flat by the park", "two rooms")
-
-
-@pytest.fixture
-def pages() -> Iterator[Pages]:
-    with Pages() as served:
-        yield served
 
 
 def made(daemon: Daemon, pages: Pages, **extra: Any) -> tuple[str, str]:

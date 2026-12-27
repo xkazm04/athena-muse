@@ -10,8 +10,8 @@ from athena.app import Daemon
 from athena.buildup import golden
 from athena.contracts import RecordKind
 from athena.routines.store import new_run
+from buildup_kit import started
 from routines_kit import project
-from test_buildup_routes import started
 
 #: What a build-up that reads numbers keeps.
 BUILT: list[RecordKind] = ["request", "commitment", "stat"]

@@ -17,7 +17,7 @@ from athena.contracts import BlockKind, RecordKind
 from athena.records import actions
 from athena.records import kinds as record_kinds
 from athena.report import compose, validate, vocab
-from test_buildup_routes import Live, draft, started, written
+from buildup_kit import Live, draft, started, written
 
 __all__ = ["written"]  # a fixture
 

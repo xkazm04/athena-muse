@@ -3,22 +3,14 @@ absent-field filter, pipeline stages, a series oldest first, and absent versus a
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
-
-import pytest
 
 from athena.app import Daemon
 from athena.contracts import Block
 from athena.report.compute import value
-from report_kit import project, put, stat, track, use_sql_records
+from report_kit import daemon, project, put, stat, track
 
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
+__all__ = ["daemon"]
 
 
 def _b(kind: str, binding: dict[str, Any] | None = None, **config: Any) -> Block:

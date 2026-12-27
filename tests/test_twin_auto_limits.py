@@ -12,7 +12,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena import contracts
 from athena.app import Daemon
@@ -20,8 +19,26 @@ from athena.contracts import AUTO_HOURS_MAX, AUTO_SENDS_MAX
 from athena.twins import grants, missions, view
 from athena.twins.human import asks_for_human
 from athena.twins.voice import compile_voice
-from missions_kit import FIRST, REPLY, THREAD, MissionEngine, MissionWorld, live_twin, mine, theirs, use
-from test_twin_missions import asked_thread, get, sign, start, waiting
+from missions_kit import (
+    FIRST,
+    REPLY,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    engine,
+    get,
+    live_twin,
+    mine,
+    sign,
+    start,
+    theirs,
+    waiting,
+    world,
+)
+
+__all__ = ["engine", "world"]
+
 
 GMAIL = {
     "channel": "gmail",
@@ -29,18 +46,6 @@ GMAIL = {
     "bar": 80,
     "split": {"first_message": "assist", "reply": "auto"},
 }
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def gmail_channel(world: MissionWorld, twin_id: str) -> dict[str, Any]:

@@ -6,19 +6,20 @@ spending limits, local-only and core's memory."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
-import pytest
 from starlette.testclient import TestClient
 
 from agents_kit import connect, project
-from apps_fake import HttpApp
+from apps_fake import HttpApp, app
 from athena import rulebook
 from athena.app import Daemon
 from athena.contracts import CATALOG, ROUTES, SpaceRule
 from athena.rulebook import Held, TwinHeld, build
-from missions_kit import THREAD, MissionEngine, MissionWorld, live_twin, use
+from missions_kit import THREAD, MissionEngine, MissionWorld, engine, live_twin, world
+
+__all__ = ["app", "engine", "world"]
+
 
 GATED = {name for name, kind in CATALOG.items() if kind == "gated"}
 
@@ -121,18 +122,6 @@ def test_the_phase_spend_local_only_and_core_recall_appear_when_set_and_go_when_
     assert [r["ref"] for r in of(rules, "core_recall")] == ["on"]
 
 
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
-
-
 def test_the_twins_levels_limits_rules_and_never_lines_appear(
     world: MissionWorld, engine: MissionEngine
 ) -> None:
@@ -161,12 +150,6 @@ def test_the_twins_levels_limits_rules_and_never_lines_appear(
     paused = of(listed(world.client, space), "twin")
     assert paused[0]["ref"] == "state" and paused[0]["rule"] == "Sends nothing on its own."
     assert paused[0]["reason"] == "It is paused: you paused it."
-
-
-@pytest.fixture
-def app() -> Iterator[HttpApp]:
-    with HttpApp() as served:
-        yield served
 
 
 def test_an_agent_its_time_and_its_signed_limits_appear(

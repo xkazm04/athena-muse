@@ -15,9 +15,21 @@ from starlette.testclient import TestClient
 from athena.app import Daemon
 from athena.connectors.providers import gmail
 from athena.twins import missions
-from missions_kit import THEM, MissionEngine, MissionWorld, live_twin, use
-from test_twin_missions import asked_thread, get, sign, start, waiting
-from test_twin_send_checks import held
+from missions_kit import (
+    THEM,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    engine,
+    get,
+    held,
+    live_twin,
+    sign,
+    start,
+    waiting,
+)
+
+__all__ = ["engine"]
 
 
 class Lagging(MissionWorld):
@@ -52,13 +64,6 @@ class Lagging(MissionWorld):
 @pytest.fixture
 def world(daemon: Daemon, client: TestClient) -> Lagging:
     return Lagging(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def gmail_grant(world: MissionWorld, twin_id: str) -> dict[str, Any]:

@@ -19,8 +19,11 @@ from athena.people import apply, blobs, items, links, log, members, parcel, stre
 from athena.people.inbound import Received
 from athena.report import versions
 from athena.store import APP_TABLES, AUDIT_TABLES, SPEND_TABLES, TWIN_TABLES
-from people_kit import Side, exchange, join, refusals, settle, share
+from people_kit import Side, exchange, join, people, refusals, settle, share
 from records_kit import ALL, CREATOR, TRACK, WHEN, creator, stat, track
+
+__all__ = ["people"]
+
 
 People = Callable[..., list[Side]]
 BANNED = ("agent", "peer")

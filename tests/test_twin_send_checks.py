@@ -14,7 +14,6 @@ from email import policy
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.connectors.providers import gmail
@@ -29,41 +28,23 @@ from missions_kit import (
     THREAD,
     MissionEngine,
     MissionWorld,
+    asked_thread,
+    engine,
+    get,
+    held,
     live_twin,
     mine,
+    sign,
+    start,
     theirs,
-    use,
+    waiting,
+    world,
 )
-from test_twin_missions import asked_thread, get, sign, start, waiting
+
+__all__ = ["engine", "world"]
+
 
 NEW_PERSON = "new.person@example.org"
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
-
-
-def held(
-    world: MissionWorld, engine: MissionEngine, thread: str = THREAD
-) -> tuple[str, dict[str, Any], dict[str, Any]]:
-    """A live twin whose draft waits as a card (below the bar on a reply, Assist on a first message)."""
-    twin_id = live_twin(world, engine)
-    if thread == THREAD:
-        asked_thread(world)
-        engine.draft = {**engine.draft, "confidence": 70}
-    else:
-        engine.draft = {**engine.draft, "subject": "Your track 'Glass Harbor'"}
-    mission = start(world, twin_id, thread)
-    (card,) = waiting(world)
-    return twin_id, mission, card
 
 
 def card_args(daemon: Daemon, card_id: str, **changes: Any) -> None:

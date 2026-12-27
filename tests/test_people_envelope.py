@@ -22,7 +22,10 @@ from athena.people.inbound import Received
 from athena.people.keys import Keys, b64, load_or_mint, seal_for
 from athena.people.wire import ENVELOPE_MAX_BYTES, HELD_MAX, SEQ_MAX, Envelope
 from athena.store import Store
-from people_kit import Side, exchange, join, refusals, share
+from people_kit import Side, exchange, join, people, refusals, share
+
+__all__ = ["people"]
+
 
 SHARE = "shr_0123456789abcdef"
 

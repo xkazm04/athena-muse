@@ -7,7 +7,7 @@ import re
 import typing
 
 from athena import contracts
-from test_contract_parity import TS, _py_keys, _ts_interface_keys
+from contract_kit import TS, _py_keys, _ts_interface_keys
 
 #: Every shape that carries a code, and the fields it words.
 WORDED = {

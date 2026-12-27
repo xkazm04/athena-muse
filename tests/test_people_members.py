@@ -27,7 +27,10 @@ from athena.people.inbound import Received
 from athena.people.keys import Keys
 from athena.people.wire import HELD_MAX, Envelope, EnvelopeType
 from athena.store import PEOPLE_TABLES
-from people_kit import Side, exchange, hand, join, refusals, say_yes, settle, share, sign
+from people_kit import Side, exchange, hand, join, people, refusals, say_yes, settle, share, sign
+
+__all__ = ["people"]
+
 
 People = Callable[..., list[Side]]
 BANNED = ("agent", "peer")

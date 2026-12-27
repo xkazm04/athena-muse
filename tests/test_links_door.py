@@ -138,10 +138,10 @@ def test_a_refusal_does_not_say_whether_the_project_exists(client: TestClient, d
 
 def test_the_report_shows_what_the_person_shares(client: TestClient, daemon: Daemon) -> None:
     from athena import mcp_views
-    from test_mcp_views import _channel
+    from report_kit import channel
 
     space, _ = spaces(daemon)
-    channel = _channel(daemon)
+    channel = channel(daemon)
     _, token = linked(client, daemon)
     assert "keeps no report" in refusal(tool(client, token, "show_report", space_id=space))
     whole = tool(client, token, "show_report", space_id=channel)
@@ -255,11 +255,11 @@ def test_a_routine_runs_when_it_is_on_and_free(
 def test_every_tool_says_its_words_in_the_structured_part_too(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from test_mcp_views import _channel
+    from report_kit import channel
 
     kind(monkeypatch, lambda _ctx: None)
     use(monkeypatch, Engine("Nine songs so far."))
-    space = _channel(daemon)
+    space = channel(daemon)
     routine_id = watch_of(daemon, space)
     _, token = linked(client, daemon)
     asked = tool(client, token, "project_propose", name="New", purpose="To try")

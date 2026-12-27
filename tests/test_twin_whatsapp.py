@@ -9,16 +9,27 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-import pytest
-from starlette.testclient import TestClient
-
 from athena import contracts
 from athena.app import Daemon
 from athena.contracts import ChatImport, Mission, Sample, TwinChannel
 from athena.twins import chats, missions
 from athena.twins.decide import DraftFacts, decide
 from connectors_kit import conforms
-from missions_kit import ASKED, FIRST, GOAL, REPLY, MissionEngine, MissionWorld, live_twin, use
+from missions_kit import (
+    ASKED,
+    FIRST,
+    GOAL,
+    REPLY,
+    MissionEngine,
+    MissionWorld,
+    engine,
+    live_twin,
+    waiting,
+    world,
+)
+
+__all__ = ["engine", "world"]
+
 
 ROUTE = contracts.ROUTES
 ME, THEM = "Alex Rivera", "Lumen Vale"
@@ -35,18 +46,6 @@ it would be great to talk on Friday.
 """
 
 
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
-
-
 def drop_in(world: MissionWorld, twin_id: str, text: str, me: str | None = ME, status: int = 200) -> Any:
     body: dict[str, Any] = {"text": text}
     if me is not None:
@@ -56,10 +55,6 @@ def drop_in(world: MissionWorld, twin_id: str, text: str, me: str | None = ME, s
     if status == 200:
         conforms(r.json(), ChatImport)
     return r.json()
-
-
-def waiting(world: MissionWorld) -> list[dict[str, Any]]:
-    return world.client.get(ROUTE["cards"], params={"state": "waiting"}).json()["cards"]  # type: ignore[no-any-return]
 
 
 def sign(world: MissionWorld, card_id: str) -> dict[str, Any]:

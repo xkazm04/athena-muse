@@ -5,7 +5,6 @@ bytes; never an SVG. The sites are a mock transport; the generator the scripted 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from pathlib import Path
 
 import httpx
 import pytest
@@ -34,13 +33,6 @@ PAGE = """<html><head><title>Bakeshop Praha: wedding cakes</title>
 <img src="/cakes/huge.png" alt="Too large">
 <img src="/cakes/vector.png" alt="A vector in disguise">
 </body></html>"""
-
-
-@pytest.fixture
-def disk(tmp_path: Path) -> Iterator[Daemon]:
-    d = Daemon.open(tmp_path / "data")
-    yield d
-    d.store.close()
 
 
 @pytest.fixture(autouse=True)

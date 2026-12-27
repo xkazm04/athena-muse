@@ -13,15 +13,12 @@ import pytest
 from athena import turn
 from athena.app import Daemon
 from athena.engine import ToolCall
+from memory_kit import branch
+
+__all__ = ["branch"]
+
 
 SET = json.loads((Path(__file__).parent / "memory_recall_set.json").read_text(encoding="utf-8"))
-
-
-@pytest.fixture(params=["fts", "like"])
-def branch(request: pytest.FixtureRequest, daemon: Daemon) -> str:
-    if request.param == "like":
-        daemon.store.fts = False
-    return str(request.param)
 
 
 def _ids(daemon: Daemon, query: str, space: str = "") -> list[str]:

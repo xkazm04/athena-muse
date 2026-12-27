@@ -10,12 +10,15 @@ import threading
 import urllib.request
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from athena.app import Daemon
+from athena.contracts import Roadmap
 from athena.engine import TextDelta, ToolCall, Usage
+from athena.openwork import store as openwork
 from athena.standing import backstop
 from browser_kit import FakeShell, trust
 
@@ -205,3 +208,64 @@ def as_once(monkeypatch: pytest.MonkeyPatch, daemon: Daemon, space_id: str) -> N
         return out
 
     monkeypatch.setattr(daemon.spaces, "get", get)
+
+
+def road(*goals: tuple[str, str], **over: Any) -> Roadmap:
+    """A roadmap whose goals are (priority, status), with two priorities, an agent and the consent."""
+    out: dict[str, Any] = {
+        "priorities": [{"id": "p1", "title": "First"}, {"id": "p2", "title": "Second"}],
+        "goals": [
+            {"id": f"g{n}", "priority": p, "title": "G", "done_when": "done", "status": s}
+            for n, (p, s) in enumerate(goals)
+        ],
+        "autonomy": "written",
+        "containment": "none",
+        "agents": ["claude_code"],
+        "checks": [],
+        "unsandboxed_agreed": True,
+    }
+    return out | over  # type: ignore[return-value]
+
+
+class Open:
+    """Open-ended projects as `openwork` will answer for them."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
+        self.roads: dict[str, Roadmap] = {}
+        self.folders: dict[str, Path] = {}
+        real = daemon.spaces.list
+
+        def listed() -> Any:
+            return [dict(s, life="open") if s["id"] in self.roads else s for s in real()]
+
+        monkeypatch.setattr(daemon.spaces, "list", listed)
+        monkeypatch.setattr(openwork, "roadmap", lambda _, space: self.roads[space])
+        monkeypatch.setattr(openwork, "folder_of", lambda _, space: self.folders.get(space))
+
+    def project(self, daemon: Daemon, given: Roadmap, *, folder: bool = True) -> str:
+        space = kept_project(daemon, "A repository")
+        self.roads[space] = given
+        if folder:
+            self.folders[space] = Path("repo")
+        return space
+
+
+class Priced(Lister):
+    """A `Lister` whose figure is the listing's text, and whose text says so."""
+
+    def complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
+        for chunk in super().complete(messages, tools):
+            if isinstance(chunk, TextDelta):
+                items = json.loads(chunk.text)["items"]
+                for item in items:
+                    item["figure"], item["text"] = item["text"], f"Asking {item['text']}"
+                chunk = TextDelta(json.dumps({"items": items}))
+            yield chunk
+
+
+@pytest.fixture
+def pages() -> Iterator[Pages]:
+    with Pages() as served:
+        yield served

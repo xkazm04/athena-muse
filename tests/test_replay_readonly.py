@@ -15,9 +15,8 @@ from athena.contracts import Draft
 from athena.replay import __main__ as cli
 from athena.store import Store
 from drafts_kit import agreed_draft
-from replay_kit import judge, seed
+from replay_kit import history, judge, seed
 from report_kit import use_sql_records
-from test_replay_savings import history
 
 
 def folder(root: Path) -> dict[str, bytes | None]:

@@ -18,18 +18,12 @@ from athena.contracts import MEMORY_TEXT_MAX, MEMORY_UNDO_S
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.memory import LOCAL, Memory
 from athena.store import Store
+from memory_kit import Clock, branch
+
+__all__ = ["branch"]
+
 
 T0 = datetime(2026, 12, 1, 12, 0, 0, tzinfo=UTC)
-
-
-class Clock:
-    """The time the memory sweep reads, moved by hand."""
-
-    def __init__(self) -> None:
-        self.at = T0
-
-    def __call__(self) -> datetime:
-        return self.at
 
 
 @pytest.fixture
@@ -37,13 +31,6 @@ def clock(daemon: Daemon) -> Clock:
     held = Clock()
     daemon.memory._now = held
     return held
-
-
-@pytest.fixture(params=["fts", "like"])
-def branch(request: pytest.FixtureRequest, daemon: Daemon) -> str:
-    if request.param == "like":
-        daemon.store.fts = False
-    return str(request.param)
 
 
 class Remembers:

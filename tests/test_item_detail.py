@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -147,13 +146,6 @@ class Layered:
 
     def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Iterator[Any]:
         raise AssertionError("a layer makes calls with no tools")
-
-
-@pytest.fixture
-def disk(tmp_path: Path) -> Iterator[Daemon]:
-    d = Daemon.open(tmp_path / "data")
-    yield d
-    d.store.close()
 
 
 @pytest.fixture(autouse=True)

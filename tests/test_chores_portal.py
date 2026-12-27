@@ -10,7 +10,7 @@ import pytest
 
 from athena.chores.portal import ANSWER_MAX, FENCE_CLOSE, FENCE_OPEN, Portal
 from athena.chores.spec import load_chore
-from test_chores_spec import make_chore
+from chores_kit import make_chore
 
 
 @pytest.fixture

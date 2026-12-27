@@ -19,8 +19,8 @@ from athena.contracts import SettingsView
 from athena.errors import ApiError
 from athena.manner import DEFAULT_HEARING, DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
 from shape_kit import conforms
-from test_manner import system
 from test_settings import heard
+from turn_kit import system
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "athena"
 #: Every dial away from what the default manner reads (1, 3, 2, 1), and off the manner's own steps.

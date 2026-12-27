@@ -97,3 +97,10 @@ def utc_days(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """The person's days are UTC's, for a test whose dates and times are written against them."""
     monkeypatch.setattr(compute, "ZONE", UTC)
     yield
+
+
+@pytest.fixture
+def told(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    published: list[dict[str, Any]] = []
+    monkeypatch.setattr(daemon.events, "publish", published.append)
+    return published

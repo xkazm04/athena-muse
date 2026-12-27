@@ -4,7 +4,6 @@ how many of its records had no figure. What is told to the model says the same."
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -18,13 +17,6 @@ from records_kit import project
 
 NOW = datetime(2027, 1, 10, tzinfo=UTC)
 COST = {"kind": "stat", "filter": {"metric": "cost"}, "field": "value"}
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = Daemon.open(None)
-    yield d
-    d.store.close()
 
 
 def keep(d: Daemon, space: str, *figures: tuple[float, str | None], metric: str = "cost") -> None:

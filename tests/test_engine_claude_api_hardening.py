@@ -19,6 +19,7 @@ from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.claude_api import MAX_TOKENS, RETRIES, SAID_MAX, ClaudeApiEngine
 from athena.spend import month_of
+from claude_kit import sse
 
 KEY = "sk-ant-test-0789"
 HI = [{"role": "user", "content": "hi"}]
@@ -30,11 +31,6 @@ def _clean(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     routes_turn.TRANSPORT = None
     yield
     routes_turn.TRANSPORT = None
-
-
-def sse(*events: dict[str, Any]) -> httpx.Response:
-    body = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
-    return httpx.Response(200, content=body.encode(), headers={"content-type": "text/event-stream"})
 
 
 def answer(

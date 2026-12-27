@@ -21,8 +21,12 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from starlette.testclient import TestClient
 
+from athena import contracts
 from athena import engine as engine_mod
+from athena.app import Daemon
+from athena.contracts import Mission
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.engine.scripted import ScriptedEngine
 from athena.twins.missions import JUDGE_RULES
@@ -240,3 +244,62 @@ def live_twin(world: MissionWorld, engine: MissionEngine | None = None) -> str:
 def use(monkeypatch: pytest.MonkeyPatch, engine: MissionEngine) -> None:
     """Every route that builds an engine gets this one."""
     monkeypatch.setattr(engine_mod, "build_engine", lambda *a, **k: engine)
+
+
+ROUTE = contracts.ROUTES
+
+
+@pytest.fixture
+def world(daemon: Daemon, client: TestClient) -> MissionWorld:
+    return MissionWorld(daemon, client)
+
+
+@pytest.fixture
+def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
+    found = MissionEngine()
+    use(monkeypatch, found)
+    return found
+
+
+def asked_thread(world: MissionWorld) -> None:
+    world.threads[THREAD] = [mine("m1", FIRST), theirs("m2", ASKED)]
+
+
+def start(world: MissionWorld, twin_id: str, thread: str = THREAD, status: int = 201) -> dict[str, Any]:
+    r = world.client.post(ROUTE["twin_missions"].format(id=twin_id), json={"thread": thread, "goal": GOAL})
+    assert r.status_code == status, r.text
+    return r.json()  # type: ignore[no-any-return]
+
+
+def get(world: MissionWorld, twin_id: str, mission_id: str) -> Mission:
+    r = world.client.get(ROUTE["twin_mission"].format(id=twin_id, mid=mission_id))
+    assert r.status_code == 200, r.text
+    return r.json()  # type: ignore[no-any-return]
+
+
+def waiting(world: MissionWorld) -> list[dict[str, Any]]:
+    return world.client.get(ROUTE["cards"], params={"state": "waiting"}).json()["cards"]  # type: ignore[no-any-return]
+
+
+def sign(world: MissionWorld, card_id: str, edited: str | None = None, status: int = 200) -> dict[str, Any]:
+    body: dict[str, Any] = {"verdict": "approve"}
+    if edited is not None:
+        body["edited"] = {"text": edited}
+    r = world.client.post(ROUTE["decision"].format(card_id=card_id), json=body)
+    assert r.status_code == status, r.text
+    return r.json()  # type: ignore[no-any-return]
+
+
+def held(
+    world: MissionWorld, engine: MissionEngine, thread: str = THREAD
+) -> tuple[str, dict[str, Any], dict[str, Any]]:
+    """A live twin whose draft waits as a card (below the bar on a reply, Assist on a first message)."""
+    twin_id = live_twin(world, engine)
+    if thread == THREAD:
+        asked_thread(world)
+        engine.draft = {**engine.draft, "confidence": 70}
+    else:
+        engine.draft = {**engine.draft, "subject": "Your track 'Glass Harbor'"}
+    mission = start(world, twin_id, thread)
+    (card,) = waiting(world)
+    return twin_id, mission, card

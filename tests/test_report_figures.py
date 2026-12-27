@@ -5,7 +5,6 @@ figure read from records, through the one door, with a reason for each refusal."
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -23,7 +22,10 @@ from athena.report.chat import shown
 from athena.report.layouts import pin_part
 from athena.report.validate import check
 from athena.turn import dispatch
-from report_kit import Fake, block, project, put, spec, use_sql_records
+from report_kit import Fake, block, daemon, project, put, spec
+
+__all__ = ["daemon"]
+
 
 KINDS: list[RecordKind] = ["commitment", "request", "stat", "finding", "file"]
 NOW = datetime(2026, 11, 1, tzinfo=UTC)
@@ -31,13 +33,6 @@ WORK = {"kind": "commitment"}
 PRICE = {"kind": "stat", "filter": {"metric": "price"}, "field": "value"}
 CHANCE = {"kind": "stat", "filter": {"metric": "chance"}, "field": "value"}
 TILES = ("web", "forecast", "map")
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 def _built(daemon: Daemon, tiles: tuple[str, ...] = TILES) -> str:

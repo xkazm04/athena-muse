@@ -6,37 +6,27 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import pytest
 from starlette.testclient import TestClient
 
 from agents_kit import connect, project
-from apps_fake import HttpApp
+from apps_fake import HttpApp, app
 from athena import retention
 from athena.app import Daemon
 from athena.contracts import ROUTES, Card
 from athena.people import members
-from missions_kit import MissionEngine, MissionWorld, live_twin
+from develop_kit import view
+from missions_kit import MissionEngine, MissionWorld, asked_thread, engine, get, live_twin, start, world
 from people_kit import Side, exchange, say_yes, share
-from runs_kit import Kit, kit
-from test_develop import view
-from test_runs import branches
-from test_twin_missions import asked_thread, engine, get, start, world
+from runs_kit import Kit, branches, kit
 
-__all__ = ["engine", "kit", "world"]
+__all__ = ["app", "engine", "kit", "world"]
 
 ERASE = {"tools": ["queue__erase"], "max_calls": 2, "minutes": 30}
 CLOSED = "The project was closed."
-
-
-@pytest.fixture
-def app() -> Iterator[HttpApp]:
-    with HttpApp() as served:
-        yield served
 
 
 def when(iso: str) -> float:

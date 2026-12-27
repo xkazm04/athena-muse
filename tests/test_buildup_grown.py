@@ -16,26 +16,15 @@ from athena.app import Daemon
 from athena.buildup import reading, session
 from athena.contracts import BRIEF_MAX, BuildUp
 from athena.memory import Source
-from test_buildup_routes import draft, started, written
-from test_openwork import _agents, _agree, _sign, _start, home, repo
+from buildup_kit import draft, started, written
+from grown_kit import ready, sign
+from openwork_kit import _agents, _agree, _sign, _start, home, repo
 
 __all__ = ["_agents", "home", "repo", "written"]  # fixtures
 
 MINE = "My own words: never write to the landlord on a Friday."
 DONE = "- The deposit is back, or the claim is filed"
 MORE = "The landlord has answered"
-
-
-def ready(client: TestClient, sentence: str = "My landlord kept my deposit.", **more: Any) -> BuildUp:
-    b = started(client, sentence, **more)
-    out: BuildUp = client.post(f"/buildups/{b['id']}/decide-rest").json()
-    return out
-
-
-def sign(client: TestClient, b: BuildUp) -> str:
-    out = client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]})
-    assert out.status_code == 200, out.text
-    return str(out.json()["space"]["id"])
 
 
 def brief(daemon: Daemon, space: str) -> str:

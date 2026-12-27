@@ -5,11 +5,8 @@ real ledger; keep moves the chore to the person's library, listed as `origin: "y
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
-import httpx
 import pytest
 from starlette.testclient import TestClient
 
@@ -17,11 +14,10 @@ from athena import engine as engine_mod
 from athena import turn
 from athena.app import Daemon
 from athena.chores.spec import PLAYBOOKS_ENV, find_chore, load_both
-from athena.server import create_app
-from drafts_kit import Fake, agreed_draft, data_daemon
-from test_chores_spec import make_chore
+from chores_kit import make_chore
+from drafts_kit import Fake, H, agreed_draft, client, daemon, lines, to_rehearse
 
-H = {"Authorization": "Bearer t"}
+__all__ = ["client", "daemon"]
 
 
 @pytest.fixture
@@ -29,40 +25,6 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> Fake:
     f = Fake()
     monkeypatch.setattr(engine_mod, "build_engine", lambda *a, **k: f)
     return f
-
-
-@pytest.fixture
-def daemon(tmp_path: Path) -> Iterator[Daemon]:
-    d = data_daemon(tmp_path)
-    yield d
-    d.store.close()
-
-
-@pytest.fixture
-def client(daemon: Daemon) -> TestClient:
-    return TestClient(create_app(daemon, "t"))
-
-
-def lines(r: httpx.Response) -> list[dict[str, Any]]:
-    assert r.status_code == 200, r.text
-    assert r.headers["content-type"].startswith("application/x-ndjson")
-    events = [json.loads(line) for line in r.text.splitlines() if line]
-    assert events[0]["type"] == "job"  # a job stream opens with its snapshot (ADR 0020)
-    return events[1:]
-
-
-def to_rehearse(client: TestClient, daemon: Daemon) -> dict[str, Any]:
-    """An agreed draft written, previewed and keyed (yes, yes, no) over the routes."""
-    draft = agreed_draft(daemon)
-    assert lines(client.post(f"/drafts/{draft['id']}/write", headers=H))[-1]["type"] == "written"
-    previewed = lines(client.post(f"/drafts/{draft['id']}/preview", headers=H))
-    assert [e["type"] for e in previewed] == ["previewing", "previewed"]
-    assert [c["id"] for c in previewed[-1]["expected"]] == ["e1", "e2", "e3"]
-    marks = [{"expected_id": "e1", "mark": "yes"}, {"expected_id": "e2", "mark": "yes"}]
-    marks.append({"expected_id": "e3", "mark": "no"})
-    r = client.put(f"/drafts/{draft['id']}/key", json={"marks": marks, "missing": [], "never": []}, headers=H)
-    assert r.status_code == 200 and r.json()["step"] == "rehearse", r.text
-    return dict(r.json())
 
 
 # --- acceptance 3: the test run -------------------------------------------------------------------

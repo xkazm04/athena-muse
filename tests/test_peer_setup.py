@@ -19,7 +19,7 @@ from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
 from athena.peer.setup import Ran, SetupTools
 from athena.server import create_app
-from test_peer import MemorySeal
+from peer_kit import MemorySeal
 
 TOKEN = "t"
 

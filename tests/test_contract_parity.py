@@ -16,40 +16,13 @@ from types import ModuleType
 import pytest
 
 from athena import contracts
-
-ROOT = Path(__file__).resolve().parents[1]
-TS = (ROOT / "apps/desktop/src/lib/contract.ts").read_text(encoding="utf-8")
-
-
-def _bare(text: str) -> str:
-    """TypeScript without its comments: a comment may hold a word and a colon, or a quoted value."""
-    return re.sub(r"^\s*//.*$", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S), flags=re.M)
+from contract_kit import ROOT, TS, _bare, _py_keys, _ts_interface_keys, _ts_union
 
 
 def _ts_object(name: str) -> dict[str, str]:
     m = re.search(rf"export const {name}[^=]*=\s*\{{(.*?)\n\}}", TS, re.S)
     assert m, name
     return dict(re.findall(r"(\w+):\s*\"?([\w/{}-]+)\"?", _bare(m.group(1))))
-
-
-def _ts_union(name: str) -> set[str]:
-    m = re.search(rf"^export type {name} =(.*?);$", _bare(TS), re.M | re.S)
-    assert m, name
-    return set(re.findall(r"\"(\w+)\"", m.group(1)))
-
-
-def _ts_interface_keys(name: str) -> dict[str, bool]:
-    """An interface's keys, its parent's included, each mapped to whether it is optional."""
-    m = re.search(rf"export interface {name}(?: extends (\w+))? \{{(.*?)\n\}}", TS, re.S)
-    assert m, name
-    keys = _ts_interface_keys(m.group(1)) if m.group(1) else {}
-    keys.update({k: bool(q) for k, q in re.findall(r"^\s+(\w+)(\??):", m.group(2), re.M)})
-    return keys
-
-
-def _py_keys(name: str) -> dict[str, bool]:
-    hints = typing.get_type_hints(getattr(contracts, name), include_extras=True)
-    return {k: typing.get_origin(v) is typing.NotRequired for k, v in hints.items()}
 
 
 def _generator() -> ModuleType:

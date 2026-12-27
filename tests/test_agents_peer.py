@@ -5,22 +5,14 @@ stdio fake (the pattern of test_peer_apps)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from pathlib import Path
-
 import pytest
 
 from agents_kit import URL, text
 from apps_fake import stdio_argv
 from athena.peer import apps as peer_apps
-from test_peer_apps import Rig
+from rig_kit import Rig, rig
 
-
-@pytest.fixture
-def rig(tmp_path: Path) -> Iterator[Rig]:
-    made = Rig(tmp_path)
-    yield made
-    made.close()
+__all__ = ["rig"]
 
 
 def _call(rig: Rig, token: str, name: str) -> dict[str, object]:

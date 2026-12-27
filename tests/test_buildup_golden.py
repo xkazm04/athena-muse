@@ -28,9 +28,9 @@ from athena.buildup import plan as plans
 from athena.buildup.reading import PLAN_HEADING
 from athena.contracts import Answer, BuildUp, BuildUpPlan, BuildUpSigned, WorkspaceSpec
 from athena.settings import ACTIVE_SPACE_KEY
+from contract_kit import golden as concept
+from contract_kit import plans as concept_plans
 from shape_kit import conforms
-from test_contract_buildup import golden as concept
-from test_contract_buildup import plans as concept_plans
 
 ROOT = Path(__file__).resolve().parents[1]
 AT = "2026-12-21T09:00:00Z"

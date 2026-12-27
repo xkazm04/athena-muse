@@ -23,8 +23,7 @@ from athena.contracts import AppEvent, Draft
 from athena.drafts import author, jobs, preview
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, cli
 from athena.server import create_app
-from drafts_kit import Fake, agreed_draft, broken_table, chore_answer, data_daemon
-from test_drafts_jobs_window import Held, serving
+from drafts_kit import Fake, Held, agreed_draft, broken_table, chore_answer, data_daemon, serving
 
 H = {"Authorization": "Bearer t"}
 

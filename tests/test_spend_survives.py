@@ -27,16 +27,10 @@ from athena.routines.context import call as routine_call
 from athena.spend import CUT_OFF, LEFT, UNANSWERED, Spend, SpendRefused, guess, month_of
 from athena.store import ERASED_SPACE, Store
 from athena.turn import run_turn
+from claude_kit import block, delta, end, sse, start, stop_block
+from claude_kit import engine as claude
 from routines_kit import project as routine_project
-from test_engine_claude_api import block, delta, end, sse, start, stop_block
-from test_engine_claude_api import engine as claude
-
-
-def studio(daemon: Daemon, **caps: float) -> str:
-    space: str = daemon.spaces.create({"name": "Studio"})["id"]
-    if caps:
-        daemon.spend.set_caps(space, caps)
-    return space
+from spend_kit import studio
 
 
 def spent_at(daemon: Daemon, space: str, ts: str, usd: float) -> None:

@@ -20,8 +20,8 @@ from athena.engine import Probe, TextDelta, Usage
 from athena.errors import ApiError
 from athena.report import compose
 from athena.turn import run_turn
-from test_buildup_routes import draft, put, started, written
-from test_openwork import _agents, _sign, _start, home, repo
+from buildup_kit import draft, put, started, written
+from openwork_kit import _agents, _sign, _start, home, repo
 
 __all__ = ["_agents", "home", "repo", "written"]  # fixtures
 

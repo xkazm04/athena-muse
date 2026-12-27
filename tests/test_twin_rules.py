@@ -8,14 +8,28 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from starlette.testclient import TestClient
 
-from athena.app import Daemon
 from athena.contracts import BAR_DEFAULT, RULE_ITEMS_MAX, TWIN_RULES_MAX, TwinChannel, TwinRule, WaitReason
 from athena.twins import missions
 from athena.twins.decide import DraftFacts, Ruling, addressed, decide, holding, mentions, outside
-from missions_kit import ASKED, REPLY, THEM, THREAD, MissionEngine, MissionWorld, live_twin, use
-from test_twin_missions import asked_thread, get, start, waiting
+from missions_kit import (
+    ASKED,
+    REPLY,
+    THEM,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    asked_thread,
+    engine,
+    get,
+    live_twin,
+    start,
+    waiting,
+    world,
+)
+
+__all__ = ["engine", "world"]
+
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
 GRANT = {"granted": "2026-12-21T08:00:00Z", "until": "2026-12-22T08:00:00Z", "sends": 10, "left": 10}
@@ -185,18 +199,6 @@ def test_a_draft_ruled_without_rules_is_ruled_as_before() -> None:
 
 
 # --- the route ----------------------------------------------------------------------------------------
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def gmail(detail: dict[str, Any]) -> dict[str, Any]:

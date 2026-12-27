@@ -4,7 +4,6 @@ being revised where it is, never doubled, here and on the other side of a shared
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -14,8 +13,11 @@ from athena.errors import ApiError
 from athena.records import store as records_store
 from athena.records.actions import TOOLS, execute, put_as
 from athena.records.kinds import key_of
-from people_kit import Side, exchange, join, share
+from people_kit import Side, exchange, join, people, share
 from records_kit import project, stat
+
+__all__ = ["people"]
+
 
 AT = "2026-12-01T09:00:00Z"
 A, B, C = "Flat A", "Flat B", "Flat C"
@@ -51,13 +53,6 @@ def old_key(kind: str, body: dict[str, Any], qualifier: str = "") -> str:
     else:
         return key_of(kind, body, qualifier)  # type: ignore[arg-type]
     return f"{qualifier}:{key}" if qualifier else key
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = Daemon.open(None)
-    yield d
-    d.store.close()
 
 
 def held(d: Daemon, space: str, kind: str = "stat") -> list[dict[str, Any]]:

@@ -17,10 +17,32 @@ from athena.lab import changes as lab
 from athena.lab import prompts, reading, session, think
 from athena.lab.lists import followed, homed, taken
 from athena.lab.store import Labs
-from test_lab_session import Change, area, asked, begun, bring, design, option, out, point, reword, text
-from test_lab_session import ask as question
-from test_lab_think import NOTHING, Model, Restless, choice, grown, pick, see, setting
-from test_lab_think import model as model
+from lab_kit import (
+    NOTHING,
+    Change,
+    Model,
+    Restless,
+    area,
+    asked,
+    begun,
+    bring,
+    choice,
+    design,
+    grown,
+    model,
+    option,
+    out,
+    pick,
+    point,
+    reword,
+    see,
+    setting,
+    text,
+)
+from lab_kit import ask as question
+
+__all__ = ["model"]
+
 
 LOOK = "how the bakery looks"
 

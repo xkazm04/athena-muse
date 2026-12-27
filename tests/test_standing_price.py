@@ -3,41 +3,20 @@ was and now, and a session or tracking part of an address makes no new find."""
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
 from athena.app import Daemon
-from athena.engine import TextDelta, ToolCall, Usage
 from athena.routines import address, figures
 from athena.routines.host import Host
 from athena.standing import schedules, since
-from standing_kit import Lister, LoopbackShell, Pages, schedule, static_project
+from standing_kit import Lister, LoopbackShell, Pages, Priced, pages, schedule, static_project
+
+__all__ = ["pages"]
+
 
 FLAT = "Flat Holesovice"
-
-
-@pytest.fixture
-def pages() -> Iterator[Pages]:
-    with Pages() as served:
-        yield served
-
-
-class Priced(Lister):
-    """A `Lister` whose figure is the listing's text, and whose text says so."""
-
-    def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
-    ) -> Iterator[TextDelta | ToolCall | Usage]:
-        for chunk in super().complete(messages, tools):
-            if isinstance(chunk, TextDelta):
-                items = json.loads(chunk.text)["items"]
-                for item in items:
-                    item["figure"], item["text"] = item["text"], f"Asking {item['text']}"
-                chunk = TextDelta(json.dumps({"items": items}))
-            yield chunk
 
 
 def made(daemon: Daemon, pages: Pages) -> tuple[str, str]:

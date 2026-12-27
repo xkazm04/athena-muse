@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 
 import pytest
 from starlette.testclient import TestClient
@@ -13,17 +12,13 @@ from athena.contracts import RecordItem, RecordKind
 from athena.engine import EngineError
 from athena.report.compute import value
 from athena.server import create_app
-from report_kit import Fake, answer, block, project, spec, stat, track, use_sql_records
+from report_kit import Fake, answer, block, daemon, project, spec, stat, track
+
+__all__ = ["daemon"]
+
 
 H = {"Authorization": "Bearer t"}
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
-
-
-@pytest.fixture
-def daemon() -> Iterator[Daemon]:
-    d = use_sql_records(Daemon.open(None))
-    yield d
-    d.store.close()
 
 
 @pytest.fixture

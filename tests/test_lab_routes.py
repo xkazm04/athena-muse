@@ -20,7 +20,7 @@ from athena.lab import session, think
 from athena.lab.store import Labs
 from athena.server import create_app
 from conftest import TOKEN
-from test_lab_session import FIRST, SENTENCE, area, ask, begun, bring, clashing, option, out, point, reword
+from lab_kit import FIRST, SENTENCE, area, ask, begun, bring, clashing, option, out, point, reword
 
 #: What a design is, of everything a lab answers.
 DESIGN = ("areas", "points", "links", "clashes", "ideas", "out", "order", "look")

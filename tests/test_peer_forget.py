@@ -23,8 +23,8 @@ from athena.peer.client import call
 from athena.server import create_app
 from athena.store import Store
 from connectors_kit import conforms
-from test_peer import TOKEN as DAEMON_TOKEN
-from test_peer_replicate import Side, host, side
+from peer_kit import TOKEN as DAEMON_TOKEN
+from peer_kit import Side, host, side
 
 A, B, C = "dev_aaaaaaaaaaaa", "dev_bbbbbbbbbbbb", "dev_cccccccccccc"
 MARK_KEYS = {"id", "kind", "created", "sha256", "why", "at", "noted"}

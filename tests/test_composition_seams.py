@@ -20,7 +20,7 @@ from athena.records.kinds import validate
 from athena.report import chat
 from athena.spaces import character_of
 from athena.usage.params import Params
-from test_need_threads import OUTLINE, Threaded, _of, _turn
+from needs_kit import OUTLINE, Threaded, _of, _turn
 
 SPEC: OverviewSpec = {
     "kind": "collage",

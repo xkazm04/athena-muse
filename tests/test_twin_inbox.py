@@ -7,30 +7,30 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
-from starlette.testclient import TestClient
-
 from athena import contracts
 from athena.app import Daemon
 from athena.contracts import TaskInbox, TwinDetail
 from athena.twins import inbox, poller
 from connectors_kit import BANNED, conforms
-from missions_kit import ASKED, FIRST, THREAD, MissionEngine, MissionWorld, line, live_twin, mine, theirs, use
+from missions_kit import (
+    ASKED,
+    FIRST,
+    THREAD,
+    MissionEngine,
+    MissionWorld,
+    engine,
+    line,
+    live_twin,
+    mine,
+    theirs,
+    world,
+)
 from twins_kit import INBOX_PAGE, PAGES
 
+__all__ = ["engine", "world"]
+
+
 ROUTE = contracts.ROUTES
-
-
-@pytest.fixture
-def world(daemon: Daemon, client: TestClient) -> MissionWorld:
-    return MissionWorld(daemon, client)
-
-
-@pytest.fixture
-def engine(monkeypatch: pytest.MonkeyPatch) -> MissionEngine:
-    found = MissionEngine()
-    use(monkeypatch, found)
-    return found
 
 
 def with_inbox(world: MissionWorld, engine: MissionEngine, notion: str = "auto") -> str:

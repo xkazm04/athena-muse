@@ -8,7 +8,7 @@ import typing
 import pytest
 
 from athena import contracts
-from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
+from contract_kit import TS, _py_keys, _ts_interface_keys, _ts_union
 
 UNIONS = ("VoiceEngine", "VoiceState", "VoiceDirection", "VoiceMoment", "LinkTool", "LinkState")
 SHAPES = (

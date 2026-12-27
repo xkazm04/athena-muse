@@ -4,35 +4,14 @@ calls, and the project's life at the list that carries it."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
-
 import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import Roadmap
-from athena.openwork import store as openwork
 from athena.runs.store import Run, RunTable
 from athena.standing import night
-from standing_kit import kept_project
-
-
-def road(*goals: tuple[str, str], **over: Any) -> Roadmap:
-    """A roadmap whose goals are (priority, status), with two priorities, an agent and the consent."""
-    out: dict[str, Any] = {
-        "priorities": [{"id": "p1", "title": "First"}, {"id": "p2", "title": "Second"}],
-        "goals": [
-            {"id": f"g{n}", "priority": p, "title": "G", "done_when": "done", "status": s}
-            for n, (p, s) in enumerate(goals)
-        ],
-        "autonomy": "written",
-        "containment": "none",
-        "agents": ["claude_code"],
-        "checks": [],
-        "unsandboxed_agreed": True,
-    }
-    return out | over  # type: ignore[return-value]
+from standing_kit import Open, kept_project, road
 
 
 @pytest.mark.parametrize(
@@ -52,29 +31,6 @@ def road(*goals: tuple[str, str], **over: Any) -> Roadmap:
 )
 def test_what_a_night_run_could_start_on(given: Roadmap, can: bool) -> None:
     assert night.waiting_work(given) is can
-
-
-class Open:
-    """Open-ended projects as `openwork` will answer for them."""
-
-    def __init__(self, monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
-        self.roads: dict[str, Roadmap] = {}
-        self.folders: dict[str, Path] = {}
-        real = daemon.spaces.list
-
-        def listed() -> Any:
-            return [dict(s, life="open") if s["id"] in self.roads else s for s in real()]
-
-        monkeypatch.setattr(daemon.spaces, "list", listed)
-        monkeypatch.setattr(openwork, "roadmap", lambda _, space: self.roads[space])
-        monkeypatch.setattr(openwork, "folder_of", lambda _, space: self.folders.get(space))
-
-    def project(self, daemon: Daemon, given: Roadmap, *, folder: bool = True) -> str:
-        space = kept_project(daemon, "A repository")
-        self.roads[space] = given
-        if folder:
-            self.folders[space] = Path("repo")
-        return space
 
 
 def test_an_open_project_with_night_work_is_counted_and_said(

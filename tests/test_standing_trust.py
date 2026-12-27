@@ -15,7 +15,7 @@ from athena.routines.host import Host
 from athena.standing import schedules
 from browser_kit import ORIGIN
 from standing_kit import Lister, LoopbackShell, Pages, kept_project, schedule
-from test_taint import signing, waiting
+from taint_kit import signing, waiting
 
 __all__ = ["signing"]
 

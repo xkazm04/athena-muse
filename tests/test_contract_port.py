@@ -10,7 +10,7 @@ import typing
 from pathlib import Path
 
 from athena import contracts, routes_planned
-from test_contract_parity import TS, _py_keys, _ts_interface_keys
+from contract_kit import TS, _py_keys, _ts_interface_keys, _ts_union_in_order
 
 API = (Path(__file__).resolve().parents[1] / "apps/desktop/src/lib/api.ts").read_text(encoding="utf-8")
 
@@ -217,12 +217,6 @@ CAPS = {
     ),
     "composition": ("ASKS_CEILING", "OPTIONS_CEILING", "OPTION_NOTE_MAX", "OVERVIEW_TILES_MAX"),
 }
-
-
-def _ts_union_in_order(name: str) -> list[str]:
-    m = re.search(rf"export type {name} =([^;]+);", TS)
-    assert m, name
-    return re.findall(r"\"(\w+)\"", m.group(1))
 
 
 def test_port_shapes_match() -> None:

@@ -8,7 +8,7 @@ import typing
 
 from athena import contracts
 from athena.people import wire
-from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
+from contract_kit import TS, _py_keys, _ts_interface_keys, _ts_union
 
 ENUMS = ("EnvelopeType", "PeopleRole", "MemberState", "RefusalError", "SyncState")
 ANSWERS = (

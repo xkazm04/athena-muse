@@ -29,8 +29,8 @@ from athena.peer.overlay import Overlay
 from athena.people import cli, delivery, envelope, inbound, members, parcel, roster, streams, sync
 from athena.people.keys import Keys, b64, seal_for, unb64
 from athena.server import create_app, write_handshake
+from contract_kit import _py_keys
 from records_kit import creator
-from test_contract_parity import _py_keys
 
 TOKEN = "tok-people-loopback"
 H = {"Authorization": f"Bearer {TOKEN}"}

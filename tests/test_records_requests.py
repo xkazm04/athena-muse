@@ -19,6 +19,9 @@ from athena.report.vocab import composer_docs
 from records_kit import project, utc_days
 from report_kit import block, spec
 
+__all__ = ["utc_days"]
+
+
 pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 AT = "2026-12-01T09:00:00Z"

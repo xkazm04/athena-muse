@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from people_kit import Side, exchange, hand, join, refusals, settle, share
+from people_kit import Side, exchange, hand, join, people, refusals, settle, share
+
+__all__ = ["people"]
+
 
 People = Callable[..., list[Side]]
 

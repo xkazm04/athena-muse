@@ -118,7 +118,7 @@ def test_the_agent_is_told_which_goals_are_in_its_copy(kit: Kit) -> None:
 
 
 def test_a_night_builds_each_piece_on_the_last(kit: Kit) -> None:
-    from test_runs import night
+    from runs_kit import night
 
     built = []
     for n in range(1, 4):
