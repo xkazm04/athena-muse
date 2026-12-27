@@ -560,6 +560,11 @@ export type Palette = "lumen" | "pearl" | "dune";
  */
 export type LightBy = "hand" | "clock";
 /**
+ * ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
+ * and goes by that. `full`, `light`: that much, whatever the computer.
+ */
+export type Effects = "auto" | "full" | "light";
+/**
  * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
  * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
  * form that is gone reads as the default.
@@ -600,9 +605,11 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
+  /** ADR 0120 */
+  effects: Effects;
 }
 
-/** POST /settings/look: any of the six; an omitted one keeps what is stored. */
+/** POST /settings/look: any of the seven; an omitted one keeps what is stored. */
 export interface LookBody {
   theme?: ThemeChoice;
   type_scale?: TypeScale;
@@ -610,6 +617,7 @@ export interface LookBody {
   palette?: Palette;
   light_by?: LightBy;
   form?: AthenaForm;
+  effects?: Effects;
 }
 /** Characters of the name Athena calls the person by. */
 export const PERSON_NAME_MAX = 40;

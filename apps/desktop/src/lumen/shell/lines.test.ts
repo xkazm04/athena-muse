@@ -84,6 +84,28 @@ describe("fitting a text to whole lines", () => {
     expect(p.style.getPropertyValue("max-block-size")).toBe("90px");
   });
 
+  it("reads a long text only as far down as the room asks", () => {
+    const p = document.createElement("p");
+    for (let n = 0; n < 200; n++) p.append(`Line ${n}`, document.createElement("br"));
+    let read = 0;
+    const range = {
+      node: null as Node | null,
+      selectNodeContents(n: Node) {
+        this.node = n;
+      },
+      getClientRects() {
+        read += 1;
+        const at = Number(this.node!.textContent!.slice(5)) * 18;
+        return [{ top: at + 1, bottom: at + 17, height: 16 }];
+      },
+    };
+    vi.spyOn(document, "createRange").mockReturnValue(range as unknown as Range);
+    styled("68px", "18px");
+    fitWholeLines(p);
+    expect(p.style.getPropertyValue("max-block-size")).toMatch(/^5\dpx$/);
+    expect(read).toBeLessThan(8);
+  });
+
   it("leaves a text whose sheet sets no height (or a line height of normal) unbounded", () => {
     const p = document.createElement("p");
     p.style.setProperty("max-block-size", "54px");

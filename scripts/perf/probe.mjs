@@ -13,6 +13,8 @@
 //                                                   5000 turns (scripts/scale_fixture.py); any of the parts above
 //   node scripts/perf/probe.mjs --slow 6            the page's processor six times slower, as a weak laptop's is
 //   node scripts/perf/probe.mjs --only busy,hands   a page while the daemon works; typing and scrolling
+//   node scripts/perf/probe.mjs --tier light        how much the window draws: full (the default here), light or plain
+//   node scripts/perf/probe.mjs --no-gpu            drawn by the processor alone, as without a graphics card
 //   node scripts/perf/probe.mjs --rows              the Running cost lens's rows, as `/lens-scan` reads them
 //
 // What it starts, and that it touches nothing of the person's, is `scripts/stage.mjs`; a run costs nothing. The
@@ -23,7 +25,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { HER, Page, ROOT, SHOWN, WIN, cleanEnv, endAll, endTree, freePort, placesOf, python, serve, sleep, start, startBrowser, startDaemon, windowUrl } from "../stage.mjs";
+import { HER, Page, ROOT, SHOWN, WIN, cleanEnv, drawn, endAll, endTree, freePort, placesOf, python, serve, sleep, start, startBrowser, startDaemon, windowUrl } from "../stage.mjs";
 
 const PARTS = ["boot", "her", "idle", "routes", "soak", "daemon", "busy", "hands"];
 /** The person is in another window. */
@@ -333,13 +335,15 @@ async function main() {
     const scale = Number(arg("scale") ?? 0);
     Object.assign(out, { scale, slow: SLOW });
     const d = await startDaemon(join(base, "data"), window, { scale });
+    out.tier = arg("tier") ?? "full";
+    await drawn(d, out.tier);
     if (wanted.includes("daemon")) {
       say("daemon…");
       out.daemon = { ...(await daemonReads(d, 30)), start: await daemonStarts(base, 7) };
     }
     if (wanted.some((p) => p !== "daemon")) {
       server = await serve(dist, window);
-      browser = await startBrowser(join(base, "profile"));
+      browser = await startBrowser(join(base, "profile"), { gpu: !process.argv.includes("--no-gpu") });
       const { gpu } = await browser.send("SystemInfo.getInfo").catch(() => ({ gpu: null }));
       out.gpu = gpu?.devices?.[0]?.deviceString || gpu?.auxAttributes?.glRenderer || "unknown";
       const relay = `#p/${Object.values(d.projects)[0]}/use`;

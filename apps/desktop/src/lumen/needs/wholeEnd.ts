@@ -5,7 +5,7 @@
 // sheet snaps to each part's start), so no heading is sliced at the top (the critic b4: the panels of the
 // appointments, the dinners, the Spanish plan and the wedding, scrolled to their question); when it all
 // fits, no edge fades (`data-fits`).
-import { useLayoutEffect, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { CUE } from "../theme/layout";
 
 /** The room left under the last whole part: less than the gap before the next, so none peeks in. */
@@ -106,10 +106,21 @@ export function wholeEnd(el: HTMLElement, parts: string, cue?: string, give?: (e
   };
 }
 
-/** `wholeEnd` on a box React draws, fitted again when `key` changes. */
-export function useWholeEnd(ref: RefObject<HTMLElement | null>, key: unknown, parts: string | null, give?: (el: HTMLElement) => void): void {
-  useLayoutEffect(() => {
+/** `wholeEnd` on a box React draws, fitted again when `key` changes, and when what it answers is called:
+ *  what it holds grew without a new drawing of the box. */
+export function useWholeEnd(ref: RefObject<HTMLElement | null>, key: unknown, parts: string | null, give?: (el: HTMLElement) => void): () => void {
+  const undo = useRef<(() => void) | undefined>(undefined);
+  const fit = useCallback(() => {
+    undo.current?.();
     const el = ref.current;
-    return el && parts ? wholeEnd(el, parts, undefined, give) : undefined;
-  }, [ref, key, parts, give]);
+    undo.current = el && parts ? wholeEnd(el, parts, undefined, give) : undefined;
+  }, [ref, parts, give]);
+  useLayoutEffect(() => {
+    fit();
+    return () => {
+      undo.current?.();
+      undo.current = undefined;
+    };
+  }, [fit, key]);
+  return fit;
 }

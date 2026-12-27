@@ -11,7 +11,8 @@ project's own page, memory, her book, the chores; ADR 0099). The design is the p
 
 | Path | What it holds |
 | --- | --- |
-| `src/lumen/stages.tsx` | Who draws each stage. Replace your line with your owner here. |
+| `src/lumen/stages.tsx` | Who draws each stage, and that it comes later. Replace your line with your owner here. |
+| `src/lumen/sheets.ts` | Every stage's sheets, in order; they come with the window. Add yours here. |
 | `src/lumen/places/` | The places: `register.ts` registers them; `load.ts` (`useRead`, one daemon read in its states) and `parts.tsx` are theirs to share. |
 | `shell/types.ts` | The public types: `PanelDef`, `StageOwner`, `StageProps`, `SignItem`, `BlockRenderer`, `Prompt`, ... |
 | `shell/api.ts` | `useLumen()` and the stage hooks (`useStageHead`, `usePrompts`, `useAskHandler`, `useKeyHandler`, `useBackHandler`). |

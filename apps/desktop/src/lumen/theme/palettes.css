@@ -22,6 +22,7 @@
   --lm-tile-step: 12%; /* how much of the accent a collage tile takes, so it stands off its card */
   --lm-line3: rgba(255, 255, 255, 0.2);
   --lm-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+  --lm-ground: rgba(5, 6, 10, 0.5); /* under the glass where it is not blurred (tiers.css) */
   --lm-good: #5ef0a8;
   --lm-warn: #ffc857;
   --lm-bad: #ff6b7a;
@@ -195,6 +196,7 @@
   --lm-tile-step: 26%; /* a light card needs more: at 8% the tiles read blank, 1.04:1 (UI night) */
   --lm-line3: rgba(28, 37, 35, 0.24);
   --lm-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.55));
+  --lm-ground: rgba(251, 247, 239, 0.6); /* under the glass where it is not blurred (tiers.css) */
   --lm-good: #1d8a58;
   --lm-warn: #b7791f;
   --lm-bad: #c0414c;
@@ -319,6 +321,7 @@
   --lm-tile-step: 12%;
   --lm-line3: rgba(240, 212, 165, 0.24);
   --lm-glass: linear-gradient(180deg, rgba(255, 232, 196, 0.05), rgba(255, 232, 196, 0.016));
+  --lm-ground: rgba(20, 14, 9, 0.55); /* under the glass where it is not blurred (tiers.css) */
   --lm-a1: #e8c07a;
   --lm-a2: #7fd3c0;
   --lm-a3: #4a2a12;

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1841
+    "files": 1858
   },
   "groups": [
     {
@@ -2326,6 +2326,7 @@
       "file_paths": [
         "apps/desktop/src/lumen/prefs.test.ts",
         "apps/desktop/src/lumen/prefs.ts",
+        "apps/desktop/src/lumen/sheets.ts",
         "apps/desktop/src/lumen/shell/Bar.tsx",
         "apps/desktop/src/lumen/shell/Dock.tsx",
         "apps/desktop/src/lumen/shell/Head.tsx",
@@ -2366,7 +2367,9 @@
         "apps/desktop/src/lumen/shell/turn.ts",
         "apps/desktop/src/lumen/shell/types.ts",
         "apps/desktop/src/lumen/shell/voice-prose.test.tsx",
+        "apps/desktop/src/lumen/shell/words.test.ts",
         "apps/desktop/src/lumen/shell/words.ts",
+        "apps/desktop/src/lumen/stages.test.tsx",
         "apps/desktop/src/lumen/stages.tsx",
         "apps/desktop/src/main/App.test.tsx",
         "apps/desktop/src/main/App.tsx",
@@ -2377,10 +2380,12 @@
         "apps/desktop/src/main/route.ts",
         "apps/desktop/src/main/store.test.ts",
         "apps/desktop/src/main/store.ts",
+        "apps/desktop/src/testing/catalogs.ts",
         "apps/desktop/src/testing/hands.ts",
         "apps/desktop/src/testing/made.ts",
         "apps/desktop/src/testing/quiet.ts",
         "apps/desktop/src/testing/shell.tsx",
+        "apps/desktop/src/testing/stages.ts",
         "apps/desktop/src/testing/tidy.ts"
       ],
       "entry_points": [
@@ -2495,6 +2500,8 @@
         "apps/desktop/src/lumen/locale/ar.use.ts",
         "apps/desktop/src/lumen/locale/ar.voice.ts",
         "apps/desktop/src/lumen/locale/catalog.test.ts",
+        "apps/desktop/src/lumen/locale/catalogs.test.ts",
+        "apps/desktop/src/lumen/locale/catalogs.ts",
         "apps/desktop/src/lumen/locale/check.ts",
         "apps/desktop/src/lumen/locale/codes.json",
         "apps/desktop/src/lumen/locale/cost.ts",
@@ -2529,6 +2536,8 @@
         "apps/desktop/src/lumen/locale/entry.ts",
         "apps/desktop/src/lumen/locale/format.ts",
         "apps/desktop/src/lumen/locale/held.test.ts",
+        "apps/desktop/src/lumen/locale/kept.test.ts",
+        "apps/desktop/src/lumen/locale/kept.ts",
         "apps/desktop/src/lumen/locale/said.test.ts",
         "apps/desktop/src/lumen/locale/said.ts",
         "apps/desktop/src/lumen/locale/t.test.ts",
@@ -2542,6 +2551,7 @@
         "apps/desktop/src/lumen/theme/layout.ts",
         "apps/desktop/src/lumen/theme/palette.ts",
         "apps/desktop/src/lumen/theme/palettes.css",
+        "apps/desktop/src/lumen/theme/tiers.css",
         "apps/desktop/src/lumen/theme/tokens.css",
         "apps/desktop/src/theme/Backdrop.tsx",
         "apps/desktop/src/theme/Seal.test.tsx",
@@ -2600,6 +2610,8 @@
         "apps/desktop/src/lib/mirror.ts",
         "apps/desktop/src/lib/notify.test.ts",
         "apps/desktop/src/lib/notify.ts",
+        "apps/desktop/src/lib/perFrame.test.ts",
+        "apps/desktop/src/lib/perFrame.ts",
         "apps/desktop/src/lib/regions.test.ts",
         "apps/desktop/src/lib/regions.ts",
         "apps/desktop/src/lib/relay.ts",
@@ -2623,6 +2635,7 @@
         "apps/desktop/src/spread/Spread.tsx",
         "apps/desktop/src/spread/fixture.json",
         "apps/desktop/src/spread/keymap.ts",
+        "apps/desktop/src/spread/live.test.tsx",
         "apps/desktop/src/spread/look.tsx",
         "apps/desktop/src/spread/model.test.ts",
         "apps/desktop/src/spread/model.ts",
@@ -2645,6 +2658,8 @@
         "apps/desktop/src/ui/markup.test.ts",
         "apps/desktop/src/ui/markup.ts",
         "apps/desktop/src/ui/prose.css",
+        "apps/desktop/src/ui/tier.test.ts",
+        "apps/desktop/src/ui/tier.ts",
         "apps/desktop/src/ui/ui.css",
         "apps/desktop/src/ui/ui.test.tsx",
         "apps/desktop/src/ui/useAppEvents.ts",

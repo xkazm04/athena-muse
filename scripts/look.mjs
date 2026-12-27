@@ -4,6 +4,7 @@
 //
 //   node scripts/look.mjs use-relay                 one place (any of the names below); several give several
 //   node scripts/look.mjs use-relay --size 1280x800 --theme dark --locale ar
+//   node scripts/look.mjs use-relay --palette pearl --tier light   Lumen's palette, and how much is drawn (full, light, plain)
 //   node scripts/look.mjs her                       her small window
 //   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
@@ -21,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { HER, Page, ROOT, SHOWN, cleanEnv, endAll, endTree, freePort, placesOf, sleep, start, startBrowser, startDaemon, windowUrl } from "./stage.mjs";
+import { HER, Page, ROOT, SHOWN, cleanEnv, drawn, endAll, endTree, freePort, placesOf, sleep, start, startBrowser, startDaemon, windowUrl } from "./stage.mjs";
 
 const OUT = join(ROOT, "runs", "look");
 const KEPT = join(OUT, "kept.json");
@@ -106,9 +107,10 @@ async function kept() {
   return there.every(Boolean) ? d : null;
 }
 
-/** The theme and the language are the daemon's settings: each look sets both, so none inherits the last one's. */
-async function dress(d, theme, locale) {
-  for (const [path, body] of [["/settings/look", { theme }], ["/settings/locale", { locale }]]) {
+/** The theme, the palette, how much is drawn and the language are the daemon's settings: each look sets all, so none inherits the last one's. */
+async function dress(d, { theme, locale, palette, tier }) {
+  await drawn(d, tier);
+  for (const [path, body] of [["/settings/look", { theme, palette, light_by: "hand" }], ["/settings/locale", { locale }]]) {
     const answer = await fetch(d.url + path, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path} said ${answer.status}: ${await answer.text()}`);
   }
@@ -151,7 +153,7 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out })
 async function main() {
   const { values: v, positionals: places } = parseArgs({
     allowPositionals: true,
-    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, css: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, css: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
   mkdirSync(OUT, { recursive: true });
   const standing = await kept();
@@ -184,7 +186,7 @@ async function main() {
     const d = standing ?? (await up(base));
     const asked = places.map((p) => placeOf(p, d));
     if (asked.length) {
-      await dress(d, v.theme, v.locale);
+      await dress(d, v);
       browser = await startBrowser(join(base, "profile"));
       for (const place of asked) failed = (await look(browser, d, place, { css, size, theme: v.theme, locale: v.locale, out: v.out })) || failed;
     }

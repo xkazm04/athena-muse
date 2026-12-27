@@ -16,6 +16,9 @@ Palette = Literal["lumen", "pearl", "dune"]
 #: ADR 0109: who decides the palette. `hand`: `Look.palette`, as chosen. `clock`: each window goes by the
 #: time of its own computer (Pearl by day, Dune at dusk, Lumen at night), and `palette` waits behind it.
 LightBy = Literal["hand", "clock"]
+#: ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
+#: and goes by that. `full`, `light`: that much, whatever the computer.
+Effects = Literal["auto", "full", "light"]
 #: ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
 #: a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
 #: form that is gone reads as the default.
@@ -54,10 +57,11 @@ class Look(TypedDict):
     palette: Palette  # ADR 0082
     light_by: LightBy  # ADR 0109
     form: AthenaForm  # ADR 0109
+    effects: Effects  # ADR 0120
 
 
 class LookBody(TypedDict):
-    """POST /settings/look: any of the six; an omitted one keeps what is stored."""
+    """POST /settings/look: any of the seven; an omitted one keeps what is stored."""
 
     theme: NotRequired[ThemeChoice]
     type_scale: NotRequired[TypeScale]
@@ -65,6 +69,7 @@ class LookBody(TypedDict):
     palette: NotRequired[Palette]
     light_by: NotRequired[LightBy]
     form: NotRequired[AthenaForm]
+    effects: NotRequired[Effects]
 
 
 #: Characters of the name Athena calls the person by.

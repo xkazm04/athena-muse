@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import * as api from "../lib/api";
+import { perFrame } from "../lib/perFrame";
 import {
   CORE,
   type AppEvent,
@@ -266,19 +267,28 @@ export const useHer = create<HerState>()((set, get) => {
       // While it streams, a part's moment is this window's own count; the reload brings the daemon's.
       const at = () => Math.max(0, Math.round(performance.now() - started));
       let ended = false;
+      // Her words are drawn once per frame, however many pieces came in it; whatever else comes keeps its place.
+      let late: { text: string; at: number } | null = null;
+      const words = perFrame(() => {
+        const piece = late;
+        late = null;
+        if (piece) patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "text", text: piece.text, at_ms: piece.at }) }));
+      });
       try {
         const run = get().setup
           ? (on: (e: TurnEvent) => void, signal: AbortSignal) => streamSetup(text ? { text } : { start: true }, on, signal)
           : (on: (e: TurnEvent) => void, signal: AbortSignal) => streamRun({ text, space_id: spaceId }, on, signal);
         await run(
           (e) => {
+            if (e.type !== "text") words.flush();
             switch (e.type) {
               case "start":
                 if (!get().setup) liveTurn = e.turn_id;
                 set((s) => (s.engine ? { engine: { ...s.engine, engine: e.engine, simulated: e.simulated } } : {}));
                 break;
               case "text":
-                patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "text", text: e.delta, at_ms: at() }) }));
+                late = late ? { ...late, text: late.text + e.delta } : { text: e.delta, at: at() };
+                words.ask();
                 break;
               case "tool":
                 patch((l) => ({
@@ -305,8 +315,10 @@ export const useHer = create<HerState>()((set, get) => {
           },
           ctrl.signal,
         );
+        words.flush();
         if (!ended) patch((l) => ({ ...l, error: "The reply stopped before it finished" }));
       } catch (e) {
+        words.flush();
         if (!ctrl.signal.aborted) patch((l) => ({ ...l, error: reason(e, UNREACHABLE) }));
       } finally {
         if (controller === ctrl) controller = null;

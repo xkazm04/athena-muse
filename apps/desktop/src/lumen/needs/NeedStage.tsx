@@ -7,7 +7,7 @@
 // first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-m)
 // keeps its outlines until the person has answered.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, SlotWeight, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -27,7 +27,7 @@ import { partPanel, Scoped } from "../use/panel";
 import type { PartScope } from "../use/context";
 import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
-import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
+import { Decision, DecisionPill, WordsGrew, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { agreeing, withoutEstimate } from "./agree";
 import { displayed, leadOf, pageOf, threadOf } from "./page";
@@ -88,9 +88,9 @@ export function NeedStage({ project }: StageProps) {
   const liveMode = useTurn((s) => s.mode);
   const running = turnRunning && turnSpace === id;
   const here = turnSpace === id && turnId !== null;
-  const words = useVoice((s) => s.full);
-  const doing = useVoice((s) => s.doing);
-  const failed = useVoice((s) => s.failed);
+  // her words as they come are drawn by a part of their own (LiveWords); the page only hears that there are some
+  const speaks = useVoice((s) => s.full !== "");
+  const failure = useVoice((s) => (s.failed ? s.full : ""));
   const simulated = useMain((s) => !!s.engine?.simulated);
   const renderers = useRegistry((s) => s.blocks);
   const focused = useLayers((s) => s.focused !== null);
@@ -324,8 +324,8 @@ export function NeedStage({ project }: StageProps) {
   }, [opened, panels]);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
-  const stopped = live ? "" : page.stopped || (here && failed ? words : "");
-  const text = live ? words : answer;
+  const stopped = live ? "" : page.stopped || (here && failure);
+  const text = live ? "" : answer;
   const again = () => void runTurn(page.asked || project?.brief || "", id);
   // asked and not answered: she is still on it, in this window, or in the daemon since before it was opened
   const coming = useComing((s) => !!s.turns[id]);
@@ -337,17 +337,19 @@ export function NeedStage({ project }: StageProps) {
         {t("decision.retry")}
       </button>
     </p>
-  ) : live && !words ? (
-    <p className="lm-dc__wait" role="status">
-      {doing || t("once.answering")}
-    </p>
-  ) : !live && turns === null ? (
+  ) : live ? (
+    speaks ? (
+      <LiveWords />
+    ) : (
+      <Doing />
+    )
+  ) : turns === null ? (
     <p className="lm-dc__wait" role="status">
       {t("once.reading")}
     </p>
   ) : text ? (
     <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
-      <Prose text={heldTogether(text.length <= SHORT && !live && place === "answer" ? displayed(text) : text)} live={live} />
+      <Prose text={heldTogether(text.length <= SHORT && place === "answer" ? displayed(text) : text)} />
     </div>
   ) : waits ? (
     <p className="lm-dc__wait" role="status">
@@ -361,14 +363,14 @@ export function NeedStage({ project }: StageProps) {
       </button>
     </p>
   );
-  const short = text && !live && !stopped && !written ? leadOf(text) : null;
+  const short = text && !stopped && !written ? leadOf(text) : null;
   const lead = short ? (
     <div className="lm-on-words" dir="auto">
       <Prose text={heldTogether(short)} />
     </div>
   ) : undefined;
   // her first sentence alone, for a panel whose question would otherwise run past its foot
-  const first = text && !live && !stopped && !written ? leadOf(text, 0) : null;
+  const first = text && !stopped && !written ? leadOf(text, 0) : null;
   const brief = first ? (
     <div className="lm-on-words" dir="auto">
       <Prose text={heldTogether(first)} />
@@ -447,6 +449,28 @@ export function NeedStage({ project }: StageProps) {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** What she is doing before her first word. */
+function Doing() {
+  const doing = useVoice((s) => s.doing);
+  return (
+    <p className="lm-dc__wait" role="status">
+      {doing || t("once.answering")}
+    </p>
+  );
+}
+
+/** Her words as they come: drawn here alone, so the page and its parts stand still under them. */
+function LiveWords() {
+  const text = useVoice((s) => s.full);
+  const grew = useContext(WordsGrew);
+  useLayoutEffect(() => grew(), [grew, text]);
+  return (
+    <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
+      <Prose text={heldTogether(text)} live />
+    </div>
   );
 }
 

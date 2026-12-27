@@ -4,7 +4,8 @@
 // ribbon (or, folded, the compact bar) turns the pages, and so does the book's one keymap.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { STATE_WORDS, sealOf, useHer, waitingCount } from "../athena/store";
+import { useShallow } from "zustand/react/shallow";
+import { STATE_WORDS, sealOf, useHer, waitingCount, type Live, type LivePart } from "../athena/store";
 import { Seal } from "../theme";
 import { ProjectPill } from "../ui";
 import { motionStilled } from "../ui/look";
@@ -34,14 +35,19 @@ export interface SpreadProps {
 export function Spread({ layout, back = [], pill = false, chrome, note, onHeadMouseDown, open }: SpreadProps) {
   const turns = useHer((s) => s.turns);
   const cards = useHer((s) => s.cards);
-  const live = useHer((s) => s.live);
+  // of the page being written the book needs to know that it is, not each word on it (NowRight draws those)
+  const live = useHer((s) => s.live !== null);
+  const done = useHer((s) => s.live?.done === true);
+  const writing = useHer((s) => s.live !== null && !s.live.done && s.live.error === undefined);
+  const started = useHer((s) => s.live?.started);
+  const liveCards = useHer(useShallow((s) => cardsOn(s.live)));
   const status = useHer((s) => s.status);
   const problem = useHer((s) => s.problem);
   const boot = useHer((s) => s.boot);
 
   const composer = useRef<HTMLTextAreaElement>(null);
   const xs = useMemo(() => exchangesOf(turns), [turns]);
-  const liveParts = useMemo(() => live?.parts ?? [], [live]);
+  const liveParts = useMemo<LivePart[]>(() => liveCards.map((id) => ({ kind: "card", id })), [liveCards]);
   const [at, setAt] = useState<string | null>(null);
   // The cards waiting on no page of this book. While the person is on their page, a card they just
   // signed stays on it (signed), so the page does not vanish under their hand.
@@ -55,16 +61,16 @@ export function Spread({ layout, back = [], pill = false, chrome, note, onHeadMo
     [seen, waitingNow, cards],
   );
 
-  const go = (key: string) => setAt(key);
+  const kept = useMemo(() => xs.map((_, i) => exchangePage(xs, i, cards, setAt)), [xs, cards]);
   const pages: Page[] = [
-    ...xs.map((_, i) => exchangePage(xs, i, cards, go)),
+    ...kept,
     {
       key: NOW,
       kind: "now",
       num: "+",
       label: "Write a new page",
       sub: live ? "she is writing it" : "ask her something",
-      live: live !== null && !live.done && live.error === undefined,
+      live: writing,
       waiting: liveParts.some((p) => p.kind === "card" && cards[p.id]?.state === "waiting"),
       left: <NowLeft ref={composer} empty={xs.length === 0 && status === "ready"} />,
       right: <NowRight />,
@@ -99,17 +105,16 @@ export function Spread({ layout, back = [], pill = false, chrome, note, onHeadMo
   // A finished page settles into the book: the window turns to the page it became, unless words wait
   // in the composer for the next page.
   const draft = useHer((s) => s.draft);
-  const wasLive = useRef(live !== null);
+  const wasLive = useRef(live);
   useEffect(() => {
-    if (wasLive.current && live === null && (at === NOW || at === null) && xs.length > 0 && !draft) setAt(xs[xs.length - 1]!.key);
-    wasLive.current = live !== null;
+    if (wasLive.current && !live && (at === NOW || at === null) && xs.length > 0 && !draft) setAt(xs[xs.length - 1]!.key);
+    wasLive.current = live;
   }, [live, at, xs, draft]);
 
   // A turn begun elsewhere in this window (handed words, Try again) is followed to the page being written.
   useEffect(() => {
-    if (live !== null && !live.done) setAt(NOW);
-  }, [live?.started]); // eslint-disable-line react-hooks/exhaustive-deps
-
+    if (live && !done) setAt(NOW);
+  }, [started]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Another project is another book: it opens on its newest page.
   // (the project named at boot is the first book, not a switch: a page asked for stays asked for)
@@ -250,6 +255,9 @@ export function Spread({ layout, back = [], pill = false, chrome, note, onHeadMo
     </div>
   );
 }
+
+/** The cards on the page being written, by id. */
+const cardsOn = (live: Live | null): string[] => (live?.parts ?? []).flatMap((p) => (p.kind === "card" ? [p.id] : []));
 
 const fullName = (p: Page): string => (p.kind === "exchange" ? `${p.num}: ` : "") + p.label + (p.sub ? ` (${p.sub})` : "");
 

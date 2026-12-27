@@ -4,8 +4,9 @@
 // the locale's own rules (Arabic has six forms; English two), from the `n` var.
 
 import { useSyncExternalStore } from "react";
-import { ar } from "./ar";
+import { bringCatalog, CATALOGS } from "./catalogs";
 import { en, type MessageKey } from "./en";
+import { kept } from "./kept";
 
 export type { MessageKey } from "./en";
 
@@ -20,8 +21,6 @@ export type Message = string | Plural;
 export type Catalog = Partial<Record<MessageKey, Message>>;
 export type Vars = Record<string, string | number>;
 
-const CATALOGS: Record<Locale, Catalog> = { en, ar };
-
 /** Right-to-left for the scripts that read that way. */
 export function dirOf(locale: Locale): "ltr" | "rtl" {
   return locale === "ar" ? "rtl" : "ltr";
@@ -32,14 +31,25 @@ export function isLocale(v: unknown): v is Locale {
 }
 
 let current: Locale = DEFAULT_LOCALE;
+/** What was asked for last: a language that is still being read takes over when it is there, if it is still wanted. */
+let asked: Locale = DEFAULT_LOCALE;
 const listeners = new Set<() => void>();
 
 export function getLocale(): Locale {
   return current;
 }
 
-/** Sets the locale for every later `t()` and re-renders whatever reads `useLocale()`. */
+/** Sets the locale for every later `t()` and re-renders whatever reads `useLocale()`: at once where its words
+ *  are here, else when they are, the window meanwhile whole in the language it has. */
 export function setLocale(locale: Locale): void {
+  asked = locale;
+  if (!CATALOGS[locale]) {
+    bringCatalog(locale).then(
+      () => asked === locale && setLocale(locale),
+      () => undefined,
+    );
+    return;
+  }
   if (locale === current) return;
   current = locale;
   for (const l of listeners) l();
@@ -60,19 +70,18 @@ export function useLocale(): Locale {
 /** `lang` and `dir` on the root, from the locale: the whole window follows, Lumen and the older pages. */
 export function applyLocale(locale: Locale, root: HTMLElement | null = typeof document === "undefined" ? null : document.documentElement): void {
   if (!root) return;
+  if (!CATALOGS[locale]) {
+    bringCatalog(locale).then(
+      () => asked === locale && applyLocale(locale, root),
+      () => undefined,
+    );
+    return;
+  }
   root.setAttribute("lang", locale);
   root.setAttribute("dir", dirOf(locale));
 }
 
-const rules = new Map<Locale, Intl.PluralRules>();
-function pluralOf(locale: Locale, n: number): Intl.LDMLPluralRule {
-  let r = rules.get(locale);
-  if (!r) {
-    r = new Intl.PluralRules(locale);
-    rules.set(locale, r);
-  }
-  return r.select(n);
-}
+const pluralOf = (locale: Locale, n: number): Intl.LDMLPluralRule => kept(Intl.PluralRules, locale).select(n);
 
 /**
  * The Intl tag for a locale (ADR 0089): Arabic is set with Western digits and the Gregorian calendar, as
@@ -113,7 +122,7 @@ function fill(message: string, vars: Vars | undefined, locale: Locale): string {
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const v = vars[name];
     if (v === undefined) return whole;
-    if (typeof v === "number") return new Intl.NumberFormat(intlLocale(locale)).format(v);
+    if (typeof v === "number") return kept(Intl.NumberFormat, intlLocale(locale)).format(v);
     return isolate && WHOLE.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
   });
 }
@@ -125,7 +134,7 @@ export function t(key: MessageKey, vars?: Vars): string {
 
 /** `t` for a named locale; the catalog test and the setup's Arabic-beside-English read it. */
 export function translate(locale: Locale, key: MessageKey, vars?: Vars): string {
-  const msg: Message | undefined = CATALOGS[locale][key] ?? en[key];
+  const msg: Message | undefined = CATALOGS[locale]?.[key] ?? en[key];
   if (msg === undefined) return key;
   if (typeof msg === "string") return fill(msg, vars, locale);
   const n = Number(vars?.n ?? 0);
@@ -135,7 +144,7 @@ export function translate(locale: Locale, key: MessageKey, vars?: Vars): string 
 
 /** For tests: a catalog for a locale, replacing what it held. */
 export function swapCatalogForTest(locale: Locale, catalog: Catalog): () => void {
-  const before = CATALOGS[locale];
+  const before = CATALOGS[locale]!;
   CATALOGS[locale] = catalog;
   return () => {
     CATALOGS[locale] = before;
