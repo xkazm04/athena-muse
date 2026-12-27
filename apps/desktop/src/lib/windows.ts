@@ -26,6 +26,33 @@ export async function startDrag(): Promise<void> {
   await getCurrentWindow().startDragging();
 }
 
+/** What the main window's own controls do (ADR 0117). */
+export interface WindowFrame {
+  minimize(): Promise<void>;
+  /** The whole screen, or back to where it was. */
+  toggle(): Promise<void>;
+  /** The same as the system's cross: a schedule that is on keeps her in the tray (tray.rs). */
+  close(): Promise<void>;
+  maximized(): Promise<boolean>;
+  /** Called whenever its size changes. Resolves to the unlisten. */
+  sized(fn: () => void): Promise<() => void>;
+}
+
+/** The controls of a window the system draws no frame around; null where it has one, and outside Tauri. */
+export async function ownFrame(): Promise<WindowFrame | null> {
+  if (!isTauri()) return null;
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  const here = getCurrentWindow();
+  if (await here.isDecorated()) return null;
+  return {
+    minimize: () => here.minimize(),
+    toggle: () => here.toggleMaximize(),
+    close: () => here.close(),
+    maximized: () => here.isMaximized(),
+    sized: (fn) => here.onResized(fn),
+  };
+}
+
 /** Open a web page in the person's browser. Outside Tauri, a new tab. */
 export async function openExternal(url: string): Promise<void> {
   if (!isTauri()) {

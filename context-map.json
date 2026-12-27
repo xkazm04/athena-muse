@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 41,
-    "files": 1865
+    "files": 1869
   },
   "groups": [
     {
@@ -2325,6 +2325,7 @@
         "apps/desktop/src/lumen/shell/Panel.tsx",
         "apps/desktop/src/lumen/shell/Sheet.tsx",
         "apps/desktop/src/lumen/shell/Voice.tsx",
+        "apps/desktop/src/lumen/shell/WindowControls.tsx",
         "apps/desktop/src/lumen/shell/api.ts",
         "apps/desktop/src/lumen/shell/attention.test.ts",
         "apps/desktop/src/lumen/shell/attention.ts",
@@ -2357,6 +2358,9 @@
         "apps/desktop/src/lumen/shell/turn.ts",
         "apps/desktop/src/lumen/shell/types.ts",
         "apps/desktop/src/lumen/shell/voice-prose.test.tsx",
+        "apps/desktop/src/lumen/shell/window.css",
+        "apps/desktop/src/lumen/shell/window.test.tsx",
+        "apps/desktop/src/lumen/shell/window.ts",
         "apps/desktop/src/lumen/shell/words.ts",
         "apps/desktop/src/lumen/stages.tsx",
         "apps/desktop/src/main/App.test.tsx",

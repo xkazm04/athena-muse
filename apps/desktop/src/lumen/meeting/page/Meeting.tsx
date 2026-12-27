@@ -9,6 +9,7 @@ import { applyLocale, getLocale, setLocale, t } from "../../locale/t";
 import { resolvePrefs, useLocalPrefs } from "../../prefs";
 import { firstPicture } from "../../service/first";
 import { engineInForce } from "../../setup/daemon";
+import { WindowControls } from "../../shell/WindowControls";
 import "../../theme/palette";
 import { DEFAULT_FORM, isForm } from "../forms";
 import { keptToGoOn, writeKept } from "../kept";
@@ -216,6 +217,7 @@ export function MeetingPage() {
       <Top view={view} meeting={meeting} live={made?.live ?? null} onLeave={() => (meeting ? meeting.leave() : useMain.getState().navigate({ view: "setup", step: "engine" }))} />
       <Foot view={view} meeting={meeting} live={made?.live ?? null} field={field} />
       <Hint view={view} />
+      <WindowControls />
     </main>
   );
 }

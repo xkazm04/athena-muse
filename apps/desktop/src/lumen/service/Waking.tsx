@@ -8,6 +8,7 @@ import { ServiceDown, UNREACHABLE } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { resolvePrefs, useLocalPrefs } from "../prefs";
+import { WindowControls } from "../shell/WindowControls";
 import { LastWords } from "./LastWords";
 import { SLOW_AFTER_MS, whyOf } from "./words";
 import "../theme/palette";
@@ -50,6 +51,7 @@ export function Waking({ gone, failed, onRetry }: Props) {
       aria-hidden={gone || undefined}
       onTransitionEnd={(e) => gone && e.target === e.currentTarget && setThere(false)}
     >
+      <span className="lm-wake__strip" data-strip="" aria-hidden="true" />
       <span className="lm-wake__line" aria-hidden="true">
         {waits ? <i /> : null}
       </span>
@@ -73,6 +75,7 @@ export function Waking({ gone, failed, onRetry }: Props) {
           </p>
         </div>
       )}
+      <WindowControls />
     </div>
   );
 }

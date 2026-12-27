@@ -654,8 +654,14 @@
 [data-lumen] .lm-mt-top {
   inset-block-start: 0;
   block-size: var(--lm-mt-top);
+  /* the window's own controls stand in its corner (../../shell/window.css) */
+  padding-inline-end: max(22px, calc(var(--lm-win, 0px) + 10px));
   display: flex;
   justify-content: space-between;
+}
+
+[data-lumen].lm-mt > .lm-win {
+  --lm-win-h: var(--lm-mt-top);
 }
 
 [data-lumen] .lm-mt-foot {

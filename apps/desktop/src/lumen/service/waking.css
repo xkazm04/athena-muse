@@ -16,6 +16,14 @@
   pointer-events: none;
 }
 
+/* the window can be moved, and put away, before she is there */
+[data-lumen] .lm-wake__strip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--lm-bar);
+}
+
 /* tall enough for the light around it; what is far from the middle fades */
 [data-lumen] .lm-wake__line {
   position: absolute;

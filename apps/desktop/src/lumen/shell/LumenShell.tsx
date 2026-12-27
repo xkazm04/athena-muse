@@ -24,6 +24,7 @@ import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from 
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
+import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
@@ -387,6 +388,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />}
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
+        <WindowControls />
       </div>
     </LumenContext.Provider>
   );

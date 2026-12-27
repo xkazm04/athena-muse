@@ -152,6 +152,11 @@ pub fn run() {
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");
             }
+            // The app draws the main window's frame itself (ADR 0117); on macOS the system's stays.
+            #[cfg(target_os = "macos")]
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.set_decorations(true);
+            }
             // The main window is made hidden, so a background start never flashes it.
             if tray::wants_background(std::env::args()) {
                 tray::started_hidden(app.handle());
@@ -196,11 +201,15 @@ mod tests {
 
     /// The windows each capability that grants `command` covers.
     fn granted_to(command: &str) -> Vec<String> {
-        let permission = format!("allow-{}", command.replace('_', "-"));
+        holds(&format!("allow-{}", command.replace('_', "-")))
+    }
+
+    /// The windows that hold `permission`.
+    fn holds(permission: &str) -> Vec<String> {
         CAPABILITIES
             .iter()
             .map(|c| serde_json::from_str::<Value>(c).expect("a capability is JSON"))
-            .filter(|c| c["permissions"].as_array().unwrap().iter().any(|p| p == permission.as_str()))
+            .filter(|c| c["permissions"].as_array().unwrap().iter().any(|p| p == permission))
             .flat_map(|c| c["windows"].as_array().unwrap().clone())
             .map(|w| w.as_str().unwrap().to_string())
             .collect()
@@ -227,6 +236,20 @@ mod tests {
         let made: Vec<_> = windows.iter().filter(|w| w["create"] != false).map(|w| w["label"].as_str().unwrap()).collect();
         assert_eq!(made, ["main"]);
         assert!(windows.iter().any(|w| w["label"] == "athena"), "`summon` makes it from here");
+    }
+
+    #[test]
+    fn the_main_window_draws_its_own_frame_and_may_do_what_a_frame_does() {
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = config["app"]["windows"].as_array().unwrap();
+        let main = windows.iter().find(|w| w["label"] == "main").unwrap();
+        assert_eq!(main["decorations"], false);
+        for control in ["minimize", "toggle-maximize"] {
+            assert_eq!(holds(&format!("core:window:allow-{control}")), ["main"], "{control}");
+        }
+        for control in ["close", "start-dragging"] {
+            assert!(holds(&format!("core:window:allow-{control}")).iter().any(|w| w == "main"), "{control}");
+        }
     }
 
     #[test]

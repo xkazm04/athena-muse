@@ -12,6 +12,11 @@ export const shell = {
   "brand.home": "Home: what waits on you, your projects and every place",
 
   // the bar
+  "window.controls": "The window",
+  "window.minimize": "Minimise",
+  "window.maximize": "Fill the screen",
+  "window.restore": "Back to its size",
+  "window.close": "Close",
   "bar.projects": "Your projects",
   "bar.more": { one: "{n} more", other: "{n} more" },
   "bar.more.label": "More projects",

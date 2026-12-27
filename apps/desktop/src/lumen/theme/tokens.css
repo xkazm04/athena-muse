@@ -107,6 +107,7 @@
   --lm-z-sheet: 40;
   --lm-z-toast: 45;
   --lm-z-grain: 50;
+  --lm-z-win: 55; /* the window's own controls, over everything it shows */
 }
 
 /* Under Arabic the mono labels set in the sans faces: Arabic has no monospaced face here, and a mono

@@ -12,6 +12,11 @@ export const shell = {
   "brand.home": "الواجهة: كل الأماكن في Athena",
 
   // the bar
+  "window.controls": "النافذة",
+  "window.minimize": "تصغير",
+  "window.maximize": "ملء الشاشة",
+  "window.restore": "العودة إلى الحجم السابق",
+  "window.close": "إغلاق",
   "bar.projects": "مشاريعك",
   "bar.more": { zero: "لا مزيد", one: "مشروع آخر", two: "مشروعان آخران", few: "{n} أخرى", many: "{n} أخرى", other: "{n} أخرى" },
   "bar.more.label": "مشاريع أخرى",

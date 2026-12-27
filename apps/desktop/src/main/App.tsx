@@ -11,6 +11,7 @@ import { useKeptLocale, useKeptLook } from "../lumen/service/boot";
 import { useFirstPicture } from "../lumen/service/first";
 import { Waking } from "../lumen/service/Waking";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
+import { takeFrame } from "../lumen/shell/window";
 import { isRedirected, toHash } from "./route";
 import { useMain } from "./store";
 
@@ -53,6 +54,7 @@ export function App() {
   useEffect(() => {
     void wake();
   }, [wake]);
+  useEffect(() => takeFrame(), []);
 
   const up = boot.phase === "up";
   return (

@@ -50,7 +50,7 @@ export function Bar({ project, stage, reply, palette, form, seal, blueprint, onB
   const bpDisabled = blueprint === "none";
 
   return (
-    <header className="lm-bar" data-lm-bar="">
+    <header className="lm-bar" data-strip="" data-lm-bar="">
       {home ? (
         <a className="lm-bar__her" href="#avatar" title={t("brand.her.title")} aria-label={t("brand.her")}>
           <Portrait form={form} palette={palette} state={seal} />

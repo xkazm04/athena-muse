@@ -45,7 +45,7 @@ export function Top({ view, meeting, live, onLeave }: Part & { live: Live | null
   const listening = ears.at === "open" || ears.at === "coming";
   const mark = blueprint ? t("meet.mark.close") : t("meet.mark");
   return (
-    <header className="lm-mt-top" data-apart="" onMouseDown={noFocus}>
+    <header className="lm-mt-top" data-apart="" data-strip="" onMouseDown={noFocus}>
       <button type="button" className="lm-mt-mark" title={mark} aria-label={mark} aria-pressed={blueprint} disabled={!met} data-on={met ? "" : undefined} onClick={() => meeting?.blueprint()}>
         <Theta />
       </button>

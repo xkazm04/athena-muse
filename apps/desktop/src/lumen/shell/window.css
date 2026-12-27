@@ -1,0 +1,78 @@
+/* The window's own controls (WindowControls.tsx, ADR 0117), in the top corner of whatever page fills the window. What
+ * stands beside them on a page leaves `--lm-win` free at its end: it is 0 wherever the system draws the frame. Each
+ * takes the strip's whole height and the last one the corner itself; what is seen of them is a round light under the
+ * hand, like the app's other quiet buttons. */
+
+[data-lumen] .lm-win {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--lm-z-win);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  inline-size: var(--lm-win, 0);
+  block-size: var(--lm-win-h, var(--lm-bar));
+  padding-inline-start: 6px;
+}
+
+/* what is before it, and what belongs to the window */
+[data-lumen] .lm-win::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 34%;
+  inline-size: 1px;
+  background: var(--lm-line2);
+}
+
+[data-lumen] .lm-win button {
+  display: grid;
+  place-items: center;
+  color: var(--lm-ink3);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-win i {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+[data-lumen] .lm-win svg {
+  inline-size: 12px;
+  block-size: 12px;
+  stroke-width: 1.15;
+}
+
+[data-lumen] .lm-win button:is(:hover, :focus-visible) {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-win button:hover i {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-win .lm-win__close:hover {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-win .lm-win__close:hover i {
+  background: color-mix(in oklab, var(--lm-bad) 18%, transparent);
+}
+
+[data-lumen] .lm-win button:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-win button:focus-visible i {
+  outline: 2px solid var(--lm-a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-win :is(button, i) {
+    transition: none;
+  }
+}

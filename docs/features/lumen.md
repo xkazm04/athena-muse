@@ -19,6 +19,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: the twins, devices and Settings; beside Setup, her own page.
+- **The window's frame (ADR 0117).** The main window has no title bar of the system's. Minimise, fill the screen and close
+  stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
+  moves the window and a double click on it fills the screen. macOS keeps its own frame.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
   Its page, the project's own page. Under Use it says how the project stands from what is in it, as every
@@ -407,6 +410,8 @@ was kept with).
 - `src/lumen/avatar/`: her portrait on home (`Portrait.tsx`, one for the window in `keeper.ts`), her page
   (`AvatarPlace.tsx`, `Decks.tsx`, and `her.ts` over the first meeting's stage), what her form gives the app (`tones.ts`)
   and the hues on offer (`wheel.ts`). `worn.ts` says which layers the frame wears.
+- `src/lumen/shell/window.ts`, `WindowControls.tsx`: the window's own frame; `src/lib/windows.ts` `ownFrame()` is null
+  where the system draws one.
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
 - A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
   stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
@@ -499,6 +504,7 @@ one costs as much as a seen one. So:
   her eleven forms.
 - `lumen/avatar/avatar.test.tsx`, `portrait.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere.
+- `lumen/shell/window.test.tsx`: no controls where the system draws a frame, what each does, what the strip moves.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

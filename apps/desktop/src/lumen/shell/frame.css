@@ -169,7 +169,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding-inline: var(--lm-gutter);
+  padding-inline: var(--lm-gutter) max(var(--lm-gutter), calc(var(--lm-win, 0px) + 14px));
   min-inline-size: 0;
   container: lm-bar / inline-size;
 }
