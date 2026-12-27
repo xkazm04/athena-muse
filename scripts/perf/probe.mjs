@@ -3,12 +3,16 @@
 // to install. It is what `/lens-scan`'s performance lens runs (`.claude/lens-scan/config.md`, "Probes").
 //
 //   node scripts/perf/probe.mjs                     every part; a table, and the raw readings in runs/perf/
-//   node scripts/perf/probe.mjs --only boot,idle    some of them: boot, her, idle, routes, soak, daemon
+//   node scripts/perf/probe.mjs --only boot,idle    some of them: boot, her, idle, routes, soak, daemon, busy, hands
 //   node scripts/perf/probe.mjs --dist DIR          a build already made (else one is made in a temporary folder)
 //   node scripts/perf/probe.mjs --css FILE          a sheet added to every page: what a rule costs, before writing it
 //   node scripts/perf/probe.mjs --only idle --places home,use-relay --seconds 15
 //   node scripts/perf/probe.mjs --only idle --away  the same with the person in another window
 //   node scripts/perf/probe.mjs --lens FEATURE:METRIC   one JSON line {metric, feature, samples} for the lens
+//   node scripts/perf/probe.mjs --scale 500         the same over years of use: 500 projects, 3000 needs, a talk of
+//                                                   5000 turns (scripts/scale_fixture.py); any of the parts above
+//   node scripts/perf/probe.mjs --slow 6            the page's processor six times slower, as a weak laptop's is
+//   node scripts/perf/probe.mjs --only busy,hands   a page while the daemon works; typing and scrolling
 //   node scripts/perf/probe.mjs --rows              the Running cost lens's rows, as `/lens-scan` reads them
 //
 // What it starts, and that it touches nothing of the person's, is `scripts/stage.mjs`; a run costs nothing. The
@@ -21,9 +25,11 @@ import { cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { HER, Page, ROOT, SHOWN, WIN, cleanEnv, endAll, endTree, freePort, placesOf, python, serve, sleep, start, startBrowser, startDaemon, windowUrl } from "../stage.mjs";
 
-const PARTS = ["boot", "her", "idle", "routes", "soak", "daemon"];
+const PARTS = ["boot", "her", "idle", "routes", "soak", "daemon", "busy", "hands"];
 /** The person is in another window. */
 const AWAY = process.argv.includes("--away");
+/** What a weak computer's processor is, as many times slower than this one's. */
+const SLOW = process.argv.includes("--slow") ? Number(process.argv[process.argv.indexOf("--slow") + 1]) || 1 : 1;
 const arg = (name) => {
   const at = process.argv.indexOf(`--${name}`);
   return at < 0 ? null : (process.argv[at + 1] ?? "");
@@ -68,7 +74,7 @@ function processOf(pid) {
 
 /** Opened cold, as a first window is: its own storage and cache. Answers what it took. */
 async function boot(browser, d, hash, css, { file = "", shown = SHOWN } = {}) {
-  const page = await Page.open(browser, { css, away: AWAY });
+  const page = await Page.open(browser, { css, away: AWAY, slow: SLOW });
   await page.send("Page.navigate", { url: windowUrl(d, hash, file) });
   await page.until(shown);
   const shownMs = await page.eval("performance.now()");
@@ -149,7 +155,8 @@ async function idle(browser, d, hash, css, seconds, window) {
 
 /** One window walked over its places: each move's time to a quiet page, long tasks and calls. */
 async function routes(browser, d, css, passes) {
-  const list = placesOf(d);
+  const asked = arg("places")?.split(",");
+  const list = placesOf(d).filter(([name]) => !asked || asked.includes(name));
   const { page } = await boot(browser, d, "#home", css);
   const seen = Object.fromEntries(list.map(([name]) => [name, []]));
   for (let pass = 0; pass < passes; pass++) {
@@ -188,6 +195,66 @@ async function soak(browser, d, css, laps) {
   }
   await page.close();
   return { laps, marks };
+}
+
+/** A page while the daemon works: facts kept in one project, `n` of them, `every` ms apart. What the window
+ *  reads for each, and how long it is held up. */
+async function busy(browser, d, hash, css, n = 20, every = 150) {
+  const { page } = await boot(browser, d, hash, css);
+  await page.still();
+  const id = Object.values(d.projects)[3];
+  const [from, m0] = [page.requests.length, await page.metrics()];
+  await page.eval("window.__perf.long = []");
+  for (let i = 0; i < n; i++) {
+    const res = await fetch(`${d.url}/spaces/${id}/memory`, { method: "POST", headers: { Authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ text: `Simulated fact ${hash} ${i} ${Date.now()}` }) });
+    if (!res.ok) throw new Error(await res.text());
+    await sleep(every);
+  }
+  await page.settle();
+  const m1 = await page.metrics();
+  const calls = page.calls(d, from);
+  const reading = {
+    events: n,
+    calls: calls.length,
+    kb: r1(calls.reduce((s, c) => s + (c.bytes ?? 0), 0) / 1024),
+    mainThreadMs: r1((m1.TaskDuration - m0.TaskDuration) * 1000),
+    blockingMs: r1(await page.eval("window.__perf.long.reduce((s, [, d]) => s + Math.max(0, d - 50), 0)")),
+    slowestMs: r1(Math.max(0, ...calls.map((c) => c.ms ?? 0))),
+  };
+  await page.close();
+  return reading;
+}
+
+/** The person's hands on a page: words typed into its box (`box`), and its list scrolled (`list`). Each key's
+ *  time to the next paint, and the frames that came late while it scrolled. */
+async function hands(browser, d, hash, css, box, list) {
+  const { page } = await boot(browser, d, hash, css);
+  await page.still();
+  const out = { nodes: await page.eval(`document.getElementsByTagName("*").length`) };
+  if (box) {
+    await page.eval(`(() => { const p = window.__perf; p.keys = [];
+      const el = document.querySelector(${JSON.stringify(box)}); el.focus();
+      el.addEventListener("keydown", (e) => requestAnimationFrame(() => setTimeout(() => p.keys.push(performance.now() - e.timeStamp))), true); })()`);
+    for (const key of "garden release") {
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", text: key, key });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key });
+      await sleep(120);
+    }
+    await sleep(500);
+    const keys = await page.eval("window.__perf.keys");
+    out.keyMs = { p50: r1(median(keys)), p95: r1(percentile(keys, 95)) };
+    await page.eval(`(() => { const el = document.querySelector(${JSON.stringify(box)}); const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set; set.call(el, ""); el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await page.settle(300);
+  }
+  if (list) {
+    const frames = await page.eval(`(async () => { const el = document.querySelector(${JSON.stringify(list)}); if (!el) return null; const at = [];
+      const end = performance.now() + 2500; let t = performance.now();
+      while (t < end) { el.scrollTop += 60; const n = await new Promise((d) => requestAnimationFrame(d)); at.push(performance.now() - t); t = performance.now(); if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) el.scrollTop = 0; }
+      return at; })()`);
+    if (frames) out.frameMs = { p50: r1(median(frames)), p95: r1(percentile(frames, 95)), late: frames.filter((f) => f > 34).length, of: frames.length };
+  }
+  await page.close();
+  return out;
 }
 
 /** What a page's own reads take of the daemon, one after another, and together as a window sends them. */
@@ -263,7 +330,9 @@ async function main() {
     }
     say("seeding the showcase…");
     const window = await freePort();
-    const d = await startDaemon(join(base, "data"), window);
+    const scale = Number(arg("scale") ?? 0);
+    Object.assign(out, { scale, slow: SLOW });
+    const d = await startDaemon(join(base, "data"), window, { scale });
     if (wanted.includes("daemon")) {
       say("daemon…");
       out.daemon = { ...(await daemonReads(d, 30)), start: await daemonStarts(base, 7) };
@@ -295,6 +364,19 @@ async function main() {
       if (wanted.includes("routes")) {
         say("walking the places…");
         out.routes = await routes(browser, d, css, Number(arg("passes") ?? 5));
+      }
+      if (wanted.includes("busy")) {
+        say("while she works…");
+        out.busy = {};
+        for (const [name, hash] of placesOf(d).filter(([n]) => ["home", "projects", "use-relay"].includes(n))) out.busy[name] = await busy(browser, d, hash, css);
+      }
+      if (wanted.includes("hands")) {
+        say("typing and scrolling…");
+        out.hands = {
+          home: await hands(browser, d, "#home", css, ".lm-dock textarea, .lm-dock input", ".lm-canvas"),
+          projects: await hands(browser, d, "#projects", css, ".lm-pl-input[type=search]", ".lm-canvas"),
+          book: await hands(browser, d, "#athena", css, null, ".lm-canvas"),
+        };
       }
       if (wanted.includes("soak")) {
         say("soaking…");

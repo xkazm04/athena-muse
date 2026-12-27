@@ -1266,6 +1266,12 @@ def main(argv: list[str] | None = None) -> int:
         "--serve", type=int, metavar="PORT", help="then serve the folder on this loopback port"
     )
     parser.add_argument("--origin", default="http://localhost:1420", help="the window's origin, for --serve")
+    parser.add_argument(
+        "--scale",
+        type=int,
+        metavar="PROJECTS",
+        help="then fill the folder with years of use (scripts/scale_fixture.py)",
+    )
     args = parser.parse_args(argv)
     args.data_dir.mkdir(parents=True, exist_ok=True)
     daemon = Daemon.open(args.data_dir)
@@ -1277,6 +1283,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     finally:
         daemon.store.close()
+    if args.scale:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import scale_fixture
+
+        scale_fixture.fill(args.data_dir / "athena.db", projects=args.scale, needs=args.scale * 6)
     print(json.dumps({"projects": ids}, ensure_ascii=False), flush=True)
     if args.serve is not None:
         _serve(args.data_dir, args.serve, args.origin, ids)

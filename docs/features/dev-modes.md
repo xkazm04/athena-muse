@@ -94,6 +94,18 @@ says what the console said and which words do not fit. No waiting time has to be
 
 A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
 
+## See her after years of use
+
+`node scripts/perf/probe.mjs --scale 500 --slow 4` measures her with 500 projects, 3,000 needs, a talk of 5,000 turns and
+60,000 calls, on a processor four times slower than this one's.
+
+- `--scale N` fills the seeded showcase before the daemon starts (`scripts/scale_fixture.py`): copies of its projects under
+  new ids and invented lines that say simulated, dated over two years. `uv run python scripts/scale_fixture.py FOLDER`
+  fills a showcase folder made by hand. It fills no other folder, and none twice.
+- `--slow N` slows the page's processor, not the daemon's or the graphics.
+- `--only busy` posts 20 facts at a page that is open and says what each cost it; `--only hands` types and scrolls.
+- A page that does not answer in 90 s ends the run instead of holding it up.
+
 ## Run only the tests a change can reach
 
 `node scripts/gates.mjs --changed` runs the gates and the tests that what you changed since the last full run can
