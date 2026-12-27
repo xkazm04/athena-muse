@@ -205,3 +205,19 @@ def test_unfinished_build_ups_are_one_projects_or_those_of_none(client: TestClie
     assert listed(project="none") == [free]
     assert listed(project=space) == [grows]
     assert listed(project="spc_other") == []
+
+
+# --- recall -----------------------------------------------------------------------------------------
+
+
+def test_recall_ranks_once_and_gives_each_kind_its_places(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    for n in range(4):
+        daemon.memory.write_fact(space, f"The budget of step {n} is agreed.")
+        daemon.memory.append_episode(space, f"We spoke about the budget, part {n}.")
+    with said(daemon) as seen:
+        found = daemon.memory.recall(space, "the budget", limit=2)
+    kinds = [m["kind"] for m in found]
+    assert kinds.count("fact") == 2 and kinds.count("episode") == 2
+    assert sum("MATCH" in s for s in seen) == 1
+    assert not any("GLOB" in s for s in seen)  # nothing Arabic was asked: no vowel marks to look behind

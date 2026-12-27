@@ -20,3 +20,4 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **What it cost** is added up once and takes in the calls since. Code: `Ledger._everything`.
 - **Unfinished build-ups** are asked for one project, or for none yet: `GET /buildups?project=`. Code:
   `buildup/store.py`.
+- **Recall** ranks a question's matches once for facts and exchanges both. Code: `Memory.recall`.
