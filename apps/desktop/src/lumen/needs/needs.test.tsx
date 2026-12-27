@@ -667,3 +667,18 @@ describe("the decision panel on a need's page", () => {
     expect(pageOf([person, asking, ...thread])).toMatchObject({ answer: asking.text, asks: [garden, style], threads: { [where.ask]: [{ said: "Outdoors, by water", reply: "A garden by the river, then." }] } });
   });
 });
+
+describe("a list of thousands of needs", () => {
+  it("draws what may fit, counts the rest, and finds one by its words", async () => {
+    const needs = Array.from({ length: 1000 }, (_, i) => ({ ...need, id: `spc_n${i}`, name: `Price flat ${i}`, brief: "" }));
+    vi.mocked(api.needs).mockResolvedValue({ needs });
+    await open("#home");
+    const list = screen.getByRole("region", { name: "Needs you have not kept" });
+    expect(list.querySelectorAll(".lm-on-item").length).toBeLessThan(61);
+    await act(async () => void fireEvent.change(within(list).getByRole("searchbox", { name: "Find a need" }), { target: { value: "flat 987" } }));
+    expect(list.querySelectorAll(".lm-on-item")).toHaveLength(1);
+    expect(within(list).getByText("Price flat 987")).toBeTruthy();
+    await act(async () => void fireEvent.change(within(list).getByRole("searchbox", { name: "Find a need" }), { target: { value: "zebra" } }));
+    expect(within(list).getByText("No need matches.")).toBeTruthy();
+  });
+});

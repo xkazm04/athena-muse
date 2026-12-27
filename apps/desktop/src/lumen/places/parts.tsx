@@ -1,7 +1,7 @@
 // Pieces every place shares: a project's colour and life in words, the doors between places, a switch,
 // and a hold for what cannot be taken back. Words go through t(); nothing here reads the daemon.
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import type { Route } from "../../main/route";
@@ -72,14 +72,54 @@ export function Whose({ label, current, spaces, pick }: { label: string; current
   );
 }
 
+/** The items a list draws at first, and by how many more each time its end comes near. */
+export const DRAWN_STEP = 24;
+
+/**
+ * How much of a long list is drawn: its first part, and more each time the end of what is drawn comes near
+ * the screen, so a list of hundreds costs what is looked at (ADR 0118). `of` names the list: another list, or
+ * another search, starts again from its first part. Answers how many to draw, and the foot to draw after them:
+ * a button that says how many are left, which is pressed by coming into view; null when all are drawn.
+ */
+export function useDrawn(total: number, of = "", step = DRAWN_STEP): [number, ReactNode] {
+  const [at, setAt] = useState({ of, n: step });
+  const n = at.of === of ? at.n : step;
+  const more = useCallback(() => setAt({ of, n: n + step }), [of, n, step]);
+  const foot = useRef<HTMLButtonElement>(null);
+  const left = total - n;
+  useEffect(() => {
+    const el = foot.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const near = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && more(), {
+      root: el.closest(".lm-pm, .lm-canvas"),
+      rootMargin: "600px 0px",
+    });
+    near.observe(el);
+    return () => near.disconnect();
+  }, [more, left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  return [
+    Math.min(n, total),
+    left > 0 ? (
+      <button key="drawn-foot" ref={foot} type="button" className="lm-link lm-pl-drawn" onClick={more}>
+        {t("places.more", { n: left })}
+      </button>
+    ) : null,
+  ];
+}
+
 /** A list that shows the items that fit its panel and counts the rest (as the Use workspace's lists do):
  *  an item past the panel's foot is hidden, out of the tab order too, and comes back when there is room
  *  (one layer up, or a larger window). The count sits over the list's foot, so showing it never changes
  *  the height the list is measured in; when not one item fits, nothing is counted. `over` is how many more there are
- *  than the items given, counted with the rest. */
+ *  than the items given, counted with the rest. Of a long list only as many are drawn as the panel may hold:
+ *  a first part, and twice as many while all of them fit. */
 export function Fit({ as: Tag = "div", className, over = 0, children }: { as?: "div" | "ul"; className: string; over?: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [rest, setRest] = useState(0);
+  const all = Children.toArray(children);
+  const [room, setRoom] = useState(FIT_FIRST);
+  const drawn = all.length > room ? all.slice(0, room) : all;
+  const beyond = all.length - drawn.length;
   useLayoutEffect(() => {
     const box = ref.current;
     const list = box?.firstElementChild;
@@ -93,8 +133,9 @@ export function Fit({ as: Tag = "div", className, over = 0, children }: { as?: "
       let shown = fitting(height);
       if (shown !== -1) shown = Math.max(0, fitting(height - (over ? 0 : REST_LINE)));
       if (shown === -1) shown = items.length;
+      if (beyond && shown === items.length) setRoom(room * 2); // all of them fit: the next ones may too
       items.forEach((el, i) => (el.hidden = i >= shown));
-      setRest(shown ? items.length - shown + over : 0);
+      setRest(shown ? items.length - shown + beyond + over : 0);
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -103,11 +144,14 @@ export function Fit({ as: Tag = "div", className, over = 0, children }: { as?: "
   });
   return (
     <div ref={ref} className="lm-pl-fit">
-      <Tag className={className}>{children}</Tag>
+      <Tag className={className}>{drawn}</Tag>
       {rest ? <small className="lm-pl-rest">{t("places.more", { n: rest })}</small> : null}
     </div>
   );
 }
+
+/** The items a list draws before it knows how many its panel holds. */
+const FIT_FIRST = 32;
 
 /** The room the count of the rest takes at the list's foot (one line of meta text). */
 const REST_LINE = 20;
@@ -123,6 +167,20 @@ export function fold(text: string): string {
     .replace(/\u0629/g, "\u0647")
     .replace(/\u06a9/g, "\u0643")
     .toLowerCase();
+}
+
+/** What a search looks through, made once a project: an unchanged one stays the same object (ADR 0117). */
+const searched = new WeakMap<SpaceSummary, string>();
+
+/** Whether a project or a need holds every word of `query` in its name or brief; null when no word is asked. */
+export function finder(query: string): ((s: SpaceSummary) => boolean) | null {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  return (s) => {
+    const text = searched.get(s) ?? fold(`${s.name} ${s.brief}`);
+    searched.set(s, text);
+    return words.every((w) => text.includes(w));
+  };
 }
 
 /** "Work here", with why it was refused beside it. */

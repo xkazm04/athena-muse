@@ -40,3 +40,12 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **The needs and a project's memory** follow only what happened to them, the needs only while they are on
   screen. Code: `lumen/needs/store.ts`, `main/store.ts` (`memoryRevs`).
 - **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).
+
+## What the window draws (ADR 0118)
+
+- **A panel's list** draws the items its panel may hold and counts the rest; **a page's list** draws the next
+  part as it is scrolled to, and its foot says how many are left. Code: `lumen/places/parts.tsx` (`Fit`,
+  `useDrawn`).
+- **The needs** have a box that finds one, with more than 12. Code: `lumen/needs/NeedList.tsx`.
+- **Projects** draws 24 and grows; core memory and the closed ones then stand before them. Code:
+  `lumen/places/Projects.tsx`.

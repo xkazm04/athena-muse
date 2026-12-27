@@ -59,6 +59,8 @@ export const once = {
   "once.list.reading": "جارٍ قراءة حاجاتك…",
   "once.list.problem": "تعذرت قراءة حاجاتك",
   "once.list.open": "فتح",
+  "once.list.find": "ابحث عن حاجة",
+  "once.list.find.none": "لا تطابق البحث أي حاجة.",
   "once.ask": "ما الذي تحتاج إليه؟",
   "once.ask.problem": "تعذر البدء",
   "once.kept": "الإجابة التي حفظتها",

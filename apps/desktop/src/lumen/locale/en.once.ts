@@ -44,6 +44,8 @@ export const once = {
   "once.list.reading": "Reading your needs…",
   "once.list.problem": "Could not read your needs",
   "once.list.open": "Open",
+  "once.list.find": "Find a need",
+  "once.list.find.none": "No need matches.",
   "once.ask": "What do you need?",
   "once.ask.problem": "Could not start that",
   "once.kept": "The answer you kept",

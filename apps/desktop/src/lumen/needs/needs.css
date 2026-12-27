@@ -82,6 +82,11 @@
   color: var(--lm-ink);
 }
 
+[data-lumen] .lm-on-find {
+  flex: none;
+  margin-block-end: 8px;
+}
+
 /* The quiet list on home: each need with when it goes, and what can be done with it. */
 [data-lumen] .lm-on-list {
   display: grid;

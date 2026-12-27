@@ -84,6 +84,13 @@
   display: none;
 }
 
+/* The foot of a long list drawn part by part (useDrawn): a row of its own under what is drawn. */
+[data-lumen] .lm-pl-drawn {
+  grid-column: 1 / -1;
+  align-self: start;
+  justify-self: start;
+}
+
 [data-lumen] .lm-pl-rest {
   position: absolute;
   inset-block-end: 0;
