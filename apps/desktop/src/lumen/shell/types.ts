@@ -222,8 +222,6 @@ export interface StageOwner {
   whole?: boolean;
   /** Its own steps for the stepper, in place of Build-up, Use and Develop (the setup's). */
   steps?: (props: StageProps) => readonly StageStep[];
-  /** Wears the palette the person chose (the setup); every other stage keeps Lumen, as the prototype does. */
-  palette?: boolean;
   /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */
   blueprint?: "panels" | "key" | "none";
 }

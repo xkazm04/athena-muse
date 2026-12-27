@@ -1,6 +1,6 @@
 # 0086 - Lumen's three palettes stand over one token layer
 
-Status: accepted
+Status: accepted; point 3 amended by ADR 0108 (every place wears the palette the person chose) on 2026-12-27
 Date: 2026-12-21
 
 ## Context

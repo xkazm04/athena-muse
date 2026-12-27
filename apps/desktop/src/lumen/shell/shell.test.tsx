@@ -522,20 +522,20 @@ describe("Lumen in the booted app", () => {
     }
   });
 
-  it("shows the Look chip only on the setup, where the palette applies; projects keep Lumen", async () => {
+  it("shows the Look chip only on the setup, and every place wears what is chosen there", async () => {
     await open("#p/spc_a/use");
     expect(screen.queryByRole("button", { name: /^Look:/ })).toBeNull();
 
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Setup" })));
     expect(window.location.hash).toBe("#setup");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look: Lumen" })));
-    await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "Look of the setup" })).getByRole("button", { name: /Pearl/ })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "The look of every page" })).getByRole("button", { name: /Pearl/ })));
     expect(frame().dataset.palette).toBe("pearl");
     expect(screen.getByRole("navigation", { name: "Setup steps" })).toBeTruthy();
     expect(document.querySelector(".lm-su")).toBeTruthy();
 
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_a", phase: "use" }));
-    expect(frame().dataset.palette).toBe("lumen");
+    expect(frame().dataset.palette).toBe("pearl");
   });
 
   it("tints a project's own stages with its hue, and leaves the setup the palette's own", async () => {

@@ -39,7 +39,6 @@ registerStage({
   key: "setup",               // "build" | "use" | "develop" | "setup" | "settings" | "twins", or a place: "home" | "projects" | "project" | "memory" | "book" | "chores"
   Component: SetupStage,
   steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
-  palette: true,              // wears the chosen palette (only the setup does; projects keep Lumen)
   blueprint: "key",           // the Blueprint chip: "panels" toggles each panel's blueprint, "key" hands B to you, "none" disables it
   whole: false,               // true: you draw the whole stage, head and stepper included (export Stepper from Head.tsx)
 });
@@ -57,7 +56,7 @@ Inside a stage:
 
 ```tsx
 const lm = useLumen();
-// the frame: lm.project, lm.phase, lm.stage, lm.step, lm.palette, lm.chosenPalette, lm.locale, lm.reply
+// the frame: lm.project, lm.phase, lm.stage, lm.step, lm.palette, lm.locale, lm.reply
 useStageHead({ kicker: [project.name, phaseLabel("use")], title: question, tools: <.../>, sources });
 usePrompts([{ label: t("my.prompt"), run: () => doIt() }]);   // replaces the dock's suggestions
 useAskHandler(async (text, refs) => false, hint);               // true: you answered it; false: her turn runs; "back": not taken, the words return to the box

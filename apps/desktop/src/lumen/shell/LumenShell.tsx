@@ -15,7 +15,6 @@ import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from 
 import { ServiceLine } from "../service/ServiceLine";
 import "../stages";
 import { wornBy } from "../theme/character";
-import { DEFAULT_PALETTE } from "../theme/palette";
 import { LumenContext, type LumenFrame } from "./api";
 import { attach, clearThreads, rest } from "./attention";
 import { Bar } from "./Bar";
@@ -232,12 +231,13 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
   useVoiceFront();
 
-  const palette = owner?.palette ? prefs.palette : DEFAULT_PALETTE;
+  // Every place wears the light the person chose (ADR 0108); a page whose look names a palette wears its own.
+  const { palette } = prefs;
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there.
   const reply = ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
-    () => ({ project, phase, stage, step, palette, chosenPalette: prefs.palette, locale, reply }),
-    [project, phase, stage, step, palette, prefs.palette, locale, reply],
+    () => ({ project, phase, stage, step, palette, locale, reply }),
+    [project, phase, stage, step, palette, locale, reply],
   );
 
   const props: StageProps = { project, phase, step };

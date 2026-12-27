@@ -27,7 +27,7 @@ export const shell = {
   "chip.replies.label": "الردود: {name}",
   "chip.replies.title": "الردود: {name}. أين تظهر ردود Athena",
   "chip.look.label": "المظهر: {name}",
-  "chip.look.title": "المظهر: {name}. ألوان التهيئة",
+  "chip.look.title": "المظهر: {name}. ترتديه كل الصفحات",
   "chip.pages": "الصفحات",
   "chip.pages.title": "الصفحات التي لم تجد مكانها في Lumen بعد",
   "pop.close": "إغلاق",
@@ -43,9 +43,9 @@ export const shell = {
   "replies.corner.sub": "بجوار خانة السؤال، في المكان نفسه دائمًا",
 
   // looks
-  "look.head": "مظهر التهيئة",
+  "look.head": "مظهر كل الصفحات",
   "look.sub":
-    "مجموعتا ألوان لمشاهدي الإمارات إلى جانب المظهر الافتراضي: لؤلؤ أولًا، وكثبان للمقارنة. تبقى المشاريع على Lumen. يُحفظ اختيارك على هذا الحاسوب.",
+    "Lumen لليل، ولؤلؤ للنهار، وكثبان للغروب. ترتدي كل الصفحات المظهر المختار. يُحفظ الاختيار على هذا الحاسوب.",
   "look.lumen": "Lumen",
   "look.lumen.sub": "الافتراضي: ليل أزرق عميق",
   "look.pearl": "لؤلؤ",

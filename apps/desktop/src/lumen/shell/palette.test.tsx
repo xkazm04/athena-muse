@@ -1,7 +1,7 @@
 // A look may carry its palette (ADR NEXT-n, docs/features/lumen.md "One look, worn per situation"): the
 // celebration preset names Pearl; a page whose character names a palette wears it on that page only, and
-// every other project keeps Lumen's and the setup and Settings the person's, as before; the Look chip
-// shows the palette and gives the page its usual one back.
+// every other place wears the person's (ADR 0108); the Look chip shows the palette and gives the page its
+// usual one back.
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -73,13 +73,13 @@ describe("a look's palette", () => {
     expect(withPalette(own, "dune").palette).toBe("dune");
   });
 
-  it("is worn on its page only: every other project keeps Lumen's, the setup and Settings the person's", async () => {
+  it("is worn on its page only: every other place wears the one the person chose", async () => {
     useLocalPrefs.getState().set("palette", "dune");
     await open("#p/spc_w/use", [WEDDING, SHOP]);
     expect(frame().dataset.palette).toBe("pearl");
     expect(frame().style.getPropertyValue("--lm-hue")).toBe("345");
     await go({ view: "lumen", id: "spc_s", phase: "use" });
-    expect(frame().dataset.palette).toBe("lumen");
+    expect(frame().dataset.palette).toBe("dune");
     await go({ view: "settings", item: null });
     expect(frame().dataset.palette).toBe("dune");
     await go({ view: "lumen", id: "spc_w", phase: "use" });
@@ -100,7 +100,7 @@ describe("a look's palette", () => {
     const sent = vi.mocked(api.updateSpace).mock.calls.at(-1)![1].character!;
     expect(sent).not.toHaveProperty("palette");
     expect(sent).toMatchObject({ preset: "celebration", hue: 345, by: "person" });
-    expect(frame().dataset.palette).toBe("lumen"); // a project's usual palette, given back
+    expect(frame().dataset.palette).toBe("lumen"); // the usual one, given back: the person's
     expect(within(row).getByRole("button", { name: "Usual" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(dialog).getByText("This page wears the usual palette.")).toBeTruthy();
 

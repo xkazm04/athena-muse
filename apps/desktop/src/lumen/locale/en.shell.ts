@@ -27,7 +27,7 @@ export const shell = {
   "chip.replies.label": "Replies: {name}",
   "chip.replies.title": "Replies: {name}. Where Athena's replies appear",
   "chip.look.label": "Look: {name}",
-  "chip.look.title": "Look: {name}. The setup's palette",
+  "chip.look.title": "Look: {name}. Every page wears it",
   "chip.pages": "Pages",
   "chip.pages.title": "The pages that have no place in Lumen yet",
   "pop.close": "Close",
@@ -43,8 +43,8 @@ export const shell = {
   "replies.corner.sub": "Beside the question box, always in the same place",
 
   // looks
-  "look.head": "Look of the setup",
-  "look.sub": "Two palettes for viewers in the UAE beside the default: Pearl first, Dune to compare. Projects keep Lumen. Kept on this computer.",
+  "look.head": "The look of every page",
+  "look.sub": "Lumen is the night, Pearl the day, Dune the dusk. Every page wears the one you choose. Kept on this computer.",
   "look.lumen": "Lumen",
   "look.lumen.sub": "The default: a deep blue night",
   "look.pearl": "Pearl",

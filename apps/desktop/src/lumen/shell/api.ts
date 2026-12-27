@@ -33,10 +33,8 @@ export interface LumenFrame {
   stage: StageKey;
   /** The setup's step. */
   step: string | null;
-  /** The palette on screen (Lumen outside the setup, as the prototype keeps it). */
+  /** The palette the person chose: every place wears it. */
   palette: Palette;
-  /** The palette the person chose. */
-  chosenPalette: Palette;
   locale: Locale;
   reply: ReplyPlacement;
 }

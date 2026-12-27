@@ -77,6 +77,14 @@ beforeEach(() => {
 
 tidy();
 
+describe("the light the person chose", () => {
+  it.each(["#home", "#projects", "#core", "#athena", "#chores", "#lab"])("is worn at %s", async (hash) => {
+    useLocalPrefs.getState().set("palette", "pearl");
+    await open(hash);
+    expect(document.querySelector<HTMLElement>("[data-lumen]")!.dataset.palette).toBe("pearl");
+  });
+});
+
 describe("every old address lands on its Lumen home", () => {
   it.each([
     ["#home", "Nothing waits on you"],

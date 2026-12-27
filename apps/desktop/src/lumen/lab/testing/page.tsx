@@ -116,7 +116,7 @@ function put(s: Show): void {
   applyLocale(s.lang);
 }
 
-registerStage({ key: "use", whole: true, palette: true, Component: Stage });
+registerStage({ key: "use", whole: true, Component: Stage });
 useMain.setState({
   spaces: [{ id: SPACE, name: LABS.whole.name, brief: LABS.whole.sentence, apps: [], hue: 205, created: "2026-12-26T09:00:00Z", updated: "2026-12-26T09:00:00Z", counts: { episodes: 0, facts: 0 }, kinds: [] }],
   spacesLoad: "ready",

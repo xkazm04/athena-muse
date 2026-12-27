@@ -86,8 +86,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   one are `inert`. B, U, D and `/` go by the key's place where the layout types no Latin letter or sign, so
   AZERTY and Dvorak keep their own. A resting reply keeps Stop reading, Read again and Fetch her reply.
   Escape's order is unchanged; stopping her voice has its button and no place in it.
-- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
-  tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
+- **Looks and languages.** Lumen, Pearl or Dune, the one the person chose, in every place; each project in
+  its own tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
   hue its dot in the bar carries), as the prototype tints Relay cyan, Eldervale amber, Papertrail violet,
   Forma magenta and Vinohrady green. English or Arabic
   is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
@@ -126,7 +126,7 @@ edges and textures of each material.
 A character also carries a **hue** (0 to 359), worn as the page's tint in place of the project's own.
 
 **A look may carry its palette** (ADR NEXT-n). A character may name Lumen, Pearl or Dune, and its page
-wears it on its own stages only: every other project keeps Lumen's, the setup and Settings the person's.
+wears it on its own stages only: every other project and place wears the person's.
 Celebration names Pearl, so a wedding's page is daylight; Pearl on a project's page lights its aurora
 with three soft glows of the page's hue (`--lm-tint-glow*`), a rose page rose, never the deep accents.
 The Look chip shows the palette the page wears and gives it its usual one back, or another.
@@ -317,12 +317,11 @@ was kept with).
   preset is data (a set of axis values), and a part's variant draws its kind for its situation. Kept as
   it is: what never changes (above), and the core as the middle value of every axis, so a page with no
   character is today's to the token (`gates/character.test.ts`). Chosen over per-case themes (the
-  hardcoding the owner named) and over a palette per case (Pearl and Dune stay the person's choice for
-  the setup). Colours stay in `palettes.css`, named per palette, so the contrast gate reads every warmth
+  hardcoding the owner named) and over a palette per case (Pearl and Dune stay the person's choice).
+  Colours stay in `palettes.css`, named per palette, so the contrast gate reads every warmth
   on every material in Lumen, Pearl and Dune at every hue. Shape moves a panel's, a piece's, a tag's and
-  a mark's corners, never the bar's, the dock's or the sheet's (the frame stays one frame). For the
-  owner: a project with a character keeps Lumen as its palette, as projects do today; whether it should
-  wear the person's Pearl or Dune is open (the gallery forces them in the browser to show they hold).
+  a mark's corners, never the bar's, the dock's or the sheet's (the frame stays one frame). Whether
+  a project should wear the person's Pearl or Dune was open here; since ADR 0108 it does.
 - **ADR NEXT-n: a look may carry its palette** (the composition round, 23 December 2026; the owner, on
   a wedding: "Project transforms into light themed UI as more fitting for the event, possible subtle pink
   gradients"). A character may name a palette, and its page wears it there only, after the frame's own
@@ -330,7 +329,7 @@ was kept with).
   name one (Celebration names Pearl). Pearl on a project's page lights its aurora with the page's hue in
   three soft glows. Chosen over a celebration palette of its own (a fourth palette for one situation is
   the per-case look ADR NEXT-a refused) and over tinting Lumen's night pink (the owner asked for light).
-  The Look chip gives the page its usual palette back, a project's being Lumen's as ADR NEXT-a keeps it.
+  The Look chip gives the page its usual palette back: the person's, since ADR 0108.
   The contrast gate now reads the aurora's lights under every panel too; leaned lights were made a little
   fainter to keep warm and cool ink on Lumen's glass at 4.5:1.
 
@@ -350,7 +349,7 @@ was kept with).
 
 - **A project's own tint** (the differences track, 22 December 2026; the owner approved the parity walk's
   difference). "Projects keep the default look" (DESIGN.md, Looks for viewers in the UAE) now reads: the
-  palette stays Lumen, the accent is the project's. The frame carries `data-tint` and the project's hue on
+  palette is the person's (ADR 0108; it was Lumen's until then), the accent is the project's. The frame carries `data-tint` and the project's hue on
   its phases, its page and its memory, never on the setup, Settings, the twins or home; `palettes.css`
   turns the hue into three tokens per palette (`--lm-tint`, `--lm-tint-2` 40 degrees on for the gradients,
   `--lm-tint-deep` for the aurora's glow) and sets the accents from them. The prototype picks a second
@@ -437,8 +436,8 @@ one costs as much as a seen one. So:
   Dune, at every fifth hue, keeps body ink at 4.5:1 or more and the accent at 3:1 or more, fill and
   texture laid over both backgrounds, and over each of the aurora's lights at its strongest (Pearl's on a
   project's page soft glows of its hue). `shell/palette.test.tsx`: Celebration's Pearl worn on its page
-  only, every other project, Settings and the setup keeping theirs; the Look chip's palette, and the
-  page's usual one given back. `use/lines.test.tsx`: the ledger (its sum worked out, a written
+  only, every other project and place wearing the person's; the Look chip's palette, and the page's
+  usual one given back. `use/lines.test.tsx`: the ledger (its sum worked out, a written
   total kept, the rows shown summed when more were left out, figures with units aligned, no sum without
   numbers), cards sorted, steps counted as ticked, groups in order with Other last, a route's ends, a
   schedule's times and its day, milestones from today; `LINES_MAX` lines and the empty state in each.

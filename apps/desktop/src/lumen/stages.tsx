@@ -20,8 +20,8 @@ export function registerShellStages(): void {
   registerUse();
   registerBuildStage();
   registerStage({ key: "develop", Component: DevelopStage, blueprint: "none" });
-  registerStage({ key: "setup", Component: SetupStage, steps: setupSteps, palette: true, blueprint: "key" });
-  registerStage({ key: "settings", Component: SettingsStage, palette: true, blueprint: "none" });
+  registerStage({ key: "setup", Component: SetupStage, steps: setupSteps, blueprint: "key" });
+  registerStage({ key: "settings", Component: SettingsStage, blueprint: "none" });
   registerTwins();
   registerPlaces();
   registerRuns();
