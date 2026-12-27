@@ -19,10 +19,9 @@ interface Props {
   meeting: Meeting | null;
 }
 
-export function Row({ deck, hanging, light, calm, scene, meeting }: Props) {
-  const { forms, chosen, tried } = deck;
+/** The line bends over every seat that hangs from it, and lets go of the ones that are gone. */
+export function useBent(scene: Scene | null): (all: readonly Hung[]) => void {
   const bent = useRef(new Set<AthenaForm>());
-  const seats = useMemo(() => forms.map(({ id, name }) => ({ id, name })), [forms]);
 
   useEffect(() => {
     const line = scene?.line;
@@ -33,13 +32,19 @@ export function Row({ deck, hanging, light, calm, scene, meeting }: Props) {
     };
   }, [scene]);
 
-  const onHang = (all: readonly Hung[]) => {
+  return (all) => {
     const line = scene?.line;
     const now = new Set(all.map((s) => s.id));
     for (const id of bent.current) if (!now.has(id)) line?.bump(`seat.${id}`, 0, 1, 0);
     bent.current = now;
     for (const s of all) line?.bump(`seat.${s.id}`, s.x, s.w * 0.7, sagOf(s.near));
   };
+}
+
+export function Row({ deck, hanging, light, calm, scene, meeting }: Props) {
+  const { forms, chosen, tried } = deck;
+  const seats = useMemo(() => forms.map(({ id, name }) => ({ id, name })), [forms]);
+  const onHang = useBent(scene);
 
   return (
     <Seats

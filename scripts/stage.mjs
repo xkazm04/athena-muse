@@ -272,7 +272,7 @@ export class Page {
 
 export const windowUrl = (d, hash, file = "") => `${d.origin}/${file}?daemon=${encodeURIComponent(d.url)}&token=${d.token}${hash}`;
 /** The main window has drawn its place. */
-export const SHOWN = `document.querySelector(".lm-bar") && document.querySelector(".lm-panel, .lm-dock")`;
+export const SHOWN = `document.querySelector(".lm-bar") && document.querySelector(".lm-panel, .lm-dock, .lm-av [data-hang='down']")`;
 
 /** Her window (athena.html), in place of the main one. */
 export const HER = { file: "athena.html", shown: `document.querySelector(".her-app")` };
@@ -293,5 +293,8 @@ export const placesOf = (d) => {
     ["lab", "#lab"],
     ["twins", "#twins"],
     ["settings", "#settings"],
+    ["avatar", "#avatar"],
+    ["avatar-light", "#avatar/light"],
+    ["avatar-colour", "#avatar/colour"],
   ];
 };

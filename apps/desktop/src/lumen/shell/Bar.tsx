@@ -1,16 +1,17 @@
-// The bar: the brand and her seal, which lead home; the person's projects, the open one named, the rest
+// The bar: the brand and her seal, which lead home (on home itself she stands there instead, ADR 0116); the person's projects, the open one named, the rest
 // under "N more" with every project at its foot; her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
-// is on the stage, as in the prototype) and Pages: the twins, devices and Settings, each a place of its own.
+// is on the stage, as in the prototype), her page beside Setup, and Pages: the twins, devices and Settings, each a place of its own.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { SpaceSummary } from "../../lib/contract";
+import type { AthenaForm, SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { byUse, isClosed, useMain } from "../../main/store";
 import { dateFormat } from "../locale/format";
 import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
+import { Portrait } from "../avatar/Portrait";
 import { ARABIC } from "../setup/arabic";
 import { Icon, Seal, type SealState, useKeepFocus } from "./parts";
 import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
@@ -31,24 +32,32 @@ export interface BarProps {
   stage: StageKey;
   reply: ReplyPlacement;
   palette: Palette;
+  form: AthenaForm;
   seal: SealState;
   /** What the Blueprint chip does on this stage. */
   blueprint: "panels" | "key" | "none";
   onBlueprintKey: () => void;
 }
 
-export function Bar({ project, stage, reply, palette, seal, blueprint, onBlueprintKey }: BarProps) {
+export function Bar({ project, stage, reply, palette, form, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
   const navigate = useMain((s) => s.navigate);
   const bpOn = useLayers((s) => s.blueprint);
   const setup = stage === "setup";
+  const home = stage === "home";
+  const hers = stage === "avatar";
   const bpDisabled = blueprint === "none";
 
   return (
     <header className="lm-bar" data-lm-bar="">
+      {home ? (
+        <a className="lm-bar__her" href="#avatar" title={t("brand.her.title")} aria-label={t("brand.her")}>
+          <Portrait form={form} palette={palette} state={seal} />
+        </a>
+      ) : null}
       <a className="lm-brand" href="#home" title={t("brand.home")}>
-        <Seal state={seal} />
+        {home ? null : <Seal state={seal} />}
         <span>{t("brand.name")}</span>
         {setup && locale !== "ar" ? (
           <span className="lm-brand__ar" lang="ar" dir="rtl">
@@ -56,7 +65,8 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
           </span>
         ) : null}
       </a>
-      <Projects project={project} />
+      {/* on her page she stands there herself, up to the edge of the window */}
+      {hers ? <span className="lm-bar__free" /> : <Projects project={project} />}
       {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}
       <div className="lm-status">
         {engine?.simulated ? (
@@ -74,6 +84,17 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
         >
           {Icon.gear}
           <span>{t("chip.setup")}</span>
+        </button>
+        <button
+          type="button"
+          className="lm-chip lm-chip--her"
+          aria-pressed={hers}
+          aria-label={t("chip.her")}
+          title={t("chip.her.title")}
+          onClick={() => !hers && navigate({ view: "avatar", step: null })}
+        >
+          {Icon.avatar}
+          <span>{t("chip.her")}</span>
         </button>
         <button
           type="button"

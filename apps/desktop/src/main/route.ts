@@ -27,6 +27,9 @@ export type Route =
   /** Think lab's door (ADR 0101): begin a design, and the designs there are. A design itself opens at its
    *  project's address. */
   | { view: "lab" }
+  /** Who she is on the screen, in which light, and the person's own colour (ADR 0116): `#avatar/<step>`, a
+   *  step being one of its questions; without one, the first. */
+  | { view: "avatar"; step: string | null }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */
   | { view: "twins" }
   /** One twin: its setup while it is being issued (`null` for `#twin/new`), else its open document. */
@@ -66,6 +69,7 @@ export function parseHash(hash: string): Route {
   // the chore onboarding (onboarding v2) is superseded by the build-up: every one of its addresses starts one
   if (parts[0] === "stage") return { view: "buildup", id: null };
   if (parts[0] === "lab") return { view: "lab" };
+  if (parts[0] === "avatar") return { view: "avatar", step: parts[1] ?? null };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
@@ -113,6 +117,8 @@ export function toHash(route: Route): string {
       return `#chores/${encodeURIComponent(route.id)}`;
     case "lab":
       return "#lab";
+    case "avatar":
+      return route.step ? `#avatar/${encodeURIComponent(route.step)}` : "#avatar";
     case "twins":
       return "#twins";
     case "settings":

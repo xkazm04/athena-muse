@@ -7,6 +7,8 @@ import type { Entry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
+  "brand.her": "Athena, as you see her",
+  "brand.her.title": "Athena. Choose who she is on your screen",
   "brand.home": "Home: what waits on you, your projects and every place",
 
   // the bar
@@ -20,6 +22,8 @@ export const shell = {
   "chip.simulated.title": "Her replies come from a scripted engine. The projects, records and cards are your own.",
   "chip.setup": "Setup",
   "chip.setup.title": "Setting up Athena: engine, tone and twin",
+  "chip.her": "Avatar",
+  "chip.her.title": "Her form, her light and your colour",
   "chip.blueprint": "Blueprint",
   "chip.blueprint.title": "Show how each panel was put together",
   "chip.blueprint.key": "Show the whole blueprint (B)",

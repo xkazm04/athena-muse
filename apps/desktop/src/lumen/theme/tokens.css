@@ -35,6 +35,7 @@
   --lm-bar: 64px;
   --lm-dock: 118px;
   --lm-head: 78px;
+  --lm-her-high: 120px; /* she stands beside both on home (avatar/portrait.css) */
   --lm-gutter: 28px;
   --lm-gap: 14px;
   --lm-r: 20px;
@@ -120,6 +121,7 @@
     --lm-bar: 58px;
     --lm-dock: 110px;
     --lm-head: 74px;
+    --lm-her-high: 112px;
     --lm-fs-title: calc(var(--fs-2xl) - 4px); /* 28: the question keeps its line in a shorter head */
     --lm-gutter: 24px;
     --lm-gap: 12px;

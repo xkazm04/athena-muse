@@ -186,6 +186,26 @@
   letter-spacing: -0.01em;
 }
 
+/* On home she stands where the seal does elsewhere, as high as the bar and the head together: the name of the
+ * app, the kicker and the question stand beside her (avatar/portrait.css). */
+[data-lumen] .lm-bar__her {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: var(--lm-gutter);
+  display: block;
+  border-radius: 50%;
+  color: inherit;
+}
+
+[data-lumen] .lm-bar__her:focus-visible {
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+[data-lumen][data-stage="home"] :is(.lm-brand, .lm-head) {
+  margin-inline-start: calc(var(--lm-her-high) + 18px);
+}
+
 [data-lumen] .lm-seal {
   position: relative;
   display: inline-grid;
@@ -347,6 +367,11 @@
   flex: 0 1 0;
 }
 
+/* where the projects stand, while nothing stands there (her page) */
+[data-lumen] .lm-bar__free {
+  flex: 1 1 0;
+}
+
 [data-lumen] .lm-status {
   display: flex;
   flex: none;
@@ -447,7 +472,7 @@
 }
 
 @container lm-bar (max-width: 1440px) {
-  [data-lumen] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span {
+  [data-lumen] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span {
     display: none;
   }
 }
@@ -475,7 +500,7 @@
 
 [data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]) .lm-proj__nm,
 [data-lumen][data-reply="header"] .lm-proj__rl,
-[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span,
+[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--her, .lm-chip--bp, .lm-chip--pages) > span,
 [data-lumen][data-reply="header"] .lm-clock {
   display: none;
 }

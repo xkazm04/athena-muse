@@ -310,7 +310,8 @@ export interface SceneHow {
   light: Light;
   /** The person asked for less movement. */
   calm: boolean;
-  sound: Sound;
+  /** What is heard of her, once per picture. */
+  sound: Pick<Sound, "frame">;
   /** What the ears hear right now, once per picture. */
   ears: () => EarsNow;
 }

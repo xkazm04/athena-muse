@@ -27,6 +27,7 @@ const AMBIENT: Record<string, string[]> = {
 
 /** Moves only while something is under way, and is not drawn (or not matched) otherwise. */
 const WHILE: Record<string, string[]> = {
+  "lumen/avatar/portrait.css": ["lm-spin"], // her ring on home, while she works
   "lumen/journey/archetypes/pipeline.css": ["lm-pp-flow"], // work passing from one stage to the next
   "lumen/journey/journey.css": ["lm-jr-breathe"], // she is thinking about the next step
   "lumen/journey/kinds/calibrate.css": ["lm-cb-pulse"], // the line a question is about

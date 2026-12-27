@@ -54,6 +54,13 @@ export const Icon = {
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
     </>,
   ),
+  /** Her: a face, and the line through it. */
+  avatar: svg(
+    <>
+      <ellipse cx="12" cy="9.5" rx="5" ry="6.2" />
+      <path d="M4 9.5h16M4.5 21c1-3 3.9-4.6 7.5-4.6s6.5 1.6 7.5 4.6" />
+    </>,
+  ),
   reply: svg(
     <>
       <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5Z" />

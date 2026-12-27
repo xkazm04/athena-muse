@@ -40,7 +40,7 @@ import { LAYOUT_VARS } from "../theme/layout";
 const SETUP_FIRST = "engine";
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" | "avatar" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
  *  place, and a chore opens over the library. */
@@ -50,6 +50,7 @@ export function placeOf(route: Route): PlaceKey | null {
     case "projects":
     case "project":
     case "lab":
+    case "avatar":
       return route.view;
     case "core":
     case "memory":
@@ -86,6 +87,8 @@ function placeStep(route: PlaceRoute): string | null {
       return route.id;
     case "athena":
       return route.page ?? null;
+    case "avatar":
+      return route.step;
     default:
       return null;
   }
@@ -120,7 +123,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const local = useLocalPrefs((s) => s.local);
   const session = useLocalPrefs((s) => s.session);
   useLightBy(settings?.look?.light_by);
-  // what they are only looking at the whole window wears
+  // what they are only looking at, on her page, the whole window wears
   const trying = useTrying();
   const prefs = { ...resolvePrefs(settings, local, session), ...trying };
   const locale = useLocale();
@@ -186,7 +189,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   // It is cleared once per stage: React's development check, which runs every effect twice on mount, would
   // otherwise clear it again after the stage's own effects. When the focus was in the stage that went, Tab
   // starts again at the bar, not where the old stage stood.
-  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" ? (step ?? "") : ""}`;
+  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
   const clearedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -345,6 +348,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           stage={stage}
           reply={prefs.reply}
           palette={palette}
+          form={prefs.form}
           seal={seal}
           blueprint={owner?.blueprint ?? "none"}
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
@@ -379,7 +383,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         {reply === "float" ? <Bubble /> : null}
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
-        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />
+        {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
+        {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />}
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>

@@ -1,0 +1,324 @@
+/* Her page in the app (AvatarPlace.tsx, ADR 0116): the first meeting's page (../meeting/page), behind the app's own
+ * bar. The ground is the app's, with the light of her form in it, so what is chosen is seen where it will be; what is
+ * drawn (she, the line) is laid over that ground. */
+
+[data-lumen].lm-av {
+  display: block;
+  background: var(--lm-bg);
+}
+
+/* Her world is painted on a ground of its own. By night and at dusk only what is brighter than the app's ground is
+ * light, by day only what is darker is ink: the ground itself is never seen twice. */
+[data-lumen].lm-av > .lm-mt-behind {
+  mix-blend-mode: lighten;
+}
+
+[data-lumen].lm-av[data-light="day"] > .lm-mt-behind {
+  mix-blend-mode: darken;
+}
+
+/* ---------- the wheel: the line itself ---------- */
+
+[data-lumen] .lm-mt-deck[data-deck="wheel"] {
+  --lm-av-wide: min(1060px, 84vw);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  inline-size: var(--lm-av-wide);
+  max-inline-size: none;
+  opacity: 0;
+  translate: 0 -10px;
+  transition:
+    opacity 0.4s,
+    translate 0.5s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mt-deck[data-deck="wheel"][data-hang="down"] {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-av-wheel {
+  position: relative;
+  inline-size: 100%;
+  block-size: 0;
+}
+
+[data-lumen] .lm-av-wheel__glow {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -2px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--lm-wheel);
+  scale: 0 1;
+  transition: scale 0.9s var(--lm-mt-ease);
+}
+
+/* the wheel runs with the words: from the right where they are read from the right */
+[data-lumen]:dir(rtl) .lm-av-wheel__glow {
+  rotate: 180deg;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-av-wheel__glow {
+  scale: 1 1;
+}
+
+[data-lumen] .lm-av-wheel input {
+  position: absolute;
+  inset-inline: -15px;
+  inset-block-start: -22px;
+  inline-size: calc(100% + 30px);
+  block-size: 44px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: grab;
+}
+
+[data-lumen] .lm-av-wheel input:active {
+  cursor: grabbing;
+}
+
+[data-lumen] .lm-av-wheel input::-webkit-slider-thumb {
+  inline-size: 30px;
+  block-size: 30px;
+  border: 3px solid var(--lm-bg);
+  border-radius: 50%;
+  background: var(--lm-hue-now);
+  box-shadow:
+    0 0 0 1.5px var(--lm-mt-hot),
+    0 0 26px var(--lm-hue-now);
+  appearance: none;
+  transition: scale 0.25s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-av-wheel input:is(:hover, :active)::-webkit-slider-thumb {
+  scale: 1.15;
+}
+
+[data-lumen].lm-mt .lm-av-wheel input:focus-visible {
+  outline: none;
+}
+
+[data-lumen].lm-mt .lm-av-wheel input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 4px;
+}
+
+/* the light decides: the bead is only a ring, at the place the palette has */
+[data-lumen] .lm-av-wheel[data-own] input::-webkit-slider-thumb {
+  background: var(--lm-bg);
+  box-shadow: 0 0 0 1.5px var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-hues[data-along] {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: calc(100 * var(--lm-mt-u));
+  /* the lower half of the bead lies over it, and belongs to the bead */
+  pointer-events: none;
+}
+
+[data-lumen] .lm-hues[data-along] .lm-hue {
+  position: absolute;
+  inset-block-start: calc(16 * var(--lm-mt-u));
+  inset-inline-start: calc(var(--lm-hue-at) / 359 * 100%);
+  margin-inline-start: -38px;
+  inline-size: 76px;
+  padding-block-start: 14px;
+  font-size: var(--lm-fs-mt-fine);
+  color: var(--lm-mt-dim);
+  pointer-events: auto;
+}
+
+/* the thread it hangs from */
+[data-lumen] .lm-hues[data-along] .lm-hue::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: calc(100% - 14px);
+  inline-size: 1px;
+  block-size: calc(12 * var(--lm-mt-u) + 14px);
+  background: var(--lm-hue-now);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-hues[data-along] .lm-hue:is(:hover, :focus-visible, [aria-checked="true"]) {
+  color: var(--lm-mt-ink);
+}
+
+/* the palette's own hangs from no hue: it stands in the middle under the others */
+[data-lumen] .lm-hues[data-along] .lm-hue[data-own] {
+  inset-block-start: calc(94 * var(--lm-mt-u));
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding-block: 7px;
+  padding-inline: 9px 14px;
+  border-radius: 999px;
+}
+
+[data-lumen] .lm-hues[data-along] .lm-hue[data-own]::before {
+  content: none;
+}
+
+[data-lumen] .lm-hues[data-along] .lm-hue[data-own] i {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* ---------- what each of the three is for ---------- */
+
+[data-lumen] .lm-av-for {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: calc(40 * var(--lm-mt-u));
+  margin-block-start: calc(38 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-av-sample {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 16px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-raised);
+  box-shadow: inset 0 0 0 1px var(--lm-line2);
+}
+
+[data-lumen] .lm-av-sample p {
+  font-size: var(--lm-fs-mt-text);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-av-sample__row {
+  display: flex;
+  gap: 8px;
+}
+
+[data-lumen] .lm-av-who {
+  display: grid;
+  gap: 5px;
+  font-size: var(--lm-fs-mt-sub);
+}
+
+[data-lumen] .lm-av-who > div {
+  display: grid;
+  grid-template-columns: 9em auto;
+  gap: 12px;
+}
+
+[data-lumen] .lm-av-who dt {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-av-who dd {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-av-who > [data-who="you"] dt {
+  color: var(--lm-a1);
+}
+
+/* ---------- the foot: the three questions, what stands there now, and the way out ---------- */
+
+[data-lumen] .lm-av-foot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  block-size: var(--lm-mt-foot);
+  padding-inline: var(--lm-gutter);
+  font-size: var(--lm-fs-mt-sub);
+}
+
+[data-lumen] .lm-av-foot nav {
+  grid-column: 2;
+  display: flex;
+  gap: calc(34 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-av-foot a {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 4px;
+  color: var(--lm-mt-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-av-foot a:is(:hover, [aria-current]) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-av-foot nav b {
+  font-weight: 540;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-av-foot nav a[aria-current] b {
+  color: var(--lm-mt-you);
+}
+
+/* the piece of the line that belongs to the question that is asked */
+[data-lumen] .lm-av-foot nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 3px;
+  block-size: 1.5px;
+  background: var(--lm-mt-you);
+  scale: 0 1;
+  transition: scale 0.45s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-av-foot nav a[aria-current]::after {
+  scale: 1 1;
+}
+
+[data-lumen] .lm-av-done {
+  grid-column: 3;
+  justify-self: end;
+}
+
+[data-lumen] .lm-av-refused {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--lm-mt-foot) + 6px);
+  inline-size: fit-content;
+  max-inline-size: 80vw;
+  margin-inline: auto;
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: var(--lm-bg);
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-bad);
+}
+
+@media (max-height: 760px) {
+  [data-lumen] .lm-av-for {
+    margin-block-start: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-mt-deck[data-deck="wheel"], .lm-av-wheel__glow, .lm-av-foot a, .lm-av-foot nav a::after) {
+    transition: none;
+  }
+
+  [data-lumen] .lm-av-wheel input::-webkit-slider-thumb {
+    transition: none;
+  }
+}

@@ -7,6 +7,8 @@ import type { ArEntry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
+  "brand.her": "Athena كما تراها",
+  "brand.her.title": "Athena. اختيار هيئتها على شاشتك",
   "brand.home": "الواجهة: كل الأماكن في Athena",
 
   // the bar
@@ -20,6 +22,8 @@ export const shell = {
   "chip.simulated.title": "ردودها من محرك بردود مكتوبة مسبقًا. أما المشاريع والسجلات والبطاقات فهي لك حقًا.",
   "chip.setup": "التهيئة",
   "chip.setup.title": "تهيئة Athena: المحرك والأسلوب والتوأم",
+  "chip.her": "الهيئة",
+  "chip.her.title": "هيئتها وضوؤها ولونك",
   "chip.blueprint": "المخطط",
   "chip.blueprint.title": "عرض كيف بُنيت كل لوحة",
   "chip.blueprint.key": "عرض المخطط كاملًا (B)",

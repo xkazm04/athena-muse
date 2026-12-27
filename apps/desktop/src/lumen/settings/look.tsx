@@ -3,7 +3,7 @@
 // a native speaker's review), and, for her window and the classic pages, the theme, the text size and motion
 // (ADR 0012, 0082, 0086, 0087). The first four go through prefs.ts's `persistToSettings`, so both windows and
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
-// shows again.
+// shows again. `#avatar` asks for the first three with her on the stage (lumen/avatar).
 
 import * as api from "../../lib/api";
 import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
@@ -157,6 +157,9 @@ function LookDetail() {
           />
         </div>
         <Refused reason={writes.refused.form} what={t("settings.look.form")} />
+        <a className="lm-btn lm-st-hers" href="#avatar">
+          {t("settings.look.avatar")}
+        </a>
       </Section>
       <Section title={t("settings.look.accent")} hint={t("settings.look.accent.hint")}>
         <Hues accent={prefs.accent} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 41,
-    "files": 1850
+    "files": 1865
   },
   "groups": [
     {
@@ -2394,14 +2394,30 @@
         "palette"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/avatar/AvatarPlace.tsx",
+        "apps/desktop/src/lumen/avatar/Decks.tsx",
         "apps/desktop/src/lumen/avatar/Hues.tsx",
+        "apps/desktop/src/lumen/avatar/Portrait.tsx",
+        "apps/desktop/src/lumen/avatar/avatar.test.tsx",
+        "apps/desktop/src/lumen/avatar/bust.ts",
+        "apps/desktop/src/lumen/avatar/framing.ts",
+        "apps/desktop/src/lumen/avatar/her.ts",
         "apps/desktop/src/lumen/avatar/hues.css",
+        "apps/desktop/src/lumen/avatar/keeper.ts",
+        "apps/desktop/src/lumen/avatar/lips.ts",
+        "apps/desktop/src/lumen/avatar/now.ts",
+        "apps/desktop/src/lumen/avatar/page.css",
+        "apps/desktop/src/lumen/avatar/portrait.css",
+        "apps/desktop/src/lumen/avatar/portrait.test.tsx",
+        "apps/desktop/src/lumen/avatar/register.tsx",
+        "apps/desktop/src/lumen/avatar/steps.ts",
         "apps/desktop/src/lumen/avatar/tones.ts",
         "apps/desktop/src/lumen/avatar/wheel.ts",
         "apps/desktop/src/lumen/avatar/worn.ts"
       ],
       "entry_points": [
-        "apps/desktop/src/lumen/avatar/worn.ts"
+        "apps/desktop/src/lumen/avatar/AvatarPlace.tsx",
+        "apps/desktop/src/lumen/avatar/Portrait.tsx"
       ],
       "api_surface": ""
     },

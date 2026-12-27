@@ -58,8 +58,8 @@ own. Somebody she has met is not greeted a second time on the plain pages.
 One step shows all eleven forms in one row: Flock (the one she has until another is chosen), Glass, Narrator, Sky, Stone,
 Starlight, Eclipse, Breath, Frost, Ink and First Athena, each in the light the person has chosen. The hand over one, or
 its name said, brings her to the stage in that form; "This one", a second touch, Enter or a yes keeps it. The row moves,
-one form at a time and only where the hand is; with less movement asked for, it is still. The same choice is in Settings,
-Look.
+one form at a time and only where the hand is; with less movement asked for, it is still. The same choice is on her
+own page, `#avatar`, and in Settings, Look.
 
 A form is data: three entries in `meeting/forms.ts`, its id in `AthenaForm` (`contracts/settings.py`), its places in
 `stage/places.ts`, its three films, and a row in `scripts/athenas/films.mjs`. Taking one out is taking these out. A setting
@@ -189,8 +189,9 @@ window had there too.
   native speaker has read the Arabic.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
-- **Where she is after the meeting.** The chosen form shows in Settings only; everywhere else she is the mark. Decided on
-  2026-12-27: she lives at home, and in the bottom left corner of every other page. Not built yet.
+- **Where she is on every other page.** She stands at home (ADR 0116), and her form can be changed on her own page
+  ([Lumen](lumen.md#her-page)) and in Settings. Decided on 2026-12-27 and not built yet: in the bottom left corner of every
+  other page she is there too.
 - **Which forms stay.** All eleven are offered until the owner cuts some.
 - **A public address for her quick voice.** Without one an installed app says every recorded line, and writes what only the
   moment knows: a name, a wish read back, and what her engine thinks.
