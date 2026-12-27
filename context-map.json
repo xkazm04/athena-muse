@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1858
+    "files": 1860
   },
   "groups": [
     {
@@ -2600,6 +2600,8 @@
         "apps/desktop/src/lib/notify.ts",
         "apps/desktop/src/lib/perFrame.test.ts",
         "apps/desktop/src/lib/perFrame.ts",
+        "apps/desktop/src/lib/pictures.test.tsx",
+        "apps/desktop/src/lib/pictures.ts",
         "apps/desktop/src/lib/regions.test.ts",
         "apps/desktop/src/lib/regions.ts",
         "apps/desktop/src/lib/relay.ts",

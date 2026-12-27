@@ -9,9 +9,10 @@
 // SVG, `dir="ltr"` on the map); a matrix's rows and a gallery's frames mirror with the page. Nothing is
 // fetched from outside: a picture is read from the project's files on this computer.
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Binding, Block, BlockValue, GalleryFrame, GaugeValue, GraphNode, GraphValue, MapPlace, MatrixCell, MatrixValue, RecordItem, TrendRow } from "../../lib/contract";
+import { usePictureAt } from "../../lib/pictures";
 import { t, type MessageKey } from "../locale/t";
 import { drill } from "../shell/state";
 import type { BlockRenderer } from "../shell/types";
@@ -597,30 +598,8 @@ function Sized({ children }: { children: (size: Box) => ReactNode }) {
 
 // ---------- gallery ----------
 
-const urls = new Map<string, Promise<string | null>>();
-
 /** A picture of the project's, read from its files on this computer; null until read, or when refused. */
-function usePicture(spaceId: string, fileId: string): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    const key = `${spaceId}/${fileId}`;
-    let got = urls.get(key);
-    if (!got) {
-      got = api.spaceFile(spaceId, fileId).then(
-        (blob) => URL.createObjectURL(blob),
-        () => null,
-      );
-      urls.set(key, got);
-      void got.then((u) => u ?? urls.delete(key)); // a refusal is asked again next time
-    }
-    let live = true;
-    void got.then((u) => live && setUrl(u));
-    return () => {
-      live = false;
-    };
-  }, [spaceId, fileId]);
-  return url;
-}
+const usePicture = (spaceId: string, fileId: string): string | null => usePictureAt(`file/${spaceId}/${fileId}`, () => api.spaceFile(spaceId, fileId));
 
 function Frame({ frame }: { frame: GalleryFrame }) {
   const { spaceId, panelId } = usePart();
