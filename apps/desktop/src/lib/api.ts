@@ -423,7 +423,7 @@ export const setActiveSpace = (spaceId: string) =>
 // List routes answer wrapped (`{spaces}`, `{turns}`, `{cards}`); these unwrap them.
 export const conversation = async (spaceId: string) =>
   (await request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId }))).turns;
-/** `resolved` = approved or declined; omitted = every card. */
+/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
 export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
   (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;

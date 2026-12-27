@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
 import type { AppEvent, Card, EngineStatus, LedgerPage, SpaceSummary } from "../lib/contract";
@@ -306,15 +306,18 @@ describe("the open project's report follows the daemon", () => {
     await send({ type: "records_changed", space_id: "spc_a" } as AppEvent);
     expect(reads()).toBe(1);
     await send({ type: "report", space_id: "spc_a" } as AppEvent);
-    expect(reads()).toBe(2);
+    await waitFor(() => expect(reads()).toBe(2)); // gathered with what else comes at once
     expect(useMain.getState().reports.spc_a?.view).toBe(view);
   });
 
   it("a card filed or resolved reads it again, for its cards part", async () => {
     await onUse(["track"]);
-    await send({ type: "card_filed", card: card() });
-    await send({ type: "card_resolved", card: card({ state: "approved" }) } as AppEvent);
-    expect(reads()).toBe(2);
+    await send({ type: "card_filed", card: card({ space_id: "spc_b" }) });
+    expect(reads()).toBe(0); // another project's is not in it
+    await send({ type: "card_filed", card: card({ space_id: "spc_a" }) });
+    expect(reads()).toBe(1);
+    await send({ type: "card_resolved", card: card({ space_id: "spc_a", state: "approved" }) } as AppEvent);
+    await waitFor(() => expect(reads()).toBe(2));
   });
 
   it("a change of the kinds it keeps reads it again; a change that leaves the kinds as they were does not", async () => {
@@ -323,7 +326,7 @@ describe("the open project's report follows the daemon", () => {
     expect(reads()).toBe(0);
     vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes", { kinds: ["track", "offer"] as never })]);
     await send({ type: "space_changed", space_id: "spc_a" });
-    expect(reads()).toBe(1);
+    await waitFor(() => expect(reads()).toBe(1));
   });
 
   it("a refresh that fails keeps the report on screen and says why", async () => {

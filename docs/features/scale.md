@@ -21,3 +21,9 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **Unfinished build-ups** are asked for one project, or for none yet: `GET /buildups?project=`. Code:
   `buildup/store.py`.
 - **Recall** ranks a question's matches once for facts and exchanges both. Code: `Memory.recall`.
+
+## What the window reads (ADR 0117)
+
+- **An event** makes the window read again the one project it names, and a burst of them is one read: the first
+  at once, the rest together 300 ms later. Code: `lib/joined.ts` (`gathered`), `main/store.ts` (`followSpace`).
+- **What did not change** stays the same object, so it is not drawn again. Code: `lib/kept.ts`.

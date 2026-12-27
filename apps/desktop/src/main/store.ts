@@ -23,7 +23,8 @@ import {
   type TrackVerdictBody,
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
-import { joined, resetJoined } from "../lib/joined";
+import { gathered, joined, resetJoined } from "../lib/joined";
+import { kept } from "../lib/kept";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
 import { notifyDraftJob, notifyFinds, notifyUsage } from "../lib/notify";
@@ -89,6 +90,10 @@ interface Data {
   /** Bumped when what Athena keeps may have changed (`memory_changed`, a finished turn): Lumen's memory
    *  place reads its rows again. */
   memoryRev: number;
+  /** The same for one project's memory alone, by project id. */
+  memoryRevs: Record<string, number>;
+  /** Counts what may have changed the needs, which are no projects: their list is read again. */
+  needsRev: number;
   /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
   turnDone: { space: string; turn?: string; n: number };
   /** Counts `resync`: events were missed, so whatever waits for one reads again. */
@@ -115,6 +120,8 @@ interface Actions {
   setEngine: (e: EngineStatus) => void;
   loadEngine: () => Promise<void>;
   loadSpaces: () => Promise<void>;
+  /** Reads again what an event named: one project by itself, or all of them with no id. */
+  followSpace: (id?: string) => Promise<void>;
   loadActive: () => Promise<void>;
   loadCards: () => Promise<void>;
   loadLedger: () => Promise<void>;
@@ -177,6 +184,8 @@ const initial = (): Data => ({
   settings: null,
   settingsProblem: "",
   memoryRev: 0,
+  memoryRevs: {},
+  needsRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
   resynced: 0,
   cardsRev: 0,
@@ -191,6 +200,21 @@ const initial = (): Data => ({
 const putSpace = (list: SpaceSummary[], s: SpaceSummary) =>
   list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s];
 
+/** What events named since the last read of the projects. Up to `ONE_BY_ONE` of them are read one by one, in
+ *  about a millisecond each; more are read as the whole list, which with hundreds of projects is forty. */
+const ONE_BY_ONE = 3;
+const named = new Set<string>();
+let every = false;
+
+/** The list's own order (the daemon's): the one changed last first. */
+const newestChanged = (a: SpaceSummary, b: SpaceSummary) => b.updated.localeCompare(a.updated);
+
+const counted = (revs: Record<string, number>, ids: Iterable<string>) => {
+  const next = { ...revs };
+  for (const id of ids) next[id] = (next[id] ?? 0) + 1;
+  return next;
+};
+
 const newestResolved = (a: Card, b: Card) => (b.resolved ?? b.created).localeCompare(a.resolved ?? a.created);
 
 export const useMain = create<MainState>()((set, get) => ({
@@ -203,16 +227,16 @@ export const useMain = create<MainState>()((set, get) => ({
       set({ engine: await api.engine() });
     }),
 
-  loadSpaces: () =>
-    joined("spaces", async () => {
-      // Only the first read shows "reading"; a refresh keeps the field on screen.
-      if (get().spacesLoad !== "ready") set({ spacesLoad: "reading", spacesProblem: "" });
-      try {
-        set({ spaces: await api.spaces(), spacesLoad: "ready", spacesProblem: "" });
-      } catch (e) {
-        set({ spacesLoad: "problem", spacesProblem: reasonOf(e, "Could not read your projects") });
-      }
-    }),
+  loadSpaces: () => {
+    every = true;
+    return joined("spaces", readSpaces);
+  },
+
+  followSpace: (id) => {
+    if (id === undefined) every = true;
+    else named.add(id);
+    return gathered("spaces", () => joined("spaces", readSpaces));
+  },
 
   loadActive: () =>
     joined("active", async () => {
@@ -226,8 +250,9 @@ export const useMain = create<MainState>()((set, get) => ({
   loadCards: () =>
     joined("cards", async () => {
       try {
-        const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
-        set({ waiting: inTurn(waiting), resolved: [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN) });
+        const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved", { limit: DECIDED_SHOWN })]);
+        const decided = [...resolved].sort(newestResolved).slice(0, DECIDED_SHOWN);
+        set({ waiting: kept(get().waiting, inTurn(waiting), (c) => c.id), resolved: kept(get().resolved, decided, (c) => c.id) });
       } catch {
         // cards are shown again on the next event
       }
@@ -320,8 +345,9 @@ export const useMain = create<MainState>()((set, get) => ({
         set({
           resynced: s.resynced + 1,
           cardsRev: s.cardsRev + 1,
-          spaceRevs: Object.fromEntries(s.spaces.map((p) => [p.id, (s.spaceRevs[p.id] ?? 0) + 1])),
+          spaceRevs: counted(s.spaceRevs, s.spaces.map((p) => p.id)),
           memoryRev: s.memoryRev + 1,
+          memoryRevs: counted(s.memoryRevs, s.spaces.map((p) => p.id)),
           turnDone: { ...s.turnDone, n: s.turnDone.n + 1 },
           appsChanged: { space: "", n: s.appsChanged.n + 1 },
         });
@@ -345,11 +371,10 @@ export const useMain = create<MainState>()((set, get) => ({
         // The open project's report follows its kinds: a kind added or dropped changes what it shows.
         const open = openReport(s);
         const before = open ? kindsOf(s.spaces, open) : "";
-        if (e.space_id) set({ spaceRevs: { ...s.spaceRevs, [e.space_id]: (s.spaceRevs[e.space_id] ?? 0) + 1 } });
-        void s.loadSpaces().then(() => {
+        if (e.space_id) moveSpace(e.space_id);
+        void s.followSpace(e.space_id).then(() => {
           if (open && get().reports[open] && kindsOf(get().spaces, open) !== before) void get().loadReport(open);
         });
-        void s.loadCoreCounts();
         if (e.erased) {
           // its cards went with it, and Athena may have been working there
           void s.loadCards();
@@ -363,21 +388,22 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "card_filed":
       case "card_resolved": {
-        set({ cardsRev: s.cardsRev + 1 });
-        void s.loadCards();
-        void s.loadSpaces(); // each project's counts of what waits
+        const at = e.card?.space_id;
+        moveCards();
+        void gathered("cards", s.loadCards);
+        if (at !== CORE) void s.followSpace(at); // its count of what waits
         // The report's cards part shows what waits in this project.
         const open = openReport(s);
-        if (open) void s.loadReport(open);
+        if (open && (at === undefined || at === open)) void gathered(`report ${open}`, () => s.loadReport(open));
         break;
       }
       case "report":
       case "records_changed": {
         // what waits in each project is counted from its records
-        if (e.type === "records_changed") void s.loadSpaces();
+        if (e.type === "records_changed") void s.followSpace(e.space_id);
         // Its figures are computed on read: Athena arranged it again, or its records changed.
         const open = openReport(s);
-        if (open && e.space_id === open) void s.loadReport(open);
+        if (open && e.space_id === open) void gathered(`report ${open}`, () => s.loadReport(open));
         break;
       }
       case "engine":
@@ -396,7 +422,7 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "draft_job":
         // A draft's job began or ended: the Project's badge follows; an end unseen gets one toast.
-        void s.loadSpaces();
+        void s.followSpace(e.space_id);
         void notifyDraftJob(e);
         break;
       case "usage":
@@ -406,21 +432,22 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadSettings();
         break;
       case "turn_done":
-        void s.loadSpaces();
-        void s.loadLedger();
-        void s.loadCoreCounts();
-        set({ turnDone: { space: e.space_id ?? "", turn: e.turn_id ?? "", n: s.turnDone.n + 1 }, memoryRev: s.memoryRev + 1 });
+        if (e.space_id !== CORE) void s.followSpace(e.space_id);
+        else void gathered("coreCounts", s.loadCoreCounts);
+        void gathered("ledger", s.loadLedger);
+        set({ turnDone: { space: e.space_id ?? "", turn: e.turn_id ?? "", n: s.turnDone.n + 1 } });
+        moveMemory(e.space_id ?? CORE);
         break;
       case "memory_changed":
         // A memory written, changed, forgotten or restored (ADR 0084): the counts and the memory place follow.
-        void s.loadSpaces();
-        void s.loadCoreCounts();
-        set({ memoryRev: s.memoryRev + 1 });
+        if (e.space_id !== CORE) void s.followSpace(e.space_id);
+        if (!e.space_id) void gathered("coreCounts", s.loadCoreCounts);
+        moveMemory(e.space_id ?? CORE);
         break;
       case "site":
         if (e.space_id !== undefined && e.site) s.putSite(e.space_id, e.site);
         // the first thing in a project that was empty: how it stands changes (ADR 0106)
-        if (s.spaces.some((one) => one.id === e.space_id && one.empty)) void s.loadSpaces();
+        if (s.spaces.some((one) => one.id === e.space_id && one.empty)) void s.followSpace(e.space_id);
         break;
       case "wheel":
         if (e.wheel) set({ wheel: { tab: e.wheel.tab, state: e.wheel.state, n: (s.wheel?.n ?? 0) + 1 } });
@@ -430,7 +457,7 @@ export const useMain = create<MainState>()((set, get) => ({
         if (e.routine) s.putRoutine(e.routine);
         // Its run found something: the project's row counts it, and one notification says so while away.
         if (e.finds) {
-          void s.loadSpaces();
+          void s.followSpace(e.space_id ?? e.routine?.space_id);
           void notifyFinds(e);
         }
         break;
@@ -547,6 +574,67 @@ export const useMain = create<MainState>()((set, get) => ({
 
 }));
 
+/** Reads the projects events named, or all of them: one read at a time (`joined`), so an answer never puts back
+ *  what a newer one brought. */
+async function readSpaces(): Promise<void> {
+  const { getState: get, setState: set } = useMain;
+  // Only the first read shows "reading"; a refresh keeps the field on screen.
+  if (get().spacesLoad !== "ready") set({ spacesLoad: "reading", spacesProblem: "" });
+  const ids = [...named];
+  const few = !every && ids.length <= ONE_BY_ONE && get().spacesLoad === "ready";
+  named.clear();
+  every = false;
+  try {
+    // whoever asked while it was being read, and joined it, is answered before it ends
+    if (few && (await readFew(ids))) return void (every || named.size ? await readSpaces() : undefined);
+    const all = await api.spaces();
+    set({ spaces: kept(get().spaces, all, (s) => s.id), spacesLoad: "ready", spacesProblem: "", needsRev: get().needsRev + 1 });
+  } catch (e) {
+    set({ spacesLoad: "problem", spacesProblem: reasonOf(e, "Could not read your projects") });
+  }
+}
+
+/** Reads these projects by themselves; false when one of them could not be read. A need answers as one, and
+ *  only moves the needs; one that is gone leaves the list. */
+async function readFew(ids: string[]): Promise<boolean> {
+  let answers: (SpaceSummary | null)[];
+  try {
+    answers = await Promise.all(
+      ids.map((id) =>
+        api.space(id).catch((e: unknown) => {
+          if (e instanceof DaemonError && e.error === "unknown_ref") return null;
+          throw e;
+        }),
+      ),
+    );
+  } catch {
+    return false;
+  }
+  const { spaces, needsRev } = useMain.getState();
+  let next = spaces;
+  let needs = false;
+  answers.forEach((space, i) => {
+    const had = next.some((s) => s.id === ids[i]);
+    if (space && space.life !== "once") next = putSpace(next, space);
+    else if (had) next = next.filter((s) => s.id !== ids[i]);
+    if (!space ? !had : space.life === "once" || !had) needs = true; // a need, or one just kept as a project
+  });
+  if (next !== spaces) next = kept(spaces, [...next].sort(newestChanged), (s) => s.id);
+  useMain.setState({ spaces: next, ...(needs ? { needsRev: needsRev + 1 } : {}) });
+  return true;
+}
+
+/** Moves a number a page watches: at once for a first event, then once for all of a burst. Each project's is its
+ *  own, so what happens in another one never holds this one's back. */
+const moveSpace = (id: string) =>
+  void gathered(`rev ${id}`, async () => useMain.setState({ spaceRevs: counted(useMain.getState().spaceRevs, [id]) }));
+const moveMemory = (id: string) =>
+  void gathered(`memory rev ${id}`, async () => {
+    const s = useMain.getState();
+    useMain.setState({ memoryRev: s.memoryRev + 1, memoryRevs: counted(s.memoryRevs, [id]) });
+  });
+const moveCards = () => void gathered("cards rev", async () => useMain.setState({ cardsRev: useMain.getState().cardsRev + 1 }));
+
 /** The project whose page is open, when its report has been read (only projects that keep records). */
 function openReport(s: MainState): string | undefined {
   // a project's phase shows its report
@@ -593,6 +681,8 @@ function followClock(): void {
 export function resetMain(): void {
   unfollow?.();
   resetJoined();
+  named.clear();
+  every = false;
   useMain.setState(initial());
 }
 
