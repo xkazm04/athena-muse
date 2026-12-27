@@ -184,18 +184,22 @@ class Acting:
         return out
 
     def holding(self, daemon: Daemon, now: datetime | None = None) -> list[UsageHold]:
-        """The holds in force for the engines in use (Settings' and each project's own)."""
+        """The holds in force for the engines in use (Settings' and each project's own). Projects on one
+        engine and model run the same, so one of each is asked."""
         rows = self._store.query(
-            "SELECT id FROM spaces WHERE COALESCE(engine, '') != '' AND COALESCE(phase, '') != 'closed'"
+            "SELECT MIN(id) AS id FROM spaces WHERE COALESCE(engine, '') != ''"
+            " AND COALESCE(phase, '') != 'closed'"
+            " GROUP BY engine, COALESCE(model, '') ORDER BY MIN(rowid)"
         )
         return self._holds(daemon, ["", *(r["id"] for r in rows)], now or clock.now())
 
     def _held_routines(self, daemon: Daemon, now: datetime) -> list[UsageHold]:
         """The holds that keep a routine waiting now: one that is on, may wait and is in an open project."""
         rows = self._store.query(
-            "SELECT DISTINCT r.space_id AS id FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
+            "SELECT MIN(r.space_id) AS id FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
             " WHERE r.can_wait = 1 AND r.kind != 'twin' AND r.state != 'paused'"
             " AND COALESCE(s.phase, '') != 'closed'"
+            " GROUP BY COALESCE(s.engine, ''), COALESCE(s.model, '') ORDER BY MIN(r.rowid)"
         )
         return self._holds(daemon, [r["id"] for r in rows], now)
 

@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
+from athena import clock
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.contracts import RecordKind
@@ -221,3 +222,20 @@ def test_recall_ranks_once_and_gives_each_kind_its_places(daemon: Daemon) -> Non
     assert kinds.count("fact") == 2 and kinds.count("episode") == 2
     assert sum("MATCH" in s for s in seen) == 1
     assert not any("GLOB" in s for s in seen)  # nothing Arabic was asked: no vowel marks to look behind
+
+
+# --- plans and holds --------------------------------------------------------------------------------
+
+
+def test_the_holds_ask_once_for_each_engine_and_model(daemon: Daemon) -> None:
+    def asked() -> int:
+        with said(daemon) as seen:
+            daemon.usage.acting.holding(daemon, clock.now())
+        return len(seen)
+
+    for n in range(2):
+        daemon.spaces.set_engine(daemon.spaces.create({"name": f"P{n}"})["id"], "codex", f"gpt-{n}")
+    two = asked()
+    for n in range(20):
+        daemon.spaces.set_engine(daemon.spaces.create({"name": f"Q{n}"})["id"], "codex", f"gpt-{n % 2}")
+    assert asked() == two
