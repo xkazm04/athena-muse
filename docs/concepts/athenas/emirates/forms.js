@@ -12,3 +12,15 @@ window.EMIRATES = [
   { id: 'battoulah', name: 'Battoulah', ar: 'برقع', what: 'Indigo cloth burnished until it shines like gold, and a veil edged with silver braid.', root: 'The battoulah, the face covering of Emirati women of the older generation, and talli braid.', alive: 'The sheen moves over the cloth as her head turns. Her voice glows through the weave.', light: [290, 82, 298, 1], goes: ['Iris', 278] },
   { id: 'mirage', name: 'Mirage', ar: 'سراب', what: 'Slices of light over hot ground that settle into a face.', root: 'Heat over the road, and the glass towers of the city at its end. The one that looks ahead.', alive: 'The slices slip apart and find each other again: that is how she wakes, thinks and speaks.', light: [252, 38, 228, 0.95], goes: ['Sky', 228] },
 ];
+
+// The shortlist: two new builds of each of the three chosen ones, made of one small element repeated. `of` is the first
+// drawing; name, light and colour come from there. `way`: `ink` is a smooth dark face with the element lying round it,
+// `flock` is no surface at all, only separate elements.
+window.SHORTLIST = [
+  { id: 'dune-crescents', of: 'dune', kind: 'Crescents', way: 'ink', what: 'One crescent dune, seen from the air, hundreds of times: small as a grain at her brow, wide on her shoulders.', alive: 'The dunes wander with the wind, row by row, and their crests light up with her voice.' },
+  { id: 'dune-grains', of: 'dune', kind: 'Grains', way: 'flock', what: 'Only grains of sand, in rows like the ripples the wind leaves. Nothing holds them but their order.', alive: 'The rows travel over her like a slow wave. Waking, the grains blow in; asleep, they lie down.' },
+  { id: 'falcon-plumage', of: 'falcon', kind: 'Plumage', way: 'ink', what: 'One barred feather, many hundreds of times, from scales at the brow to long flight feathers.', alive: 'The feathers rise when she listens and lie flat when she is calm, one row after the other.' },
+  { id: 'falcon-adrift', of: 'falcon', kind: 'Adrift', way: 'flock', what: 'Loose feathers in the air that happen to make a face. Even her eyes are two of them.', alive: 'The feathers ride the current and find her face again. When she thinks, some sail away and come back.' },
+  { id: 'battoulah-leaves', of: 'battoulah', kind: 'Leaves', way: 'ink', what: 'Small folded leaves of burnished cloth: gold for the battoulah, indigo for the veil.', alive: 'A sheen runs from leaf to leaf as she speaks. At the end of the veil single leaves turn to gold.' },
+  { id: 'battoulah-stitches', of: 'battoulah', kind: 'Stitches', way: 'flock', what: 'The cloth is gone and only the metal thread stayed: stitch after stitch, hanging in the dark.', alive: 'She is stitched while she wakes, and her voice runs along the threads.' },
+];
