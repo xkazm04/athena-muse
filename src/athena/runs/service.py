@@ -519,10 +519,7 @@ class Runs:
         lost = min(until, ended) - max(since, began)
         if lost.total_seconds() < ASLEEP_MIN_S:
             return
-        stood = daemon.awake.stood(since) if why == "slept" else None
-        cause: NightGapWhy = why
-        if stood is not None and (stood.held or not stood.plugged):
-            cause = "kept" if stood.held else "battery"
+        cause: NightGapWhy = daemon.awake.slept_why() if why == "slept" else why
         gap: NightGap = {"since": clock.iso(since), "until": clock.iso(until), "why": cause}
         most = int(daemon.usage.params.number("night_max_runs"))
         # whether another run could start: the last look before it said so, and the night's number is not used

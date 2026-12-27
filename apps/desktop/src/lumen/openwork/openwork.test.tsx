@@ -656,6 +656,15 @@ describe("a night the computer may sleep through", () => {
     ]);
   });
 
+  it.each([
+    ["put", "The computer slept from 11:10 PM to 06:40 AM because somebody put it to sleep."],
+    ["screen", "The computer slept from 11:10 PM to 06:40 AM although she was keeping it awake, because a program such as a screen saver switched the screen off."],
+    ["kept", "The computer slept from 11:10 PM to 06:40 AM although she was keeping it awake. She could not tell why."],
+  ] as const)("says what put the computer to sleep, as far as she knows (%s)", async (why, words) => {
+    const gaps: NightReport["gaps"] = [{ since: at(23, 10, 20), until: at(6, 40), why }];
+    expect(await morning({ runs: [], gaps, lost_min: 450, night_min: 540 })).toEqual([`Nothing started: ${words}`, "That left 1 hr 30 min of the night's 9 hr."]);
+  });
+
   it("names the sleep as the reason when nothing started for it", async () => {
     const gaps: NightReport["gaps"] = [{ since: at(20, 0, 18), until: at(8, 0), why: "stopped" }];
     expect(await morning({ runs: [], gaps, lost_min: 540, night_min: 540 })).toEqual([

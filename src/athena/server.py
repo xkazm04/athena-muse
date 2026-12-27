@@ -199,6 +199,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             running = Host(daemon, engine, tick_s=min(TICK_S, seconds), engine_for=engine)
             running.start()
             watching = asyncio.create_task(daemon.usage.watch(daemon))
+            daemon.awake.watch(daemon)  # the screen and the lid, until it is closed below
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
             try:
                 yield

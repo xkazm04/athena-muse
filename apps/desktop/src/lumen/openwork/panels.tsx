@@ -172,7 +172,7 @@ export function NightControls({ settings, closed, onSet }: { settings?: readonly
   );
 }
 
-const GAPS = ["slept", "battery", "kept", "stopped"] as const;
+const GAPS = ["slept", "battery", "put", "screen", "kept", "stopped"] as const;
 const DAY_MS = 24 * 3600 * 1000;
 
 /** When nothing could run: a sentence for each cause, by its longest stretch. */

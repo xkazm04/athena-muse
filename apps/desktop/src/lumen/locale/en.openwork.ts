@@ -202,9 +202,17 @@ export const openwork = {
     one: "On battery, the computer slept from {from} to {until}.",
     other: "On battery, the computer slept {n} times, the longest from {from} to {until}.",
   },
+  "openwork.night.gap.put": {
+    one: "The computer slept from {from} to {until} because somebody put it to sleep.",
+    other: "The computer slept {n} times, the longest from {from} to {until}, because somebody put it to sleep.",
+  },
+  "openwork.night.gap.screen": {
+    one: "The computer slept from {from} to {until} although she was keeping it awake, because a program such as a screen saver switched the screen off.",
+    other: "The computer slept {n} times although she was keeping it awake, the longest from {from} to {until}, because a program such as a screen saver switched the screen off.",
+  },
   "openwork.night.gap.kept": {
-    one: "The computer slept from {from} to {until} although she was keeping it awake. Closing the lid or pressing the power button does that.",
-    other: "The computer slept {n} times although she was keeping it awake, the longest from {from} to {until}. Closing the lid or pressing the power button does that.",
+    one: "The computer slept from {from} to {until} although she was keeping it awake. She could not tell why.",
+    other: "The computer slept {n} times although she was keeping it awake, the longest from {from} to {until}. She could not tell why.",
   },
   "openwork.night.gap.stopped": {
     one: "Athena was not running from {from} to {until}.",

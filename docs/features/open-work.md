@@ -315,9 +315,11 @@ started, how many wait for the signature, failed or are still going, or why noth
 local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
 with the reason in force at the latest try; being busy with another run is not a reason. When the computer
 slept, or Athena was not running, for five minutes of the night or more, while a run was going or another could
-still have started, it says from when to when, why, and how much of the night was left (`gaps`, `lost_min`,
-`night_min`), also when nothing started at all. A project whose roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
-survives a restart, is exported and goes with the project. A run she started by herself says so.
+still have started, it says from when to when, why as far as she knows (it slept by itself, on battery,
+because somebody put it to sleep, because a program switched the screen off), and how much of the night was
+left (`gaps`, `lost_min`, `night_min`), also when nothing started at all. A project whose roadmap held nothing
+for the night says nothing. It is kept in the project's `open_projects` row, so it survives a restart, is
+exported and goes with the project. A run she started by herself says so.
 
 **The plan's limit.** Before a start she reads what is used of that agent's plan. Past `limit_stop_pct`,
 `limit_near` decides: `pause` starts nothing, `switch` takes the roadmap's other agent, `essential` starts
@@ -475,7 +477,9 @@ is shown (the branch moves while it waits), and merging first and warning after.
 
 **A run starts from the finished work that waits, and a line is signed in its order** is
 [ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md). **The computer is kept awake on a
-yes, and sleep is no time worked** is [ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md).
+yes, and sleep is no time worked** is [ADR 0103](../adr/0103-a-nights-work-keeps-the-computer-awake-on-a-yes.md);
+**a screen that a program switches off ends no night, and a hand that wants sleep does** is
+[ADR 0107](../adr/0107-a-screen-a-program-switches-off-ends-no-night.md).
 **An idea for software gets a folder of its own** is
 [ADR 0104](../adr/0104-an-idea-for-software-gets-a-folder-of-its-own.md), and **a new project's own tests are its
 check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).

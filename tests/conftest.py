@@ -82,12 +82,14 @@ def _no_cli_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _computer_sleeps(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No test keeps this computer awake (ADR 0103): a test that needs a request puts its own there."""
+    """No test keeps this computer awake, hears of its screen or reads its log (ADR 0103, 0107): a test that
+    needs a request, a screen or a log puts its own there."""
 
-    def refuse(_why: str) -> None:
+    def refuse(*_: object) -> None:
         raise OSError("no test asks the computer for anything")
 
-    monkeypatch.setattr("athena.power._ask", refuse)
+    for asked in ("_ask", "_listen", "_written"):
+        monkeypatch.setattr(f"athena.power.{asked}", refuse)
 
 
 @pytest.fixture(autouse=True)

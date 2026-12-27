@@ -3464,11 +3464,12 @@ export interface Tonight {
   problem_code?: Phrase;
 }
 /**
- * Why nothing could run for a part of a night (ADR 0103). `slept`: the computer slept; `battery`: it did, on
- * battery; `kept`: it did although she was keeping it awake (the lid or the power button does that);
- * `stopped`: Athena was not running.
+ * Why nothing could run for a part of a night (ADR 0103, 0107). `slept`: the computer slept; `battery`: it
+ * did, on battery; `put`: somebody had put it to sleep (the lid, the power button, Sleep in a menu);
+ * `screen`: a program had switched the screen off, and it slept although she was keeping it awake; `kept`: it
+ * slept although she was, and nothing says why; `stopped`: Athena was not running.
  */
-export type NightGapWhy = "slept" | "battery" | "kept" | "stopped";
+export type NightGapWhy = "slept" | "battery" | "put" | "screen" | "kept" | "stopped";
 
 /** A time in which nothing could run. It may begin before the night, and end after it. */
 export interface NightGap {

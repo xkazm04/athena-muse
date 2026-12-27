@@ -57,9 +57,12 @@ Modern Standby, 26 December 2026):
 - It stays awake for hours before a night when something is queued, which costs power. `awake_before_h` at 0
   leaves only the night itself.
 - A lid closed in the few seconds in which the request is taken anew may leave the computer awake while she
-  works. That is on mains only: once it is unplugged she lets go within a minute.
-- **Open:** a whole night with the request held and nobody at the computer has not been tried, so that it
-  holds is Microsoft's word, not a measurement.
+  works. That is on mains only: once it is unplugged she lets go within a minute. Where Windows writes down why the
+  screen went dark she lets go at once ([ADR 0107](0107-a-screen-a-program-switches-off-ends-no-night.md)).
+- A whole night with the request held was tried from 26 to 27 December 2026. It held for ten hours, five of them
+  with nobody at the computer, until a program switched the screen off: that and what follows from it is
+  [ADR 0107](0107-a-screen-a-program-switches-off-ends-no-night.md). The time worked, going on after the sleep and what
+  the morning says of the time lost were as decided here.
 - Windows only. Elsewhere nothing is asked; what the sleep broke is told apart there too, and the morning
   says it.
 - A wall clock set forward by more than a minute while an agent fails reads as a sleep: the goal waits in the
