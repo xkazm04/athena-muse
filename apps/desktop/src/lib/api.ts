@@ -44,6 +44,7 @@ import {
   type GoalList,
   type GoalsBody,
   type Health,
+  type HomeView,
   type ImportBody,
   type InvitesAnswer,
   type JobEvent,
@@ -316,6 +317,8 @@ export const deleteKey = (provider: KeyProvider = "meta") =>
 export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;
+/** Everything at one moment, for the page the window opens on. `since`: when the person was last here. */
+export const home = (since?: string) => request<HomeView>("GET", since ? `${ROUTES.home}?since=${encodeURIComponent(since)}` : ROUTES.home);
 export const createSpace = (draft: SpaceDraft) => request<SpaceSummary>("POST", ROUTES.spaces, draft);
 export const space = (id: string) => request<SpaceSummary>("GET", path(ROUTES.space, { id }));
 export const updateSpace = (id: string, patch: SpacePatch) =>

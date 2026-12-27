@@ -7132,6 +7132,156 @@ export interface AppEvent {
   buildup_id?: string;
 }
 
+// === src/athena/contracts/home.py
+// Group `home`: everything at one moment, for the page the window opens on (GET /home).
+
+/** What Home lists of each kind at most; the totals beside the lists count all of it. */
+export const HOME_WAITS_MAX = 12;
+export const HOME_MARKS_MAX = 12;
+/** How many days of work `days` goes back, today with them. */
+export const HOME_DAYS = 84;
+/** How far `next` looks ahead, and how far back `done` goes at most. */
+export const HOME_NEXT_DAYS = 7;
+export const HOME_BACK_DAYS = 28;
+/** Her question's options that come along, and the longest title. */
+export const HOME_OPTIONS_MAX = 4;
+export const HOME_TITLE_MAX = 160;
+/**
+ * What waits on the person, the most urgent kind first. It is the one order of urgency for everything
+ * that ranks: the daemon sorts by it, and a window never sorts again.
+ */
+export type HomeWaitKind =
+  /** a twin's message or note, held for a signature */
+  | "draft"
+  /** anything else that waits for a signature */
+  | "card"
+  /** an action that may have happened: nobody heard whether it went */
+  | "unknown"
+  /** a question of hers that is open, in a need or a project */
+  | "ask"
+  /** a request or a promise past its due time */
+  | "overdue"
+  /** a routine that goes on only when the person does something (`reason`) */
+  | "blocked"
+  /** a routine whose newest finished run failed */
+  | "failing"
+  /** what schedules found or saw change, and nobody has looked at (`n`) */
+  | "found";
+/** What stands on the line of time. The first group is hers, the second the person's own. */
+export type HomeMarkKind =
+  /** a schedule found something new, or saw a figure change (`n`) */
+  | "found"
+  /** she answered, or finished a page (`n`: how many answers) */
+  | "answered"
+  /** a run on a goal of an open-ended project came to its end (`how`) */
+  | "worked"
+  /** a twin sent something by itself, inside the person's rules (`n`) */
+  | "sent"
+  /** a routine's run failed, or read nothing */
+  | "failed"
+  /** she is answering there right now */
+  | "answering"
+  /** a run on a goal is going */
+  | "working"
+  /** a routine is running */
+  | "looking"
+  /** a routine runs next */
+  | "looks"
+  /** a night's work can begin (`n`: how many goals it would take) */
+  | "night"
+  /** the person signed it, and it was done */
+  | "signed"
+  /** an event the project knows begins */
+  | "event"
+  /** a request or a promise comes due */
+  | "due"
+  /** a need that was not kept is forgotten */
+  | "forgets";
+/** How a run on a goal ended: it waits for the signature, it is in, it failed, or it was stopped. */
+export type HomeHow = "review" | "done" | "failed" | "stopped";
+
+export interface HomeOption {
+  id: string;
+  label: string;
+}
+
+/** One thing that waits on the person. What it is stands in `kind`; the window words it. */
+export interface HomeWait {
+  kind: HomeWaitKind;
+  space_id: string;
+  /** the card, receipt, turn, record or routine it is about; the project's id for `found` */
+  ref: string;
+  /**
+   * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
+   * promised, a routine's name. "" for `found`. Never a message's body.
+   */
+  title: string;
+  /** the same in the app's language, where the app wrote it */
+  title_code?: Phrase;
+  /** when it began to wait: filed, asked, due, run or found */
+  since?: string;
+  /** how many, where several are told as one */
+  n?: number;
+  /** why a routine is blocked, so the window can say where to end it */
+  reason?: SkipReason;
+  /** signing it tries a second time: it may have happened already */
+  tried?: boolean;
+  /** the options of her question, at most HOME_OPTIONS_MAX */
+  options?: HomeOption[];
+}
+
+/** One thing on the line of time: it happened, it is going on, or it comes. */
+export interface HomeMark {
+  kind: HomeMarkKind;
+  space_id: string;
+  /** when it ended, began, or comes */
+  at: string;
+  /** as HomeWait's: a routine's name, a goal, what was asked, what was signed */
+  title: string;
+  title_code?: Phrase;
+  n?: number;
+  how?: HomeHow;
+  /** a night's work, not something the person started */
+  night?: boolean;
+}
+
+/** How much was done in each project on each day: what was said, kept, run and signed there. */
+export interface HomeDays {
+  /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */
+  until: string;
+  /**
+   * By project: `[days before until, how much]`, the oldest first. A day without anything is left out, and
+   * so is a project without a day. Core is "".
+   */
+  spaces: Record<string, number[][]>;
+}
+
+/**
+ * GET /home?since=<ISO 8601>: everything at one moment, read together.
+ *
+ * `since` is the last moment the person was here, as the window knows it: what `done` tells came after it.
+ * Omitted, it is the beginning of this day. Needs that are not kept yet are in it like projects.
+ */
+export interface HomeView {
+  at: string;
+  /** what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at` */
+  since: string;
+  /** by the order of HomeWaitKind, the longest waiting first within a kind */
+  waits: HomeWait[];
+  waits_total: number;
+  /** newest first */
+  done: HomeMark[];
+  done_total: number;
+  /** the newest first; all of it */
+  going: HomeMark[];
+  /** the soonest first */
+  next: HomeMark[];
+  next_total: number;
+  days: HomeDays;
+  /** when the first of all this began; omitted while there is nothing */
+  first?: string;
+}
+
 // === src/athena/contracts/lab.py
 // Group `projects`: Think lab, where a person designs something large from an empty page (ADR 0101).
 
@@ -7867,6 +8017,8 @@ export const ROUTES = {
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   health: "/health",
+  // everything at one moment, for the page the window opens on
+  home: "/home",
   engine: "/engine",
   engine_key: "/engine/key",
   engine_probe: "/engine/probe",

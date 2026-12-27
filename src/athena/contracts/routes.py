@@ -23,6 +23,8 @@ ROUTES = {
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
     "health": "/health",
+    # everything at one moment, for the page the window opens on
+    "home": "/home",
     "engine": "/engine",
     "engine_key": "/engine/key",
     "engine_probe": "/engine/probe",
