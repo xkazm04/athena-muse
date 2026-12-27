@@ -334,6 +334,9 @@ The window's side:
   at its middle.
 - **The bar looked at** the day after, with the three lives as the daemon serves them: each panel, the three lights,
   1280 × 720, 1280 × 800 and 1920 × 1080, English and Arabic. The switch stands in the middle of the window in all of them.
+- **Under the windows' content policy** ([ADR 0121](../adr/0121-the-windows-have-a-content-policy-written-once-and-sent-in-development-too.md)),
+  started with `app:month:browser` on 28 December: the three homes, the three panels, six other pages with her corner and
+  her small window. Nothing was refused and nothing stood on the console.
 - **What it costs with nobody at the window,** measured there with the life `month` and her form Flock, all processes of the
   browser together, in percent of one core. At home 0.2 to 1.7 while she stands still. A moment in which she moves takes 0.5
   to 0.7 seconds of a core, so about 2 on average. Kept awake she would take 14 to 20. On another page she adds nothing that
