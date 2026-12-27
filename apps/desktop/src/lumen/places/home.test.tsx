@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
@@ -289,6 +290,19 @@ describe("finding a project", () => {
     expect(shown("مكتبة الأسرة")).toBeTruthy();
     await type("zebra");
     expect(screen.getByText("No project matches.")).toBeTruthy();
+  });
+
+  it("draws a list of hundreds part by part, what stood after them before them, and finds in all of it", async () => {
+    const hundreds = Array.from({ length: 200 }, (_, i) => space({ id: `spc_${i}`, name: `Plan ${i}`, brief: "", used: `2026-12-10T10:${String(59 - (i % 60)).padStart(2, "0")}:00Z` }));
+    await open("#projects", { spaces: [...hundreds, space({ id: "spc_old", name: "Old café", brief: "", phase: "closed" })] });
+    const drawn = () => screen.getAllByRole("region").filter((r) => /^Plan /.test(r.getAttribute("aria-label") ?? "")).length;
+    expect(drawn()).toBe(24);
+    expect(Boolean(panel("Closed").compareDocumentPosition(panel("Plan 0")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "and 176 more" })));
+    expect(drawn()).toBe(48);
+    await type("plan 199");
+    expect(shown("Plan 199")).toBeTruthy();
+    expect(screen.getByText("1 project matches")).toBeTruthy();
   });
 
   it("shows no box while Home lists every project anyway", async () => {

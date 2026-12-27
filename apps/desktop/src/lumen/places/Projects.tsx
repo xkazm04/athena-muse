@@ -2,21 +2,22 @@
 // first, then the last used, with its life, what waits in it, what it keeps and its brief; open, one takes
 // the stage with its facts and the doors to its phase, its own page and its memory. With more than Home
 // lists, a box finds one by name or brief. Closed projects are folded into one group. A panel starts
-// another (the build-up, or a name alone), and one opens core memory.
+// another (the build-up, or a name alone), and one opens core memory. Of hundreds, those near the screen are
+// drawn and the rest as the page is scrolled to them; what stood after them all then stands before them.
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { NAME_MAX, type SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, usedAt, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { AdoptStart } from "../openwork/onboard";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
-import type { HeadSpec } from "../shell/state";
+import { useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { HOME_PROJECTS } from "./Home";
 import { ago, firstLine, stamp } from "./load";
 import { UnfinishedRow, useUnfinished, type Unfinished } from "./unfinished";
-import { ErasedLeft, Fields, Fit, fold, Go, Hue, lifeOf, openProject, Refusal, waitingOf, WorkHere } from "./parts";
+import { DRAWN_STEP, ErasedLeft, Fields, finder, Fit, Go, Hue, lifeOf, openProject, Refusal, useDrawn, waitingOf, WorkHere } from "./parts";
 
 export function ProjectsPlace() {
   const spaces = useMain((s) => s.spaces);
@@ -42,6 +43,19 @@ export function ProjectsPlace() {
   const max = useMain((s) => s.settings?.projects_max);
   const sorted = useMemo(() => [...spaces].sort(waitingFirst), [spaces]);
 
+  const open = useMemo(() => sorted.filter((s) => !isClosed(s)), [sorted]);
+  const closed = useMemo(() => sorted.filter(isClosed), [sorted]);
+  // With no more than Home lists, every project is in sight and there is nothing to find.
+  const findable = spaces.length > HOME_PROJECTS;
+  const asked = useDeferredValue(query); // the box keeps up with the hands; what matches follows
+  const found = useMemo(() => {
+    const finds = findable ? finder(asked) : null;
+    return finds && sorted.filter(finds);
+  }, [findable, asked, sorted]);
+  const list = found ?? (showClosed ? [...open, ...closed] : open);
+  const [drawn, foot] = useDrawn(list.length, found ? `found:${asked}` : "all");
+  const stands = useLayers((s) => s.focused); // the open panel stays, wherever its project moves in the list
+
   if (!spaces.length && spacesLoad !== "ready") {
     const panel: PanelDef =
       spacesLoad === "problem"
@@ -58,12 +72,6 @@ export function ProjectsPlace() {
     return <PanelGrid panels={[panel]} label={t("places.projects.panels")} />;
   }
 
-  const open = sorted.filter((s) => !isClosed(s));
-  const closed = sorted.filter(isClosed);
-  // With no more than Home lists, every project is in sight and there is nothing to find.
-  const findable = spaces.length > HOME_PROJECTS;
-  const words = findable ? fold(query).split(/\s+/).filter(Boolean) : [];
-  const found = words.length ? sorted.filter((s) => matches(s, words)) : null;
   const full = max !== undefined && open.length >= max;
   const panel = (s: SpaceSummary) => projectPanel(s, s.id === active);
 
@@ -98,10 +106,31 @@ export function ProjectsPlace() {
     ),
   };
 
+  const core: PanelDef = {
+    id: "core",
+    title: t("places.memory.core"),
+    span: 4,
+    focusable: false,
+    state: "ready",
+    body: (
+      <div className="lm-pl-stack">
+        <p className="lm-pl-line">
+          {coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")}
+        </p>
+        <div className="lm-pl-actions">
+          <Go to={{ view: "core" }} label={t("places.home.memory.open")} />
+        </div>
+      </div>
+    ),
+  };
+  const shown = list.filter((s, i) => i < drawn || stands === `project:${s.id}`).map(panel);
+  const many = open.length > DRAWN_STEP;
+  const foldedOnes = closed.length ? [folded] : [];
+
   // Starting comes first and stands two rows tall, so its form never hides under the grid's fold. While
   // something is searched for, what matches stands alone beside the box, closed ones included.
   const panels: PanelDef[] = found
-    ? [find, ...found.map(panel)]
+    ? [find, ...shown]
     : [
         ...(findable ? [find] : []),
         {
@@ -116,38 +145,18 @@ export function ProjectsPlace() {
         // only while there is one (or the list was refused): nothing is shown when there are none
         ...(unfinished.items.length || unfinished.problem ? [unfinishedPanel(unfinished)] : []),
         { id: "adopt", title: t("openwork.adopt.title"), span: 4, rows: 2, focusable: false, state: "ready", body: <AdoptStart full={full} /> },
-        ...open.map(panel),
-        ...(closed.length ? [folded, ...(showClosed ? closed.map(panel) : [])] : []),
-        {
-          id: "core",
-          title: t("places.memory.core"),
-          span: 4,
-          focusable: false,
-          state: "ready",
-          body: (
-            <div className="lm-pl-stack">
-              <p className="lm-pl-line">
-                {coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")}
-              </p>
-              <div className="lm-pl-actions">
-                <Go to={{ view: "core" }} label={t("places.home.memory.open")} />
-              </div>
-            </div>
-          ),
-        },
+        ...(many ? [core, ...foldedOnes, ...shown] : [...shown.slice(0, open.length), ...foldedOnes, ...shown.slice(open.length), core]),
       ];
-  return <PanelGrid panels={panels} label={t("places.projects.panels")} />;
+  return (
+    <PanelGrid panels={panels} label={t("places.projects.panels")}>
+      {foot}
+    </PanelGrid>
+  );
 }
 
 /** What waits on the person first, then by use. */
 const waitingFirst = (a: SpaceSummary, b: SpaceSummary): number =>
   Number(Boolean(b.pending?.total)) - Number(Boolean(a.pending?.total)) || byUse(a, b);
-
-/** Every word searched for is in the project's name or brief. */
-function matches(project: SpaceSummary, words: string[]): boolean {
-  const text = fold(`${project.name} ${project.brief}`);
-  return words.every((w) => text.includes(w));
-}
 
 function unfinishedPanel(list: Unfinished): PanelDef {
   const rows = list.items.map((b) => <UnfinishedRow key={b.id} b={b} list={list} />);
