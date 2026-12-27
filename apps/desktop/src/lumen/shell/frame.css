@@ -347,6 +347,12 @@
   flex: 0 1 0;
 }
 
+/* Its two sides are one row with its middle; at home the middle is the window's, and each side has the same room
+ * (around/around.css). */
+[data-lumen] .lm-bar__side {
+  display: contents;
+}
+
 [data-lumen] .lm-status {
   display: flex;
   flex: none;

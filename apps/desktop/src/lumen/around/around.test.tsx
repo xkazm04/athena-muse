@@ -1,0 +1,244 @@
+// The bar at home in the whole window, over a mocked daemon: what stands on both sides of the switch, what opens under it,
+// and that none of it stands anywhere else.
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { FriendsAnswer, UsageAcross } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import type { DevicesView } from "../../lib/fleet";
+import { resetMain, useMain } from "../../main/store";
+import { deferred, go } from "../../testing/hands";
+import { openShell, type MainState } from "../../testing/shell";
+import { tidy } from "../../testing/tidy";
+import { herIn } from "../her/testing/quiet";
+import type { HomeKind } from "../home/kind";
+import { resetHome } from "../home/store";
+import { aHome, cafe, homeIs, NOW } from "../home/testing/homes";
+import { setLocale } from "../locale/t";
+import { resetNeeds } from "../needs/store";
+import { resetDevicesForTests } from "../settings/devices/store";
+import { resetShell, usePop } from "../shell/state";
+import { resetAround, useAround } from "./store";
+import { across, devices, friend, friends, gpt, HERE, inHours, key, local, pc, phone, plan, there } from "./testing/around";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
+
+interface Around {
+  ways?: UsageAcross;
+  devices?: DevicesView;
+  friends?: FriendsAnswer;
+  kind?: HomeKind;
+  hash?: string;
+  over?: MainState;
+}
+const FULL: Around = {
+  ways: across([plan({ on: [{ ...HERE, in_use: true, model: "claude-opus-5-5" }, there()] }), key(), gpt(), local()], [there("Attic PC", { online: false })]),
+  devices: devices(pc("Laptop"), phone("Phone", { last_seen: inHours(-0.5) })),
+  friends: friends(friend("Jana"), friend("Klára", { projects: [] }), friend("Tomáš", { state: "away", heard: inHours(-3) }), friend("Martin", { state: "by_file" })),
+};
+
+async function home({ ways = across([]), devices: view = devices(), friends: people = friends(), kind = "day", hash = "#home", over = {} }: Around = {}) {
+  homeIs(kind);
+  vi.mocked(api.usageAcross).mockResolvedValue(ways);
+  vi.mocked(api.devices).mockResolvedValue(view);
+  vi.mocked(api.friends).mockResolvedValue(people);
+  await openShell(hash, { spaces: [cafe], ...over });
+  await screen.findByRole("heading", { level: 1 });
+}
+const text = (el: Element | null | undefined) => el?.textContent;
+const named = (el: Element | null | undefined) => el?.getAttribute("aria-label");
+const click = (el: Element) => act(async () => void fireEvent.click(el));
+const press = (key: string) => act(async () => void fireEvent.keyDown(document.body, { key }));
+const bar = () => within(document.querySelector<HTMLElement>("[data-lm-bar]")!);
+const group = (name: RegExp) => bar().queryByRole("button", { name });
+const WAYS = /^What I can think with/;
+const DEVICES = /^Your devices/;
+const FRIENDS = /^Friends/;
+const open = async (name: RegExp) => {
+  await click(group(name)!);
+  return within(screen.getByRole("dialog"));
+};
+const lines = (of: { getAllByRole: typeof screen.getAllByRole }) => of.getAllByRole("listitem").map((li) => [...li.children].map(text).filter(Boolean));
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.setAttribute("data-motion", "calm");
+  Object.assign(window, { innerWidth: 1280, innerHeight: 800 });
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  resetShell();
+  resetNeeds();
+  window.location.hash = "#home";
+  resetMain();
+  resetHome();
+  resetAround();
+  resetDevicesForTests();
+  herIn("home");
+  vi.mocked(api.home).mockResolvedValue(aHome());
+  vi.mocked(api.needs).mockResolvedValue({ needs: [] });
+  vi.mocked(api.spaces).mockResolvedValue([cafe]);
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.chores).mockResolvedValue([]);
+  vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.askFriends).mockResolvedValue({ ok: true } as never);
+  vi.mocked(api.refreshUsage).mockResolvedValue(undefined as never);
+});
+
+tidy();
+
+describe("beside the switch", () => {
+  it("stand the ways she can think, the devices and the friends, each saying in words how it is", async () => {
+    await home(FULL);
+    expect(named(group(WAYS))).toBe(
+      "What I can think with; Claude Max: Week 62% used, starts again Tuesday, 4 PM; Anthropic API key: $11 est.; ChatGPT Plus: Week 81% used, out Tue est., starts again Thursday, 9 AM; qwen3-coder-30b: no limit",
+    );
+    expect(text(group(WAYS))).toContain("62% used$11 est.out Tue est.no limit");
+    expect(named(group(DEVICES))).toBe("Your devices: Laptop: online, Phone: seen 30 min ago");
+    await waitFor(() => expect(named(group(FRIENDS))).toBe("Friends: 2 friends are online"));
+    expect(text(group(FRIENDS))).toBe("2");
+  });
+
+  it("stands nothing where there is nothing to say, and the first evening has one figure", async () => {
+    await home({ ways: across([plan()]) });
+    expect(text(group(WAYS))).toBe("62% used");
+    expect([group(DEVICES), group(FRIENDS)]).toEqual([null, null]);
+    act(() => useAround.setState({ ways: across([]) }));
+    expect(group(WAYS)).toBeNull();
+  });
+
+  it.each(["near", "far"] as const)("they stand in the other home too: %s", async (kind) => {
+    await home({ ...FULL, kind });
+    expect([group(WAYS), group(DEVICES), group(FRIENDS)].every(Boolean)).toBe(true);
+  });
+
+  it("they stand nowhere else, and nothing is read for them there", async () => {
+    await home({ ...FULL, kind: "panels" });
+    expect([group(WAYS), group(DEVICES), group(FRIENDS)]).toEqual([null, null, null]);
+    await go("#settings/engine");
+    expect(group(WAYS)).toBeNull();
+    expect([api.usageAcross, api.friends, api.askFriends].map((f) => vi.mocked(f).mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it("a way that only a computer has that is off is counted, and stands in the panel", async () => {
+    await home({ ways: across([plan(), gpt({ on: [there("Attic PC", { online: false })] })]) });
+    expect(text(group(WAYS))).toBe("62% used+1");
+  });
+
+  it("many devices are one figure", async () => {
+    await home({ devices: devices(...["Laptop", "Studio PC", "Server"].map((n) => pc(n)), pc("Attic PC", { presence: "unreachable" })) });
+    expect(text(group(DEVICES)!.querySelector("[data-compact]"))).toContain("4 of 5 on");
+  });
+
+  it("nobody is there before the friends were asked, so no number is told", async () => {
+    const asked = deferred<never>();
+    vi.mocked(api.askFriends).mockReturnValue(asked.promise);
+    await home({ friends: friends(friend("Jana", { state: "away" })) });
+    expect(named(group(FRIENDS))).toBe("Friends: Asking who is there");
+    expect(text(group(FRIENDS))).toBe("");
+    await act(async () => asked.resolve(undefined as never));
+    expect(named(group(FRIENDS))).toBe("Friends: No friend is online");
+    expect(text(group(FRIENDS))).toBe("0");
+  });
+});
+
+describe("what she can think with", () => {
+  it("opens with every limit of every way, where she goes it, and what is not used", async () => {
+    await home(FULL);
+    const panel = await open(WAYS);
+    const rows = panel.getAllByRole("row").map((r) => [...r.children].map(text));
+    expect(rows).toEqual([
+      ["", "time gone", "used", "starts again"],
+      ["Claude Maxin use here, also on Laptop"],
+      ["Session", "", "21%", "10:10 PM"],
+      ["Week", "", "62%", "Tuesday, 4 PM"],
+      ["Anthropic API key$11.40 of $20 est.on this computer"],
+      ["December", "", "57%", "Friday"],
+      ["ChatGPT Plusin use on Laptop, also here"],
+      ["Week", "", "81%", "Thursday, 9 AM"],
+      ["At this pace it runs out early: Tuesday, 9 AM (est.)."],
+      ["qwen3-coder-30bno limitin use on Studio PC"],
+    ]);
+    expect(panel.getByText("Attic PC is off. I don't know what it uses.")).toBeTruthy();
+    expect(panel.getByText("Not in use: OpenAI API key, Muse Code, Meta API key")).toBeTruthy();
+    expect(text(panel.getByRole("status"))).toContain("Read 6 min ago");
+    await click(panel.getByRole("link", { name: "Engine and keys" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is read again when they ask, and says when it could not be", async () => {
+    await home(FULL);
+    const panel = await open(WAYS);
+    const read = deferred<never>();
+    vi.mocked(api.refreshUsage).mockReturnValueOnce(read.promise);
+    await click(panel.getByRole("button", { name: "Read again" }));
+    expect(text(panel.getByRole("status"))).toBe("Reading");
+    vi.mocked(api.usageAcross).mockResolvedValue(across([plan({ windows: [{ ...plan().windows[1]!, used_pct: 64, read_at: inHours(0) }] })]));
+    await act(async () => read.resolve(undefined as never));
+    expect(text(panel.getByRole("status"))).toContain("Read just now");
+    expect(text(group(WAYS))).toContain("64% used");
+    vi.mocked(api.refreshUsage).mockRejectedValueOnce(new DaemonError(0, "bad_request", "gone"));
+    await click(panel.getByRole("button", { name: "Read again" }));
+    expect(text(panel.getByRole("status"))).toContain("I could not read it now.");
+  });
+});
+
+describe("the devices and the friends", () => {
+  it("the devices open with how each stands and what she thinks with there", async () => {
+    await home(FULL);
+    const panel = await open(DEVICES);
+    expect(lines(panel)).toEqual([
+      ["Desk", "this computer", "thinks with Claude Max"],
+      ["Laptop", "online", "thinks with ChatGPT Plus"],
+      ["Phone", "seen 30 min ago"],
+    ]);
+    expect(panel.getByText("2 of 3 on")).toBeTruthy();
+    await click(panel.getByRole("link", { name: "Connect a device" }));
+    await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "settings", item: "devices" }));
+  });
+
+  it("the friends open with their names, those who are there first, and lead to what is shared with them", async () => {
+    await home(FULL);
+    const panel = await open(FRIENDS);
+    expect(lines(panel)).toEqual([
+      ["J", "Jana", "online", "Café on Linden Street"],
+      ["K", "Klára", "online"],
+      ["T", "Tomáš", "last there 3 h ago", "Café on Linden Street"],
+      ["M", "Martin", "by file only", "Café on Linden Street"],
+    ]);
+    expect(panel.getByText("2 of 4 online")).toBeTruthy();
+    await click(panel.getAllByRole("link", { name: "Café on Linden Street" })[0]!);
+    await waitFor(() => expect(useMain.getState().route).toMatchObject({ view: "lumen", id: "spc_cafe" }));
+  });
+
+  it("one panel is open at a time; Escape closes it and gives the focus back, and so does another home", async () => {
+    await home(FULL);
+    group(DEVICES)!.focus();
+    await open(DEVICES);
+    expect(group(DEVICES)?.getAttribute("aria-expanded")).toBe("true");
+    await click(group(FRIENDS)!);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(named(screen.getByRole("dialog"))).toBe("Friends");
+    await press("Escape");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    group(WAYS)!.focus();
+    await open(WAYS);
+    await press("Escape");
+    expect(document.activeElement).toBe(group(WAYS));
+    await open(WAYS);
+    await press("4");
+    await press("2");
+    expect(usePop.getState().open).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+it("in Arabic all of it is said too", async () => {
+  await home(FULL);
+  await act(async () => setLocale("ar"));
+  const says = (el: Element | null) => el?.textContent?.replace(/[\u200e\u2066-\u2069]/g, "");
+  expect(says(bar().getByRole("button", { name: /^ما أستطيع التفكير به/ }))).toContain("استُخدم 62%");
+  await click(bar().getByRole("button", { name: /^الأصدقاء/ }));
+  expect(named(screen.getByRole("dialog"))).toBe("الأصدقاء");
+});

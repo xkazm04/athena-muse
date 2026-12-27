@@ -84,7 +84,8 @@ engine's usual reply. `browser` serves the daemon on loopback port 8790 and the 
 to be right with one need and with forty projects.
 - The app starts on a new folder under the system's temp folder, `athena-lives/<run>`, which `scripts/home_fixture.py` fills
   first (three years take about 4 s). Keys, storage, engine and first run are as in a showcase, and every name says
-  simulated. Its routines do not run, or the first of them would change what is on the page.
+  simulated. Its routines do not run, or the first of them would change what is on the page. In a browser it has made-up
+  plans, computers and friends too, for the bar.
 - `browser` takes ports of its own (8792 and 1422), so an app, a showcase or an empty run that is open can stay open.
 
 ## Look at a place in one line

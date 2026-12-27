@@ -150,12 +150,13 @@
     opacity 0.25s;
 }
 
-/* a form that rises high goes behind it: the ground comes closer there, as it does behind the words on the dial */
+/* a form that rises high goes behind it and what stands beside it (around/): the ground comes closer there, as it does
+ * behind the words on the dial */
 [data-lumen][data-home] .lm-dist {
   position: relative;
 }
 
-[data-lumen][data-home] .lm-dist::before {
+[data-lumen][data-home] :is(.lm-dist, .lm-ways__all, .lm-devs__all, .lm-friends)::before {
   content: "";
   position: absolute;
   inset: -14px -40px -10px;
@@ -198,17 +199,6 @@
 [data-lumen][data-home] .lm-bar .lm-chip:is(:hover, [aria-expanded="true"]) {
   border-color: var(--lm-mt-edge);
   color: var(--lm-mt-ink);
-}
-
-[data-lumen] .lm-bar__home {
-  position: absolute;
-  inset-inline: 0;
-  inline-size: fit-content;
-  margin-inline: auto;
-}
-
-[data-lumen][data-home] .lm-status {
-  margin-inline-start: auto;
 }
 
 /* the field is a line of its own, and amber is whose it is */

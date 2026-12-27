@@ -22,9 +22,9 @@ seen by reading its status.
 1. **It is the bar Home has, not a second one.** What she can think with stands left of the switch, the person's computers
    and friends right of it. It is on the three living homes. A group that has nothing to say is not there, so a first
    evening has one figure in it.
-2. **A figure says what the person can do with it.** "62% used", with a thin line for each limit and a notch where the time
-   stands on it. Where a plan runs out well before it starts again: when. Where it is used up: when there is room again.
-   Where nothing is known: why. No state is told by colour alone.
+2. **A figure says what the person can do with it.** "62% used", with a thin line for the limit that ends her work first and
+   a notch where the time stands on it. Where a plan runs out well before it starts again: when. Where it is used up: when
+   there is room again. Where nothing is known: why. No state is told by colour alone.
 3. **Each group opens a panel under it** with everything it knows, and the bar never says more than its panel can show.
 
 **The ways she can think, on every computer**

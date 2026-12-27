@@ -18,7 +18,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project (projects, her book, memory, the chores,
-  Think lab, the twins, devices, Settings). On [Home](home.md) the kinds of Home stand in the middle instead.
+  Think lab, the twins, devices, Settings). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
   Its page, the project's own page. Under Use it says how the project stands from what is in it, as every

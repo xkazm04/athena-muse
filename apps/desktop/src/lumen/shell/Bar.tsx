@@ -3,7 +3,7 @@
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
 // is on the stage, as in the prototype) and Pages: every place that is not one project.
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { byUse, isClosed, useMain } from "../../main/store";
@@ -12,8 +12,10 @@ import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../l
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
-import { Icon, Seal, type SealState, useKeepFocus } from "./parts";
-import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
+import { useCompact } from "./fit";
+import { Icon, Seal, type SealState } from "./parts";
+import { Pop } from "./Pop";
+import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
 import { PLACE_KEYS, type StageKey } from "./types";
 import { Island } from "./Voice";
 
@@ -32,14 +34,16 @@ export interface BarProps {
   reply: ReplyPlacement;
   palette: Palette;
   seal: SealState;
-  /** What stands in the middle, in place of the projects. */
+  /** What stands in the middle, in place of the projects, and on both sides of it. */
   middle?: ReactNode;
+  before?: ReactNode;
+  after?: ReactNode;
   /** What the Blueprint chip does on this stage. */
   blueprint: "panels" | "key" | "none";
   onBlueprintKey: () => void;
 }
 
-export function Bar({ project, stage, reply, middle, palette, seal, blueprint, onBlueprintKey }: BarProps) {
+export function Bar({ project, stage, reply, middle, before, after, palette, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
   const navigate = useMain((s) => s.navigate);
@@ -49,57 +53,63 @@ export function Bar({ project, stage, reply, middle, palette, seal, blueprint, o
 
   return (
     <header className="lm-bar" data-lm-bar="">
-      <a className="lm-brand" href="#home" title={t("brand.home")}>
-        <Seal state={seal} />
-        <span>{t("brand.name")}</span>
-        {setup && locale !== "ar" ? (
-          <span className="lm-brand__ar" lang="ar" dir="rtl">
-            {ARABIC.brand}
-          </span>
-        ) : null}
-      </a>
+      <div className="lm-bar__side">
+        <a className="lm-brand" href="#home" title={t("brand.home")}>
+          <Seal state={seal} />
+          <span>{t("brand.name")}</span>
+          {setup && locale !== "ar" ? (
+            <span className="lm-brand__ar" lang="ar" dir="rtl">
+              {ARABIC.brand}
+            </span>
+          ) : null}
+        </a>
+        {before}
+      </div>
       {middle ? <div className="lm-bar__home">{middle}</div> : <Projects project={project} />}
       {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}
-      <div className="lm-status">
-        {engine?.simulated ? (
-          <span className="lm-chip" title={t("chip.simulated.title")}>
-            <span className="lm-dot" aria-hidden="true" />
-            {t("chip.simulated")}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          className="lm-chip lm-chip--setup"
-          aria-pressed={setup}
-          title={t("chip.setup.title")}
-          onClick={() => !setup && navigate({ view: "setup", step: null })}
-        >
-          {Icon.gear}
-          <span>{t("chip.setup")}</span>
-        </button>
-        <button
-          type="button"
-          className="lm-chip lm-chip--bp"
-          aria-pressed={blueprint === "panels" ? bpOn : false}
-          disabled={bpDisabled}
-          title={
-            bpDisabled
-              ? (PLACE_KEYS as readonly string[]).includes(stage)
-                ? t("places.blueprint.none")
-                : t("chip.blueprint.none")
-              : blueprint === "key"
-                ? t("chip.blueprint.key")
-                : t("chip.blueprint.title")
-          }
-          onClick={() => (blueprint === "panels" ? setBlueprint(!bpOn) : onBlueprintKey())}
-        >
-          {Icon.layers}
-          <span>{t("chip.blueprint")}</span>
-        </button>
-        <Replies reply={reply} />
-        {setup ? <Look palette={palette} /> : null}
-        <Pages />
-        <Clock />
+      <div className="lm-bar__side">
+        {after}
+        <div className="lm-status">
+          {engine?.simulated ? (
+            <span className="lm-chip" title={t("chip.simulated.title")}>
+              <span className="lm-dot" aria-hidden="true" />
+              {t("chip.simulated")}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="lm-chip lm-chip--setup"
+            aria-pressed={setup}
+            title={t("chip.setup.title")}
+            onClick={() => !setup && navigate({ view: "setup", step: null })}
+          >
+            {Icon.gear}
+            <span>{t("chip.setup")}</span>
+          </button>
+          <button
+            type="button"
+            className="lm-chip lm-chip--bp"
+            aria-pressed={blueprint === "panels" ? bpOn : false}
+            disabled={bpDisabled}
+            title={
+              bpDisabled
+                ? (PLACE_KEYS as readonly string[]).includes(stage)
+                  ? t("places.blueprint.none")
+                  : t("chip.blueprint.none")
+                : blueprint === "key"
+                  ? t("chip.blueprint.key")
+                  : t("chip.blueprint.title")
+            }
+            onClick={() => (blueprint === "panels" ? setBlueprint(!bpOn) : onBlueprintKey())}
+          >
+            {Icon.layers}
+            <span>{t("chip.blueprint")}</span>
+          </button>
+          <Replies reply={reply} />
+          {setup ? <Look palette={palette} /> : null}
+          <Pages />
+          <Clock />
+        </div>
       </div>
     </header>
   );
@@ -122,22 +132,7 @@ function Projects({ project }: { project: SpaceSummary | null }) {
   // The other projects' names step aside only when the rail would not fit whole (their dots stay).
   const nav = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
-  const fitKey = order.map((s) => s.id).join(",") + (openId ?? "");
-  useLayoutEffect(() => {
-    const [n, r] = [nav.current, rail.current];
-    if (!n || !r || typeof ResizeObserver === "undefined") return;
-    const fit = () => {
-      r.removeAttribute("data-compact");
-      const over = r.scrollWidth > n.clientWidth + 1;
-      if (over) r.setAttribute("data-compact", "");
-      setCompact(over);
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(n);
-    return () => ro.disconnect();
-  }, [fitKey]);
+  const compact = useCompact(nav, rail, order.map((s) => s.id).join(",") + (openId ?? ""));
   const go = (s: SpaceSummary) => {
     closePop();
     if (s.id === openId) return;
@@ -208,23 +203,6 @@ function Projects({ project }: { project: SpaceSummary | null }) {
         ) : null}
       </div>
     </nav>
-  );
-}
-
-/** A popover under its chip; Escape and a click elsewhere close it (keys.ts, LumenShell). */
-function Pop({ name, label, children }: { name: PopName; label: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useKeepFocus(ref, true);
-  return (
-    <div ref={ref} className="lm-pop" role="dialog" aria-label={label} data-lm-pop={name} tabIndex={-1}>
-      <div className="lm-pop__head">
-        <h4>{label}</h4>
-        <button type="button" className="lm-x" aria-label={t("pop.close")} onClick={closePop}>
-          {Icon.x}
-        </button>
-      </div>
-      {children}
-    </div>
   );
 }
 

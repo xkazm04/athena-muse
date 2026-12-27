@@ -7,6 +7,7 @@ import importlib.util
 import socket
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -71,7 +72,21 @@ def test_the_first_evening_has_one_plan_and_nobody(
     daemon, ways, friends = _around(scripts, monkeypatch, tmp_path / "evening", "evening")
     ((way,), silent) = ways["ways"], ways["silent"]
     assert (way["engine"], way["room"], silent) == ("claude_code", "ok", [])
-    assert daemon.peers is None and friends["items"] == []
+    assert daemon.peers is not None and daemon.peers.registry.rows() == []
+    assert friends["items"] == []
+
+
+def test_another_computer_reads_its_plans_every_quarter_of_an_hour_and_not_at_every_hello(
+    scripts: tuple[ModuleType, ModuleType],
+) -> None:
+    _, around = scripts
+    filled = datetime(2026, 12, 28, 9, tzinfo=UTC)
+    laptop = around.month(filled).computers[0]
+
+    def said(minutes: float) -> Any:
+        return laptop.ways(filled + timedelta(minutes=minutes))
+
+    assert said(0) == said(0.5) == said(14.9) != said(15) == said(29)
 
 
 @pytest.mark.usefixtures("nothing_leaves")

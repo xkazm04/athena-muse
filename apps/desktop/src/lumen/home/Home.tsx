@@ -21,6 +21,7 @@ import { Far } from "./Far";
 import { type Living, useHomeKind } from "./kind";
 import { findsOf, momentsOf, newsOf, placesOf, thingsOf } from "./model";
 import { Near } from "./Near";
+import { useNow } from "./now";
 import { poseFor } from "./poses";
 import { Reply, useReplyHere } from "./Reply";
 import { Say } from "./Say";
@@ -43,16 +44,6 @@ function useWindow(): { w: number; h: number } {
     return () => removeEventListener("resize", again);
   }, []);
   return size;
-}
-
-/** This moment, again every half minute: what is now moves on by itself. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const tick = setInterval(() => !document.hidden && setNow(Date.now()), 30_000);
-    return () => clearInterval(tick);
-  }, []);
-  return now;
 }
 
 /** What stands there goes before the next one comes; she is on her way meanwhile. */

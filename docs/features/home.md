@@ -6,8 +6,9 @@ be true, on the first evening with one need as well as after three years with fo
 
 Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
-(she in the app) and [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself). The last one is
-proposed: four kinds of Home stand side by side until the owner has chosen.
+(she in the app), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
+[0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
+0117 is proposed: four kinds of Home stand side by side until the owner has chosen.
 
 ## What it does
 
@@ -90,6 +91,33 @@ that opened by itself, or a visit that never came home, passes over nothing.
 A place they have been in on this visit has nothing new any more, until something comes after they left it. On the first
 visit nothing is new.
 
+### What the bar says
+
+On the three homes the bar tells, on both sides of the switch, what a person wants to know before they ask for something:
+is there enough left, is the other computer on, who is there. A group with nothing to say is not there, so a first evening
+has one figure in it. Each group opens a panel under it.
+
+**What she can think with** stands left of the switch: every plan, key and model on
+[all of the person's computers](usage.md), each with its maker's mark, two or three words and a line.
+
+- **The words say what can be done with it.** "62% used", or what a key cost this month. As soon as it matters more, until
+  when: "out Tue est." for a plan that ends before it starts again, "back 7:09 PM" for one that is used up, "$41 of $50 est."
+  for a key near its budget. Where nothing is known, why: "signed out".
+- **The line is the limit that ends her work first.** Its lit part is what is used, the notch is how much of the time is
+  gone. A second notch, in the person's colour, is where it would run out.
+- **As many stand there as have room,** each at a place that lasts: the one she uses here before those that run out, then what
+  she uses on another computer that is on. "+6" counts the rest.
+- **The panel** has every limit of each, when it starts again, and where she uses it. One sentence says what is up with it,
+  also that routines which can wait are waiting. At the foot stands what is not in use. "Read again" asks this computer's
+  programs now.
+
+**The devices** stand right of it by name, each with a lit dot or an empty one; more than three are one figure, "3 of 6 on".
+The panel says of each whether it is on or when it was last seen, and what she thinks with there.
+
+**The friends** are a dot and the number of those whose Athena is [there now](people.md). The panel has their names, those
+who are there first, and the projects they share, each a way into it. It says that whoever is asked sees this Athena too.
+It is where friends will be managed.
+
 ### What else is on it
 
 - **What is typed is a [need](needs.md)**, as before: its page opens and she answers there. The field stands on a line, without
@@ -143,6 +171,12 @@ that read, and `words.ts` words them. `poses.ts` holds where the line lies and w
 
 Taking one out is taking its row out, its entry in `kind.ts`, and its pose. Words: `her.*` and `home.*` in
 `locale/en.home.ts` and `ar.home.ts`.
+
+`apps/desktop/src/lumen/around/` is what stands in the bar. `store.ts` reads it at once, when the daemon's events say that it
+moved, and while the window can be seen every so often: the ways each minute, the devices every half a minute, the friends
+as often as the setting `friends_ask_min` says. `model.ts` works out what stands there and how much is gone, `words.ts` words
+it. `Ways.tsx` is the left side, `Company.tsx` the right one, `Line.tsx` the line. The frame's bar only has a place on each
+side of the switch. Words: `around.*` in `locale/en.around.ts` and `ar.around.ts`.
 
 ## What the daemon reads
 
@@ -222,6 +256,8 @@ Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the th
   and nobody knows. A test holds it: the same number at 6 projects and at 40.
 - **Over HTTP**, on a connection that stays open, the three years took 33 ms in the median and 39 ms at most, of 40. The
   answer was 13.2 KB.
+- **The bar** asks for the ways on all computers (`GET /usage/across`): 0.4, 0.8 and 1.1 ms in the median and 0.7, 2.0 and
+  3.9 KB, in the three lives as they are [served](#a-made-up-life-to-look-at-it-with). The friends took 1.4 ms at most.
 - **Four indexes do it:** `turns_created`, `records_created`, `receipts_at` and `lab_rounds_created`. Without them the
   same read took 2,026 ms in the median, because the time of every turn there is was looked at.
 - **What the indexes cost.** In the three years they are 6.9 of 38.4 MB; the made-up answers there are short. With answers
@@ -242,6 +278,10 @@ Each start fills a new folder of its own ([dev modes](dev-modes.md)). Everything
 simulated. Times are counted from the moment the folder is filled, so it has a last night and a tomorrow; a day later it
 is a day old. The routines in it do not run, or the first of them would change what is on the page.
 
+In a browser the bar has something to say too, as invented as the rest (`scripts/home_around.py`): one plan on the evening;
+two plans, a key, a laptop, a phone and five friends in the month; every provider, five other devices and 23 friends in the
+three years. Claude Code and Codex are not started for it, and nothing connects to anything. In the app it stays empty.
+
 `scripts/home_fixture.py <new folder> evening|month|years` fills a folder by itself, and serves it with `--serve <port>
 --origin <the window's origin>`. A folder with anything in it is refused.
 
@@ -253,6 +293,7 @@ In the window:
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands on the page with every project.
 - **Her small window** (400 × 620) has no picture of her.
+- **Friends are only shown** in the bar. Inviting somebody and ending it are in Settings, People.
 
 In what is read:
 
@@ -282,18 +323,24 @@ The window's side:
   room in the list, keys and wheel, Arabic, a reading that fails, and all of it without her.
 - `her/*.test.ts(x)` (44 tests): which word is true, when she stands still, one of her in one seat, what is asked of the
   stage, a sound that can and one that cannot be copied, and the corner: its number, its words, click and hold.
+- `around/*.test.ts(x)` (54 tests): which ways stand in the bar and in what words, each state of a plan, a key and a model;
+  when each part is read, and that none of it is while nobody can see it; the three panels in the running frame, and that
+  none of it stands on another page.
 - **Looked at** on 27 December 2026 in Edge 159 without a window, from the dev server, on the daemon with the three made-up lives
   above and on played answers: each kind in the three lights, at 1280 × 720, 1280 × 800, 1440 × 860, 1920 × 1080 and
   2560 × 1440; a first visit, an evening, a morning after a weekend, nothing that waits, and each kind of thing alone; the
   longest titles, names and answers the daemon sends; English and Arabic; less movement; the eleven forms by night; the
   corner in each of its states, held down with a microphone that was only played. Each button of *One thing* takes a click
   at its middle.
+- **The bar looked at** the day after, with the three lives as the daemon serves them: each panel, the three lights,
+  1280 × 720, 1280 × 800 and 1920 × 1080, English and Arabic. The switch stands in the middle of the window in all of them.
 - **What it costs with nobody at the window,** measured there with the life `month` and her form Flock, all processes of the
   browser together, in percent of one core. At home 0.2 to 1.7 while she stands still. A moment in which she moves takes 0.5
   to 0.7 seconds of a core, so about 2 on average. Kept awake she would take 14 to 20. On another page she adds nothing that
   can be measured while she stands still: such a page took 3.5 to 7 with her picture and without it, and that is the
-  background there, which drifts. With the background still it was 0.1 to 0.7.
+  background there, which drifts. With the background still it was 0.1 to 0.7. With the bar, on a daemon that served the
+  month, whole minutes took 0.8 to 2.2 in the window and 0.1 to 0.3 in the daemon (28 December, three minutes of each home).
 - **What holds the page up,** with three years of life in it: from one kind to another, and at twelve sizes of the window one
   after the other, no piece of work of 50 ms or more. While the page opens, the longest took 305 ms (dev server).
 - **Not tried:** the app's own window, a weaker graphics card, a computer on its battery, a real microphone in the corner, a
-  life that is not made up, and a native reader of the Arabic.
+  life that is not made up, two real computers or a friend's real Athena in the bar, and a native reader of the Arabic.

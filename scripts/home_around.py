@@ -28,11 +28,14 @@ from athena.people import roster, streams
 from athena.people.friends import Friends, _Friend
 from athena.people.keys import Keys
 from athena.usage.accounts import DEFAULT_ID, mark, source_of
+from athena.usage.pace import Point, outlook
 from athena.usage.readers import Programs
 
 HOUR = timedelta(hours=1)
 CAPTURED = Path(__file__).resolve().parent.parent / "tests/fixtures"
 MODEL = "claude-opus-5-5"
+ON_PACE_PCT = 10.0  # the settings `pace_band_pct` and, below, `poll_min` as they come
+EVERY = timedelta(minutes=15)
 CLAUDE, STUDIO_CLAUDE, CHATGPT = "robin@home.example", "studio@home.example", "made-up-chatgpt-account"
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -118,21 +121,27 @@ def _told(
     """One way as another computer says it in its hello (`usage/across.py`)."""
     out: dict[str, Any] = {"id": ident, "engine": engine, "state": "ok", "in_use": False} | more
     if plan is not None:
-        read = now - timedelta(minutes=4)
-        said = {limit.ident: limit.at(read, filled) for limit in plan.limits}
         out["who"] = mark(engine, plan.account)  # type: ignore[arg-type]
-        out["windows"] = [
-            {
-                "id": limit.ident,
-                "used_pct": said[limit.ident][0],
-                "resets_at": clock.iso(said[limit.ident][1]),
-                "length_s": int(limit.length.total_seconds()),
-                "read_at": clock.iso(read),
-                "pace": "on_pace",
-            }
-            for limit in plan.limits
-        ]
+        read = filled - timedelta(minutes=4) + (now - filled) // EVERY * EVERY
+        out["windows"] = [_read(limit, read, filled) for limit in plan.limits]
     return out
+
+
+def _read(limit: Limit, read: datetime, filled: datetime) -> dict[str, Any]:
+    """A limit as another computer read it once an hour, with the outlook it works out from that."""
+    used, ends = limit.at(read, filled)
+    length_s = int(limit.length.total_seconds())
+    hours = [(read - back * HOUR, *limit.at(read - back * HOUR, filled)) for back in range(24, -1, -1)]
+    ahead = outlook([Point(at, u) for at, u, e in hours if e == ends], ends, length_s, ON_PACE_PCT)
+    out = {
+        "id": limit.ident,
+        "used_pct": used,
+        "resets_at": clock.iso(ends),
+        "length_s": length_s,
+        "read_at": clock.iso(read),
+        "pace": ahead.pace,
+    }
+    return out | ({"run_out_at": clock.iso(ahead.run_out_at)} if ahead.run_out_at is not None else {})
 
 
 HOME_PLAN = Plan(
@@ -410,8 +419,7 @@ def put(daemon: Daemon, life: str, ids: dict[str, str], folder: Path) -> None:
     filled = clock.now().replace(microsecond=0)
     around = LIVES[life](filled)
     _plans(daemon, around, filled)
-    if around.computers:
-        _computers(daemon, around, folder, filled)
+    _computers(daemon, around, folder, filled)
     if around.friends:
         roster.keys_for(daemon)
         _friends(daemon, around, ids, filled)

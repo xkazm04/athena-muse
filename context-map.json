@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 41,
-    "files": 1901
+    "files": 1925
   },
   "groups": [
     {
@@ -321,6 +321,7 @@
         "scripts/usage_seam.py",
         "src/athena/usage/__init__.py",
         "src/athena/usage/accounts.py",
+        "src/athena/usage/across.py",
         "src/athena/usage/acting.py",
         "src/athena/usage/admin_keys.py",
         "src/athena/usage/costs.py",
@@ -333,6 +334,7 @@
         "src/athena/usage/routes.py",
         "src/athena/usage/tools.py",
         "tests/test_usage_accounts.py",
+        "tests/test_usage_across.py",
         "tests/test_usage_admin_keys.py",
         "tests/test_usage_costs.py",
         "tests/test_usage_holds.py",
@@ -808,6 +810,7 @@
         "home"
       ],
       "file_paths": [
+        "scripts/home_around.py",
         "scripts/home_fixture.py",
         "src/athena/admission.py",
         "src/athena/contracts/home.py",
@@ -822,6 +825,7 @@
         "tests/store_kit.py",
         "tests/test_export.py",
         "tests/test_home.py",
+        "tests/test_home_around.py",
         "tests/test_home_days.py",
         "tests/test_home_fixture.py",
         "tests/test_space_admission.py",
@@ -1702,6 +1706,7 @@
         "src/athena/people/cli.py",
         "src/athena/people/delivery.py",
         "src/athena/people/envelope.py",
+        "src/athena/people/friends.py",
         "src/athena/people/inbound.py",
         "src/athena/people/items.py",
         "src/athena/people/keys.py",
@@ -1725,6 +1730,7 @@
         "tests/peer_phone/app.test.mjs",
         "tests/peer_phone/turn.test.mjs",
         "tests/people_kit.py",
+        "tests/people_net_kit.py",
         "tests/rig_kit.py",
         "tests/test_contract_people.py",
         "tests/test_peer.py",
@@ -1735,6 +1741,7 @@
         "tests/test_peer_replicate.py",
         "tests/test_peer_setup.py",
         "tests/test_people_envelope.py",
+        "tests/test_people_friends.py",
         "tests/test_people_members.py",
         "tests/test_people_routes.py",
         "tests/test_people_simulator.py",
@@ -2333,6 +2340,7 @@
         "apps/desktop/src/lumen/shell/Look.tsx",
         "apps/desktop/src/lumen/shell/LumenShell.tsx",
         "apps/desktop/src/lumen/shell/Panel.tsx",
+        "apps/desktop/src/lumen/shell/Pop.tsx",
         "apps/desktop/src/lumen/shell/Sheet.tsx",
         "apps/desktop/src/lumen/shell/Voice.tsx",
         "apps/desktop/src/lumen/shell/api.ts",
@@ -2344,6 +2352,7 @@
         "apps/desktop/src/lumen/shell/cut.test.tsx",
         "apps/desktop/src/lumen/shell/describe.tsx",
         "apps/desktop/src/lumen/shell/dock.css",
+        "apps/desktop/src/lumen/shell/fit.ts",
         "apps/desktop/src/lumen/shell/frame.css",
         "apps/desktop/src/lumen/shell/hold.test.tsx",
         "apps/desktop/src/lumen/shell/keys.ts",
@@ -2395,7 +2404,7 @@
       "name": "home-ui",
       "group": "shell",
       "category": "ui",
-      "description": "Home as three distances from her (one thing, today, everything), and she in the app: her seat, her corner on every other page, what she is doing and when she rests.",
+      "description": "Home as three distances from her (one thing, today, everything), its bar (what she can think with, the devices, the friends), and she in the app: her seat, her corner on every other page, what she is doing and when she rests.",
       "keywords": [
         "home",
         "today",
@@ -2404,9 +2413,23 @@
         "what waits",
         "what is new",
         "avatar",
-        "corner"
+        "corner",
+        "plans left",
+        "friends online"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/around/Company.tsx",
+        "apps/desktop/src/lumen/around/Line.tsx",
+        "apps/desktop/src/lumen/around/Ways.tsx",
+        "apps/desktop/src/lumen/around/around.css",
+        "apps/desktop/src/lumen/around/around.test.tsx",
+        "apps/desktop/src/lumen/around/model.test.ts",
+        "apps/desktop/src/lumen/around/model.ts",
+        "apps/desktop/src/lumen/around/store.test.ts",
+        "apps/desktop/src/lumen/around/store.ts",
+        "apps/desktop/src/lumen/around/testing/around.ts",
+        "apps/desktop/src/lumen/around/words.test.ts",
+        "apps/desktop/src/lumen/around/words.ts",
         "apps/desktop/src/lumen/her/Corner.test.tsx",
         "apps/desktop/src/lumen/her/Corner.tsx",
         "apps/desktop/src/lumen/her/Her.test.tsx",
@@ -2443,6 +2466,7 @@
         "apps/desktop/src/lumen/home/model.test.ts",
         "apps/desktop/src/lumen/home/model.ts",
         "apps/desktop/src/lumen/home/near.css",
+        "apps/desktop/src/lumen/home/now.ts",
         "apps/desktop/src/lumen/home/poses.test.ts",
         "apps/desktop/src/lumen/home/poses.ts",
         "apps/desktop/src/lumen/home/ridge.test.ts",
@@ -2459,7 +2483,7 @@
         "apps/desktop/src/lumen/home/Home.tsx",
         "apps/desktop/src/lumen/her/Corner.tsx"
       ],
-      "api_surface": "GET /home"
+      "api_surface": "GET /home, GET /usage/across, GET /people/friends"
     },
     {
       "id": "places-ui",
@@ -2537,6 +2561,7 @@
         "apps/desktop/src/lumen/gates/literals.test.ts",
         "apps/desktop/src/lumen/gates/sheets.test.ts",
         "apps/desktop/src/lumen/gates/tint.test.ts",
+        "apps/desktop/src/lumen/locale/ar.around.ts",
         "apps/desktop/src/lumen/locale/ar.character.ts",
         "apps/desktop/src/lumen/locale/ar.codes.ts",
         "apps/desktop/src/lumen/locale/ar.decision.ts",
@@ -2570,6 +2595,7 @@
         "apps/desktop/src/lumen/locale/check.ts",
         "apps/desktop/src/lumen/locale/codes.json",
         "apps/desktop/src/lumen/locale/cost.ts",
+        "apps/desktop/src/lumen/locale/en.around.ts",
         "apps/desktop/src/lumen/locale/en.character.ts",
         "apps/desktop/src/lumen/locale/en.codes.ts",
         "apps/desktop/src/lumen/locale/en.decision.ts",

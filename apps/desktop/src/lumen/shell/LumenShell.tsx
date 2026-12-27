@@ -31,6 +31,8 @@ import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
 import { Her } from "../her/Her";
+import { Company } from "../around/Company";
+import { Ways } from "../around/Ways";
 import { Distance } from "../home/Distance";
 import { useHomeKind } from "../home/kind";
 import "./frame.css";
@@ -240,6 +242,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   // Home is one of several for now (home/kind.ts); the living ones have the window for themselves
   const homeKind = useHomeKind((s) => s.kind);
   const home = stage === "home" && homeKind !== "panels" ? homeKind : undefined;
+  // what stands around her opened over one home, not over the next
+  useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
   // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
   const reply = home ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
@@ -348,6 +352,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           stage={stage}
           reply={home ? "float" : prefs.reply}
           middle={home ? <Distance /> : null}
+          before={home ? <Ways /> : null}
+          after={home ? <Company /> : null}
           palette={palette}
           seal={seal}
           blueprint={owner?.blueprint ?? "none"}
