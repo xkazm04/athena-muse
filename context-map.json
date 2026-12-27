@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1849
+    "files": 1851
   },
   "groups": [
     {
@@ -2117,11 +2117,13 @@
         "apps/desktop/src/lumen/meeting/stage/painter.ts",
         "apps/desktop/src/lumen/meeting/stage/parts.test.ts",
         "apps/desktop/src/lumen/meeting/stage/parts.ts",
+        "apps/desktop/src/lumen/meeting/stage/places.test.ts",
         "apps/desktop/src/lumen/meeting/stage/places.ts",
         "apps/desktop/src/lumen/meeting/stage/portrait.ts",
         "apps/desktop/src/lumen/meeting/stage/profile.ts",
         "apps/desktop/src/lumen/meeting/stage/relief-word.test.ts",
         "apps/desktop/src/lumen/meeting/stage/relief-word.ts",
+        "apps/desktop/src/lumen/meeting/stage/reliefs.test.ts",
         "apps/desktop/src/lumen/meeting/stage/reliefs.ts",
         "apps/desktop/src/lumen/meeting/stage/scene.test.ts",
         "apps/desktop/src/lumen/meeting/stage/scene.ts",

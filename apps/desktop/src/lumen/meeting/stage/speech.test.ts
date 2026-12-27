@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { Track, VoiceNow } from "../types";
-import { mouthAt, SHAPE, Speech, stressIn } from "./speech";
+import { mouthAt, mouthOf, SHAPE, Speech, stressIn } from "./speech";
 
 /** Each sound takes 100 ms. */
 const track = (ph: string): Track => ({ ph, at: Array.from({ length: ph.length + 1 }, (_, i) => i * 100), w: [], c: [] });
@@ -33,6 +33,36 @@ describe("the shape of her mouth", () => {
 
   it("is at rest before, after and without words", () => {
     for (const shape of [mouthAt(track("a"), -500), mouthAt(track("a"), 900), mouthAt(null, 0)]) expect(Math.max(...shape)).toBe(0);
+  });
+});
+
+describe("a voice of which only the sound is known", () => {
+  /** A sound that turns around every `n` of its numbers. */
+  const wave = (n: number) => Float32Array.from({ length: 200 }, (_, i) => (Math.floor(i / n) % 2 ? -0.5 : 0.5));
+  const mouth = (loud: number, n: number) => mouthOf(loud, wave(n), new Float32Array(SHAPE.length));
+  const of = (shape: Float32Array, name: (typeof SHAPE)[number]) => shape[SHAPE.indexOf(name)]!;
+
+  it("opens her mouth as far as it is loud, wide for a bright sound and round for a dark one", () => {
+    expect(of(mouth(0.6, 40), "jaw")).toBeGreaterThan(of(mouth(0.2, 40), "jaw") * 2);
+    const [dark, bright] = [mouth(0.6, 60), mouth(0.6, 3)];
+    expect(of(dark, "pucker")).toBeGreaterThan(of(bright, "pucker"));
+    expect(of(bright, "stretch")).toBeGreaterThan(of(dark, "stretch"));
+    expect(Math.max(...mouth(0, 5))).toBe(0);
+  });
+
+  it("moves her lips all the same, and each louder beginning is one stress", () => {
+    const s = new Speech();
+    const move = (loud: number) => s.move(0.016, { t: 1, loud, wave: wave(12), talking: true, track: null }, true);
+    let stresses = 0;
+    for (const loud of [0, 0, 0.7, 0.7, 0.7, 0.1, 0.1]) {
+      for (let i = 0; i < 6; i++) {
+        move(loud);
+        if (s.stress) stresses++;
+      }
+    }
+    expect(stresses).toBe(1);
+    for (let i = 0; i < 20; i++) move(0.7);
+    expect(s.shape[0]).toBeGreaterThan(0.2);
   });
 });
 

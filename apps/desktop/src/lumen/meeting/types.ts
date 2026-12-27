@@ -53,6 +53,8 @@ export interface StageGoals {
   tilt: number;
   /** She steps aside, in units of her world. */
   hx: number;
+  /** A form that stands on the line is as large as the line is high: so many times that. */
+  near: number;
   /** She is thinking, 0 to 1. */
   think: number;
 
@@ -142,6 +144,10 @@ export interface Stage {
   /** The picture the lines can rise into, chosen from the wish. `wish`: its words, for `own`: the one that
    *  matters stands up out of the lines. */
   picture(of: PictureOf, wish?: string): void;
+  /** Any other picture for the lines (stage/reliefs.ts). The same key again changes nothing. */
+  engrave(sheet: Sheet): void;
+  /** She is seen through a round window that is all there is: her own cut for small sizes fills it. */
+  through: boolean;
 
   /** Where things are on the page. */
   at(anchor: Anchor): Point;
@@ -170,6 +176,24 @@ export interface SleepPose {
 
 /** What the lines can rise into. `own` is the picture for a wish that has none of its own. */
 export type PictureOf = "japan" | "wedding" | "flat" | "own";
+
+/** One point of a picture: its height, how much of it is there, how bright it is, and 1 where it is yours. */
+export type ReliefPoint = [height: number, there: number, bright: number, yours: number];
+/** x from -aspect to aspect, y from -1 at the bottom to 1. Nothing is there unless it is said. */
+export type DrawPoint = (x: number, y: number, out: ReliefPoint, column: number, row: number) => void;
+
+/** A picture the lines can rise into: how it is drawn, and in how many points. */
+export interface Sheet {
+  key: string;
+  /** Made when its turn comes. */
+  draw: () => DrawPoint;
+  columns?: number;
+  rows?: number;
+  /** In the dark, light falls on it from before it, not from above: it is seen from its foot, like a landscape. */
+  before?: boolean;
+  /** It needs something that may still be on its way: it is drawn again when that is there. */
+  when?: (again: () => void) => void;
+}
 
 // ---------- the line ----------------------------------------------------------------------------------
 

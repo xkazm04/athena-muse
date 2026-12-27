@@ -22,6 +22,9 @@ export interface Definition {
   only?: Partial<Record<Kind, readonly string[]>>;
   /** The person's own sign on the line, which can make room for words. */
   you?: Seat;
+  /** A circle around her face, and what a small window shows when that is not her face. */
+  face: readonly [x: number, y: number, radius: number];
+  sign?: readonly [x: number, y: number, radius: number];
   make(gl: Gl, tools: Record<string, unknown>): Promise<Live>;
 }
 
@@ -113,6 +116,7 @@ export class Body implements Member {
   readonly waking = new Waking();
   readonly one: boolean;
   readonly size: readonly [number, number];
+  readonly sign: readonly [x: number, y: number, radius: number];
   private readonly teller: Teller;
   private readonly hop = new Hop();
   private freed = false;
@@ -127,6 +131,7 @@ export class Body implements Member {
   ) {
     this.one = !definition.only;
     this.size = [definition.w, definition.h];
+    this.sign = definition.sign ?? definition.face;
     this.teller = new Teller(s);
   }
 

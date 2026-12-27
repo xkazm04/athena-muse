@@ -33,6 +33,8 @@ export interface DrawnStage extends Stage {
   readonly soft: boolean;
   /** Nothing on it moves: it need not be drawn again. */
   readonly resting: boolean;
+  /** A picture for the lines is still being worked out, or on its way up. */
+  readonly drawing: boolean;
   /** The light of the window she stands in, while that is another than the page's. */
   readonly pane: Light | null;
   /** Her words as they lie there now; null when none do. */
@@ -160,6 +162,13 @@ export function createStage(canvas: HTMLCanvasElement, how: StageHow): DrawnStag
       return words.there ? words.goal : null;
     },
     picture: (of, wish = "") => theatre.picture(of, wish),
+    engrave: (sheet) => theatre.engrave(sheet),
+    get through() {
+      return theatre.through;
+    },
+    set through(on) {
+      theatre.through = on;
+    },
 
     at([x, y]: Anchor): Point {
       const v = view();
@@ -184,6 +193,9 @@ export function createStage(canvas: HTMLCanvasElement, how: StageHow): DrawnStag
     detail: 0,
     get soft() {
       return theatre.soft;
+    },
+    get drawing() {
+      return theatre.drawing;
     },
     get resting() {
       return theatre.restsAt(string) && numbers.resting() && speech.resting && pointer.on < 0.002 && pointer.asked < 0.002;
