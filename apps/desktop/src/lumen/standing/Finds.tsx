@@ -23,10 +23,19 @@ const FOUND = "found";
 /** A site however it is reached: a schedule that moved to https or `www.` keeps what it found before. */
 const siteOf = (origin: string): string => origin.replace(/^https?:\/\/(www\.)?/, "");
 
-const foundBy = (routine: Routine, note: RecordItem): boolean => {
-  const tags = note.body.tags;
-  return Array.isArray(tags) && tags.includes(FOUND) && note.origin?.kind === "site" && siteOf(note.origin.ref) === siteOf(originOf(routine.url));
-};
+/** The notes schedules kept, by the site they came from: each note is read once, however many schedules there are. */
+function bySite(notes: readonly RecordItem[]): Map<string, RecordItem[]> {
+  const sites = new Map<string, RecordItem[]>();
+  for (const note of notes) {
+    const tags = note.body.tags;
+    if (!Array.isArray(tags) || !tags.includes(FOUND) || note.origin?.kind !== "site") continue;
+    const site = siteOf(note.origin.ref);
+    const there = sites.get(site);
+    if (there) there.push(note);
+    else sites.set(site, [note]);
+  }
+  return sites;
+}
 
 const textOf = (v: unknown): string => (typeof v === "string" ? v : "");
 
@@ -88,14 +97,17 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
     };
   }, [spaceId, mine.length, ran, n]);
 
+  const list = notes?.spaceId === spaceId ? notes.list : null;
+  const sites = useMemo(() => bySite(list ?? []), [list]);
+  // the hours said beside each move with the minute; the notes were read when they came
   return useMemo(() => {
     if (!project || !mine.length) return null;
-    const list = notes?.spaceId === spaceId ? notes.list : null;
-    const found = list ? list.filter((note) => mine.some((r) => foundBy(r, note))) : [];
+    const foundBy = (r: Routine): RecordItem[] => sites.get(siteOf(originOf(r.url))) ?? [];
+    const n = [...new Set(mine.map((r) => siteOf(originOf(r.url))))].reduce((sum, site) => sum + (sites.get(site)?.length ?? 0), 0);
     return {
       id: "finds",
       title: t("standing.finds.title"),
-      sub: list ? t("standing.finds.sum", { n: found.length }) : undefined,
+      sub: list ? t("standing.finds.sum", { n }) : undefined,
       span: 4, // beside the answer a project was kept with, or among the report's parts
       rows: 2,
       state: failed && !list ? "error" : list ? "ready" : "loading",
@@ -114,20 +126,18 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
                 </small>
                 <Blind routine={r} />
               </li>,
-              ...found
-                .filter((note) => foundBy(r, note))
-                .map((note) => (
-                  <li key={note.id} className="lm-st-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
-                    <b dir="auto">{titleOf(note)}</b>
-                    <Figure note={note} />
-                    <small>{since(note.created, now)}</small>
-                  </li>
-                )),
-              ...(found.some((note) => foundBy(r, note)) ? [] : [<li key={`${r.id}-none`} className="lm-st-find lm-st-find--none">{t("standing.finds.none")}</li>]),
+              ...foundBy(r).map((note) => (
+                <li key={note.id} className="lm-st-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
+                  <b dir="auto">{titleOf(note)}</b>
+                  <Figure note={note} />
+                  <small>{since(note.created, now)}</small>
+                </li>
+              )),
+              ...(foundBy(r).length ? [] : [<li key={`${r.id}-none`} className="lm-st-find lm-st-find--none">{t("standing.finds.none")}</li>]),
             ])}
           </Fit>
         </div>
       ) : undefined,
     };
-  }, [project, spaceId, mine, notes, failed, now]);
+  }, [project, mine, list, sites, failed, now]);
 }
