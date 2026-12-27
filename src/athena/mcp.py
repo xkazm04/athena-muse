@@ -248,17 +248,16 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
     from athena.browser import actions as browser
     from athena.records import actions as records
     from athena.report import chat as report_parts
-    from athena.turn import TOOLS
+    from athena.turn import TOOLS, memory_tools
     from athena.usage import tools as usage_tools
 
     if daemon.spaces.is_need(space_id):  # a need keeps nothing in memory and has no project to change
         from athena.needs import turn as need_turn
 
         return need_turn.tools(daemon, space_id, hers=hers)
-    names = ["recall", "remember", "forget"]
+    tools = memory_tools(space_id)
     if space_id != "":
-        names += ["propose_brief", "add_app"]
-    tools = [TOOLS[n] for n in names]  # type: ignore[index]
+        tools += [TOOLS["propose_brief"], TOOLS["add_app"]]
     tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
     # the person's plans, a schedule they ask for (LIFECYCLE.md, 5) and a roadmap's goal: never an app's
     if hers:

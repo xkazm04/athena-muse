@@ -309,11 +309,12 @@ def test_a_card_signed_after_its_project_closed_keeps_nothing_and_waits(signing:
 
 
 def test_a_core_fact_from_a_tainted_turn_reaches_paired_devices_only_once_signed(signing: Daemon) -> None:
-    """Core facts replicate (ADR 0017); a fact a tainted turn asked for is not there to replicate until
-    the person signs it."""
+    """Core facts replicate (ADR 0017), but for the personal ones (ADR NEXT-pa); a fact a tainted turn asked
+    for is not there to replicate until the person signs it."""
     with live() as source:
         turn.dispatch(signing, "", ToolCall("c1", "no_such_tool", {}), source=source)
-        done = remember(signing, "", source)
+        call = ToolCall("r1", "remember", {"text": FACT, "for": "everywhere"})
+        done = turn.dispatch(signing, "", call, source=source)
     assert done.card is not None
     assert signing.memory.replicable_page(None, None, 10) == []
     signing.gate.resolve(done.card["id"], "approve")

@@ -13,6 +13,7 @@ from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.memory import LINE_MAX
 from athena.usage.params import Params
+from taint_kit import live
 
 QUESTIONS = (
     "what did we say about the garden beds",
@@ -235,7 +236,8 @@ def test_the_recall_tool_still_finds_a_recent_exchange_and_names_it_for_forget(
     say(daemon, "The spare key is under the pot", "Under the pot.")
     mem_id = only_episode(daemon, "spare key")
     assert recalled(say(daemon, "forget about the spare key", "Let me look.")) == []
-    found = turn.dispatch(daemon, "", ToolCall("c1", "recall", {"query": "spare key pot"}))
+    with live() as source:  # a turn of hers: nobody else finds an exchange of core (ADR NEXT-pa)
+        found = turn.dispatch(daemon, "", ToolCall("c1", "recall", {"query": "spare key pot"}), source=source)
+        filed = turn.dispatch(daemon, "", ToolCall("c2", "forget", {"id": mem_id}), source=source)
     assert re.search(rf"- \[{mem_id}\] \(kept [0-9-]+\) Person: The spare key", found.result)
-    filed = turn.dispatch(daemon, "", ToolCall("c2", "forget", {"id": mem_id}))
     assert filed.card is not None

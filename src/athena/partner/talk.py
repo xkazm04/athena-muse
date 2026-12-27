@@ -31,6 +31,8 @@ class Talk:
     marker: marker.Marker = field(default_factory=marker.Marker)
     #: Set once her marker was read and named something there is; None: she was not sure.
     now: Focus | None = None
+    #: Her marker was looked up: the first one she wrote stands, whatever it named.
+    read: bool = False
 
 
 def begun(daemon: Daemon) -> Talk:
@@ -98,8 +100,9 @@ def through[R](
 
 def _said(daemon: Daemon, talk: Talk) -> Generator[dict[str, Any]]:
     """The `focus` event, once: the first marker she wrote stands for the turn."""
-    if talk.now is not None or not talk.marker.words:
+    if talk.read or not talk.marker.words:
         return
+    talk.read = True
     talk.now = marker.resolve(daemon, talk.marker.words)
     if talk.now is not None:
         yield {"type": "focus", "focus": talk.now}

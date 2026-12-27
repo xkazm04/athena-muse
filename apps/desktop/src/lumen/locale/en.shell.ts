@@ -289,6 +289,7 @@ export const shell = {
   "sheet.field.trusts": "Site she will trust",
   "sheet.field.goal": "Goal",
   "sheet.field.task": "Task",
+  "sheet.field.handed_to": "Handed to",
   "sheet.field.step": "Step",
   "sheet.field.pairs": "To pair",
   "sheet.field.notionPage": "Page",

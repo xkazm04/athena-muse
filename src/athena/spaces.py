@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
+from athena import engine as engine_mod
 from athena import leftovers
 from athena.busy import Busy
 from athena.clock import mint, now_iso
@@ -30,6 +31,7 @@ from athena.contracts import (
     Palette,
     Phrase,
     PhraseValue,
+    SightClosed,
     SpaceCounts,
     SpaceErased,
     SpaceGoals,
@@ -37,7 +39,8 @@ from athena.contracts import (
     SpaceSummary,
 )
 from athena.errors import ApiError
-from athena.memory import keep_gone, unheld
+from athena.keys import KeyStore
+from athena.memory import forget_about, keep_gone, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.settings import ACTIVE_SPACE_KEY, Settings
 from athena.store import (
@@ -72,8 +75,9 @@ class Marks(NamedTuple):
     goals: dict[str, SpaceGoals]  # an open-ended project's
 
 
-#: Every project's memory counts, newest open draft and marks, read once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], Marks]
+#: Every project's memory counts, newest open draft and marks, and which are closed to the talk outside
+#: them, read once for the list (ADR 0061).
+Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], Marks, dict[str, SightClosed]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -226,6 +230,36 @@ def character_of(raw: Any, by: CharacterBy) -> Character:
     return cast("Character", out)
 
 
+#: Core's turns that were about a project, or in which she spoke of it first (ADR NEXT-pa): an opening, a
+#: nudge, how a handed task ended. Such a turn is one part, which holds the id of each project it names.
+#: Known by the part and not by answering nothing: a reply stored before `answers` was kept says that too.
+_TURNS_ABOUT_IT = (
+    "space_id = '' AND (focus_space = :id OR (role = 'athena' "
+    "AND json_extract(parts, '$[0].kind') IN ('opening', 'nudge', 'handed') AND instr(parts, :id) > 0))"
+)
+
+
+def _forget_cards(db: sqlite3.Connection, space_id: str) -> None:
+    """In the erase's transaction: core's cards that would do something in the project, waiting or settled,
+    with what came of them, and the lines that show them in a talk that was not about it (ADR NEXT-pa)."""
+    cards = db.execute(
+        "SELECT id, label FROM cards WHERE space_id = '' AND action IN ('remember', 'hand_over') "
+        "AND json_extract(args, '$.space_id') = ?",
+        (space_id,),
+    ).fetchall()
+    for card_id, label in cards:
+        shown = db.execute(
+            "SELECT id, parts FROM turns WHERE space_id = '' AND instr(parts, ?) > 0", (card_id,)
+        ).fetchall()
+        for turn_id, parts in shown:
+            left = [p for p in json.loads(parts) if card_id != p.get("card_id") and label != p.get("label")]
+            db.execute("UPDATE turns SET parts = ? WHERE id = ?", (json.dumps(left), turn_id))
+        db.execute("UPDATE turns SET card_id = NULL WHERE card_id = ?", (card_id,))
+        for table in ("receipts", "operations"):
+            db.execute(f"DELETE FROM {table} WHERE card_id = ?", (card_id,))
+        db.execute("DELETE FROM cards WHERE id = ?", (card_id,))
+
+
 def _stored_character(text: str | None) -> Character | None:
     """The character a row keeps, while it still checks; one kept under axes or presets that have since
     changed reads as none chosen, never as a guess."""
@@ -236,6 +270,15 @@ def _stored_character(text: str | None) -> Character | None:
         return character_of(raw, "athena" if raw.get("by") == "athena" else "person")
     except (ValueError, AttributeError, ApiError):
         return None
+
+
+def _stays(engine: str, model: str) -> bool:
+    """Whether a turn's words stay on this computer on this engine and model: local-only's own rule (ADR
+    0034), and no model that its maker's servers answer for."""
+    engine_id = engine_mod.known(engine)
+    if engine_id is None or engine_mod.leaves_device(engine_id):
+        return False
+    return engine_id != "local" or not engine_mod.runs_elsewhere(model or engine_mod.engine_model(engine_id))
 
 
 class Spaces:
@@ -298,13 +341,40 @@ class Spaces:
                 of[r["mark"]].add(r["space_id"])
         return marks
 
-    def _grouped(self, space_id: str | None) -> Grouped:
-        return self._counts(space_id), self._drafts(space_id), self._marked(space_id)
+    def _grouped(self, space_id: str | None, rows: builtins.list[sqlite3.Row]) -> Grouped:
+        closed_to_talk = self.closed_to_talk(rows)
+        return self._counts(space_id), self._drafts(space_id), self._marked(space_id), closed_to_talk
+
+    def closed_to_talk(self, rows: builtins.list[sqlite3.Row]) -> dict[str, SightClosed]:
+        """Which of these rows of `spaces` the conversation outside any project may not read, and why (ADR
+        NEXT-pa). The person's own word stands. Without one, a project on an engine of its own whose words
+        stay on this computer, or one this version does not know, is closed while that conversation's leave
+        it. A project without an engine of its own runs on the same one, so nothing more is read for it."""
+        out: dict[str, SightClosed] = {r["id"]: "off" for r in rows if r["partner_sight"] == 0}
+        kept_here = [
+            r["id"]
+            for r in rows
+            if r["partner_sight"] is None
+            and (own := (r["engine"] or "").strip())
+            and (engine_mod.known(own) is None or _stays(own, r["model"] or ""))
+        ]
+        if kept_here and not self._talk_stays():
+            out |= dict.fromkeys(kept_here, "local")
+        return out
+
+    def _talk_stays(self) -> bool:
+        """Whether the words of the conversation outside any project stay on this computer."""
+        settings = Settings(self._store)
+        try:
+            engine_id = engine_mod.choose(KeyStore(self._data_dir), settings.engine_choice())
+        except engine_mod.EngineError:  # none this version can name: no project's words are risked on it
+            return False
+        return _stays(engine_id, settings.engine_model())
 
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
         """One project's summary. `grouped`: every project's memory counts, open drafts and marks, read once
         for the list (ADR 0061); without it, this project's are read."""
-        counted, drafts, marks = grouped or self._grouped(r["id"])
+        counted, drafts, marks, closed_to_talk = grouped or self._grouped(r["id"], [r])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -321,6 +391,8 @@ class Spaces:
             summary["kinds"] = kinds
         if r["core_recall"] == 0:  # ADR 0038: omitted while core's facts come in (the default)
             summary["core_recall"] = False
+        if r["id"] in closed_to_talk:  # ADR NEXT-pa: omitted while the talk outside it may read it
+            summary["partner_sight"] = closed_to_talk[r["id"]]
         if r["phase"] in ("delivered", "closed"):  # omitted while active
             summary["phase"] = r["phase"]
         if r["life"] in ("once", "open"):  # omitted for a static project, the default
@@ -370,7 +442,7 @@ class Spaces:
 
     def _listed(self, where: str) -> builtins.list[SpaceSummary]:
         rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
-        grouped = self._grouped(None)
+        grouped = self._grouped(None, rows)
         return [self._summary(r, grouped) for r in rows]
 
     def is_need(self, space_id: str) -> bool:
@@ -540,6 +612,16 @@ class Spaces:
         )
         return self.get(space_id)
 
+    def set_partner_sight(self, space_id: str, on: Any) -> SpaceSummary:
+        """Whether the conversation outside any project may read this one (ADR NEXT-pa): the person's word,
+        over what its engine would say. It is no work in the project, so `updated` stays. Core has no
+        switch: ApiError("unknown_ref")."""
+        if not isinstance(on, bool):
+            raise _bad("on must be true or false")
+        self.get(space_id)  # unknown_ref first, core included
+        self._store.run("UPDATE spaces SET partner_sight = ? WHERE id = ?", (1 if on else 0, space_id))
+        return self.get(space_id)
+
     def engine_of(self, space_id: str) -> tuple[str, str] | None:
         """The project's own engine and model ("" for the engine's default), or None when it follows
         the Settings choice (and for the core, which has no engine of its own)."""
@@ -578,8 +660,10 @@ class Spaces:
         (ADR 0066), then the space.
         Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
-        memories go, so its words are in no file. A file another program holds does not stop it: `left`
-        is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
+        memories go, so its words are in no file. What was said about it outside any project goes too: core's
+        memories and turns about it, what she said first of it, and the cards that would have done something
+        in it (ADR NEXT-pa); they are counted with its own. A file another program holds does not stop it:
+        `left` is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
         folder waits for `settle`."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
@@ -592,7 +676,9 @@ class Spaces:
                     "SELECT kind, COUNT(*) AS n FROM memory WHERE space_id = ? GROUP BY kind", (space_id,)
                 )
             }
-            turns = db.execute("SELECT COUNT(*) FROM turns WHERE space_id = ?", (space_id,)).fetchone()[0]
+            its_turns = f"space_id = :id OR ({_TURNS_ABOUT_IT})"
+            found = db.execute(f"SELECT COUNT(*) FROM turns WHERE {its_turns}", {"id": space_id})
+            (turns,) = found.fetchone()
             drafts = [r[0] for r in db.execute("SELECT id FROM drafts WHERE space_id = ?", (space_id,))]
             sealed = [
                 r[0]
@@ -602,6 +688,9 @@ class Spaces:
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
+            also = forget_about(db, space_id, now_iso())  # ADR NEXT-pa: before the turns that name it go
+            db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
+            _forget_cards(db, space_id)
             # ADR 0066: a shared project's people go with it: every membership, open invitation, the
             # offer that brought it here, its envelopes and its outbox. Nobody is told; nothing is sent.
             for (share_id,) in db.execute(
@@ -649,8 +738,8 @@ class Spaces:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))
         out: SpaceErased = {
             "id": space_id,
-            "episodes": counts.get("episode", 0),
-            "facts": counts.get("fact", 0),
+            "episodes": counts.get("episode", 0) + also["episodes"],
+            "facts": counts.get("fact", 0) + also["facts"],
             "turns": turns,
         }
         if left:

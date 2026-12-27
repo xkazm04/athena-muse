@@ -56,15 +56,21 @@ NEVER = (
 )
 
 
+#: After the preferences, outside any project: there she is company too (partner/voice.py).
+TALKING = 'While just talking, "Just talking" below takes the place of the length and the tone above.'
+
+
 def instructions(manner: Manner, *, talk: bool = False) -> str:
     """Her instructions for this manner: a heading and one line per preference, then the rule that
-    holds whatever they say. `talk`: outside any project, where she is company too (partner/voice.py)."""
+    holds whatever they say. `talk`: outside any project, where the length and the tone give way while the
+    person just talks; challenge, check-ins and the rule stand as they are."""
     lines = (
         LENGTH[manner["length"]],
         WARMTH[manner["warmth"]],
         CHALLENGE[manner["challenge"]],
         CHECKINS[manner["checkins"]],
         NEVER,
+        *((TALKING,) if talk else ()),
     )
     return "## How to speak to this person\n" + "\n".join(f"- {line}" for line in lines)
 

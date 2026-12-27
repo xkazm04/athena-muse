@@ -359,7 +359,7 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
 
   hand_over: (card) => {
     const out = view(card.args);
-    out.arg("sheet.field.project", "name");
+    out.arg("sheet.field.handed_to", "name");
     out.arg("sheet.field.task", "task");
     out.arg("sheet.field.read", "read", readFrom(card));
     return out;

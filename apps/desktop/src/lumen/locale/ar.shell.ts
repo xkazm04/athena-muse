@@ -306,6 +306,7 @@ export const shell = {
   "sheet.field.trusts": "الموقع الذي ستثق به",
   "sheet.field.goal": "الهدف",
   "sheet.field.task": "المهمة",
+  "sheet.field.handed_to": "تُسلَّم إلى",
   "sheet.field.step": "الخطوة",
   "sheet.field.pairs": "للإقران",
   "sheet.field.notionPage": "الصفحة",

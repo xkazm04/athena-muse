@@ -54,6 +54,16 @@ describe("CardView", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  it("shows a task handed to a project whole, and what it was written after reading", () => {
+    const task = `Rewrite the reconnect step. ${"Keep the old test. ".repeat(30)}Stop when it passes.`;
+    const handed: Card = { ...card, action: "hand_over", label: "Hand this to Relay: Rewrite the reconnect step…", args: { space_id: "spc_2", name: "Relay", task } };
+    const { rerender } = render(<CardView card={handed} onDecide={vi.fn()} />);
+    expect(screen.getByText(task)).toBeTruthy();
+    expect(screen.queryByText(/Written after reading/)).toBeNull();
+    rerender(<CardView card={{ ...handed, args: { ...handed.args, read: "Relay's conversation" } }} onDecide={vi.fn()} />);
+    expect(screen.getByText("Written after reading: Relay's conversation")).toBeTruthy();
+  });
+
   it("gives an ordinary card no text to edit", () => {
     render(<CardView card={card} onDecide={vi.fn()} />);
     expect(screen.queryByRole("textbox")).toBeNull();
