@@ -102,7 +102,8 @@ Dune, Grains was finished after the second round.
 
 > THE CHANGE: only the lower edge of the battoulah. In the attached drawing it arches up in the middle and leaves a dark gap above the lips, and that gap looks like a moustache. This must be gone completely. The exact shape of the battoulah: a narrow level band across the brow; from its middle a thin straight vertical ridge like the keel of a small boat down over the nose; two large, wide, simple eye openings with a level upper edge; below them two broad cheek panels. THE CLOTH REACHES DOWN TO THE MOUTH: the lower end of the ridge is the LOWEST POINT of the whole piece and rests directly on the middle of the upper lip, and from there the lower edge rises to the left and to the right in one calm, shallow, straight line toward the ears, like the hull of a boat. NOT a Venetian or masquerade mask, no pointed corners, no wings. There is NO gap, NO arch and NO dark shape between the cloth and the lips; only her closed lips and her chin show below it. Everything else stays: pose, eyes, veil, hem, colours.
 
-That was a mistake: it made the square mask of Qatar and Bahrain.
+That was a mistake: it made the square mask of Qatar and Bahrain. The edge that rises over the lips is a real cut, the
+*burqu bushanab*.
 
 ## Fourth round: the cut of Dubai and Abu Dhabi
 

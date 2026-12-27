@@ -35,12 +35,18 @@ ways, and her head was turned towards us: about 15 degrees off, both eyes and bo
 | Battoulah, Leaves | a small folded leaf of burnished cloth | Ink |
 | Battoulah, Stitches | a stitch of metal thread | Flock |
 
-**The cut of the battoulah was looked up, late.** The first drawing and three rounds after it went by memory and were wrong:
-a half mask that ends above the lips, then a square one, which is the cut of Qatar and Bahrain. The two new builds now wear
-the one of Dubai and Abu Dhabi: a narrow band on the brow, large curved openings for the eyes, a stiff ridge, and a broad
-curved lower part that covers the mouth ([The National](https://www.thenationalnews.com/arts/37-a-burqa-made-by-a-local-craftswoman-2011-1.403023),
-[The Zay Initiative](https://thezay.org/the-story-behind-the-mask/), [Wikipedia](https://en.wikipedia.org/wiki/Battoulah)).
-The first drawing still has the wrong one and is kept only to compare.
+**The cuts of the battoulah were looked up, late.** About thirty are known. The traditional one of Dubai and Abu Dhabi has a
+narrow band on the brow, large curved openings for the eyes, a stiff ridge and a broad curved lower part that covers the
+mouth; the two new builds wear it. The first drawing happens to wear another real one: narrow above and below, its edge
+rising over the lips. It comes from Al Ain and is called *burqu bushanab*, the one with the moustache. Younger women
+wear it today on special occasions, and some people object to it because it covers so little. The square one, which the third
+round drew by mistake, belongs to Qatar and Bahrain. Sources:
+[The National](https://www.thenationalnews.com/arts/37-a-burqa-made-by-a-local-craftswoman-2011-1.403023),
+[The Zay Initiative](https://thezay.org/the-story-behind-the-mask/),
+[Goto, on the face mask in the UAE](https://park.itc.u-tokyo.ac.jp/UTCMES/wp-content/uploads/2022/01/2_04Goto1.pdf).
+
+**Two of them come to life** (chosen on 28 December 2026): the first drawing of Battoulah, as `battoulah`, and Battoulah,
+Stitches, as `stitches`: one contemporary cut and the traditional one. Their drawings by day are in [pictures](../pictures/).
 
 Names, light and colour are those of the first drawing. The words for them, and what each round got wrong, are in
 [prompts-shortlist.md](prompts-shortlist.md).
@@ -64,8 +70,8 @@ shoulders are covered by what she is made of. The stars have eight points, never
 ## Before anybody outside sees them
 
 - **Somebody from the Emirates has to look at them.** Battoulah above all, in all three drawings: it is worn by real women, and a
-  stylised one can be read as an honour or as a costume. Its cut follows three written sources and was not checked by
-  somebody who wears or sews one. The Sadu bands and the henna are in the manner of the craft and were not checked by
+  stylised one can be read as an honour or as a costume. Its cuts follow written sources and were not checked by somebody
+  who wears or sews one. The Sadu bands and the henna are in the manner of the craft and were not checked by
   somebody who knows it. The Arabic names are a draft, as all Arabic here is.
 - They were drawn with OpenAI's image model through Codex; its terms are to be read again before a release.
 
