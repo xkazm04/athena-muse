@@ -98,10 +98,18 @@ class BuildUps:
             raise ApiError("unknown_ref", "there is no such build-up")
         return row
 
-    def open(self) -> list[Kept]:
-        """The build-ups not signed yet, newest first."""
+    def open(self, project: str | None = None) -> list[Kept]:
+        """The build-ups not signed yet, newest first. `project` keeps those that grow that one; "" those
+        that belong to none."""
+        where: str = ""
+        params: tuple[str, ...] = ()
+        if project == "":
+            where = " AND space_id IS NULL"
+        elif project is not None:
+            where, params = " AND space_id = ? AND json_extract(body, '$.grows') = ?", (project, project)
         rows = self._store.query(
-            "SELECT body FROM buildups WHERE state != 'signed' ORDER BY updated DESC, rowid DESC"
+            f"SELECT body FROM buildups WHERE state != 'signed'{where} ORDER BY updated DESC, rowid DESC",
+            params,
         )
         return [self._read(r["body"]) for r in rows]
 

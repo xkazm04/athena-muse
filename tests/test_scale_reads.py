@@ -188,3 +188,20 @@ def test_the_totals_take_in_each_new_call_and_stay_what_adding_up_gives(daemon: 
 def added_up(daemon: Daemon) -> object:
     """The same totals added up again from the first call, by a ledger that has kept nothing."""
     return type(daemon.ledger)(daemon.store).page(1)["totals"]
+
+
+# --- unfinished build-ups --------------------------------------------------------------------------
+
+
+def test_unfinished_build_ups_are_one_projects_or_those_of_none(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    free = client.post("/buildups", json={"sentence": "Help me plan a garden."}).json()["id"]
+    grows = client.post("/buildups", json={"sentence": "Add a pond.", "grows": space}).json()["id"]
+
+    def listed(**query: str) -> list[str]:
+        return [b["id"] for b in client.get("/buildups", params=query).json()["buildups"]]
+
+    assert listed() == [grows, free]
+    assert listed(project="none") == [free]
+    assert listed(project=space) == [grows]
+    assert listed(project="spc_other") == []

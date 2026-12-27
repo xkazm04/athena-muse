@@ -810,7 +810,8 @@ export { peerTurn as turn } from "./relay";
 export const isNotBuilt = (e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built";
 
 // The project build-up (ADR 0080): one sentence, a few questions, one signature.
-export const buildUps = async () => (await request<BuildUpList>("GET", ROUTES.buildups)).buildups;
+/** The open ones: those that grow `project`, or with "none" those that belong to no project yet. */
+export const buildUps = async (project: string) => (await request<BuildUpList>("GET", ROUTES.buildups + query({ project }))).buildups;
 /** Starts from the sentence; `grows` names a project to grow, so only what changed is asked. Read it
  *  with `buildUpSay` next. */
 export const startBuildUp = (body: NewBuildUpBody) => request<BuildUp>("POST", ROUTES.buildups, body);

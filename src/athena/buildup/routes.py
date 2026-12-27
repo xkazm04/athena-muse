@@ -65,8 +65,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     async def buildups(request: Request) -> Response:
         if request.method == "GET":
+            project = request.query_params.get("project")
+            of = "" if project == "none" else project
             listed = await run_in_threadpool(
-                lambda: [session.view(daemon, k) for k in session.store(daemon).open()]
+                lambda: [session.view(daemon, k) for k in session.store(daemon).open(of)]
             )
             return JSONResponse({"buildups": listed})
         body = await _body(request)

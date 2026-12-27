@@ -4247,7 +4247,10 @@ export interface BuildUp {
   updated: string;
 }
 
-/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
+/**
+ * GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed).
+ * `?project=` keeps those that grow one project, or, with `none`, those that belong to none yet.
+ */
 export interface BuildUpList {
   buildups: BuildUp[];
 }

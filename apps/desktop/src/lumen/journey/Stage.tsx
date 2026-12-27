@@ -92,7 +92,7 @@ function ProjectBuild({ project }: { project: SpaceSummary }) {
           )
         : Promise.resolve(null);
     Promise.resolve()
-      .then(() => Promise.all([api.buildUps(), signedFrom()]))
+      .then(() => Promise.all([api.buildUps(project.id), signedFrom()]))
       .then(
         ([list, signed]) => {
           if (!live) return;
