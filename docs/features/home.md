@@ -31,32 +31,38 @@ opens until another one is chosen. The choice is kept on this computer.
 lines beside her: a sealed letter to send, a page to sign, a door ajar for what may have happened, a question mark, an
 hourglass run out, a key where she cannot go on, a broken ball, an open shell with a find. In each of them one part is
 amber: the person's. On the line stand her words about it and its own name; under it the project it belongs to, since
-when, and what can be done.
+when, and what can be done. Of what is late she says who waits for whom: "Dr. Veselá is waiting for this", or "Ms. Horáková
+promised you this".
 
 - Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
 - A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
 - The amber beads on the line are all the things that wait. After them, in her own light, comes what was found and nobody
   has looked at. The arrow keys go along them. "Not now" puts one at the end of the row until the page is left; nothing
   about the thing itself changes.
-- What is settled runs along the line to her, and the ring around her closes by as much as was settled on this visit. When
-  nothing is left, the sun stands over quiet water, and the page says what comes next.
+- What is settled runs along the line to her. A ring appears around her then, closed by as much as was settled on this visit.
+  When nothing is left, the sun stands over quiet water, and the page says what comes next.
 
 **Today** has the day around her as a dial of twenty-four hours, noon above and midnight below, so the sun stands where it
 stands outside. The twelve hours that were are drawn, the twelve that come are dots, and now is the bright place between.
 
 - What she did, what goes on and what comes has its place on the dial and its words beside it, morning on the left, evening
-  on the right. Each leads to the project it belongs to. What there is no room to say is still a dot, and says itself under
-  the hand or the keyboard.
-- She says how it stands: "Good evening. 5 things are new. 5 things wait on you."
-- The three most urgent things that wait hang from the line. "2 more" leads to *One thing*.
-- The day is round, the days before and after it are straight: one quiet row under the cards tells what came while the person
-  was away for longer than the dial goes back, and what comes after it.
+  on the right. Each leads to the project it belongs to. 6 AM, noon and 6 PM are written out where there is room.
+- The words tell what came of it, not only that it happened: how her answer begins, or the newest find with its price. What
+  it was about is said to who asks, under the hand.
+- What there is no room to say is still a dot, and says itself under the hand or the keyboard. What is new has its words
+  first, and a white dot before them. Of her next looks at a page only the first has words, the others are dots.
+- She says how it stands: "Good evening. 5 things are new. 5 things wait for you."
+- The three most urgent things that wait hang from the line. "2 more" leads to *One thing*, and so does her question, to that
+  question and its answers.
+- The day is round, the days before and after it are straight. One quiet row under the cards tells what came while the person
+  was away for longer than the dial goes back, then "Now", then what has a date after today.
 
 **Everything** has every need and project as a chain of hills: its days from left to right, up to 84 of them, each as high as
 [much was done there](#how-much-was-done-on-a-day). So the shape says where the work is, what began and what stopped.
 
 - The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
-  how much is new, and what she does there now, did last, found or does next. A small ring marks the day it began.
+  how much is new, and what she does there now, did last, found or does next. Of one where nothing goes on, since when it is
+  quiet: the last day its hills show. Of a need, until when it is kept.
 - What belongs to no project ("Core") has a chain too, once there is any of it. A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
@@ -70,6 +76,11 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
 What waits is what stands still until the person does something. It is counted once, by the daemon, for all and in each
 place, so *Today*, *Everything* and her corner say the same number. What a schedule found is not in it: a find is news, and
 nobody has to do anything about it.
+
+It has one order over all projects. First what is late, because somebody may be waiting for it. Then what may have
+happened, before it is done twice. Then what she cannot do without a yes, then her questions, and last what stands still
+until somebody helps. These five take turns, each with what waits longest in it: the first of each, then the second of
+each. So ten old cards do not hide the one promise that is late.
 
 New is what came of hers while the person was away: what they did themselves is no news. A hand or a key on any page says
 that somebody is here, and half an hour without one that they are away. When they come back, what is new is what came since
@@ -160,7 +171,12 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 | `next` | Within 7 days: the next run of each routine, the next night's work, events, what comes due, needs that will be forgotten | `coming` in `routines/store.py` and in `standing/night.py`, the records, `expiries` in `needs/lifecycle.py` |
 | `days` | How much was done in each project on each of the last 84 days | below |
 
-- **The daemon sorts.** The most urgent kind stands first, and in it what waits longest. A window never sorts again.
+- **The daemon sorts,** in the one order [above](#what-waits-and-what-is-new). A window never sorts again.
+- **What came of it is in its own words** (`came`). Of an answer it is how it begins: whole sentences, as she would say them
+  aloud, so never a draft, a quoted message, code, an address or a key, and nothing where none of it can be told. Of a
+  schedule it is the newest thing its run found, with the figure the person asked about; the run keeps it (`newest`).
+- **What has a day says who waits for whom** (`owed`): who asked, or who promised and to whom, by the names the record has.
+  The person themself is `""`, whether the record says "You" or the name they gave.
 - **The lists are short and the totals are whole.** `waits`, `done` and `next` list 12 each. Where `done` or `next` has
   more, each kind has its turn, so twenty schedules do not hide the one event of tomorrow. `waits_in` says how much waits in
   each place, listed or not, and together it is `waits_total`.
@@ -260,7 +276,7 @@ The daemon's side is `src/athena/home.py`; the route is in `routes_state.py`.
 
 The window's side:
 
-- `home/*.test.ts(x)` (124 tests): the arithmetic of the dial, the hills, the land and the poses; what is told and how it is
+- `home/*.test.ts(x)` (141 tests): the arithmetic of the dial, the hills, the land and the poses; what is told and how it is
   worded; when somebody was here, on which page, and when that moment moves on; and the page itself in the running frame
   with the daemon's answers played: each kind, its doors, answering a question, what is settled and what only had no more
   room in the list, keys and wheel, Arabic, a reading that fails, and all of it without her.

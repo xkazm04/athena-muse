@@ -18,7 +18,7 @@ import { frameOf } from "./poses";
 import { ASLEEP, busiestOf, type Chain, crestsOf, dayAt, type Field, FRONT, heightsOf, mostIn, rowsIn, spanOf } from "./ridge";
 import { Say } from "./Say";
 import type { HomeProps } from "./types";
-import { allOf, daysApart, dayWord, deedOf, titleOf, whenOf } from "./words";
+import { allOf, daysApart, dayWord, tellOf, whenOf, wholeOf } from "./words";
 
 /** So many days the daemon tells (HOME_DAYS). */
 const TOLD = 84;
@@ -30,7 +30,7 @@ export interface Row {
   where: Where | null;
   name: string;
   days: readonly (readonly number[])[];
-  /** When it began, and when it was used last; 0 where nobody knows. */
+  /** When it began, and when something was done there last; 0 where nobody knows. */
   began: number;
   used: number;
   waits: number;
@@ -58,7 +58,7 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
       name: where?.name ?? t("places.core"),
       days,
       began: Date.parse(space?.created ?? view.first ?? view.at),
-      used: space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at), ...days.map(([ago]) => dayBefore(now, ago!))),
+      used: lastOf(days, space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at)), now),
       waits: view.waits_in[id] ?? 0,
       news: fresh,
       finds: found,
@@ -68,6 +68,13 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
   const all = [...places.values()].map((where) => row(where.id, where)).filter((r) => r.waits || !isClosed(r.where!.space));
   const none = row("", null);
   return (none.waits || none.used || none.is ? [...all, none] : all).sort((a, b) => b.used - a.used);
+}
+
+/** When something was done there last. Its hills say it where they go back so far, so that what is said of it is what is
+ *  seen; when it was used gives the hour, on that same day. */
+function lastOf(days: Row["days"], used: number, now: number): number {
+  const ago = Math.min(...days.filter(([, n]) => n! > 0).map(([d]) => d!));
+  return !Number.isFinite(ago) || daysApart(used, now) === ago ? used : dayBefore(now, ago);
 }
 
 /** When a day so many days ago began. */
@@ -142,7 +149,6 @@ export function Far(props: HomeProps) {
           {crests.map(({ crest, ground }, i) => (
             <g key={ridges[i]!.id} data-near={near === i || undefined}>
               <path className="lm-far__ground" d={`${ground}M${field.right} ${chains[i]!.y}H${w - edge}`} />
-              {chains[i]!.began > 0 ? <circle className="lm-far__began" cx={field.left + chains[i]!.began * (field.right - field.left)} cy={chains[i]!.y} r="2.5" /> : null}
               <path className="lm-far__crest" d={crest} strokeWidth={1.1 + (0.9 * (i + 1)) / crests.length} />
             </g>
           ))}
@@ -221,21 +227,27 @@ function useLand(rows: readonly Row[], span: number, now: number, field: Field, 
 }
 
 /** How a project is, in a few words: how much is new there, and what it does now, did last or does next. */
-function Is({ of: { name, is, news, finds, used }, now }: { of: Row; now: number }) {
-  // a need is what it is called: it is not said twice
-  const title = !is || titleOf(is) === name ? "" : titleOf(is);
-  const deed = !is ? "" : title ? deedOf(is) : deedOf(is).replace(/:$/, "");
-  // the day is enough for what was, and several new things have several
-  const when = !is ? "" : is.when === "comes" ? whenOf(is, now) : news < 2 && daysApart(is.at, now) > 0 ? dayWord(is.at, now) : "";
+function Is({ of: { is, news, finds, used }, now }: { of: Row; now: number }) {
+  const { deed, title } = is ? tellOf(is, now) : { deed: "", title: "" };
+  // a find says itself that it was found; and the colon goes with the words after it
+  const words = is?.kind === "found" && is.came ? "" : deed.replace(/:$/, "");
+  // from here the day is enough; what was today needs none, and several new things have several
+  const days = is ? daysApart(is.day ?? is.at, now) : 0;
+  const when = !is || is.kind === "forgets" ? "" : days ? (is.when === "comes" || news < 2 ? dayWord(is.day ?? is.at, now) : "") : is.when === "comes" ? whenOf(is, now) : "";
   const last = !used ? "" : daysApart(used, now) > 0 ? t("home.far.used", { when: dayWord(used, now) }) : t("home.far.today");
   const quiet = is || news ? "" : finds ? t("home.found", { n: finds }) : last;
   return (
-    <span className="lm-far__is" data-wrong={(is && isWrong(is)) || undefined} data-fresh={news > 0 || undefined} title={[when, deed, title].filter(Boolean).join(" ") || undefined}>
+    <span className="lm-far__is" data-wrong={(is && isWrong(is)) || undefined} data-fresh={news > 0 || undefined} title={is ? [when, wholeOf(is, now)].filter(Boolean).join(" ") : undefined}>
       <span>
         {news > 1 || (news && !is) ? <em>{t("home.far.new", { n: news })} </em> : null}
-        {when ? <time>{when}</time> : null} {deed || quiet}
+        {when ? <time>{when}</time> : null} {words || quiet}
       </span>
-      {title ? <bdi>{title}</bdi> : null}
+      {title ? (
+        <span className="lm-far__came">
+          {words ? ": " : " "}
+          <bdi>{title}</bdi>
+        </span>
+      ) : null}
     </span>
   );
 }

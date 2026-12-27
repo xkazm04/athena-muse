@@ -262,6 +262,8 @@ it("steps back behind words, and stops where the words go", () => {
   her.words(box);
   expect(stage.words).toHaveBeenCalledWith(box);
   expect(goal("veil")).toBe(1);
+  her.words(box, true); // and here nothing of her is left behind them
+  expect(goal("veil")).toBeGreaterThan(1.1);
   her.words(null);
   expect(goal("veil")).toBe(0);
 });

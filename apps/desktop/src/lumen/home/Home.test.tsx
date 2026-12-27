@@ -31,7 +31,7 @@ vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")
 const draft = wait();
 const card = wait({ kind: "card", ref: "crd_1", title: "Ask three places for a day in May", since: at(14) });
 const question = wait({ kind: "ask", space_id: "spc_oven", ref: "turn_1", ask: "where", title: "Which part of town?", since: at(9, 1), options: [{ id: "old", label: "The old town" }, { id: "any", label: "Any" }] });
-const late = wait({ kind: "overdue", space_id: "spc_flat", ref: "rec_1", title: "Send the papers to the bank", since: at(0, 3), day: "2026-12-24" });
+const late = wait({ kind: "overdue", space_id: "spc_flat", ref: "rec_1", title: "Send the papers to the bank", since: at(0, 3), day: "2026-12-24", owed: { by: "Ms. Nová" } });
 const FULL: Partial<HomeView> = {
   waits: [draft, card, question, late],
   waits_total: 6,
@@ -97,7 +97,7 @@ describe("today", () => {
     useHomeKind.getState().reread();
     vi.mocked(api.home).mockResolvedValue(aHome(FULL));
     await openShell("#home", { spaces: [cafe, flat, shed] });
-    expect(said()).toBe("Good evening. 7 things are new. 6 things wait on you.");
+    expect(said()).toBe("Good evening. 7 things are new. 6 things wait for you.");
     expect(button("Today").getAttribute("aria-pressed")).toBe("true");
     expect(api.home).toHaveBeenCalledWith(new Date(at(6, 2)).toISOString(), new Date(at(6, 2)).toISOString());
   });
@@ -117,6 +117,43 @@ describe("today", () => {
     expect(route()).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
   });
 
+  it("tells what came of it in its own words, and what it was about to who asks", async () => {
+    await home("day", {
+      done: [
+        mark({ kind: "answered", at: at(18.5), title: "Who brings the wine?", n: 2, came: "Nobody yet. The shop delivers until Thursday." }),
+        mark({ at: at(16), came: "Two rooms by the river, €1,100", n: 1 }),
+        mark({ at: at(12.5), space_id: "spc_cafe", came: "A roaster in Ghent", n: 4 }),
+        mark({ kind: "answered", at: at(10), space_id: "spc_oven", title: oven.name }), // it is what its place is called
+      ],
+    });
+    const all = [...document.querySelectorAll(".lm-mark")];
+    expect(all.map((li) => li.querySelector(".lm-mark__what")!.textContent)).toEqual([
+      "Answered", // morning is on the left
+      "Found 4, the newest:A roaster in Ghent",
+      "Found:Two rooms by the river, €1,100",
+      "Answered:Nobody yet. The shop delivers until Thursday.",
+    ]);
+    expect(all[3]!.querySelector("button")!.title).toBe("Answered: Nobody yet. The shop delivers until Thursday. (Who brings the wine?)");
+  });
+
+  it("says where she looks next, and keeps her other looks as dots", async () => {
+    const looks = [21, 22, 23].map((h) => mark({ kind: "looks", at: at(h), title: `Look at ${h}` }));
+    await home("day", { next: [...looks, mark({ kind: "looks", at: at(12, -2), title: "In two days" })] });
+    const words = list("What happened and what comes").getAllByRole("listitem");
+    expect(words.map((li) => li.querySelector(".lm-mark__what")!.textContent)).toEqual(["Will look:Look at 21"]);
+    expect(list("The rest of the day").getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([expect.stringContaining("Look at 22"), expect.stringContaining("Look at 23")]);
+    expect(screen.queryByRole("list", { name: "What comes after today" })).toBeNull(); // that she will look again is no news
+  });
+
+  it("writes out the hours no wire runs through, and never midnight, where she speaks", async () => {
+    const hours = () => [...document.querySelectorAll(".lm-dial__hour:not(.lm-dial__time)")].map((el) => el.textContent);
+    await home("day", {});
+    expect(hours()).toEqual(["6 AM", "Noon", "6 PM"]);
+    cleanup();
+    await home("day", { done: [mark({ kind: "answered", at: at(18) })] });
+    expect(hours()).toEqual(["6 AM", "Noon"]);
+  });
+
   it("has the clock beside the place that is now, unless something says now there already", async () => {
     const clock = () => document.querySelector(".lm-dial__time")?.textContent;
     await home("day", { ...FULL, going: [] });
@@ -131,22 +168,35 @@ describe("today", () => {
     const before = list("While you were away").getAllByRole("listitem");
     expect(before[0]!.textContent).toContain("Papers of the house");
     expect(before[1]!.textContent).toBe("4 more are new");
-    const after = list("The days after").getAllByRole("listitem");
-    expect(after[0]!.textContent).toMatch(/^tomorrow\s+Visit the orchard barn$/);
-    expect(after[1]!.textContent).toBe("3 more in the days after");
+    expect(before[0]!.hasAttribute("data-fresh")).toBe(true);
+    const after = list("What comes after today").getAllByRole("listitem");
+    expect(after.map((li) => li.textContent)).toEqual([expect.stringMatching(/^tomorrow\s+Visit the orchard barn$/)]);
+    expect(document.querySelector(".lm-home__then")!.textContent).toBe("Now");
     await click(within(before[1]!).getByRole("button"));
     expect(kind()).toBe("far");
   });
 
   it("hangs the three most urgent things from the line, and the rest one step nearer to her", async () => {
     await home("day");
-    const cards = list("What waits on you").getAllByRole("listitem");
-    expect(cards.map((li) => li.querySelector(".lm-hcard__kind")?.textContent ?? li.textContent)).toEqual(["To send", "To sign", "A question", "3 more"]);
+    const cards = list("What waits for you").getAllByRole("listitem");
+    expect(cards.map((li) => li.querySelector(".lm-hcard__kind")?.textContent ?? li.textContent)).toEqual(["May I send this?", "May I do this?", "A question", "3 more"]);
     await click(within(cards[0]!).getByRole("button"));
     expect(useSheet.getState().open).toBe(true);
     await act(async () => useSheet.setState({ open: false }));
+    // her question opens where its answers are: one step nearer, and that one first
     await click(within(cards[2]!).getByRole("button"));
-    expect(route()).toEqual({ view: "lumen", id: "spc_oven", phase: null });
+    expect([kind(), route()]).toEqual(["near", { view: "home" }]);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Which part of town?");
+    expect(button("The old town")).toBeTruthy();
+    await press("2", "Digit2");
+    await press("1", "Digit1"); // who only goes nearer has the most urgent one
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Reply to the coffee roaster");
+  });
+
+  it("opens a question that has no answers to choose from in its own place", async () => {
+    await home("day", { waits: [{ ...question, options: undefined }] });
+    await click(list("What waits for you").getAllByRole("button")[0]!);
+    expect([kind(), route()]).toEqual(["day", { view: "lumen", id: "spc_oven", phase: null }]);
   });
 
   it("goes on to the rest of them near to her", async () => {
@@ -159,9 +209,9 @@ describe("today", () => {
   it("says when nothing waits, and nothing about what is new on their first visit", async () => {
     localStorage.removeItem("athena.home.seen");
     await home("day", { done: [mark()] }, { settings: { person: { name: "Magda" } } as never });
-    expect(said()).toBe("Good evening, Magda. Nothing waits on you.");
+    expect(said()).toBe("Good evening, Magda. Nothing waits for you.");
     expect(document.querySelector("[data-fresh]")).toBeNull();
-    expect(screen.queryByRole("list", { name: "What waits on you" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "What waits for you" })).toBeNull();
   });
 
   it("lets what she is made of step back behind the words", async () => {
@@ -175,7 +225,7 @@ describe("today", () => {
 describe("one thing", () => {
   const thing = () => screen.getByRole("article");
   const name = () => within(thing()).getByRole("heading", { level: 2 }).textContent;
-  const beads = () => screen.getByRole("region", { name: "What waits on you" }).querySelectorAll(".lm-beads button");
+  const beads = () => screen.getByRole("region", { name: "What waits for you" }).querySelectorAll(".lm-beads button");
 
   it("shows the most urgent one with its picture, what she asks, where it belongs and since when", async () => {
     await home("near");
@@ -196,6 +246,7 @@ describe("one thing", () => {
     await press("ArrowLeft");
     await press("ArrowLeft");
     expect(name()).toBe("Send the papers to the bank");
+    expect(thing().textContent).toContain("Ms. Nová is waiting for this.");
     expect(thing().textContent).toContain("was due Thursday");
     await click(beads()[0]!);
     await click(button("Not now"));
@@ -263,11 +314,12 @@ describe("one thing", () => {
     expect(isLong()).toEqual([true, true]);
   });
 
-  /** The ring follows one picture after the thing itself is gone. */
-  const ring = (share: number) => waitFor(() => expect(her.her.stage.now("prog")).toBeCloseTo(share));
+  /** The ring follows one picture after the thing itself is gone. It is not there while nothing was settled. */
+  const ring = (share: number) => waitFor(() => expect([her.her.stage.now("ringA"), her.her.stage.now("prog")]).toEqual([share ? 1 : 0, expect.closeTo(share)]));
 
   it("closes her ring by as much as was settled, and rests when nothing waits any more", async () => {
     await home("near", { waits: [draft, card] });
+    await ring(0);
     const go = async (waits: HomeView["waits"]) => {
       vi.mocked(api.home).mockResolvedValue(aHome({ waits, next: [mark({ kind: "forgets", at: at(12, -1), space_id: "spc_oven", title: oven.name }), mark({ kind: "looks", at: at(21), title: "New flats under €320,000" })] }));
       await act(async () => useMain.setState({ waiting: [] }));
@@ -286,19 +338,25 @@ describe("one thing", () => {
     await ring(0.5);
   });
 
+  it("says what has a date before one more look at a page, when nothing waits", async () => {
+    await home("near", { next: [mark({ kind: "looks", at: at(21) }), mark({ kind: "due", at: at(17, -3), title: "the price of the barn", space_id: "spc_cafe", owed: { by: "Ada" } })] });
+    expect(thing().textContent).toMatch(/Next: Wednesday, .*Ada is waiting for: the price of the barn$/);
+  });
+
   it("does not call settled what the daemon only had no more room to list", async () => {
     const many = Array.from({ length: 12 }, (_, i) => wait({ ref: `drf_${i}`, title: `Letter ${i}` }));
-    await home("near", { waits: many, waits_total: 14 });
-    const go = async (waits: HomeView["waits"], waits_total: number) => {
-      vi.mocked(api.home).mockResolvedValue(aHome({ waits, waits_total }));
+    const cut = (waits: HomeView["waits"], spc_cafe: number, spc_flat: number) => ({ waits, waits_total: spc_cafe + spc_flat, waits_in: { spc_cafe, spc_flat } });
+    await home("near", cut(many, 14, 0));
+    const go = async (...view: Parameters<typeof cut>) => {
+      vi.mocked(api.home).mockResolvedValue(aHome(cut(...view)));
       await act(async () => useMain.setState({ waiting: [] }));
     };
-    const urgent = wait({ kind: "unknown", ref: "crd_9", title: "Pay the deposit" });
-    await go([urgent, ...many.slice(0, 11)], 15);
+    const urgent = wait({ kind: "overdue", space_id: "spc_flat", ref: "rec_9", title: "Pay the deposit" });
+    await go([urgent, ...many.slice(0, 11)], 14, 1);
     await waitFor(() => expect(beads()[0]!.getAttribute("title")).toBe("Pay the deposit"));
-    expect(her.her.stage.now("prog")).toBe(0);
+    await ring(0);
     expect(her.told.runs).toBe(0);
-    await go([urgent, ...many.slice(1)], 14); // and one that was in the middle is settled
+    await go([urgent, ...many.slice(1)], 13, 1); // and now one of that place is settled
     await waitFor(() => expect(her.told.runs).toBe(1));
     await ring(1 / 15);
   });
@@ -309,7 +367,7 @@ describe("everything", () => {
 
   it("has every open project and need, the one used last in front, how much waits and how it is", async () => {
     await home("far", FULL, { spaces: [cafe, flat, shed, aProject({ id: "spc_x", name: "Shut", phase: "closed", used: at(19) })] });
-    expect(said()).toBe("3 projects and 1 need. 6 things wait on you.");
+    expect(said()).toBe("3 projects and 1 need. 6 things wait for you.");
     expect(rows().map((li) => li.querySelector("b")!.textContent)).toEqual(["Garden shed", oven.name, flat.name, cafe.name]);
     const of = (name: string) => rows().find((li) => li.textContent!.includes(name))!;
     expect(of("Garden shed").textContent).toContain("Quiet since December 8");
@@ -319,6 +377,19 @@ describe("everything", () => {
     expect(her.told.picture).toMatch(/^land /);
     await click(within(of(flat.name)).getByRole("button"));
     expect(route()).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
+  });
+
+  it("says quiet since the last day its hills show, and goes by that", async () => {
+    // the shed was opened yesterday, and nothing was done there; the flat's page was read on Tuesday while nobody was there
+    const days = { until: "2026-12-27", spaces: { spc_shed: [[12, 4], [30, 1]], spc_flat: [[5, 2]] } };
+    await home("far", { days }, { spaces: [{ ...shed, used: at(9, 1) }, { ...flat, used: at(9, 8) }] });
+    const quiet = rows().map((li) => [li.querySelector("b")!.textContent, li.querySelector(".lm-far__is")!.textContent!.trim()]);
+    expect(quiet).toEqual([["Garden shed", "Quiet since December 15"], [flat.name, "Quiet since Tuesday"], [oven.name, "Quiet since yesterday"]]);
+  });
+
+  it("says until when a need is kept, once", async () => {
+    await home("far", { next: [mark({ kind: "forgets", space_id: "spc_oven", at: at(19.7, -5), title: oven.name })] }, { spaces: [] });
+    expect(rows()[0]!.querySelector(".lm-far__is")!.textContent!.trim()).toBe("Kept until Friday");
   });
 
   it("says what is new even where the daemon had no room to tell it, and never that somebody is quiet since today", async () => {
@@ -338,7 +409,7 @@ describe("everything", () => {
     await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
     const core = rows().find((li) => li.querySelector("b")?.textContent === "Core")!;
     expect(core.textContent).toContain("Quiet since Friday");
-    expect(said()).toBe("1 project and 1 need. Nothing waits on you.");
+    expect(said()).toBe("1 project and 1 need. Nothing waits for you.");
     await click(within(core).getByRole("button"));
     expect(route()).toEqual({ view: "athena" });
   });
@@ -394,13 +465,13 @@ describe("the distances", () => {
     const shut = aProject({ id: "spc_x", name: "Shut", phase: "closed", used: at(9, 40) });
     const waits = [draft, card, wait({ kind: "card", space_id: "", ref: "crd_3" }), question, wait({ kind: "unknown", space_id: "spc_x", ref: "rcp_1" })];
     await home("day", { waits, finds: [find()] }, { spaces: [cafe, flat, shed, shut] });
-    expect(said()).toContain("5 things wait on you.");
+    expect(said()).toContain("5 things wait for you.");
     await press("3");
-    expect(said()).toContain("5 things wait on you.");
+    expect(said()).toContain("5 things wait for you.");
     const beads = [...document.querySelectorAll<HTMLElement>(".lm-far__beads[title]")].map((el) => Number.parseInt(el.title, 10));
     expect(beads.sort()).toEqual([1, 1, 1, 2]);
     await go("#projects");
-    expect(button(/^Athena: /).getAttribute("aria-label")).toContain("5 things wait on you.");
+    expect(button(/^Athena: /).getAttribute("aria-label")).toContain("5 things wait for you.");
   });
 
   it("stay as they are while something is typed", async () => {
@@ -471,7 +542,7 @@ describe("home as it is", () => {
     expect(screen.getByRole("alert").textContent).toContain("I cannot read your day right now.");
     vi.mocked(api.home).mockResolvedValue(aHome(FULL));
     await click(button("Try again"));
-    expect(said()).toContain("6 things wait on you.");
+    expect(said()).toContain("6 things wait for you.");
   });
 
   it("keeps what it knew when it cannot be read again, and says from when that is", async () => {
@@ -479,10 +550,10 @@ describe("home as it is", () => {
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
     await act(async () => useMain.setState({ waiting: [] }));
     await waitFor(() => expect(document.querySelector(".lm-hc__how")!.textContent).toContain("This is how it was at"));
-    expect(said()).toContain("6 things wait on you.");
+    expect(said()).toContain("6 things wait for you.");
     vi.mocked(api.home).mockResolvedValue(aHome({}));
     await click(button("Try again"));
-    expect(said()).toContain("Nothing waits on you.");
+    expect(said()).toContain("Nothing waits for you.");
     expect(document.querySelector(".lm-hc__how")!.textContent).toBe("");
   });
 

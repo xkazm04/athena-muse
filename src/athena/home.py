@@ -9,12 +9,13 @@ the routines, the night's work of `standing.night`), in reads whose number does 
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, get_args
+from typing import TYPE_CHECKING, Any
 
-from athena import clock, pending
+from athena import clock, pending, spoken
 from athena.busy import Chat
 from athena.contracts import (
     HOME_BACK_DAYS,
@@ -29,6 +30,7 @@ from athena.contracts import (
     HomeFind,
     HomeMark,
     HomeMarkKind,
+    HomeOwed,
     HomeView,
     HomeWait,
     HomeWaitKind,
@@ -51,8 +53,19 @@ from athena.twins.setup import name_of
 if TYPE_CHECKING:
     from athena.app import Daemon
 
-#: The place of each kind in the order of urgency, which is the contract's.
-_URGENCY = {kind: n for n, kind in enumerate(get_args(HomeWaitKind))}
+#: What is told before what, over all projects. A policy written down and no score: what is late, because
+#: somebody may be waiting for it; what may have happened, before it is done twice; what she cannot do
+#: without a yes; what she asks; and what stands still until somebody helps.
+_URGENCY: tuple[tuple[HomeWaitKind, ...], ...] = (
+    ("overdue",),
+    ("unknown",),
+    ("draft", "card"),
+    ("ask",),
+    ("blocked", "failing"),
+)
+_PLACE = {kind: place for place, kinds in enumerate(_URGENCY) for kind in kinds}
+#: How a record says "the person" where it does not have their name, in the two languages the app speaks.
+_THEM = frozenset({"you", "me", "i", "myself", "\u0623\u0646\u062a", "\u0623\u0646\u0627"})
 
 
 @dataclass(frozen=True)
@@ -75,6 +88,7 @@ class _Look:
     routines: dict[str, tuple[str, str]]  # each one's space and name
     runs: list[Run]  # on goals: all that still go or ended since, the first to begin first
     stand: pending.Everywhere
+    them: frozenset[str]  # how a record names the person
 
 
 def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> HomeView:
@@ -96,6 +110,7 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
             routines={r["id"]: (r["space_id"], r["name"]) for r in routines},
             runs=RunTable(daemon.store).lately(start),
             stand=pending.everywhere(daemon),
+            them=_THEM | {daemon.settings.person()["name"].casefold()},
         )
         waits, done, going, coming = _waits(look), _done(look), _going(look), _next(look)
         finds, first = _finds(look), _first(daemon)
@@ -167,16 +182,26 @@ def _wait(kind: HomeWaitKind, space_id: str, ref: str, title: str, since: str) -
 
 
 def _waits(look: _Look) -> list[HomeWait]:
-    """Everything that waits on the person, the most urgent kind first and in it what waits longest. What
-    waits, and from when, is `pending`'s to say; her open questions join it."""
+    """Everything that waits on the person, the most urgent first. What waits, and from when, is `pending`'s
+    to say; her open questions join it."""
     out: list[HomeWait] = readable("a waiting card", look.stand.cards, _card)
     out += readable("a receipt", look.stand.unknown, _unknown)
     out += readable("a need's questions", need_turn.panels(look.daemon.store), lambda p: _ask(look, p))
     out += readable("a late record", look.stand.records, lambda record: _overdue(look, record))
     out += _routines(look)
-    out = [wait for wait in out if wait["space_id"] in look.spaces]
-    out.sort(key=lambda wait: (_URGENCY[wait["kind"]], wait["since"]))
-    return out
+    return _ranked([wait for wait in out if wait["space_id"] in look.spaces])
+
+
+def _ranked(waits: list[HomeWait]) -> list[HomeWait]:
+    """By `_URGENCY`, and of each of its places what waits longest: the first of each, then the second of
+    each. So ten old cards do not hide the one promise that is late, nor three promises a letter to send."""
+    before: Counter[int] = Counter()
+    turn: list[tuple[int, int, HomeWait]] = []
+    for wait in sorted(waits, key=lambda wait: wait["since"]):
+        place = _PLACE[wait["kind"]]
+        turn.append((before[place], place, wait))
+        before[place] += 1
+    return [wait for _, _, wait in sorted(turn, key=lambda at: at[:2])]
 
 
 def _finds(look: _Look) -> list[HomeFind]:
@@ -226,7 +251,28 @@ def _overdue(look: _Look, record: RecordItem) -> HomeWait | None:
     wait = _wait("overdue", record["space_id"], record["id"], str(body.get("what", "")), clock.iso(due))
     if (day := compute.day_named(str(body["due"]))) is not None:
         wait["day"] = day.isoformat()
+    if owed := _owed(look, record):
+        wait["owed"] = owed
     return wait
+
+
+def _owed(look: _Look, record: RecordItem) -> HomeOwed | None:
+    """Who waits for whom: a promise that is late says little without it."""
+    body, promise = record["body"], record["kind"] == "commitment"
+    by, to = (
+        str(body.get(field, "")).strip()
+        for field in ("promised_by" if promise else "asked_by", "promised_to")
+    )
+    if not by or (promise and not to):
+        return None
+    out: HomeOwed = {"by": _named(look, by)}
+    if promise:
+        out["to"] = _named(look, to)
+    return out
+
+
+def _named(look: _Look, name: str) -> str:
+    return "" if name.casefold() in look.them else cut(name, HOME_TITLE_MAX)
 
 
 def _routines(look: _Look) -> list[HomeWait]:
@@ -255,7 +301,8 @@ def _mark(kind: HomeMarkKind, space_id: str, at: str, title: str) -> HomeMark:
 def _listed(marks: list[HomeMark], *, newest_first: bool) -> list[HomeMark]:
     """The marks that are listed, in the order of time: all of them while there is room, else each kind in
     its turn, so that twenty schedules do not hide the one event of tomorrow."""
-    marks = sorted(marks, key=lambda mark: mark["at"], reverse=newest_first)
+    # what is due on Thursday is due by its end, which is the moment an event of Friday begins
+    marks = sorted(marks, key=lambda mark: (mark["at"], mark.get("day", "")), reverse=newest_first)
     of_kind: Counter[HomeMarkKind] = Counter()
     turn: list[tuple[int, int]] = []  # which of its kind each mark is, and its place in time
     for place, mark in enumerate(marks):
@@ -264,11 +311,13 @@ def _listed(marks: list[HomeMark], *, newest_first: bool) -> list[HomeMark]:
     return [marks[place] for place in sorted(place for _, place in sorted(turn)[:HOME_MARKS_MAX])]
 
 
+#: How much of an answer is read for how it begins.
+_BEGINNING = 2_000
 #: Her whole answers to the person in each space since a time: how many, when the newest came, and the words
 #: it answers. Not an app's exchange, nor one that was stopped. The `+` here and in SENT keeps SQLite from
 #: walking all there is by its space: it takes what came since then, by `turns_created` and `receipts_at`.
-ANSWERED = """
-SELECT a.space_id, a.n, t.created AS at, q.text FROM (
+ANSWERED = f"""
+SELECT a.space_id, a.n, t.created AS at, substr(t.text, 1, {_BEGINNING}) AS answer, q.text FROM (
   SELECT space_id, COUNT(*) AS n, MAX(rowid) AS newest FROM turns
   WHERE created >= ? AND role = 'athena' AND answers IS NOT NULL AND stopped IS NULL AND app IS NULL
   GROUP BY +space_id) a
@@ -296,12 +345,16 @@ def _done(look: _Look) -> list[HomeMark]:
     for found in changes.found_since(daemon, look.since):
         mark = _mark("found", found.space_id, found.at, found.name)
         mark["n"] = found.n
+        if found.newest:
+            mark["came"] = cut(found.newest, HOME_TITLE_MAX)
         out.append(mark)
     for r in daemon.store.query(ANSWERED, (look.since,)):
         space = look.spaces.get(r["space_id"])
         about = space.name if space is not None and space.need else r["text"] or ""
         mark = _mark("answered", r["space_id"], r["at"], about)
         mark["n"] = int(r["n"])
+        if came := begins(r["answer"]):
+            mark["came"] = came
         out.append(mark)
     out += _worked(look)
     out += readable("a twin's sends", daemon.store.query(SENT, (look.since,)), lambda r: _sent(look, r))
@@ -311,6 +364,30 @@ def _done(look: _Look) -> list[HomeMark]:
             out.append(_mark("failed", failed.space_id, clock.iso(failed.at), failed.name))
     out += readable("a signed card", daemon.store.query(SIGNED, (look.since,)), _signed)
     return [mark for mark in out if mark["space_id"] in look.spaces]
+
+
+#: A block of code, and a line that names what comes after it or lays it out: it says nothing by itself.
+_FRAME = re.compile(
+    r"```(?s:.*?)(?:```|\Z)|^[ \t]*(?:#{1,6}[ \t].*|\*\*[^*\n]+\*\*:?[ \t]*|\|.*|[-=_*|: \t]{3,})$", re.M
+)
+#: "Not yet." is an answer and says too little by itself: so much is told, where there is so much.
+_ENOUGH = 24
+
+
+def begins(answer: str) -> str:
+    """How her answer begins, in whole sentences: what is told of it where there is room for one line. As
+    what she says aloud it never holds a draft, a quoted message, code, an address or a key. "" where
+    nothing of it can be told by itself."""
+    told = ""
+    lines = _FRAME.sub("", answer).splitlines()
+    for sentence in (each for line in lines for each in spoken.sentences(spoken.clean(line))):
+        if sentence.endswith(":"):  # it only leads to what follows
+            continue
+        # a line of a list may end without a stop
+        told += f"{' ' if told[-1] in '.!?…' else '; '}{sentence}" if told else sentence
+        if len(told) >= _ENOUGH:
+            break
+    return cut(told, HOME_TITLE_MAX)
 
 
 def _news(done: list[HomeMark], seen: datetime | None) -> dict[str, int]:
@@ -408,6 +485,8 @@ def _dated(look: _Look, record: RecordItem, until: datetime) -> HomeMark | None:
     mark = _mark("event" if event else "due", record["space_id"], clock.iso(max(at, look.now)), title)
     if day is not None:
         mark["day"] = day.isoformat()
+    if not event and (owed := _owed(look, record)):
+        mark["owed"] = owed
     return mark
 
 

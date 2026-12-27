@@ -25,12 +25,18 @@ forty projects and a hundred thousand turns.
    moment, and one moment is all that has to be kept; no mark is set on any record.
 5. **What is new is counted here, in each project, listed or not** (`news`). It is only what is hers: nobody has to be
    told what they did themselves.
-6. **The lists are short and the totals are whole.** 12 each, sorted here by what is most urgent, and each kind has its
-   turn. A number on Home is never the number of lines that happened to fit. What waits is counted for all and in each
-   place (`waits_total`, `waits_in`), so no page adds it up for itself.
+6. **The lists are short and the totals are whole.** 12 each, sorted here, and each kind has its turn. A number on Home is
+   never the number of lines that happened to fit. What waits is counted for all and in each place (`waits_total`,
+   `waits_in`), so no page adds it up for itself.
 7. **A find waits on nobody.** It is told beside what waits (`finds`) and never counted with it, as on the project's own
    row. Counted there it was told twice, as new and as waiting, and Home said another number than every other page.
 8. **The number of reads does not grow with the projects.** A test holds it, with the indexes that make it so.
+9. **What waits has a written order and no score.** What is late, what may have happened, what waits for a yes, her
+   questions, what stands still: five places that take turns, each with what waits longest. A person can say why something
+   is first, and nothing is hidden by many of another kind.
+10. **A thing says what it needs to be understood without opening it.** What came of it, in its own words (`came`), and of what
+    has a day who waits for whom (`owed`). "Answered: a question" and "Overdue: the second chapter" were true and said
+    nothing.
 
 ## Consequences
 
@@ -41,5 +47,8 @@ forty projects and a hundred thousand turns.
   other. Telling the other one would mean that when somebody looks at a screen travels between computers; that is not
   worth it for this.
 - Whoever adds something that can wait, happen or come adds it to the module that has the say, and Home tells it.
-- Rejected: a mark "seen" on every record (a write for every look, and a second truth beside the time); one address for
+- How an answer begins is read again with every read, of at most its first 2,000 characters; it is kept nowhere. The name of
+  the newest find is kept with the run that found it, so runs from before this decision have none.
+- Rejected: a number for how urgent something is (nobody could say why one thing stands before another, and it would be tuned
+  for ever); a mark "seen" on every record (a write for every look, and a second truth beside the time); one address for
   each part (several moments on one page); a count in the window (it knows only the 12 it was sent).

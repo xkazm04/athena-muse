@@ -44,11 +44,6 @@
   stroke-width: 1;
 }
 
-[data-lumen] .lm-far__began {
-  fill: var(--lm-mt-bg);
-  stroke: var(--lm-mt-cool);
-}
-
 [data-lumen] .lm-far__crests[data-hand] g:not([data-near]) > .lm-far__crest {
   opacity: 0.35;
 }
@@ -106,26 +101,37 @@
   text-overflow: ellipsis;
 }
 
+/* one line: its own words are shortened at their own end, and left out where hardly any of them would be left */
 [data-lumen] .lm-far__is {
   display: flex;
   flex: 1 1 0;
-  gap: 0.3em;
+  flex-wrap: wrap;
+  align-items: baseline;
+  overflow: hidden;
   min-inline-size: 0;
+  max-block-size: 1lh;
   font-size: var(--lm-fs-ui);
   color: var(--lm-mt-dim);
 }
 
-/* its own words are shortened first, and at their own end */
 [data-lumen] .lm-far__is > * {
-  flex: 0 1 auto;
-  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 [data-lumen] .lm-far__is > span {
   flex: none;
+  max-inline-size: 100%;
+}
+
+[data-lumen] .lm-far__is[data-fresh] > span {
   max-inline-size: calc(100% - 15px);
+}
+
+[data-lumen] .lm-far__is > .lm-far__came {
+  flex: 1 1 48px;
+  max-inline-size: none;
+  white-space: pre;
 }
 
 [data-lumen] .lm-far__is time {
@@ -146,17 +152,15 @@
   color: var(--lm-mt-bad);
 }
 
-/* it came while they were away */
+/* it came while they were away; its light ends inside its own box, as the line cuts what is outside */
 [data-lumen] .lm-far__is[data-fresh]::before {
   content: "";
   flex: none;
   align-self: center;
-  inline-size: 6px;
-  block-size: 6px;
-  margin-inline: 2px 3px;
-  border-radius: 50%;
-  background: var(--lm-mt-hot);
-  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline: -2px 3px;
+  background: radial-gradient(circle, var(--lm-mt-hot) 2.6px, color-mix(in srgb, var(--lm-mt-cool) 46%, transparent) 3.6px, transparent 7px);
 }
 
 [data-lumen] .lm-far__name:is([data-near], :hover) b {

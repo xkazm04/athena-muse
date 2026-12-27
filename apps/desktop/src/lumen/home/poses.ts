@@ -47,9 +47,9 @@ export function poseFor(kind: Living, w: number, h: number): Pose {
       eyeY: oval.y / h,
       zoom: Math.min(h, w / WIDTH) / unit,
       near,
-      ringA: kind === "near" ? 1 : 0,
+      // the ring says how much of what waited is settled, so it is there once something is (Near.tsx)
+      ringA: 0,
       ringR: 1,
-      crest: kind === "near" ? 0.55 : 0,
       rel: 0,
       ...CUT[kind](share),
       field: 1,

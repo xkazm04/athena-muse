@@ -80,8 +80,8 @@ export function momentsOf(view: HomeView, places: Places, seen: number | null, l
   return [...of(view.done, "was"), ...of(view.going, "is"), ...of(view.next, "comes")];
 }
 
-/** What is told first when there is no room for all: what went wrong, what waits, then what was made, and last what
- *  only happens as it always does. What is newer goes before what is older. */
+/** Within what is new, and within all the rest, what is told first: what went wrong, what waits, then what was made, and
+ *  last what only happens as it always does. What is nearer to now goes before what is further. */
 const WEIGHT: Record<HomeMark["kind"], number> = {
   failed: 0,
   working: 1,
@@ -102,9 +102,12 @@ const WEIGHT: Record<HomeMark["kind"], number> = {
 /** It did not come out as it should. */
 export const isWrong = (m: Moment): boolean => m.kind === "failed" || (m.kind === "worked" && m.how === "failed");
 
+/** Smaller is told first when there is no room for all: what goes on now, what has its hour ahead, and what came while
+ *  they were away; only then what they know already and what always comes. */
 export function rankOf(m: Moment, now: number): number {
   const first = isWrong(m) || (m.kind === "worked" && m.how === "review");
-  return (first ? 0 : WEIGHT[m.kind]) * 100 - (m.fresh ? 60 : 0) + Math.min(24, Math.abs(m.at - now) / 3_600_000);
+  const told = m.when === "is" || m.kind === "event" || m.kind === "due" || (m.fresh && !m.yours);
+  return (told ? 0 : 1000) + (first ? 0 : WEIGHT[m.kind]) * 100 + Math.min(24, Math.abs(m.at - now) / 3_600_000);
 }
 
 /** By place, how much of hers came while they were away: the daemon counts it, also what it did not list. Where they

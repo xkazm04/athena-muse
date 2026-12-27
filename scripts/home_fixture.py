@@ -44,6 +44,7 @@ from athena.needs.turn import is_open, newest_asks
 from athena.openwork import store as openwork
 from athena.records import kinds
 from athena.report import compute
+from athena.routines.fetch import named as found_as
 from athena.routines.store import RUNS_KEPT, TWIN_PREFIX
 from athena.runs import night as nights
 from athena.settings import ENGINE_KEY
@@ -585,7 +586,7 @@ class Life:
         a_day = 1440 / (page.every or 1440)
         for start in reversed(starts):
             ended = min(start + timedelta(seconds=self.draw.randint(4, 50)), self.now)
-            came = {"new": 0, "changed": 0}
+            came: dict[str, Any] = {"new": 0, "changed": 0}
             newest = page.price is not None and start == starts[0]  # a figure has always just moved
             if newest or self.draw.random() < page.odds / a_day:
                 came = self._finds(space_id, page, ended, found)
@@ -604,7 +605,7 @@ class Life:
 
     def _finds(
         self, space_id: str, page: Page, when: datetime, found: list[dict[str, Any]]
-    ) -> dict[str, int]:
+    ) -> dict[str, Any]:
         """What one look at the page brought: some that are new, or a price that is not what it was."""
         draw, origin = self.draw, ("site", page.url.rstrip("/"))
         if page.price and found and draw.random() < 0.4:
@@ -615,8 +616,8 @@ class Life:
                 body = {**was, "figure": figure, "figure_was": was["figure"]}
                 self.keep(space_id, "note", body, when, "routine", origin)
                 was["figure"] = figure
-                return {"new": 0, "changed": 1}
-        new = draw.choice((1, 1, 1, 2, 3))
+                return {"new": 0, "changed": 1, "newest": found_as(body)}
+        new, newest = draw.choice((1, 1, 1, 2, 3)), ""
         for _ in range(new):
             body = {"title": f"{draw.choice(page.things)}, no. {len(found) + 1}", "text": page.ask}
             if page.price:
@@ -626,7 +627,8 @@ class Life:
             else:
                 found.append({**body, "figure": ""})
             self.keep(space_id, "note", body, when, "routine", origin)
-        return {"new": new, "changed": 0}
+            newest = newest or found_as(body)
+        return {"new": new, "changed": 0, "newest": newest}
 
     def run(
         self, space_id: str, routine_id: str, start: datetime, ended: datetime, outcome: str, **more: Any

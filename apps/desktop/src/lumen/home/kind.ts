@@ -23,10 +23,19 @@ function kept(): HomeKind {
   }
 }
 
-export const useHomeKind = create<{ kind: HomeKind; choose(kind: HomeKind): void; reread(): void }>()((set) => ({
+interface Chosen {
+  kind: HomeKind;
+  /** The thing they went nearer to, by its key; null when they only went nearer. */
+  thing: string | null;
+  choose(kind: HomeKind, thing?: string): void;
+  reread(): void;
+}
+
+export const useHomeKind = create<Chosen>()((set) => ({
   kind: typeof window === "undefined" ? DEFAULT_HOME : kept(),
-  choose(kind) {
-    set({ kind });
+  thing: null,
+  choose(kind, thing) {
+    set({ kind, thing: thing ?? null });
     try {
       window.localStorage.setItem(localKey(KEY), kind);
     } catch {

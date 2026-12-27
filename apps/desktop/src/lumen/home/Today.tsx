@@ -16,15 +16,17 @@ import { frameOf } from "./poses";
 import { Say } from "./Say";
 import type { HomeProps } from "./types";
 import "./today.css";
-import { deedOf, helloOf, nameOf, sinceOf, stateOf, titleOf, whenOf } from "./words";
+import { deedOf, helloOf, hourWord, kindOf, nameOf, sinceOf, stateOf, tellOf, titleOf, whenOf, wholeOf } from "./words";
 
 /** So many cards hang from the line; the rest is one step nearer to her. */
 const CARDS = 3;
-/** The hours that are written out. */
-const NAMED = [0, 6, 12, 18];
+/** The hours that are written out. What she says stands under midnight. */
+const NAMED = [6, 12, 18] as const;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 /** The height of a label: when and where, and what. */
 const HIGH = 42;
+/** So far over the line the lowest of them ends: a long sentence of hers runs in under it. */
+const OVER_LINE = 54;
 /** So much of what is beyond the dial has its words under the cards, and so much of that is what was. */
 const BEYOND = 3;
 const BEFORE = 1;
@@ -38,25 +40,28 @@ export function Today({ view, things, moments, news, now, name, w, h, pose }: Ho
   const her = useHer((s) => s.her);
 
   const near12 = useMemo(() => moments.filter((m) => m.when === "is" || (m.day === null && Math.abs(m.at - now) < HALF)), [moments, now]);
-  const { placed, left } = useMemo(
-    () =>
-      place(
-        oval,
-        near12.map((m) => ({ of: m, hour: m.when === "is" ? hour : hourOf(m.at), rank: rankOf(m, now) })),
-        { top: bar + 14, bottom: ly - 26, high: HIGH, most: h < 760 ? 4 : 5 },
-      ),
-    [oval, near12, hour, now, bar, ly, h],
-  );
+  const { placed, left } = useMemo(() => {
+    // where she looks next has words; that she looks again and again is seen in the dots
+    const next = near12.find((m) => m.kind === "looks");
+    const [told, dots] = [near12.filter((m) => m.kind !== "looks" || m === next), near12.filter((m) => m.kind === "looks" && m !== next)];
+    const { placed, left } = place(
+      oval,
+      told.map((m) => ({ of: m, hour: m.when === "is" ? hour : hourOf(m.at), rank: rankOf(m, now) })),
+      { top: bar + 14, bottom: ly - OVER_LINE, high: HIGH, most: h < 760 ? 4 : 5 },
+    );
+    return { placed, left: [...left, ...dots] };
+  }, [oval, near12, hour, now, bar, ly, h]);
   const edge = Math.max(24, w * 0.066);
   const wide = oval.x - oval.rx - 58 - edge;
   const waits = view.waits_total;
-  const after = useMemo(() => moments.filter((m) => m.when === "comes" && (m.day !== null || m.at - now >= HALF) && m.kind !== "forgets"), [moments, now]);
+  const after = useMemo(() => moments.filter((m) => m.when === "comes" && (m.day !== null || m.at - now >= HALF) && m.kind !== "forgets" && m.kind !== "looks"), [moments, now]);
   // what they were not here for is told, however long they were away
   const fresh = useMemo(() => moments.filter((m) => m.fresh && !m.yours), [moments]);
   const before = useMemo(() => fresh.filter((m) => now - m.at >= HALF).sort((a, b) => rankOf(a, now) - rankOf(b, now)), [fresh, now]);
   const all = allNews(news);
-  // a time that stands close by says it as well, and so does an hour that is written out
-  const said = placed.some((p) => Math.abs(hourOf(p.of.at) - hour) < 0.6) || NAMED.some((i) => Math.abs(hour - i) < 0.75) || hour > 23.25;
+  const hours = NAMED.filter((i) => roomForClock(oval, i, placed, HIGH));
+  // a time that stands close by says it as well, and so does an hour that is written out; at midnight there is no room
+  const said = placed.some((p) => Math.abs(hourOf(p.of.at) - hour) < 0.6) || hours.some((i) => Math.abs(hour - i) < 0.75) || Math.abs(hour - 12) > 11.25;
   const [clockX, clockY] = onDial(oval, hour, BESIDE);
 
   return (
@@ -70,11 +75,11 @@ export function Today({ view, things, moments, news, now, name, w, h, pose }: Ho
           const [x2, y2] = onDial(oval, i, long ? 13 : 9);
           return <line key={i} className="lm-dial__tick" data-long={long || undefined} x1={x1} y1={y1} x2={x2} y2={y2} />;
         })}
-        {NAMED.map((i) => {
-          const [x, y] = onDial(oval, i, i % 12 ? 25 : i ? 22 : 20);
+        {hours.map((i) => {
+          const [x, y] = onDial(oval, i, i === 12 ? 22 : BESIDE);
           return (
-            <text key={i} className="lm-dial__hour" x={x} y={y}>
-              {i}
+            <text key={i} className="lm-dial__hour" x={x} y={y} data-side={i === 12 ? undefined : i < 12 ? "left" : "right"}>
+              {hourWord(i)}
             </text>
           );
         })}
@@ -117,7 +122,7 @@ export function Today({ view, things, moments, news, now, name, w, h, pose }: Ho
       <Say w={w} h={h} text={`${helloOf(now, name)} ${stateOf(all, waits)}`} />
 
       {things.length ? <Cards things={things} total={waits} now={now} /> : null}
-      <Beyond before={before} unsaid={all - fresh.length} after={after} more={view.next_total - view.next.length} now={now} />
+      <Beyond before={before} unsaid={all - fresh.length} after={after} now={now} />
     </>
   );
 }
@@ -148,14 +153,13 @@ function Wire({ of, now, from, near }: { of: Placed<Moment>; now: number; from: 
 
 function Label({ of, now, edge, wide, onNear }: { of: Placed<Moment>; now: number; edge: number; wide: number; onNear(on: boolean): void }) {
   const m = of.of;
-  const deed = deedOf(m);
-  const title = titleOf(m);
+  const { deed, title } = tellOf(m, now);
   const style = { insetBlockStart: of.y - HIGH, inlineSize: wide, ...(of.side === "left" ? { left: edge } : { right: edge }), ...comesAt(m, now) };
   return (
     <li className="lm-mark" data-side={of.side} data-when={m.when} data-yours={m.yours || undefined} data-fresh={(m.fresh && !m.yours) || undefined} data-wrong={isWrong(m) || undefined} style={style}>
-      <button type="button" title={[deed, title].filter(Boolean).join(" ")} onClick={() => openPlace(m.where)} onPointerEnter={() => onNear(true)} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}>
+      <button type="button" title={wholeOf(m, now)} onClick={() => openPlace(m.where)} onPointerEnter={() => onNear(true)} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}>
         <span className="lm-mark__when">
-          <time>{m.when === "is" ? t("home.now") : whenOf(m, now)}</time>
+          {m.kind === "forgets" ? null : <time>{m.when === "is" ? t("home.now") : whenOf(m, now)}</time>}
           <span dir="auto">{m.where?.name ?? t("places.core")}</span>
         </span>
         <span className="lm-mark__what">
@@ -173,15 +177,16 @@ function Spots({ all, oval, now }: { all: Moment[]; oval: HomeProps["pose"]["ova
     <ul className="lm-home__marks" aria-label={t("home.moments.more")}>
       {all.map((m) => {
         const [x, y] = onDial(oval, hourOf(m.when === "is" ? now : m.at));
-        const words = `${whenOf(m, now)} · ${m.where?.name ?? t("places.core")}`;
+        const words = [whenOf(m, now), m.where?.name ?? t("places.core")].filter(Boolean).join(" · ");
+        const { deed, title } = tellOf(m, now);
         return (
           <li key={m.key} className="lm-spot" data-when={m.when} data-yours={m.yours || undefined} data-wrong={isWrong(m) || undefined} data-side={x < oval.x ? "left" : "right"} style={{ left: x, top: y }}>
-            <button type="button" aria-label={`${words}: ${deedOf(m)} ${titleOf(m)}`} onClick={() => openPlace(m.where)}>
+            <button type="button" aria-label={`${words}: ${wholeOf(m, now)}`} onClick={() => openPlace(m.where)}>
               <i />
               <span className="lm-spot__tip" aria-hidden="true">
                 <small dir="auto">{words}</small>
                 <span>
-                  {deedOf(m)} <bdi>{titleOf(m)}</bdi>
+                  {deed} <bdi>{title}</bdi>
                 </span>
               </span>
             </button>
@@ -193,21 +198,20 @@ function Spots({ all, oval, now }: { all: Moment[]; oval: HomeProps["pose"]["ova
 }
 
 /** The day is round, the days before and after it are straight: what came while they were away for longer than the dial
- *  goes back, now, and what comes, in one quiet row. `unsaid`, `more`: so many of what is new, and of the next ones,
- *  the daemon counted and did not list. */
-function Beyond({ before, unsaid, after, more, now }: { before: Moment[]; unsaid: number; after: Moment[]; more: number; now: number }) {
+ *  goes back, now, and what comes next, in one quiet row. `unsaid`: so many of what is new the daemon counted and did not
+ *  list. That she will look again is no news. */
+function Beyond({ before, unsaid, after, now }: { before: Moment[]; unsaid: number; after: Moment[]; now: number }) {
   const choose = useHomeKind((s) => s.choose);
   const was = before.slice(0, Math.max(BEFORE, BEYOND - after.length));
   const comes = after.slice(0, BEYOND - was.length);
   const older = before.length + unsaid - was.length;
-  const rest = after.length + more - comes.length;
   const told = was.length > 0 || older > 0;
   if (!told && !comes.length) return null;
   const one = (m: Moment) => (
-    <li key={m.key} data-when={m.when} data-yours={m.yours || undefined} data-wrong={isWrong(m) || undefined}>
-      <button type="button" title={m.where?.name} onClick={() => openPlace(m.where)}>
+    <li key={m.key} data-when={m.when} data-yours={m.yours || undefined} data-fresh={(m.fresh && !m.yours) || undefined} data-wrong={isWrong(m) || undefined}>
+      <button type="button" title={[m.where?.name, wholeOf(m, now)].filter(Boolean).join(": ")} onClick={() => openPlace(m.where)}>
         <span>
-          <time>{whenOf(m, now)}</time> <b>{deedOf(m)}</b>
+          <time>{whenOf(m, now)}</time> <b>{deedOf(m, now)}</b>
         </span>
         <bdi>{titleOf(m)}</bdi>
       </button>
@@ -227,18 +231,13 @@ function Beyond({ before, unsaid, after, more, now }: { before: Moment[]; unsaid
           ) : null}
         </ul>
       ) : null}
-      {told && comes.length ? <i aria-hidden="true" /> : null}
-      {comes.length ? (
-        <ul aria-label={t("home.later")}>
-          {comes.map(one)}
-          {rest > 0 ? <li className="lm-home__rest">{t("home.later.more", { n: rest })}</li> : null}
-        </ul>
-      ) : null}
+      {told && comes.length ? <span className="lm-home__then">{t("home.now")}</span> : null}
+      {comes.length ? <ul aria-label={t("home.later")}>{comes.map(one)}</ul> : null}
     </div>
   );
 }
 
-/** What waits, hanging from the line. */
+/** What waits, hanging from the line. A question of hers opens one step nearer, where its answers are. */
 function Cards({ things, total, now }: { things: Wait[]; total: number; now: number }) {
   const choose = useHomeKind((s) => s.choose);
   const her = useHer((s) => s.her);
@@ -254,8 +253,8 @@ function Cards({ things, total, now }: { things: Wait[]; total: number; now: num
     <ul className="lm-home__cards" aria-label={t("home.waits")}>
       {shown.map((thing, i) => (
         <li key={thing.key} style={{ "--lm-i": i } as CSSProperties}>
-          <button type="button" className="lm-hcard" data-kind={thing.kind} onClick={() => openThing(thing)} onPointerEnter={(e) => bend(e.currentTarget, true)} onPointerLeave={(e) => bend(e.currentTarget, false)}>
-            <span className="lm-hcard__kind">{t(`home.kind.${thing.kind}`)}</span>
+          <button type="button" className="lm-hcard" data-kind={thing.kind} onClick={() => (thing.options?.length ? choose("near", thing.key) : openThing(thing))} onPointerEnter={(e) => bend(e.currentTarget, true)} onPointerLeave={(e) => bend(e.currentTarget, false)}>
+            <span className="lm-hcard__kind">{kindOf(thing)}</span>
             <span className="lm-hcard__name" dir="auto">
               {nameOf(thing)}
             </span>

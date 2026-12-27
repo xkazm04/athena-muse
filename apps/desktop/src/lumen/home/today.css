@@ -30,13 +30,25 @@
   opacity: 1;
 }
 
+/* it is read on her hair as well as beside it */
 [data-lumen] .lm-dial__hour {
   fill: var(--lm-mt-dim);
-  stroke: none;
+  stroke: var(--lm-mt-bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-size: var(--lm-fs-label);
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
+}
+
+[data-lumen] .lm-dial__hour[data-side="left"] {
+  text-anchor: end;
+}
+
+[data-lumen] .lm-dial__hour[data-side="right"] {
+  text-anchor: start;
 }
 
 [data-lumen] .lm-dial__was {
@@ -48,11 +60,6 @@
 
 [data-lumen] .lm-dial__time {
   fill: var(--lm-mt-ink);
-  text-anchor: start;
-}
-
-[data-lumen] .lm-dial__time[data-side="left"] {
-  text-anchor: end;
 }
 
 /* the day passes once when it is opened: what happened and what comes stands there when its hour is over */
@@ -181,7 +188,7 @@
 }
 
 /* it came while they were away */
-[data-lumen] .lm-mark[data-fresh] .lm-mark__when::before {
+[data-lumen] :is(.lm-mark[data-fresh] .lm-mark__when, .lm-home__beyond [data-fresh] button)::before {
   content: "";
   flex: none;
   align-self: center;
@@ -398,13 +405,10 @@
 }
 
 /* now stands between them, as it does on the dial */
-[data-lumen] .lm-home__beyond > i {
+[data-lumen] .lm-home__then {
   flex: none;
-  inline-size: 5px;
-  block-size: 5px;
-  border-radius: 50%;
-  background: var(--lm-mt-hot);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lm-mt-cool) 26%, transparent);
+  font-weight: 540;
+  color: var(--lm-mt-hot);
 }
 
 [data-lumen] .lm-home__beyond button {

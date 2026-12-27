@@ -55,7 +55,8 @@ def _kinds(entries: Any) -> list[str]:
 
 
 def test_each_kind_waits_once_with_its_words_and_since_when(at_home: Home) -> None:
-    """The most urgent kind first, however long the others wait: here the least urgent is the oldest."""
+    """The most urgent first, however long the others wait: here what stands still waits longest. Of what
+    waits for a yes, and of what stands still, the second comes after the first of all the others."""
     h = at_home
     flat, thesis, choir = h.project("Flat"), h.project("Thesis"), h.project("Choir")
     with h.ago(days=9) as found_at:
@@ -83,18 +84,18 @@ def test_each_kind_waits_once_with_its_words_and_since_when(at_home: Home) -> No
     title = "Send a reply to Lenka as you"
     options = [{"id": "here", "label": "Here"}, {"id": "there", "label": "There"}]
     assert view["waits"] == [
-        {"kind": "draft", "space_id": choir, "ref": draft, "title": title, "since": drafted_at}
-        | {"title_code": {"code": "cards.twin.send.reply", "values": {"who": "Lenka"}}},
+        {"kind": "overdue", "space_id": thesis, "ref": late, "title": "the second chapter"}
+        | {"since": h.at(days=-6), "owed": {"by": "Ada"}},
+        {"kind": "unknown", "space_id": choir, "ref": unknown, "title": "Send the invoice", "since": sent_at},
         {"kind": "card", "space_id": choir, "ref": card, "since": filed_at}
         | {"title": "Add the spring concert"},
-        {"kind": "unknown", "space_id": choir, "ref": unknown, "title": "Send the invoice", "since": sent_at},
         {"kind": "ask", "space_id": wedding, "ref": asked["id"], "title": "Where?", "since": asked_at}
         | {"n": 2, "options": options, "ask": first},
-        {"kind": "overdue", "space_id": thesis, "ref": late, "title": "the second chapter"}
-        | {"since": h.at(days=-6)},
+        {"kind": "failing", "space_id": thesis, "ref": failing, "title": "New papers", "since": failed_at},
+        {"kind": "draft", "space_id": choir, "ref": draft, "title": title, "since": drafted_at}
+        | {"title_code": {"code": "cards.twin.send.reply", "values": {"who": "Lenka"}}},
         {"kind": "blocked", "space_id": flat, "ref": held, "title": "What the bank asks", "since": held_at}
         | {"reason": "signed_out"},
-        {"kind": "failing", "space_id": thesis, "ref": failing, "title": "New papers", "since": failed_at},
     ]
     assert view["waits_total"] == 7
     # what a schedule found is news: it waits on nobody
@@ -102,7 +103,24 @@ def test_each_kind_waits_once_with_its_words_and_since_when(at_home: Home) -> No
     assert "secret" not in json.dumps(view)  # never a message's body
 
 
-def test_past_the_limit_the_least_urgent_are_counted_and_not_listed(at_home: Home) -> None:
+def test_many_of_one_kind_hide_none_of_another(at_home: Home) -> None:
+    """Each place in the order takes its turn, over all projects, with what waits longest in it."""
+    h = at_home
+    flat, thesis = h.project("Flat"), h.project("Thesis")
+    for days in (9, 8, 7):
+        with h.ago(days=days):
+            h.card(flat, f"Card {days}")
+    for days in (5, 6):
+        h.request(thesis, f"Late {days}", h.at(days=-days))
+    with h.ago(days=4):
+        h.ran(h.routine(thesis, "Fails"), "failed")
+    with h.ago(days=10):
+        h.ran(h.routine(flat, "Held"), "skipped", reason="signed_out")
+    told = [wait["title"] for wait in h.view()["waits"]]
+    assert told == ["Late 6", "Card 9", "Held", "Late 5", "Card 8", "Fails", "Card 7"]
+
+
+def test_past_the_limit_what_waits_is_counted_and_not_listed(at_home: Home) -> None:
     space, many = at_home.project(), HOME_WAITS_MAX + 3
     for n in range(many):
         with at_home.ago(hours=n + 1):
@@ -112,7 +130,8 @@ def test_past_the_limit_the_least_urgent_are_counted_and_not_listed(at_home: Hom
     view = at_home.view()
     assert view["waits_total"] == many + 1
     assert view["waits_in"] == {space: many, late: 1}
-    assert [w["title"] for w in view["waits"]] == [f"Card {n}" for n in range(many - 1, 2, -1)]
+    assert [w["title"] for w in view["waits"]] == ["a quote"] + [f"Card {n}" for n in range(many - 1, 3, -1)]
+    assert len(view["waits"]) == HOME_WAITS_MAX
 
 
 def _everything_that_waits(h: Home) -> list[str]:
@@ -303,7 +322,7 @@ def test_a_projects_answers_are_one_mark_and_a_need_goes_by_its_name(at_home: Ho
     space = h.project()
     for hours, words in ((30, "Before"), (5, "What is open?"), (4, "Who brings it?"), (3, "And the cake?")):
         with h.ago(hours=hours):
-            h.said(space, words)
+            h.said(space, words, f"Lenka has it, since {words[-5:-1]}.")
     with h.ago(hours=2):
         h.said(space, "Read the list", app="Claude Code")  # an app's exchange is not the person's
         h.daemon.conversation.append(space, "athena", "Good morning")  # nobody asked
@@ -314,9 +333,54 @@ def test_a_projects_answers_are_one_mark_and_a_need_goes_by_its_name(at_home: Ho
         h.said(need, "Shorter, please")
     view = h.view(h.at(hours=-6))
     assert view["done"] == [
-        {"kind": "answered", "space_id": need, "at": at, "title": "Plan our wedding", "n": 2},
-        {"kind": "answered", "space_id": space, "at": h.at(hours=-3), "title": "And the cake?", "n": 3},
+        {
+            "kind": "answered",
+            "space_id": need,
+            "at": at,
+            "title": "Plan our wedding",
+            "n": 2,
+            "came": "Done.",
+        },
+        {"kind": "answered", "space_id": space, "at": h.at(hours=-3), "title": "And the cake?", "n": 3}
+        | {"came": "Lenka has it, since cake."},
     ]
+
+
+@pytest.mark.parametrize(
+    ("answer", "told"),
+    [
+        ("Nobody has taken them. Lenka drives that way.", "Nobody has taken them. Lenka drives that way."),
+        ("Two of the three flats have a lift. The third is cheaper.", "Two of the three flats have a lift."),
+        ("## Flats\n\n**In short**\n\nYes. The bank asks for payslips.", "Yes. The bank asks for payslips."),
+        (
+            "| Flat | Rent |\n| --- | --- |\n| A | 1 |\n\nThe first is the best by far.",
+            "The first is the best by far.",
+        ),
+        (
+            "Here is what I found:\n\n- Vienna, 89 EUR\n- Porto, 120 EUR\n- Rome",
+            "Vienna, 89 EUR; Porto, 120 EUR",
+        ),
+        (
+            "Here is my draft:\n\n> Dear Ada,\n> thank you\n\nShall I send it to her now?",
+            "Shall I send it to her now?",
+        ),
+        ("Write to ada@example.org today. She answers within a day.", "She answers within a day."),
+        ("```\nrm notes\n```\nThe old notes are in the trash.", "The old notes are in the trash."),
+        ("```\nonly code", None),
+        ("> only a quote", None),
+    ],
+)
+def test_an_answer_is_told_by_how_it_begins(at_home: Home, answer: str, told: str | None) -> None:
+    """In whole sentences of hers, and never a draft, code or an address; else only what was asked."""
+    at_home.said(at_home.project(), "What is new?", answer)
+    [mark] = at_home.view()["done"]
+    assert (mark["title"], mark.get("came")) == ("What is new?", told)
+
+
+def test_a_long_first_sentence_is_cut_like_a_title(at_home: Home) -> None:
+    at_home.said(at_home.project(), "Why?", "Because " + "it is so " * 60 + "- and that is all.")
+    [mark] = at_home.view()["done"]
+    assert len(mark["came"]) == HOME_TITLE_MAX and mark["came"].endswith("…")
 
 
 def test_a_schedules_finds_are_one_mark_and_a_look_in_vain_is_none(at_home: Home) -> None:
@@ -327,17 +391,20 @@ def test_a_schedules_finds_are_one_mark_and_a_look_in_vain_is_none(at_home: Home
     )
     for hours, routine, came in (
         (9, rooms, {"new": 5}),
-        (3, rooms, {"new": 2}),
-        (2, rates, {"changed": 1}),
-        (1, rooms, {"new": 1, "changed": 1}),
+        (3, rooms, {"new": 2, "newest": "By the river, 1,100 EUR"}),
+        (2, rates, {"changed": 1}),  # kept before a run said what it found
+        (1, rooms, {"new": 1, "changed": 1, "newest": "On Long Street, 900 EUR"}),
         (0.5, rooms, {}),
         (0.5, quiet, {}),
         (0.5, begun, {"start": True, "found": 12, "kept": 12}),  # what was there before is not new
     ):
         with h.ago(hours=hours):
             h.ran(routine, **came)
-    found = [(m["title"], m["n"], m["at"]) for m in h.view(h.at(hours=-6))["done"]]
-    assert found == [("Two rooms", 4, h.at(hours=-1)), ("The rate", 1, h.at(hours=-2))]
+    found = [(m["title"], m["n"], m["at"], m.get("came")) for m in h.view(h.at(hours=-6))["done"]]
+    assert found == [
+        ("Two rooms", 4, h.at(hours=-1), "On Long Street, 900 EUR"),
+        ("The rate", 1, h.at(hours=-2), None),
+    ]
 
 
 def test_a_goal_is_told_by_its_newest_run(at_home: Home) -> None:
@@ -524,6 +591,17 @@ def test_what_runs_now_is_told_with_since_when(at_home: Home) -> None:
 # --- what comes -------------------------------------------------------------------------------------
 
 
+def test_what_is_due_on_a_day_comes_before_what_begins_with_the_next(at_home: Home) -> None:
+    h = at_home
+    space = h.project()
+    today = compute.local_day(h.now)
+    first, then = ((today + timedelta(days=n)).isoformat() for n in (2, 3))
+    h.request(space, "Late on Thursday", first)
+    h.event(space, "Friday", then)
+    coming = [(m["title"], m.get("day")) for m in h.view()["next"]]
+    assert coming == [("Late on Thursday", first), ("Friday", then)]
+
+
 def test_each_schedule_comes_once_when_its_project_says_it_runs(at_home: Home) -> None:
     h = at_home
     flat, closed = h.project("Flat"), h.project("Old")
@@ -569,6 +647,21 @@ def test_a_schedule_that_cannot_run_is_told_no_time_for(at_home: Home) -> None:
     assert (_kinds(view["waits"]), view["next"]) == (["card", "blocked"], [])
 
 
+def test_what_is_late_and_what_comes_due_say_who_waits_for_whom(at_home: Home) -> None:
+    """By the names the record has. The person themself is nobody's name: the window says "you"."""
+    h = at_home
+    space = h.project()
+    h.daemon.settings.set_person({"name": "Magda Nová"})
+    for day, by, to in ((-3, "You", "Dr. Veselá"), (-2, "Jan", " magda nová "), (-1, "Petr", "Jan")):
+        h.promise(space, "the chapter", h.at(days=day), by, to, made=h.at(days=-30))
+        h.promise(space, "the maps", h.at(days=-day), by, to, made=h.at(days=-20))
+    owed = [{"by": "", "to": "Dr. Veselá"}, {"by": "Jan", "to": ""}, {"by": "Petr", "to": "Jan"}]
+    view = h.view()
+    assert [wait.get("owed") for wait in view["waits"]] == owed
+    assert [mark.get("owed") for mark in view["next"]] == owed[::-1]
+    conforms(view, HomeView)
+
+
 def test_what_begins_and_comes_due_within_the_span(at_home: Home) -> None:
     h = at_home
     space, today = h.project(), compute.local_day(h.now)
@@ -585,7 +678,7 @@ def test_what_begins_and_comes_due_within_the_span(at_home: Home) -> None:
         {"kind": "event", **entry, "at": h.at(), "title": "Some time today", "day": today.isoformat()},
         {"kind": "event", **entry, "at": h.at(hours=20), "title": "The viewing"},
         {"kind": "due", **entry, "at": ends, "title": "a quote"}
-        | {"day": (today + timedelta(days=2)).isoformat()},
+        | {"day": (today + timedelta(days=2)).isoformat(), "owed": {"by": "Ada"}},
     ]
     h.close(space)
     assert h.view()["next"] == []
@@ -827,7 +920,9 @@ def test_what_cannot_be_read_is_left_out_and_the_rest_stands(
     before = h.view(since)
 
     def of(view: HomeView, spaces: tuple[str, ...]) -> list[Any]:
-        parts = (view["waits"], view["done"], view["going"], view["next"])
+        # what cannot be read gives up its turn, so the order of the rest may be another
+        waits = sorted(view["waits"], key=lambda wait: (wait["kind"], wait["ref"]))
+        parts = (waits, view["done"], view["going"], view["next"])
         entries: list[Any] = [entry for part in parts for entry in part if entry["space_id"] in spaces]
         return [*entries, *(view["days"]["spaces"].get(space) for space in spaces)]
 

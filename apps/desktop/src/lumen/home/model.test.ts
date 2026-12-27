@@ -78,19 +78,24 @@ describe("the moments", () => {
     expect(moments[0]!.day).toBeNull();
   });
 
-  it("tells first what went wrong or waits to be looked over, and the newer before the older", () => {
+  it("tells first what is new, and in it what went wrong or waits to be looked over; then what they know already", () => {
     const of = (over: Parameters<typeof mark>[0]) => momentsOf(aHome({ done: [mark(over)] }), places, LAST)[0]!;
-    const failed = of({ kind: "failed", at: at(1) });
-    const broke = of({ kind: "worked", how: "failed", at: at(1) });
-    const ready = of({ kind: "worked", how: "review", at: at(1) });
-    const plain = of({ kind: "worked", how: "done", at: at(18) });
-    const found = of({ at: at(18) });
-    const older = of({ at: at(10) });
-    const seen = of({ at: at(8.9) });
-    expect([failed, broke, ready, plain].map(isWrong)).toEqual([true, true, false, false]);
-    for (const first of [failed, broke, ready]) expect(rankOf(first, NOW)).toBeLessThan(rankOf(plain, NOW));
-    const order = [plain, found, older, seen].map((m) => rankOf(m, NOW));
+    const [now, before] = [at(10), at(1)];
+    const [failed, broke, ready] = [now, before].map((at) => [of({ kind: "failed", at }), of({ kind: "worked", how: "failed", at }), of({ kind: "worked", how: "review", at })]).flat();
+    expect([failed!, broke!, ready!].map(isWrong)).toEqual([true, true, false]);
+    const [plain, found, older] = [of({ kind: "worked", how: "done", at: at(18) }), of({ at: at(18) }), of({ at: at(10) })];
+    const known = [of({ kind: "failed", at: before }), of({ kind: "worked", how: "done", at: before }), of({ at: before })];
+    const order = [failed!, plain, found, older, ...known].map((m) => rankOf(m, NOW));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const first of [broke!, ready!]) expect(rankOf(first, NOW)).toBeLessThan(rankOf(plain, NOW));
+  });
+
+  it("gives words to what has its hour ahead before all they know already, and to one more look last", () => {
+    const next = (kind: "event" | "due" | "looks" | "night") => momentsOf(aHome({ next: [mark({ kind, at: at(23) })] }), places, LAST)[0]!;
+    const known = momentsOf(aHome({ done: [mark({ kind: "worked", how: "done", at: at(1) })] }), places, LAST)[0]!;
+    const order = [next("event"), known, next("night"), next("looks")].map((m) => rankOf(m, NOW));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(rankOf(next("due"), NOW)).toBe(order[0]);
   });
 });
 

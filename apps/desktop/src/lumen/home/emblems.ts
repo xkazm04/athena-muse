@@ -25,6 +25,23 @@ function segment(x: number, y: number, x0: number, y0: number, x1: number, y1: n
   return Math.hypot(x - x0 - k * vx, y - y0 - k * vy);
 }
 type Way = readonly (readonly [x: number, y: number])[];
+/** How far a point is from a long stroke, and 9 where that is more than `reach`. Only the pieces near the point's own
+ *  column are measured: a name has two hundred of them, and a picture 350,000 points. */
+export function strokeOf(points: Way, reach: number): (x: number, y: number) => number {
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  const [left, low, high] = [Math.min(...xs) - 2 * reach, Math.min(...ys) - reach, Math.max(...ys) + reach];
+  const columns: (readonly [number, number, number, number])[][] = [];
+  const column = (x: number) => Math.floor((x - left) / reach);
+  for (let i = 1; i < points.length; i++) {
+    const [[x0, y0], [x1, y1]] = [points[i - 1]!, points[i]!];
+    for (let c = column(Math.min(x0, x1) - reach); c <= column(Math.max(x0, x1) + reach); c++) (columns[c] ??= []).push([x0, y0, x1, y1]);
+  }
+  return (x, y) => {
+    let d = reach;
+    if (y > low && y < high) for (const [x0, y0, x1, y1] of columns[column(x)] ?? []) d = Math.min(d, segment(x, y, x0, y0, x1, y1));
+    return d < reach ? d : 9;
+  };
+}
 function way(x: number, y: number, points: Way): number {
   let d = 9;
   for (let i = 1; i < points.length; i++) d = Math.min(d, segment(x, y, points[i - 1]![0], points[i - 1]![1], points[i]![0], points[i]![1]));
@@ -57,7 +74,9 @@ const drawLetter = turned(0.07, (x, y, out) => {
   const [onFlap, onFold] = [smooth(-0.012, 0.004, flap), smooth(-0.004, 0.012, fold)];
   const rise = smooth(0, 0.05, -d);
   const sag = 0.05 * Math.cos((x / LETTER.w) * 1.4) * Math.cos((y / LETTER.h) * 1.3);
-  put(out, rise * (0.1 + sag + 0.055 * onFlap + 0.026 * onFold), within(d), mix(mix(0.62, 1, onFlap), 0.8, onFold * (1 - onFlap)) + 0.75 * within(Math.abs(flap) - 0.012, 0.008));
+  // the lower folds are pressed flat: a line where the lines are broken, and no step between them
+  const crease = within(Math.abs(fold) - 0.006, 0.006) * (1 - onFlap);
+  put(out, rise * (0.1 + sag + 0.055 * onFlap + 0.03 * smooth(0, 0.3, fold)), within(d) * (1 - crease), mix(mix(0.62, 1, onFlap), 0.8, onFold * (1 - onFlap)) + 0.75 * within(Math.abs(flap) - 0.012, 0.008));
   const [sx, sy] = [x - SEAL.x, y - SEAL.y];
   const round = Math.atan2(sy, sx);
   const edge = SEAL.r * (1 + 0.055 * Math.sin(round * 3 + 0.8) + 0.035 * Math.sin(round * 7) + 0.02 * Math.sin(round * 11 + 2));
@@ -80,7 +99,8 @@ const ROWS = [
   [0.07, -0.56, 0.12, 0.02],
 ] as const;
 /** One stroke of a pen: a large first letter, the rest of the name in smaller and smaller waves, and a line back under it. */
-const SIGNED: Way = (() => {
+const PEN = 0.031;
+const signed = (() => {
   const points: [number, number][] = [];
   const spline = (at: readonly (readonly [number, number])[]) => {
     for (let i = 1; i < at.length - 2; i++) {
@@ -93,7 +113,7 @@ const SIGNED: Way = (() => {
     }
   };
   spline([[-0.6, -0.7], [-0.52, -0.62], [-0.33, -0.2], [-0.24, -0.16], [-0.24, -0.34], [-0.3, -0.62], [-0.24, -0.66], [-0.1, -0.44], [-0.03, -0.4], [-0.03, -0.56], [0.05, -0.6], [0.14, -0.44], [0.19, -0.44], [0.2, -0.57], [0.3, -0.58], [0.42, -0.48], [0.6, -0.44], [0.66, -0.42]]);
-  return points;
+  return strokeOf(points, PEN + 0.01);
 })();
 
 const drawPage = turned(-0.06, (x, y, out) => {
@@ -109,8 +129,8 @@ const drawPage = turned(-0.06, (x, y, out) => {
   }
   const edge = within(Math.abs(d + 0.012) - 0.012, 0.01);
   put(out, (0.06 + 0.02 * Math.sin(x * 2.6 + 0.6) + 0.3 * lift ** 2) * smooth(0, 0.03, -d), within(d), bright + 0.55 * edge);
-  const pen = way(x, y, SIGNED) - 0.031;
-  if (pen < 0.008) put(out, out[0] + 0.03 + 0.055 * Math.sqrt(1 - (1 - clamp(-pen / 0.031)) ** 2), 1, 1.55, 1);
+  const pen = signed(x, y) - PEN;
+  if (pen < 0.008) put(out, out[0] + 0.03 + 0.055 * Math.sqrt(1 - (1 - clamp(-pen / PEN)) ** 2), 1, 1.55, 1);
 });
 
 // ---------- did it happen? a door ajar, and the light behind it ----------

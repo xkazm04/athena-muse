@@ -57,7 +57,7 @@ tidy();
 describe("her corner", () => {
   it("says how she is and how much waits, the same number as at home, and a click goes home", async () => {
     await open("#athena");
-    await waitFor(() => expect(name()).toBe("Athena: Here. 7 things wait on you. Go to her"));
+    await waitFor(() => expect(name()).toBe("Athena: Here. 7 things wait for you. Go to her"));
     expect(corner()!.querySelector(".lm-hc__n")!.textContent).toBe("7");
     await act(async () => void fireEvent.click(her()));
     expect(useMain.getState().route).toEqual({ view: "home" });
@@ -68,7 +68,7 @@ describe("her corner", () => {
   it("goes by what is known here until home could be read", async () => {
     vi.mocked(api.home).mockRejectedValue(new Error("gone"));
     await open("#athena", { waiting: ["crd_1", "crd_2"].map((id) => ({ id, kind: "card", title: "Send the offer", space_id: "", state: "waiting" })) as never });
-    expect(name()).toBe("Athena: Here. 2 things wait on you. Go to her");
+    expect(name()).toBe("Athena: Here. 2 things wait for you. Go to her");
   });
 
   it("says what she does, and where, in a word beside her", async () => {

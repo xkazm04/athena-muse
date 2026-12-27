@@ -88,10 +88,10 @@ class Home:
         space, _ = _turn(self.daemon, Engine(first, "  "), words)
         return space
 
-    def said(self, space: str, words: str, **more: Any) -> None:
+    def said(self, space: str, words: str, answer: str = "Done.", **more: Any) -> None:
         """The person's words and her whole answer to them, both now."""
         asked = self.daemon.conversation.append(space, "app" if "app" in more else "person", words, **more)
-        self.daemon.conversation.append(space, "athena", "Done.", answers=asked["id"], **more)
+        self.daemon.conversation.append(space, "athena", answer, answers=asked["id"], **more)
 
     def card(self, space: str, label: Any, action: str = "record_put", **args: Any) -> str:
         """A card that waits; without `args` it keeps a note once it is signed."""
@@ -110,6 +110,13 @@ class Home:
     def request(self, space: str, what: str, due: str, status: str = "open") -> str:
         body = {"asked_by": "Ada", "what": what, "received_at": self.at(days=-30), "status": status}
         kept = self.daemon.records.put(space, "request", {**body, "due": due}, "person")
+        return kept["id"]
+
+    def promise(self, space: str, what: str, due: str, by: str, to: str, made: str) -> str:
+        body = {"promised_by": by, "promised_to": to, "what": what, "made_at": made, "status": "open"}
+        kept = self.daemon.records.put(
+            space, "commitment", {**body, "source": "a call", "due": due}, "person"
+        )
         return kept["id"]
 
     def event(self, space: str, title: str, starts: str, status: str = "confirmed") -> None:

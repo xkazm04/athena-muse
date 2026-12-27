@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { ReliefPoint } from "../meeting/types";
-import { type Emblem, EMBLEMS, emblemSheet } from "./emblems";
+import { type Emblem, EMBLEMS, emblemSheet, strokeOf } from "./emblems";
 
 const [COLUMNS, ROWS] = [190, 115];
 const ASPECT = COLUMNS / ROWS;
@@ -24,6 +24,24 @@ describe("the pictures of what waits", () => {
   it("has one for every kind and one for nothing", () => {
     expect([...EMBLEMS].sort()).toEqual(["ask", "blocked", "calm", "card", "draft", "failing", "found", "overdue", "unknown"]);
     expect(new Set(EMBLEMS.map((e) => emblemSheet(e).key)).size).toBe(EMBLEMS.length);
+  });
+
+  it("measure a long stroke only where a point is near it, and there exactly", () => {
+    const points = Array.from({ length: 60 }, (_, i) => [i / 30 - 1, Math.sin(i / 4) * 0.4] as const);
+    const near = strokeOf(points, 0.05);
+    let there = 0;
+    for (let x = -1.2; x < 1.2; x += 0.013)
+      for (let y = -0.6; y < 0.6; y += 0.017) {
+        const pieces = points.slice(1).map(([x1, y1], i) => {
+          const [x0, y0] = points[i]!;
+          const k = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)));
+          return Math.hypot(x - x0 - k * (x1 - x0), y - y0 - k * (y1 - y0));
+        });
+        const d = Math.min(...pieces);
+        if (d < 0.05) there++;
+        expect(near(x, y)).toBeCloseTo(d < 0.05 ? d : 9, 9);
+      }
+    expect(there).toBeGreaterThan(300);
   });
 
   // her question mark is written with a font, which only a window has

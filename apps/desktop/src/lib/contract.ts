@@ -7146,21 +7146,18 @@ export const HOME_BACK_DAYS = 28;
 /** Her question's options that come along, and the longest title. */
 export const HOME_OPTIONS_MAX = 4;
 export const HOME_TITLE_MAX = 160;
-/**
- * What waits on the person, the most urgent kind first. It is the one order of urgency for everything
- * that ranks: the daemon sorts by it, and a window never sorts again.
- */
+/** What waits on the person, the most urgent kind first. */
 export type HomeWaitKind =
+  /** a request or a promise past its due time */
+  | "overdue"
+  /** an action that may have happened: nobody heard whether it went */
+  | "unknown"
   /** a twin's message or note, held for a signature */
   | "draft"
   /** anything else that waits for a signature */
   | "card"
-  /** an action that may have happened: nobody heard whether it went */
-  | "unknown"
   /** a question of hers that is open, in a need or a project */
   | "ask"
-  /** a request or a promise past its due time */
-  | "overdue"
   /** a routine that goes on only when the person does something (`reason`) */
   | "blocked"
   /** a routine whose newest finished run failed */
@@ -7203,6 +7200,16 @@ export interface HomeOption {
   label: string;
 }
 
+/**
+ * Who asked for something that has a day, or who promised it and to whom: the names the record has, each
+ * at most HOME_TITLE_MAX characters. The person themself is "".
+ */
+export interface HomeOwed {
+  by: string;
+  /** only of a promise */
+  to?: string;
+}
+
 /** One thing that waits on the person. What it is stands in `kind`; the window words it. */
 export interface HomeWait {
   kind: HomeWaitKind;
@@ -7223,6 +7230,8 @@ export interface HomeWait {
    * is the next one's midnight.
    */
   day?: string;
+  /** of what is overdue */
+  owed?: HomeOwed;
   /** how many, where several are told as one */
   n?: number;
   /** why a routine is blocked, so the window can say where to end it */
@@ -7265,6 +7274,13 @@ export interface HomeMark {
    * what she answers there. "" where a connected app asked: its words are not the person's.
    */
   title: string;
+  /**
+   * What came of it, in its own words: how her answer begins, or what was found and its figure. Omitted
+   * where nothing says it. Of an answer never a draft, a quoted message, an address or a key.
+   */
+  came?: string;
+  /** of what comes due */
+  owed?: HomeOwed;
   title_code?: Phrase;
   n?: number;
   how?: HomeHow;
@@ -7307,7 +7323,11 @@ export interface HomeView {
   at: string;
   /** what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at` */
   since: string;
-  /** by the order of HomeWaitKind, the longest waiting first within a kind */
+  /**
+   * The most urgent first, over all projects: what is late, what may have happened, what waits for a yes,
+   * her questions, what stands still; of each what waits longest, then the second of each, and so on. The
+   * daemon ranks and a window never does it again.
+   */
   waits: HomeWait[];
   waits_total: number;
   /** By space, how much waits there, listed or not: together `waits_total`. "" is outside every project. */

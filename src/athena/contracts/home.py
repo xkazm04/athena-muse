@@ -19,14 +19,13 @@ HOME_BACK_DAYS = 28
 HOME_OPTIONS_MAX = 4
 HOME_TITLE_MAX = 160
 
-#: What waits on the person, the most urgent kind first. It is the one order of urgency for everything
-#: that ranks: the daemon sorts by it, and a window never sorts again.
+#: What waits on the person, the most urgent kind first.
 HomeWaitKind = Literal[
+    "overdue",  # a request or a promise past its due time
+    "unknown",  # an action that may have happened: nobody heard whether it went
     "draft",  # a twin's message or note, held for a signature
     "card",  # anything else that waits for a signature
-    "unknown",  # an action that may have happened: nobody heard whether it went
     "ask",  # a question of hers that is open, in a need or a project
-    "overdue",  # a request or a promise past its due time
     "blocked",  # a routine that goes on only when the person does something (`reason`)
     "failing",  # a routine whose newest finished run failed
 ]
@@ -58,6 +57,14 @@ class HomeOption(TypedDict):
     label: str
 
 
+class HomeOwed(TypedDict):
+    """Who asked for something that has a day, or who promised it and to whom: the names the record has, each
+    at most HOME_TITLE_MAX characters. The person themself is ""."""
+
+    by: str
+    to: NotRequired[str]  # only of a promise
+
+
 class HomeWait(TypedDict):
     """One thing that waits on the person. What it is stands in `kind`; the window words it."""
 
@@ -72,6 +79,7 @@ class HomeWait(TypedDict):
     #: The day it was due, YYYY-MM-DD, where only a day was given: `since` is then the end of that day, which
     #: is the next one's midnight.
     day: NotRequired[str]
+    owed: NotRequired[HomeOwed]  # of what is overdue
     n: NotRequired[int]  # how many, where several are told as one
     reason: NotRequired[SkipReason]  # why a routine is blocked, so the window can say where to end it
     tried: NotRequired[bool]  # signing it tries a second time: it may have happened already
@@ -102,6 +110,10 @@ class HomeMark(TypedDict):
     #: As HomeWait's: a routine's name, a twin's, a goal, what was asked, what was signed, a need's name for
     #: what she answers there. "" where a connected app asked: its words are not the person's.
     title: str
+    #: What came of it, in its own words: how her answer begins, or what was found and its figure. Omitted
+    #: where nothing says it. Of an answer never a draft, a quoted message, an address or a key.
+    came: NotRequired[str]
+    owed: NotRequired[HomeOwed]  # of what comes due
     title_code: NotRequired[Phrase]
     n: NotRequired[int]
     how: NotRequired[HomeHow]
@@ -137,7 +149,10 @@ class HomeView(TypedDict):
 
     at: str
     since: str  # what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at`
-    waits: list[HomeWait]  # by the order of HomeWaitKind, the longest waiting first within a kind
+    #: The most urgent first, over all projects: what is late, what may have happened, what waits for a yes,
+    #: her questions, what stands still; of each what waits longest, then the second of each, and so on. The
+    #: daemon ranks and a window never does it again.
+    waits: list[HomeWait]
     waits_total: int
     #: By space, how much waits there, listed or not: together `waits_total`. "" is outside every project.
     waits_in: dict[str, int]

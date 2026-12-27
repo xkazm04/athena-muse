@@ -9,7 +9,7 @@ from athena.engine import ToolCall
 from athena.engine.scripted import ScriptedEngine
 from athena.routines.host import Host
 from athena.standing import schedules
-from standing_kit import Lister, LoopbackShell, Pages, pages, schedule, static_project
+from standing_kit import Lister, LoopbackShell, Pages, Priced, pages, schedule, static_project
 from taint_kit import live
 
 __all__ = ["pages"]
@@ -117,6 +117,28 @@ def test_an_item_with_no_address_is_known_by_its_title(daemon: Daemon, pages: Pa
         host.run_now(routine)
     [note] = daemon.records.every(space)
     assert note["key"] == "Flat with no page" and "url" not in note["body"]
+
+
+def test_a_run_keeps_the_name_of_what_it_found_last(daemon: Daemon, pages: Pages) -> None:
+    """The person is told what was found and not only how much (`home.py`): a new one before a changed
+    figure, the first as the page lists them, with its figure once."""
+    _, routine = made(daemon, pages)
+    host = Host(daemon, Priced)
+
+    def found(*rows: tuple[str, str, str]) -> tuple[int, int, str | None]:
+        pages.listings = list(rows)
+        assert "newest" not in host.run_now(routine)  # for the daemon alone
+        [kept] = daemon.routines.recent(routine, 1)
+        return kept.get("new", 0), kept.get("changed", 0), kept.get("newest")
+
+    with LoopbackShell(daemon.relay):
+        park, street = ("/flat/1", "Flat by the park", "900 EUR"), ("/flat/2", "Long Street", "800 EUR")
+        assert found(park, street) == (0, 0, None)  # its first look: they were there before
+        cheaper = (*street[:2], "750 EUR")
+        assert found(park, cheaper) == (0, 1, "Long Street, 750 EUR")
+        attic, cellar = ("/flat/3", "Attic, 600 EUR", "600 EUR"), ("/flat/4", "Cellar", "400 EUR")
+        assert found(attic, cellar, park, (*street[:2], "700 EUR")) == (2, 1, "Attic, 600 EUR")
+        assert found(attic, cellar, park) == (0, 0, None)
 
 
 def test_a_page_longer_than_the_limit_is_said_in_the_run(daemon: Daemon, pages: Pages) -> None:

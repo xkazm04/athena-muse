@@ -46,8 +46,8 @@ export interface Her {
   doing(doing: Doing): void;
   /** Somebody is there, or something is about to move. */
   wake(seconds?: number): void;
-  /** Words stand there, in points of the window: what she is made of steps back behind them. */
-  words(box: Box | null): void;
+  /** Words stand there, in points of the window: what she is made of steps back behind them, or is not there at all. */
+  words(box: Box | null, gone?: boolean): void;
   /** The lines beside her rise into a picture, at a place given in shares of the window; null: they lie down. */
   engrave(sheet: Sheet | null, at?: Pick<StageGoals, "rx" | "ry" | "rh">): void;
   /** Whose turn her eyes are: the person's, or a point of the window. */
@@ -75,6 +75,8 @@ const MOVES = 2.6;
 /** One picture lies down before the next one rises, in ms. */
 const LIES_DOWN_MS = 340;
 const WAKES_UP = 4.5;
+/** Behind words a trace of her is left, so that they are said on her. This much of the veil leaves none (shaders.ts). */
+const GONE = 1 / 0.86;
 
 /** In the corner nothing is there but her: no oval, no lines, and no string. */
 const ALONE: Partial<StageGoals> = { eyeX: 0.5, eyeY: 0.5, zoom: 24, cutA: 1.6, cutB: 1.4, lineY: 1.4, ringA: 0, crest: 0, prog: 0, fan: 0, field: 0, below: 0, rel: 0, hx: 0, turn: 0, near: 1, veil: 0 };
@@ -302,9 +304,9 @@ export function createHer(how: HerHow): Her {
       moves(1.6);
     },
     wake,
-    words(box) {
+    words(box, gone = false) {
       if (box) stage.words(box);
-      stage.to({ veil: box ? 1 : 0 });
+      stage.to({ veil: box ? (gone ? GONE : 1) : 0 });
       wake(1);
     },
     engrave(sheet, at) {

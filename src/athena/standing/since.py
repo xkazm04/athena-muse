@@ -214,6 +214,7 @@ class Found:
     name: str  # the routine's; "" for a whole project
     n: int
     at: str
+    newest: str = ""  # what was found last, by its own name; "" where nothing says it
 
 
 def unseen(daemon: Daemon, space_id: str | None = None) -> list[Found]:
@@ -251,14 +252,16 @@ def found_since(daemon: Daemon, since: str) -> list[Found]:
     def read(r: Any) -> tuple[str, Found] | None:
         run = json.loads(r["body"])
         n = _new(run) + int(run.get("changed", 0))
-        return (r["routine_id"], Found(r["space_id"], r["name"], n, r["at"])) if n else None
+        found = Found(r["space_id"], r["name"], n, r["at"], str(run.get("newest", "")))
+        return (r["routine_id"], found) if n else None
 
     out: dict[str, Found] = {}
     for routine_id, found in readable("what a routine found", rows, read):
         was = out.get(routine_id)
-        out[routine_id] = (
-            found if was is None else replace(found, n=found.n + was.n, at=max(found.at, was.at))
-        )
+        if was is not None:
+            last = found if found.at >= was.at else was
+            found = replace(last, n=found.n + was.n)
+        out[routine_id] = found
     return list(out.values())
 
 

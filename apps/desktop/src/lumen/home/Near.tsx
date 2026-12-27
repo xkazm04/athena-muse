@@ -14,11 +14,12 @@ import { runTurn } from "../shell/turn";
 import { useSheet } from "../shell/state";
 import { distanceKey } from "./Distance";
 import { emblemSheet } from "./emblems";
+import { useHomeKind } from "./kind";
 import { openPlace, openThing, type Thing } from "./model";
 import { reliefFor } from "./poses";
 import { loadHome } from "./store";
 import type { HomeProps } from "./types";
-import { leadOf, nameOf, sinceOf, titleOf, whenOf } from "./words";
+import { deedOf, leadOf, nameOf, sinceOf, titleOf, whenOf } from "./words";
 
 /** So many beads are on the line; how many there are beyond them is told in a number. */
 const BEADS = 12;
@@ -33,7 +34,7 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
   const there = useHer((s) => s.seen === "home");
   const sheet = useSheet((s) => s.open);
   const [later, setLater] = useState<readonly string[]>([]);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(() => useHomeKind.getState().thing);
   const [done, setDone] = useState<readonly string[]>([]);
   const { told, taken, answer } = useAnswers();
 
@@ -47,14 +48,16 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
   const thing = order[at];
   const total = Math.max(view.waits_total - things.length, 0) + order.length;
 
-  // what is gone was settled: its light runs to her, and her ring closes by so much, until it is back
+  // what is gone was settled: its light runs to her, and a ring around her closes by so much, until it is back. The
+  // daemon lists only so many: of one that is gone while others are not listed, its place says whether it still waits
   const settled = done.filter((k) => !order.some((x) => x.key === k)).length;
-  const was = useRef({ order, things });
+  const was = useRef({ order, view });
   useEffect(() => {
     const before = was.current;
-    was.current = { order, things };
+    was.current = { order, view };
     const cut = view.waits_total > things.length;
-    const gone = before.order.filter((x) => !order.some((y) => y.key === x.key) && (!cut || x.kind === "found" || taken.includes(x.key) || !lostAtTheEnd(x, before.things, things)));
+    const fewer = (id: string) => (view.waits_in[id] ?? 0) < (before.view.waits_in[id] ?? 0);
+    const gone = before.order.filter((x) => !order.some((y) => y.key === x.key) && (!cut || x.kind === "found" || taken.includes(x.key) || fewer(x.space_id)));
     if (!gone.length) return;
     setDone((all) => [...new Set([...all, ...gone.map((x) => x.key)])]);
     her?.line.run("warm", 0.9, 0.6, pose.her.eyeX);
@@ -62,8 +65,8 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
     her?.wake(2);
   }, [order, things, taken, view, her, pose]);
   useEffect(() => {
-    if (her && there) her.stage.to({ prog: settled ? settled / (settled + total) : 0 }, 1.6);
-  }, [her, there, settled, total]);
+    if (her && there) her.stage.to({ ringA: settled ? 1 : 0, prog: settled ? settled / (settled + total) : 0 }, 1.6);
+  }, [her, there, settled, total, pose]);
 
   const picture = thing ? thing.kind : "calm";
   const place = useMemo(() => reliefFor(w, h), [w, h]);
@@ -105,11 +108,13 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
     const el = words.current;
     if (!el || !her || !there) return;
     const { left, top, right } = el.getBoundingClientRect();
-    if (right > left) her.words({ left: left - 10, top, right: right + 10, bottom: pose.ly + 14 });
+    if (right > left) her.words({ left: left - 10, top, right: right + 10, bottom: pose.ly + 14 }, true);
     return () => her.words(null);
   }, [her, there, thing?.key, pose, w]);
 
-  const next = moments.find((m) => m.when === "comes" && m.kind !== "forgets");
+  // something with a date before one more look at a page
+  const coming = moments.filter((m) => m.when === "comes" && m.kind !== "forgets");
+  const next = coming.find((m) => m.kind !== "looks") ?? coming[0];
   const middle = { "--lm-near-x": `${(place.rx * 100).toFixed(2)}%`, "--lm-near-w": `${Math.round(w * 0.5)}px` } as CSSProperties;
 
   return (
@@ -161,7 +166,7 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
                 <span>{t("home.next", { when: whenOf(next, now) })}</span>
               </p>
               <button type="button" className="lm-near__next" dir="auto" onClick={() => openPlace(next.where)}>
-                {titleOf(next)}
+                {[deedOf(next, now), titleOf(next)].filter(Boolean).join(" ")}
               </button>
             </div>
           ) : null}
@@ -169,13 +174,6 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
       )}
     </section>
   );
-}
-
-/** The daemon lists only so many: one that is gone while all that came after it are gone too may have had no more room
- *  there, and waits as before. */
-function lostAtTheEnd(thing: Thing, before: readonly Thing[], now: readonly Thing[]): boolean {
-  const after = before.slice(before.findIndex((x) => x.key === thing.key) + 1);
-  return !after.some((x) => now.some((y) => y.key === x.key));
 }
 
 /** So long it is seen what she was told, before the next thing comes. */

@@ -294,9 +294,13 @@
 }
 
 [data-lumen] .lm-hcard__kind {
+  overflow: hidden;
+  max-inline-size: 100%;
   font-size: var(--lm-fs-meta);
   line-height: 1.3;
   color: var(--lm-mt-you);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 [data-lumen] .lm-hcard__name {
