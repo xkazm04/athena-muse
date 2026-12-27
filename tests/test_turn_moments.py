@@ -138,7 +138,11 @@ def test_record_tool_lines_are_said_in_plain_words(daemon: Daemon) -> None:
     assert [e["label"] for e in everything.events] == ["Looked through what the project keeps"]
 
 
-def test_the_elsewhere_route_answers_what_show_report_answers(daemon: Daemon, client: TestClient) -> None:
+def test_the_elsewhere_route_answers_what_show_report_answers(
+    daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # both are read in one second, since each says when it was read
+    monkeypatch.setattr("athena.report.compose.now_iso", lambda: "2026-12-26T09:00:00Z")
     sid = project(daemon)
     track(daemon, sid, 1)
     stat(daemon, sid, "views", 120.0, "2026-10-01T00:00:00Z")

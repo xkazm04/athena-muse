@@ -21,6 +21,7 @@ from athena.app import Daemon
 from athena.contracts import OUTCOME_FACTS_MAX, ROUTES, BuildUp, WorkspaceSpec
 from athena.develop import workspace
 from athena.errors import ApiError
+from athena.report import compose
 from athena.rulebook import SIGNED
 from develop_kit import DEVELOP, OUTCOME, project, view
 
@@ -54,8 +55,9 @@ def test_the_outcome_waits_for_the_delivery(client: TestClient, daemon: Daemon) 
 
 
 def test_the_outcome_states_what_the_project_holds_each_fact_with_what_backs_it(
-    client: TestClient, daemon: Daemon
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(compose, "SPAWN", lambda fn: fn())  # its report, at once
     space = project(daemon)
     held = {r["id"] for r in daemon.receipts.page(space, 50)["receipts"]}
     out = client.get(OUTCOME.format(id=space)).json()
@@ -286,8 +288,10 @@ def test_grow_reopens_the_project_with_the_memory_calls_under_one_signature(
 
 
 def test_close_keeps_decisions_and_receipts_removes_copies_and_ends_access(
-    client: TestClient, daemon: Daemon
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # its first records have a report composed off-thread: a call that may count in one outcome only
+    monkeypatch.setattr(compose, "SPAWN", lambda _: None)
     space = project(daemon)
     before = client.get(OUTCOME.format(id=space)).json()
     answer = signature(client, space, "close")
@@ -304,7 +308,8 @@ def test_close_keeps_decisions_and_receipts_removes_copies_and_ends_access(
     assert daemon.store.query("SELECT COUNT(*) FROM cards WHERE space_id = ?", (space,))[0][0] == 2
     assert daemon.store.query("SELECT COUNT(*) FROM files WHERE space_id = ?", (space,))[0][0] == 1
     after = client.get(OUTCOME.format(id=space)).json()
-    assert after == before  # the outcome as it stood when it was signed
+    assert after["at"] >= before["at"]  # when it was made, a second later at times
+    assert {**after, "at": before["at"]} == before  # the outcome as it stood when it was signed
     v = view(client, space)
     assert v["signed"]["path"] == "close"
     assert v["close"]["revoke"] == ["Fitters: her browser's access"]  # as signed, not what is left now
