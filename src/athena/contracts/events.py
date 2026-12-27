@@ -7,6 +7,7 @@ from typing import Literal, NotRequired, TypedDict
 from athena.contracts.base import Phrase, RecordKind, Region
 from athena.contracts.chores import DraftJob
 from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
+from athena.contracts.partner import NudgePart
 from athena.contracts.reach import Site, WheelNote
 from athena.contracts.routines import AsleepSpan, Routine
 from athena.contracts.settings import LocaleView, Look, Person
@@ -42,6 +43,7 @@ AppEventType = Literal[
     "lab_changed",  # ADR 0101 (Think lab)
     "buildup_changed",  # ADR 0104
     "standing_changed",  # ADR 0103
+    "partner",  # ADR NEXT-pa: she said something outside a turn
 ]
 
 
@@ -85,6 +87,8 @@ class AppEvent(TypedDict):
     buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
     standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
     answered whether it may be: read `/standing` again).
+    partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
+    something first, or a task handed over to a project ended.
     """
 
     type: AppEventType
@@ -94,6 +98,7 @@ class AppEvent(TypedDict):
     erased: NotRequired[bool]
     status: NotRequired[EngineStatus]
     turn_id: NotRequired[str]
+    nudge: NotRequired[NudgePart]  # partner
     look: NotRequired[Look]
     locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
     person: NotRequired[Person]  # on `settings` (ADR 0110)

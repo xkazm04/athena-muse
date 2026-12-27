@@ -963,7 +963,11 @@ export type ActionName =
   | "run_merge"
   | "schedule_fetch"
   | "goal_done"
-  | "site_trust";
+  | "site_trust"
+  | "look_into"
+  | "search_projects"
+  | "hand_over"
+  | "begin";
 
 // The closed action catalog. The daemon is its only author; the class decides whether it runs or
 // files a card. A project never changes a class.
@@ -1051,6 +1055,13 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
+  // The conversation outside any project (ADR NEXT-pa). A look at a project answers at once and changes
+  // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
+  // runs there under that project's own rules.
+  look_into: "auto",
+  search_projects: "auto",
+  begin: "auto",
+  hand_over: "gated",
 };
 
 /** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
@@ -1080,6 +1091,13 @@ export interface MemoryRow {
    * with one was kept by the person's signed card (`card_id`)
    */
   read?: string;
+  /**
+   * ADR NEXT-pa: kept from the talk outside any project, between her and the person: no project, agent or
+   * connected app finds it, and it stays on this computer. Omitted on any other.
+   */
+  personal?: true;
+  /** ADR NEXT-pa: the project a core exchange was about, which recalls it too. Omitted when none. */
+  about?: string;
 }
 
 /**
@@ -2157,6 +2175,102 @@ export type JobEvent =
   | PreviewEvent
   | RehearsalEvent;
 
+// === src/athena/contracts/partner.py
+// Group `partner`: the conversation outside any project, where the person talks with Athena all day: what
+// the talk is about, what she offers to begin, and the words she says first.
+
+/** the sentence a one-off page or a project would start from */
+export const BEGIN_TEXT_MAX = 600;
+/** a task handed over to a project */
+export const HAND_TASK_MAX = 4000;
+/** What an exchange is about: just talking, all the projects, one project, or something new. */
+export type FocusKind = "free" | "projects" | "project" | "new";
+/**
+ * Why a project is closed to the conversation outside it: the person closed it, or it runs on a model on
+ * this computer while that conversation does not (its words would leave the computer).
+ */
+export type SightClosed = "off" | "local";
+/** What `begin` would open: a page that answers once and is forgotten, or a project's build-up. */
+export type BeginWhat = "page" | "project";
+/** Why she spoke first during the day: a project gone quiet, or a card that has waited. */
+export type NudgeWhy = "silent" | "waiting";
+
+export interface Focus {
+  kind: FocusKind;
+  /** with `project` only */
+  space_id?: string;
+}
+
+/** GET /partner. */
+export interface PartnerView {
+  /**
+   * What the talk was last about, while that still holds (the setting partner_focus_minutes); omitted
+   * when nothing was said lately, or she was not sure.
+   */
+  focus?: Focus;
+  /** the day's opening was said */
+  opened_today: boolean;
+}
+
+/**
+ * POST /partner/focus: the person says what an exchange was about. `turn_id` is either of its two
+ * turns; its memory moves with it. Answers her reply's Turn. 404 for a turn that is not in this
+ * conversation or a project closed to it, 409 while the reply still runs.
+ */
+export interface FocusBody {
+  turn_id: string;
+  focus: Focus;
+}
+
+/** POST /spaces/{id}/partner-sight: whether the conversation outside the project may read it. */
+export interface SightBody {
+  on: boolean;
+}
+
+/** The `begin` event, kept with the turn. */
+export interface BeginPart {
+  kind: "begin";
+  what: BeginWhat;
+  text: string;
+  at_ms?: number;
+}
+
+/** One line of the day's opening, computed by the daemon. */
+export interface OpeningLine {
+  line: string;
+  line_code: Phrase;
+  /** the project it is about; omitted for a line about the day */
+  space_id?: string;
+}
+
+/** The day's opening: where the projects stand and what she would take up first. No model wrote it. */
+export interface OpeningPart {
+  kind: "opening";
+  lines: OpeningLine[];
+  at_ms?: number;
+}
+
+/** One line she said first during the day. No model wrote it. */
+export interface NudgePart {
+  kind: "nudge";
+  why: NudgeWhy;
+  line: string;
+  line_code: Phrase;
+  space_id: string;
+  at_ms?: number;
+}
+
+/** What came of a task handed over to a project: the daemon's own words, never the project's. */
+export interface HandedPart {
+  kind: "handed";
+  line: string;
+  line_code: Phrase;
+  space_id: string;
+  /** its turn ran to its end */
+  ok: boolean;
+  at_ms?: number;
+}
+
 // === src/athena/contracts/twins.py
 // Group `automation`: twins, their setup, their missions and their rehearsal.
 
@@ -3134,6 +3248,8 @@ export interface SpaceSummary {
    * default). Core's exchanges never reach a project either way.
    */
   core_recall?: boolean;
+  /** ADR NEXT-pa: why the conversation outside any project may not read this one; omitted while it may. */
+  partner_sight?: SightClosed;
   /** delivered or closed; omitted while active */
   phase?: SpacePhase;
   /**
@@ -5877,7 +5993,7 @@ export interface OutlinePart {
   at_ms?: number;
 }
 /** One part of a settled Athena turn, in the order the stream delivered it. */
-export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart;
+export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart | BeginPart | OpeningPart | NudgePart | HandedPart;
 
 export interface Turn {
   id: string;
@@ -5918,6 +6034,19 @@ export interface Turn {
    * said first, and on turns stored before it was kept.
    */
   answers?: string;
+  /**
+   * What the exchange was about, on both of its turns, in the conversation outside any project only.
+   * Omitted when she was not sure, which keeps it between her and the person.
+   */
+  focus?: Focus;
+}
+
+/**
+ * POST /partner/opening, when the person comes to Home: the day's opening as a turn of hers; `turn`
+ * is omitted when it was said today already or she does not speak first (check-ins off).
+ */
+export interface OpeningAnswer {
+  turn?: Turn;
 }
 
 export interface TurnList {
@@ -6094,6 +6223,17 @@ export type TurnEvent = TurnStamp &
      * `reason_code`: the same, as a code the window translates
      */
     | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
+    /**
+     * A turn outside any project only: what she took it to be about, at most once, before her first
+     * words. Without it she was not sure, and the exchange stays between her and the person.
+     */
+    | { type: "focus"; focus: Focus }
+    /**
+     * A turn outside any project only: something new she offers to begin, before `done`; at most one a
+     * turn, the last. Nothing opens until the person presses it.
+     * `text`: what it starts from, in the person's own sense; at most BEGIN_TEXT_MAX
+     */
+    | { type: "begin"; what: BeginWhat; text: string }
     /** Stage turns only: the sketch changes this reply made, in order. */
     | { type: "sketch"; ops: SketchOp[] }
     | { type: "ask"; ask: Ask }
@@ -7040,7 +7180,9 @@ export type AppEventType =
   /** ADR 0104 */
   | "buildup_changed"
   /** ADR 0103 */
-  | "standing_changed";
+  | "standing_changed"
+  /** ADR NEXT-pa: she said something outside a turn */
+  | "partner";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -7084,6 +7226,8 @@ export interface FindsNotice {
  * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
  * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
  * answered whether it may be: read `/standing` again).
+ * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
+ * something first, or a task handed over to a project ended.
  */
 export interface AppEvent {
   type: AppEventType;
@@ -7094,6 +7238,8 @@ export interface AppEvent {
   erased?: boolean;
   status?: EngineStatus;
   turn_id?: string;
+  /** partner */
+  nudge?: NudgePart;
   look?: Look;
   /** on `settings`, beside `look` (ADR 0082) */
   locale?: LocaleView;
@@ -7866,6 +8012,11 @@ export const ROUTES = {
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
+  // ADR NEXT-pa: the conversation outside any project
+  partner: "/partner",
+  partner_focus: "/partner/focus",
+  partner_opening: "/partner/opening",
+  space_partner_sight: "/spaces/{id}/partner-sight",
   health: "/health",
   engine: "/engine",
   engine_key: "/engine/key",

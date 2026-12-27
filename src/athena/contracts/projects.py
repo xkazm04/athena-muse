@@ -7,6 +7,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
 from athena.contracts.character import Character
 from athena.contracts.chores import DraftBadge
+from athena.contracts.partner import SightClosed
 from athena.contracts.routines import SkipReason
 from athena.contracts.settings import Look, Manner, MemorySettings, Person
 
@@ -55,6 +56,8 @@ class SpaceSummary(TypedDict):
     #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
     #: default). Core's exchanges never reach a project either way.
     core_recall: NotRequired[bool]
+    #: ADR NEXT-pa: why the conversation outside any project may not read this one; omitted while it may.
+    partner_sight: NotRequired[SightClosed]
     phase: NotRequired[SpacePhase]  # delivered or closed; omitted while active
     #: Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
     #: omitted when it follows Settings.

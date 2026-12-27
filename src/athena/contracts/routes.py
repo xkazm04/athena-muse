@@ -22,6 +22,11 @@ ROUTES = {
     "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
+    # ADR NEXT-pa: the conversation outside any project
+    "partner": "/partner",
+    "partner_focus": "/partner/focus",
+    "partner_opening": "/partner/opening",
+    "space_partner_sight": "/spaces/{id}/partner-sight",
     "health": "/health",
     "engine": "/engine",
     "engine_key": "/engine/key",

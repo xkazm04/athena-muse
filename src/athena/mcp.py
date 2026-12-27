@@ -104,6 +104,10 @@ WRITES: dict[ActionName, bool] = {
     "schedule_fetch": True,
     "goal_done": True,
     "site_trust": True,
+    "look_into": False,
+    "search_projects": False,
+    "begin": False,
+    "hand_over": True,
 }
 
 
@@ -259,6 +263,7 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
     # the person's plans, a schedule they ask for (LIFECYCLE.md, 5) and a roadmap's goal: never an app's
     if hers:
         from athena.openwork import done as goal_done
+        from athena.partner import talk as partner
         from athena.standing import tools as standing_tools
 
         tools += (
@@ -266,6 +271,8 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
             + standing_tools.offered(daemon, space_id)
             + goal_done.offered(daemon, space_id)
         )
+        if space_id == "":  # ADR NEXT-pa: the projects seen from outside them, never an outsider's
+            tools += partner.tools(daemon)
     # A project's app tools (ADR 0025): named for the app, classed by the app's own annotations.
     return tools + report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
 

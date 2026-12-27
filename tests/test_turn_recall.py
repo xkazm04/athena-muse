@@ -12,6 +12,7 @@ from athena import turn
 from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.memory import LINE_MAX
+from athena.usage.params import Params
 
 QUESTIONS = (
     "what did we say about the garden beds",
@@ -122,13 +123,40 @@ def test_the_history_is_not_recalled_and_older_rows_take_its_places(
 
 def test_an_exchange_half_out_of_the_history_is_recalled(daemon: Daemon, branch: str) -> None:
     """The history ends mid-exchange: her oldest reply goes out without its question."""
-    say(daemon, "The kingfisher nests by the weir", "Kingfisher noted.")
+    space = daemon.spaces.create({"name": "Weir"})["id"]
+    say(daemon, "The kingfisher nests by the weir", "Kingfisher noted.", space)
     half = only_episode(daemon, "kingfisher")
     for i in range(turn.HISTORY_TURNS // 2 - 1):
-        say(daemon, f"filler {i}", f"fine {i}")
-    messages = say(daemon, "where is the kingfisher", "By the weir.")
+        say(daemon, f"filler {i}", f"fine {i}", space)
+    messages = say(daemon, "where is the kingfisher", "By the weir.", space)
     assert messages[1] == {"role": "assistant", "content": "Kingfisher noted."}
     assert recalled(messages) == [half]
+
+
+def test_outside_any_project_the_history_is_longer_and_starts_with_a_question(
+    daemon: Daemon, branch: str
+) -> None:
+    """ADR NEXT-pa: `partner_history_turns` there; her oldest reply never goes out without its question."""
+    held = int(Params(daemon.settings).number("partner_history_turns"))
+    assert held > turn.HISTORY_TURNS
+    say(daemon, "The kingfisher nests by the weir", "Kingfisher noted.")
+    half = only_episode(daemon, "kingfisher")
+    for i in range(held // 2 - 1):
+        say(daemon, f"filler {i}", f"fine {i}")
+    messages = say(daemon, "where is the kingfisher", "By the weir.")
+    assert messages[1] == {"role": "user", "content": "filler 0"}
+    assert len(messages) == held  # the instructions, and the turns without the reply left alone
+    assert recalled(messages) == [half]
+
+
+def test_outside_any_project_the_history_ends_where_its_characters_do(daemon: Daemon, branch: str) -> None:
+    """A few long turns do not fill the request: the newest that fit go out, and always the question asked."""
+    limit = int(Params(daemon.settings).number("partner_history_chars"))
+    say(daemon, "a long one", "a" * limit)
+    say(daemon, "a short one", "Short.")
+    assert [m["content"] for m in say(daemon, "and now", "Yes.")[1:]] == ["a short one", "Short.", "and now"]
+    asked = daemon.conversation.list("", 1)
+    assert turn._within(asked, 0) == asked
 
 
 def test_a_project_turn_never_sees_core_exchanges(daemon: Daemon, branch: str) -> None:

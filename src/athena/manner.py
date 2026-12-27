@@ -56,9 +56,9 @@ NEVER = (
 )
 
 
-def instructions(manner: Manner) -> str:
+def instructions(manner: Manner, *, talk: bool = False) -> str:
     """Her instructions for this manner: a heading and one line per preference, then the rule that
-    holds whatever they say."""
+    holds whatever they say. `talk`: outside any project, where she is company too (partner/voice.py)."""
     lines = (
         LENGTH[manner["length"]],
         WARMTH[manner["warmth"]],

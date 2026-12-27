@@ -47,6 +47,7 @@ from athena.contracts import (
     TOOL_ROUNDS_MAX,
     ActionName,
     AppNew,
+    BeginPart,
     Card,
     MemoryBy,
     MemoryRow,
@@ -68,6 +69,8 @@ from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
 from athena.openwork import done as goal_done
 from athena.openwork import store as roadmaps
+from athena.partner import begin, handover, looks, marker
+from athena.partner import talk as partner
 from athena.people import roster
 from athena.records import actions as records
 from athena.report import chat as report_parts
@@ -321,12 +324,13 @@ def _frame(
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
     aloud: str | None = None,
+    talk: partner.Talk | None = None,
 ) -> tuple[str, list[RecalledItem]]:
     """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
     not in them; the next one takes its place. A turn a connected app asked for holds the project's own
     memory only: the app reaches projects by name, and core is none of them. `aloud` is the section
     asking for her spoken line (`spoken.section`), given while speaking is on."""
-    parts = [LAW, manner.instructions(daemon.settings.manner())]
+    parts = [LAW, manner.instructions(daemon.settings.manner(), talk=talk is not None)]
     # ADR 0110: whom she talks with; an app that asks is not that person
     if by_app is None and (called := person.line(daemon.settings)) is not None:
         parts.append(called)
@@ -412,6 +416,27 @@ def _cut(reply: Turn) -> str:
     return f"{words}\n\n(Cut off here: {CUT_OFF[person]}.)"
 
 
+def _within(history: list[Turn], chars: int | None) -> list[Turn]:
+    """The newest turns that fit in `chars`, a reply never without its question; all of them for None."""
+    if chars is None:
+        return history
+    kept, room = len(history), chars
+    for i in range(len(history) - 1, -1, -1):
+        room -= len(history[i]["text"])
+        if room < 0 and i < len(history) - 1:
+            break
+        kept = i
+    while kept < len(history) - 1 and history[kept]["role"] == "athena":
+        kept += 1
+    return history[kept:]
+
+
+def _history(daemon: Daemon, space_id: str, app: str | None, talk: bool) -> list[Turn]:
+    """The turns her messages hold: longer outside any project, where the talk lasts all day (ADR NEXT-pa)."""
+    turns, chars = partner.history(daemon) if talk else (HISTORY_TURNS, None)
+    return _within(daemon.conversation.said(space_id, turns, app=app, cut=True), chars)
+
+
 def _framed(
     daemon: Daemon,
     space_id: str,
@@ -419,16 +444,19 @@ def _framed(
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
     aloud: str | None = None,
+    talk: partner.Talk | None = None,
 ) -> tuple[list[dict[str, Any]], list[RecalledItem]]:
     """The turn's messages, and the memories her instructions hold (ADR 0048)."""
     # The turn asked is already stored, so it closes the history. Only an app's own ask reads an app's
     # words, and only that app's.
     who = by_app.label if by_app is not None else None
-    history = daemon.conversation.said(space_id, HISTORY_TURNS, app=who, cut=True)
-    system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud)
+    history = _history(daemon, space_id, who, talk is not None)
+    system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud, talk)
+    if talk is not None:
+        system += "\n\n" + partner.frame(daemon, talk)
     if who is not None:
         system += "\n\n" + APP_ASKS.format(who=who)
-    elif names := daemon.conversation.asked_by(space_id, HISTORY_TURNS):
+    elif names := daemon.conversation.asked_by(space_id, max(HISTORY_TURNS, len(history))):
         system += "\n\n" + APPS_ASKED.format(who=", ".join(names))
     out: list[dict[str, Any]] = [{"role": "system", "content": system}]
     for t in history:
@@ -573,6 +601,8 @@ OWN: frozenset[str] = frozenset(
     | need_turn.NAMES
     | standing_tools.NAMES
     | goal_done.NAMES
+    | handover.NAMES
+    | begin.NAMES
 )
 
 
@@ -594,7 +624,9 @@ def dispatch(
     asked = source or Source()
     with taint.asking(asked):
         done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
-    if call.name not in OWN and done.card is None:
+    # ADR NEXT-pa: a look at a project says itself whether it read words from outside
+    own = call.name in OWN or (call.name in looks.NAMES and done.read is None)
+    if not own and done.card is None:
         taint.raised(asked, _read_from(daemon, space_id, call.name, done))
         if call.name not in records.NAMES | report_parts.NAMES and not done.refused:
             # a need checks a record said to be read against what this turn read (needs/records.py)
@@ -647,6 +679,10 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return goal_done.act(daemon, space_id, call.arguments, source)
+    if name in partner.NAMES:  # ADR NEXT-pa: the projects seen from outside them, in her own turn there only
+        if not core or space_id != "" or source.by != "athena":
+            return Dispatched(NOT_OFFERED, refused=True)
+        return partner.act(daemon, name, call.arguments, source)
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
@@ -720,6 +756,10 @@ class _Parts:
             self.parts.append({"kind": "blocks", "shown": event["shown"], "at_ms": self.elapsed()})
         elif kind == "recalled":  # kept as her instructions held them then (ADR 0048)
             self.parts.append({"kind": "recalled", "items": event["items"], "at_ms": self.elapsed()})
+        elif kind == "begin":  # something new she offers to begin; the last one of a turn stands
+            self.parts = [p for p in self.parts if p["kind"] != "begin"]
+            begins: BeginPart = {"kind": "begin", "what": event["what"], "text": event["text"]}
+            self.parts.append({**begins, "at_ms": self.elapsed()})
         elif kind in ("shape", "offer"):  # a need's asks and offer, kept so a resumed need shows them
             held = {k: v for k, v in event.items() if k != "type"}
             self.parts.append(cast("TurnPart", {"kind": kind, **held, "at_ms": self.elapsed()}))
@@ -1109,7 +1149,8 @@ def _stream(
         chat = design is None and portal is None and by_app is None
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
-        messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud)
+        company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR NEXT-pa
+        messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
         if design is None and portal is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
             seen.see(recalled)
@@ -1138,6 +1179,8 @@ def _stream(
                     tools += goal_done.offered(daemon, space_id)
                     messages[0]["content"] += standing_tools.frame(daemon, space_id)
                 tools += apps_tools.offered(daemon, space_id)
+            if company is not None:
+                tools += partner.tools(daemon)
         if portal is not None:
             tools += portal.tools()
             messages[0]["content"] += (
@@ -1146,7 +1189,7 @@ def _stream(
             # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
             outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
         if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
-            history = daemon.conversation.said(space_id, HISTORY_TURNS, cut=True)
+            history = _history(daemon, space_id, None, company is not None)
             if section := told.cards(daemon, space_id, history[0]["created"]):
                 messages[0]["content"] += "\n\n" + section
         if design is None:  # last, so what stands before it is the same from turn to turn
@@ -1181,6 +1224,8 @@ def _stream(
         else:
             words = talk(messages, tools)
         stream = spoken.through(words, split) if split is not None else words
+        if company is not None:
+            stream = partner.through(daemon, company, stream)
         try:
             outcome = yield from seen.watch(stream)
         except GeneratorExit:  # the words so far are closed first, so their calls are booked
@@ -1195,6 +1240,8 @@ def _stream(
         reply = "".join(reply_parts).strip()
         if split is not None:
             reply = spoken.without(reply)
+        if company is not None:
+            reply = marker.without(reply)
         closing: list[dict[str, Any]] = []
         if design is not None:
             if not reply and not design.progressed:
@@ -1239,10 +1286,11 @@ def _stream(
             turn_id=turn_id,
             answers=asked["id"],
         )
+        about = partner.ended(daemon, company, asked["id"], turn_id) if company is not None else None
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
             exchange = replace(source, read=outside.said())
-            daemon.memory.append_episode(space_id, _episode(text, reply), source=exchange)
+            daemon.memory.append_episode(space_id, _episode(text, reply), source=exchange, about=about)
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
         yield from shaped
@@ -1497,6 +1545,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return standing_tools.sign(daemon, card)
     if card["action"] == "goal_done":  # a goal such a turn said was finished
         return goal_done.sign(daemon, card)
+    if card["action"] == "hand_over":  # a task from the talk outside any project (ADR NEXT-pa)
+        return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
     if card["action"] == "portal_act":

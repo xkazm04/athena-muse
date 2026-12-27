@@ -196,8 +196,11 @@ class Memory:
         )
         return self.get(mem_id)
 
-    def append_episode(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:
-        """One exchange; by Athena unless `source` says otherwise."""
+    def append_episode(
+        self, space_id: str, text: str, *, source: Source | None = None, about: str | None = None
+    ) -> MemoryRow:
+        """One exchange; by Athena unless `source` says otherwise. `about`: the project an exchange in core
+        was about, which recalls it too (ADR NEXT-pa)."""
         return self._insert("episode", space_id, text, source or Source())
 
     def write_fact(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:

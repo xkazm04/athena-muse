@@ -62,6 +62,7 @@ from athena.engine import EngineError, would_run
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.memory import Swept, unheld
+from athena.partner import nudges
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.routines.context import CeilingReached, Failed, Partial, RunContext, Skip
 from athena.routines.store import TWIN_PREFIX, forget_kept, new_run
@@ -227,6 +228,10 @@ class Host:
             forget_conflicts(self._daemon)
         except Exception as e:  # the next tick tries again
             log.warning("replication conflicts were not looked at (%s)", type(e).__name__)
+        try:
+            nudges.tick(self._daemon)
+        except Exception as e:  # the next tick tries again
+            log.warning("nothing was said first (%s)", type(e).__name__)
         routines = self._daemon.routines
         for space_id in routines.spaces_with_work():
             if self._daemon.spaces.phase(space_id) == "closed":

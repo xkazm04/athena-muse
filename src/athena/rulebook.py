@@ -91,6 +91,10 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
         "Starting a project a connected app asked for",
         "An app can ask; only you start a project",
     ),
+    "hand_over": (
+        "Handing a task to a project",
+        "It starts work there under your name, so you say when",
+    ),
     "site_trust": (
         "Trusting the site a schedule reads",
         "Her browser then opens and reads it without asking",
@@ -368,15 +372,17 @@ def _memory(held: Held) -> Iterator[SpaceRule]:
         yield _rule(
             "core_recall",
             "Memory",
-            "Core sees only its own memory; nothing of a project reaches it.",
-            "A project's memory stays in its project.",
+            "Outside your projects she may look into each one you have not closed to her. What is said there "
+            "reaches a project only when it was about that project, or when you say so.",
+            "You can close a project to her, and correct what a talk was about.",
             "core",
         )
     elif held.core_recall:
         yield _rule(
             "core_recall",
             "Memory",
-            "Core's facts come into this project's recall; core's conversations never do.",
+            "Core's facts come into this project's recall, and so do core's conversations about it. "
+            "What is personal, and any other conversation, never does.",
             "You let core's facts in (the default).",
             "on",
         )

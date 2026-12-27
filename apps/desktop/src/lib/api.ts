@@ -105,6 +105,7 @@ import {
   type SpaceSummary,
   type ThreadList,
   type TurnEvent,
+  type Turn,
   type TurnList,
   type TwinDetail,
   type TwinPage,
@@ -136,6 +137,11 @@ import {
   type ComposerDraft,
   type ComposerDraftBody,
   type CoreRecallBody,
+  type Focus,
+  type FocusBody,
+  type OpeningAnswer,
+  type PartnerView,
+  type SightBody,
   type DaemonStatus,
   type Envelope,
   type ExampleDeleted,
@@ -357,6 +363,17 @@ export const restoreMemory = (spaceIdOrCore: string, memId: string) =>
 /** Let core's facts into this project's recall, or keep them out (ADR 0038). */
 export const setCoreRecall = (spaceId: string, on: boolean) =>
   request<SpaceSummary>("POST", path(ROUTES.space_core_recall, { id: spaceId }), { on } satisfies CoreRecallBody);
+
+// The conversation outside any project (partner.md, ADR NEXT-pa).
+export const partner = () => request<PartnerView>("GET", ROUTES.partner);
+/** Say what an exchange was about: both its turns and its memory move. */
+export const setPartnerFocus = (turnId: string, focus: Focus) =>
+  request<Turn>("POST", ROUTES.partner_focus, { turn_id: turnId, focus } satisfies FocusBody);
+/** The day's opening: answered once a day, on the first visit to Home. */
+export const openDay = () => request<OpeningAnswer>("POST", ROUTES.partner_opening);
+/** Open a project to the conversation outside it, or close it. */
+export const setPartnerSight = (spaceId: string, on: boolean) =>
+  request<SpaceSummary>("POST", path(ROUTES.space_partner_sight, { id: spaceId }), { on } satisfies SightBody);
 
 // A project's life (projects.md): its phase, what it keeps, what waits, its rules, its spend and its
 // composer's draft. Core is addressed as "core" where the daemon allows it.

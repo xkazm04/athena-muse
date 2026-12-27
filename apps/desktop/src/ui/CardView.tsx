@@ -72,6 +72,10 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   run_merge: "Merge an agent's work",
   schedule_fetch: "Set a schedule",
   goal_done: "Mark a goal done",
+  look_into: "Look into a project",
+  search_projects: "Search your projects",
+  hand_over: "Hand a task to a project",
+  begin: "Offer to begin something",
   site_trust: "Trust a site",
 };
 

@@ -54,7 +54,8 @@ def test_a_project_with_nothing_set_holds_the_signatures_and_its_memory_rule_onl
 
 def test_core_holds_its_own_memory_rule() -> None:
     (memory,) = of(build(Held(space_id="")), "core_recall")
-    assert memory["ref"] == "core" and "nothing of a project" in memory["rule"]
+    assert memory["ref"] == "core" and "closed to her" in memory["rule"]  # ADR NEXT-pa
+    assert "only when it was about that project" in memory["rule"]
 
 
 def test_the_builder_reads_only_its_snapshot() -> None:
