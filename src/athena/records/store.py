@@ -69,7 +69,7 @@ from athena.records.kinds import (
     older_key,
     validate,
 )
-from athena.store import Store
+from athena.store import Store, readable
 
 log = logging.getLogger(__name__)
 
@@ -468,21 +468,25 @@ class Records:
         return [_item(r) for r in rows]
 
     def open_everywhere(self, kinds: tuple[RecordKind, ...]) -> list[RecordItem]:
-        """The latest revision of every key of these kinds whose status is `open`, in every project that
-        keeps the kind, in one read (ADR 0061): what the project list counts as overdue. Like `every`,
-        never a wire answer."""
+        """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
+        not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
+        counts as overdue, and what Home says is coming. Like `every`, never a wire answer. One whose row
+        cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
+        status = "json_extract(r.body, '$.status')"
         rows = self._store.query(
             "SELECT r.* FROM records r JOIN ("
             f"  SELECT space_id, kind, key, MAX(rev) AS rev FROM records WHERE kind IN ({marks})"
             "  GROUP BY space_id, kind, key"
             ") m ON r.space_id = m.space_id AND r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
             "JOIN spaces s ON s.id = r.space_id "
-            "WHERE json_extract(r.body, '$.status') = 'open' AND EXISTS "
-            "(SELECT 1 FROM json_each(COALESCE(s.kinds, '[]')) k WHERE k.value = r.kind)",
+            f"WHERE CASE WHEN json_valid(r.body) THEN {status} = 'open' OR (r.kind = 'event' AND"
+            f" COALESCE({status}, '') != 'cancelled') ELSE 1 END AND EXISTS "
+            "(SELECT 1 FROM json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
+            " WHERE k.value = r.kind)",
             tuple(check_kind(k) for k in kinds),
         )
-        return [_item(r) for r in rows]
+        return readable("a dated record", rows, _item)
 
     def get(self, record_id: str) -> RecordItem:
         rows = self._store.query("SELECT * FROM records WHERE id = ?", (record_id,))

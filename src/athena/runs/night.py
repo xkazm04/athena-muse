@@ -53,6 +53,11 @@ def coming(now: datetime, start_hour: int, end_hour: int, within: timedelta) -> 
     return night_of(now, start_hour, end_hour) or night_of(soon, start_hour, end_hour)
 
 
+def next_after(now: datetime, start_hour: int) -> str:
+    """The first night to begin after `now` (local time), named by the day it begins."""
+    return (now.date() + timedelta(days=int(now.hour >= start_hour))).isoformat()
+
+
 def ordered(road: Roadmap, status: str) -> list[Goal]:
     """The goals in `status`, in the person's order: by priority, then as listed."""
     rank = {p["id"]: n for n, p in enumerate(road["priorities"])}

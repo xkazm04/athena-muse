@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1841
+    "files": 1849
   },
   "groups": [
     {
@@ -797,24 +797,33 @@
       "name": "project-core",
       "group": "projects",
       "category": "logic",
-      "description": "Projects and the state routes over them: admission of work, phases, a project's folder, export of everything made, and the daemon's store.",
+      "description": "Projects and the state routes over them: admission of work, phases, a project's folder, export of everything made, everything at one moment for Home, and the daemon's store.",
       "keywords": [
         "project",
         "space",
         "sqlite",
         "admission",
         "export",
-        "phase"
+        "phase",
+        "home"
       ],
       "file_paths": [
+        "scripts/home_fixture.py",
         "src/athena/admission.py",
+        "src/athena/contracts/home.py",
         "src/athena/contracts/projects.py",
         "src/athena/export.py",
+        "src/athena/home.py",
         "src/athena/leftovers.py",
         "src/athena/routes_state.py",
         "src/athena/spaces.py",
         "src/athena/store.py",
+        "tests/home_kit.py",
+        "tests/store_kit.py",
         "tests/test_export.py",
+        "tests/test_home.py",
+        "tests/test_home_days.py",
+        "tests/test_home_fixture.py",
         "tests/test_space_admission.py",
         "tests/test_space_file.py",
         "tests/test_space_phase.py",
@@ -827,7 +836,7 @@
         "src/athena/spaces.py",
         "src/athena/store.py"
       ],
-      "api_surface": "/cards /conversation /decisions/{card_id} /events /ledger /receipts /settings/active-space /spaces /spaces/{id} /spaces/{id}/core-recall /spaces/{id}/draft /spaces/{id}/forgotten /spaces/{id}/forgotten/{mem_id}/restore /spaces/{id}/memory /spaces/{id}/memory/{mem_id} /spaces/{id}/memory/{mem_id}/core /spaces/{id}/memory/{mem_id}/move /spaces/{id}/pending /spaces/{id}/phase /spaces/{id}/receipts /spaces/{id}/spend /status"
+      "api_surface": "/cards /conversation /decisions/{card_id} /events /home /ledger /receipts /settings/active-space /spaces /spaces/{id} /spaces/{id}/core-recall /spaces/{id}/draft /spaces/{id}/forgotten /spaces/{id}/forgotten/{mem_id}/restore /spaces/{id}/memory /spaces/{id}/memory/{mem_id} /spaces/{id}/memory/{mem_id}/core /spaces/{id}/memory/{mem_id}/move /spaces/{id}/pending /spaces/{id}/phase /spaces/{id}/receipts /spaces/{id}/spend /status"
     },
     {
       "id": "develop-after-delivery",

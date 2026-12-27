@@ -12,11 +12,23 @@ import threading
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 
+from athena.clock import now_iso
 from athena.errors import ApiError
 
 #: Why a connected app's question waits; it names no project, since the app may not reach that one.
 ASK_BUSY = "Athena is answering someone now; ask again in a minute"
+
+
+@dataclass(frozen=True, eq=False)
+class Chat:
+    """A chat turn that is open now: where, since when, and the person's words it answers ("" when a
+    connected app asked)."""
+
+    space_id: str
+    since: str
+    about: str
 
 
 class Busy:
@@ -24,24 +36,30 @@ class Busy:
         self._lock = threading.Lock()
         self._running: Counter[str] = Counter()
         self._closing: set[str] = set()
-        self._chats: Counter[str] = Counter()
+        self._chats: list[Chat] = []
         self._asking = False
 
     def live(self, space_id: str) -> bool:
         """A chat turn is open in the space (a routine waits for it to end)."""
         with self._lock:
-            return self._chats[space_id] > 0
+            return any(c.space_id == space_id for c in self._chats)
+
+    def chats(self) -> list[Chat]:
+        """Every chat turn that is open now, the first to begin first."""
+        with self._lock:
+            return list(self._chats)
 
     @contextmanager
-    def chat(self, space_id: str) -> Iterator[None]:
+    def chat(self, space_id: str, about: str = "") -> Iterator[None]:
         """Held for a chat turn's life, beside `turn`."""
+        held = Chat(space_id, now_iso(), about)
         with self._lock:
-            self._chats[space_id] += 1
+            self._chats.append(held)
         try:
             yield
         finally:
             with self._lock:
-                self._chats[space_id] -= 1
+                self._chats.remove(held)
 
     @contextmanager
     def ask(self) -> Iterator[None]:
@@ -50,7 +68,7 @@ class Busy:
         turns arrives while that turn still runs, so no question can come round to her again. The
         person's own turns are never held back by it."""
         with self._lock:
-            if self._asking or any(n > 0 for n in self._chats.values()):
+            if self._asking or self._chats:
                 raise ApiError("space_busy", ASK_BUSY)
             self._asking = True
         try:

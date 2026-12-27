@@ -7220,6 +7220,11 @@ export interface HomeWait {
   title_code?: Phrase;
   /** when it began to wait: filed, asked, due, run or found */
   since?: string;
+  /**
+   * The day it was due, YYYY-MM-DD, where only a day was given: `since` is then the end of that day, which
+   * is the next one's midnight.
+   */
+  day?: string;
   /** how many, where several are told as one */
   n?: number;
   /** why a routine is blocked, so the window can say where to end it */
@@ -7228,15 +7233,28 @@ export interface HomeWait {
   tried?: boolean;
   /** the options of her question, at most HOME_OPTIONS_MAX */
   options?: HomeOption[];
+  /**
+   * Her question's own id, for kind `ask`: what a pick names, `{ask: option}` in a turn's `answers`. There
+   * only where a pick is taken, which is in a need: in a project kept from one the answer is words.
+   */
+  ask?: string;
 }
 
 /** One thing on the line of time: it happened, it is going on, or it comes. */
 export interface HomeMark {
   kind: HomeMarkKind;
   space_id: string;
-  /** when it ended, began, or comes */
+  /** when it ended, began, or comes: in `next` never before the view's own `at` */
   at: string;
-  /** as HomeWait's: a routine's name, a goal, what was asked, what was signed */
+  /**
+   * The day of an event or of what comes due, YYYY-MM-DD, where only a day was given and no hour: `at` is
+   * then the day's beginning for an event, and its end for what comes due.
+   */
+  day?: string;
+  /**
+   * As HomeWait's: a routine's name, a twin's, a goal, what was asked, what was signed, a need's name for
+   * what she answers there. "" where a connected app asked: its words are not the person's.
+   */
   title: string;
   title_code?: Phrase;
   n?: number;
@@ -7245,7 +7263,16 @@ export interface HomeMark {
   night?: boolean;
 }
 
-/** How much was done in each project on each day: what was said, kept, run and signed there. */
+/**
+ * How much was done in each project on each day: what was said, kept, run and signed there.
+ *
+ * What the person does with her counts each time: every message and every answer, every run on a goal, every
+ * signature, every step in a Think lab, and what is kept, once for each minute something was kept in (a list
+ * of twenty lines is one piece of work). What goes on without the person counts once on each day it did
+ * something: a schedule by the pages it kept something from, a connected app by its questions, and each of a
+ * twin, a routine, an agent and Athena herself by what it sent or read out in the world. So a schedule that
+ * finds something every hour weighs less than one message and its answer, and never hides a day's work.
+ */
 export interface HomeDays {
   /** the last day, YYYY-MM-DD on this computer's clock; HOME_DAYS of them, this one with them */
   until: string;
@@ -7261,6 +7288,10 @@ export interface HomeDays {
  *
  * `since` is the last moment the person was here, as the window knows it: what `done` tells came after it.
  * Omitted, it is the beginning of this day. Needs that are not kept yet are in it like projects.
+ *
+ * `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
+ * the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
+ * event. What is listed stands in the order of time.
  */
 export interface HomeView {
   at: string;
