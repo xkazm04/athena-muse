@@ -1,0 +1,109 @@
+# Athenas, alive
+
+Eleven looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All eleven are
+kept: in the end a person chooses one. Every being has a form for the dark app, for dusk and for the light app.
+**This is a study. Nothing of it is in the app yet.**
+
+Open [index.html](index.html) in a current Chromium-based browser; it works from the disk, without a server and
+without the network. Touch a sleeper and she wakes, comes forward and says hello. `Night`, `Dusk` and `Day` change the
+light, `Compare with the picture` lays the original drawing beside her. Keys: 1 to 9, arrows, `c` compare, Esc back;
+scroll to look closer.
+
+| | What she is made of | By day |
+| --- | --- | --- |
+| [Flock](beings/flock/NOTES.md), the default | a few thousand swallows that fly as one | the same birds in ink |
+| [Breath](beings/breath/NOTES.md) | smoke that decides to be her | ink in water |
+| [Narrator](beings/narrator/NOTES.md) | brush and wet ink, a circle for a mouth | black ink and a petrol circle |
+| [Stone](beings/stone/NOTES.md) | dark stone, light in the cracks | white marble |
+| [Starlight](beings/starlight/NOTES.md) | 168,000 points of light | grains of ink |
+| [Sky](beings/sky/NOTES.md) | northern light wound into a hood | colour that rains |
+| [Glass](beings/glass/NOTES.md) | splinters of sapphire that line up | clear crystal |
+| [Eclipse](beings/eclipse/NOTES.md) | the first second of light after an eclipse | the moon stays dark, the corona is metal |
+| [Frost](beings/frost/NOTES.md) | hoarfrost grown into a face | drawn in graphite |
+| [Ink](beings/ink/NOTES.md) | magnetic ink that rises from a pool | garnet that daylight shines through |
+| [First Athena](beings/first/NOTES.md) | currents of light from one star | deep water with the light still in it |
+
+Three more wait as pictures behind "Not alive yet".
+
+## How it is built
+
+- **One set of signals for all.** [signal.js](signal.js) turns time, a line of speech, a listening level and the states
+  into one small set of numbers. Every being gets the same ones ([CONTRACT.md](CONTRACT.md)), so any of them can take
+  another's place without a change around her.
+- **A being is one folder**, `beings/<name>/`: `being.js` draws her with WebGL2, `data/` is what she is made of. Nobody
+  is a bent photograph; each was taken apart into real things (curves, points, birds, stiff pieces) that move.
+- **Two forms, one being.** What is light by night is something light falls on by day: ink, marble, water, garnet. Only
+  the form for the current light is loaded. The change is a daybreak ([dawn.js](dawn.js)).
+- [kit.js](kit.js) and [host.js](host.js) are the shared helpers and the stage, [show.js](show.js) and
+  [results.js](results.js) this page and its texts, [bench.html](bench.html) the workbench.
+  [beings/example](beings/example/being.js) is the smallest being that keeps the contract.
+- **Her voice here is recorded**: six lines (Kokoro-82M, voice "heart") in `tracks.js`. No model and no microphone runs on this page.
+
+## Instruments
+
+They need Chrome and Playwright; `PLAYWRIGHT_FROM` is the `package.json` of a folder that has it. Run them in `tools/`.
+
+| | |
+| --- | --- |
+| `node bench.mjs check <name> --light day` | does she keep the contract; also `shot`, `strip`, `sheet`, `motion`, `like`, `cost` |
+| `node flashes.mjs <name> [--light day] [--red]` | flicker by WCAG 2.3.1; `--red` is the separate rule for saturated red |
+| `node same.mjs keep\|compare <folder> <name>` | has anything about her changed |
+| `node crowded.mjs <name>` | does she load the same on a page that keeps drawing |
+| `node frame.mjs <folder>` | the page inside a sealed frame |
+
+## Measured
+
+One computer (NVIDIA RTX Spark N1X, Windows 11, Chrome), 25 to 27 December 2026. **Integrated graphics, other
+browsers and the battery are not measured.** Flicker is the share of any ten degrees of sight that flashes more than
+three times in a second; 25 % is the limit. Over all eleven, by night and by day, the worst is 18.6 % (Flock by day),
+counted at 960 x 540. At 2880 x 1620 Flock reaches 24 % (waking, dusk).
+
+The first five, in full:
+
+<!-- measured -->
+| **By night** | Flock | Breath | Narrator | Stone | Starlight |
+| --- | --- | --- | --- | --- | --- |
+| Fine detail against the picture, at rest | 100 % | 95 % | 90 % | 95 % | 101 % |
+| the same, speaking | 105 % | 96 % | 97 % | 100 % | 114 % |
+| the same, listening | 86 % | 89 % | 103 % | 95 % | 101 % |
+| the same, thinking | 96 % | 88 % | 88 % | 96 % | 103 % |
+| One frame, 1920 × 1080, awake (slowest twentieth) | 1.0 ms (1.6) | 0.7 ms (1.4) | 0.4 ms (0.9) | 0.6 ms (1.2) | 0.9 ms (2.3) |
+| the same, waking | 1.0 ms (2.3) | 1.0 ms (2.1) | 0.4 ms (1.2) | 0.8 ms (1.8) | 0.8 ms (1.9) |
+| Without a graphics card, 1280 × 720, least detail | 13 ms | 21 ms | 11 ms | 11 ms | 19 ms |
+| Worst flicker by night and at dusk, limit 25 % | 17.8 %, waking | 0.9 %, waking | 9.2 %, listening | 11.0 %, waking | 3.6 %, speaking |
+| To load | 0.2 MB | 2.1 MB | 2.0 MB | 5.0 MB | 2.1 MB |
+| Memory on the card | 31 MB | 34 MB | 78 MB | 111 MB | 72 MB |
+
+| **By day** | Flock | Breath | Narrator | Stone | Starlight |
+| --- | --- | --- | --- | --- | --- |
+| Fine detail against the picture, at rest | 92 % | 98 % | 90 % | 96 % | 101 % |
+| the same, speaking | 95 % | 99 % | 95 % | 96 % | 104 % |
+| the same, listening | 81 % | 88 % | 95 % | 91 % | 104 % |
+| the same, thinking | 89 % | 89 % | 88 % | 103 % | 102 % |
+| One frame, 1920 × 1080, awake (slowest twentieth) | 0.8 ms (1.4) | 2.0 ms (3.3) | 1.0 ms (2.2) | 0.8 ms (2.0) | 1.5 ms (3.0) |
+| the same, waking | 1.2 ms (2.7) | 3.6 ms (7.1) | 1.2 ms (4.4) | 1.4 ms (3.4) | 1.3 ms (3.1) |
+| Without a graphics card, 1280 × 720, least detail | 13 ms | 40 ms | 15 ms | 12 ms | 55 ms |
+| Worst flicker, limit 25 % | 18.6 %, falling asleep | 7.9 %, waking | 14.6 %, listening | 7.2 %, speaking | 12.9 %, waking |
+| To load | 0.2 MB | 2.5 MB | 2.1 MB | 3.1 MB | 1.7 MB |
+| Memory on the card | 31 MB | 52 MB | 79 MB | 137 MB | 63 MB |
+<!-- /measured -->
+
+| The other six, 1920 x 1080 | Night | Flicker | Day | Flicker |
+| --- | --- | --- | --- | --- |
+| Sky | 1.1 ms | 6 % | 1.0 ms | 5 % |
+| Glass | 0.9 ms | 5 % | 0.8 ms | 12 % |
+| Eclipse | 1.0 ms | 7 % | 1.2 ms | 15 % |
+| Frost | 1.0 ms | 7 % | 0.8 ms | 6 % |
+| Ink | 0.5 ms | 4 % | 0.6 ms | 16 % |
+| First Athena | 1.2 to 2 ms | 6 % | 1.2 to 1.4 ms | 5 % |
+
+Taken while other work ran on the same computer, so they are rather too high than too low.
+
+## What is not here
+
+The originals without loss, the first tries and the steps from picture to data stay outside the repository; where a
+`NOTES.md` names `prep/`, `shots/` or a brief, it means those. The pictures here are lighter copies (WebP, quality 95) for
+comparing by eye, so `bench.mjs like` gives slightly other numbers than the notes. The drawings were made with OpenAI's
+image model through Codex; its terms are to be read again before a release.
+
+Open: a way to offer eleven in the first meeting, whether the colour of the app follows the being, and her live voice.

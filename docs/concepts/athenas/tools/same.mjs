@@ -1,0 +1,17 @@
+// Does a being still look exactly as she did? Twenty moments of her, kept as pictures, and later compared point by point.
+//   node same.mjs keep    <folder> <being> [--light night]      before a change
+//   node same.mjs compare <folder> <being> [--light night]      after it. Says how far every moment has moved, of 255
+// Needs Chrome and Playwright (PLAYWRIGHT_FROM). The pictures hold the numbers as they are, so nothing gets lost on the way.
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
+const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM || process.cwd() + '/')('playwright');
+const args = process.argv.slice(2), i = args.indexOf('--light'), light = i >= 0 ? args.splice(i, 2)[1] : 'night', [what, folder, being] = args;
+if (!['keep', 'compare'].includes(what) || !being) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(0, 4).join('\n')); process.exit(1); }
+const M = [['idle', 1], ['idle', 3], ['idle', 7], ['wake', .9], ['wake', 1.5], ['wake', 2.1], ['wake', 2.9], ['wake', 3.6], ['sleep', 1], ['sleep', 2], ['asleep', 2], ['say:about', 1.1], ['say:about', 1.9], ['say:about', 2.6], ['listen', 3], ['think', 3], ['parts', 4], ['idle', 2, { detail: 1 }], ['idle', 2, { detail: 2 }], ['idle', 2, { w: 96, h: 96, at: 'sign' }]];
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-background-timer-throttling'] }), p = await b.newPage({ viewport: { width: 800, height: 600 } }); let wrong = 0; p.on('pageerror', e => { wrong++; console.log('ERROR', e.message); });
+await p.goto(new URL('../bench.html', import.meta.url).href + '#capture'); await p.waitForFunction('window.BENCH && BENCH.ready'); await p.evaluate(async ([n, l]) => { await BENCH.light(l); await BENCH.open(n); }, [being, light]);
+const f = path.resolve(folder, `${being}-${light}.gz`), got = [];
+for (const [play, t, o = {}] of M) got.push(Buffer.from(await p.evaluate(([play, t, o]) => { const B = window.BENCH, gl = B.host.gl, { detail = 0, ...view } = o; B.reset(play, { detail }); B.forward(t); const v = B.view({ w: 700, h: 875, ...view }); B.paint(v); const a = new Uint8Array(v.W * v.H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, v.W, v.H, gl.RGBA, gl.UNSIGNED_BYTE, a); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); }, [play, t, o]), 'base64'));
+await b.close(); const all = Buffer.concat(got);
+if (what === 'keep') { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, zlib.gzipSync(all, { level: 6 })); console.log('kept', M.length, 'moments of', being, 'by', light, '→', f); }
+else { const old = zlib.gunzipSync(fs.readFileSync(f)); if (old.length !== all.length) { console.log('another size: cannot be compared'); process.exit(1); } let at = 0, bad = 0; M.forEach(([play, t, o], k) => { const n = got[k].length; let sum = 0, max = 0; for (let j = 0; j < n; j++) { const d = Math.abs(all[at + j] - old[at + j]); sum += d; if (d > max) max = d; } at += n; const mean = sum / n; if (mean > .02) bad++; console.log(`${being} ${light}  ${play} ${t} s ${o ? JSON.stringify(o) : ''}`.padEnd(62), 'mean', mean.toFixed(3), ' largest', max, mean > .02 ? '  CHANGED' : ''); }); console.log(bad ? `${bad} of ${M.length} moments have changed` : `all ${M.length} moments are the same`); wrong += bad; }
+process.exit(wrong ? 1 : 0);

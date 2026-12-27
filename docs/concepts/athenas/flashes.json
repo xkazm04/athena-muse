@@ -1,0 +1,132 @@
+{
+ "breath": {
+  "night": {
+   "wake": 0.7,
+   "say:about": 0.5,
+   "say:long": 0.5,
+   "listen": 0,
+   "think": 0,
+   "sleep": 0
+  },
+  "day": {
+   "wake": 7.9,
+   "say:about": 0.2,
+   "say:long": 0.7,
+   "listen": 0,
+   "think": 0,
+   "sleep": 0.5
+  },
+  "dusk": {
+   "wake": 0.9,
+   "say:about": 0.5,
+   "say:long": 0.5,
+   "listen": 0,
+   "think": 0,
+   "sleep": 0
+  }
+ },
+ "narrator": {
+  "night": {
+   "wake": 0,
+   "say:about": 3.2,
+   "say:long": 5.7,
+   "listen": 8.9,
+   "think": 4.3,
+   "sleep": 0
+  },
+  "day": {
+   "wake": 0.3,
+   "say:about": 3.3,
+   "say:long": 5.5,
+   "listen": 14.6,
+   "think": 6.5,
+   "sleep": 0
+  },
+  "dusk": {
+   "wake": 0,
+   "say:about": 3.2,
+   "say:long": 5.6,
+   "listen": 9.2,
+   "think": 4.6,
+   "sleep": 0
+  }
+ },
+ "stone": {
+  "night": {
+   "wake": 8.9,
+   "say:about": 2.1,
+   "say:long": 4.9,
+   "listen": 4.7,
+   "think": 0.1,
+   "sleep": 6.1
+  },
+  "day": {
+   "wake": 4.5,
+   "say:about": 6.1,
+   "say:long": 7.2,
+   "listen": 0,
+   "think": 0,
+   "sleep": 3.4
+  },
+  "dusk": {
+   "wake": 11,
+   "say:about": 4.5,
+   "say:long": 8.1,
+   "listen": 4.6,
+   "think": 0.1,
+   "sleep": 7.6
+  }
+ },
+ "starlight": {
+  "night": {
+   "wake": 0.7,
+   "say:about": 2.5,
+   "say:long": 3.5,
+   "listen": 0,
+   "think": 0.3,
+   "sleep": 1.4
+  },
+  "day": {
+   "wake": 12.9,
+   "say:about": 2.3,
+   "say:long": 3,
+   "listen": 0.2,
+   "think": 0.3,
+   "sleep": 7.4
+  },
+  "dusk": {
+   "wake": 0.7,
+   "say:about": 2.7,
+   "say:long": 3.6,
+   "listen": 0.1,
+   "think": 0.4,
+   "sleep": 1.4
+  }
+ },
+ "flock": {
+  "night": {
+   "wake": 16.1,
+   "say:about": 13.1,
+   "say:long": 14.4,
+   "listen": 5.6,
+   "think": 8.5,
+   "sleep": 15.5
+  },
+  "dusk": {
+   "wake": 17.8,
+   "say:about": 14.7,
+   "say:long": 15.8,
+   "listen": 8.2,
+   "think": 11,
+   "sleep": 16.9
+  },
+  "day": {
+   "wake": 18.3,
+   "say:about": 15.2,
+   "say:long": 16.4,
+   "listen": 9.3,
+   "think": 13,
+   "sleep": 18.6
+  }
+ }
+}
