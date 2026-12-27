@@ -9,7 +9,7 @@ it is Athena's own, why (`reason`).
   serves, read by name (`chat_model`): OpenAI's list also holds embeddings, speech, images and models
   only its Responses API serves, and says nothing of what each is for.
 - **The local model**: Ollama's tag list (`GET /api/tags` beside its `/v1`), held to this computer
-  like the engine's every call.
+  like the engine's every call. A model it only hands on to its maker's servers is left out.
 - **Claude Code** takes `sonnet`, `opus` and `haiku` for the current model of each kind and has no
   command that lists them; **Muse Code** and **Muse** use Meta's names in Athena's price table; the
   simulated engine has one. These are Athena's own lists.
@@ -46,6 +46,7 @@ from athena.engine import (
     key_locked,
     local_only_refusal,
     local_url,
+    runs_elsewhere,
 )
 from athena.engine.cli import CallLimits, CliCall, Runner, call_limits, run_cli
 from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
@@ -251,6 +252,10 @@ def _ollama(transport: httpx.BaseTransport | None) -> list[EngineModel]:
     for row in rows:
         name = row.get("name") if isinstance(row, dict) else None
         if not isinstance(name, str) or not name:
+            continue
+        # `remote_host` and `remote_model` name whose server answers for it (read in Ollama's `api/types.go`,
+        # 27 Dec 2026; not seen in an answer of a real one)
+        if row.get("remote_host") or row.get("remote_model") or runs_elsewhere(name):
             continue
         details = row.get("details") if isinstance(row.get("details"), dict) else {}
         bits = [str(details.get("parameter_size") or ""), _size(row.get("size")), "on this computer"]

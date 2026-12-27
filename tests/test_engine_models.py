@@ -13,9 +13,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena import routes_turn
+from athena.app import Daemon
 from athena.connectors.seal import MemorySeal
 from athena.contracts import EngineModels
-from athena.engine import PLANNED, EngineError
+from athena.engine import NOT_HERE, PLANNED, EngineError, build_engine
+from athena.engine.candidate import try_engine
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.models import chat_model, codex_models, declared, listing
 from athena.keys import KeyStore
@@ -174,6 +176,34 @@ def test_the_local_model_lists_ollama_s_tags_on_this_computer(monkeypatch: pytes
         {"id": "qwen3:8b", "label": "qwen3:8b", "note": "8.2B, 5.2 GB, on this computer"},
     ]
     assert str(seen[0].url) == "http://127.0.0.1:11434/api/tags"
+
+
+def test_a_model_ollama_only_hands_on_is_no_local_model(daemon: Daemon) -> None:
+    """Ollama lists models that run on its own servers among those on this computer, told by their name or by
+    whose server answers for them (`remote_host`, `remote_model` in its `api/types.go`; not seen in a real
+    answer)."""
+
+    def tags(_: httpx.Request) -> httpx.Response:
+        rows = [
+            {"name": "gpt-oss:120b-cloud", "size": 384},
+            {"name": "qwen3-coder:cloud"},
+            {"name": "mine", "remote_model": "big", "remote_host": "https://ollama.com:443"},
+            {"name": "cloudy:8b", "size": 5_000_000_000},
+        ]
+        return httpx.Response(200, json={"models": rows})
+
+    listed = listing("local", KeyStore(None, seal=MemorySeal()), local_only=True, transport=mock(tags)[0])
+    assert ids(listed) == ["cloudy:8b"]
+
+    # nor is one tried or run because somebody names it: the paper would say that it stays here
+    never, asked = mock(lambda _: httpx.Response(500))
+    tried = try_engine(
+        "local", KeyStore(None, seal=MemorySeal()), daemon.spend, model="gpt-oss:120b-cloud", transport=never
+    )
+    assert tried["ok"] is False and tried["error"] == NOT_HERE and tried["sent"]["left"] is False
+    with pytest.raises(EngineError, match="not on this computer"):
+        build_engine(KeyStore(None, seal=MemorySeal()), stored="local", model="qwen3-coder:cloud")
+    assert asked == []
 
 
 def test_a_local_server_with_no_model_says_to_pull_one() -> None:

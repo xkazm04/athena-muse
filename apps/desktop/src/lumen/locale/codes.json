@@ -1706,6 +1706,10 @@
       "model"
     ]
   },
+  "engines.not_here": {
+    "en": "That model runs on its maker's servers, not on this computer: choose one that is here",
+    "slots": []
+  },
   "engines.not_installed.claude_code": {
     "en": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
     "slots": []

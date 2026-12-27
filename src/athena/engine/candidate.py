@@ -27,6 +27,7 @@ from athena.engine import (
     KEYED,
     LABELS,
     NO_KEYS,
+    NOT_HERE,
     NOT_INSTALLED,
     PLANNED,
     PROGRAMS,
@@ -41,6 +42,7 @@ from athena.engine import (
     engine_model,
     key_locked,
     leaves_device,
+    runs_elsewhere,
     sign_in,
 )
 from athena.engine.cli import Runner
@@ -206,6 +208,8 @@ def try_engine(
         "sent": record(engine_id, chosen, keys, typed=typed),
     }
     why = _refused(engine_id, keys, typed=typed, local_only=local_only)
+    if why is None and engine_id == "local" and runs_elsewhere(chosen):
+        why = NOT_HERE
     if why is None and engine_id in PROGRAMS:
         program = cli.which(PROGRAMS[engine_id])
         if program is not None:  # asked again now: a person may have just signed in

@@ -30,6 +30,9 @@ CODES: dict[str, Entry] = {
         "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run "
         "`codex logout`, then `codex login` and sign in with ChatGPT"
     ),
+    "engines.not_here": (
+        "That model runs on its maker's servers, not on this computer: choose one that is here"
+    ),
     "engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
     # How an answer ended, and why a call was turned away (engine/ending.py, ADR NEXT-p).
     "engines.who.local": "The local model",

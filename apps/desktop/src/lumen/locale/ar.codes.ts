@@ -658,6 +658,7 @@ export const codes = {
   "codes.engines.signed_out.codex": "لم يُسجَّل الدخول إلى Codex: يجب تشغيل `codex login` وتسجيل الدخول عبر ChatGPT",
   "codes.engines.codex_key":
     "سُجّل الدخول إلى Codex بمفتاح API، وهو يُحاسب حسب الاستخدام لا بخطة ChatGPT: يجب تشغيل `codex logout`، ثم `codex login` وتسجيل الدخول عبر ChatGPT",
+  "codes.engines.not_here": "هذا النموذج يعمل على خوادم صانعه، لا على هذا الكمبيوتر: يجب اختيار نموذج موجود هنا",
   "codes.engines.muse_unread": "لا يقول Muse Code إن كان الدخول مسجّلًا إلا حين يعمل؛ تكفي تجربته لمعرفة ذلك",
   "codes.engines.who.local": "النموذج المحلي",
   "codes.engines.stopped": "توقّف هنا بطلبك.",

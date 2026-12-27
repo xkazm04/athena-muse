@@ -372,6 +372,7 @@ export const codes = {
   "codes.engines.signed_out.claude": "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan",
   "codes.engines.signed_out.codex": "Codex is not signed in: run `codex login` and sign in with ChatGPT",
   "codes.engines.codex_key": "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run `codex logout`, then `codex login` and sign in with ChatGPT",
+  "codes.engines.not_here": "That model runs on its maker's servers, not on this computer: choose one that is here",
   "codes.engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
   "codes.engines.who.local": "The local model",
   "codes.engines.stopped": "You stopped it here.",

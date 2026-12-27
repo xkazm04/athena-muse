@@ -4,6 +4,7 @@ Codex on the plan, a model on this computer, or a scripted stand-in."""
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -446,6 +447,16 @@ def engine_model(engine_id: EngineId) -> str:
     return chosen or DEFAULT_MODELS[engine_id]
 
 
+#: Ollama lists models that run on its own servers among the local ones, named `...:cloud` or `...-cloud`.
+_ELSEWHERE = re.compile(r"[:-]cloud$", re.I)
+NOT_HERE = "That model runs on its maker's servers, not on this computer: choose one that is here"
+
+
+def runs_elsewhere(model: str) -> bool:
+    """The local model server would hand this model's words on to its maker: it is no local model."""
+    return _ELSEWHERE.search(model.strip()) is not None
+
+
 def _named_model(engine_id: EngineId, model: str) -> str:
     """The model that runs: the one chosen, else the engine's default. The scripted engine has none."""
     return engine_model(engine_id) if engine_id == "scripted" else (model.strip() or engine_model(engine_id))
@@ -512,6 +523,8 @@ def _construct(
     model = model.strip() or engine_model(engine_id)
     if engine_id in ("muse", "muse_code") and "contributor" in model.lower():
         raise EngineError("That model trains on your content, so Athena will not use it")
+    if engine_id == "local" and runs_elsewhere(model):
+        raise EngineError(NOT_HERE)
     address = _base_url(engine_id)
     if engine_id == "local" and address is not None:  # held to this computer by the rules before
         return LocalEngine(None, model=model, base_url=address[0], transport=transport)
