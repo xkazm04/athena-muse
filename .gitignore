@@ -52,3 +52,6 @@ submission.md
 /.ai/skill-runs.local.jsonl
 /.ai/queries.local.jsonl
 # END ai-registry linked skills
+
+# Documents kept on this machine only (large prototypes with recorded voices)
+docs/local/
