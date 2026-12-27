@@ -604,6 +604,8 @@ export const spaceRoutines = async (id: string) =>
 export const changeRoutine = (id: string, body: RoutineBody) =>
   request<Routine>("PATCH", path(ROUTES.routine, { id }), body);
 export const runRoutine = (id: string) => request<RoutineRun>("POST", path(ROUTES.routine_run, { id }));
+/** Every project's, in one answer. */
+export const everyRoutine = async () => (await request<RoutineList>("GET", ROUTES.routines)).routines;
 export const routineRuns = async (id: string) =>
   (await request<RunList>("GET", path(ROUTES.routine_runs, { id }))).runs;
 

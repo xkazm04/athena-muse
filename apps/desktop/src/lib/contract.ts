@@ -3031,6 +3031,7 @@ export interface Routine {
   asleep?: RoutineAsleep;
 }
 
+/** `GET /spaces/{id}/routines`: one project's. `GET /routines`: those of every project. */
 export interface RoutineList {
   routines: Routine[];
 }
@@ -8002,6 +8003,7 @@ export const ROUTES = {
   status: "/status",
   twin_paste: "/twins/{id}/paste",
   twin_pasted: "/twins/{id}/paste/{sample}",
+  routines: "/routines",
   sent_messages: "/sent-messages",
   twin_import: "/twins/{id}/import",
   twin_channels: "/twins/{id}/channels",

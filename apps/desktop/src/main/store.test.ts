@@ -37,6 +37,26 @@ describe("events were missed", () => {
   });
 });
 
+describe("a resync with many projects' routines held", () => {
+  it("reads them in one answer, each project with its own", async () => {
+    resetMain();
+    vi.clearAllMocks();
+    const ids = ["spc_0", "spc_1", "spc_2", "spc_3", "spc_4"];
+    const spaces = ids.map((id) => ({ id }) as never);
+    vi.mocked(api.spaces).mockResolvedValue(spaces);
+    vi.mocked(api.everyRoutine).mockResolvedValue([{ id: "rtn_1", space_id: "spc_1" } as never]);
+    useMain.setState({
+      spaces,
+      routines: Object.fromEntries(ids.map((id) => [id, { list: [], load: "ready" as const, problem: "" }])),
+    });
+    useMain.getState().handleEvent({ type: "resync" });
+    await vi.waitFor(() => expect(useMain.getState().routines["spc_1"]?.list).toHaveLength(1));
+    expect(useMain.getState().routines["spc_0"]).toEqual({ list: [], load: "ready", problem: "" });
+    expect(api.everyRoutine).toHaveBeenCalledTimes(1);
+    expect(api.spaceRoutines).not.toHaveBeenCalled();
+  });
+});
+
 describe("a site", () => {
   it("reads the projects again when it is the first thing in an empty one, and not otherwise", () => {
     resetMain();

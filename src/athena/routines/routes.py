@@ -1,4 +1,4 @@
-"""space_routines, routine, routine_run, routine_runs (business Phase 2). Everything that reads the
+"""space_routines, routines, routine, routine_run, routine_runs (business Phase 2). Everything that reads the
 tables or runs a routine is off the event loop; Run now may take a minute (a hidden page read and a
 model call), and answers the run it recorded."""
 
@@ -58,6 +58,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def space_routines(request: Request) -> Response:
         return JSONResponse(listed(request.path_params["id"]))
 
+    def routines(_: Request) -> Response:
+        everywhere: RoutineList = {"routines": daemon.routines.everywhere()}
+        return JSONResponse(everywhere)
+
     def routine(request: Request) -> Response:
         body = body_of(_body, request)
         return JSONResponse(daemon.routines.change(request.path_params["id"], cast("RoutineBody", body)))
@@ -70,6 +74,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     return [
         Route(ROUTES["space_routines"], space_routines, methods=["GET"]),
+        Route(ROUTES["routines"], routines, methods=["GET"]),
         Route(ROUTES["routine"], routine, methods=["PATCH"]),
         Route(ROUTES["routine_run"], routine_run, methods=["POST"]),
         Route(ROUTES["routine_runs"], routine_runs, methods=["GET"]),

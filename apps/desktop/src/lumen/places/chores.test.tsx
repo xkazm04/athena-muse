@@ -264,10 +264,10 @@ describe("what Athena does on her own, everywhere", () => {
   const garden = space({ id: "spc_b", name: "Garden" });
 
   it("reads every project's routines and lists each with where it runs, and how many are on", async () => {
-    vi.mocked(api.spaceRoutines).mockImplementation(async (id) => (id === music.id ? structuredClone(ROUTINES) : []));
+    vi.mocked(api.everyRoutine).mockResolvedValue(structuredClone(ROUTINES));
     await open("#chores", { spaces: [music, garden] });
-    expect(api.spaceRoutines).toHaveBeenCalledWith(music.id);
-    expect(api.spaceRoutines).toHaveBeenCalledWith("spc_b");
+    expect(api.everyRoutine).toHaveBeenCalledTimes(1); // one answer, however many projects
+    expect(api.spaceRoutines).not.toHaveBeenCalled();
     const everywhere = panel("What Athena does on her own, everywhere");
     expect(within(everywhere).getByText("3 of 4 on")).toBeTruthy();
     const names = [...everywhere.querySelectorAll(".lm-pl-routine b")].map((b) => b.textContent);
@@ -275,25 +275,23 @@ describe("what Athena does on her own, everywhere", () => {
     for (const small of everywhere.querySelectorAll(".lm-pl-routine__what small")) expect(small.textContent).toMatch(/^Music channel \(simulated\) · /);
   });
 
-  it("names a project whose routines could not be read, beside the ones that could, and reads it again", async () => {
-    vi.mocked(api.spaceRoutines).mockImplementation(async (id) => {
-      if (id === "spc_b") throw new DaemonError(0, "bad_request", "Athena's background service is not reachable");
-      return structuredClone(ROUTINES);
-    });
-    await open("#chores", { spaces: [music, garden] });
+  it("keeps what it showed when they cannot be read again, says so, and reads them once more", async () => {
+    vi.mocked(api.everyRoutine).mockResolvedValue(structuredClone(ROUTINES));
+    await open("#chores", { spaces: [music] });
+    vi.mocked(api.everyRoutine).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+    await act(async () => useMain.setState({ spaces: [music, garden] })); // another project: they are read again
     const everywhere = panel("What Athena does on her own, everywhere");
-    expect(within(everywhere).getByText("Not read in Garden.")).toBeTruthy();
+    expect(within(everywhere).getByText("What she does on her own could not be read.")).toBeTruthy();
     expect(everywhere.querySelectorAll(".lm-pl-routine").length).toBe(4);
-    vi.mocked(api.spaceRoutines).mockResolvedValue([]);
     await act(async () => void fireEvent.click(within(everywhere).getByRole("button", { name: "Try again" })));
-    expect(within(panel("What Athena does on her own, everywhere")).queryByText("Not read in Garden.")).toBeNull();
+    expect(within(everywhere).queryByText("What she does on her own could not be read.")).toBeNull();
   });
 
   it("says so when no project has a routine, and when none could be read", async () => {
     await open("#chores", { spaces: [garden] });
     expect(within(panel("What Athena does on her own, everywhere")).getByText("Athena does nothing on her own in any project yet.")).toBeTruthy();
     cleanup();
-    vi.mocked(api.spaceRoutines).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+    vi.mocked(api.everyRoutine).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
     await open("#chores", { spaces: [garden] });
     expect(within(panel("What Athena does on her own, everywhere")).getByRole("alert").textContent).toContain("What she does on her own could not be read.");
   });

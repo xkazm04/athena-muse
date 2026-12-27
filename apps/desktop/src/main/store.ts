@@ -155,6 +155,8 @@ interface Actions {
   verdict: (recordId: string, body: TrackVerdictBody) => Promise<RecordItem>;
   /** Reads a project's routines; a refresh keeps the list on screen. */
   loadRoutines: (spaceId: string) => Promise<void>;
+  /** Every project's at once, for a page of all of them; throws when they cannot be read. */
+  loadEveryRoutine: () => Promise<void>;
   /** One routine as the daemon answered it (a change, or a `routine` event): replaced in place. */
   putRoutine: (routine: Routine) => void;
   /** Pause, resume or give it its page; answers the routine and throws on a refusal. */
@@ -364,7 +366,9 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadEngine().catch(gone);
         if (s.choresLoad === "ready") void s.loadChores();
         for (const id of Object.keys(s.sites)) void s.loadSites(id).catch(gone);
-        for (const id of Object.keys(s.routines)) void s.loadRoutines(id);
+        const held = Object.keys(s.routines);
+        if (held.length > ONE_BY_ONE) void s.loadEveryRoutine().catch(gone);
+        else for (const id of held) void s.loadRoutines(id);
         break;
       }
       case "space_changed": {
@@ -530,6 +534,15 @@ export const useMain = create<MainState>()((set, get) => ({
       } catch (e) {
         put({ load: "problem", problem: reasonOf(e, "Could not read what Athena does on her own") });
       }
+    }),
+
+  loadEveryRoutine: () =>
+    joined("routines", async () => {
+      const list = (await api.everyRoutine()) ?? [];
+      const routines: Record<string, RoutinesState> = {};
+      for (const s of get().spaces) routines[s.id] = { list: [], load: "ready", problem: "" };
+      for (const r of list) (routines[r.space_id] ??= { list: [], load: "ready", problem: "" }).list.push(r);
+      set({ routines });
     }),
 
   putRoutine: (routine) => {

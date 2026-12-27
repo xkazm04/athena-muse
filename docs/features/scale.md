@@ -22,6 +22,7 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   `buildup/store.py`.
 - **What holds a routine back** (a plan nearly used up) is asked once for each engine and model in use, not for
   each project. Code: `usage/acting.py`.
+- **Every project's routines** come in one answer: `GET /routines`. Code: `routines/store.py` (`everywhere`).
 - **Recall** ranks a question's matches once for facts and exchanges both. Code: `Memory.recall`.
 
 ## Who waits for whom (ADR 0116)

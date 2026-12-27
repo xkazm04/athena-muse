@@ -147,7 +147,6 @@ export const places = {
   "places.rt.needs": { one: "{n} needs you", other: "{n} need you" },
   "places.rt.reading": "Reading what she does on her own…",
   "places.rt.problem": "What she does on her own could not be read.",
-  "places.rt.partial": "Not read in {names}.",
   "places.rt.none": "Athena does nothing here on her own. A build-up or a chore sets it up.",
   "places.rt.none.anywhere": "Athena does nothing on her own in any project yet.",
   "places.rt.lead": "Each routine runs at its own pace, within its spending limit. Open one for its last runs.",

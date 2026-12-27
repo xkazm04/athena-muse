@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import type { ChoreDetail, Routine, SpaceSummary } from "../../lib/contract";
+import type { ChoreDetail } from "../../lib/contract";
 import { ROUTINES_IDLE, useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
 import { comma } from "../locale/format";
@@ -149,34 +149,30 @@ export function ChoresPlace({ step }: StageProps) {
   return <PanelGrid panels={[library, standing, yours, everywhere]} label={t("places.chores.panels")} />;
 }
 
-/** What Athena does on her own in every project: each project's routines, read when the place opens. */
+/** What Athena does on her own in every project, read in one answer when the place opens. */
 function useEverywhere(): PanelDef {
   const spaces = useMain((s) => s.spaces);
   const routines = useMain((s) => s.routines);
-  const loadRoutines = useMain((s) => s.loadRoutines);
+  const loadEveryRoutine = useMain((s) => s.loadEveryRoutine);
   const now = useNow();
-  const ids = spaces.map((s) => s.id).join(",");
-  useEffect(() => {
-    for (const s of useMain.getState().spaces) void loadRoutines(s.id);
-  }, [ids, loadRoutines]);
+  const ids = useMemo(() => spaces.map((s) => s.id).join(","), [spaces]);
+  const [read, retry, stale] = useRead(loadEveryRoutine, ids, t("places.rt.problem"), spaces.length > 0);
 
-  const rows: { routine: Routine; project: SpaceSummary }[] = spaces.flatMap((s) => (routines[s.id] ?? ROUTINES_IDLE).list.map((r) => ({ routine: r, project: s })));
-  const states = spaces.map((s) => (routines[s.id] ?? ROUTINES_IDLE).load);
-  const reading = states.some((l) => l === "idle" || l === "reading") && !rows.length;
-  const failed = spaces.filter((s) => (routines[s.id] ?? ROUTINES_IDLE).load === "problem");
+  const rows = useMemo(
+    () => spaces.flatMap((project) => (routines[project.id] ?? ROUTINES_IDLE).list.map((routine) => ({ routine, project }))),
+    [spaces, routines],
+  );
   return {
     id: "everywhere",
     title: t("places.rt.everywhere"),
     sub: rows.length ? t("places.rt.sum", { on: rows.filter((r) => r.routine.state === "on").length, n: rows.length }) : undefined,
     span: 12,
     rows: 2,
-    state: !spaces.length ? "empty" : reading ? "loading" : failed.length && !rows.length ? "error" : failed.length ? "partial" : rows.length ? "ready" : "empty",
+    state: !spaces.length ? "empty" : read.state === "reading" && !rows.length ? "loading" : read.state === "problem" && !rows.length ? "error" : stale ? "partial" : rows.length ? "ready" : "empty",
     wait: t("places.rt.reading"),
     problem: t("places.rt.problem"),
-    partial: failed.length ? t("places.rt.partial", { names: failed.map((s) => s.name).join(comma()) }) : undefined,
-    retry: () => {
-      for (const s of failed) void loadRoutines(s.id);
-    },
+    partial: stale ? t("places.rt.problem") : undefined,
+    retry,
     empty: t("places.rt.none.anywhere"),
     body: (
       <div className="lm-pl-stack">

@@ -220,6 +220,23 @@ class Routines:
         )
         return [self._routine(r, now) for r in rows]
 
+    def everywhere(self) -> list[Routine]:
+        """Every project's routines, project by project: what a page of all of them reads once. A project
+        made since the last tick gets its default ones first, as its own page would give it."""
+        for r in self._store.query(
+            "SELECT id, kinds FROM spaces s WHERE id != '' AND COALESCE(life, '') != 'once'"
+            " AND kept_turn IS NULL AND kinds LIKE '[_%'"
+            " AND NOT EXISTS (SELECT 1 FROM routines WHERE space_id = s.id)"
+        ):
+            kept = set(json.loads(r["kinds"]))
+            if any(kept.issuperset(needs) for needs in NEEDS.values()):
+                self.set_defaults(r["id"])
+        rows = self._store.query(
+            "SELECT r.* FROM routines r JOIN spaces s ON s.id = r.space_id"
+            " WHERE COALESCE(s.life, '') != 'once' ORDER BY s.rowid, r.created, r.rowid"
+        )
+        return [self._routine(r) for r in rows]
+
     def standing(self, space_id: str | None = None) -> list[Standing]:
         """What holds of each routine's runs, in one read (ADR 0061: the project list), for every
         routine in a project that is not closed, or for one project's."""

@@ -239,3 +239,19 @@ def test_the_holds_ask_once_for_each_engine_and_model(daemon: Daemon) -> None:
     for n in range(20):
         daemon.spaces.set_engine(daemon.spaces.create({"name": f"Q{n}"})["id"], "codex", f"gpt-{n % 2}")
     assert asked() == two
+
+
+# --- every project's routines -----------------------------------------------------------------------
+
+
+def test_every_projects_routines_are_one_answer(client: TestClient, daemon: Daemon) -> None:
+    made = [project(daemon, WATCH) for _ in range(6)]
+    daemon.spaces.create({"name": "Keeps nothing"})
+    every = client.get("/routines").json()["routines"]  # made a moment ago: the host has not ticked yet
+    assert {r["space_id"] for r in every} == set(made)
+    alone = [r for space in made for r in client.get(f"/spaces/{space}/routines").json()["routines"]]
+    assert every == alone
+
+    with said(daemon) as seen:
+        daemon.routines.everywhere()
+    assert len(seen) <= 2 + 5 * len(every)  # by the routines there are, not by the projects
