@@ -1,13 +1,18 @@
-"""scripts/gates.mjs: every test file is dealt once, by its last time, and a failure is never green."""
+"""scripts/gates.mjs: every test is dealt once, by its last time, and a failure is never green."""
 
 from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import shard  # noqa: E402
+
 SCRIPT = ROOT / "scripts" / "gates.mjs"
 
 
@@ -17,46 +22,58 @@ def node(*args: str) -> subprocess.CompletedProcess[str]:
 
 def call(expression: str) -> Any:
     """What `expression` gives, with the script's own functions at hand."""
-    source = f"import {{ deal, narrowed, timesOf }} from {json.dumps(SCRIPT.as_uri())};"
+    source = f"import {{ deal, narrowed }} from {json.dumps(SCRIPT.as_uri())};"
     done = node("--input-type=module", "-e", f"{source} console.log(JSON.stringify({expression}))")
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
 
-def test_every_test_file_is_dealt_exactly_once() -> None:
+def deal(files: list[str], times: dict[str, dict[str, float]], n: int, only: Any = None) -> Any:
+    return call(f"deal({json.dumps(files)}, {json.dumps(times)}, {n}, {json.dumps(only or {})})")
+
+
+def runs(shards: Any, file: str, test: str) -> int:
+    """How many shards run one test, as each of them decides it."""
+    asked = [s["parts"].get(file) for s in shards if file in s["files"]]
+    return sum(shard.mine(part, test) for part in asked)
+
+
+def test_every_test_file_is_dealt() -> None:
     done = node(str(SCRIPT), "--plan", "--shards", "5")
-    dealt = [f for shard in json.loads(done.stdout) for f in shard["files"]]
-    assert sorted(dealt) == sorted(f"tests/{p.name}" for p in (ROOT / "tests").glob("test_*.py"))
+    dealt = {f for shard in json.loads(done.stdout) for f in shard["files"]}
+    assert dealt == {f"tests/{p.name}" for p in (ROOT / "tests").glob("test_*.py")}
 
 
 def test_the_longest_file_stands_alone_and_the_rest_share() -> None:
-    times = {"a": 60, "b": 20, "c": 20, "d": 20}
-    shards = call(f"deal(['a', 'b', 'c', 'd'], {json.dumps(times)}, 2)")
-    assert [s["files"] for s in shards] == [["a"], ["b", "c", "d"]]
+    times = {"a": {"t": 60}, "b": {"t": 20}, "c": {"t": 20}, "d": {"t": 20}}
+    assert [s["files"] for s in deal(["a", "b", "c", "d"], times, 2)] == [["a"], ["b", "c", "d"]]
 
 
 def test_a_file_never_timed_counts_as_the_average() -> None:
-    shards = call("deal(['new', 'long', 'short'], {long: 30, short: 10}, 2)")
-    assert shards == [{"files": ["long"], "seconds": 30}, {"files": ["new", "short"], "seconds": 30}]
+    shards = deal(["new", "long", "short"], {"long": {"t": 30}, "short": {"t": 10}}, 2)
+    assert [(s["files"], s["seconds"]) for s in shards] == [(["long"], 30), (["new", "short"], 30)]
 
 
-def test_there_are_never_more_shards_than_files() -> None:
-    assert len(call("deal(['a', 'b'], {}, 8)")) == 2
+def test_there_are_never_more_shards_than_there_is_work_for() -> None:
+    assert len(deal(["a", "b"], {}, 8)) == 2
 
 
-def test_a_reports_times_are_added_up_by_file() -> None:
-    xml = (
-        '<testsuite><testcase classname="tests.test_a" name="x" time="1.5"/>'
-        '<testcase classname="tests.test_a.TestIt" name="y" time="0.5"/>'
-        '<testcase classname="tests.test_b" name="z" time="2"><failure message="no">x</failure>'
-        "</testcase></testsuite>"
-    )
-    seconds = {"tests/test_a.py": 2, "tests/test_b.py": 2}
-    assert call(f"timesOf({json.dumps(xml)})") == {
-        "seconds": seconds,
-        "tests": 3,
-        "failed": ["tests/test_b.py"],
-    }
+def test_a_file_that_would_hold_up_a_shard_is_dealt_test_by_test() -> None:
+    long = {f"test_{i}": 10.0 for i in range(20)}
+    shards = deal(["long", "short"], {"long": long, "short": {"test_a": 40}}, 4)
+    assert max(s["seconds"] for s in shards) <= 60
+    assert all(runs(shards, "long", name) == 1 for name in long)
+    assert runs(shards, "long", "test_nobody_timed_yet") == 1  # new, or with a new name
+    assert runs(shards, "short", "test_nobody_timed_yet") == 1
+
+
+def test_of_a_file_picked_in_part_only_that_part_and_what_is_new_runs() -> None:
+    times = {"a": {"test_1": 20.0, "test_2": 20.0, "test_3": 20.0}}
+    only = {"a": {"take": ["test_1", "test_2"], "known": ["test_1", "test_2", "test_3"]}}
+    for n in (1, 3):
+        shards = deal(["a"], times, n, only)
+        assert [runs(shards, "a", t) for t in ("test_1", "test_2", "test_3", "test_new")] == [1, 1, 0, 1]
+        assert sum(s["seconds"] for s in shards) == 40
 
 
 def test_a_gate_that_does_not_exist_is_refused_rather_than_green() -> None:
@@ -66,7 +83,7 @@ def test_a_gate_that_does_not_exist_is_refused_rather_than_green() -> None:
 
 def test_a_change_runs_the_gates_of_its_own_side_and_what_failed_the_last_time() -> None:
     def narrowed(*changed: str, failed: tuple[str, ...] = ()) -> Any:
-        said = {"tests": {"tests/test_a.py": "it changed"}, "all": "", "changed": changed, "failed": failed}
+        said = {"tests": {"tests/test_a.py": "it changed"}, "all": "", "changed": changed, "gates": failed}
         return call(f"narrowed({json.dumps(said)}, ['apps/desktop/src/reads.test.ts'])")
 
     python = narrowed("src/athena/a.py")

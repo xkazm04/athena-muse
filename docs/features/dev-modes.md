@@ -91,13 +91,16 @@ A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer
 ## Run only the tests a change can reach
 
 `node scripts/gates.mjs --changed` runs the gates and the tests that what you changed since the last full run can
-affect, and says what it left out. The full run stays the rule before a merge, and is what the next `--changed` goes by.
+affect, and says what it left out. The full run stays the rule before a merge. The next `--changed` goes by the last run,
+full or not: each one moves the record on by what it ran.
 
 - **How it knows.** Each full run records, for every Python test file, the functions of `src/athena` it started and the
-  files of the repository it opened, listed or started (`scripts/reach.py`, kept in `runs/gates/reach.json`). A change is
+  files of the repository it opened, listed or started (`scripts/reach.py`, kept in `runs/gates/reach.json`). A file that
+  takes 5 seconds or more is recorded test by test, and only its tests that are reached run. A change is
   a function whose syntax tree differs from that record, so a comment is none, or a changed constant, type or import,
   followed to whatever names it. `--changed --plan` prints each test file it would run and why.
-- **What runs everything.** A changed `conftest.py`, `hermetic.py`, `pyproject.toml` or `uv.lock`, or a module's bare
+- **A new worktree** goes by the record of the others: a full run leaves it in the repository's shared git folder.
+- **What runs everything.** A changed `conftest.py`, `hermetic.py`, `quick.py`, `pyproject.toml` or `uv.lock`, or a module's bare
   statement. A test that starts a Python of its own on our code runs at any change of it, since that one is not seen into.
 - **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change.
 - **Why not imports for Python.** The shared `client` fixture imports the whole daemon: by imports a typical changed
@@ -106,7 +109,26 @@ affect, and says what it left out. The full run stays the rule before a merge, a
 Measured 25 Dec 2026 on 301 test files. One changed function picks a median 5% of the test seconds, one of the last 50
 commits that changed code and tests 21%, and a quarter of those commits almost all. Of the 89 test files those commits
 changed, the code change alone picks 88; the last had an unused import removed. With 150 functions broken at once, all
-1,721 tests that were not picked passed.
+1,721 tests that were not picked passed. Again on 27 Dec 2026, test by test: 120 functions broken, 60 at a time, and of the
+3,037 tests not picked none failed.
+
+Measured 27 Dec 2026 (20 cores, Windows), the whole command: nothing changed 1 s, one line of the desktop 25 s, one test kit
+20 s, one function of `runs/git.py`, which the slowest tests use, 111 s.
+
+## What makes the tests quick
+
+A full run took 605 s in a new worktree on 27 Dec 2026, and 241 to 278 s after this, for the same tests and 19 new ones, with nothing else
+running. With other work on the computer it took 336 s.
+
+- **Nothing waits for what no test looks at** (`tests/quick.py`). SQLite does not wait for the disk, a page has settled at
+  once, a stopped server ends within 10 ms, git does no maintenance and reads no settings of the person's, and a program a
+  test starts shares the console. Windows starts 50 to 110 programs a second whatever the number of cores, so each start
+  that is saved counts for every shard.
+- **A long file is dealt over several shards**, test by test, by what each took last time (`scripts/shard.py`). A test
+  without a time still runs, once. The end of the run says how much longer the longest shard took than the mean. More than
+  8 shards gained nothing (12: 242 s).
+- **The desktop:** vitest runs in threads (27 s to 21-23 s alone); the typecheck (11 s to 1 s) and lint (9 s to 2 s) keep
+  what did not change.
 
 ## How it works
 
@@ -164,6 +186,8 @@ changed, the code change alone picks 88; the last had an unused import removed. 
   from its own records (Relay's chain through the sync engine, Forma's 5 × 6 matrix, Vinohrady's 12
   places), that "Show me what sets the date" fills Relay's critical-path tile, and that Eldervale's
   frames stand in their tile with their captions once its round is signed.
+- **The gates:** `tests/test_gates_script.py` deals, splits and narrows; `tests/test_reach_script.py` records and picks, by file
+  and by test.
 - **Shell:** `cargo test daemon::tests` checks that `ATHENA_DATA_DIR` replaces the data folder, and
   that an empty or missing value keeps the app's own.
 - **Driven in headless Edge** at 1280 x 860, over the inspect dev server and a daemon on a fresh

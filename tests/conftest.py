@@ -8,12 +8,15 @@ import pytest
 from starlette.testclient import TestClient
 
 import hermetic
+import quick
 
 # Before any product module loads, since a module may read the environment as it is imported (the
 # vault's opener keeps the proxies it found): no inherited key, engine, address or proxy, and no
-# network past loopback for the whole session (tests/hermetic.py).
+# network past loopback for the whole session (tests/hermetic.py). Nor does a test wait for what says
+# nothing about the code (tests/quick.py).
 hermetic.scrub()
 hermetic.install()
+quick.install()
 
 from athena.app import Daemon  # noqa: E402
 from athena.server import create_app  # noqa: E402
@@ -93,6 +96,12 @@ def _computer_sleeps(monkeypatch: pytest.MonkeyPatch) -> None:
         raise OSError("no test asks the computer for anything")
 
     monkeypatch.setattr("athena.power._ask", refuse)
+
+
+@pytest.fixture(autouse=True)
+def _pages_settle_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A real page is given a second to finish before it is read; a fake one is whole when it opens."""
+    monkeypatch.setattr("athena.browser.sites.SETTLE_S", 0.0)
 
 
 @pytest.fixture(autouse=True)

@@ -32,8 +32,6 @@ class Side:
     def open(self) -> None:
         self.daemon = Daemon.open(self.root)
         daemon = self.daemon
-        # these tests stop a computer by an error, never by cutting its power: no need to wait for the disk
-        daemon.store.query("PRAGMA synchronous = OFF")
         daemon.gate.set_executor(lambda card: turn.execute(daemon, card))
         self.keys: Keys = roster.keys_for(daemon)
 

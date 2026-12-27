@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 
 from athena.app import Daemon
-from athena.browser import sites
 from athena.contracts import RecordKind, Routine
 from athena.routines import pages
 from athena.routines.context import LINKS_HEADING, PageText, Partial, RunContext, Skip
@@ -20,11 +19,6 @@ from routines_kit import PricedEngine, project
 from standing_kit import PacketShell
 
 PAGE = f"{ORIGIN}/@lumen/videos"
-
-
-@pytest.fixture(autouse=True)
-def _no_settle(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sites, "SETTLE_S", 0.0)
 
 
 def _ctx(daemon: Daemon, kinds: list[RecordKind] | None = None, engine: Any = None) -> RunContext:

@@ -23,10 +23,12 @@ HERE = Path(__file__).resolve().parent
 
 class Fake:
     def __init__(self, folder: Path) -> None:
+        import quick  # here, for this file also runs as a program that sees no other
+
         self.folder = folder
         folder.mkdir()
         (folder / "asked.jsonl").touch()
-        run = f'"{sys.executable}" -I -S "{Path(__file__).resolve()}" "{folder}"'
+        run = f'"{quick.PYTHON}" -I -S "{Path(__file__).resolve()}" "{folder}"'
         if os.name == "nt":
             self.program = str(folder / "codex.cmd")
             Path(self.program).write_text(f"@{run} %*\r\n")

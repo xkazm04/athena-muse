@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+import quick
 from athena.app import Daemon
 from athena.contracts import AgentRun, CodingAgent, Goal, GoalStatus, Roadmap
 from athena.engine.cli import CliCall, CliResult
@@ -158,7 +159,7 @@ class Fakes:
         def command(name: str) -> list[str] | None:
             if name in fakes.missing:
                 return None
-            return [sys.executable, str(FAKE), str(fakes.folder / f"{name}.json")]
+            return [quick.PYTHON, str(FAKE), str(fakes.folder / f"{name}.json")]
 
         class Claude(ClaudeCode):
             def find(self) -> list[str] | None:
@@ -226,10 +227,7 @@ def _first_repo() -> tempfile.TemporaryDirectory[str]:
     """The repository every other one here is a copy of, built once a process (six git commands) and
     deleted with it. Only `make_repo` knows where it is, so no test can change what the next one gets."""
     held = tempfile.TemporaryDirectory(prefix="athena-runs-kit-", ignore_cleanup_errors=True)
-    with pytest.MonkeyPatch.context() as patch:  # no settings of the person's, whichever test is first
-        patch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-        patch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-        _build_repo(Path(held.name) / "repo")
+    _build_repo(Path(held.name) / "repo")
     return held
 
 
@@ -262,12 +260,8 @@ def real_roadmap(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Kit]:
-    # The person's git settings (a signing key, a default branch) have no part in these repositories.
-    (tmp_path / "gitconfig").write_text("", encoding="utf-8")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     # `python check.py` is one of the checks: it is this Python's.
-    path = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+    path = os.path.dirname(quick.PYTHON) + os.pathsep + os.environ.get("PATH", "")
     monkeypatch.setenv("PATH", path)
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
 

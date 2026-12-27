@@ -19,8 +19,8 @@ pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desk
 ```
 
 `node scripts/gates.mjs` runs all of these side by side and ends in one table, the Python tests dealt over
-shards by each file's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
-output stays in `runs/gates/`. On the way there `--changed` runs only what your change can reach since the last full
+shards by each test's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
+output stays in `runs/gates/`. On the way there `--changed` runs only what your change can reach since the last
 run, and says what it left out ([features/dev-modes](docs/features/dev-modes.md)); a merge takes the full run.
 
 `node scripts/where.mjs <name>` prints one type, function or constant with what it is made of and who uses it;
@@ -63,7 +63,8 @@ reads. A test that needs one sets it. A lookup or connection past loopback fails
 it and names where it tried to go; a subprocess is not guarded, only given the cleared environment.
 On Windows the loopback pair under every asyncio loop (one per test-client request) is replaced by
 one that leaves no TIME_WAIT and cannot hang a run when suites sharing the machine run its ports short;
-`scripts/twin_fixture.py` installs it too (`hermetic.use_loopback_pair()`).
+`scripts/twin_fixture.py` installs it too (`hermetic.use_loopback_pair()`). `tests/quick.py` takes away the waits that say
+nothing about the code (the disk's sync, a page settling, git's maintenance); a test about one of them sets it back.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).

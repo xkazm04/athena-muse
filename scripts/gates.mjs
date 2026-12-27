@@ -4,15 +4,18 @@
 //   node scripts/gates.mjs --only mypy,ruff some of them (`pytest` is every shard)
 //   node scripts/gates.mjs --rust           and the shell's cargo check
 //   node scripts/gates.mjs --shards 4       fewer test processes, for a computer shared with other work
-//   node scripts/gates.mjs --changed        only what can be affected by what changed since the last full run
+//   node scripts/gates.mjs --changed        only what can be affected by what changed since the last recorded run
 //   node scripts/gates.mjs --plan           how the test files are dealt, and nothing run (with --changed: which and why)
 //
-// `--changed` is for the way there; before a merge the full run stays the rule, and it is what the next `--changed`
-// goes by: each full run records what every test file really used (scripts/reach.py). It always says what it left out.
+// `--changed` is for the way there; before a merge the full run stays the rule. Each full run records what every test
+// file really used, and each test of one that takes long (scripts/reach.py), and leaves that where every worktree of the
+// repository finds it: a new worktree's first `--changed` goes by it. A `--changed` records what it ran in its turn, so
+// the next one has only what changed since then to run. It always says what it left out.
 //
-// The Python tests are dealt over shards by what each file took last time (runs/gates/times.json, not
-// committed), the longest first; a file never timed counts as the average. A file's tests stay together.
-// Each part's whole output is kept in runs/gates/<part>.log. Exit 1 when any part failed.
+// The Python tests are dealt over shards by what each test took last time (runs/gates/times.json, not committed), the
+// longest first; one never timed counts as the average. A file's tests stay together unless the file would hold up a
+// shard on its own: then they are dealt too (scripts/shard.py), and a test no record knows runs with the file's first
+// part. Each part's whole output is kept in runs/gates/<part>.log. Exit 1 when any part failed.
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -24,42 +27,69 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const OUT = join(ROOT, "runs", "gates");
 const TIMES = join(OUT, "times.json");
 
-/** `files` dealt over at most `n` shards, the longest first and each to the shard with the least so far. */
-export function deal(files, times, n) {
-  const known = files.map((f) => times[f]).filter((t) => t > 0);
-  const average = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
-  const cost = (f) => (times[f] > 0 ? times[f] : average);
-  const shards = Array.from({ length: Math.max(1, Math.min(n, files.length)) }, () => ({ files: [], seconds: 0 }));
-  for (const f of [...files].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b))) {
-    const least = shards.reduce((a, b) => (b.seconds < a.seconds ? b : a));
-    least.files.push(f);
-    least.seconds += cost(f);
+const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+
+/** `units`, each with its `seconds`, over `n` piles: the longest first, and each to the pile with the least so far. */
+function piles(units, n) {
+  const all = Array.from({ length: Math.max(1, Math.min(n, units.length)) }, () => ({ units: [], seconds: 0 }));
+  for (const u of [...units].sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name))) {
+    const least = all.reduce((a, b) => (b.seconds < a.seconds ? b : a));
+    least.units.push(u);
+    least.seconds += u.seconds;
   }
-  return shards;
+  return all;
 }
 
-/** Seconds per test file from a junit report's text, how many tests it holds, and the files with one that failed. */
-export function timesOf(xml) {
-  const seconds = {};
-  const failed = new Set();
-  let tests = 0;
-  for (const m of xml.matchAll(/<testcase\b[^>]*\bclassname="tests\.(test_\w+)[^>]*[^/]>\s*<(?:failure|error)\b/g)) failed.add(`tests/${m[1]}.py`);
-  for (const m of xml.matchAll(/<testcase\b[^>]*>/g)) {
-    const file = /\bclassname="tests\.(test_\w+)/.exec(m[0])?.[1];
-    if (!file) continue;
-    tests++;
-    seconds[`tests/${file}.py`] = (seconds[`tests/${file}.py`] ?? 0) + Number(/\btime="([\d.]+)"/.exec(m[0])?.[1] ?? 0);
-  }
-  return { seconds, tests, failed: [...failed] };
+/** A file is dealt test by test when it takes more than this part of what one shard has to do, and this many seconds. */
+const SPLIT = { part: 1 / 3, seconds: 10 };
+
+/** `files` dealt over at most `n` shards by `times` (seconds of each test, by file). Of a file named in `only` the
+ *  tests to `take` run and those merely `known` do not. Each shard: its files, its seconds, and for a file of which
+ *  it runs a part, which one (scripts/shard.py). */
+export function deal(files, times, n, only = {}) {
+  const cost = (f) => sum(Object.entries(times[f] ?? {}).filter(([t]) => !only[f] || only[f].take.includes(t)).map(([, s]) => s));
+  const known = files.map(cost).filter((s) => s > 0);
+  const average = known.length ? sum(known) / known.length : 1;
+  const seconds = Object.fromEntries(files.map((f) => [f, cost(f) || average]));
+  const most = Math.max(SPLIT.seconds, (sum(Object.values(seconds)) / n) * SPLIT.part);
+  const units = files.flatMap((file) => {
+    const all = [...new Set([...Object.keys(times[file] ?? {}), ...(only[file]?.known ?? [])])];
+    const take = only[file]?.take ?? all;
+    const whole = { name: file, file, seconds: seconds[file], part: only[file] ? { take, known: all, rest: true } : null };
+    if (n < 2 || take.length < 2 || seconds[file] <= most) return [whole];
+    const tests = take.map((name) => ({ name, seconds: times[file]?.[name] ?? 0 }));
+    return piles(tests, Math.ceil(seconds[file] / most)).map((p, i) => ({
+      name: `${file} ${i}`,
+      file,
+      seconds: p.seconds,
+      part: { take: p.units.map((u) => u.name), known: all, rest: i === 0 },
+    }));
+  });
+  return piles(units, n).map((p) => {
+    const parts = {};
+    for (const { file, part } of p.units.filter((u) => u.part)) {
+      const had = parts[file];
+      parts[file] = had ? { ...had, take: [...had.take, ...part.take], rest: had.rest || part.rest } : part;
+    }
+    return { files: [...new Set(p.units.map((u) => u.file))], seconds: Math.round(p.seconds * 100) / 100, parts };
+  });
 }
 
-const readTimes = () => {
+const readTimes = (file) => {
   try {
-    return JSON.parse(readFileSync(TIMES, "utf8"));
+    const times = JSON.parse(readFileSync(file, "utf8"));
+    // one number for a file is an older record's
+    return Object.fromEntries(Object.entries(times).filter(([, tests]) => typeof tests === "object"));
   } catch {
     return {};
   }
 };
+
+/** What git keeps for all worktrees of the repository: the last full run's record is left there (scripts/reach.py). */
+function sharedFolder() {
+  const done = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: ROOT, encoding: "utf8" });
+  return done.status === 0 ? join(done.stdout.trim(), "athena-gates") : OUT;
+}
 
 const PYTHON = /^(src|tests|scripts)\/.*\.py$|^pyproject\.toml$|^uv\.lock$/;
 const DESKTOP = /^apps\/desktop\/(?!src-tauri\/)|^pnpm-lock\.yaml$/;
@@ -67,7 +97,7 @@ const DESKTOP = /^apps\/desktop\/(?!src-tauri\/)|^pnpm-lock\.yaml$/;
 const DESKTOP_ALL = /^apps\/desktop\/(?!src\/)|^pnpm-lock\.yaml$/;
 
 /** What `--changed` runs of each gate, given what `reach.py select` said and the desktop's tests that read files. */
-export function narrowed({ tests, all, changed, failed }, reading) {
+export function narrowed({ tests, only, all, changed, gates: failed }, reading) {
   const desktop = changed.filter((f) => DESKTOP.test(f));
   const again = (gate) => failed.includes(gate);
   const python = changed.some((f) => PYTHON.test(f));
@@ -75,6 +105,7 @@ export function narrowed({ tests, all, changed, failed }, reading) {
   return {
     why: all,
     tests: Object.keys(tests ?? {}),
+    only: only ?? {},
     // null is the whole suite, a list the files `vitest related` starts from, an empty one nothing
     vitest: again("vitest") ? null : related,
     gates: ["docs", ...["ruff", "format", "mypy"].filter((g) => python || again(g)), ...["typecheck", "lint"].filter((g) => desktop.length || again(g))],
@@ -97,20 +128,24 @@ const reach = (...args) => {
 
 function parts(shards) {
   const uv = (...a) => ["uv", ["run", "--no-sync", ...a]];
-  const desktop = (script) => ["pnpm", ["-C", "apps/desktop", script]];
+  const desktop = (...script) => ["pnpm", ["-C", "apps/desktop", ...script]];
+  // none of its rules looks past the file at hand, so a file that is the same has nothing new to say
+  const cached = ["--cache", "--cache-strategy", "content", "--cache-location", "node_modules/.cache/eslint/"];
   return [
     { name: "docs", run: ["node", ["scripts/check.mjs"]] },
     { name: "ruff", run: uv("ruff", "check", "src", "tests") },
     { name: "format", run: uv("ruff", "format", "--check", "src", "tests") },
     { name: "mypy", run: uv("mypy") },
     { name: "typecheck", run: desktop("typecheck") },
-    { name: "lint", run: desktop("lint") },
+    { name: "lint", run: desktop("lint", ...cached) },
     { name: "vitest", run: desktop("test") },
     ...shards.map((s, i) => ({
       name: `pytest-${i + 1}`,
-      junit: join(OUT, `pytest-${i + 1}.xml`),
+      shard: s,
+      spec: join(OUT, `shard-${i + 1}.json`),
+      said: join(OUT, `said-${i + 1}.json`),
       reach: join(OUT, `reach-${i + 1}.json`),
-      run: uv("pytest", "-q", "-p", "no:cacheprovider", "-p", "reach", `--junitxml=${join(OUT, `pytest-${i + 1}.xml`)}`, ...s.files),
+      run: uv("pytest", "-q", "-p", "no:cacheprovider", "-p", "shard", "-p", "reach", ...s.files),
     })),
   ];
 }
@@ -157,39 +192,44 @@ async function main() {
   // two thirds of the cores at most: a crowded computer makes the tests that wait on a clock fail
   const wanted = Number(flag("--shards") ?? Math.max(1, Math.min(8, Math.floor((availableParallelism() * 2) / 3) - 2)));
   if (!Number.isInteger(wanted) || wanted < 1) throw new Error("--shards takes a whole number from 1");
-  const times = readTimes();
+  const own = readTimes(TIMES);
+  const times = Object.keys(own).length ? own : readTimes(join(sharedFolder(), "times.json"));
   const plan = process.argv.includes("--plan");
   let narrow = null;
   let picked = files;
+  let onto = null; // the record a `--changed` started from
   if (process.argv.includes("--changed")) {
     if (flag("--only") !== null) throw new Error("--changed chooses the gates itself: leave out --only");
     const said = JSON.parse(reach("select"));
     if (said.tests === null) console.log(`${said.all}: this one runs everything, and is recorded`);
     else {
       narrow = narrowed(said, readingTests());
+      onto = said.onto;
       picked = files.filter((f) => narrow.tests.includes(f));
       if (plan) {
-        console.log(JSON.stringify({ changed: said.changed, all: said.all, tests: said.tests, vitest: narrow.vitest, gates: narrow.gates }, null, 2));
+        const only = Object.fromEntries(Object.entries(narrow.only).map(([f, o]) => [f, `${o.take.length} of ${o.known.length} tests`]));
+        console.log(JSON.stringify({ changed: said.changed, all: said.all, tests: said.tests, only, vitest: narrow.vitest, gates: narrow.gates }, null, 2));
         return 0;
       }
     }
   }
-  const shards = picked.length ? deal(picked, times, wanted) : [];
+  const shards = picked.length ? deal(picked, times, wanted, narrow?.only) : [];
   if (plan) {
     console.log(JSON.stringify(shards, null, 2));
     return 0;
   }
   let all = parts(shards);
   if (narrow) {
-    all = all.filter((p) => p.junit || narrow.gates.includes(p.name) || (p.name === "vitest" && narrow.vitest?.length !== 0));
+    all = all.filter((p) => p.shard || narrow.gates.includes(p.name) || (p.name === "vitest" && narrow.vitest?.length !== 0));
     if (narrow.vitest?.length) {
       const from = narrow.vitest.filter((f) => existsSync(join(ROOT, f))).map((f) => f.replace("apps/desktop/", ""));
       // by Vite's own program, not through a shell, whose line has a length
       Object.assign(all.find((p) => p.name === "vitest"), { cwd: join(ROOT, "apps/desktop"), run: [process.execPath, ["node_modules/vitest/vitest.mjs", "related", "--run", "--passWithNoTests", ...from]] });
     }
-    const share = files.reduce((s, f) => s + (times[f] ?? 0), 0);
-    const part = picked.reduce((s, f) => s + (times[f] ?? 0), 0);
-    console.log(`running ${picked.length} of ${files.length} Python test files (${share ? Math.round((part / share) * 100) : 0}% of their time)${narrow.why ? `, because of ${narrow.why}` : ""}`);
+    const share = sum(files.flatMap((f) => Object.values(times[f] ?? {})));
+    const part = sum(picked.flatMap((f) => Object.entries(times[f] ?? {}).filter(([t]) => !narrow.only[f] || narrow.only[f].take.includes(t)).map(([, s]) => s)));
+    const some = picked.filter((f) => narrow.only[f]).length;
+    console.log(`running ${picked.length} of ${files.length} Python test files${some ? `, of ${some} only some tests` : ""} (${share ? Math.round((part / share) * 100) : 0}% of their time)${narrow.why ? `, because of ${narrow.why}` : ""}`);
     const left = ["ruff", "format", "mypy", "typecheck", "lint", "vitest"].filter((g) => !all.some((p) => p.name === g));
     console.log(`left out: ${files.length - picked.length} Python test files${left.length ? `, ${left.join(", ")}` : ""}${narrow.vitest?.length ? ", desktop tests that import nothing changed" : ""}, cargo\n`);
   }
@@ -202,42 +242,47 @@ async function main() {
   }
 
   mkdirSync(OUT, { recursive: true });
-  const whole = !narrow && !only; // only a run of everything says what each test file uses
-  for (const p of all.filter((x) => x.junit)) {
-    for (const f of [p.junit, p.reach]) rmSync(f, { force: true });
-    p.env = { ...process.env, PYTHONPATH: join(ROOT, "scripts"), ATHENA_REACH: whole ? p.reach : "" };
+  const whole = !narrow && !only; // a run of everything stands on its own, and other worktrees may go by it
+  for (const p of all.filter((x) => x.shard)) {
+    for (const f of [p.said, p.reach]) rmSync(f, { force: true });
+    writeFileSync(p.spec, JSON.stringify({ said: p.said, parts: p.shard.parts }));
+    p.env = { ...process.env, PYTHONPATH: join(ROOT, "scripts"), ATHENA_SHARD: p.spec, ATHENA_REACH: only ? "" : p.reach };
   }
-  if (whole) reach("note");
+  if (whole) reach("note"); // `select` noted it for a `--changed`
   const began = Date.now();
   const results = await Promise.all(all.map(start));
 
-  const seen = { ...times };
-  const ran = new Set();
-  const broken = results.filter((r) => !r.junit && r.code !== 0).map((r) => r.name);
-  let tests = 0;
-  for (const r of results.filter((x) => x.junit)) {
-    let report = { seconds: {}, tests: 0, failed: [] };
+  const took = {};
+  const broken = results.filter((r) => !r.shard && r.code !== 0).map((r) => r.name);
+  const cut = []; // shards that ended before they said anything: their exit code tells the person
+  for (const r of results.filter((x) => x.shard)) {
     try {
-      report = timesOf(readFileSync(r.junit, "utf8"));
+      const said = JSON.parse(readFileSync(r.said, "utf8"));
+      for (const [f, tests] of Object.entries(said.seconds)) took[f] = { ...took[f], ...tests };
+      for (const [f, tests] of Object.entries(said.failed)) broken.push(...tests.map((t) => `${f}::${t}`));
     } catch {
-      // it ended before it wrote one: its exit code says so
-    }
-    tests += report.tests;
-    broken.push(...report.failed);
-    for (const [f, s] of Object.entries(report.seconds)) {
-      seen[f] = Math.round(s * 100) / 100;
-      ran.add(f);
+      cut.push(r.name);
+      broken.push(...r.shard.files.map((f) => `${f}::`));
     }
   }
-  if (ran.size) writeFileSync(TIMES, JSON.stringify(Object.fromEntries(files.filter((f) => seen[f]).map((f) => [f, seen[f]])), null, 1));
-
-  if (whole) reach("keep", ...results.filter((r) => r.junit && existsSync(r.reach)).map((r) => r.reach), "--failed", ...broken);
+  const ran = new Set(Object.keys(took));
+  const tests = sum(Object.values(took).map((t) => Object.keys(t).length));
+  if (ran.size) {
+    const seen = (f) => (took[f] && !narrow?.only[f] && !cut.length ? took[f] : { ...times[f], ...took[f] });
+    writeFileSync(TIMES, JSON.stringify(Object.fromEntries(files.map((f) => [f, seen(f)]).filter(([, s]) => Object.keys(s).length)), null, 1));
+  }
+  // what a `--changed` that was cut short did not say is not known: the record it began with stays
+  const records = results.filter((r) => r.shard && existsSync(r.reach)).map((r) => r.reach);
+  if (whole) reach("keep", ...records, "--failed", ...broken);
+  else if (narrow && !cut.length) reach("keep", ...records, "--onto", onto, "--failed", ...broken);
 
   for (const r of results) console.log(`${r.code === 0 ? "ok    " : "FAILED"} ${r.name.padEnd(10)} ${r.seconds.toFixed(0).padStart(4)} s${r.code === 0 ? "" : `  exit ${r.code}, ${r.log}`}`);
   const failed = results.filter((r) => r.code !== 0);
-  if (results.some((r) => r.junit)) {
+  if (results.some((r) => r.shard)) {
     const missed = picked.filter((f) => !ran.has(f));
-    console.log(`${tests} Python tests in ${ran.size} of ${picked.length} files`);
+    const each = results.filter((r) => r.shard).map((r) => r.seconds);
+    const even = Math.max(...each) / (sum(each) / each.length);
+    console.log(`${tests} Python tests in ${ran.size} of ${picked.length} files, the longest shard ${even.toFixed(1)} times the mean`);
     if (missed.length) {
       console.log(`FAILED no test ran in: ${missed.join(", ")}`);
       failed.push({ name: "missed" });

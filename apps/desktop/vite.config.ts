@@ -18,6 +18,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    pool: "threads", // each file still has a window of its own; a thread starts sooner than a process (27 s to 22)
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

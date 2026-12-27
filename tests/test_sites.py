@@ -27,11 +27,6 @@ from test_drafts_rehearse import H, lines, to_rehearse
 OTHER = "https://billing.sunbeam-club.example"
 
 
-@pytest.fixture(autouse=True)
-def no_settle(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sites, "SETTLE_S", 0.0)
-
-
 @pytest.fixture
 def daemon(tmp_path: Path) -> Iterator[Daemon]:
     d = Daemon.open(tmp_path / "data")

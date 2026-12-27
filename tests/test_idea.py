@@ -783,11 +783,7 @@ def test_a_name_with_line_breaks_stays_one_line_in_the_readme(home: tuple[Daemon
     assert text.splitlines()[0] == "# Six # Ways"
 
 
-def test_the_first_commit_is_made_where_git_knows_nobody(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+def test_the_first_commit_is_made_where_git_knows_nobody(tmp_path: Path) -> None:
     root = tmp_path / "new"
     root.mkdir()
     (root / "README.md").write_text("# New\n", encoding="utf-8")
