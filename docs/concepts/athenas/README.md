@@ -24,7 +24,7 @@ scroll to look closer.
 | [Ink](notes/ink.md) | magnetic ink that rises from a pool | garnet that daylight shines through |
 | [First Athena](notes/first.md) | currents of light from one star | deep water with the light still in it |
 
-Three more wait as pictures behind "Not alive yet".
+Three more wait as pictures behind "Not alive yet", and [nine for the Emirates](emirates/README.md) as drawings to choose from.
 
 ## How it is built
 
