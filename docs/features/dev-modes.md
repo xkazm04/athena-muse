@@ -127,6 +127,9 @@ running. With other work on the computer it took 336 s.
 - **A long file is dealt over several shards**, test by test, by what each took last time (`scripts/shard.py`). A test
   without a time still runs, once. The end of the run says how much longer the longest shard took than the mean. More than
   8 shards gained nothing (12: 242 s).
+- **Tried and left out:** the tests' temporary files in `runs/` instead of the system's folder, where the
+  virus scanner did not look. The Python tests took 226 and 251 s there, 223 and 236 s in the system's folder (27 Dec 2026, in turn), and
+  three tests failed there each time.
 - **The desktop:** vitest runs in threads (27 s to 21-23 s alone); the typecheck (11 s to 1 s) and lint (9 s to 2 s) keep
   what did not change.
 

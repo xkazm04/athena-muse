@@ -136,10 +136,14 @@ def test_a_refusal_does_not_say_whether_the_project_exists(client: TestClient, d
     assert [p["id"] for p in tool(client, token, "projects_list")["structuredContent"]["projects"]] == [space]
 
 
-def test_the_report_shows_what_the_person_shares(client: TestClient, daemon: Daemon) -> None:
+def test_the_report_shows_what_the_person_shares(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from athena import mcp_views
     from report_kit import channel
 
+    # both are read in one second, since each says when it was read
+    monkeypatch.setattr("athena.report.compose.now_iso", lambda: "2026-12-26T09:00:00Z")
     space, _ = spaces(daemon)
     channel = channel(daemon)
     _, token = linked(client, daemon)
