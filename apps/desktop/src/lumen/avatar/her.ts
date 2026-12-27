@@ -108,7 +108,8 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
       if (first) stage.jump({ ...places.place(places.at).her, hx: 0, show: 0, lid: 1, ringA: 0, ringR: 1, ringW: 2, fan: 0, field: 0, crest: 0, prog: 1 });
       stage.wear(form);
       stage.all(true, first);
-      stage.to({ show: 1, field: 1, fan: 1, ringA: 1, crest: 1, smile: 0.14 }, first ? 1.6 : undefined);
+      // the oval of the first meeting is not drawn here: there it fills as she is decided, here it would only frame her
+      stage.to({ show: 1, field: 1, fan: 1, smile: 0.14 }, first ? 1.6 : undefined);
       stage.to({ lid: 0 });
       line.hit(root.clientWidth / 2, 12, 40);
       stage.keep(form);

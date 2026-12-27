@@ -104,7 +104,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 
 ## Her page
 
-`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0116):
+`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0116). The
+meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her.
 
 | Address | Asks | Kept as |
 |---|---|---|
