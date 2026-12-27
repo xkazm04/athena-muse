@@ -9,6 +9,7 @@ import type { NeedKeepBody, ShapeAsk, SpaceSummary } from "../../lib/contract";
 import { joined } from "../../lib/joined";
 import { reasonOf, useMain, type MainState } from "../../main/store";
 import { kept } from "../../lib/kept";
+import { perFrame } from "../../lib/perFrame";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTurn, useTurn } from "../shell/turn";
@@ -153,6 +154,8 @@ export async function sayAbout(spaceId: string, ask: ShapeAsk, text: string): Pr
     if (was && !ctl.signal.aborted) useDecision.setState({ saying: { ...was, ...patch } });
   };
   useDecision.setState({ spaceId, saying: { askId: ask.id, said: text, reply: "", running: true, problem: "" }, asks: null });
+  let reply = "";
+  const words = perFrame(() => now({ reply }));
   try {
     await api.askSay(
       spaceId,
@@ -160,8 +163,13 @@ export async function sayAbout(spaceId: string, ask: ShapeAsk, text: string): Pr
       text,
       (e) => {
         if (ctl.signal.aborted) return;
-        if (e.type === "text") now({ reply: (useDecision.getState().saying?.reply ?? "") + e.delta });
-        else if (e.type === "shape") useDecision.setState({ asks: e.asks });
+        if (e.type === "text") {
+          reply += e.delta;
+          words.ask();
+          return;
+        }
+        words.flush();
+        if (e.type === "shape") useDecision.setState({ asks: e.asks });
         else if (e.type === "error") now({ problem: said(e.reason, e.reason_code) });
       },
       ctl.signal,
@@ -169,6 +177,7 @@ export async function sayAbout(spaceId: string, ask: ShapeAsk, text: string): Pr
   } catch (e) {
     if (!ctl.signal.aborted) now({ problem: reasonOf(e, t("decision.say.problem")) });
   } finally {
+    words.flush();
     if (sayCtl === ctl) {
       sayCtl = null;
       now({ running: false });
