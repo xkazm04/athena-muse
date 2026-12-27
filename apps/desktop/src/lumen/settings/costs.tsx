@@ -10,6 +10,7 @@ import { apartWords, billedFigure, callCost, costWords } from "../locale/cost";
 import { said } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { engineName } from "./engine";
+import { ProjectPick } from "../places/ProjectPick";
 import { Field, Glance, Refused, Section, when } from "./parts";
 import { createRead, panelState, reasonOf } from "./reads";
 import { useSpend } from "./spend";
@@ -128,15 +129,17 @@ function CostsDetail() {
       <Section title={t("settings.costs.months")} hint={t("settings.costs.months.hint")}>
         <Field label={t("settings.costs.project")}>
           {(p) => (
-            <select {...p} className="lm-st-select" value={space} onChange={(e) => setSpace(e.target.value)}>
-              <option value="">{t("settings.costs.every")}</option>
-              <option value="core">{t("settings.costs.core")}</option>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <ProjectPick
+              {...p}
+              className="lm-st-select"
+              spaces={spaces}
+              value={space}
+              onPick={setSpace}
+              first={[
+                { id: "", label: t("settings.costs.every") },
+                { id: "core", label: t("settings.costs.core") },
+              ]}
+            />
           )}
         </Field>
         {months.length ? (

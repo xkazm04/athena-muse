@@ -52,3 +52,6 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **The needs** have a box that finds one, with more than 12. Code: `lumen/needs/NeedList.tsx`.
 - **Projects** draws 24 and grows; core memory and the closed ones then stand before them. Code:
   `lumen/places/Projects.tsx`.
+- **One of many projects** is picked by its words: with more than 12 the lists of projects in Memory, her book
+  and Settings become a box with the first matches under it, and the settings that list every project get the
+  same find box. Code: `lumen/places/ProjectPick.tsx`, `useFound`, `ui/ProjectPill.tsx`, `lib/find.ts`.

@@ -17,6 +17,7 @@ import { back, drill, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
 import { ago, stamp, useRead, type Load } from "./load";
 import { Fit, Hold, Refusal, Switch, Whose } from "./parts";
+import { ProjectPick } from "./ProjectPick";
 import { Missing } from "./project/ProjectPlace";
 
 /** The most rows one list reads (the daemon's MEMORY_LIMIT_MAX). */
@@ -359,13 +360,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
             {t("places.mem.move")}
           </label>
           <div>
-            <select id="lm-pl-move" className="lm-pl-input" value={to} disabled={busy} onChange={(e) => setTo(e.target.value)}>
-              {open.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <ProjectPick id="lm-pl-move" className="lm-pl-input" spaces={open} value={to} disabled={busy} onPick={setTo} />
             <button type="button" className="lm-btn" disabled={busy || !to} onClick={() => void act(() => api.moveMemory(row.id, to), t("places.mem.moved"), t("places.mem.move.problem"), true)}>
               {t("places.mem.move.do")}
             </button>

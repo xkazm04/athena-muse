@@ -6,7 +6,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { finder, Fit, Hold, Refusal } from "../places/parts";
+import { finder } from "../../lib/find";
+import { Fit, Hold, Refusal } from "../places/parts";
 import { daysLeft, forgetNeed, keepNeed } from "./store";
 import "./needs.css";
 

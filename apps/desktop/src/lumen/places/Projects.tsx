@@ -6,6 +6,7 @@
 // drawn and the rest as the page is scrolled to them; what stood after them all then stands before them.
 
 import { useDeferredValue, useMemo, useState } from "react";
+import { finder } from "../../lib/find";
 import { NAME_MAX, type SpaceSummary } from "../../lib/contract";
 import { byUse, isClosed, reasonOf, usedAt, useMain } from "../../main/store";
 import { t } from "../locale/t";
@@ -17,7 +18,7 @@ import type { PanelDef } from "../shell/types";
 import { HOME_PROJECTS } from "./Home";
 import { ago, firstLine, stamp } from "./load";
 import { UnfinishedRow, useUnfinished, type Unfinished } from "./unfinished";
-import { DRAWN_STEP, ErasedLeft, Fields, finder, Fit, Go, Hue, lifeOf, openProject, Refusal, useDrawn, waitingOf, WorkHere } from "./parts";
+import { DRAWN_STEP, ErasedLeft, Fields, Fit, Go, Hue, lifeOf, openProject, Refusal, useDrawn, waitingOf, WorkHere } from "./parts";
 
 export function ProjectsPlace() {
   const spaces = useMain((s) => s.spaces);

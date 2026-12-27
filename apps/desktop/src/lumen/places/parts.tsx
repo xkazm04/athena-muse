@@ -1,13 +1,15 @@
 // Pieces every place shares: a project's colour and life in words, the doors between places, a switch,
 // and a hold for what cannot be taken back. Words go through t(); nothing here reads the daemon.
 
-import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Children, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import type { Route } from "../../main/route";
 import { t, type MessageKey } from "../locale/t";
 import { HoldButton, useCutTip } from "../shell/parts";
 import { defaultPhase, howItStands } from "../shell/Head";
+import { finder } from "../../lib/find";
+import { PICK_FIND, ProjectPick } from "./ProjectPick";
 
 /** A project's colour as a dot, as the bar's pills draw it. */
 export function Hue({ hue }: { hue: number }) {
@@ -61,15 +63,36 @@ export function Go({ to, label, primary = false }: { to: Route; label: string; p
 /** Whose memory or conversation to read: core's or a project's, one control however many projects. */
 export function Whose({ label, current, spaces, pick }: { label: string; current: string; spaces: SpaceSummary[]; pick: (id: string) => void }) {
   return (
-    <select className="lm-pl-input lm-pl-whose" aria-label={label} value={current} onChange={(e) => pick(e.target.value)}>
-      <option value="">{t("places.core")}</option>
-      {spaces.map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.name}
-        </option>
-      ))}
-    </select>
+    <ProjectPick className="lm-pl-input lm-pl-whose" aria-label={label} spaces={spaces} value={current} onPick={pick} first={[{ id: "", label: t("places.core") }]} />
   );
+}
+
+/**
+ * The projects a settings list shows, and the box that finds one when there are more than a few; draw the box
+ * first and `foot` last.
+ */
+export function useFound(spaces: SpaceSummary[]): { list: SpaceSummary[]; box: ReactNode; foot: ReactNode } {
+  const [query, setQuery] = useState("");
+  const asked = useDeferredValue(query);
+  const findable = spaces.length > PICK_FIND;
+  const found = useMemo(() => {
+    const finds = findable ? finder(asked) : null;
+    return finds ? spaces.filter(finds) : spaces;
+  }, [findable, asked, spaces]);
+  const [drawn, foot] = useDrawn(found.length, asked);
+  return {
+    list: found.slice(0, drawn),
+    box: findable ? (
+      <input type="search" className="lm-pl-input" aria-label={t("places.find")} placeholder={t("places.find")} value={query} onChange={(e) => setQuery(e.target.value)} />
+    ) : null,
+    foot: found.length ? (
+      foot
+    ) : findable ? (
+      <p className="lm-pl-meta" role="status">
+        {t("places.find.none")}
+      </p>
+    ) : null,
+  };
 }
 
 /** The items a list draws at first, and by how many more each time its end comes near. */
@@ -155,33 +178,6 @@ const FIT_FIRST = 32;
 
 /** The room the count of the rest takes at the list's foot (one line of meta text). */
 const REST_LINE = 20;
-
-/** Words as a search compares them: no case, no accents or Arabic marks, and each Arabic letter's written
- *  variants as one (hamza carriers, ta marbuta, alef maqsura, the Persian yeh and kaf). */
-export function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[\p{M}\u0640]/gu, "")
-    .replace(/\u0671/g, "\u0627")
-    .replace(/[\u0649\u06cc]/g, "\u064a")
-    .replace(/\u0629/g, "\u0647")
-    .replace(/\u06a9/g, "\u0643")
-    .toLowerCase();
-}
-
-/** What a search looks through, made once a project: an unchanged one stays the same object (ADR 0117). */
-const searched = new WeakMap<SpaceSummary, string>();
-
-/** Whether a project or a need holds every word of `query` in its name or brief; null when no word is asked. */
-export function finder(query: string): ((s: SpaceSummary) => boolean) | null {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  if (!words.length) return null;
-  return (s) => {
-    const text = searched.get(s) ?? fold(`${s.name} ${s.brief}`);
-    searched.set(s, text);
-    return words.every((w) => text.includes(w));
-  };
-}
 
 /** "Work here", with why it was refused beside it. */
 export function WorkHere({ id }: { id: string }) {
