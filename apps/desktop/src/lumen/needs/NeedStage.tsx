@@ -238,8 +238,8 @@ export function NeedStage({ project }: StageProps) {
   // the page measures what it drew at the size it is given, and lays it out by the one rule (compose.ts)
   const [measured, setMeasured] = useState<Measured | null>(null);
   const docked = place === "dock" && !pill;
-  const built = useMemo<{ list: PanelDef[]; key: string; ids: string[]; fills: string[] }>(() => {
-    if (!project) return { list: [], key: "", ids: [], fills: [] };
+  const built = useMemo<{ list: PanelDef[]; key: string; ids: string[]; fills: string[]; holds: Holds }>(() => {
+    if (!project) return { list: [], key: "", ids: [], fills: [], holds: NOTHING };
     // An outline's places first, in its order, each keeping its panel from outline to part; then any part
     // no slot names, as a reply in one run draws them; the overview, when there is one, first of all.
     const placed: Entry[] = placesOf(slots, blocks, slotStates, slotsFailed, live, later).map((place) => ({
@@ -308,13 +308,15 @@ export function NeedStage({ project }: StageProps) {
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
     // a graphic that reflows into any width: a collage, a map, a board (a dashboard reads at its width)
     const fills = top.filter((p) => p.value?.overview?.kind !== "dashboard").map((p) => p.id);
-    return { list: [...defs, add], key, ids, fills };
+    // what each part is drawn from: while that is the same, its size is known (useCompose)
+    const holds: Holds = new Map(shown.map((p) => [p.id, p.id === WORDS ? [wrote, beside] : p.block ? [p.block, p.value, noEstimate, simulated] : [p.place?.slot, p.place?.state]]));
+    return { list: [...defs, add], key, ids, fills, holds };
   }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running, written, drawnAny, wrote, measured, pill, place, beside]);
   const panels = built.list;
   // with nothing drawn, her writing alone is the page
   const alone = written && !drawnAny;
   const onPage = useMemo(() => (alone ? [wordsPanel(wrote), ...panels.map((p) => ({ ...p, spare: true }))] : panels), [alone, wrote, panels]);
-  useCompose(alone ? `${WORDS}@${place}` : built.key, alone ? [WORDS] : built.ids, alone ? [] : built.fills, docked, onPage, setMeasured);
+  useCompose(alone ? `${WORDS}@${place}` : built.key, alone ? [WORDS] : built.ids, alone ? [] : built.fills, alone ? NOTHING : built.holds, docked, onPage, setMeasured);
   // an opened part ends on a whole line above its footer, never a row under a fade or its sum (UI night,
   // critic: the sale's, the trip's and the dinners' opened lists)
   const opened = useLayers((s) => s.focused);
@@ -410,6 +412,7 @@ export function NeedStage({ project }: StageProps) {
 
   return (
     <>
+      {project ? <OnStage place={pill ? "pill" : place} /> : null}
       <PanelGrid panels={alone ? withSpot(onPage, measured, `${WORDS}@${place}`) : onPage} label={project?.name} rows={3} />
       {project ? (
         <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
@@ -452,6 +455,20 @@ export function NeedStage({ project }: StageProps) {
   );
 }
 
+/** Says on the stage that a need stands on it, and where her panel does (needs.css). It stands before the page's
+ *  parts, so the stage says it before any of them is measured. */
+function OnStage({ place }: { place: DecisionPlace | "pill" }) {
+  useLayoutEffect(() => {
+    const body = document.querySelector<HTMLElement>(".lm-stage__body");
+    const both = [body, body?.closest<HTMLElement>(".lm-stage")];
+    for (const el of both) el?.setAttribute("data-need", place);
+    return () => {
+      for (const el of both) el?.removeAttribute("data-need");
+    };
+  }, [place]);
+  return null;
+}
+
 /** What she is doing before her first word. */
 function Doing() {
   const doing = useVoice((s) => s.doing);
@@ -481,6 +498,34 @@ interface Measured {
   room: Room;
 }
 
+/** What each part on the page is drawn from, by its panel. */
+type Holds = ReadonlyMap<string, readonly unknown[]>;
+const NOTHING: Holds = new Map();
+
+/** A part's size, and what it was drawn from when it was measured. */
+interface Known {
+  from: readonly unknown[];
+  size: Sized;
+}
+/** Sizes kept for one page: every part of it, open and closed, in a few rooms. */
+const KNOWN_MAX = 80;
+
+const attributes = (el: Element | null | undefined): string => (el ? Array.from(el.attributes, (a) => `${a.name}=${a.value}`).join(" ") : "");
+
+/** Everything outside a part that its size hangs on: the room, the look, and which part is open. */
+function setting(canvas: HTMLElement, room: Room, count: number): string {
+  const open = canvas.querySelector<HTMLElement>(":scope > [data-focus]")?.dataset.lmPanel ?? "";
+  const where = canvas.closest<HTMLElement>(".lm-stage")?.dataset.need ?? "";
+  return [JSON.stringify(room), count === 1, open, where, attributes(document.documentElement), attributes(canvas.closest("[data-lumen]"))].join("|");
+}
+
+/** What a part says and shows now: its words, less the line that says how many more, and the pictures it has. */
+function reads(card: HTMLElement): string {
+  let text = card.textContent ?? "";
+  for (const e of card.querySelectorAll(".lm-whole-more, [data-line-names]")) text = text.replace(e.textContent ?? "", "");
+  return text + Array.from(card.querySelectorAll("img"), (i) => `|${i.naturalWidth}x${i.naturalHeight}`).join("");
+}
+
 /** The page's parts at the places the rule gives them, once measured: a page of her words alone. */
 function withSpot(panels: PanelDef[], measured: Measured | null, key: string): PanelDef[] {
   if (measured?.key !== key) return panels;
@@ -494,11 +539,13 @@ function withSpot(panels: PanelDef[], measured: Measured | null, key: string): P
 /**
  * Measures the parts standing on the page (`ids`, in reading order) once they are drawn, and again when
  * what they hold or the page's size changes: each card's natural width and its height with every line at
- * each span (measureCard). The rule (compose.ts) then places them. Where nothing can be measured (no
+ * each span (measureCard). A part whose words, look and room are as they were keeps the size it had: one line
+ * that comes measures one part, not the page. The rule (compose.ts) then places them. Where nothing can be measured (no
  * layout, as in a test), nothing is set and each part stands across the page.
  */
-function useCompose(key: string, ids: readonly string[], fills: readonly string[], docked: boolean, panels: unknown, set: (m: (prev: Measured | null) => Measured | null) => void): void {
+function useCompose(key: string, ids: readonly string[], fills: readonly string[], holds: Holds, docked: boolean, panels: unknown, set: (m: (prev: Measured | null) => Measured | null) => void): void {
   const [tick, setTick] = useState(0);
+  const known = useRef(new Map<string, Known>()).current;
   useLayoutEffect(() => {
     const canvas = document.querySelector<HTMLElement>(".lm-stage__body > .lm-canvas");
     if (!canvas || !ids.length || typeof CSS === "undefined") return;
@@ -510,16 +557,25 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
       docked,
     };
     if (!(room.width > 0) || !(room.height > 0)) return;
+    const around = setting(canvas, room, ids.length);
+    if (known.size > KNOWN_MAX) known.clear();
     const sizes: Sized[] = [];
     for (const id of ids) {
       const card = canvas.querySelector<HTMLElement>(`:scope > [data-lm-panel="${CSS.escape(id)}"]`);
       if (!card) return;
-      sizes.push(measureCard(card, id, room, fills.includes(id), ids.length === 1));
+      const from = holds.get(id) ?? [];
+      const as = [id, fills.includes(id), around, reads(card)].join("|");
+      let one = known.get(as);
+      if (!one || one.from.length !== from.length || one.from.some((v, i) => !Object.is(v, from[i]))) {
+        one = { from, size: measureCard(card, id, room, fills.includes(id), ids.length === 1) };
+        known.set(as, one);
+      }
+      sizes.push(one.size);
     }
     if (sizes.some((s) => !(s.width > 0))) return;
     const next: Measured = { key, sizes, room };
     set((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-  }, [key, ids, fills, docked, panels, tick, set]);
+  }, [key, ids, fills, holds, docked, panels, tick, set, known]);
   // the page's size, and its fonts once they load, measure it again
   useEffect(() => {
     const canvas = document.querySelector<HTMLElement>(".lm-stage__body > .lm-canvas");
@@ -531,13 +587,16 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
     const ro = canvas && typeof ResizeObserver !== "undefined" ? new ResizeObserver(again) : null;
     if (canvas) ro?.observe(canvas);
     let live = true;
-    void document.fonts?.ready.then(() => live && again());
+    void document.fonts?.ready.then(() => {
+      known.clear();
+      if (live) again();
+    });
     return () => {
       live = false;
       cancelAnimationFrame(frame);
       ro?.disconnect();
     };
-  }, []);
+  }, [known]);
 }
 
 /**

@@ -218,6 +218,35 @@ describe("a need's page", () => {
     expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).toBe(""); // not measured: no width of its own
   });
 
+  it("measures a part once, and again only when what it holds changed; the stage says a need stands on it", async () => {
+    const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
+    const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
+    const drew = (second: string): Turn => ({ ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, { ...list, title: second }], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] });
+    vi.mocked(api.conversation).mockResolvedValue([person, drew("Full split")]);
+    // a page 1000 by 600, every part 400 by 200 however wide it is asked
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 200));
+    const set = vi.spyOn(Element.prototype, "setAttribute");
+    const measured = () => set.mock.calls.flatMap(([name, value], i) => (name === "data-measuring" && value === "width" ? [(set.mock.contexts[i] as HTMLElement).dataset.lmPanel] : []));
+    try {
+      await open("#p/spc_n/use");
+      expect(panel("Venue").style.getPropertyValue("--lm-fit-w")).not.toBe(""); // measured, and placed by it
+      expect(measured().sort()).toEqual(["need-part-0-part-1", "need-part-0-part-2"]);
+      expect(document.querySelector<HTMLElement>(".lm-stage__body")!.dataset.need).toBe("dock");
+
+      set.mockClear();
+      vi.mocked(api.conversation).mockResolvedValue([person, drew("The whole split")]);
+      await act(async () => useMain.setState({ turnDone: { space: "spc_n", n: 1 } }));
+      expect(panel("The whole split")).toBeTruthy();
+      expect(measured()).toEqual(["need-part-0-part-2"]);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(decisions()).getByRole("button", { name: "No hurry" }));
