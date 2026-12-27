@@ -462,8 +462,8 @@ class Records:
             "SELECT r.* FROM records r JOIN ("
             f"  SELECT kind, key, MAX(rev) AS rev FROM records WHERE {' AND '.join(where)} GROUP BY kind, key"
             ") m ON r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "WHERE r.space_id = ? ORDER BY r.rowid DESC LIMIT ?",
-            (*params, space_id, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
+            f"WHERE {' AND '.join(f'r.{w}' for w in where)} ORDER BY r.rowid DESC LIMIT ?",
+            (*params, *params, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
         )
         return [_item(r) for r in rows]
 

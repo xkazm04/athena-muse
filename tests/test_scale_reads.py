@@ -16,6 +16,7 @@ from athena.needs import lifecycle
 from athena.standing import since
 from athena.store import Store
 from athena.usage.params import Params
+from routines_kit import project
 
 WATCH: list[RecordKind] = ["creator", "track"]
 
@@ -113,3 +114,15 @@ def test_listing_the_needs_writes_nothing_until_their_days_change(daemon: Daemon
     assert daemon.store.db.total_changes == writes
     Params(daemon.settings).set("need_keep_days", 30)
     assert lifecycle.listed(daemon)[0]["expires"] > first  # the setting reaches the needs already there
+
+
+# --- one record's newest revision -------------------------------------------------------------------
+
+
+def test_one_key_is_found_by_its_key(daemon: Daemon) -> None:
+    space = project(daemon, WATCH)
+    with said(daemon) as seen:
+        daemon.records.latest(space, "item", "milk")
+    [sql] = [s for s in seen if "JOIN (" in s]
+    steps = [p for p in plan(daemon, sql).split(" | ") if "records" in p or p.startswith("SEARCH r")]
+    assert steps and all("key=?" in p for p in steps), steps

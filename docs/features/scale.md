@@ -13,3 +13,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   `space_id`. Her small window asks for the cards of the project it shows. Code: `Gate.decided`.
 - **The needs** are listed without a write: their days are set again for all of them only when the setting
   changed. Code: `needs/lifecycle.py`.
+- **One record's newest revision** is found by its key, not by going through its project's. Code:
+  `Records._latest`.
