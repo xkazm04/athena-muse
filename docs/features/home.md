@@ -205,21 +205,21 @@ Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the th
   0.75, a record 2.38 instead of 2.13 and a receipt 0.90 instead of 0.81 (medians of 600). An older folder gets them when
   it is first opened, which took 0.1 to 0.3 s.
 
-### A folder full of data to look at it with
+## A made-up life to look at it with
 
 ```
-uv run python scripts/home_fixture.py <new folder> evening   # the first evening: one need, one question
-uv run python scripts/home_fixture.py <new folder> month     # six projects, a night's work, two cards to sign
-uv run python scripts/home_fixture.py <new folder> years     # forty projects, 100,000 turns; about 4 s
+pnpm -C apps/desktop app:month:browser     # a month in a browser, at the address it prints; an open app can stay open
+pnpm -C apps/desktop app:month             # the same in the app
+node apps/desktop/scripts/app.mjs evening browser    # the first evening: one need, one question
+node apps/desktop/scripts/app.mjs years browser      # forty projects, 100,000 turns
 ```
 
-Everything in them is invented, and every name says simulated. Times are counted from the moment the folder is filled, so
-it has a last night and a tomorrow; a day later it is a day old. A folder with anything in it is refused.
+Each start fills a new folder of its own ([dev modes](dev-modes.md)). Everything in it is invented, and every name says
+simulated. Times are counted from the moment the folder is filled, so it has a last night and a tomorrow; a day later it
+is a day old. The routines in it do not run, or the first of them would change what is on the page.
 
-- **In a browser:** add `--serve 8790 --origin http://localhost:1435` with the origin the window is served from. It prints
-  the address to open.
-- **In the app:** start it with `ATHENA_DATA_DIR=<folder> ATHENA_ENGINE=scripted ATHENA_TWIN_POLL=0`. The last one keeps the
-  routines from running, or the first of them would change what is on the page.
+`scripts/home_fixture.py <new folder> evening|month|years` fills a folder by itself, and serves it with `--serve <port>
+--origin <the window's origin>`. A folder with anything in it is refused.
 
 ## Where it stops
 

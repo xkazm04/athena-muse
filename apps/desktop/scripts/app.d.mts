@@ -1,10 +1,13 @@
 // Types for app.mjs (the dev-mode launcher, ADR 0065), for the tests that import it.
+export declare const LIVES: string[];
 export declare const WORDS: string[];
 export declare const ENGINE_ENV: string[];
 export declare const EMPTY_ROOT: string;
 export declare const SHOWCASE_ROOT: string;
+export declare const LIVES_ROOT: string;
 export declare const SHOWCASE_PORTS: { daemon: number; window: number };
 export declare const EMPTY_PORTS: { daemon: number; window: number };
+export declare const LIFE_PORTS: { daemon: number; window: number };
 export declare function runId(now?: Date): string;
 export interface Plan {
   args: string[];
@@ -14,11 +17,11 @@ export interface Plan {
   left: string[];
   /** empty: puts her ears and her quick voice into the fresh folder, when ATHENA_LIVE_FROM names where they are. */
   fill: { command: string; args: string[] } | null;
-  /** showcase: the seed, run from the repository's root before the window (ADR 0098). */
+  /** showcase, a life: the seed, run from the repository's root before the window (ADR 0098). */
   seed: { command: string; args: string[] } | null;
   /** empty browser: what serves the fresh folder. */
   daemon: { command: string; args: string[] } | null;
-  /** showcase browser, empty browser: the window's dev server, instead of the app. */
+  /** browser: the window's dev server, instead of the app. */
   browser: { port: number; origin: string } | null;
 }
 export declare function plan(
