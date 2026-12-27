@@ -1,13 +1,14 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { contentPolicy } from "./scripts/policy.mjs";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 // Three entries: the main window (index.html), her window (athena.html) and the theme preview
 // (preview.html, no daemon needed). Port 1420 is the Tauri dev URL and one of the daemon's allowed origins.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), contentPolicy()],
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   build: {
