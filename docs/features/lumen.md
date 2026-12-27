@@ -393,6 +393,20 @@ was kept with).
   again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
+### How much the window draws
+
+Three tiers, `data-tier` on the root (ADR 0120, `ui/tier.ts`, `lumen/theme/tiers.css`):
+
+- `full` is the look as designed. No rule of the sheet touches it.
+- `light` keeps her light where it rests, drawn soft instead of blurred; panels take a ground (`--lm-ground`) in place
+  of the glass's blur; nothing is blended and nothing scrolls under a mask.
+- `plain` keeps one glow and solid panels. Sizes, places and words are the same in all three.
+
+By default the window looks at its own pictures once it is open and idle, for 30 seconds at most: one bad stretch goes
+down a tier, four good ones in a row go up one, and what was too much twice on this computer is not tried again for a
+week. It looks again when the person comes back after five minutes or the window grows by a third. Settings, Look,
+Effects goes before it. `node scripts/look.mjs <place> --palette pearl --tier light` shows a tier.
+
 ### What moves at rest
 
 A moving thing makes the window draw again for as long as it is open, and every blur over it with it; a hidden
@@ -404,6 +418,7 @@ one costs as much as a seen one. So:
   calls five times and then stays larger.
 - What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
   hidden or another window has the keyboard (`theme/away.ts`). What says she works, waits or loads never reads it.
+  The edge of light round a panel she looks at does read it.
 - `lumen/gates/motion.test.ts` names every endless animation in the app. A new one is added there with what it
   says, or the test fails.
 

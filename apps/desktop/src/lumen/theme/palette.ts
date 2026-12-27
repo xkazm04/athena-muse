@@ -5,6 +5,7 @@ import "./fonts.css";
 import "./tokens.css";
 import "./palettes.css";
 import "./character.css";
+import "./tiers.css";
 import type { MessageKey } from "../locale/t";
 
 export type Palette = "lumen" | "pearl" | "dune";

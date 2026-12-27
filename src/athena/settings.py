@@ -16,6 +16,7 @@ from athena import person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     AthenaForm,
+    Effects,
     EngineId,
     LightBy,
     Locale,
@@ -52,6 +53,7 @@ MOTION_KEY = "motion"
 PALETTE_KEY = "palette"  # ADR 0082
 LIGHT_BY_KEY = "light_by"  # ADR 0109
 FORM_KEY = "form"  # ADR 0109
+EFFECTS_KEY = "effects"  # ADR 0120
 PERSON_NAME_KEY = "person_name"  # ADR 0110: no row until they gave a name
 LOCALE_KEY = "locale"  # ADR 0082
 EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
@@ -63,6 +65,7 @@ DEFAULT_LOOK: Look = {
     "palette": "lumen",
     "light_by": "hand",
     "form": "flock",
+    "effects": "auto",
 }
 DEFAULT_LOCALE: Locale = "en"
 LOCALES: tuple[str, ...] = typing.get_args(Locale)
@@ -77,6 +80,7 @@ LOOK_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "palette": (PALETTE_KEY, typing.get_args(Palette)),
     "light_by": (LIGHT_BY_KEY, typing.get_args(LightBy)),
     "form": (FORM_KEY, typing.get_args(AthenaForm)),
+    "effects": (EFFECTS_KEY, typing.get_args(Effects)),
 }
 ENGINE_IDS: tuple[str, ...] = typing.get_args(EngineId)
 
@@ -140,6 +144,7 @@ class Settings:
             "palette": cast("Palette", row("palette")),
             "light_by": cast("LightBy", row("light_by")),
             "form": cast("AthenaForm", row("form")),
+            "effects": cast("Effects", row("effects")),
         }
 
     def set_look(self, body: dict[str, Any]) -> Look:
@@ -148,7 +153,9 @@ class Settings:
         if unknown:
             raise ApiError("bad_request", f"Settings has no look called {unknown[0]}")
         if not body:
-            raise ApiError("bad_request", "send theme, type_scale, motion, palette, light_by or form")
+            raise ApiError(
+                "bad_request", "send theme, type_scale, motion, palette, light_by, form or effects"
+            )
         for wire, value in body.items():
             allowed = LOOK_ROWS[wire][1]
             if value not in allowed:

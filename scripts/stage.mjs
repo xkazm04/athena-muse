@@ -164,7 +164,8 @@ class Cdp {
   }
 }
 
-export async function startBrowser(profile) {
+/** `gpu: false` draws with the processor alone, as a computer without a graphics card does. */
+export async function startBrowser(profile, { gpu = true } = {}) {
   const child = start(browserPath(), [
     "--headless=new",
     "--remote-debugging-port=0",
@@ -176,6 +177,7 @@ export async function startBrowser(profile) {
     "--disable-component-update",
     "--disable-sync",
     "--window-size=1440,900",
+    ...(gpu ? [] : ["--disable-gpu"]),
     "about:blank",
   ]);
   let err = "";
@@ -206,6 +208,17 @@ const WATCH = `(() => {
 /** The page is told another window has the keyboard. A headless page always believes it has it. */
 const AWAY = "Document.prototype.hasFocus = () => false;";
 
+let plain = false;
+/** How much the pages opened from here on draw (ADR 0120): `full`, `light` or `plain`. Left to itself a
+ *  window goes by its own pictures, and a headless one that draws without a graphics card would not stay the same. */
+export async function drawn(d, tier) {
+  plain = tier === "plain";
+  const answer = await fetch(`${d.url}/settings/look`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ effects: plain ? "auto" : tier }) });
+  if (!answer.ok) throw new Error(`--tier takes full, light or plain: ${await answer.text()}`);
+}
+/** A window that knows its computer draws no more than that. */
+const PLAIN = `try { localStorage.setItem("athena.tier", JSON.stringify({ tier: "plain", fell: 2, at: Date.now() })) } catch {}`;
+
 export class Page {
   /** A page of its own storage and cache. `css` is added to it; `away` leaves it without the keyboard;
    *  `slow` makes its processor that many times slower, as a weak computer's is. */
@@ -221,7 +234,7 @@ export class Page {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     if (slow > 1) await page.send("Emulation.setCPUThrottlingRate", { rate: slow });
     const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=${JSON.stringify(css)};document.head.append(s)});` : "";
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + (away ? AWAY : "") + style });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + (away ? AWAY : "") + (plain ? PLAIN : "") + style });
     page.off = browser.on((m) => {
       if (m.sessionId !== sessionId) return;
       if (m.method === "Network.requestWillBeSent" && m.params.request.method !== "OPTIONS")

@@ -6,9 +6,9 @@
 // refusal shows beside its control while the stored choice shows again.
 
 import * as api from "../../lib/api";
-import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
+import type { Effects, Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
+import { EFFECTS_CHOICES, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
 import { t, type Locale, type MessageKey } from "../locale/t";
 import { ALL_FORMS, DEFAULT_FORM, FORMS, isForm } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
@@ -31,6 +31,11 @@ const SCALE: Record<TypeScale, [MessageKey, MessageKey]> = {
 const MOTION: Record<MotionChoice, [MessageKey, MessageKey]> = {
   system: ["settings.look.motion.system", "settings.look.motion.system.hint"],
   calm: ["settings.look.motion.calm", "settings.look.motion.calm.hint"],
+};
+const EFFECTS: Record<Effects, [MessageKey, MessageKey]> = {
+  auto: ["settings.look.effects.auto", "settings.look.effects.auto.hint"],
+  full: ["settings.look.effects.full", "settings.look.effects.full.hint"],
+  light: ["settings.look.effects.light", "settings.look.effects.light.hint"],
 };
 /** The bar's Replies chip words; the choice is the same local preference the chip sets (prefs.ts). */
 const REPLY: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
@@ -211,6 +216,17 @@ function LookDetail() {
           onChoose={(v) => setLook("motion", v)}
         />
         <Refused reason={writes.refused.motion} what={t("settings.look.motion")} />
+      </Section>
+      <Section title={t("settings.look.effects")} hint={t("settings.look.effects.hint")}>
+        <Options
+          label={t("settings.look.effects")}
+          value={view.look.effects}
+          options={EFFECTS_CHOICES.map((v) => ({ value: v, label: t(EFFECTS[v][0]), hint: t(EFFECTS[v][1]) }))}
+          cols={3}
+          busy={writes.busy === "effects"}
+          onChoose={(v) => setLook("effects", v)}
+        />
+        <Refused reason={writes.refused.effects} what={t("settings.look.effects")} />
       </Section>
     </>
   );

@@ -40,7 +40,7 @@ export const engines = (over: Partial<Record<EngineId, Partial<EngineOption>>> =
 ];
 
 export const settings = (all: EngineOption[] = engines()): SettingsView => ({
-  look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen", light_by: "hand", form: "flock" },
+  look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen", light_by: "hand", form: "flock", effects: "auto" },
   person: { name: "" },
   locale: { locale: "en", dir: "ltr" },
   tone: {

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1849
+    "files": 1852
   },
   "groups": [
     {
@@ -2533,6 +2533,7 @@
         "apps/desktop/src/lumen/theme/layout.ts",
         "apps/desktop/src/lumen/theme/palette.ts",
         "apps/desktop/src/lumen/theme/palettes.css",
+        "apps/desktop/src/lumen/theme/tiers.css",
         "apps/desktop/src/lumen/theme/tokens.css",
         "apps/desktop/src/theme/Backdrop.tsx",
         "apps/desktop/src/theme/Seal.test.tsx",
@@ -2639,6 +2640,8 @@
         "apps/desktop/src/ui/markup.test.ts",
         "apps/desktop/src/ui/markup.ts",
         "apps/desktop/src/ui/prose.css",
+        "apps/desktop/src/ui/tier.test.ts",
+        "apps/desktop/src/ui/tier.ts",
         "apps/desktop/src/ui/ui.css",
         "apps/desktop/src/ui/ui.test.tsx",
         "apps/desktop/src/ui/useAppEvents.ts",

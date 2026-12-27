@@ -42,6 +42,7 @@ def test_a_fresh_daemon_reads_the_default_look(client: TestClient) -> None:
         "palette": "lumen",
         "light_by": "hand",
         "form": "flock",
+        "effects": "auto",
     }
     assert view["engine"] == "scripted" and view["source"] == "default"
     assert "choice" not in view and "data_dir" not in view  # nothing on disk in a test
@@ -67,6 +68,7 @@ def test_the_look_is_written_and_both_windows_hear_it(client: TestClient, daemon
         ({"palette": "neon"}, "palette must be one of lumen, pearl, dune"),
         ({"light_by": "sun"}, "light_by must be one of hand, clock"),
         ({"form": "robot"}, "form must be one of flock, breath, narrator"),
+        ({"effects": "plain"}, "effects must be one of auto, full, light"),
         ({"skin": "wavefront"}, "no look called skin"),
     ],
 )
@@ -82,7 +84,7 @@ def test_an_empty_look_is_refused(client: TestClient) -> None:
     r = client.post("/settings/look", json={})
     assert (
         r.status_code == 400
-        and "send theme, type_scale, motion, palette, light_by or form" in r.json()["reason"]
+        and "send theme, type_scale, motion, palette, light_by, form or effects" in r.json()["reason"]
     )
 
 
