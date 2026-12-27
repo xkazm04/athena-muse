@@ -1,10 +1,11 @@
-// The starting screen speaks before the service has said which language the person reads, so the window
-// keeps the last one in its own storage, under the key Lumen's preferences already use.
+// The starting screen stands before the service has said which language the person reads and which light they
+// chose, so the window keeps the last ones in its own storage, under the keys Lumen's preferences already use.
 
 import { useLayoutEffect } from "react";
+import type { Look } from "../../lib/contract";
 import { localKey } from "../../lib/local";
 import { applyLocale, isLocale, setLocale } from "../locale/t";
-import { PREF_KEYS, readLocalPrefs } from "../prefs";
+import { keepLight, PREF_KEYS, readLocalPrefs } from "../prefs";
 
 export function useKeptLocale(fromSettings: unknown): void {
   useLayoutEffect(() => {
@@ -22,4 +23,13 @@ export function useKeptLocale(fromSettings: unknown): void {
       // storage blocked: the next start is in English until the service answers
     }
   }, [fromSettings]);
+}
+
+/** Whichever way it was chosen: here, in the first meeting, or in another window. */
+export function useKeptLight(look: Look | undefined): void {
+  const palette = look?.palette;
+  const by = look?.light_by;
+  useLayoutEffect(() => {
+    if (palette && by) keepLight(palette, by);
+  }, [palette, by]);
 }

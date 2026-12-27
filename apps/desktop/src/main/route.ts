@@ -42,7 +42,10 @@ export type Route =
   /** Lumen (ADR 0085): a project on the stage, `#p/<id>/<phase>`; `#lumen` (no id) opens the active project.
    *  A null phase follows the project's own (delivered and closed open in Develop). */
   | { view: "lumen"; id: string | null; phase: Phase | null }
-  /** Lumen's first-run setup, `#setup/<step>` (engine, tone, twin, ready); the setup track draws it. */
+  /** The first meeting (ADR 0113), `#meet`: she introduces herself, and is set up in a conversation. It has
+   *  the whole window. */
+  | { view: "meet" }
+  /** The main settings on plain pages, `#setup/<step>` (engine, tone, twin, ready); the setup track draws it. */
   | { view: "setup"; step: string | null }
   /** A build-up (ADR 0092): `#start` asks for the sentence (`null`), `#build/<id>` is one before its project. */
   | { view: "buildup"; id: string | null };
@@ -67,6 +70,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
   if (parts[0] === "p") return { view: "lumen", id: parts[1] ?? null, phase: parts[1] && isPhase(parts[2]) ? parts[2] : null };
+  if (parts[0] === "meet") return { view: "meet" };
   if (parts[0] === "setup") return { view: "setup", step: parts[1] ?? null };
   if (parts[0] === "start") return { view: "buildup", id: null };
   if (parts[0] === "build") return { view: "buildup", id: parts[1] ?? null };
@@ -132,6 +136,8 @@ export function toHash(route: Route): string {
     case "lumen":
       if (route.id === null) return "#lumen";
       return `#p/${encodeURIComponent(route.id)}${route.phase ? `/${route.phase}` : ""}`;
+    case "meet":
+      return "#meet";
     case "setup":
       return route.step ? `#setup/${encodeURIComponent(route.step)}` : "#setup";
     case "buildup":

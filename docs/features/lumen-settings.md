@@ -34,7 +34,7 @@ later read failed, and when it is empty. A refusal is shown beside the control t
 daemon's words, and the control shows the kept value again. A key, a token, a client secret or a pairing
 secret is never shown back: only whether one is kept and where it rests.
 
-The overview's prompts: show the welcome again (the setup, nothing changed), open her window, and twins
+The overview's prompts: show the welcome again ([the first meeting](first-meeting.md), nothing changed), open her window, and twins
 and channels.
 
 ## How it works

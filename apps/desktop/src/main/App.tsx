@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
-import { getConnection, retryService, ServiceDown, UNREACHABLE } from "../lib/daemon";
+import { getConnection, retryService } from "../lib/daemon";
 import { showcase } from "../lib/dev/devModes";
-import { Backdrop, Seal } from "../theme";
 import { useAppEvents } from "../ui";
-import { needsSetup } from "./firstRun";
-import { t, useLocale } from "../lumen/locale/t";
-import { useKeptLocale } from "../lumen/service/boot";
-import { LastWords } from "../lumen/service/LastWords";
-import { SLOW_AFTER_MS, whyOf } from "../lumen/service/words";
+import { needsSetup, opensMeeting } from "./firstRun";
+import { useLocale } from "../lumen/locale/t";
+import { comeHome } from "../lumen/meeting/home";
+import { closeAsleep } from "../lumen/meeting/kept";
+import { useKeptLight, useKeptLocale } from "../lumen/service/boot";
+import { useFirstPicture } from "../lumen/service/first";
+import { Waking } from "../lumen/service/Waking";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
 import { isRedirected, toHash } from "./route";
-import { reasonOf, useMain } from "./store";
+import { useMain } from "./store";
+
+/** The first meeting comes with her stage, her voice and her ears: only a window that shows it loads them. */
+const MeetingPage = lazy(() => import("../lumen/meeting/page/Meeting").then((m) => ({ default: m.MeetingPage })));
 
 type Boot = { phase: "waking" } | { phase: "down"; error: unknown } | { phase: "up" };
 
@@ -21,16 +25,12 @@ export function App() {
   const loadAll = useMain((s) => s.loadAll);
   const navigate = useMain((s) => s.navigate);
   const language = useMain((s) => s.settings?.locale?.locale);
-  const [slow, setSlow] = useState(false);
+  const look = useMain((s) => s.settings?.look);
+  const meets = useMain((s) => s.route.view === "meet");
+  const drawn = useFirstPicture((s) => s.here);
   useLocale();
   useKeptLocale(language);
-
-  useEffect(() => {
-    if (boot.phase !== "waking") return;
-    setSlow(false);
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [boot.phase]);
+  useKeptLight(look);
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });
@@ -38,9 +38,11 @@ export function App() {
       await getConnection();
       const engine = await api.engine();
       setEngine(engine);
-      // The first run is the Lumen setup (ADR 0090): it opens at its engine step. A showcase window (ADR 0098)
-      // opens on its seeded projects, labelled simulated, not the first run.
-      if (needsSetup(engine) && !showcase()) navigate({ view: "setup", step: "engine" });
+      // The first run is the first meeting (ADR 0113). A showcase window (ADR 0098) opens on its seeded
+      // projects, labelled simulated, not the first run. Whoever chose the plain pages stays on them.
+      const { route } = useMain.getState();
+      if (!showcase() && opensMeeting(engine, route)) navigate({ view: "meet" });
+      else if (!needsSetup(engine) && route.view !== "meet") closeAsleep();
       setBoot({ phase: "up" });
       void loadAll();
     } catch (e) {
@@ -52,46 +54,12 @@ export function App() {
     void wake();
   }, [wake]);
 
-  if (boot.phase === "waking") {
-    return (
-      <Centered>
-        <Seal state="rest" size={96} label="Athena" />
-        <p className="m-lead" role="status">
-          {t("service.waking")}
-        </p>
-        <p className="m-note" role="status">
-          {slow ? t("service.slow") : null}
-        </p>
-      </Centered>
-    );
-  }
-  if (boot.phase === "down") {
-    return (
-      <Centered>
-        <Seal state="rest" size={96} label="Athena" />
-        <p className="m-lead" role="alert">
-          {boot.error instanceof ServiceDown ? whyOf(boot.error) : reasonOf(boot.error, UNREACHABLE)}
-        </p>
-        {boot.error instanceof ServiceDown ? (
-          <p className="m-note">
-            <LastWords words={boot.error.words} />
-          </p>
-        ) : null}
-        <button type="button" className="btn btn-primary" onClick={() => void retryService().then(wake, wake)}>
-          {t("service.retry")}
-        </button>
-      </Centered>
-    );
-  }
-  return <Shell />;
-}
-
-function Centered({ children }: { children: ReactNode }) {
+  const up = boot.phase === "up";
   return (
-    <div className="m-firstrun">
-      <Backdrop />
-      <main className="m-firstrun__stage m-boot">{children}</main>
-    </div>
+    <>
+      {up ? <Shell /> : null}
+      <Waking gone={up && (!meets || drawn)} failed={boot.phase === "down" ? boot : null} onRetry={() => void retryService().then(wake, wake)} />
+    </>
   );
 }
 
@@ -108,6 +76,11 @@ export function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
+  // A meeting they left in the middle is over once they are at home, and what was on their mind waits there.
+  useEffect(() => {
+    if (route.view === "home") comeHome();
+  }, [route.view]);
+
   // An older address that now names another place gives way to the new one, without a step in the history.
   useEffect(() => {
     if (typeof window !== "undefined" && isRedirected(window.location.hash)) window.history.replaceState(null, "", toHash(route));
@@ -115,5 +88,12 @@ export function Shell() {
 
   // Every page of the main window is a place in Lumen (ADR 0085, ADR 0099): a project's phases, the setup, a
   // build-up, Settings, the twins and the places, on the same stores and event stream.
+  // The first meeting alone has the window for itself.
+  if (route.view === "meet")
+    return (
+      <Suspense fallback={null}>
+        <MeetingPage />
+      </Suspense>
+    );
   return isLumenRoute(route) ? <LumenShell route={route} /> : null;
 }

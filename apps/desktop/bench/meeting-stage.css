@@ -1,0 +1,125 @@
+/* Only for looking at the stage by itself. In the app the page of the meeting brings its own sheet. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font: 15px/1.4 Geist, system-ui, sans-serif;
+}
+#root {
+  position: fixed;
+  inset: 0;
+  background: var(--lm-mt-bg);
+}
+#root > canvas,
+#root > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#hand {
+  position: absolute;
+  inset: auto 16px 10px;
+  font-size: 12px;
+  opacity: 0.55;
+}
+#hand:hover {
+  opacity: 1;
+}
+#hand p {
+  margin: 0;
+}
+#hand button {
+  padding: 2px 6px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+#hand button:hover {
+  text-decoration: underline;
+}
+
+/* Labels and wires, only so that they can be seen here; their look in the app is the page's. */
+#root {
+  color: var(--lm-mt-ink);
+}
+[data-of="labels"] {
+  position: absolute;
+  inset: 0;
+  padding-top: 52px;
+  pointer-events: none;
+}
+[data-label] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding-bottom: 7px;
+  text-align: start;
+  white-space: nowrap;
+  transition: opacity 0.5s;
+}
+[data-label][data-side="right"] {
+  text-align: end;
+}
+[data-label][data-at=""] {
+  opacity: 0;
+}
+[data-label] small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  opacity: 0.7;
+}
+[data-label] b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 540;
+  line-height: 1.3;
+}
+[data-wire] {
+  opacity: 0.6;
+  transition: opacity 0.6s;
+}
+[data-wire][data-at=""] {
+  opacity: 0;
+}
+[data-wire][data-at="open"],
+[data-wire][data-at="later"] {
+  opacity: 0.46;
+}
+[data-wire][data-now],
+[data-wire][data-lit] {
+  opacity: 1;
+}
+[data-wire] path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.2;
+}
+[data-wire]:not([data-at="set"]) path {
+  stroke-dasharray: 4 5;
+}
+[data-wire] circle {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.4;
+}
+[data-wire][data-at="set"] circle {
+  fill: var(--lm-mt-hot);
+}
+:is([data-wire="twin"], [data-wire="habit"]) :is(path, circle) {
+  stroke: var(--lm-mt-you);
+}
+[data-of="say"] {
+  position: absolute;
+  margin: 0;
+  max-width: 760px;
+  font-size: 24px;
+  text-align: center;
+}
+[data-turning] [data-of="wires"] {
+  opacity: 0.12;
+}

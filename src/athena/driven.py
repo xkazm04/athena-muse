@@ -3,16 +3,24 @@ turn's events while it stays; when it leaves (its stream is closed, the page cha
 the tray) the turn runs to its end on its own thread and is kept, so coming back shows the finished page,
 and `turn_done` says it ended as it always did. Stop ends it: `POST /turns/{id}/stop` closes the turn
 where it stands, and the model call running for it, on a CLI or over HTTP, is told at once
-(`engine.cli.call_limits`)."""
+(`engine.cli.call_limits`).
+
+A call whose answer is kept nowhere is the opposite (`attended`, ADR 0113): it ends with the request of the
+window that asked."""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import contextvars
 import logging
 import queue
 import threading
-from collections.abc import Generator, Iterator
+from collections.abc import Callable, Generator, Iterator
 from typing import Any
+
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
 
 from athena.engine.cli import CLI_TIMEOUT_S, CallLimits, call_limits
 
@@ -102,3 +110,27 @@ class Turns:
     def running(self, turn_id: str) -> Driven | None:
         with self._lock:
             return self._live.get(turn_id)
+
+
+async def attended[T](request: Request, work: Callable[[], T], timeout_s: float = CLI_TIMEOUT_S) -> T:
+    """Runs `work`, which blocks on a model call, off the event loop and only while somebody waits for it: a
+    window that closes, or drops its request because the person went on, presses the call's Stop. The body
+    of the request must have been read before, so that all that can still arrive is its end."""
+    left = threading.Event()
+
+    async def watch() -> None:
+        while (await request.receive())["type"] != "http.disconnect":
+            pass
+        left.set()
+
+    def inside() -> T:
+        with call_limits(CallLimits(timeout_s, left)):
+            return work()
+
+    watching = asyncio.create_task(watch())
+    try:
+        return await run_in_threadpool(inside)
+    finally:
+        watching.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watching

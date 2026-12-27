@@ -1,0 +1,119 @@
+/* The first thing anybody sees of her (Waking.tsx): a quiet window and her line across the middle of it. The line
+ * has the place, the colour and the light of the one the first meeting draws (meeting/stage/line.ts), so that one
+ * can take over from it unseen. */
+
+[data-lumen].lm-wake {
+  display: block;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+  font-size: var(--fs-md);
+  user-select: none;
+  transition: opacity 0.6s ease-out;
+}
+
+[data-lumen].lm-wake[data-gone] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* tall enough for the light around it; what is far from the middle fades */
+[data-lumen] .lm-wake__line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 30px);
+  block-size: 61px;
+  mask-image: var(--lm-mt-along);
+  /* what goes along it goes from the left, whichever way the words run */
+  direction: ltr;
+}
+
+[data-lumen] .lm-wake__line::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 30px;
+  block-size: 1px;
+  background: var(--lm-mt-hot);
+  box-shadow: var(--lm-mt-shine);
+  animation: lm-wake-open 1.1s cubic-bezier(0.2, 0.75, 0.15, 1) both;
+}
+
+/* a light goes along it while she is on her way */
+[data-lumen] .lm-wake__line i {
+  position: absolute;
+  inset-block-start: 29px;
+  inset-inline-start: 0;
+  inline-size: 18%;
+  block-size: 3px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-hot) 78%, transparent);
+  animation: lm-wake-run 3.4s cubic-bezier(0.45, 0, 0.4, 1) 0.9s infinite both;
+}
+
+[data-lumen] .lm-wake__say {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% + 38px);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-inline: 24px;
+  text-align: center;
+}
+
+[data-lumen] .lm-wake__say p {
+  max-inline-size: 62ch;
+  margin: 0;
+}
+
+/* a quick start says nothing: nobody could read it */
+[data-lumen] .lm-wake__say[data-soon] {
+  color: var(--lm-mt-dim);
+  animation: lm-wake-say 0.7s ease 1.6s both;
+}
+
+[data-lumen] .lm-wake__fine {
+  min-inline-size: 0;
+  font-size: var(--fs-sm);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-wake__say .lm-btn {
+  margin-block-start: 10px;
+}
+
+@keyframes lm-wake-open {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes lm-wake-run {
+  from {
+    transform: translateX(-100%);
+  }
+  55%,
+  to {
+    transform: translateX(560%);
+  }
+}
+
+@keyframes lm-wake-say {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen].lm-wake {
+    transition: none;
+  }
+
+  [data-lumen] .lm-wake__line::before,
+  [data-lumen] .lm-wake__say[data-soon] {
+    animation: none;
+  }
+
+  [data-lumen] .lm-wake__line i {
+    display: none;
+  }
+}

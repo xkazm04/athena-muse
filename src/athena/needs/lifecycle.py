@@ -55,11 +55,13 @@ def require(daemon: Daemon, space_id: str) -> None:
         raise ApiError("unknown_ref", said("needs.not_one"))
 
 
-def start(daemon: Daemon, text: Any) -> SpaceSummary:
-    """A need from the person's first words. Nothing is asked and nothing is signed."""
-    if not isinstance(text, str) or not 1 <= len(text.strip()) <= TEXT_MAX:
-        raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
-    text = text.strip()
+def start(daemon: Daemon, text: Any, title: Any = None) -> SpaceSummary:
+    """A need from the person's first words, headed by `title` when those words hold more than what it is
+    about (ADR 0113). Nothing is asked and nothing is signed."""
+    for words in (text,) if title is None else (text, title):
+        if not isinstance(words, str) or not 1 <= len(words.strip()) <= TEXT_MAX:
+            raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
+    about = (text if title is None else title).strip()
     space_id = clock.mint(SPACE_PREFIX)
     now = clock.now()
     daemon.store.run(
@@ -67,8 +69,8 @@ def start(daemon: Daemon, text: Any) -> SpaceSummary:
         "VALUES (?,?,?,'[]',?,?,?,'once',?)",
         (
             space_id,
-            _name_of(text),
-            text[:BRIEF_MAX],
+            _name_of(about),
+            about[:BRIEF_MAX],
             int(space_id[len(SPACE_PREFIX) :], 16) % (HUE_MAX + 1),
             clock.iso(now),
             clock.iso(now),

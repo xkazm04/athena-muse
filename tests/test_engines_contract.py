@@ -25,7 +25,7 @@ def test_the_new_keys_are_optional_where_they_may_be_absent() -> None:
     assert _py_keys("EngineOption")["sign_in_reason"] is True
     assert _py_keys("EngineModels")["reason"] is True
     body = _py_keys("CandidateProbeBody")
-    assert body == {"model": True, "key": True, "preview": True}
+    assert body == {"model": True, "key": True, "preview": True, "text": True}
     probe = _py_keys("CandidateProbe")
     assert not probe["ok"] and not probe["engine"] and not probe["sent"]
 
@@ -34,4 +34,5 @@ def test_both_routes_are_built_and_the_client_reads_the_answer() -> None:
     assert "engine_candidate_probe" not in PLANNED and "engine_models" not in PLANNED
     assert contracts.ROUTES["engine_candidate_probe"] == "/engines/{id}/probe"
     assert contracts.ROUTES["engine_models"] == "/engines/{id}/models"
-    assert "request<CandidateProbe>(" in API.read_text(encoding="utf-8")
+    # `endable`, not `request`: the call ends with the window that asked (ADR 0113)
+    assert "endable<CandidateProbe>(" in API.read_text(encoding="utf-8")

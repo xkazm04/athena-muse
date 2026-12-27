@@ -70,6 +70,47 @@ CODES: dict[str, Entry] = {
         "in Settings or on the project's page"
     ),
     "engines.their_words": '{who} answered with an error ({status}). Its own words: "{words}"',
+    # What a test call or a first message sends, before it leaves and after (engine/candidate.py, ADR 0095).
+    "engines.sent.to.nowhere": "Nowhere: the simulated engine answers on this computer",
+    "engines.sent.to.local": "The local model server on this computer ({host})",
+    "engines.sent.to.program": "{company}, through {program} on this computer",
+    "engines.sent.to.key": "{company} ({host})",
+    "engines.sent.credential.typed": ("The {company} key typed here, for this call only: it is not stored"),
+    "engines.sent.credential.env": "The {company} key in this computer's environment",
+    "engines.sent.credential.kept": "Your {company} key from the key store",
+    "engines.sent.credential.program": ("{program}'s own sign-in on this computer; Athena never reads it"),
+    "engines.sent.credential.none": "None",
+    "engines.sent.with.nothing": (
+        "Nothing leaves: the simulated engine answers here, and labels its reply so."
+    ),
+    "engines.sent.with.claude_code": (
+        'Claude Code sends it to {model} with the instruction "{told}", '
+        "Athena's note that the account and the computer are not the person's, and its own request "
+        "framing, which names the "
+        "signed-in account's email address, this folder and the system; every tool is off."
+    ),
+    "engines.sent.with.program": (
+        "{program} sends it to {model} with its own request framing; every tool is off."
+    ),
+    "engines.sent.with.program.told": (
+        '{program} sends it to {model} with the instruction "{told}" and its own request framing; '
+        "every tool is off."
+    ),
+    "engines.sent.with.message": (
+        "As one message to {model}, with a reply bound of {tokens} tokens: no instruction from Athena, "
+        "no tool, nothing else."
+    ),
+    "engines.sent.with.message.told": (
+        "As one message to {model}, with a reply bound of {tokens} tokens and the instruction "
+        '"{told}" No tool, nothing else.'
+    ),
+    "engines.sent.cost.plan": "est. $0, inside your plan",
+    "engines.sent.cost.none": "Nothing: it runs on this computer",
+    "engines.sent.cost.counted": "est. {sum}",
+    "engines.sent.cost.most": "At most est. {sum}",
+    "engines.sent.cost.unpriced": ("Unpriced: Athena has no list price for {model}, so it is not estimated"),
+    "engines.sent.cost.uncounted": "Unpriced: no cost was counted for this call",
+    "engines.sent.never": "Your files, contacts, memories, other conversations and keys",
     # A connected account's sign-in (connectors/part.py): where it stands, and why it failed.
     "connectors.waiting": "Finish signing in with {who} in your browser.",
     "connectors.exchanging": "{who} said yes. Checking the account.",

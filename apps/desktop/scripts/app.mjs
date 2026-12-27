@@ -6,11 +6,14 @@
 //   showcase   the five prototype projects on a fresh folder of their own, seeded by
 //              scripts/showcase_fixture.py and played by the scripted engine, labelled simulated (ADR 0098);
 //              no model key reaches it, and the window opens on the projects, not the first run
-//   browser    with showcase: the daemon and the window's dev server in a browser instead of the app
+//   browser    with showcase or empty: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
-// `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:showcase` and
-// `pnpm app:showcase:browser` name the common ones.
+// With ATHENA_LIVE_FROM an empty run has her ears and her quick voice from that folder, and downloads neither
+// (scripts/live_files.py).
+// `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:empty:browser`, `pnpm app:showcase`
+// and `pnpm app:showcase:browser` name the common ones.
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -38,6 +41,8 @@ export const EMPTY_ROOT = join(tmpdir(), "athena-empty");
 export const SHOWCASE_ROOT = join(tmpdir(), "athena-showcase");
 /** A browser showcase: the daemon's loopback port, and the window's dev server (an origin it allows). */
 export const SHOWCASE_PORTS = { daemon: 8790, window: 1420 };
+/** A browser's empty run: ports of its own, so that it stands beside an app that is open. */
+export const EMPTY_PORTS = { daemon: 8791, window: 1421 };
 
 /** A run's id from its start time: sortable, and safe in a folder name and a storage key. */
 export function runId(now = new Date()) {
@@ -54,10 +59,10 @@ export function plan(words, env, { root, now = new Date() } = {}) {
   const has = (w) => words.includes(w);
   if (has("keep-keys") && !has("empty")) return { error: "keep-keys only goes with empty." };
   if (has("showcase") && has("empty")) return { error: "showcase starts its own fresh folder; leave out empty." };
-  if (has("browser") && !has("showcase")) return { error: "browser only goes with showcase." };
+  if (has("browser") && !has("showcase") && !has("empty")) return { error: "browser only goes with showcase or empty." };
   const args = ["dev"];
   if (has("inspect")) args.push("--config", "src-tauri/tauri.inspect.conf.json");
-  const out = { args, env: { ...env }, dataDir: null, run: null, left: [], seed: null, browser: null };
+  const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null };
   if (has("empty") || has("showcase")) {
     out.run = runId(now);
     out.dataDir = join(root ?? (has("showcase") ? SHOWCASE_ROOT : EMPTY_ROOT), out.run);
@@ -72,6 +77,14 @@ export function plan(words, env, { root, now = new Date() } = {}) {
         }
       }
     }
+  }
+  if (has("empty") && env.ATHENA_LIVE_FROM)
+    out.fill = { command: "uv", args: ["run", "python", "scripts/live_files.py", "--from", env.ATHENA_LIVE_FROM, "--data", out.dataDir] };
+  if (has("empty") && has("browser")) {
+    const origin = `http://localhost:${EMPTY_PORTS.window}`;
+    out.env.ATHENA_EXTRA_ORIGINS = origin;
+    out.daemon = { command: "uv", args: ["run", "athena-daemon", "--data", out.dataDir, "--port", String(EMPTY_PORTS.daemon), "--no-peer"] };
+    out.browser = { port: EMPTY_PORTS.window, origin };
   }
   if (has("showcase")) {
     out.env.ATHENA_ENGINE = "scripted";
@@ -128,16 +141,25 @@ async function main() {
     console.log(`${showcase ? "Showcase" : "Empty"} run ${p.run}: data in ${p.dataDir}`);
     console.log(p.left.length ? `Left out of the environment: ${p.left.join(", ")}` : "No model keys in the environment.");
   }
-  if (p.seed) console.log(`${p.seed.command} ${p.seed.args.join(" ")}`);
+  if (p.fill) console.log(`${p.fill.command} ${p.fill.args.join(" ")}`);
+  const serves = p.seed ?? p.daemon;
+  if (serves) console.log(`${serves.command} ${serves.args.join(" ")}`);
   console.log(p.browser ? `vite --port ${p.browser.port}` : `tauri ${p.args.join(" ")}`);
   if (words.includes("plan")) return;
   if (p.dataDir) {
     clearEarlierRuns(showcase ? SHOWCASE_ROOT : EMPTY_ROOT, p.run);
     mkdirSync(p.dataDir, { recursive: true });
   }
+  if (p.fill) {
+    // it refuses the folder of an Athena somebody uses, which it knows by this name: this one nobody has used yet
+    const filled = await run(p.fill.command, p.fill.args, { cwd: repo, env: { ...p.env, ATHENA_DATA_DIR: undefined } });
+    if (filled !== 0) process.exit(filled);
+  }
   if (p.browser) {
-    // The seed serves the folder once it is seeded and prints the window's address; both stop together.
-    const daemon = spawn(p.seed.command, p.seed.args, { cwd: repo, env: p.env, stdio: "inherit" });
+    // The seed serves the folder once it is seeded and prints the window's address; an empty folder is served as it
+    // is, under a token of this run. Both stop together.
+    if (p.daemon) p.env.ATHENA_TOKEN = randomBytes(24).toString("base64url");
+    const daemon = spawn(serves.command, serves.args, { cwd: repo, env: p.env, stdio: "inherit" });
     const vite = join(app, "node_modules", "vite", "bin", "vite.js");
     const window = spawn(process.execPath, [vite, "--port", String(p.browser.port), "--strictPort"], { cwd: app, env: p.env, stdio: "inherit" });
     const stop = (code) => {
@@ -148,6 +170,7 @@ async function main() {
     daemon.on("exit", (code) => stop(code ?? 1));
     window.on("exit", (code) => stop(code ?? 0));
     process.on("SIGINT", () => stop(0));
+    if (p.daemon) console.log(`open ${p.browser.origin}/?daemon=${encodeURIComponent(`http://127.0.0.1:${EMPTY_PORTS.daemon}`)}&token=${p.env.ATHENA_TOKEN}`);
     return;
   }
   if (p.seed) {

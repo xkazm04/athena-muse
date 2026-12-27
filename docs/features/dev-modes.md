@@ -10,6 +10,7 @@ only: no mode is in a build.
 pnpm -C apps/desktop app:inspect        # the app, each element carrying its source
 pnpm -C apps/desktop app:empty          # the app on a fresh data folder, as a first-time person
 pnpm -C apps/desktop app:empty:inspect  # both
+pnpm -C apps/desktop app:empty:browser  # a first-time person in a browser, at the address it prints; an open app can stay open
 pnpm -C apps/desktop dev:inspect        # the inspect dev server alone, for a browser
 pnpm -C apps/desktop app:showcase       # the five prototype projects, simulated, in the app
 pnpm -C apps/desktop app:showcase:browser  # the same in a browser, at the address it prints
@@ -32,13 +33,18 @@ The launcher's words combine as
 
 **Empty.** The app starts on a new folder under the system's temp folder, `athena-empty/<run>`. The
 terminal prints the folder's path.
-- The data folder starts empty and so does the windows' storage, so the first run shows: welcome,
-  connect, ready.
+- The data folder starts empty and so does the windows' storage, so the first run shows:
+  [the first meeting](first-meeting.md).
 - The shell's model keys and engine choices (`META_API_KEY`, `ANTHROPIC_API_KEY`, `ATHENA_ENGINE` and
   the rest of that list) are left out, so the first run asks for a key. The terminal names the
   variables it left out, never their values. Add `keep-keys` to keep them.
 - Your own data folder and flags are untouched. The run's folder stays after the app closes, and is
   cleared when the next empty run starts.
+- With `browser` the same person opens a browser instead of the app: the daemon and the dev server take ports of
+  their own (8791 and 1421), so an app that is open can stay open. The engines are this computer's own: what is
+  signed there is really sent.
+- Her ears are downloaded in every run anew, and her quick voice has no address to come from yet. `ATHENA_LIVE_FROM`
+  names a folder that has the files of both; they are checked and copied before the start (`scripts/live_files.py`).
 
 **Showcase.** The prototype's five projects, run on the product's own daemon and components, labelled
 simulated throughout.

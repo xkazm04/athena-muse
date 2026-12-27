@@ -13,24 +13,26 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   under العربية. It is stored by the daemon (`POST /settings/locale`, ADR 0082) and sets `lang` and `dir`
   on the window. Settings' Look offers it too, with the same sentence (`locale.ar.draft`) under
   العربية; both write the same local key and the same daemon setting (`prefs.ts`, `persistToSettings`).
-- **Every word of Lumen reads Arabic.** That is 3551 of 3551 keys, in the files below. A key added
+- **Every word of Lumen reads Arabic.** That is 6284 of 6284 keys on 2026-12-27, the largest files below
+  (`scripts/locale-missing.mjs --counts` has them all). A key added
   later reads English until it is translated.
 
   | file | keys |
   |---|---|
-  | `ar.shell.ts` | 140 |
-  | `ar.setup.ts` | 684 |
-  | `ar.journey.ts` | 395 |
-  | `ar.use.ts` | 331 |
-  | `ar.develop.ts` | 154 |
-  | `ar.places.ts` (home, projects, a project's page, memory, her book, chores) | 468 |
+  | `ar.shell.ts` | 310 |
+  | `ar.meeting.ts` ([the first meeting](first-meeting.md): everything she says there, and its cards) | 532 |
+  | `ar.setup.ts` | 778 |
+  | `ar.journey.ts` | 411 |
+  | `ar.use.ts` | 353 |
+  | `ar.develop.ts` | 183 |
+  | `ar.places.ts` (home, projects, a project's page, memory, her book, chores) | 505 |
   | `ar.golden.ts` (a built-up project's workspace in Use: its panels waiting for a first reading) | 54 |
-  | `ar.settings.ts` | 491 |
+  | `ar.settings.ts` | 552 |
   | `ar.settings.devices.ts` | 274 |
-  | `ar.settings.people.ts` | 140 |
-  | `ar.twins.ts` | 353 |
-  | `ar.voice.ts` | 59 |
-  | `ar.locale.ts` | 8 |
+  | `ar.settings.people.ts` | 155 |
+  | `ar.twins.ts` | 354 |
+  | `ar.voice.ts` | 61 |
+  | `ar.locale.ts` | 10 |
 
 - **Type.** Arabic is set in Noto Kufi Arabic, bundled, with no CDN.
   - It is never letter-spaced or upper-cased.
@@ -192,6 +194,7 @@ written: data, or words a model wrote.
 | `Card.label` | `label_code` (stored, `cards.label_code`) | `cards.*`, `cards.asks`; records, facts, apps, grants, people, devices — | the sheet, the dock, home, her book |
 | `Card.action` (a name) | none: the window words `action.<name>` | `action.*` | the sheet's Action field |
 | `ErrorBody.reason`, a stream's `ErrorEvent.reason` | `reason_code` | `refusals.*` (a closed project's, busy, Develop before delivery, a project not there); the rest — | every refusal helper (`refusal()`), her reply |
+| `ProbeSent.to`, `.credential`, `.framing`, `.cost`, `.not_sent` | `*_code` | `engines.sent.*` | the paper of the first message, the setup's try |
 | `EngineOption.reason`, `.sign_in_reason` | `reason_code`, `sign_in_reason_code` | `engines.*`; a rule, a seal, a program's own words — | Settings' engines, the setup's engine |
 | `ConnectFlow.detail` | `detail_code` | `connectors.*` | Settings' accounts, the setup's twin, a twin's connect |
 | `RoutineRun.note` | `note_code` (on read) | `routines.skip.*`; a kind's own note — | a project's Routines drawer |

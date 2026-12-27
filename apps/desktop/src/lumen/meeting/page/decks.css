@@ -1,0 +1,1399 @@
+/* What hangs from the line in the first meeting (Hanging.tsx): cards, voices, the manner, the paper that is signed,
+ * what an engine still needs, and the pages of the twin. Each unrolls out of the line and goes back into it. The
+ * row of her forms has a sheet of its own (../seats/seats.css). Sizes and heights come from meeting.css. */
+
+/* the two colours of a card's ground can move, so it gets lighter under the hand without going dark first */
+@property --lm-mt-g1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --lm-mt-g2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+[data-lumen] .lm-mt-deck {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--lm-mt-ly) + var(--lm-mt-drop));
+  display: flex;
+  justify-content: center;
+  gap: calc(14 * var(--lm-mt-u));
+  inline-size: fit-content;
+  max-inline-size: 96vw;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+/* the whole blueprint is about her: what hangs there comes back with the question */
+[data-lumen] .lm-mt-deck {
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+[data-lumen][data-blueprint] .lm-mt-deck {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* the row of her forms: the whole width, from the line to the strip at the foot */
+[data-lumen] .lm-mt-deck[data-deck="seats"] {
+  inset-block-end: var(--lm-mt-foot);
+  display: block;
+  inline-size: 100%;
+  max-inline-size: none;
+  pointer-events: auto;
+}
+
+/* ---------- a card ---------- */
+
+[data-lumen] .lm-mt-card {
+  --lm-mt-g1: var(--lm-mt-glass2);
+  --lm-mt-g2: var(--lm-mt-glass);
+
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  inline-size: calc(212 * var(--lm-mt-u));
+  min-block-size: calc(104 * var(--lm-mt-u));
+  padding: calc(20 * var(--lm-mt-u)) calc(18 * var(--lm-mt-u)) calc(17 * var(--lm-mt-u));
+  text-align: start;
+  border-end-start-radius: calc(16 * var(--lm-mt-u));
+  border-end-end-radius: calc(16 * var(--lm-mt-u));
+  background: linear-gradient(var(--lm-mt-g1), var(--lm-mt-g2) 70%);
+  backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow:
+    inset 0 -1px 0 var(--lm-mt-edge),
+    inset 1px 0 0 var(--lm-mt-edge),
+    inset -1px 0 0 var(--lm-mt-edge),
+    0 26px 50px -18px var(--lm-mt-shade);
+  clip-path: inset(0 -60px 100%);
+  transition:
+    clip-path 0.5s var(--lm-mt-ease),
+    translate 0.35s var(--lm-mt-ease),
+    --lm-mt-g1 0.3s,
+    --lm-mt-g2 0.3s;
+  transition-delay: calc(var(--lm-mt-i, 0) * 70ms), 0s, 0s, 0s;
+}
+
+[data-lumen][data-lite="2"] .lm-mt-card {
+  backdrop-filter: none;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card {
+  pointer-events: auto;
+  clip-path: inset(-20px -60px -70px);
+}
+
+[data-lumen] .lm-mt-deck[data-hang="gone"] .lm-mt-card {
+  transition-duration: 0.38s, 0.3s, 0.3s, 0.3s;
+  transition-delay: calc(var(--lm-mt-i, 0) * 25ms), 0s, 0s, 0s;
+  transition-timing-function: cubic-bezier(0.6, 0, 0.7, 0.2);
+}
+
+/* the piece of the line it hangs from */
+[data-lumen] .lm-mt-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1px;
+  block-size: 2px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 14px var(--lm-mt-cool);
+  opacity: 0.55;
+  scale: 0 1;
+  transition:
+    scale 0.5s var(--lm-mt-ease),
+    background-color 0.25s,
+    opacity 0.25s;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card::before {
+  scale: 1 1;
+}
+
+[data-lumen] .lm-mt-card > * {
+  opacity: 0;
+  translate: 0 -10px;
+  transition:
+    opacity 0.4s,
+    translate 0.5s var(--lm-mt-ease);
+  transition-delay: calc(var(--lm-mt-i, 0) * 70ms + 0.1s);
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card > * {
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-lumen] .lm-mt-card__title {
+  font-size: var(--lm-fs-mt-title);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+[data-lumen] .lm-mt-card__sub {
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.38;
+  color: var(--lm-mt-dim);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-mt-card__mark {
+  display: block;
+  block-size: calc(26 * var(--lm-mt-u));
+  margin-block-end: calc(9 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-card__mark svg {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+}
+
+[data-lumen] .lm-mt-card__pick,
+[data-lumen] .lm-mt-card__key {
+  position: absolute;
+  inset-block-start: calc(20 * var(--lm-mt-u));
+  inset-inline-end: calc(16 * var(--lm-mt-u));
+  font-family: inherit;
+  font-size: var(--lm-fs-mt-fine);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-mt-card__pick {
+  font-weight: 520;
+  color: var(--lm-mt-cool);
+}
+
+/* the numbers are there for whoever goes by keys */
+[data-lumen] .lm-mt-deck .lm-mt-card > .lm-mt-card__key {
+  font-weight: 500;
+  color: var(--lm-mt-dim);
+  opacity: 0;
+}
+
+[data-lumen][data-keys] .lm-mt-deck[data-hang="down"] .lm-mt-card > .lm-mt-card__key {
+  opacity: 1;
+}
+
+[data-lumen][data-keys] .lm-mt-card__pick:not(:last-child) {
+  inset-inline-end: calc(34 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-card[data-pick]::before {
+  opacity: 1;
+}
+
+/* under a hand that has moved since they hang there (`data-felt` while the light changes, when the browser feels
+   nothing), and what you are saying right now: she already sees which one it is */
+[data-lumen] .lm-mt-deck[data-stirred]:not([data-named]) button.lm-mt-card:is(:hover, [data-felt]),
+[data-lumen] .lm-mt-deck[data-stirred]:not([data-named]) .lm-mt-voice:is(:hover, [data-felt]),
+[data-lumen] button.lm-mt-card:focus-visible,
+[data-lumen] .lm-mt-card:is([data-near], [data-took]) {
+  --lm-mt-g2: var(--lm-mt-glass2);
+
+  translate: 0 6px;
+}
+
+[data-lumen] .lm-mt-deck[data-stirred]:not([data-named]) button.lm-mt-card:is(:hover, [data-felt])::before,
+[data-lumen] .lm-mt-deck[data-stirred]:not([data-named]) .lm-mt-voice:is(:hover, [data-felt])::before,
+[data-lumen] button.lm-mt-card:focus-visible::before,
+[data-lumen] .lm-mt-card:is([data-near], [data-took])::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 18px var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-mt-card:is([data-near], [data-took]) .lm-mt-card__title {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen].lm-mt button.lm-mt-card:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+/* her mind wrote these words: they have more room, and end where the card does */
+[data-lumen] .lm-mt-card[data-hers] {
+  inline-size: calc(276 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-card[data-hers] :is(.lm-mt-card__title, .lm-mt-card__sub) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* it cannot be chosen now; a touch says why */
+[data-lumen] .lm-mt-card[data-closed] :is(.lm-mt-card__mark, .lm-mt-card__title) {
+  opacity: 0.6;
+}
+
+/* one line of text is enough */
+[data-lumen] .lm-mt-card[data-chip] {
+  inline-size: auto;
+  min-block-size: 0;
+  padding: calc(15 * var(--lm-mt-u)) calc(26 * var(--lm-mt-u)) calc(16 * var(--lm-mt-u));
+  text-align: center;
+}
+
+[data-lumen] .lm-mt-card[data-chip] .lm-mt-card__title {
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+[data-lumen][data-keys] .lm-mt-card[data-chip]:has(.lm-mt-card__key) {
+  padding-inline: calc(26 * var(--lm-mt-u)) calc(38 * var(--lm-mt-u));
+}
+
+/* the line in small, and what is done to it: hers above it, yours below (Score.tsx) */
+[data-lumen] .lm-mt-card__mark[data-kind="score"] {
+  block-size: calc(32 * var(--lm-mt-u));
+  margin-block: calc(-6 * var(--lm-mt-u)) calc(9 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-score {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-mt-score [data-who="line"] {
+  stroke-width: 1.1;
+  opacity: 0.42;
+}
+
+[data-lumen] .lm-mt-score [data-who="hers"] {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-score [data-who="yours"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-score [data-as="wave"] {
+  fill: color-mix(in oklab, currentColor 18%, transparent);
+}
+
+[data-lumen] .lm-mt-score :is([data-as="words"], [data-as="mark"]) {
+  stroke-width: 2.5;
+}
+
+[data-lumen] .lm-mt-score [data-as="dots"] {
+  stroke-width: 4.2;
+}
+
+[data-lumen] .lm-mt-score [data-as="maybe"] {
+  stroke-dasharray: 3.2 4.6;
+}
+
+/* it is read the way the page is */
+[data-lumen] .lm-mt-score:dir(rtl) {
+  scale: -1 1;
+}
+
+/* the picture that rises beside her when the card is taken, cut small (engraved.ts) */
+[data-lumen] .lm-mt-card__mark[data-kind="picture"] {
+  block-size: calc(88 * var(--lm-mt-u));
+  margin-block: calc(-4 * var(--lm-mt-u)) calc(8 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-cut {
+  overflow: visible;
+  stroke: none;
+  fill: color-mix(in oklab, var(--lm-mt-cool), currentColor 60%);
+}
+
+[data-lumen] .lm-mt-cut [data-who="yours"] {
+  fill: var(--lm-mt-you);
+}
+
+[data-lumen]:not([data-light="day"]) .lm-mt-cut [data-on="paper"],
+[data-lumen][data-light="day"] .lm-mt-cut [data-on="night"] {
+  display: none;
+}
+
+/* each of them is drawn along the line when its card has come down, and once more under the hand */
+[data-lumen] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+  clip-path: inset(-8px 100% -8px -8px);
+  transition: clip-path 0.3s;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+  clip-path: inset(-8px);
+  transition: clip-path 1s var(--lm-mt-ease) calc(var(--lm-mt-i, 0) * 110ms + 0.22s);
+}
+
+[data-lumen] .lm-mt-deck[data-stirred]:not([data-named]) .lm-mt-card:is(:hover, [data-felt]) .lm-mt-score,
+[data-lumen] .lm-mt-card:is([data-near], [data-took]) .lm-mt-score {
+  animation: lm-mt-play 0.9s var(--lm-mt-ease);
+}
+
+@keyframes lm-mt-play {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+
+  to {
+    clip-path: inset(-8px);
+  }
+}
+
+[data-lumen] .lm-mt-ln {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* a small window that stands in one of the three lights, whatever light the page is in */
+[data-lumen] .lm-mt-sky :is(ellipse, path) {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+[data-lumen] .lm-mt-sky rect {
+  stroke: var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-mt-sky[data-sky="night"] {
+  color: var(--lm-mt-night-ink);
+  fill: var(--lm-mt-night-bg);
+  stroke: var(--lm-mt-night-line);
+}
+
+[data-lumen] .lm-mt-sky[data-sky="dusk"] {
+  color: var(--lm-mt-dusk-ink);
+  fill: var(--lm-mt-dusk-bg);
+  stroke: var(--lm-mt-dusk-line);
+}
+
+[data-lumen] .lm-mt-sky[data-sky="day"] {
+  color: var(--lm-mt-day-ink);
+  fill: var(--lm-mt-day-bg);
+  stroke: var(--lm-mt-day-line);
+}
+
+[data-lumen] .lm-mt-sky ellipse {
+  stroke: currentColor;
+}
+
+/* ---------- buttons inside a card ---------- */
+
+[data-lumen] :is(.lm-mt-go, .lm-mt-use) {
+  inline-size: fit-content;
+  padding: calc(9 * var(--lm-mt-u)) calc(18 * var(--lm-mt-u));
+  border-radius: 99px;
+  font-size: var(--lm-fs-mt-sub);
+  font-weight: 560;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-go {
+  color: var(--lm-mt-ink);
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-go:enabled:is(:hover, :focus-visible) {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-mt-go[data-plain] {
+  color: var(--lm-mt-dim);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-mt-go[data-plain]:enabled:is(:hover, :focus-visible) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+[data-lumen].lm-mt :is(.lm-mt-go, .lm-mt-use):focus-visible {
+  border-radius: 99px;
+}
+
+[data-lumen] .lm-mt-does {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* a few words in a text that do something */
+[data-lumen] .lm-mt-link {
+  color: var(--lm-mt-ink);
+  text-decoration: underline 1px;
+  text-decoration-color: var(--lm-mt-faint);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-link:is(:hover, :focus-visible) {
+  color: var(--lm-mt-you);
+  text-decoration-color: currentColor;
+}
+
+[data-lumen] .lm-mt-problem {
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.38;
+  color: var(--lm-mt-bad);
+}
+
+/* ---------- the five voices ---------- */
+
+[data-lumen] .lm-mt-voice {
+  inline-size: calc(168 * var(--lm-mt-u));
+  min-block-size: calc(118 * var(--lm-mt-u));
+  padding: 0;
+}
+
+[data-lumen] .lm-mt-voice__hear {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: calc(20 * var(--lm-mt-u)) calc(18 * var(--lm-mt-u)) calc(17 * var(--lm-mt-u));
+  text-align: start;
+}
+
+[data-lumen].lm-mt .lm-mt-voice__hear:focus-visible {
+  outline-offset: -4px;
+}
+
+[data-lumen] .lm-mt-voice__hear svg {
+  inline-size: 100%;
+  block-size: calc(34 * var(--lm-mt-u));
+  margin-block-end: calc(8 * var(--lm-mt-u));
+  overflow: visible;
+}
+
+[data-lumen] .lm-mt-voice__hear path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.3s;
+}
+
+[data-lumen] .lm-mt-voice[data-on] path {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-deck .lm-mt-card > .lm-mt-use {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(-52 * var(--lm-mt-u));
+  margin-inline: auto;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  font-weight: 600;
+  opacity: 0;
+  scale: 0.9;
+  visibility: hidden;
+  transition:
+    opacity 0.25s,
+    scale 0.25s var(--lm-mt-ease),
+    visibility 0.25s;
+  transition-delay: 0s;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-voice[data-on] > .lm-mt-use {
+  opacity: 1;
+  scale: 1;
+  visibility: visible;
+}
+
+/* ---------- how she puts things ---------- */
+
+[data-lumen] .lm-mt-field {
+  grid-template-columns: auto 1fr;
+  gap: calc(28 * var(--lm-mt-u));
+  inline-size: min(calc(770 * var(--lm-mt-u)), 92vw);
+  padding-block: calc(12 * var(--lm-mt-u));
+  padding-inline: calc(20 * var(--lm-mt-u)) calc(24 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-field__area {
+  position: relative;
+  inline-size: calc(330 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-field__area svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+[data-lumen] .lm-mt-field__area svg[data-held] {
+  cursor: grabbing;
+}
+
+[data-lumen] .lm-mt-field__area path {
+  fill: none;
+  stroke: var(--lm-mt-ink);
+  stroke-linecap: round;
+  transition: stroke 0.25s;
+}
+
+[data-lumen] .lm-mt-field__area path[data-on] {
+  stroke: var(--lm-mt-you);
+}
+
+/* it goes to its place by itself, and follows a hand that holds it */
+[data-lumen] .lm-mt-field__area ellipse {
+  fill: color-mix(in srgb, var(--lm-mt-you) 13%, transparent);
+  stroke: var(--lm-mt-you);
+  stroke-width: 1.8;
+  transition:
+    transform 0.28s var(--lm-mt-ease),
+    fill 0.2s;
+}
+
+[data-lumen] .lm-mt-field__area svg:hover ellipse {
+  fill: color-mix(in srgb, var(--lm-mt-you) 20%, transparent);
+}
+
+[data-lumen] .lm-mt-field__area svg[data-held] ellipse {
+  fill: color-mix(in srgb, var(--lm-mt-you) 26%, transparent);
+  transition: fill 0.2s;
+}
+
+[data-lumen] .lm-mt-field__area span {
+  position: absolute;
+  font-size: var(--lm-fs-mt-fine);
+  line-height: 1.3;
+  color: var(--lm-mt-dim);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-mt-field__area :is([data-end="plain"], [data-end="kind"]) {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+[data-lumen] .lm-mt-field__area [data-end="plain"] {
+  inset-inline-start: 0;
+}
+
+[data-lumen] .lm-mt-field__area [data-end="kind"] {
+  inset-inline-end: 0;
+}
+
+[data-lumen] .lm-mt-field__area :is([data-end="short"], [data-end="full"]) {
+  inset-inline: 0;
+  text-align: center;
+}
+
+[data-lumen] .lm-mt-field__area [data-end="short"] {
+  inset-block-start: 0;
+}
+
+[data-lumen] .lm-mt-field__area [data-end="full"] {
+  inset-block-end: 0;
+}
+
+/* the sentence has the room between its name and the button, so neither moves when it gets longer */
+[data-lumen] .lm-mt-field__side {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: calc(5 * var(--lm-mt-u));
+  min-inline-size: 0;
+  padding-block-start: calc(6 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-field__say {
+  flex: 1;
+  font-size: var(--lm-fs-mt-text);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-mt-field .lm-mt-card__title {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-field .lm-mt-go {
+  margin-block-start: calc(3 * var(--lm-mt-u));
+}
+
+/* ---------- the paper you sign: it lies on the table, under the line you write on ---------- */
+
+[data-lumen] :is(.lm-mt-paper, .lm-mt-need, .lm-mt-twin) {
+  --lm-mt-room: calc(100vh - var(--lm-mt-ly) - var(--lm-mt-drop) - var(--lm-mt-foot) - 10px);
+
+  min-block-size: 0;
+  max-block-size: var(--lm-mt-room);
+}
+
+[data-lumen] .lm-mt-paper {
+  --lm-mt-under: calc(52 * var(--lm-mt-u));
+
+  grid-template-rows: auto;
+  gap: calc(6 * var(--lm-mt-u));
+  inline-size: min(calc(1010 * var(--lm-mt-u)), 92vw);
+  max-block-size: calc(var(--lm-mt-room) - var(--lm-mt-under));
+  margin-block-start: var(--lm-mt-under);
+  padding: calc(14 * var(--lm-mt-u)) calc(26 * var(--lm-mt-u));
+  border-radius: calc(16 * var(--lm-mt-u));
+  box-shadow:
+    inset 0 0 0 1px var(--lm-mt-edge),
+    0 26px 50px -18px var(--lm-mt-shade);
+}
+
+[data-lumen] .lm-mt-paper::before {
+  display: none;
+}
+
+[data-lumen] .lm-mt-paper__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-block-size: calc(32 * var(--lm-mt-u));
+  font-size: var(--lm-fs-mt-sub);
+  font-weight: 520;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-paper__busy {
+  padding-block: calc(14 * var(--lm-mt-u));
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-paper dl {
+  display: grid;
+  /* the facts never scroll, so they have the widest place: their longest words stand on it at 720 px too */
+  grid-template-columns: 1fr 1.1fr 1.55fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: calc(8 * var(--lm-mt-u)) calc(34 * var(--lm-mt-u));
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-mt-paper dl > * {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* what holds from then on lies under all of it: it is what stays when the rest has gone out */
+[data-lumen] .lm-mt-paper__then {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: calc(16 * var(--lm-mt-u));
+  padding-block-start: calc(8 * var(--lm-mt-u));
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+
+/* what it is and what it says, side by side */
+[data-lumen] .lm-mt-paper__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: calc(4 * var(--lm-mt-u)) calc(16 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-paper__facts > div {
+  display: contents;
+}
+
+[data-lumen] .lm-mt-paper dt {
+  font-size: var(--lm-fs-mt-fine);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-paper__facts dt {
+  line-height: calc(1.38 * var(--lm-fs-mt-sub));
+}
+
+[data-lumen] .lm-mt-paper dd {
+  font-size: var(--lm-fs-mt-sub);
+  font-weight: 520;
+  line-height: 1.38;
+  user-select: text;
+  cursor: text;
+}
+
+[data-lumen] .lm-mt-paper__long {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 2px;
+  max-block-size: calc(150 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-paper__long dd {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  padding-block-end: 10px;
+  white-space: pre-wrap;
+  font-size: var(--lm-fs-mt-title);
+  line-height: 1.35;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 14px), transparent);
+}
+
+/* what is meant for a machine, in one sentence */
+[data-lumen] .lm-mt-paper__long dd[data-short] {
+  overflow: visible;
+  mask-image: none;
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.42;
+}
+
+[data-lumen] .lm-mt-paper__long[data-much] dd {
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.42;
+}
+
+/* what goes with it is long and there to be checked: smaller, and all of it can be scrolled */
+[data-lumen] .lm-mt-paper__long[data-fine] dd {
+  font-size: var(--lm-fs-mt-fine);
+  line-height: 1.42;
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- what an engine still needs ---------- */
+
+[data-lumen] .lm-mt-need {
+  gap: calc(11 * var(--lm-mt-u));
+  inline-size: min(calc(620 * var(--lm-mt-u)), 92vw);
+  padding: calc(18 * var(--lm-mt-u)) calc(24 * var(--lm-mt-u));
+  overflow-y: auto;
+}
+
+/* what happens to a key stands beside what is done with it: the card has to fit under the line */
+[data-lumen] .lm-mt-need[data-need="key"] {
+  inline-size: min(calc(800 * var(--lm-mt-u)), 92vw);
+}
+
+[data-lumen] .lm-mt-need .lm-mt-does .lm-mt-card__sub {
+  flex: 1;
+  min-inline-size: calc(250 * var(--lm-mt-u));
+  margin-inline-start: calc(10 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-need__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+[data-lumen] .lm-mt-need__head .lm-mt-card__mark {
+  flex: none;
+  margin: 0;
+}
+
+[data-lumen] .lm-mt-need__state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-need__state i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-need__state[data-looking] i {
+  animation: lm-mt-soon 1.6s ease-in-out infinite;
+}
+
+[data-lumen] .lm-mt-need__state[data-found] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-need__state[data-found] i {
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-need__reason {
+  line-height: 1.5;
+  color: var(--lm-mt-dim);
+  user-select: text;
+}
+
+[data-lumen] .lm-mt-need code {
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-need__commands {
+  display: grid;
+  gap: 8px;
+}
+
+[data-lumen] .lm-mt-need__command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 6px;
+  padding-inline: 16px 6px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-mt-need__command code {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+[data-lumen] .lm-mt-need__key {
+  inline-size: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-faint);
+  font-family: var(--lm-mono);
+  user-select: text;
+}
+
+[data-lumen].lm-mt .lm-mt-need__key:focus-visible {
+  outline-offset: 0;
+  border-radius: 12px;
+}
+
+/* ---------- your twin ---------- */
+
+[data-lumen] .lm-mt-twin {
+  inline-size: min(calc(860 * var(--lm-mt-u)), 94vw);
+  padding: calc(16 * var(--lm-mt-u)) calc(24 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin > * {
+  min-block-size: 0;
+  max-block-size: calc(var(--lm-mt-room) - 32 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__paste,
+[data-lumen] .lm-mt-twin__read,
+[data-lumen] .lm-mt-twin__draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(11 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__paste {
+  grid-template-rows: minmax(0, auto);
+}
+
+[data-lumen] .lm-mt-twin__lie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+}
+
+[data-lumen] .lm-mt-twin__lie li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-mt-twin__lie span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-twin__lie [data-over] span {
+  color: var(--lm-mt-dim);
+  text-decoration: line-through;
+}
+
+[data-lumen] .lm-mt-twin__lie button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 8px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-twin__lie button:hover {
+  color: var(--lm-mt-ink);
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-mt-twin__lie svg {
+  inline-size: 11px;
+  block-size: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* their letters hang on the line one by one, so the page itself has no ground */
+[data-lumen] .lm-mt-twin[data-page="sent"] {
+  inline-size: min(calc(1300 * var(--lm-mt-u)), 94vw);
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+[data-lumen] .lm-mt-twin[data-page="sent"]::before {
+  display: none;
+}
+
+[data-lumen] .lm-mt-twin[data-page="sent"] > .lm-mt-twin__sent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, auto) auto;
+  gap: calc(16 * var(--lm-mt-u));
+  max-block-size: var(--lm-mt-room);
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-lumen] .lm-mt-twin__sent ol {
+  display: flex;
+  justify-content: center;
+  gap: calc(12 * var(--lm-mt-u));
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-mt-twin__sent li {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: calc(290 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__sent button[aria-pressed] {
+  --lm-mt-g1: var(--lm-mt-glass2);
+  --lm-mt-g2: var(--lm-mt-glass);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: calc(13 * var(--lm-mt-u)) calc(15 * var(--lm-mt-u));
+  text-align: start;
+  border: 1px solid transparent;
+  border-end-start-radius: calc(14 * var(--lm-mt-u));
+  border-end-end-radius: calc(14 * var(--lm-mt-u));
+  background: linear-gradient(var(--lm-mt-g1), var(--lm-mt-g2) 70%) border-box;
+  box-shadow:
+    inset 0 -1.5px 0 var(--lm-mt-you),
+    inset 1px 0 0 var(--lm-mt-edge),
+    inset -1px 0 0 var(--lm-mt-edge),
+    0 26px 50px -18px var(--lm-mt-shade);
+  clip-path: inset(0 -60px 100%);
+  transition:
+    clip-path 0.5s var(--lm-mt-ease),
+    translate 0.45s var(--lm-mt-ease),
+    opacity 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    --lm-mt-g1 0.3s,
+    --lm-mt-g2 0.3s;
+  transition-delay: calc(var(--lm-mt-i, 0) * 70ms), 0s, 0s, 0s, 0s, 0s, 0s;
+}
+
+[data-lumen] .lm-mt-deck[data-hang="down"] .lm-mt-twin__sent button[aria-pressed] {
+  clip-path: inset(-20px -60px -70px);
+}
+
+/* the piece of the line that holds it */
+[data-lumen] .lm-mt-twin__sent button[aria-pressed]::before {
+  content: "";
+  position: absolute;
+  inset-inline: -1px;
+  inset-block-start: -2px;
+  block-size: 2px;
+  background: var(--lm-mt-you);
+  opacity: 0.8;
+  transition:
+    scale 0.45s var(--lm-mt-ease),
+    opacity 0.35s;
+}
+
+[data-lumen] .lm-mt-twin__sent button[aria-pressed="true"]:hover {
+  --lm-mt-g2: var(--lm-mt-glass2);
+
+  translate: 0 4px;
+}
+
+/* one that is left out has let go */
+[data-lumen] .lm-mt-twin__sent button[aria-pressed="false"] {
+  --lm-mt-g1: transparent;
+  --lm-mt-g2: transparent;
+
+  translate: 0 calc(9 * var(--lm-mt-u));
+  border: 1px dashed var(--lm-mt-faint);
+  border-radius: calc(14 * var(--lm-mt-u));
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+[data-lumen] .lm-mt-twin__sent button[aria-pressed="false"]::before {
+  scale: 0 1;
+  opacity: 0;
+}
+
+[data-lumen] .lm-mt-twin__sent button > small {
+  overflow: hidden;
+  font-size: var(--lm-fs-mt-name);
+  color: var(--lm-mt-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-twin__sent button > b {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-twin__sent button > span {
+  display: -webkit-box;
+  margin-block-start: calc(5 * var(--lm-mt-u));
+  overflow: hidden;
+  font-size: var(--lm-fs-mt-sub);
+  line-height: 1.38;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+}
+
+[data-lumen] .lm-mt-twin__sent [aria-pressed="false"] > :is(b, span) {
+  text-decoration: line-through 1px;
+}
+
+[data-lumen] .lm-mt-twin__sent .lm-mt-does {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+[data-lumen] .lm-mt-twin__sent .lm-mt-does .lm-mt-card__sub {
+  max-inline-size: calc(560 * var(--lm-mt-u));
+  margin-inline-start: calc(10 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__sent .lm-mt-twin__count {
+  margin-inline-end: 0.3em;
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-twin textarea {
+  inline-size: 100%;
+  block-size: calc(74 * var(--lm-mt-u));
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-faint);
+  line-height: 1.4;
+  resize: none;
+  user-select: text;
+  scrollbar-width: thin;
+}
+
+[data-lumen] .lm-mt-twin__lie + textarea {
+  block-size: calc(46 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin textarea::placeholder {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+[data-lumen].lm-mt .lm-mt-twin textarea:focus-visible {
+  outline-offset: 0;
+  border-radius: 12px;
+}
+
+[data-lumen] .lm-mt-twin__count {
+  font-size: var(--lm-fs-mt-sub);
+}
+
+[data-lumen] .lm-mt-twin__paste .lm-mt-card__sub {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-mt-twin__read {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-mt-twin__mails {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-block-size: 0;
+  max-block-size: calc(var(--lm-mt-room) - 116 * var(--lm-mt-u));
+  padding-block-end: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 14px), transparent);
+}
+
+[data-lumen] .lm-mt-twin__mails p {
+  padding-block: 2px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--lm-mt-dim);
+  user-select: text;
+  transition: color 0.4s;
+}
+
+[data-lumen] .lm-mt-twin__mails p[data-read] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-twin__mails mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline transparent 1.5px;
+  text-underline-offset: 4px;
+  transition: 0.4s;
+}
+
+[data-lumen] .lm-mt-twin__mails mark[data-lit] {
+  color: var(--lm-mt-you);
+  text-decoration-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-twin__busy {
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-twin__habits {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-mt-habit {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  min-inline-size: 0;
+  padding-block: 9px;
+  padding-inline: 14px 12px;
+  border-radius: 12px;
+  text-align: start;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  opacity: 0.32;
+  transition:
+    opacity 0.35s,
+    box-shadow 0.35s;
+}
+
+[data-lumen] .lm-mt-habit[data-lit] {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-habit[aria-pressed="false"] {
+  opacity: 0.72;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-mt-habit b {
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-mt-habit[aria-pressed="false"] b {
+  text-decoration: line-through 1px;
+}
+
+/* it counts, or it does not: a touch changes that */
+[data-lumen] .lm-mt-habit svg {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  inline-size: calc(18 * var(--lm-mt-u));
+  block-size: calc(18 * var(--lm-mt-u));
+  fill: none;
+  stroke: var(--lm-mt-faint);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-mt-habit svg path {
+  visibility: hidden;
+}
+
+[data-lumen] .lm-mt-habit[data-lit][aria-pressed="true"] svg {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-habit[data-lit][aria-pressed="true"] svg path {
+  visibility: visible;
+}
+
+[data-lumen] .lm-mt-habit small {
+  font-size: var(--lm-fs-mt-name);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-twin__draft {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+[data-lumen] .lm-mt-twin__two {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: calc(28 * var(--lm-mt-u));
+  min-block-size: 0;
+  max-block-size: calc(var(--lm-mt-room) - 40 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__two section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-mt-twin__two .lm-mt-does {
+  margin-block-start: calc(9 * var(--lm-mt-u));
+}
+
+[data-lumen] .lm-mt-twin__two h3 {
+  font-size: var(--lm-fs-mt-fine);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-twin__two h3 b {
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-twin__two p {
+  padding-block-end: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 14px), transparent);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+[data-lumen] .lm-mt-twin__two [data-mine] p {
+  font-weight: 460;
+}
+
+[data-lumen] .lm-mt-twin__draft[aria-busy] [data-mine] p {
+  opacity: 0.5;
+}
+
+/* ---------- small windows, and less movement ---------- */
+
+@media (max-height: 760px) {
+  [data-lumen] .lm-mt-card:not([data-chip], .lm-mt-voice, .lm-mt-field, .lm-mt-paper, .lm-mt-need, .lm-mt-twin) {
+    min-block-size: 92px;
+    padding-block: 16px 13px;
+  }
+
+  [data-lumen] .lm-mt-card__mark {
+    block-size: 23px;
+    margin-block-end: 6px;
+  }
+
+  [data-lumen] .lm-mt-card__mark[data-kind="score"] {
+    block-size: 30px;
+    margin-block: -5px 5px;
+  }
+
+  [data-lumen] .lm-mt-card__mark[data-kind="picture"] {
+    block-size: 80px;
+    margin-block: -3px 5px;
+  }
+
+  [data-lumen] .lm-mt-paper {
+    --lm-mt-under: 46px;
+
+    gap: 4px;
+    padding: 10px 24px 11px;
+  }
+
+  [data-lumen] .lm-mt-paper__facts {
+    row-gap: 3px;
+  }
+
+  [data-lumen] .lm-mt-field {
+    padding-block: 9px;
+  }
+
+  [data-lumen] :is(.lm-mt-need, .lm-mt-twin) {
+    padding: 13px 22px;
+  }
+}
+
+@media (max-width: 1100px) {
+  [data-lumen] .lm-mt-deck {
+    gap: 10px;
+  }
+
+  [data-lumen] .lm-mt-card:not([data-chip], .lm-mt-field, .lm-mt-paper, .lm-mt-need, .lm-mt-twin) {
+    inline-size: min(calc(212 * var(--lm-mt-u)), 18vw);
+  }
+
+  /* beside it stands "Athena's pick" */
+  [data-lumen] .lm-mt-card__mark[data-kind="score"] {
+    block-size: 23px;
+    margin-block: -2px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-mt-card, .lm-mt-card::before, .lm-mt-card > *) {
+    transition-delay: 0s;
+  }
+
+  [data-lumen] .lm-mt-deck .lm-mt-card__mark > :is(.lm-mt-score, .lm-mt-cut) {
+    clip-path: none;
+    transition: none;
+    animation: none;
+  }
+}

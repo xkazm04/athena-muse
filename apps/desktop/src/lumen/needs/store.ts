@@ -51,11 +51,23 @@ useTurn.subscribe((state, before) => {
   if (needs.some((n) => n.id === look.spaceId)) useNeeds.setState({ needs: needs.map((n) => (n.id === look.spaceId ? { ...n, character: look.character } : n)) });
 });
 
-/** Starts a need from the person's words and opens its page, which asks them. Throws the daemon's words. */
+/** Makes a need of the person's words and answers its id. `title`: what it is about, when the words hold more
+ *  than that. Throws the daemon's words. */
+export async function makeNeed(text: string, title?: string): Promise<string> {
+  const { need } = await api.startNeed({ text, ...(title === undefined ? {} : { title }) });
+  useNeeds.setState({ needs: [need, ...useNeeds.getState().needs] });
+  return need.id;
+}
+
+/** Opens the page of a need that was just made: it asks these words, or none when they were asked there already. */
+export function openNeed(id: string, text: string | null): void {
+  useNeeds.setState({ first: text === null ? null : { id, text } });
+  useMain.getState().navigate({ view: "lumen", id, phase: null });
+}
+
+/** Starts a need from the person's words and opens its page. */
 export async function startNeed(text: string): Promise<void> {
-  const { need } = await api.startNeed({ text });
-  useNeeds.setState({ needs: [need, ...useNeeds.getState().needs], first: { id: need.id, text } });
-  useMain.getState().navigate({ view: "lumen", id: need.id, phase: null });
+  openNeed(await makeNeed(text), text);
 }
 
 /** The words this need's page has yet to ask, once. */

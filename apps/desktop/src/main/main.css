@@ -1,49 +1,11 @@
-/* Main window. Every page is a place in Lumen (ADR 0099), which brings its own sheets; this one dresses
- * only what draws before Lumen does (waking Athena, or saying why she cannot be reached) and the two
- * helpers the report's parts use where the preview draws them (her window has its own sheet).
+/* Main window. Every page is a place in Lumen (ADR 0099), which brings its own sheets, the starting screen
+ * too (lumen/service/waking.css); this one dresses only the two helpers the report's parts use where the
+ * preview draws them (her window has its own sheet).
  * Type sizes come only from the --fs-* tokens (12 px is the floor; main.css.test checks it). */
 
-/* ---- waking ---- */
-.m-firstrun {
-  position: relative;
-  min-height: 100vh;
-  isolation: isolate;
-}
-.m-firstrun > .backdrop {
-  position: fixed;
-  z-index: -1;
-}
-.m-firstrun__stage {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: var(--sp-6) var(--sp-4);
-}
-.m-boot {
-  align-content: center;
-  gap: var(--sp-4);
-  text-align: center;
-}
-.m-lead {
-  margin: 0;
-  font-size: var(--fs-lg);
-  color: var(--muted-foreground);
-}
-
-.m-note {
-  margin: 0;
-  max-width: 60ch;
-  justify-self: center;
-  font-size: var(--fs-sm);
-  color: var(--muted-foreground);
-}
-
-/* ---- the service's last words, on the starting screen (lumen/service) ---- */
-.lm-service__words {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* The window's first colour stands in index.html, before any sheet is here: nothing paints over it. */
+html > body {
+  background: none;
 }
 
 /* ---- the report's parts (main/report) ---- */

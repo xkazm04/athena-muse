@@ -240,9 +240,12 @@ import {
   type VoiceSessionFinishing,
   type VoiceSessionNew,
   type VoiceStatus,
+  // the first meeting (ADR 0113), the person's name (ADR 0110), her ears and quick voice (ADR 0112)
   type LiveInstallBody,
   type LivePart,
   type LiveStatus,
+  type MeetingAnswer,
+  type MeetingAskBody,
   type PersonBody,
   // engines and the global cap (ADR 0083)
   type CandidateProbe,
@@ -276,7 +279,7 @@ import {
   type ItemDetail,
   type OverviewSpec,
 } from "./contract";
-import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
+import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
@@ -926,9 +929,23 @@ export const removeLive = (part: LivePart) =>
 export const liveFile = (part: LivePart, name: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.voice_live_file, { part, name }), undefined, signal);
 
+/** A call on an engine that `signal` ends there as well, so nothing goes on that nobody waits for. (The answer
+ *  is one JSON object, read as a stream of one line: `request` takes no signal.) */
+async function endable<T>(to: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const got: T[] = [];
+  await streamNdjson<T>("POST", to, body, (answer) => got.push(answer), signal);
+  if (!got[0]) throw new DaemonError(0, "bad_request", UNREACHABLE);
+  return got[0];
+}
+
+// The first meeting (ADR 0113): what the person said that no prepared line answers. Its first message goes
+// through `probeCandidate` with `text`, on an engine that is not chosen yet.
+export const askInMeeting = (body: MeetingAskBody, signal?: AbortSignal) =>
+  endable<MeetingAnswer>(ROUTES.meeting_ask, body, signal);
+
 // Engines (ADR 0083, ADR 0095): try one before choosing it, and the models each offers.
-export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}) =>
-  request<CandidateProbe>("POST", path(ROUTES.engine_candidate_probe, { id: engine }), body);
+export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}, signal?: AbortSignal) =>
+  endable<CandidateProbe>(path(ROUTES.engine_candidate_probe, { id: engine }), body, signal);
 export const engineModels = (engine: EngineId) => request<EngineModels>("GET", path(ROUTES.engine_models, { id: engine }));
 
 // One monthly cap over every project (ADR 0083); engines on a plan or on this computer are never metered.

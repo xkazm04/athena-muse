@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Her voice and her ears</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 24px; background: #0b0d14; color: #e8e6f0; font: 16px/1.5 system-ui, sans-serif; }
+      main { width: min(760px, 92vw); display: grid; gap: 20px; }
+      canvas { width: 100%; height: 120px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; }
+      button, select, input { font: inherit; color: inherit; background: #1b1f2e; border: 1px solid #343a52; border-radius: 8px; padding: 6px 12px; }
+      input { flex: 1; min-width: 240px; }
+      p { margin: 0; }
+      #said { min-height: 3em; font-size: 20px; }
+      #said .on { color: #fff; }
+      #said span { color: #8f8ca6; }
+      #log { min-height: 12em; max-height: 40vh; overflow: auto; margin: 0; white-space: pre-wrap; color: #a9a6bd; font: 13px/1.5 ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="line" width="1520" height="240"></canvas>
+      <p id="state" role="status">off</p>
+      <p id="said"></p>
+      <div class="row" id="lines"></div>
+      <div class="row" id="live"></div>
+      <pre id="log"></pre>
+    </main>
+    <script type="module" src="/src/lumen/meeting/live/testing/page.ts"></script>
+  </body>
+</html>

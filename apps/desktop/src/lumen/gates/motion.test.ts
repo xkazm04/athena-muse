@@ -20,7 +20,7 @@ function sheets(dir: string): string[] {
 /** Moves while nothing happens. Each plays by `--ambient`, so it stops when the person is in another window. */
 const AMBIENT: Record<string, string[]> = {
   "lumen/shell/frame.css": ["lm-drift"], // the aurora's three lights, on one slow clock
-  "theme/base.css": ["lt-bloom", "lt-sway"], // the backdrop while the window starts or finds no service
+  "theme/base.css": ["lt-bloom", "lt-sway"], // the backdrop of the theme's preview pages
   "theme/coat.css": ["lt-orbit"], // her window's edge
   "theme/seal.css": ["seal-orbit", "seal-orbit"], // her window's seal: at rest, and while it waits
 };
@@ -32,7 +32,10 @@ const WHILE: Record<string, string[]> = {
   "lumen/journey/kinds/calibrate.css": ["lm-cb-pulse"], // the line a question is about
   "lumen/journey/kinds/place.css": ["lm-place-ring"], // the places a question asks about
   "lumen/lab/lab.css": ["lm-lab-breath", "lm-lab-run"], // Think lab: she prepares the next question
+  "lumen/meeting/page/decks.css": ["lm-mt-soon"], // the first meeting: she looks whether an engine is there now
+  "lumen/meeting/page/meeting.css": ["lm-mt-soon"], // the first meeting: her ears are on their way
   "lumen/needs/needs.css": ["lm-on-slot-build"], // a panel being built
+  "lumen/service/waking.css": ["lm-wake-run"], // the window waits for her: a light goes along her line
   "lumen/settings/devices/devices.css": ["lm-dv-ask", "lm-dv-beat"], // a device waiting to be let in
   "lumen/setup/setup.css": ["lm-su-wave"], // a voice sample playing
   "lumen/shell/dock.css": ["lm-blink"], // she is writing

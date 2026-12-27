@@ -9,7 +9,6 @@ import { ServiceLine } from "./ServiceLine";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => invoke(...args) }));
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 
 class FakeSource {
   static opened: FakeSource[] = [];

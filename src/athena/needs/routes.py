@@ -32,8 +32,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if request.method == "GET":
             listed: NeedList = {"needs": await run_in_threadpool(lifecycle.listed, daemon)}
             return JSONResponse(listed)
-        text = (await _body(request)).get("text")
-        made: NeedAnswer = {"need": await run_in_threadpool(lifecycle.start, daemon, text)}
+        body = await _body(request)
+        need = await run_in_threadpool(lifecycle.start, daemon, body.get("text"), body.get("title"))
+        made: NeedAnswer = {"need": need}
         return JSONResponse(made, status_code=201)
 
     async def need(request: Request) -> Response:

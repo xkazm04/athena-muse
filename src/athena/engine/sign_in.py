@@ -29,6 +29,7 @@ from typing import Any
 
 from athena.contracts import EngineId, PlanSignIn
 from athena.engine import LABELS, EngineError
+from athena.engine.claude_code import account_env
 from athena.engine.cli import CallLimits, CliCall, CliResult, Runner, call_limits, child_env, run_cli
 from athena.engine.codex import codex_env
 
@@ -65,18 +66,19 @@ def forget() -> None:
         _kept.clear()
 
 
-def program_env(engine_id: EngineId) -> dict[str, str]:
-    """The environment a plan engine's program is asked in: what its runs get (no provider's key)."""
+def program_env(engine_id: EngineId, folder: Path | None = None) -> dict[str, str]:
+    """The environment a plan engine's program is asked in: what its runs get (no provider's key). `folder`
+    is that of the Claude account asked about (ADR 0072), None the computer's own."""
     if engine_id == "codex":  # no variable that could sign Codex in another way (ADR 0067)
         return codex_env()
-    return child_env()
+    return account_env(child_env(), folder if engine_id == "claude_code" else None)
 
 
-def _ask(argv: list[str], engine_id: EngineId, runner: Runner) -> CliResult:
+def _ask(argv: list[str], engine_id: EngineId, runner: Runner, folder: Path | None = None) -> CliResult:
     """What the program answered. Raises EngineError when it could not be run (gone, stopped at the
     limit)."""
     with tempfile.TemporaryDirectory(prefix="athena-sign-in-") as tmp, call_limits(CallLimits(TIMEOUT_S)):
-        return runner(CliCall(argv, None, program_env(engine_id), Path(tmp)))
+        return runner(CliCall(argv, None, program_env(engine_id, folder), Path(tmp)))
 
 
 def _claude(said: CliResult) -> SignIn:
@@ -114,12 +116,14 @@ def _codex(said: CliResult) -> SignIn:
     return SignIn("unknown", "Codex did not say it is signed in with ChatGPT: run `codex login`")
 
 
-def read(engine_id: EngineId, program: str, *, runner: Runner | None = None) -> SignIn:
-    """Asks the program now, whatever is kept. `program` is its full path."""
+def read(
+    engine_id: EngineId, program: str, *, runner: Runner | None = None, folder: Path | None = None
+) -> SignIn:
+    """Asks the program now, whatever is kept. `program` is its full path, `folder` as in `program_env`."""
     run = runner or RUNNER or run_cli
     try:
         if engine_id == "claude_code":
-            return _claude(_ask([program, "auth", "status", "--json"], engine_id, run))
+            return _claude(_ask([program, "auth", "status", "--json"], engine_id, run, folder))
         if engine_id == "codex":
             return _codex(_ask([program, "login", "status"], engine_id, run))
     except EngineError as e:

@@ -4,6 +4,7 @@ export declare const ENGINE_ENV: string[];
 export declare const EMPTY_ROOT: string;
 export declare const SHOWCASE_ROOT: string;
 export declare const SHOWCASE_PORTS: { daemon: number; window: number };
+export declare const EMPTY_PORTS: { daemon: number; window: number };
 export declare function runId(now?: Date): string;
 export interface Plan {
   args: string[];
@@ -11,9 +12,13 @@ export interface Plan {
   dataDir: string | null;
   run: string | null;
   left: string[];
+  /** empty: puts her ears and her quick voice into the fresh folder, when ATHENA_LIVE_FROM names where they are. */
+  fill: { command: string; args: string[] } | null;
   /** showcase: the seed, run from the repository's root before the window (ADR 0098). */
   seed: { command: string; args: string[] } | null;
-  /** showcase browser: the window's dev server, instead of the app. */
+  /** empty browser: what serves the fresh folder. */
+  daemon: { command: string; args: string[] } | null;
+  /** showcase browser, empty browser: the window's dev server, instead of the app. */
   browser: { port: number; origin: string } | null;
 }
 export declare function plan(

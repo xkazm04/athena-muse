@@ -45,7 +45,8 @@ registerProcessor("athena-tap", AthenaTap);`;
 
 let tapUrl: string | null = null;
 
-function problemOf(e: unknown): MicProblem {
+/** What the browser's refusal means. */
+export function problemOf(e: unknown): MicProblem {
   const name = e instanceof DOMException || e instanceof Error ? e.name : "";
   if (name === "NotAllowedError" || name === "SecurityError") return "denied";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "none";

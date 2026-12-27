@@ -36,6 +36,11 @@ export function usdOf(n: number, opts: Intl.NumberFormatOptions = {}): string {
   return dollarsOf(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...opts }).format(n));
 }
 
+/** A sum a person sets, as people write it: "$20", and "$12.50" when it has cents. */
+export function wholeUsdOf(n: number): string {
+  return usdOf(n, Number.isInteger(n) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {});
+}
+
 /** A stamp as a date and a time ("22 Dec 2026, 14:02"); empty when it cannot be read. */
 export function stampOf(at: string | number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }): string {
   const d = at instanceof Date ? at : new Date(at);

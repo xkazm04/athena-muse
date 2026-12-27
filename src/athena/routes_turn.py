@@ -1,6 +1,6 @@
 """Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run and Stop on it, Settings'
-(routes_settings.py), which shares this module's key custody and engine announcement, and one engine
-before it is chosen (routes_engines.py)."""
+(routes_settings.py), which shares this module's key custody and engine announcement, one engine before it
+is chosen (routes_engines.py), and what she is asked in the first meeting (meeting.py)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
-from athena import routes_engines, routes_settings
+from athena import meeting, routes_engines, routes_settings
 from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
 from athena.engine import EngineError, cli
@@ -149,4 +149,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/turns/{id}/stop", stop_turn, methods=["POST"]),
         *routes_settings.routes(daemon, keys, announce),
         *routes_engines.routes(daemon, keys, lambda: TRANSPORT),
+        *meeting.routes(daemon, keys, lambda: TRANSPORT),
     ]

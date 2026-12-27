@@ -18,7 +18,8 @@ overview in the variant's mind idiom (ADR 0016): five instruments, each a glyph 
 | Data | local | The folder this computer's Athena keeps everything in, and what is in it. |
 | Devices | N paired / none yet / N waiting for you / checking | Pair a phone or another computer: [Devices](devices.md) (ADR 0017). |
 
-Below the instruments, **Show the welcome again** draws the first run again. Nothing already set changes.
+Below the instruments, **Show the welcome again** opens [the first meeting](first-meeting.md) again. Nothing already set
+changes until it is answered anew.
 
 A write that the daemon refuses is shown beside the control that made it, in the daemon's words,
 and the stored choice is shown again.
@@ -239,7 +240,9 @@ and the stored choice is shown again.
   `preview: true` checks every rule and sends nothing. A turn's rules hold (planned, local-only, the
   manifest's hosts, a key, the program on PATH and not signed out, asked again now), and so do the
   spend limits. `key` (an engine on the person's key only, checked as a kept key is) is used for this
-  call only: never stored, logged or answered. Nothing is chosen.
+  call only: never stored, logged or answered. Nothing is chosen. `text` (up to 600 characters, refused above that) is the
+  first meeting's: the person's own words go in place of the test sentence, with one instruction that is the same for
+  everybody (ADR 0113). Every sentence of the record comes with a code, so the paper can be read in Arabic.
 - **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.

@@ -7,7 +7,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from athena import language, spoken
+from athena import language, meeting_words, spoken
 from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, showcase
 from athena.needs import scripted as need_scripted
@@ -600,6 +600,21 @@ def _fetch_json(system: str, user: str) -> str | None:
     return json.dumps({"items": items})
 
 
+def _meeting(system: str, user: str) -> str | None:
+    """What she says in the first meeting (ADR 0113), in the language of the person's words: to the first
+    message a first step and a question, to a question that no model thinks here. None for any other call."""
+    if system == meeting_words.FIRST:
+        kind, words = "first", user
+    elif system.startswith(meeting_words.WHO):
+        kind = "question" if meeting_words.WANTED["question"] in system else "said"
+        words = user.rpartition(meeting_words.JUST_SAID)[2]
+    else:
+        return None
+    topic = _cut(" ".join(words.split()).rstrip(".!?\u061f"), 80)
+    lines = MEETING_AR if ARABIC_LETTER.search(words) else MEETING
+    return lines[kind].format(topic=topic if topic.endswith("\u2026") else f"{topic}.")
+
+
 class ScriptedEngine:
     id: EngineId = "scripted"
     model = "scripted"
@@ -650,9 +665,10 @@ class ScriptedEngine:
                 or _lab_json(system, person)
                 or _showcase_json(system, person)
                 or _fetch_json(system, person)
+                or _meeting(system, person)
             )
         )
-        if answer is not None:  # a twin's, a build-up's or a showcase report's JSON call
+        if answer is not None:  # a twin's, a build-up's or a showcase report's JSON call, or the meeting's
             yield TextDelta(answer)
             yield Usage(input_tokens=prompt, output_tokens=_words(answer))
             return
@@ -761,4 +777,24 @@ SAID_AR: dict[str, str] = {
     "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
     "done": "(محاكاة) تم. \u2068{first}\u2069",
     "aloud": "محاكاة.",
+}
+
+ARABIC_LETTER = re.compile("[\u0620-\u064a]")
+#: Her lines in the first meeting, by what was asked (`_meeting`); the Arabic is a draft as above.
+MEETING: dict[str, str] = {
+    "first": (
+        "(Simulated) You said: {topic} A good first step is to write down what is already decided. "
+        "What has to be true when it is done?"
+    ),
+    "question": "(Simulated) No model thinks here yet, so I cannot answer that. Ask me again with an engine.",
+    "said": "(Simulated) I heard you: {topic} With an engine behind me I would make something of it.",
+}
+MEETING_AR: dict[str, str] = {
+    "first": (
+        "(محاكاة) رسالتك: \u2068{topic}\u2069 "
+        "خطوة أولى جيدة: كتابة ما تقرر حتى الآن. "
+        "ما الذي يجب أن يتحقق عند الانتهاء؟"
+    ),
+    "question": "(محاكاة) لا يفكر نموذج هنا بعد، لذلك لا جواب لدي. بعد اختيار محرك يمكنني الإجابة.",
+    "said": "(محاكاة) وصلتني كلماتك: \u2068{topic}\u2069 مع محرك خلفي يمكنني البناء عليها.",
 }

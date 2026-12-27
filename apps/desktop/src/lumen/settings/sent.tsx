@@ -2,6 +2,7 @@
 // in Settings and in the setup.
 
 import type { CandidateProbe, EngineOption } from "../../lib/contract";
+import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { Refused, usd } from "./parts";
 import "./settings.css";
@@ -9,14 +10,14 @@ import "./settings.css";
 /** What a real try costs, in words, before it is sent. */
 export function costWords(option: EngineOption, probe: CandidateProbe): string {
   if (option.billing === "own_key")
-    return probe.sent.cost_usd !== undefined ? t("settings.try.cost.key", { cost: usd(probe.sent.cost_usd, true) }) : t("settings.try.cost.keyWords", { cost: probe.sent.cost });
+    return probe.sent.cost_usd !== undefined ? t("settings.try.cost.key", { cost: usd(probe.sent.cost_usd, true) }) : t("settings.try.cost.keyWords", { cost: worded(probe.sent).cost });
   if (option.billing === "plan") return t("settings.try.cost.plan");
   return option.destination === "device" ? t("settings.try.cost.device") : t("settings.try.cost.none");
 }
 
 /** What a try sends, or would: who receives it, how it signs in, the exact words, and its size and cost (est.). */
 export function Sent({ probe, after }: { probe: CandidateProbe; after: boolean }) {
-  const s = probe.sent;
+  const s = worded(probe.sent);
   return (
     <div className="lm-st-sec">
       <h3>{after ? t("settings.try.sentHead") : t("settings.try.previewHead")}</h3>

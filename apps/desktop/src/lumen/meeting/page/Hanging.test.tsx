@@ -1,0 +1,331 @@
+// What hangs from the line: every deck answers to the hand and to the keyboard, says by its name what it is, and
+// tells the conversation what was done with it. It decides nothing by itself.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLocale } from "../../locale/t";
+import { hung, quietMeeting } from "../testing/hands";
+import type { Deck, Hanging as Hung } from "../view";
+import { Hanging } from "./Hanging";
+
+function show(deck: Deck, more: Partial<Hung> = {}, keys = false) {
+  const made = quietMeeting({ hanging: hung(deck, more), keys });
+  render(<Hanging view={made.view} meeting={made.meeting} scene={null} calm />);
+  return {
+    ...made,
+    /** The same deck, changed. */
+    now: (next: Deck, changed: Partial<Hung> = {}) => act(() => made.view.setState({ hanging: hung(next, { ...more, ...changed }) })),
+  };
+}
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
+const card = (id: string) => document.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+
+beforeEach(() => vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(() => act(() => f(0)), 0)));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  setLocale("en");
+});
+
+describe("a deck", () => {
+  it("is drawn rolled up first, so that it unrolls even when it is to hang there at once", async () => {
+    show({ kind: "cards", cards: [{ id: "a", title: "One" }] });
+    const deck = document.querySelector<HTMLElement>("[data-deck]")!;
+    expect(deck.dataset.hang).toBe("up");
+    await vi.waitFor(() => expect(deck.dataset.hang).toBe("down"));
+  });
+});
+
+describe("cards", () => {
+  const cards: Deck = {
+    kind: "cards",
+    keys: true,
+    cards: [
+      { id: "claude", title: "Claude", sub: "Your plan, already signed in", mark: "claude", suggested: true },
+      { id: "chatgpt", title: "ChatGPT", closed: true },
+    ],
+  };
+
+  it("tell which one was touched, and which one the hand is on", () => {
+    const { meeting } = show(cards);
+    fireEvent.pointerEnter(card("chatgpt"));
+    fireEvent.pointerLeave(card("chatgpt"));
+    fireEvent.click(button(/^Claude/));
+    expect(meeting.over.mock.calls).toEqual([["chatgpt"], [null]]);
+    expect(meeting.press.mock.calls).toEqual([["claude"]]);
+  });
+
+  it("can be touched when they are closed: that is how somebody learns why", () => {
+    const { meeting } = show(cards);
+    expect(button("ChatGPT").disabled).toBe(false);
+    fireEvent.click(button("ChatGPT"));
+    expect(meeting.press).toHaveBeenCalledWith("chatgpt");
+  });
+
+  it("follow the keyboard only for somebody who goes by keys: a touch focuses too", () => {
+    const { meeting, view } = show(cards);
+    fireEvent.focus(card("claude"));
+    expect(meeting.over).not.toHaveBeenCalled();
+    act(() => view.setState({ keys: true }));
+    fireEvent.focus(card("claude"));
+    expect(meeting.over).toHaveBeenCalledWith("claude", true);
+  });
+
+  it("say what is on them, with her pick, and the numbers are for the eyes only", () => {
+    show(cards);
+    expect(button(/^Claude/).textContent).toBe("ClaudeYour plan, already signed inAthena's pick1");
+    expect(button("Claude Your plan, already signed in Athena's pick")).toBe(card("claude"));
+  });
+
+  it("show the one that is meant while it is being said, and the one that was taken", () => {
+    const { now } = show(cards);
+    now(cards, { near: "claude" });
+    expect([card("claude").dataset.near, card("chatgpt").dataset.near]).toEqual(["", undefined]);
+    now(cards, { took: "chatgpt" });
+    expect([card("claude").dataset.took, card("chatgpt").dataset.took]).toEqual([undefined, ""]);
+  });
+});
+
+describe("her voices", () => {
+  const voices = (on: "af_heart" | "bf_emma" | null): Deck => ({
+    kind: "voices",
+    on,
+    voices: [
+      { id: "af_heart", name: "Heart", accent: "American" },
+      { id: "bf_emma", name: "Emma", accent: "British" },
+    ],
+  });
+  const use = (id: string) => within(card(id)).getAllByRole<HTMLButtonElement>("button").at(-1)!;
+
+  it("are heard with one touch and taken with another", () => {
+    const { meeting } = show(voices("af_heart"));
+    fireEvent.click(button("Hear Emma, British"));
+    fireEvent.click(use("af_heart"));
+    expect(meeting.press.mock.calls).toEqual([["bf_emma"]]);
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "keep" }]]);
+  });
+
+  it("offer only the one that is heard to the keyboard, and the keyboard goes with it", () => {
+    const { now } = show(voices("af_heart"));
+    expect([use("af_heart").tabIndex, use("bf_emma").tabIndex]).toEqual([0, -1]);
+    button("Hear Heart, American").focus();
+    now(voices("bf_emma"));
+    expect(document.activeElement).toBe(button("Hear Emma, British"));
+    expect(button("Hear Emma, British").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("leave the keyboard alone when it is somewhere else", () => {
+    const { now } = show(voices("af_heart"));
+    now(voices("bf_emma"));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("her manner", () => {
+  const field = (more: Partial<Extract<Deck, { kind: "manner" }>> = {}): Deck => ({ kind: "manner", at: [1, 1], on: "11", held: false, title: "Even and balanced", sample: "Your ten o'clock is at eleven now.", ...more });
+  /** jsdom draws nothing: the field is 660 by 384 here, twice its design. */
+  function place(share: [number, number], type: string) {
+    const svg = screen.getByRole("img", { name: "From plain to kind, and from short to full" });
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50, width: 660, height: 384 } as DOMRect);
+    act(() => void svg.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 100 + share[0] * 660, clientY: 50 + share[1] * 384 })));
+  }
+
+  it("is where the hand puts the ring, from plain and short at the top left to kind and full at the bottom right", () => {
+    const { meeting, now } = show(field());
+    place([78 / 330, 44 / 192], "pointerdown");
+    now(field({ held: true }));
+    place([(78 + 2 * 87) / 330, (44 + 2 * 52) / 192], "pointermove");
+    place([(78 + 87) / 330, (44 + 52) / 192], "pointerup");
+    const at = meeting.deck.mock.calls.map(([a]) => a as { do: string; at: [number, number]; held: boolean });
+    expect(at.map((a) => [a.at.map((v) => Math.round(v * 100) / 100), a.held])).toEqual([[[0, 0], true], [[2, 2], true], [[1, 1], false]]);
+  });
+
+  it("does not move under a hand that only passes", () => {
+    const { meeting } = show(field());
+    place([0.5, 0.5], "pointermove");
+    expect(meeting.deck).not.toHaveBeenCalled();
+  });
+
+  it("is mirrored where people read from the right: plain is where the line begins", () => {
+    setLocale("ar");
+    const { meeting } = show(field());
+    const svg = document.querySelector("svg[role=img]")!;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 330, height: 192 } as DOMRect);
+    act(() => void svg.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 330 - 78, clientY: 44 })));
+    expect(meeting.deck).toHaveBeenCalledWith({ do: "move", at: [expect.closeTo(0, 5), 0], held: true });
+  });
+
+  it("stands there with the sentence it makes, and says that the news in it is made up", () => {
+    const { now } = show(field());
+    expect(screen.getByText("Your ten o'clock is at eleven now.")).toBeTruthy();
+    expect(screen.getByText(/The news is made up\.$/)).toBeTruthy();
+    now(field({ on: "20", sample: "Good news. You have an extra hour." }));
+    expect(screen.getByText("Good news. You have an extra hour.")).toBeTruthy();
+  });
+
+  it("is kept with a button, and its name is told when it changes", () => {
+    const { meeting } = show(field());
+    fireEvent.click(button("This is right"));
+    expect(meeting.deck).toHaveBeenCalledWith({ do: "keep" });
+    expect(screen.getByRole("heading", { name: "Even and balanced" }).getAttribute("aria-live")).toBe("polite");
+  });
+});
+
+describe("the paper", () => {
+  const words = "My wish is to sell my car, and here is every word that goes out with it, however long it gets on the way.";
+  const paper = (more: Partial<Extract<Deck, { kind: "paper" }>> = {}): Deck => ({
+    kind: "paper",
+    no: "Don't send",
+    how: "Sign on the line.",
+    rows: [
+      { term: "What I'd send, word for word", text: words, long: true },
+      { term: "It costs", text: "About $0.01, est." },
+    ],
+    ...more,
+  });
+
+  it("shows every word that goes out, in a box that can be read to its end by keyboard", () => {
+    show(paper());
+    const box = screen.getByRole("region", { name: "What I'd send, word for word, all of it" });
+    expect(box.textContent).toBe(words);
+    expect(box.tabIndex).toBe(0);
+    expect(screen.getByText("It costs").nextElementSibling!.textContent).toBe("About $0.01, est.");
+    expect(screen.getByText("Sign on the line.")).toBeTruthy();
+  });
+
+  it("says in one sentence what the instruction for the machine says, and shows all of it at a touch", () => {
+    show(paper({ rows: [{ term: "What goes with it", text: "You are Athena. Answer in at most 45 words.", long: true, fine: true, short: "Who I am, and to be brief." }] }));
+    expect(screen.queryByText("You are Athena. Answer in at most 45 words.")).toBeNull();
+    fireEvent.click(button("Show all of it"));
+    expect(screen.getByRole("region", { name: "What goes with it, all of it" }).textContent).toBe("You are Athena. Answer in at most 45 words.");
+    expect(screen.queryByRole("button", { name: "Show all of it" })).toBeNull();
+  });
+
+  it("has what holds from then on under everything else, across the whole paper", () => {
+    show(paper({ rows: [{ term: "From then on", text: "I think with Claude.", then: true }, { term: "It costs", text: "About $0.01, est." }] }));
+    const terms = [...document.querySelectorAll(".lm-mt-paper dt")];
+    expect(terms.map((x) => x.textContent)).toEqual(["It costs", "From then on"]);
+    expect(terms[1]!.closest(".lm-mt-paper__then")!.textContent).toBe("From then onI think with Claude.");
+  });
+
+  it("has a way not to send it, and none that sends it: that is done on the line", () => {
+    const { meeting } = show(paper());
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(button("Don't send"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "other" }]]);
+    expect(meeting.press).not.toHaveBeenCalled();
+  });
+
+  it("asks for no signature while it is being put together, or when something is wrong with it", () => {
+    const { now } = show(paper({ rows: [], how: "", busy: true }));
+    expect(screen.getByText("I'm putting it together")).toBeTruthy();
+    now(paper({ problem: "The network is down." }));
+    expect(screen.getByRole("alert").textContent).toBe("The network is down.");
+    expect(screen.queryByText("Sign on the line.")).toBeNull();
+  });
+});
+
+describe("what an engine still needs", () => {
+  const ready = (more: Partial<Extract<Deck, { kind: "ready" }>> = {}): Deck => ({
+    kind: "ready",
+    mark: "claude",
+    title: "Sign in with Claude Code",
+    reason: "Run `claude auth login` once.",
+    commands: ["claude auth login"],
+    checking: false,
+    found: false,
+    ...more,
+  });
+  const clipboard = (writeText: () => Promise<void>) => vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+
+  it("names the command, and copies it", async () => {
+    const write = vi.fn(async () => {});
+    clipboard(write);
+    show(ready());
+    expect([...document.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["claude auth login", "claude auth login"]);
+    const copy = button("Copy claude auth login");
+    fireEvent.click(copy);
+    await vi.waitFor(() => expect(copy.textContent).toBe("Copied"));
+    expect(write).toHaveBeenCalledWith("claude auth login");
+  });
+
+  it("says so when it could not be copied", async () => {
+    clipboard(async () => Promise.reject(new Error("no")));
+    show(ready());
+    fireEvent.click(button("Copy claude auth login"));
+    await vi.waitFor(() => expect(button("Copy claude auth login").textContent).toBe("Could not copy"));
+  });
+
+  it("is looked for by itself, and at once when somebody asks", () => {
+    const { meeting, now } = show(ready());
+    expect(screen.getByRole("status").textContent).toBe("I look every few seconds");
+    fireEvent.click(button("Look again"));
+    now(ready({ checking: true }));
+    expect(screen.getByRole("status").textContent).toBe("Looking");
+    expect(button("Look again").disabled).toBe(true);
+    now(ready({ found: true }));
+    expect(screen.getByRole("status").textContent).toBe("It's here");
+    fireEvent.click(button("Take another one"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "check" }], [{ do: "other" }]]);
+  });
+});
+
+describe("a key", () => {
+  const key = (more: Partial<Extract<Deck, { kind: "key" }>> = {}): Deck => ({ kind: "key", provider: "openai", kept: false, busy: false, problem: "", ...more });
+  const field = () => screen.getByLabelText<HTMLInputElement>(/key$/);
+  const write = (text: string) => fireEvent.input(field(), { target: { value: text } });
+
+  it("is handed on as it was typed and leaves the page in the same moment", () => {
+    const { meeting } = show(key());
+    expect(field().type).toBe("password");
+    expect(button("Seal it").disabled).toBe(true);
+    write("  not-a-real-key  ");
+    fireEvent.click(button("Seal it"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "save", key: "not-a-real-key" }]]);
+    expect(field().value).toBe("");
+    expect(document.body.innerHTML).not.toContain("not-a-real-key");
+    expect(button("Seal it").disabled).toBe(true);
+  });
+
+  it("goes nowhere when there is none, or while one is being sealed", () => {
+    const { meeting, now } = show(key());
+    fireEvent.submit(field().form!);
+    write("not-a-real-key");
+    now(key({ busy: true }));
+    fireEvent.submit(field().form!);
+    expect(meeting.deck).not.toHaveBeenCalled();
+    expect(button("Sealing").disabled).toBe(true);
+  });
+
+  it("has its field ready, unless somebody is writing to her", async () => {
+    show(key());
+    await vi.waitFor(() => expect(document.activeElement).toBe(field()));
+    cleanup();
+    const foot = document.body.appendChild(document.createElement("input"));
+    foot.value = "Which one is";
+    foot.focus();
+    show(key());
+    await vi.waitFor(() => expect(document.querySelector<HTMLElement>("[data-deck]")!.dataset.hang).toBe("down"));
+    expect(document.activeElement).toBe(foot);
+    foot.remove();
+  });
+
+  it("that is here already can be used without seeing it", () => {
+    const { meeting } = show(key({ kept: true }));
+    expect(screen.getByText("There is a key here already")).toBeTruthy();
+    fireEvent.click(button("Use the one that is here"));
+    fireEvent.click(button("Take another one"));
+    expect(meeting.deck.mock.calls).toEqual([[{ do: "keep" }], [{ do: "other" }]]);
+  });
+
+  it("that is refused says why, and the next one can be pasted right away", async () => {
+    const { now } = show(key());
+    await vi.waitFor(() => expect(document.activeElement).toBe(field()));
+    // a browser takes the keyboard from a field that is closed
+    now(key({ busy: true }));
+    field().blur();
+    now(key({ problem: "OpenAI does not know this key." }));
+    expect(screen.getByRole("alert").textContent).toBe("OpenAI does not know this key.");
+    expect(document.activeElement).toBe(field());
+  });
+});

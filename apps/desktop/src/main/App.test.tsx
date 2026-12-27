@@ -10,10 +10,15 @@ import { isRedirected, parseHash, toHash } from "./route";
 import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
 import { DEFAULT_LOOK } from "../ui/look";
+import { FRESH, readKept, writeKept, type Kept } from "../lumen/meeting/kept";
+import { PREF_KEYS, readLocalPrefs, useLocalPrefs } from "../lumen/prefs";
+import { firstPicture } from "../lumen/service/first";
+import { useWritten } from "../lumen/shell/state";
 
 vi.mock("../lib/api");
 vi.mock("../lib/windows");
-vi.mock("../theme/Backdrop", () => ({ Backdrop: () => null }));
+// the first meeting has its own tests; here it is only what a new person sees
+vi.mock("../lumen/meeting/page/Meeting", () => ({ MeetingPage: () => <main aria-label="The first meeting" /> }));
 vi.mock("../lib/daemon", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/daemon")>()),
   getConnection: vi.fn(),
@@ -66,22 +71,68 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  firstPicture(false);
 });
 
 describe("boot", () => {
-  it("wakes with the seal, then shows the reason verbatim and retries when the daemon is down", async () => {
+  it("shows the reason verbatim and retries when the daemon is down", async () => {
     vi.mocked(daemon.getConnection).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
     await boot();
     expect(screen.getByText("Athena's background service is not reachable")).toBeTruthy();
     daemonAnswers(muse);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
-    expect(document.querySelector("[data-lumen]")).toBeTruthy();
+    expect(document.querySelector("[data-lumen]:not(.lm-wake)")).toBeTruthy();
   });
 
-  it("opens the setup at its engine step when there is no key and the person has not skipped it", async () => {
+  it("lets a new person meet her first, in a window of its own", async () => {
     daemonAnswers(noKey);
     await boot();
-    expect(window.location.hash).toBe("#setup/engine");
+    expect(window.location.hash).toBe("#meet");
+    expect(await screen.findByRole("main", { name: "The first meeting" })).toBeTruthy();
+    expect(document.querySelector("[data-lumen]:not(.lm-wake)")).toBeNull();
+  });
+
+  it("keeps her line in the window until the meeting has drawn its own, and gives way to the app at once", async () => {
+    const line = () => document.querySelector<HTMLElement>(".lm-wake");
+    let answer: (at: { url: string; token: string }) => void = () => undefined;
+    daemonAnswers(noKey);
+    vi.mocked(daemon.getConnection).mockReturnValue(new Promise((r) => (answer = r)));
+    await boot();
+    expect(screen.getByText("Waking Athena").getAttribute("role")).toBe("status");
+    expect(line()!.dataset.gone).toBeUndefined();
+    await act(async () => answer({ url: "http://127.0.0.1:1", token: "t" }));
+    expect(await screen.findByRole("main", { name: "The first meeting" })).toBeTruthy();
+    expect(line()!.dataset.gone).toBeUndefined();
+    act(() => firstPicture(true));
+    expect(line()!.dataset.gone).toBe("");
+    fireEvent.transitionEnd(line()!);
+    expect(line()).toBeNull();
+    // the welcome is left, and opened again from Settings
+    act(() => firstPicture(false));
+    expect(line()!.dataset.gone).toBeUndefined();
+    await act(async () => useMain.getState().navigate(parseHash("#projects")));
+    expect(line()!.dataset.gone).toBe("");
+  });
+
+  it("starts in the light the person has, and keeps the one the settings carry for the next start", async () => {
+    localStorage.setItem(PREF_KEYS.palette, "pearl");
+    act(() => useLocalPrefs.getState().reread());
+    vi.mocked(daemon.getConnection).mockReturnValue(new Promise(() => undefined));
+    await boot();
+    expect(document.querySelector<HTMLElement>(".lm-wake")!.dataset.palette).toBe("pearl");
+    // chosen in another window
+    act(() => useMain.setState({ settings: { look: { ...DEFAULT_LOOK, palette: "dune" } } as never }));
+    expect(readLocalPrefs().palette).toBe("dune");
+    act(() => useMain.setState({ settings: { look: { ...DEFAULT_LOOK, light_by: "clock" } } as never }));
+    expect(localStorage.getItem("athena.lumen.lightBy")).toBe("clock");
+  });
+
+  it("leaves whoever chose the plain setup pages where they are", async () => {
+    window.location.hash = "#setup/tone";
+    resetMain();
+    daemonAnswers(noKey);
+    await boot();
+    expect(window.location.hash).toBe("#setup/tone");
   });
 
   it("opens a showcase window on the shell, labelled simulated, without the first run", async () => {
@@ -113,6 +164,59 @@ describe("boot", () => {
     await boot();
     expect(screen.getByText("Simulated")).toBeTruthy();
     expect(window.location.hash).not.toContain("setup");
+  });
+});
+
+describe("a meeting before this start", () => {
+  const MIDDLE: Kept = {
+    ...FRESH,
+    at: "light",
+    name: "Alex",
+    wish: { text: "I want to sell my car.", short: "sell my car", picture: "own" },
+    did: ["engine", "voice"],
+    awake: true,
+  };
+  const start = async (hash: string, kept: Kept, engine = muse) => {
+    writeKept(kept);
+    window.location.hash = hash;
+    resetMain();
+    daemonAnswers(engine);
+    vi.mocked(api.chores).mockResolvedValue([]);
+    vi.mocked(api.needs).mockResolvedValue({ needs: [] } as never);
+    await boot();
+  };
+  const wait = (ms: number) => act(async () => new Promise((r) => setTimeout(r, ms)));
+  afterEach(() => useWritten.setState({ text: "", seq: 0 }));
+
+  it("goes on when it was broken off in the middle", async () => {
+    await start("", MIDDLE);
+    expect(window.location.hash).toBe("#meet");
+    expect(readKept()).toEqual(MIDDLE);
+  });
+
+  it("does not take the window from a page it was opened on", async () => {
+    await start("#projects", MIDDLE);
+    expect(window.location.hash).toBe("#projects");
+    expect(readKept()).toEqual(MIDDLE);
+  });
+
+  it("is over when they left it: what was on their mind waits at home, and nothing stays in the window", async () => {
+    await start("#setup/tone", { ...MIDDLE, left: true });
+    expect(readKept().left).toBe(true);
+    await act(async () => useMain.getState().navigate({ view: "home" }));
+    await wait(200);
+    expect(useWritten.getState().text).toBe("I want to sell my car.");
+    expect([readKept().done, JSON.stringify({ ...localStorage }).includes("car")]).toEqual([true, false]);
+  });
+
+  it("that waited for its first message goes on without an engine, and is over with one", async () => {
+    const asleep: Kept = { ...MIDDLE, at: "summary", did: ["voice"], awake: false };
+    await start("", asleep, noKey);
+    expect([window.location.hash, readKept()]).toEqual(["#meet", asleep]);
+    cleanup();
+    await start("", asleep);
+    await wait(200);
+    expect([window.location.hash, readKept().done, useWritten.getState().text]).toEqual(["", true, ""]);
   });
 });
 

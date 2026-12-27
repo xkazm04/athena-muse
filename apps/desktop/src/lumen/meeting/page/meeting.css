@@ -1,0 +1,895 @@
+/* The first meeting (Meeting.tsx, ADR 0113): the ground, her words and yours, the blueprint and the two quiet
+ * strips. What hangs from the line is in decks.css, the row of her forms in ../seats/seats.css; what is drawn
+ * (her, the line, the wires' ways) belongs to ../stage/.
+ *
+ * Everything takes its height from the line (--lm-mt-ly) and its size from the window (--lm-mt-u is one pixel
+ * of the design). The conversation sets both (../talk/places.ts). Hers is cool, yours is warm. */
+
+[data-lumen].lm-mt {
+  --lm-mt-u: calc(1px * var(--lm-mt-z, 1));
+  --lm-mt-up: 0px;
+  --lm-mt-lift: 0px;
+  --lm-mt-drop: 0px;
+  --lm-mt-cx: 0px;
+  --lm-mt-cy: 0px;
+  --lm-mt-ch: 0px;
+  --lm-mt-cw: 0px;
+  --lm-mt-top: calc(52 * var(--lm-mt-u));
+  --lm-mt-foot: calc(62 * var(--lm-mt-u));
+  --lm-mt-over: calc(22 * var(--lm-mt-u));
+  --lm-mt-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+  --lm-mt-halo: 0 0 22px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
+
+  /* her words are the largest text on the page; nothing is under 12 px */
+  --lm-fs-mt-say: clamp(calc(var(--fs-lg) + 3px), 3.5vh, calc(var(--fs-2xl) + 6px));
+  --lm-fs-mt-long: clamp(calc(var(--fs-lg) + 1px), 2.95vh, var(--fs-2xl));
+  --lm-fs-mt-big: clamp(var(--fs-xl), 4.5vh, calc(var(--fs-2xl) + 18px));
+  --lm-fs-mt-thought: clamp(var(--fs-xl), 3.7vh, calc(var(--fs-2xl) + 10px));
+  --lm-fs-mt-end: clamp(calc(var(--fs-lg) + 1px), 2.9vh, calc(var(--fs-2xl) - 2px));
+  --lm-fs-mt-you: clamp(var(--fs-lg), 3vh, var(--fs-2xl));
+  --lm-fs-mt-title: calc((var(--fs-lg) - 0.5px) * var(--lm-mt-z, 1));
+  --lm-fs-mt-text: calc(var(--fs-md) * var(--lm-mt-z, 1));
+  --lm-fs-mt-sub: calc((var(--fs-md) - 1px) * var(--lm-mt-z, 1));
+  --lm-fs-mt-fine: max(var(--fs-xs), calc((var(--fs-xs) + 0.5px) * var(--lm-mt-z, 1)));
+  --lm-fs-mt-name: calc(var(--fs-sm) * var(--lm-mt-z, 1));
+  --lm-fs-mt-value: calc((var(--fs-md) + 0.5px) * var(--lm-mt-z, 1));
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+  font-family: var(--lm-sans);
+  font-size: var(--lm-fs-mt-text);
+  line-height: 1.45;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color 0.9s;
+}
+
+[data-lumen].lm-mt :where(button, input, textarea) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+[data-lumen].lm-mt :where(h2, h3, p, dl, dd, ol) {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  list-style: none;
+}
+
+[data-lumen].lm-mt :where(button) {
+  cursor: pointer;
+}
+
+/* a seat has a ring of its own, around her name (seats/seats.css) */
+[data-lumen].lm-mt :where(button:not(.lm-seat), input, textarea, [tabindex]:not(.lm-seat)):focus-visible {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+[data-lumen] .lm-mt-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- what is drawn ---------- */
+
+[data-lumen] :is(.lm-mt-behind, .lm-mt-string, .lm-mt-wires, .lm-mt-fore, .lm-mt-labels) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-lumen] :is(.lm-mt-behind, .lm-mt-string) canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-mt-wires {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* what is coming glows on the line, in the place where it will break, until she is ready to stand in it */
+[data-lumen] .lm-mt-fore {
+  opacity: 0;
+  transition: opacity 0.5s;
+  background:
+    radial-gradient(ellipse 36vw 2.6px at var(--lm-mt-x) var(--lm-mt-y), var(--lm-mt-near), transparent),
+    radial-gradient(ellipse 30vw 9vh at var(--lm-mt-x) var(--lm-mt-y), color-mix(in srgb, var(--lm-mt-far) 42%, transparent), transparent 72%),
+    radial-gradient(ellipse 52vw 34vh at var(--lm-mt-x) var(--lm-mt-y), color-mix(in srgb, var(--lm-mt-far) 30%, transparent), transparent 74%);
+}
+
+[data-lumen] .lm-mt-fore[data-to="night"] {
+  --lm-mt-near: var(--lm-mt-to-night);
+  --lm-mt-far: var(--lm-mt-to-night-far);
+}
+
+[data-lumen] .lm-mt-fore[data-to="dusk"] {
+  --lm-mt-near: var(--lm-mt-to-dusk);
+  --lm-mt-far: var(--lm-mt-to-dusk-far);
+}
+
+[data-lumen] .lm-mt-fore[data-to="day"] {
+  --lm-mt-near: var(--lm-mt-to-day);
+  --lm-mt-far: var(--lm-mt-to-day-far);
+}
+
+[data-lumen] .lm-mt-fore[data-on] {
+  opacity: 1;
+  transition: opacity 1.5s cubic-bezier(0.3, 0.1, 0.4, 1);
+}
+
+/* ---------- what she says: every word comes up when it is heard ---------- */
+
+[data-lumen] .lm-mt-say {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% - var(--lm-mt-ly) + var(--lm-mt-over) + var(--lm-mt-lift) + var(--lm-mt-up));
+  inline-size: min(34.8em, 88vw);
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--lm-fs-mt-say);
+  font-weight: 430;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+  text-shadow: var(--lm-mt-halo);
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    inset-block-end 0.7s var(--lm-mt-ease);
+}
+
+[data-lumen] .lm-mt-say[data-long] {
+  font-size: var(--lm-fs-mt-long);
+}
+
+[data-lumen] .lm-mt-say[data-big] {
+  font-size: var(--lm-fs-mt-big);
+}
+
+/* what she thought by herself, for the first time: nothing else she says is larger */
+[data-lumen][data-mode="hush"] .lm-mt-say {
+  inline-size: min(36em, 90vw);
+  font-size: var(--lm-fs-mt-thought);
+}
+
+[data-lumen][data-mode="end"] .lm-mt-say {
+  inset-block-end: calc(100% - var(--lm-mt-ly) + 9vh);
+  font-size: var(--lm-fs-mt-end);
+}
+
+[data-lumen] .lm-mt-say[data-off] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-mt-say[data-measure] {
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-say[data-measure] br {
+  display: none;
+}
+
+[data-lumen] .lm-mt-say span {
+  display: inline-block;
+  opacity: 0;
+  translate: 0 0.22em;
+  filter: blur(3px);
+  transition:
+    opacity 0.28s,
+    translate 0.45s var(--lm-mt-ease),
+    filter 0.3s;
+}
+
+[data-lumen] .lm-mt-say span[data-on] {
+  opacity: 1;
+  translate: 0 0;
+  filter: none;
+}
+
+[data-lumen] .lm-mt-say span[data-old] {
+  opacity: 0.62;
+}
+
+[data-lumen] .lm-mt-say small {
+  display: block;
+  margin-block-start: 5px;
+  font-size: var(--lm-fs-mt-sub);
+  font-weight: 430;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+
+[data-lumen] .lm-mt-say small[data-on] {
+  opacity: 1;
+}
+
+/* where she stands in a window of another light, her words are dark on the one and light on the other */
+[data-lumen][data-pane] .lm-mt-say {
+  mix-blend-mode: difference;
+  color: var(--lm-mt-across);
+  text-shadow: none;
+}
+
+[data-lumen][data-pane] .lm-mt-say small {
+  color: inherit;
+}
+
+/* ---------- what you say or type, on the line; hers makes room for it ---------- */
+
+[data-lumen] .lm-mt-you {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% - var(--lm-mt-ly) + 17 * var(--lm-mt-u) + var(--lm-mt-lift));
+  inline-size: fit-content;
+  max-inline-size: min(36em, 88vw);
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--lm-fs-mt-you);
+  font-weight: 470;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--lm-mt-you);
+  text-shadow: var(--lm-mt-halo);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 calc(100% + 17 * var(--lm-mt-u));
+  clip-path: inset(-30px -60px 100%);
+  transition:
+    translate 0.34s cubic-bezier(0.45, 0, 0.35, 1),
+    clip-path 0.34s cubic-bezier(0.45, 0, 0.35, 1),
+    opacity 0.12s 0.24s;
+}
+
+[data-lumen] .lm-mt-you[data-on] {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(-30px -60px calc(-17 * var(--lm-mt-u)));
+  transition:
+    translate 0.3s var(--lm-mt-ease),
+    clip-path 0.3s var(--lm-mt-ease),
+    opacity 0.12s;
+}
+
+[data-lumen] .lm-mt-you[data-done] {
+  opacity: 0.74;
+}
+
+/* ---------- a quiet line under the line, and the invitation before the first touch ---------- */
+
+/* below the reach of her voice */
+[data-lumen] .lm-mt-note {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--lm-mt-ly) + 54 * var(--lm-mt-u));
+  inline-size: fit-content;
+  max-inline-size: min(52em, 88vw);
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--lm-mt-dim);
+  opacity: 0;
+  transition:
+    opacity 0.4s,
+    inset-block-start 0.7s var(--lm-mt-ease);
+}
+
+/* the cards are there: it stands under them */
+[data-lumen] .lm-mt-note[data-under] {
+  inset-block: auto calc(var(--lm-mt-foot) + 6 * var(--lm-mt-u));
+  padding: 3px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 88%, transparent);
+  font-size: var(--lm-fs-mt-sub);
+}
+
+/* nothing hangs there while the whole blueprint is open */
+[data-lumen][data-blueprint] .lm-mt-note[data-under] {
+  inset-block: calc(var(--lm-mt-ly) + 40 * var(--lm-mt-u)) auto;
+}
+
+[data-lumen][data-mode="end"] .lm-mt-note {
+  inset-block-start: calc(var(--lm-mt-ly) + 8.6vh);
+}
+
+[data-lumen] .lm-mt-note[data-on] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-mt-note b {
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-hint {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--lm-mt-ly) + 40 * var(--lm-mt-u));
+  text-align: center;
+  font-size: var(--lm-fs-mt-end);
+  line-height: 1.3;
+  color: var(--lm-mt-ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-mt-hint[data-on] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-mt-hint small {
+  display: block;
+  margin-block-start: 7px;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mt-pen {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-mt-ly);
+  inline-size: min(calc(760 * var(--lm-mt-u)), 92vw);
+  block-size: calc(150 * var(--lm-mt-u));
+  margin-inline: auto;
+  translate: 0 -50%;
+  cursor: crosshair;
+  touch-action: none;
+}
+[data-lumen] .lm-mt-pen__here {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(50% + 5 * var(--lm-mt-u));
+  text-align: center;
+  font-size: var(--lm-fs-mt-sub);
+  color: var(--lm-mt-you);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+[data-lumen] .lm-mt-pen__here[data-on] {
+  opacity: 0.85;
+}
+
+/* ---------- the blueprint: every part of her on a wire. Dashed is open, solid is decided ---------- */
+
+[data-lumen] .lm-mt-labels {
+  padding: var(--lm-mt-top) 22px var(--lm-mt-foot);
+  /* the stage counts from the left, whichever way the words run */
+  direction: ltr;
+}
+
+[data-lumen] :is(.lm-mt-labels, .lm-mt-wires) {
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-mt-label {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  justify-items: start;
+  padding-block-end: 7px;
+  text-align: start;
+  cursor: default;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-mt-label[data-side="right"] {
+  justify-items: end;
+  text-align: end;
+}
+
+/* what she is made of may run behind a label: the ground comes a little closer there */
+[data-lumen] .lm-mt-label::before {
+  content: "";
+  position: absolute;
+  inset: -12px -30px 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 94%, transparent) 26px calc(100% - 26px), transparent);
+  /* as far down as its last line of words, however many there are */
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 14px calc(100% - 9px), transparent);
+}
+
+[data-lumen] .lm-mt-label > * {
+  position: relative;
+}
+
+[data-lumen] .lm-mt-label:not([data-at=""]) {
+  opacity: 1;
+}
+
+[data-lumen] .lm-mt-label__name {
+  font-size: var(--lm-fs-mt-name);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+  transition: color 0.6s;
+}
+
+[data-lumen] .lm-mt-label__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--lm-fs-mt-value);
+  font-weight: 540;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0.86;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-mt-label__value svg {
+  flex: none;
+  block-size: calc(15 * var(--lm-mt-u));
+  inline-size: auto;
+}
+
+/* her mind works on something while the conversation goes on */
+[data-lumen] .lm-mt-label__busy {
+  font-size: var(--lm-fs-mt-name);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-label[data-now] .lm-mt-label__name {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-label[data-now]:is([data-label="twin"], [data-label="habit"]) .lm-mt-label__name {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-label:is([data-now], [data-lit]) .lm-mt-label__value {
+  opacity: 1;
+}
+
+/* an answer arrives in your colour and cools into hers */
+[data-lumen] .lm-mt-label[data-lit] .lm-mt-label__value {
+  animation: lm-mt-arrive 2.6s both;
+}
+
+@keyframes lm-mt-arrive {
+  0%,
+  30% {
+    color: var(--lm-mt-you);
+  }
+  100% {
+    color: var(--lm-mt-ink);
+  }
+}
+
+[data-lumen][data-blueprint] .lm-mt-label:is([data-at="set"], [data-at="later"]) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+[data-lumen][data-blueprint] .lm-mt-label:enabled:hover .lm-mt-label__value {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] [data-wire] {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+[data-lumen] [data-wire] path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.2;
+}
+
+[data-lumen] [data-wire] circle {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.4;
+  transition: fill 0.5s;
+}
+
+[data-lumen] [data-wire]:is([data-at="open"], [data-at="later"]) {
+  opacity: 0.46;
+}
+
+[data-lumen] [data-wire]:is([data-at="open"], [data-at="later"]) path {
+  stroke-dasharray: 4 5;
+}
+
+[data-lumen] [data-wire][data-at="set"] {
+  opacity: 0.6;
+}
+
+[data-lumen] [data-wire][data-at="set"] circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] [data-wire]:is([data-now], [data-lit]) {
+  opacity: 1;
+}
+
+[data-lumen] :is([data-wire="twin"], [data-wire="habit"]) :is(path, circle) {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] :is([data-wire="twin"], [data-wire="habit"])[data-at="set"] circle {
+  fill: var(--lm-mt-you);
+}
+
+[data-lumen][data-blueprint] [data-wire]:not([data-at=""]) {
+  opacity: 0.95;
+}
+
+/* she opens her eyes, or shows what she has made, or your twin stands beside her: nobody reads labels then */
+[data-lumen]:not([data-blueprint]):is([data-mode="hush"], [data-mode="show"], [data-mode="pair"], [data-mode="end"]) :is(.lm-mt-labels, .lm-mt-wires) {
+  opacity: 0;
+}
+
+/* while one form gives way to another, the wires let go of her */
+[data-lumen][data-turning]:not([data-blueprint]) .lm-mt-wires {
+  opacity: 0.12;
+}
+
+[data-lumen][data-turning]:not([data-blueprint]) .lm-mt-labels {
+  opacity: 0.45;
+}
+
+/* ---------- what she works on meanwhile: its picture stands small in the free corner, and this is under it ---------- */
+
+[data-lumen] .lm-mt-work {
+  position: absolute;
+  inset-block-start: calc(var(--lm-mt-cy) + 4 * var(--lm-mt-u));
+  inset-inline-start: calc(var(--lm-mt-cx) - var(--lm-mt-cw) / 2);
+  inline-size: var(--lm-mt-cw);
+  /* the corner is counted from the left, whichever way the words run */
+  direction: ltr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.7s,
+    visibility 0.7s,
+    inset-block-start 0.7s var(--lm-mt-ease),
+    inset-inline-start 0.7s var(--lm-mt-ease);
+}
+
+/* the words wait for the picture, which comes from where it was large */
+[data-lumen] .lm-mt-work[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 1.5s, 1.5s, 0s, 0s;
+}
+
+[data-lumen] .lm-mt-work button {
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+  padding: 4px 6px 6px;
+  border-radius: 10px;
+  text-align: center;
+  text-shadow: var(--lm-mt-halo);
+}
+
+/* the picture is part of what is touched */
+[data-lumen] .lm-mt-work button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--lm-mt-ch)) 0 0;
+}
+
+[data-lumen] .lm-mt-work__what {
+  position: relative;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--lm-fs-mt-value);
+  font-weight: 540;
+  line-height: 1.3;
+  text-wrap: balance;
+  color: var(--lm-mt-ink);
+}
+
+/* how far she is, and under a hand where it leads: one takes the place of the other */
+[data-lumen] .lm-mt-work__says {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  font-size: var(--lm-fs-mt-name);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-mt-work__says > * {
+  grid-area: 1 / 1;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-mt-work__says > :last-child {
+  color: var(--lm-mt-you);
+  opacity: 0;
+}
+
+[data-lumen] .lm-mt-work button:enabled:is(:hover, :focus-visible) .lm-mt-work__says > :first-child {
+  opacity: 0;
+}
+
+[data-lumen] .lm-mt-work button:enabled:is(:hover, :focus-visible) .lm-mt-work__says > :last-child {
+  opacity: 1;
+}
+
+/* she needs something from them for it */
+[data-lumen] .lm-mt-work:is([data-at="asks"], [data-at="done"]) .lm-mt-work__says {
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- the strips: quiet, and out of the way while she introduces herself ---------- */
+
+[data-lumen] :is(.lm-mt-top, .lm-mt-foot) {
+  position: absolute;
+  inset-inline: 0;
+  align-items: center;
+  padding-inline: 22px;
+  font-size: var(--lm-fs-mt-sub);
+}
+
+[data-lumen] .lm-mt-top {
+  inset-block-start: 0;
+  block-size: var(--lm-mt-top);
+  display: flex;
+  justify-content: space-between;
+}
+
+[data-lumen] .lm-mt-foot {
+  inset-block-end: 0;
+  block-size: var(--lm-mt-foot);
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, calc(360 * var(--lm-mt-u))) 1fr;
+  gap: 20px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+
+[data-lumen] .lm-mt-foot[data-on] {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-lumen] .lm-mt-foot__end {
+  text-align: end;
+}
+
+[data-lumen] .lm-mt-foot__place {
+  margin-inline-start: 8px;
+  color: var(--lm-mt-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] :is(.lm-mt-top, .lm-mt-foot) button {
+  padding: 7px 11px;
+  border-radius: 9px;
+  color: var(--lm-mt-dim);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+[data-lumen] :is(.lm-mt-top, .lm-mt-foot) button:enabled:hover {
+  color: var(--lm-mt-ink);
+  background: var(--lm-mt-glass);
+}
+
+/* the words stand on the page's own ground, whoever she is and whatever of her reaches up here */
+[data-lumen] .lm-mt-top nav {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  transition:
+    opacity 0.6s,
+    visibility 0.6s;
+}
+
+[data-lumen] .lm-mt-top nav::before {
+  content: "";
+  position: absolute;
+  inset: -4px -14px -6px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 88%, transparent);
+  filter: blur(9px);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-mt-top nav > * {
+  position: relative;
+}
+
+/* until her first question there is only the line and her words; the sound, the light and the way out come
+   with a hand at the top, or with the keyboard */
+[data-lumen][data-mode="intro"]:not([data-ears="open"], [data-ears="coming"], :has(.lm-mt-foot[data-on])) .lm-mt-top:not(:hover, :focus-within) nav {
+  opacity: 0;
+}
+
+[data-lumen][data-mode="end"] .lm-mt-top nav {
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-lumen] .lm-mt-top .lm-mt-mark {
+  padding: 4px;
+  color: var(--lm-mt-ink);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.8s,
+    visibility 0.8s;
+}
+
+[data-lumen] .lm-mt-top .lm-mt-mark[data-on] {
+  opacity: 0.9;
+  visibility: visible;
+}
+
+[data-lumen][data-mode="end"] .lm-mt-top .lm-mt-mark {
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-lumen] .lm-mt-theta {
+  display: block;
+  inline-size: calc(32 * var(--lm-mt-u));
+  block-size: calc(32 * var(--lm-mt-u));
+  overflow: visible;
+}
+
+/* the open microphone: the dot is lit on every screen, and one touch turns it off */
+[data-lumen] .lm-mt-ear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-mt-ear i {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-dim);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+
+[data-lumen] .lm-mt-top .lm-mt-ear:is([data-ears="open"], [data-ears="coming"]) {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-mt-ear[data-ears="open"] i {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 calc(4px + 16px * var(--lm-mt-level, 0)) var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-ear[data-ears="coming"] i {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+  animation: lm-mt-soon 1.6s ease-in-out infinite;
+}
+
+@keyframes lm-mt-soon {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+[data-lumen] .lm-mt-talk {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+[data-lumen] .lm-mt-talk::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 2px;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-faint) 15% 85%, transparent);
+}
+
+[data-lumen] .lm-mt-talk:is(:focus-within, [data-ears="open"])::after {
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-you) 15% 85%, transparent);
+}
+
+[data-lumen] .lm-mt-talk input {
+  inline-size: 100%;
+  block-size: calc(38 * var(--lm-mt-u));
+  padding-inline: 40px;
+  text-align: center;
+  font-size: var(--lm-fs-mt-text);
+  user-select: text;
+  cursor: text;
+}
+
+[data-lumen] .lm-mt-talk input:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-mt-talk input::placeholder {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+/* your name is written on the line, not in the field */
+[data-lumen] .lm-mt-talk[data-naming] input:not(:placeholder-shown) {
+  color: transparent;
+  caret-color: transparent;
+}
+
+[data-lumen] .lm-mt-foot .lm-mt-dot {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(50% - 17px);
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+}
+
+[data-lumen] .lm-mt-dot i {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mt-talk[data-ears="open"] .lm-mt-dot i {
+  background: var(--lm-mt-you);
+  scale: calc(1 + 0.9 * var(--lm-mt-level, 0));
+}
+
+/* the whole blueprint is open: its labels are what can be touched */
+[data-lumen][data-blueprint] :is(.lm-mt-foot__start, .lm-mt-foot__end) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------- small windows, and less movement ---------- */
+
+@media (max-height: 760px) {
+  [data-lumen].lm-mt {
+    --lm-mt-foot: 54px;
+    --lm-mt-over: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen].lm-mt,
+  [data-lumen].lm-mt :is(*, *::before, *::after) {
+    transition-duration: 0.01s;
+    transition-delay: 0s;
+    animation: none;
+  }
+}

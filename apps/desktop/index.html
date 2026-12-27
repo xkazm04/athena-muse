@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="./src-tauri/icons/32x32.png" />
     <title>Athena</title>
+    <script>
+      // The window's first colour, before anything of hers is here: the ground of the light this person has
+      // (src/main/ground.test.ts holds it to palettes.css and to the clock).
+      (function () {
+        var light = null;
+        try {
+          var hour = new Date().getHours();
+          var clock = localStorage.getItem("athena.lumen.lightBy") === "clock";
+          light = clock ? (hour < 7 || hour > 20 ? "lumen" : hour < 17 ? "pearl" : "dune") : localStorage.getItem("athena.lumen.palette");
+        } catch (e) {}
+        document.documentElement.style.background = { pearl: "#f4f0e8", dune: "#120b0b" }[light] || "#04060c";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,12 +1,14 @@
-# The setup - Athena's first run in Lumen
+# The setup - the first run's settings by hand, in Lumen
 
 Built 2026-12-22 (the port's wave 1, the setup track). Design: the Lumen prototype's setup in
 `docs/concepts/next-gen-ui/` (`DESIGN.md` "First run: setting up Athena"). Decision: ADR 0090.
 
 ## What it does
 
-With no engine Athena can run and no Skip, the app opens at `#setup/engine`. Settings' "Show the welcome
-again" opens it too; nothing already set changes.
+Until 2026-12-27 this was the first run. That is [the first meeting](first-meeting.md) now (ADR 0113), and "Set up by
+hand" leads from it to here until an engine works. Whoever came here stays here; at the next start the meeting opens again
+if there is still no engine she can run. The address of each step is the same (`#setup/<step>`), and nothing already set
+changes by opening it.
 
 - **One question at a time, Athena's blueprint behind it.** The question stands mid-stage and the parts
   it fills stand beside it, wired to Athena. A hovered option previews into its part; an answer lands
@@ -158,8 +160,8 @@ decision). In the setup:
   download with its size, the summary's Revisit later; the accounts `GET /connectors` lists (one it does
   not list says so), Slack's token, Slack's examples read by adding Slack to the twin, WhatsApp's import
   (who is in the chat, then the person's own messages), an export the daemon refuses.
-- `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the setup, Skip keeps it shut, a
-  signed engine step keeps it shut; Settings' Show the welcome again opens it ([lumen-settings.md](lumen-settings.md)).
+- `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the meeting and an address of the setup stays the
+  setup, Skip keeps it shut, a signed engine step keeps it shut.
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.
 - `lumen/setup/short.test.ts`: the 768 px block changes no type size, sets why she asks on one line,
   hides an option's second line from sight only, and keeps the sticky foot flush with the card's padding.

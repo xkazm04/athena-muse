@@ -61,9 +61,26 @@ describe("the dev-mode launcher", () => {
     expect(p.browser).toEqual({ port: 1420, origin: "http://localhost:1420" });
   });
 
-  it("keeps a showcase off a person's folder: never with empty, and browser only with showcase", () => {
+  it("serves an empty run to a browser beside an app that is open: ports of its own, no key and no seed", () => {
+    const p = made(["empty", "browser"]);
+    expect(p.seed).toBeNull();
+    expect(p.daemon).toEqual({ command: "uv", args: ["run", "athena-daemon", "--data", p.dataDir, "--port", "8791", "--no-peer"] });
+    expect(p.browser).toEqual({ port: 1421, origin: "http://localhost:1421" });
+    expect(p.env).toMatchObject({ ATHENA_EXTRA_ORIGINS: "http://localhost:1421", VITE_ATHENA_EMPTY_RUN: p.run });
+    expect(p.env).not.toHaveProperty("META_API_KEY");
+    expect(p.env).not.toHaveProperty("VITE_ATHENA_SHOWCASE");
+  });
+
+  it("puts her ears into an empty run from a folder that has them, and only when one is named", () => {
+    expect(made(["empty"]).fill).toBeNull();
+    const p = plan(["empty"], { ...shell, ATHENA_LIVE_FROM: "there" }, { root, now });
+    expect("error" in p ? null : p.fill?.args).toEqual(["run", "python", "scripts/live_files.py", "--from", "there", "--data", join(root, "20261221T150405Z")]);
+    expect(plan(["showcase"], { ...shell, ATHENA_LIVE_FROM: "there" }, { root, now })).toMatchObject({ fill: null });
+  });
+
+  it("keeps a showcase off a person's folder: never with empty, and browser only with one of the two", () => {
     expect(plan(["showcase", "empty"], shell)).toEqual({ error: expect.stringContaining("leave out empty") });
-    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase." });
+    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase or empty." });
     expect(plan(["showcase", "keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
   });
 

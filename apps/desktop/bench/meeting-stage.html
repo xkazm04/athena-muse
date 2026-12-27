@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The stage of the first meeting, by itself</title>
+    <!-- Never built into the app (it is no entry of vite.config.ts). `npx vite --port 1431` in apps/desktop, then
+         /bench/meeting-stage.html. The script says what can be set in the address. -->
+    <link rel="stylesheet" href="./meeting-stage.css" />
+  </head>
+  <body>
+    <div id="root" data-lumen data-palette="lumen">
+      <canvas data-of="stage" aria-hidden="true"></canvas>
+      <canvas data-of="twin" aria-hidden="true"></canvas>
+      <svg data-of="wires" aria-hidden="true"></svg>
+      <div data-of="labels"></div>
+      <canvas data-of="line" aria-hidden="true"></canvas>
+      <p data-of="say"></p>
+      <div id="hand"></div>
+    </div>
+    <script type="module" src="./meeting-stage.ts"></script>
+  </body>
+</html>

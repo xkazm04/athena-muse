@@ -213,14 +213,30 @@ describe("voice (ADR 0069)", () => {
   });
 });
 
-describe("what she calls the person (ADR 0110)", () => {
+describe("the first meeting (ADR 0113, 0110, 0112)", () => {
   it("keeps the person's name, and an empty one takes it away", async () => {
     expect(await called(() => api.setPerson({ name: "Radek" }))).toEqual({ method: "POST", url: "/settings/person", body: { name: "Radek" } });
     expect((await called(() => api.setPerson({ name: "" }))).body).toEqual({ name: "" });
   });
-});
 
-describe("what a window hears and speaks with by itself (ADR 0112)", () => {
+  it("sends the first message through the engine's own try, and leaving ends it", async () => {
+    const body = { text: "I want the garden off my mind." };
+    const gone = new AbortController();
+    expect(await called(() => api.probeCandidate("claude_code", body, gone.signal))).toEqual({ method: "POST", url: "/engines/claude_code/probe", body });
+    expect((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].signal).toBe(gone.signal);
+  });
+
+  it("asks her during the meeting, and leaving ends the call", async () => {
+    const answer = { text: "Yes, you can.", ms: 900, engine: "claude_code", model: "", simulated: false };
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify(answer), { status: 200 })));
+    const gone = new AbortController();
+    const body = { text: "Can I change this later?", kind: "question" as const, about: "They chose the night." };
+    expect(await api.askInMeeting(body, gone.signal)).toEqual(answer);
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect([url, init.method, JSON.parse(init.body as string)]).toEqual(["http://127.0.0.1:1/meeting/ask", "POST", body]);
+    expect(init.signal).toBe(gone.signal);
+  });
+
   it("builds her ears and her quick voice: status, download, and one file's bytes", async () => {
     expect(await called(api.liveStatus)).toMatchObject({ method: "GET", url: "/voice/live" });
     const install = { part: "ears" as const, size_mb: 88 };

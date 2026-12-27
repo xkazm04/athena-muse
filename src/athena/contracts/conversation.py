@@ -247,6 +247,9 @@ class NeedBody(TypedDict):
     """POST /needs: the first words of a need. It is talked to through POST /run with its space id."""
 
     text: str
+    # ADR 0113: what it is about, when its first words hold more than that (a wish the first meeting
+    # asked about); its page is headed by it. Without it, by the words themselves.
+    title: NotRequired[str]
 
 
 class NeedAnswer(TypedDict):

@@ -230,26 +230,39 @@ export interface CandidateProbeBody {
   key?: string;
   /** ADR 0095: say what would leave this computer, and send nothing. */
   preview?: boolean;
+  /**
+   * ADR 0113: the person's own first message, in place of the test sentence, at most MEETING_TEXT_MAX
+   * characters. Everything that goes with it stands in `sent`, before and after.
+   */
+  text?: string;
 }
 
-/** ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. */
+/**
+ * ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. Its
+ * words come with their codes, so the person reads them in their own language before they sign.
+ */
 export interface ProbeSent {
   /** who receives it, and where */
   to: string;
+  to_code?: Phrase;
   /** what signs the call in, in plain words; never the key */
   credential: string;
+  credential_code?: Phrase;
   /** the exact words that leave this computer */
   text: string;
   /** what goes with them */
   framing: string;
+  framing_code?: Phrase;
   characters: number;
   /** est. */
   tokens: number;
   /** in plain words, est. */
   cost: string;
+  cost_code?: Phrase;
   /** est.: the most it may cost before the call, what it counted after */
   cost_usd?: number;
   not_sent: string;
+  not_sent_code?: Phrase;
   /** the call was made to a provider off this computer (even one that then failed) */
   left: boolean;
 }
@@ -263,6 +276,36 @@ export interface CandidateProbe extends Probe {
   /** a plan engine's, read again for this probe */
   sign_in?: PlanSignIn;
   sign_in_reason?: string;
+}
+
+// --- the first meeting (ADR 0113) ----------------------------------------------------------------
+/** Characters of what the person says to her in the first meeting, sent to the engine in one call. */
+export const MEETING_TEXT_MAX = 600;
+/** Characters of what the window tells her about the meeting so far (`MeetingAskBody.about`). */
+export const MEETING_ABOUT_MAX = 1200;
+/** `question`: they asked her something. `said`: they told her something, and she says one thing about it. */
+export type MeetingKind = "question" | "said";
+
+/**
+ * POST /meeting/ask: what the person said in the first meeting that no prepared line answers. It runs on
+ * the engine they chose, never on another, through the spend hold (surface `probe`, tag `meeting`), with no
+ * tool, no file and no memory. Nothing of it is stored but its ledger row.
+ */
+export interface MeetingAskBody {
+  text: string;
+  kind: MeetingKind;
+  /** where the meeting is and what was said so far, in plain words */
+  about?: string;
+}
+
+/** One or two sentences, ready to be read aloud. */
+export interface MeetingAnswer {
+  text: string;
+  /** how long the engine took */
+  ms: number;
+  engine: EngineId;
+  model: string;
+  simulated: boolean;
 }
 
 export interface EngineChoiceBody {
@@ -5909,6 +5952,9 @@ export interface TurnStopped {
 /** POST /needs: the first words of a need. It is talked to through POST /run with its space id. */
 export interface NeedBody {
   text: string;
+  // ADR 0113: what it is about, when its first words hold more than that (a wish the first meeting
+  // asked about); its page is headed by it. Without it, by the words themselves.
+  title?: string;
 }
 
 export interface NeedAnswer {
@@ -8008,7 +8054,9 @@ export const ROUTES = {
   // tone, look and locale (ADR 0082)
   settings_locale: "/settings/locale",
   settings_tone: "/settings/tone",
+  // the first meeting (ADR 0113, 0110)
   settings_person: "/settings/person",
+  meeting_ask: "/meeting/ask",
   // engines and the global cap (ADR 0083)
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",

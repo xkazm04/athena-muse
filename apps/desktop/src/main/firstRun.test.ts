@@ -10,7 +10,7 @@ const blocked: EngineStatus = { ...ready, blocked: "Claude Code is not installed
 beforeEach(() => localStorage.clear());
 
 describe("the first run", () => {
-  it("opens the setup while Athena has no engine she can run", () => {
+  it("opens while Athena has no engine she can run", () => {
     expect(needsSetup(noKey)).toBe(true);
     expect(needsSetup(blocked)).toBe(true);
     expect(needsSetup(ready)).toBe(false);

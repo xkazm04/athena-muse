@@ -5,6 +5,9 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
 
 ## What the person sees
 
+- **The first picture is her line**, across the middle of the window, where the first meeting has it, in the light the
+  person has. A light runs along it while the service starts, and the app or the meeting takes over from it without a
+  cut (`apps/desktop/src/lumen/service/`: `Waking.tsx`, `first.ts`; ADR 0113).
 - **A slow start** is waited for as long as the process lives. After 20 seconds the starting screen says it is
   taking longer than usual.
 - **A start that fails** says why and shows the service's last lines. Try again starts a new one.
@@ -43,3 +46,8 @@ window.
 `the_real_service_comes_back_and_quits_whole` (ignored by default) runs the real service on a new folder: on
 Windows, 2026-12-23, killed outright, it was back in about 5 seconds on another token, and quitting ended its whole
 tree. Not tried: the windows, the tray and her browser's relay in the running app after such a restart.
+
+The first picture was filmed on 2026-12-27 in Edge 159 without a window, on an empty folder and on one with projects:
+from the second start on the chosen light is there in the first frame, and the waiting line and the drawn one are equally
+bright in the three lights. A window that has kept nothing yet is dark for about 0.7 s before a light by day. Not seen:
+the installed app's own window, whose ground before the page is there is set in `tauri.conf.json`.

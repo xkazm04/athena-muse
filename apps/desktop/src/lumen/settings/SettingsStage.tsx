@@ -14,7 +14,6 @@ import { useStageHead, usePrompts } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
-import { useWalk } from "../setup/walk";
 import { useAccountsItem } from "./accounts";
 import { useCostsItem } from "./costs";
 import { useDataItem } from "./data";
@@ -148,13 +147,8 @@ export function SettingsStage({ step }: StageProps) {
     () => [
       {
         label: t("settings.prompt.welcome"),
-        run: () => {
-          // The welcome is the Lumen setup's greeting (ADR 0090): it opens again; nothing already set changes.
-          useWalk.getState().set((w) => {
-            w.seen = false;
-          });
-          navigate({ view: "setup", step: "engine" });
-        },
+        // the first meeting once more (ADR 0113): what is already set stays until it is answered anew
+        run: () => navigate({ view: "meet" }),
       },
       { label: t("settings.prompt.her"), run: () => void toggleAthena() },
       { label: t("settings.prompt.twins"), run: () => navigate({ view: "twins" }) },

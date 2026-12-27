@@ -4,11 +4,8 @@ and then says nothing, and sees the connection closed afterwards."""
 
 from __future__ import annotations
 
-import socket
 import threading
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from typing import Any
 
 import pytest
@@ -21,6 +18,7 @@ from athena.engine.claude_api import ClaudeApiEngine
 from athena.engine.cli import STOPPED, CallLimits, Stop, call_limits, check_stopped
 from athena.engine.meta import LocalEngine, MuseEngine
 from athena.engine.openai_api import OpenAiEngine
+from engine_kit import serving, settled
 
 HEAD = b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n"
 CHAT_WORD = b'data: {"choices":[{"delta":{"content":"Half"}}]}\n\n'
@@ -35,57 +33,6 @@ def busy(wait: float) -> bytes:
     return (
         f"HTTP/1.1 529 Busy\r\nretry-after: {wait}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
     ).encode()
-
-
-class Server:
-    def __init__(self, reply: bytes) -> None:
-        self.reply = reply
-        self.accepted = 0
-        self.closed = 0  # connections the client closed
-        self.sock = socket.create_server(("127.0.0.1", 0))
-        self.url = f"http://127.0.0.1:{self.sock.getsockname()[1]}"
-        self.threads: list[threading.Thread] = []
-
-    def serve(self) -> None:
-        while True:
-            try:
-                conn, _ = self.sock.accept()
-            except OSError:
-                return
-            self.accepted += 1
-            t = threading.Thread(target=self.hold, args=(conn,), daemon=True)
-            self.threads.append(t)
-            t.start()
-
-    def hold(self, conn: socket.socket) -> None:
-        conn.settimeout(10)
-        try:
-            conn.recv(65536)
-            if self.reply:
-                conn.sendall(self.reply)
-            if b"connection: close" in self.reply:
-                conn.shutdown(socket.SHUT_WR)
-            while conn.recv(65536):
-                pass
-            self.closed += 1
-        except ConnectionError:
-            self.closed += 1
-        except OSError:
-            pass
-        finally:
-            conn.close()
-
-
-@contextmanager
-def serving(reply: bytes = b"") -> Iterator[Server]:
-    server = Server(reply)
-    thread = threading.Thread(target=server.serve, daemon=True)
-    thread.start()
-    try:
-        yield server
-    finally:
-        server.sock.close()
-        thread.join(2)
 
 
 def engines(url: str) -> dict[str, Any]:
@@ -117,14 +64,6 @@ def stopped_after(engine: Any, seconds: float) -> tuple[list[Any], str, float]:
             for item in engine.complete([{"role": "user", "content": "hi"}], []):
                 got.append(item)
     return got, err.value.reason, time.monotonic() - pressed[0]
-
-
-def settled(server: Server) -> None:
-    """Every connection was closed by the client and no thread is left on one."""
-    for t in server.threads:
-        t.join(2)
-    assert server.accepted >= 1 and server.closed == server.accepted
-    assert not any(t.is_alive() for t in server.threads)
 
 
 @pytest.mark.parametrize("name", NAMES)

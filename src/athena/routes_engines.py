@@ -1,6 +1,6 @@
 """Routes over one engine before it is chosen (ADR 0095): the models it offers, and the test call that
-tries it. Nothing here chooses an engine or stores anything; the turn routes (routes_turn.py) hold the
-key custody and pass it in."""
+tries it, which in the first meeting carries the person's own first message (ADR 0113). Nothing here
+chooses an engine or stores anything; the turn routes (routes_turn.py) hold the key custody and pass it in."""
 
 from __future__ import annotations
 
@@ -14,8 +14,10 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
+from athena import meeting_words
 from athena.app import Daemon
 from athena.contracts import EngineId
+from athena.driven import attended
 from athena.engine import KEYED, LABELS, candidate, models
 from athena.errors import ApiError
 from athena.keys import KEY_MAX, KeyStore
@@ -87,20 +89,25 @@ def routes(
         data = await _body(request)
         model = _model(data.get("model", ""))
         key = _key(data.get("key"), engine)
+        first = meeting_words.said(data["text"]) if "text" in data else None
         preview = data.get("preview", False)
         if not isinstance(preview, bool):
             raise ApiError("bad_request", "preview is true or false")
         # a CLI engine is asked whether it is signed in, and the call takes seconds: off the event loop
-        tried = await run_in_threadpool(
-            candidate.try_engine,
-            engine,
-            keys,
-            daemon.spend,
-            model=model,
-            key=key,
-            preview=preview,
-            local_only=daemon.settings.local_only(),
-            transport=transport(),
+        tried = await attended(
+            request,
+            lambda: candidate.try_engine(
+                engine,
+                keys,
+                daemon.spend,
+                model=model,
+                key=key,
+                first=first,
+                preview=preview,
+                local_only=daemon.settings.local_only(),
+                transport=transport(),
+                claude_folder=daemon.usage.accounts.folder(),
+            ),
         )
         return JSONResponse(tried)
 

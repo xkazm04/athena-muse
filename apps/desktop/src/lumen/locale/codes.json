@@ -1722,6 +1722,133 @@
     "en": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "slots": []
   },
+  "engines.sent.cost.counted": {
+    "en": "est. {sum}",
+    "slots": [
+      "sum"
+    ]
+  },
+  "engines.sent.cost.most": {
+    "en": "At most est. {sum}",
+    "slots": [
+      "sum"
+    ]
+  },
+  "engines.sent.cost.none": {
+    "en": "Nothing: it runs on this computer",
+    "slots": []
+  },
+  "engines.sent.cost.plan": {
+    "en": "est. $0, inside your plan",
+    "slots": []
+  },
+  "engines.sent.cost.uncounted": {
+    "en": "Unpriced: no cost was counted for this call",
+    "slots": []
+  },
+  "engines.sent.cost.unpriced": {
+    "en": "Unpriced: Athena has no list price for {model}, so it is not estimated",
+    "slots": [
+      "model"
+    ]
+  },
+  "engines.sent.credential.env": {
+    "en": "The {company} key in this computer's environment",
+    "slots": [
+      "company"
+    ]
+  },
+  "engines.sent.credential.kept": {
+    "en": "Your {company} key from the key store",
+    "slots": [
+      "company"
+    ]
+  },
+  "engines.sent.credential.none": {
+    "en": "None",
+    "slots": []
+  },
+  "engines.sent.credential.program": {
+    "en": "{program}'s own sign-in on this computer; Athena never reads it",
+    "slots": [
+      "program"
+    ]
+  },
+  "engines.sent.credential.typed": {
+    "en": "The {company} key typed here, for this call only: it is not stored",
+    "slots": [
+      "company"
+    ]
+  },
+  "engines.sent.never": {
+    "en": "Your files, contacts, memories, other conversations and keys",
+    "slots": []
+  },
+  "engines.sent.to.key": {
+    "en": "{company} ({host})",
+    "slots": [
+      "company",
+      "host"
+    ]
+  },
+  "engines.sent.to.local": {
+    "en": "The local model server on this computer ({host})",
+    "slots": [
+      "host"
+    ]
+  },
+  "engines.sent.to.nowhere": {
+    "en": "Nowhere: the simulated engine answers on this computer",
+    "slots": []
+  },
+  "engines.sent.to.program": {
+    "en": "{company}, through {program} on this computer",
+    "slots": [
+      "company",
+      "program"
+    ]
+  },
+  "engines.sent.with.claude_code": {
+    "en": "Claude Code sends it to {model} with the instruction \"{told}\", Athena's note that the account and the computer are not the person's, and its own request framing, which names the signed-in account's email address, this folder and the system; every tool is off.",
+    "slots": [
+      "model",
+      "told"
+    ]
+  },
+  "engines.sent.with.message": {
+    "en": "As one message to {model}, with a reply bound of {tokens} tokens: no instruction from Athena, no tool, nothing else.",
+    "slots": [
+      "model",
+      "tokens"
+    ]
+  },
+  "engines.sent.with.message.told": {
+    "en": "As one message to {model}, with a reply bound of {tokens} tokens and the instruction \"{told}\" No tool, nothing else.",
+    "slots": [
+      "model",
+      "tokens",
+      "told"
+    ]
+  },
+  "engines.sent.with.nothing": {
+    "en": "Nothing leaves: the simulated engine answers here, and labels its reply so.",
+    "slots": []
+  },
+  "engines.sent.with.program": {
+    "en": "{program} sends it to {model} with its own request framing; every tool is off.",
+    "slots": [
+      "model",
+      "program"
+    ]
+  },
+  "engines.sent.with.program.told": {
+    "en": "{program} sends it to {model} with the instruction \"{told}\" and its own request framing; every tool is off.",
+    "slots": [
+      "model",
+      "program",
+      "told"
+    ]
+  },
   "engines.signed_out.claude": {
     "en": "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan",
     "slots": []

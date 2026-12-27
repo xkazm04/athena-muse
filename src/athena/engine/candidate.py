@@ -4,6 +4,9 @@ with a record of exactly what leaves this computer, said before anything does.
 - The request is one message, `TEST_TEXT`, and nothing else of the person's: no instruction from Athena
   (a CLI engine adds its own framing, and the record says which), no tool, no file, no memory. The
   reply is bounded at MAX_TOKENS where the engine takes a bound.
+- In the first meeting (ADR 0113) it is the person's own first message in place of `TEST_TEXT`, with one
+  fixed instruction (`meeting_words.FIRST`). The record quotes that instruction whole and counts it, and the
+  reply is made fit to be read aloud. Every other rule here is the same.
 - `preview` builds the record and checks every rule, and sends nothing.
 - Every rule a turn has holds: a planned engine, local-only and an address off the manifest refuse it;
   a keyed engine needs a key; a plan engine's program must be on PATH and not signed out (asked again
@@ -17,11 +20,14 @@ with a record of exactly what leaves this computer, said before anything does.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
 
+from athena import meeting_words
+from athena.codes import Said, said
 from athena.contracts import CandidateProbe, EngineId, ProbeSent
 from athena.engine import (
     KEYED,
@@ -62,13 +68,18 @@ TEST_TEXT = (
 MAX_TOKENS = 2048
 #: How much of the reply the answer carries.
 REPLY_SHOWN = 600
-NOT_SENT = "Your files, contacts, memories, other conversations and keys"
+NOT_SENT = said("engines.sent.never")
 #: The instruction Claude Code is given when a call has none of its own (`ClaudeCodeEngine._call`).
 CLAUDE_CODE_SYSTEM = "You are Athena."
+#: What stops a first message that came back without a word: nothing was said, so nothing was tried.
+NO_WORDS = "It answered without a word"
 
 
-def messages() -> list[dict[str, Any]]:
-    return [{"role": "user", "content": TEST_TEXT}]
+def messages(first: str | None = None) -> list[dict[str, Any]]:
+    """The test sentence alone, or the person's `first` message with the instruction that goes with it."""
+    if first is None:
+        return [{"role": "user", "content": TEST_TEXT}]
+    return [{"role": "system", "content": meeting_words.FIRST}, {"role": "user", "content": first}]
 
 
 def _host(engine_id: EngineId) -> str:
@@ -79,86 +90,98 @@ def _host(engine_id: EngineId) -> str:
     return parts.netloc or address[0]
 
 
-def _to(engine_id: EngineId) -> str:
-    m = manifest(engine_id)
+def _to(engine_id: EngineId) -> Said:
     if engine_id == "scripted":
-        return "Nowhere: the simulated engine answers on this computer"
+        return said("engines.sent.to.nowhere")
     if engine_id == "local":
-        return f"The local model server on this computer ({_host(engine_id)})"
+        return said("engines.sent.to.local", host=_host(engine_id))
+    company = manifest(engine_id).provider.split(", through ")[0]  # "Anthropic, through Claude Code"
     if engine_id in PROGRAMS:
-        return f"{m.provider} on this computer"  # "Anthropic, through Claude Code"
-    return f"{m.provider} ({_host(engine_id)})"
+        return said("engines.sent.to.program", company=company, program=LABELS[engine_id])
+    return said("engines.sent.to.key", company=company, host=_host(engine_id))
 
 
-def _credential(engine_id: EngineId, keys: KeyStore, typed: bool) -> str:
+def _credential(engine_id: EngineId, keys: KeyStore, typed: bool) -> Said:
     if engine_id in KEYED:
         provider = KEYED[engine_id]
         name = PROVIDER_NAMES[provider]
         if typed:
-            return f"The {name} key typed here, for this call only: it is not stored"
+            return said("engines.sent.credential.typed", company=name)
         if keys.source(provider) == "env":
-            return f"The {name} key in this computer's environment"
-        return f"Your {name} key from the key store"
+            return said("engines.sent.credential.env", company=name)
+        return said("engines.sent.credential.kept", company=name)
     if engine_id in PROGRAMS:
-        return f"{LABELS[engine_id]}'s own sign-in on this computer; Athena never reads it"
-    return "None"
+        return said("engines.sent.credential.program", program=LABELS[engine_id])
+    return said("engines.sent.credential.none")
 
 
-def _text_and_framing(engine_id: EngineId, model: str) -> tuple[str, str]:
+def _text_and_framing(engine_id: EngineId, model: str, first: str | None) -> tuple[str, Said]:
+    words = TEST_TEXT if first is None else first
     if engine_id == "scripted":
-        return TEST_TEXT, "Nothing leaves: the simulated engine answers here, and labels its reply so."
+        return words, said("engines.sent.with.nothing")
     if engine_id == "claude_code":
+        told = CLAUDE_CODE_SYSTEM if first is None else meeting_words.FIRST
         return (
-            transcript(messages(), include_system=False),
-            f'Claude Code sends it to {model} with the instruction "{CLAUDE_CODE_SYSTEM}", '
-            "Athena's note that the account and the computer are not the person's, and its own request "
-            "framing, which names the "
-            "signed-in account's email address, this folder and the system; every tool is off.",
+            transcript(messages(first), include_system=False),
+            said("engines.sent.with.claude_code", model=model, told=told),
         )
     if engine_id in PROGRAMS:
+        program = LABELS[engine_id]
         return (
-            transcript(messages(), include_system=False),
-            f"{LABELS[engine_id]} sends it to {model} with its own request framing; every tool is off.",
+            transcript(messages(first), include_system=False),
+            said("engines.sent.with.program", program=program, model=model)
+            if first is None
+            else said(
+                "engines.sent.with.program.told", program=program, model=model, told=meeting_words.FIRST
+            ),
         )
-    return (
-        TEST_TEXT,
-        f"As one message to {model}, with a reply bound of {MAX_TOKENS:,} tokens: no instruction from "
-        "Athena, no tool, nothing else.",
-    )
+    if first is None:
+        return words, said("engines.sent.with.message", model=model, tokens=MAX_TOKENS)
+    told = meeting_words.FIRST
+    return words, said("engines.sent.with.message.told", model=model, tokens=MAX_TOKENS, told=told)
 
 
 def _cost(
     engine_id: EngineId, model: str, tokens: int, counted: float | None = None
-) -> tuple[str, float | None]:
+) -> tuple[Said, float | None]:
     """The call's cost in words and as a figure, est.: its bound before the call, what it counted after
     (`counted`)."""
     m = manifest(engine_id)
     if m.billing == "plan":
-        return "est. $0, inside your plan", None
+        return said("engines.sent.cost.plan"), None
     if m.billing != "own_key":
-        return "Nothing: it runs on this computer", None
+        return said("engines.sent.cost.none"), None
     if counted is not None:
-        return f"est. {money(counted)}", counted
+        return said("engines.sent.cost.counted", sum=money(counted)), counted
     bound = estimate(model, tokens, MAX_TOKENS)
     if bound is None:
-        return f"Unpriced: Athena has no list price for {model}, so it is not estimated", None
-    return f"At most est. {money(bound)}", bound
+        return said("engines.sent.cost.unpriced", model=model), None
+    return said("engines.sent.cost.most", sum=money(bound)), bound
 
 
-def record(engine_id: EngineId, model: str, keys: KeyStore, *, typed: bool) -> ProbeSent:
+def record(
+    engine_id: EngineId, model: str, keys: KeyStore, *, typed: bool, first: str | None = None
+) -> ProbeSent:
     """What the call sends, or would, before anything is sent."""
-    text, framing = _text_and_framing(engine_id, model)
-    tokens = math.ceil(len(text) / CHARS_PER_TOKEN)
-    words, figure = _cost(engine_id, model, tokens)
+    text, framing = _text_and_framing(engine_id, model, first)
+    characters = len(text) + (len(meeting_words.FIRST) if first is not None else 0)
+    tokens = math.ceil(characters / CHARS_PER_TOKEN)
+    cost, figure = _cost(engine_id, model, tokens)
+    to, credential = _to(engine_id), _credential(engine_id, keys, typed)
     sent: ProbeSent = {
-        "to": _to(engine_id),
-        "credential": _credential(engine_id, keys, typed),
+        "to": to.text,
+        "to_code": to.code,
+        "credential": credential.text,
+        "credential_code": credential.code,
         "text": text,
-        "framing": framing,
-        "characters": len(text),
+        "framing": framing.text,
+        "framing_code": framing.code,
+        "characters": characters,
         "tokens": tokens,
-        "cost": words,
-        "not_sent": NOT_SENT,
+        "cost": cost.text,
+        "cost_code": cost.code,
+        "not_sent": NOT_SENT.text,
+        "not_sent_code": NOT_SENT.code,
         "left": False,
     }
     if figure is not None:
@@ -191,13 +214,16 @@ def try_engine(
     *,
     model: str = "",
     key: str | None = None,
+    first: str | None = None,
     preview: bool = False,
     local_only: bool = False,
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
+    claude_folder: Path | None = None,
 ) -> CandidateProbe:
-    """The test call, or with `preview` its record only. Never raises for the engine: what stopped it
-    is the answer's `error`."""
+    """The test call, or with `preview` its record only; with `first` it carries the person's own first
+    message. Claude Code runs on the account in use (`claude_folder`, ADR 0072), as every other call does.
+    Never raises for the engine: what stopped it is the answer's `error`."""
     cli.look_again()
     chosen = model.strip() or engine_model(engine_id)
     typed = key is not None
@@ -205,7 +231,7 @@ def try_engine(
         "ok": False,
         "engine": engine_id,
         "model": chosen,
-        "sent": record(engine_id, chosen, keys, typed=typed),
+        "sent": record(engine_id, chosen, keys, typed=typed, first=first),
     }
     why = _refused(engine_id, keys, typed=typed, local_only=local_only)
     if why is None and engine_id == "local" and runs_elsewhere(chosen):
@@ -213,8 +239,9 @@ def try_engine(
     if why is None and engine_id in PROGRAMS:
         program = cli.which(PROGRAMS[engine_id])
         if program is not None:  # asked again now: a person may have just signed in
-            found = sign_in.read(engine_id, program)
-            sign_in.remember(engine_id, program, found)
+            found = sign_in.read(engine_id, program, folder=claude_folder)
+            if claude_folder is None:  # what is kept is said of the computer's own sign-in
+                sign_in.remember(engine_id, program, found)
             answer["sign_in"] = found.state
             if found.reason is not None:
                 answer["sign_in_reason"] = found.reason
@@ -226,7 +253,17 @@ def try_engine(
     if preview:
         answer["ok"] = True
         return answer
-    return _call(answer, engine_id, keys, spend, key=key, transport=transport, runner=runner)
+    return _call(
+        answer,
+        engine_id,
+        keys,
+        spend,
+        key=key,
+        first=first,
+        transport=transport,
+        runner=runner,
+        claude_folder=claude_folder,
+    )
 
 
 def _call(
@@ -236,12 +273,11 @@ def _call(
     spend: Spend,
     *,
     key: str | None,
+    first: str | None,
     transport: httpx.BaseTransport | None,
     runner: Runner | None,
+    claude_folder: Path | None,
 ) -> CandidateProbe:
-    from athena.engine.claude_api import ClaudeApiEngine
-    from athena.engine.meta import ChatEngine
-    from athena.engine.openai_api import OpenAiEngine
     from athena.engine.scripted import ScriptedEngine
 
     engine: Engine
@@ -250,22 +286,28 @@ def _call(
             ScriptedEngine()
             if engine_id == "scripted"
             else _construct(
-                engine_id, keys, answer.get("model", ""), key=key, transport=transport, runner=runner
+                engine_id,
+                keys,
+                answer.get("model", ""),
+                key=key,
+                transport=transport,
+                runner=runner,
+                claude_folder=claude_folder,
             )
         )
     except EngineError as e:
         answer["error"] = e.reason
         return answer
-    if isinstance(engine, ChatEngine | ClaudeApiEngine | OpenAiEngine):
-        engine.max_tokens = MAX_TOKENS  # this engine only, built for this call
+    bound_reply(engine)
     answer["model"] = engine.model
     sent = answer["sent"]
+    asked = messages(first)
     parts: list[str] = []
     hold: Hold | None = None
     try:
-        with spend.held(engine, "", messages(), [], surface="probe", tag="candidate") as hold:
+        with spend.held(engine, "", asked, [], surface="probe", tag="candidate") as hold:
             sent["left"] = leaves_device(engine_id)
-            for chunk in hold.watch(engine.complete(messages(), [])):
+            for chunk in hold.watch(engine.complete(asked, [])):
                 if isinstance(chunk, TextDelta):
                     parts.append(chunk.text)
     except SpendRefused as e:  # refused before anything was sent
@@ -279,11 +321,26 @@ def _call(
         close = getattr(engine, "close", None)
         if callable(close):
             close()
-    answer["ok"] = True
     _settled(answer, hold)
     reply = "".join(parts).strip()
+    if first is not None:
+        reply = meeting_words.aloud(reply)
+        if not reply:
+            answer["error"] = NO_WORDS
+            return answer
+    answer["ok"] = True
     answer["reply"] = reply if len(reply) <= REPLY_SHOWN else reply[: REPLY_SHOWN - 1].rstrip() + "…"
     return answer
+
+
+def bound_reply(engine: Engine) -> None:
+    """Bounds the reply of an engine built for one small call, where the engine takes a bound."""
+    from athena.engine.claude_api import ClaudeApiEngine
+    from athena.engine.meta import ChatEngine
+    from athena.engine.openai_api import OpenAiEngine
+
+    if isinstance(engine, ChatEngine | ClaudeApiEngine | OpenAiEngine):
+        engine.max_tokens = MAX_TOKENS
 
 
 def _settled(answer: CandidateProbe, hold: Hold | None) -> None:
@@ -295,10 +352,11 @@ def _settled(answer: CandidateProbe, hold: Hold | None) -> None:
     sent = answer["sent"]
     counted = hold.cost_usd
     if counted is not None:
-        words, figure = _cost(answer["engine"], answer.get("model", ""), sent["tokens"], counted)
-        sent["cost"] = words
+        cost, figure = _cost(answer["engine"], answer.get("model", ""), sent["tokens"], counted)
+        sent["cost"], sent["cost_code"] = cost.text, cost.code
         if figure is not None:
             sent["cost_usd"] = round(figure, 6)
     elif manifest(answer["engine"]).billing == "own_key" and hold.reached:
-        sent["cost"] = "Unpriced: no cost was counted for this call"
+        cost = said("engines.sent.cost.uncounted")
+        sent["cost"], sent["cost_code"] = cost.text, cost.code
         sent.pop("cost_usd", None)

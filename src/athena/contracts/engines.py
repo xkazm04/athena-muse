@@ -97,20 +97,29 @@ class CandidateProbeBody(TypedDict):
     key: NotRequired[str]
     #: ADR 0095: say what would leave this computer, and send nothing.
     preview: NotRequired[bool]
+    #: ADR 0113: the person's own first message, in place of the test sentence, at most MEETING_TEXT_MAX
+    #: characters. Everything that goes with it stands in `sent`, before and after.
+    text: NotRequired[str]
 
 
 class ProbeSent(TypedDict):
-    """ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does."""
+    """ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. Its
+    words come with their codes, so the person reads them in their own language before they sign."""
 
     to: str  # who receives it, and where
+    to_code: NotRequired[Phrase]
     credential: str  # what signs the call in, in plain words; never the key
+    credential_code: NotRequired[Phrase]
     text: str  # the exact words that leave this computer
     framing: str  # what goes with them
+    framing_code: NotRequired[Phrase]
     characters: int
     tokens: int  # est.
     cost: str  # in plain words, est.
+    cost_code: NotRequired[Phrase]
     cost_usd: NotRequired[float]  # est.: the most it may cost before the call, what it counted after
     not_sent: str
+    not_sent_code: NotRequired[Phrase]
     left: bool  # the call was made to a provider off this computer (even one that then failed)
 
 
@@ -122,6 +131,35 @@ class CandidateProbe(Probe):
     reply: NotRequired[str]  # the start of the answer
     sign_in: NotRequired[PlanSignIn]  # a plan engine's, read again for this probe
     sign_in_reason: NotRequired[str]
+
+
+# --- the first meeting (ADR 0113) ----------------------------------------------------------------
+#: Characters of what the person says to her in the first meeting, sent to the engine in one call.
+MEETING_TEXT_MAX = 600
+#: Characters of what the window tells her about the meeting so far (`MeetingAskBody.about`).
+MEETING_ABOUT_MAX = 1200
+#: `question`: they asked her something. `said`: they told her something, and she says one thing about it.
+MeetingKind = Literal["question", "said"]
+
+
+class MeetingAskBody(TypedDict):
+    """POST /meeting/ask: what the person said in the first meeting that no prepared line answers. It runs on
+    the engine they chose, never on another, through the spend hold (surface `probe`, tag `meeting`), with no
+    tool, no file and no memory. Nothing of it is stored but its ledger row."""
+
+    text: str
+    kind: MeetingKind
+    about: NotRequired[str]  # where the meeting is and what was said so far, in plain words
+
+
+class MeetingAnswer(TypedDict):
+    """One or two sentences, ready to be read aloud."""
+
+    text: str
+    ms: int  # how long the engine took
+    engine: EngineId
+    model: str
+    simulated: bool
 
 
 class EngineChoiceBody(TypedDict):
