@@ -393,6 +393,15 @@ was kept with).
   again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
+### What comes with the window, and what later
+
+The window opens with its frame, English and every sheet. A stage comes when it is first shown and the others one after
+another while the window has nothing else to do (`lumen/stages.tsx`); the line of the start stands until the first page
+is there. Another language comes when it is chosen, or before the first word where it was chosen before
+(`lumen/locale/catalogs.ts`); until then the window stays whole in the one it has. The sheets do not wait
+(`lumen/sheets.ts`): one that came late would win over the frame's own rules. A new stage is added to `stages.tsx` and its
+sheets to `sheets.ts`; tests see every stage and language at once (`vite.config.ts`).
+
 ### How much the window draws
 
 Three tiers, `data-tier` on the root (ADR 0120, `ui/tier.ts`, `lumen/theme/tiers.css`):

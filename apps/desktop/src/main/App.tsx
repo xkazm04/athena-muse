@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/api";
 import { getConnection, retryService } from "../lib/daemon";
 import { showcase } from "../lib/dev/devModes";
@@ -10,12 +10,18 @@ import { closeAsleep } from "../lumen/meeting/kept";
 import { useKeptLight, useKeptLocale } from "../lumen/service/boot";
 import { useFirstPicture } from "../lumen/service/first";
 import { Waking } from "../lumen/service/Waking";
-import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
-import { isRedirected, toHash } from "./route";
+import { isLumenRoute, LumenShell, placeOf } from "../lumen/shell/LumenShell";
+import type { StageKey } from "../lumen/shell/types";
+import { bringRest, bringStage, useOnItsWay } from "../lumen/stages";
+import { isRedirected, isTwinRoute, toHash, type Route } from "./route";
 import { useMain } from "./store";
 
 /** The first meeting comes with her stage, her voice and her ears: only a window that shows it loads them. */
 const MeetingPage = lazy(() => import("../lumen/meeting/page/Meeting").then((m) => ({ default: m.MeetingPage })));
+
+/** The stage an address opens on, near enough to have it ready: the shell asks for the right one itself. */
+const stageOf = (r: Route): StageKey =>
+  placeOf(r) ?? (r.view === "setup" ? "setup" : r.view === "buildup" ? "build" : r.view === "settings" ? "settings" : isTwinRoute(r) ? "twins" : r.view === "lumen" ? (r.phase ?? "use") : "home");
 
 type Boot = { phase: "waking" } | { phase: "down"; error: unknown } | { phase: "up" };
 
@@ -28,6 +34,9 @@ export function App() {
   const look = useMain((s) => s.settings?.look);
   const meets = useMain((s) => s.route.view === "meet");
   const drawn = useFirstPicture((s) => s.here);
+  const coming = useOnItsWay((s) => s.stage);
+  /** The window has shown a page: her line does not come back over it for the next one. */
+  const shown = useRef(false);
   useLocale();
   useKeptLocale(language);
   useKeptLight(look);
@@ -52,13 +61,24 @@ export function App() {
 
   useEffect(() => {
     void wake();
+    // read while she wakes: the first page is there when she is
+    void bringStage(stageOf(useMain.getState().route)).catch(() => undefined);
   }, [wake]);
+
+  // The other pages come once this one stands, when the window has nothing else to do.
+  const stands = boot.phase === "up" && !coming;
+  if (boot.phase !== "up") shown.current = false;
+  useEffect(() => {
+    if (!stands || shown.current) return;
+    shown.current = true;
+    void bringRest();
+  }, [stands]);
 
   const up = boot.phase === "up";
   return (
     <>
       {up ? <Shell /> : null}
-      <Waking gone={up && (!meets || drawn)} failed={boot.phase === "down" ? boot : null} onRetry={() => void retryService().then(wake, wake)} />
+      <Waking gone={up && (!coming || shown.current) && (!meets || drawn)} failed={boot.phase === "down" ? boot : null} onRetry={() => void retryService().then(wake, wake)} />
     </>
   );
 }

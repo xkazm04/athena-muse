@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1852
+    "files": 1858
   },
   "groups": [
     {
@@ -2316,6 +2316,7 @@
       "file_paths": [
         "apps/desktop/src/lumen/prefs.test.ts",
         "apps/desktop/src/lumen/prefs.ts",
+        "apps/desktop/src/lumen/sheets.ts",
         "apps/desktop/src/lumen/shell/Bar.tsx",
         "apps/desktop/src/lumen/shell/Dock.tsx",
         "apps/desktop/src/lumen/shell/Head.tsx",
@@ -2358,6 +2359,7 @@
         "apps/desktop/src/lumen/shell/voice-prose.test.tsx",
         "apps/desktop/src/lumen/shell/words.test.ts",
         "apps/desktop/src/lumen/shell/words.ts",
+        "apps/desktop/src/lumen/stages.test.tsx",
         "apps/desktop/src/lumen/stages.tsx",
         "apps/desktop/src/main/App.test.tsx",
         "apps/desktop/src/main/App.tsx",
@@ -2368,10 +2370,12 @@
         "apps/desktop/src/main/route.ts",
         "apps/desktop/src/main/store.test.ts",
         "apps/desktop/src/main/store.ts",
+        "apps/desktop/src/testing/catalogs.ts",
         "apps/desktop/src/testing/hands.ts",
         "apps/desktop/src/testing/made.ts",
         "apps/desktop/src/testing/quiet.ts",
         "apps/desktop/src/testing/shell.tsx",
+        "apps/desktop/src/testing/stages.ts",
         "apps/desktop/src/testing/tidy.ts"
       ],
       "entry_points": [
@@ -2484,6 +2488,8 @@
         "apps/desktop/src/lumen/locale/ar.use.ts",
         "apps/desktop/src/lumen/locale/ar.voice.ts",
         "apps/desktop/src/lumen/locale/catalog.test.ts",
+        "apps/desktop/src/lumen/locale/catalogs.test.ts",
+        "apps/desktop/src/lumen/locale/catalogs.ts",
         "apps/desktop/src/lumen/locale/check.ts",
         "apps/desktop/src/lumen/locale/codes.json",
         "apps/desktop/src/lumen/locale/cost.ts",

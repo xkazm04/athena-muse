@@ -1,0 +1,48 @@
+// The real one, where a stage comes later (the other tests see every stage at once: vite.config.ts).
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useRegistry } from "./shell/registry";
+import { bringRest, bringStage, useOnItsWay } from "./stages";
+
+vi.mock("../lib/api");
+afterEach(cleanup);
+
+const develop = () => useRegistry.getState().stages.develop!;
+
+describe("a stage that comes later", () => {
+  it("has a stand-in from the start, says it is on its way, and gives its place to the stage", async () => {
+    const standIn = develop();
+    expect(standIn.blueprint).toBe("none");
+    const { container, unmount } = render(<standIn.Component project={null} phase="develop" step={null} />);
+    expect(container.querySelector("[aria-busy]")).toBeTruthy();
+    expect(useOnItsWay.getState().stage).toBe(true);
+    await waitFor(() => expect(develop().Component).not.toBe(standIn.Component), { timeout: 10_000 });
+    unmount(); // the shell draws the stage in its place
+    expect(useOnItsWay.getState().stage).toBe(false);
+  });
+
+  it("is brought once, and every other one when the window is quiet", async () => {
+    const quiet = vi.fn(async () => undefined);
+    await bringRest(quiet);
+    expect(quiet).toHaveBeenCalledTimes(7);
+    const { settings, build, setup } = useRegistry.getState().stages;
+    expect(build!.blueprint).toBe("key");
+    expect(setup!.steps).toBeTypeOf("function");
+    await bringStage("settings");
+    expect(useRegistry.getState().stages.settings).toBe(settings);
+  }, 20_000);
+
+  it("leaves no sheet of its own behind: each comes with the window, in its place", () => {
+    const lumen = "src/lumen"; // vitest runs from apps/desktop
+    const listed = [...readFileSync(`${lumen}/sheets.ts`, "utf8").matchAll(/^import "\.\/(.+)";$/gm)].map((m) => m[1]!);
+    const theirs = readdirSync(lumen, { recursive: true, encoding: "utf8" })
+      .map((f) => f.replaceAll("\\", "/"))
+      .filter((f) => f.endsWith(".css") && !/^(theme|shell|service|meeting\/(?!seats\/))/.test(f));
+    expect([...listed].sort()).toEqual(theirs.sort());
+  });
+
+  it("knows how every card reads before any stage came", () => {
+    expect(Object.keys(useRegistry.getState().cards).sort()).toEqual(expect.arrayContaining(["run_merge", "site_trust", "twin_send", "twin_send_web"]));
+  });
+});
