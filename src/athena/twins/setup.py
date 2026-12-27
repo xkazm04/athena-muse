@@ -8,8 +8,8 @@ the question needs, `coverage` the coverage, `ready` and `readiness`.
 
 Some places fill from the slips, not from the conversation (the pages, the chores, how much it may
 send alone, what it remembers): she cannot write pieces there. A voice piece she writes must be the
-person's own words: the rest of the voice is learned only from their sent mail. A channel piece is
-inked by the account being connected (`sync`), never by a quote.
+person's own words: the rest of the voice is learned only from messages they wrote, sent or pasted. A
+channel piece is inked by the account being connected (`sync`), never by a quote.
 """
 
 from __future__ import annotations
@@ -197,10 +197,11 @@ def panel(
         if web_only(nodes):  # no Gmail: its voice is what the person pastes on the samples slip
             return "samples", None
         speaking = [k for k in connector_kinds(nodes) if k in SPEAKING] or ["gmail"]
-        if not any(connected(daemon, k) for k in speaking):
+        rows = daemon.twins.rows("samples", twin_id)
+        pasted = any(r.get("pasted") and not r.get("channel") for r in rows)  # these need no account
+        if not pasted and not any(connected(daemon, k) for k in speaking):
             return "connect", speaking[0]
-        picked = any(r.get("picked") for r in daemon.twins.rows("samples", twin_id))
-        return ("style", None) if picked else ("samples", None)
+        return ("style", None) if any(r.get("picked") for r in rows) else ("samples", None)
     if place == "knowledge":
         if web_only(nodes):  # no Notion: what it knows is said in the conversation (the business, the offer)
             return None
@@ -416,9 +417,9 @@ class TwinDesign(SketchDesign):
         pasted: dict[str, int] = {}
         for s in samples:
             if s.get("pasted"):
-                pasted[s["channel"]] = pasted.get(s["channel"], 0) + 1
-        for where, n in pasted.items():
-            lines.append(f"- Messages the person pasted for {CHANNEL_LABELS[where].lower()}: {n}")
+                where = CHANNEL_LABELS[s["channel"]].lower() if s.get("channel") else "the voice as a whole"
+                pasted[where] = pasted.get(where, 0) + 1
+        lines += [f"- Messages the person pasted for {where}: {n}" for where, n in pasted.items()]
         titles = [p["title"] for p in twins.rows("pages", self.twin_id) if p.get("picked")]
         lines.append("- Notion pages it may answer from:" + (" (none picked)" if not titles else ""))
         if titles:

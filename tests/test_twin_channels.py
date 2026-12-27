@@ -584,3 +584,61 @@ def test_a_line_whose_messages_cannot_be_read_changes_nothing(
     after = world.get(twin_id)
     assert [c["kind"] for c in after["channels"]] == [c["kind"] for c in before["channels"]]
     assert after["pieces"] == before["pieces"] and after["samples"] == before["samples"]
+
+
+# --- what they sent, seen before it is read (ADR 0111) -------------------------------------------------
+
+
+@pytest.mark.parametrize("line", ["gmail", "outlook", "slack"])
+def test_what_the_person_sent_last_is_shown_with_no_twin_and_nothing_of_it_is_kept(
+    world: ChannelWorld, engine: MissionEngine, daemon: Daemon, line: str
+) -> None:
+    if line == "gmail":
+        world.connect_gmail()
+    else:
+        world.connect_line(line)
+        world.asked_mail() if line == "outlook" else world.asked_chat()
+    r = world.client.get(ROUTE["sent_messages"], params={"channel": line})
+    assert r.status_code == 200, r.text
+    found = r.json()
+    conforms(found, contracts.SentMessages)
+    assert found["channel"] == line and found["messages"]
+    for message in found["messages"]:
+        assert message["words"] > 0 and message["excerpt"] and message["picked"] is False
+        assert "earlier message the person did not write" not in message["excerpt"]
+    assert world.client.get(ROUTE["twins"]).json()["twins"] == []  # no twin was made for it
+    tables = [r["name"] for r in daemon.store.query("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    stored = " ".join(str(dict(r)) for t in tables for r in daemon.store.query(f"SELECT * FROM {t}"))
+    assert all(m["excerpt"][:30] not in stored for m in found["messages"])
+    assert daemon.ledger.page(10)["rows"] == []  # and no engine read it
+
+
+def test_a_mail_handed_on_without_a_word_is_not_among_what_they_wrote(world: ChannelWorld) -> None:
+    world.connect_line("outlook")
+    world.asked_mail()
+    empty = world.graph_message(
+        CONV,
+        "AAMk3=",
+        ACCOUNT,
+        f"{'_' * 32}\r\nFrom: Jana <jana@example.com>\r\nSubject: The scan\r\n\r\nSecret.",
+        "2026-10-29T11:00:00Z",
+    )
+    world.mail[CONV].append(empty)
+    r = world.client.get(ROUTE["sent_messages"], params={"channel": "outlook"})
+    assert [m["id"] for m in r.json()["messages"]] == ["AAMk1="] and "Secret" not in r.text
+
+
+@pytest.mark.parametrize(
+    ("channel", "says"),
+    [
+        (None, "ask for what you sent on Gmail, Outlook or Slack"),
+        ("notion", "ask for what you sent on Gmail, Outlook or Slack"),
+        ("whatsapp", "ask for what you sent on Gmail, Outlook or Slack"),
+        ("slack", "Slack is not connected."),
+    ],
+)
+def test_only_a_connected_account_that_sends_shows_what_was_sent(
+    world: ChannelWorld, channel: str | None, says: str
+) -> None:
+    r = world.client.get(ROUTE["sent_messages"], params={"channel": channel} if channel else {})
+    assert r.status_code == 400 and r.json()["reason"] == says

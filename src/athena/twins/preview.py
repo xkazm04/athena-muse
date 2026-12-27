@@ -24,7 +24,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import style
-from athena.twins.voice import compile_voice
+from athena.twins.voice import agreed, compile_voice
 
 INBOUND_MAX = 600  # characters of the other side's message the preview shows
 
@@ -54,7 +54,7 @@ def key(daemon: Daemon, twin_id: str) -> str:
 
 
 def has_voice(daemon: Daemon, twin_id: str) -> bool:
-    return any(str(n["slot"]) == "voice" and n["confirmed"] for n in daemon.twins.sketch(twin_id)["nodes"])
+    return bool(agreed(daemon.twins.sketch(twin_id)["nodes"]))
 
 
 def kept(daemon: Daemon, twin_id: str) -> TwinPreview | None:
@@ -147,9 +147,7 @@ def snapshot(daemon: Daemon, twin_id: str) -> dict[str, Any]:
     twins = daemon.twins
     chosen = {r["id"]: (int(r["value"]), r["source"]) for r in twins.rows("dials", twin_id)}
     return {
-        "voice": [
-            n["label"] for n in twins.sketch(twin_id)["nodes"] if str(n["slot"]) == "voice" and n["confirmed"]
-        ],
+        "voice": [n["label"] for n in agreed(twins.sketch(twin_id)["nodes"])],
         "dials": {d["label"]: d["value"] for d in style.dials(chosen)},
         "examples": len(twins.rows("examples", twin_id)),
     }

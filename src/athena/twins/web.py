@@ -7,7 +7,9 @@ lets one go alone (reason `web_channel`).
   last look did not find the person signed out (`needs_sign_in`), `disconnected` with no mailbox
   site; a bio link and a comment need nothing but her browser, so they are always `connected`.
 - **Voice.** The person pastes messages they wrote for a channel (`paste`); `compile_voice(channel)`
-  writes under that channel's rewrites and pasted messages.
+  writes under that channel's rewrites and pasted messages. One pasted without a channel is for the
+  voice as a whole (ADR 0111): its voice may be learned from it, and no draft is shown it, because it
+  may have gone to anybody.
 - **Draft.** `draft` is one model call in the project's twin's voice (surface `twin`, one ledger row)
   that files one card the person may edit. An offer starts from the twin's "My offer" fact; with none
   kept, a placeholder fact is added for the person to fill.
@@ -46,6 +48,7 @@ from athena.contracts import (
     PasteBody,
     Sample,
     Site,
+    SketchNode,
     TwinChannel,
     TwinDetail,
     TwinMessageKind,
@@ -54,6 +57,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.twins.decide import DraftFacts, decide
+from athena.twins.rubric import OWN_PASTED
 from athena.twins.setup import WEB_LABELS, cut, not_busy, own_pieces
 from athena.twins.voice import compile_voice
 
@@ -195,32 +199,36 @@ def reach(daemon: Daemon, space_id: str, channel: ChannelKind) -> Reach:
 
 
 def pasted_sample(row: dict[str, Any]) -> Sample:
-    """A pasted message as the samples slip shows it: an excerpt, picked, its text kept in the store."""
+    """A pasted message as the samples slip shows it: an excerpt, picked until the person picks others,
+    its text kept in the store."""
     text = str(row.get("text", ""))
     first = next((line for line in text.splitlines() if line.strip()), "")
+    channel = row.get("channel")
     return {
         "id": row["id"],
-        "to": f"Pasted for {WEB_LABELS[row['channel']].lower()}",
+        "to": f"Pasted for {WEB_LABELS[channel].lower()}" if channel else "Pasted by you",
         "subject": cut(first, 80),
         "date": str(row.get("date", "")),
         "words": int(row.get("words", 0)),
         "excerpt": cut(text, EXCERPT_MAX),
         "suggest": True,
-        "picked": True,
+        "picked": bool(row.get("picked", True)),
+        "pasted": True,
     }
 
 
 def paste(daemon: Daemon, twin_id: str, body: PasteBody) -> TwinDetail:
-    """A message the person wrote, kept as a sample for that channel's voice: trimmed, 1 to PASTE_MAX
-    characters, for a web channel (Gmail learns from the person's sent mail instead). The voice place
-    gets one piece per channel, the person's own (ink), naming the messages it holds."""
+    """A message the person wrote, kept as a sample: trimmed, 1 to PASTE_MAX characters, for a web
+    channel's voice (Gmail learns from the person's sent mail instead) or, with no channel, for the voice
+    as a whole. The voice place gets one piece per channel and one for the whole, the person's own (ink),
+    naming the messages it holds."""
     from athena.twins import view
 
     space_id = str(daemon.twins.row(twin_id)["space_id"])
     not_busy(daemon, space_id)
     raw = cast("dict[str, Any]", body)
     text, channel = raw.get("text"), raw.get("channel")
-    if channel not in WEB_CHANNELS:
+    if "channel" in raw and channel not in WEB_CHANNELS:
         raise ApiError(
             "bad_request", "paste a message for business mail (mail_web), a bio link (bio) or a comment"
         )
@@ -231,11 +239,11 @@ def paste(daemon: Daemon, twin_id: str, body: PasteBody) -> TwinDetail:
         raise ApiError("bad_request", f"paste one message of at most {PASTE_MAX} characters")
     sample = {
         "pasted": True,
-        "channel": channel,
         "text": text,
         "date": date.today().isoformat(),
         "words": len(text.split()),
         "picked": True,
+        **({"channel": channel} if channel else {}),
     }
     daemon.twins.save("samples", twin_id, space_id, mint(PASTE_PREFIX), sample)
     _voice_pieces(daemon, twin_id)
@@ -243,15 +251,44 @@ def paste(daemon: Daemon, twin_id: str, body: PasteBody) -> TwinDetail:
     return view.detail(daemon, twin_id)
 
 
+def unpaste(daemon: Daemon, twin_id: str, sample_id: str) -> None:
+    """The person takes out a message they pasted, and nothing of it stays: not its text, not the words of
+    it a habit was shown in, not a proposal that stood on it alone, nor a fact noticed in it that they have
+    not decided on. What they confirmed stays theirs."""
+    twins = daemon.twins
+    space_id = str(twins.row(twin_id)["space_id"])
+    not_busy(daemon, space_id)
+    found = twins.one("samples", twin_id, sample_id)
+    if found is None or not found.get("pasted"):
+        raise ApiError("unknown_ref", "that is not a message you pasted")
+    sketch = twins.sketch(twin_id)
+    nodes: list[SketchNode] = []
+    for node in sketch["nodes"]:
+        body = cast("dict[str, Any]", node)
+        if sample_id in (body.get("evidence") or []):
+            body["evidence"] = [i for i in body["evidence"] if i != sample_id]
+            if not body["evidence"] and node["origin"] == "athena" and not node["confirmed"]:
+                continue
+        shown = [s for s in body.pop("shown", None) or [] if s["sample"] != sample_id]
+        nodes.append(node if not shown else cast("SketchNode", {**body, "shown": shown}))
+    with daemon.store.tx():
+        twins.put(twin_id, sketch={"nodes": nodes, "edges": sketch["edges"]})
+        for fact in twins.rows("memory", twin_id):
+            if fact.get("sample") == sample_id and "keep" not in fact:
+                twins.drop("memory", twin_id, fact["id"])
+        twins.drop("samples", twin_id, sample_id)
+        _voice_pieces(daemon, twin_id)
+
+
 def _voice_pieces(daemon: Daemon, twin_id: str) -> None:
-    by_channel: dict[str, list[str]] = {}
+    by_channel: dict[ChannelKind | None, list[str]] = {}
     for row in daemon.twins.rows("samples", twin_id):
         if row.get("pasted"):
-            by_channel.setdefault(row["channel"], []).append(row["id"])
+            by_channel.setdefault(row.get("channel"), []).append(row["id"])
     wanted = [
         {
-            "id": f"p-{kind}",
-            "label": f"Your own {WEB_LABELS[cast('ChannelKind', kind)].lower()}: {len(ids)} pasted",
+            "id": f"p-{kind}" if kind else OWN_PASTED,
+            "label": f"Your own {WEB_LABELS[kind].lower() if kind else 'messages'}: {len(ids)} pasted",
             "detail": "Messages you wrote, pasted for its voice",
             "evidence": ids,
         }

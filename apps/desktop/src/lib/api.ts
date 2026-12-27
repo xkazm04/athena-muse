@@ -92,6 +92,7 @@ import {
   type RoutineRun,
   type RunList,
   type SamplesBody,
+  type SentMessages,
   type SayBody,
   type SettingsView,
   type SignInStarted,
@@ -638,8 +639,15 @@ export const twinConfirm = (id: string, pieces: string[]) =>
   request<TwinDetail>("POST", path(ROUTES.twin_confirm, { id }), { pieces } satisfies PiecesBody);
 export const twinDrop = (id: string, pieces: string[]) =>
   request<TwinDetail>("POST", path(ROUTES.twin_drop, { id }), { pieces } satisfies PiecesBody);
-export const twinSamples = (id: string, ids: string[]) =>
-  request<TwinDetail>("POST", path(ROUTES.twin_samples, { id }), { ids } satisfies SamplesBody);
+/** The messages its voice is learned from, by id, pasted ones too: one engine call, then the whole twin,
+ * each line it learned with the words it shows in (`Piece.shown`). Only pasted ones need no account. With
+ * `facts` false only how the person writes is learned, and nothing about them is noticed. */
+export const twinSamples = (id: string, ids: string[], facts = true) =>
+  request<TwinDetail>("POST", path(ROUTES.twin_samples, { id }), (facts ? { ids } : { ids, facts }) satisfies SamplesBody);
+/** What the person sent last from one connected account, to be seen before it is read: nothing of it is
+ * stored, and no engine reads it. */
+export const sentMessages = async (from: SentMessages["channel"]) =>
+  (await request<SentMessages>("GET", `${ROUTES.sent_messages}?channel=${encodeURIComponent(from)}`)).messages;
 export const twinDials = (id: string, body: DialsBody) =>
   request<TwinDetail>("POST", path(ROUTES.twin_dials, { id }), body);
 export const twinPages = (id: string, ids: string[]) =>
@@ -682,9 +690,13 @@ export const twinGoals = async (id: string, body: GoalsBody) =>
   (await request<GoalList>("POST", path(ROUTES.twin_goals, { id }), body)).goals;
 /** How it sounds now: one engine call, kept by the daemon until its voice changes. */
 export const twinPreview = (id: string) => request<TwinPreview>("GET", path(ROUTES.twin_preview, { id }));
-/** A message the person wrote, kept for a web channel's voice; answers the whole twin. */
+/** A message the person wrote, kept for a web channel's voice or, with no channel, for the voice as a
+ * whole (`twinSamples` then learns from it); answers the whole twin. */
 export const twinPaste = (id: string, body: PasteBody) =>
   request<TwinDetail>("POST", path(ROUTES.twin_paste, { id }), body);
+/** Takes out a message they pasted, and all that was learned from it alone; what they confirmed stays. */
+export const twinUnpaste = (id: string, sample: string) =>
+  request<TwinDetail>("DELETE", path(ROUTES.twin_pasted, { id, sample }));
 /** The rule on who and what for a channel, or one thread of it (ADR 0047); all sides empty removes it. */
 export const twinRules = (id: string, body: TwinRuleBody) =>
   request<TwinDetail>("POST", path(ROUTES.twin_rules, { id }), body);

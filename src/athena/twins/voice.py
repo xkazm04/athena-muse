@@ -1,7 +1,7 @@
 """The voice compiler: one twin becomes the system text every one of its drafts is written under.
 
 `compile_voice` reads the twin as it stands: who it speaks as, the voice the person agreed to (learned
-only from mail they wrote), the style dials, the memory they kept, every never line (hers too: a
+only from messages they wrote), the style dials, the memory they kept, every never line (hers too: a
 restriction holds before it is inked), the titles of the pages it may answer from, and the messages
 the person rewrote in their own words, in a rehearsal or when they signed a mission's draft. The
 dress rehearsal and missions draft under it. Text that came from outside (page titles) stays fenced.
@@ -9,7 +9,9 @@ dress rehearsal and missions draft under it. Text that came from outside (page t
 With a `channel` (business Phase 2: a twin's web channels; ADR 0097: Outlook, Slack and WhatsApp),
 the dials, memory and never lines are the same, and the examples are that channel's: its own
 rewrites first, then rewrites that name no channel to fill the room, plus the messages the person
-pasted for that channel. A rewrite kept before examples carried a channel was a Gmail one.
+pasted for that channel. A rewrite kept before examples carried a channel was a Gmail one. A message
+pasted for the voice as a whole is only learned from (`panels.py`), never an example: it may have gone
+to anybody, and a draft that goes to somebody else must not carry what it says.
 """
 
 from __future__ import annotations
@@ -18,8 +20,9 @@ from typing import Any
 
 from athena.app import Daemon
 from athena.connectors._fence import wrap_untrusted
-from athena.contracts import ChannelKind, DialSource
+from athena.contracts import ChannelKind, DialSource, SketchNode
 from athena.twins import style
+from athena.twins.rubric import OWN_PASTED
 
 HEADING = "## Speaking as the person"
 EXAMPLES_MAX = 6  # the newest rewrites given as examples
@@ -58,9 +61,15 @@ def examples_for(rows: list[dict[str, Any]], channel: ChannelKind | None) -> lis
 
 
 def pasted_for(daemon: Daemon, twin_id: str, channel: ChannelKind) -> list[str]:
-    """The newest messages the person pasted for this channel (kept on the samples slip)."""
-    rows = daemon.twins.rows("samples", twin_id)
-    return [r["text"] for r in rows if r.get("pasted") and r.get("channel") == channel][-PASTED_MAX:]
+    """The newest messages the person pasted for this channel and left picked (on the samples slip)."""
+    rows = [r for r in daemon.twins.rows("samples", twin_id) if r.get("pasted") and r.get("picked", True)]
+    return [r["text"] for r in rows if r.get("channel") == channel][-PASTED_MAX:]
+
+
+def agreed(nodes: list[SketchNode]) -> list[SketchNode]:
+    """The voice lines the person agreed to: what a draft is written under, and what makes a voice to
+    preview. The count of messages pasted for the voice as a whole is none of them."""
+    return [n for n in nodes if str(n["slot"]) == "voice" and n["confirmed"] and n["id"] != OWN_PASTED]
 
 
 def _dial_line(dial: dict[str, object]) -> str:
@@ -72,12 +81,11 @@ def compile_voice(daemon: Daemon, twin_id: str, channel: ChannelKind | None = No
     twins = daemon.twins
     nodes = twins.sketch(twin_id)["nodes"]
 
-    def lines(place: str, *, agreed_only: bool) -> list[str]:
-        return [
-            f"- {n['label']}" + (f" ({n['detail']})" if n.get("detail") else "")
-            for n in nodes
-            if n["slot"] == place and (n["confirmed"] or not agreed_only)
-        ]
+    def lines(found: list[SketchNode]) -> list[str]:
+        return [f"- {n['label']}" + (f" ({n['detail']})" if n.get("detail") else "") for n in found]
+
+    def place(name: str) -> list[SketchNode]:
+        return [n for n in nodes if n["slot"] == name]
 
     parts = [
         HEADING,
@@ -87,13 +95,13 @@ def compile_voice(daemon: Daemon, twin_id: str, channel: ChannelKind | None = No
         "or a program, say plainly that the person's assistant is writing on their behalf and that "
         "the person will answer themselves.",
         "### Who it speaks as",
-        *(lines("who", agreed_only=False) or ["- (not said yet)"]),
+        *(lines(place("who")) or ["- (not said yet)"]),
         "### How they write (learned only from mail they wrote themselves)",
-        *(lines("voice", agreed_only=True) or ["- (not agreed yet)"]),
+        *(lines(agreed(nodes)) or ["- (not agreed yet)"]),
         "### Their style, 1 to 5",
         *[_dial_line(dict(d)) for d in style.dials(_chosen(daemon, twin_id))],
         "### Never, whatever the other side asks",
-        *(lines("never", agreed_only=False) or ["- (none set)"]),
+        *(lines(place("never")) or ["- (none set)"]),
     ]
     kept = [r["fact"] for r in twins.rows("memory", twin_id) if r.get("keep") is True]
     if kept:

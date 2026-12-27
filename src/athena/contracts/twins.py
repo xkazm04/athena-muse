@@ -94,6 +94,14 @@ DIAL_MAX = 5
 # unmeasured figure is an omitted key and reads "-", never 0. Percent values are whole numbers 0-100.
 
 
+class PieceShown(TypedDict):
+    """Words of the person's that show how they write: exactly as they stand in that sample, checked by
+    code."""
+
+    sample: str
+    words: str
+
+
 class Piece(TypedDict):
     """One part of a twin, on its place in the document. Origin is computed as a sketch node's is."""
 
@@ -105,6 +113,7 @@ class Piece(TypedDict):
     detail: NotRequired[str]
     quote: NotRequired[str]  # on the person's pieces: their own words it was drawn from, verbatim
     evidence: NotRequired[list[str]]  # the sample ids it was learned from
+    shown: NotRequired[list[PieceShown]]  # ADR 0111: on a line learned from samples, where it shows there
 
 
 class PlaceCoverage(TypedDict):
@@ -142,6 +151,7 @@ class Sample(TypedDict):
     picked: bool  # the person's choice
     why_not: NotRequired[str]  # when she does not suggest it
     channel: NotRequired[ConnectorKind]  # where it was written, when not Gmail (ADR 0097)
+    pasted: NotRequired[bool]  # ADR 0111: they pasted it, so no account was read for it
 
 
 class NotionPage(TypedDict):
@@ -469,6 +479,18 @@ class PiecesBody(TypedDict):
 
 class SamplesBody(TypedDict):
     ids: list[str]
+    #: False: only how the person writes is learned, and nothing about them is noticed for the memory slip
+    #: (the first meeting asks for no more than that, ADR 0111).
+    facts: NotRequired[bool]
+
+
+class SentMessages(TypedDict):
+    """GET /sent-messages?channel=: what the person sent last from one connected account, as the samples slip
+    would show it. Nothing of it is stored, and no engine reads it: it is what they see before they say that
+    she may (ADR 0111)."""
+
+    channel: ConnectorKind
+    messages: list[Sample]
 
 
 class DialsBody(TypedDict):

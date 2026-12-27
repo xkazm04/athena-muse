@@ -327,18 +327,47 @@ def _who(goal: str) -> str:
     return " ".join(words[1:] if len(words) > 1 and words[0] in _VERBS else words)
 
 
+def _samples(user: str) -> dict[str, str]:
+    """The messages a learning call gives her: sample id -> the text inside its fence."""
+    fenced = r"^sample id: (\S+)$.*?^<<<(\S+)\n[^\n]*\n(.*?)\n\2>>>$"
+    return {sample: text for sample, _, text in re.findall(fenced, user, re.M | re.S)}
+
+
+def _shown_in(text: str) -> tuple[str, str, str, str]:
+    """The words of one message the four simulated lines stand on: its greeting, what follows it, its last
+    question and its sign-off, "" for what it does not have."""
+    hello = re.match(r"(?:\S+ )?\S+[,!]|\S+(?: \S+)?", text)
+    asked = re.findall(r"[^.!?]+\?", text)
+    bye = re.search(r"(?:[.!?]\s+|\n\s*)(\S+(?: \S+){0,3})(?<!\?)\Z", text)
+    return (
+        hello.group() if hello else "",
+        " ".join(text[hello.end() :].split()[:7]) if hello else "",
+        asked[-1].strip() if asked else "",
+        bye.group(1) if bye else "",
+    )
+
+
 def _voice(user: str) -> dict[str, Any]:
     ids = re.findall(r"^sample id: (\S+)$", user, re.M) or ["s1"]
+    stands = {sample: _shown_in(text) for sample, text in _samples(user).items()}
 
     def some(*at: int) -> list[str]:
         return list(dict.fromkeys(ids[i % len(ids)] for i in at))
 
+    lines = (
+        ("Warm and short, first name first", some(0, 1, 3)),
+        ("Opens with something specific about their work", some(0, 2)),
+        ("Ends with one clear question", some(1, 2, 3)),
+        ("Signs off the same way every time", some(0, 1, 2, 3)),
+    )
     return {
         "voice": [
-            {"label": "Warm and short, first name first", "evidence": some(0, 1, 3)},
-            {"label": "Opens with something specific about their work", "evidence": some(0, 2)},
-            {"label": "Ends with one clear question", "evidence": some(1, 2, 3)},
-            {"label": "Signs off the same way every time", "evidence": some(0, 1, 2, 3)},
+            {
+                "label": label,
+                "evidence": where,
+                "shown": [{"sample": i, "words": stands[i][n]} for i in where if i in stands],
+            }
+            for n, (label, where) in enumerate(lines)
         ],
         "dials": {
             "formality": 2,

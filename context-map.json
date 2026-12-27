@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 39,
-    "files": 1563
+    "files": 1566
   },
   "groups": [
     {
@@ -1412,6 +1412,7 @@
         "src/athena/twins/rubric.py",
         "src/athena/twins/rules.py",
         "src/athena/twins/setup.py",
+        "src/athena/twins/shown.py",
         "src/athena/twins/store.py",
         "src/athena/twins/style.py",
         "src/athena/twins/threads.py",
@@ -1432,6 +1433,8 @@
         "tests/test_twin_whatsapp.py",
         "tests/test_twins_decide.py",
         "tests/test_twins_overview.py",
+        "tests/test_twins_own_words.py",
+        "tests/test_twins_pasted.py",
         "tests/test_twins_preview.py",
         "tests/test_twins_rehearse.py",
         "tests/test_twins_setup.py",

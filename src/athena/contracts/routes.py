@@ -154,6 +154,8 @@ ROUTES = {
     "routine_runs": "/routines/{id}/runs",
     "status": "/status",
     "twin_paste": "/twins/{id}/paste",
+    "twin_pasted": "/twins/{id}/paste/{sample}",
+    "sent_messages": "/sent-messages",
     "twin_import": "/twins/{id}/import",
     "twin_channels": "/twins/{id}/channels",
     "space_examples": "/spaces/{id}/examples",

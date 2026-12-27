@@ -83,6 +83,24 @@ task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` 
 **Setup** runs on the drafts machinery with `TWIN_RUBRIC` (ADR 0010); readiness is derived from data.
 Played as staged on the scripted engine, readiness runs 14 -> 100 and is ready at frame 9.
 
+**Its voice from pasted messages (ADR 0111).** A twin can learn how the person writes with no account
+connected. `POST /twins/{id}/paste` without a `channel` keeps a message for the voice as a whole, and
+`POST /twins/{id}/samples` learns from pasted messages, alone or beside sent ones. Each line it learned
+carries the few words it shows in (`Piece.shown`: at most 120 characters each, 2 from one message and 12
+on a line). They are the person's own: what the model copied is looked for in the message, kept as the
+message has it, and left out when it does not stand there. The words stay with the line and go with it.
+Of a sent mail nothing more is kept than these words and what the slip shows of it. A message pasted
+without a channel is learned from and never shown to a draft, because it may have gone to anybody. The
+piece that counts such messages is no way of writing: the voice is covered, and can be previewed, from the
+first line the person agrees to. One they take out again is erased (`DELETE /twins/{id}/paste/{sample}`): its text, the
+words of it a line shows in, and every proposal that stood on it alone. What the person confirmed stays theirs.
+
+Only their own words count, pasted or sent: what a mail program marks as somebody else's (a quoted answer, a
+forwarded mail, the line a phone adds) is cut before anything reads it (`own_words` in `reach.py`). `GET
+/sent-messages?channel=` shows what they sent last from a connected account before any of it is read: nothing is
+stored, no engine sees it and no twin is made. With `facts: false`, `/samples` learns how they write and notices
+nothing about them. Tests: `tests/test_twins_pasted.py`, `tests/test_twins_own_words.py`, `tests/test_twin_channels.py`.
+
 **Code.** Daemon: `src/athena/twins/` (store, rubric, setup, voice compiler, `decide`, rehearsal,
 missions, poller), `src/athena/connectors/`. Pages: the Lumen stage in `apps/desktop/src/lumen/twins/`
 ([Twins in Lumen](../lumen-twins.md)) at `#twins`, `#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`,
@@ -99,7 +117,7 @@ are erased with the Project.
 |---|---|
 | Overview | `GET /twins` -> `TwinPage` |
 | Create / one twin | `POST /twins {space_id}` (`""` makes its own Project); `GET /twins/{id}`; `GET /twins/{id}/preview` |
-| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import` |
+| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/paste`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import`; `DELETE /twins/{id}/paste/{sample}`; `GET /sent-messages?channel=` |
 | Rehearsal | `POST /twins/{id}/rehearse {goal}` (one stream for the whole conversation), `/rehearse/mark` |
 | Live | `POST /twins/{id}/golive`, `/pause` |
 | Missions | `POST /twins/{id}/missions`, `GET /twins/{id}/missions/{mid}`, `GET /twins/{id}/threads`, `POST /twins/{id}/goals` |

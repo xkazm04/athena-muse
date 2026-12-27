@@ -80,6 +80,17 @@ def ts_iso(ts: str) -> str:
     return when.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+_QUOTED = re.compile(r"^[ \t]*(?:&gt;|>)(?!(?:&gt;|>){2}).*$\n?", re.M)
+_QUOTED_ON = re.compile(r"^[ \t]*(?:&gt;|>){3}", re.M)
+
+
+def own(text: str) -> str:
+    """What the person wrote themselves in a message of theirs: a line they quote is somebody else's, and
+    three marks quote all that follows."""
+    on = _QUOTED_ON.search(text)
+    return _QUOTED.sub("", text[: on.start()] if on else text)
+
+
 def plain(text: str) -> str:
     """Slack's text as the person wrote it: entities unescaped, links bare, spaces as one."""
     return " ".join(html.unescape(_LINK.sub(r"\1", text)).split())
@@ -256,7 +267,7 @@ def sent_messages(request: Request, me: str, limit: int) -> tuple[int, list[tupl
             to=name if where == "channel" and name else "",
             date=ts_iso(raw["ts"]),
             subject="",
-            text=plain(str(raw.get("text") or "")),
+            text=plain(own(str(raw.get("text") or ""))),
             message_id=raw["ts"],
         )
         out.append((message, where))
@@ -275,7 +286,7 @@ def read_one(request: Request, sample_id: str) -> tuple[int, str]:
             return (status if status >= 300 else 400), ""
         for raw in body.get("messages") or []:
             if isinstance(raw, Mapping) and raw.get("ts") == ts:
-                return status, plain(str(raw.get("text") or ""))
+                return status, plain(own(str(raw.get("text") or "")))
     return 404, ""
 
 

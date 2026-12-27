@@ -2176,6 +2176,15 @@ export const DIAL_MAX = 5;
 // derived number (`readiness`, `coverage`, `ready`, `open_missions`, `waiting_count`, the stats); an
 // unmeasured figure is an omitted key and reads "-", never 0. Percent values are whole numbers 0-100.
 
+/**
+ * Words of the person's that show how they write: exactly as they stand in that sample, checked by
+ * code.
+ */
+export interface PieceShown {
+  sample: string;
+  words: string;
+}
+
 /** One part of a twin, on its place in the document. Origin is computed as a sketch node's is. */
 export interface Piece {
   id: string;
@@ -2190,6 +2199,8 @@ export interface Piece {
   quote?: string;
   /** the sample ids it was learned from */
   evidence?: string[];
+  /** ADR 0111: on a line learned from samples, where it shows there */
+  shown?: PieceShown[];
 }
 
 export type PlaceCoverage = Record<Place, CoverageValue>;
@@ -2226,6 +2237,8 @@ export interface Sample {
   why_not?: string;
   /** where it was written, when not Gmail (ADR 0097) */
   channel?: ConnectorKind;
+  /** ADR 0111: they pasted it, so no account was read for it */
+  pasted?: boolean;
 }
 
 export interface NotionPage {
@@ -2616,6 +2629,21 @@ export interface PiecesBody {
 
 export interface SamplesBody {
   ids: string[];
+  /**
+   * False: only how the person writes is learned, and nothing about them is noticed for the memory slip
+   * (the first meeting asks for no more than that, ADR 0111).
+   */
+  facts?: boolean;
+}
+
+/**
+ * GET /sent-messages?channel=: what the person sent last from one connected account, as the samples slip
+ * would show it. Nothing of it is stored, and no engine reads it: it is what they see before they say that
+ * she may (ADR 0111).
+ */
+export interface SentMessages {
+  channel: ConnectorKind;
+  messages: Sample[];
 }
 
 export interface DialsBody {
@@ -2921,7 +2949,8 @@ export interface RoutineBody {
 /** A message the person wrote, pasted for the voice (a new mailbox has no sent mail). */
 export interface PasteBody {
   text: string;
-  channel: ChannelKind;
+  /** ADR 0111: omitted, it is for the voice of the twin as a whole */
+  channel?: ChannelKind;
 }
 
 /**
@@ -7863,6 +7892,8 @@ export const ROUTES = {
   routine_runs: "/routines/{id}/runs",
   status: "/status",
   twin_paste: "/twins/{id}/paste",
+  twin_pasted: "/twins/{id}/paste/{sample}",
+  sent_messages: "/sent-messages",
   twin_import: "/twins/{id}/import",
   twin_channels: "/twins/{id}/channels",
   space_examples: "/spaces/{id}/examples",

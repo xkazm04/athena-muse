@@ -1,8 +1,8 @@
 """Routes over twins: the overview, setup and its slips, the dress rehearsal, going live and pausing,
 missions (with the recent conversations and suggested goals a new one is given from), and how it
-sounds now (the preview), a message the person pastes for a web channel's voice, a line the person adds
-it to (Gmail, Outlook or Slack, with what they sent there listed for its voice), and the rules on who
-and what it may handle alone (ADR 0047).
+sounds now (the preview), a message the person pastes for its voice, a web channel's or the whole, a
+line the person adds it to (Gmail, Outlook or Slack, with what they sent there listed for its voice), and
+the rules on who and what it may handle alone (ADR 0047).
 
 Every setup change answers the whole `TwinDetail`. The two streams (`say`, `rehearse`) and every call
 that waits on a model or a connected account run off the event loop. A new mission is worked once at
@@ -190,6 +190,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
                     await run_in_threadpool(_work, built, twin_id, mission["id"])
         return JSONResponse(found)
 
+    async def pasted(request: Request) -> Response:
+        twin_id = request.path_params["id"]
+        daemon.twins.row(twin_id)
+        await run_in_threadpool(web.unpaste, daemon, twin_id, request.path_params["sample"])
+        changed(twin_id)
+        return await detail(twin_id)
+
+    async def sent(request: Request) -> Response:
+        return JSONResponse(await run_in_threadpool(panels.sent, daemon, request.query_params.get("channel")))
+
     async def paste(request: Request) -> Response:
         body = await _body(request)
         twin_id = request.path_params["id"]
@@ -211,7 +221,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["twin_drop"], change(lambda d, t, b: setup.drop(d, t, _pieces(b))), methods=["POST"]),
         Route(
             ROUTES["twin_samples"],
-            change(lambda d, e, t, b: panels.pick_samples(d, e, t, b.get("ids")), with_engine=True),
+            change(
+                lambda d, e, t, b: panels.pick_samples(d, e, t, b.get("ids"), b.get("facts", True)),
+                with_engine=True,
+            ),
             methods=["POST"],
         ),
         Route(
@@ -243,5 +256,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["twin_threads"], recent, methods=["GET"]),
         Route(ROUTES["twin_goals"], goals, methods=["POST"]),
         Route(ROUTES["twin_paste"], paste, methods=["POST"]),
+        Route(ROUTES["twin_pasted"], pasted, methods=["DELETE"]),
+        Route(ROUTES["sent_messages"], sent, methods=["GET"]),
         Route(ROUTES["twin_import"], import_chat, methods=["POST"]),
     ]

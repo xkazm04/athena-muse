@@ -28,7 +28,32 @@ from athena.contracts import SAMPLES_MAX, ConnectorKind
 
 EXCERPT_MAX = 200  # the most of a mail's text the twin keeps: what the samples slip shows
 PAGES_MAX = 20
-_QUOTED = re.compile(r"^(On .{0,200} wrote:|-{2,} ?Original Message ?-{2,}|>.*)$", re.M)
+# Where somebody else's words begin in a mail. A quoted line says so itself. Over a quotation mail programs
+# write a dashed line, a block of headers (Outlook), one sentence (Apple Mail) or "On Monday, Ann wrote:",
+# which a program may break in two. The words are those of the languages most of them are written in.
+_DASHED = re.compile(r"-{2,} ?Original Message ?-{2,}|-{3,} ?[^\s-].{2,60}[^\s-] ?-{3,}")
+_HANDED_ON = re.compile(
+    "(?:Begin forwarded message|Anfang der weitergeleiteten Nachricht|Début du message réexpédié|"
+    "Inicio del mensaje reenviado|Inizio messaggio inoltrato|Začátek přeposlané zprávy) ?:"
+)
+_FROM = re.compile("(?:From|Von|De|Da|Van|Od|Fra|Från|От|من) ?:")
+_SUBJECT = re.compile(
+    "(?:Subject|Betreff|Objet|Asunto|Oggetto|Assunto|Onderwerp|Předmět|Predmet|Temat|Emne|Ämne|Тема|"
+    "الموضوع) ?:"
+)
+_HEADERS = 8  # lines between the two at most: the day, to whom, a copy
+_LABEL = re.compile(r"[^:]{1,24}:")
+_WROTE = re.compile(
+    r"(?<!\w)(?:wrote|schrieb|écrit|escribió|scritto|escreveu|schreef|skrev|nap[ií]?sal(?:a|\(a\))?|pisze|"
+    r"napisał(?:a|\(a\))?|пишет|написала?|كتبت?)(?!\w)"
+)
+_DAY_OR_ADDRESS = re.compile(r"[\d@]")
+# What a phone or a mail program signs with is not the person's either.
+_DEVICE = re.compile(
+    "Sent from (?:my|Mail for|Outlook for) .{2,40}|Get Outlook for .{2,30}|Von meinem .{2,30} gesendet|"
+    "Envoyé de mon .{2,30}|Enviado desde mi .{2,30}|Inviato da(?:l mio)? .{2,30}|Odesláno z.{2,30}|"
+    "Wysłane z .{2,30}"
+)
 _FORWARD = re.compile(r"^\s*(fwd?|fw)\s*:", re.I)
 _CREATED = re.compile(r"created page ([0-9a-f]{32})")
 _PERSONAL = re.compile(r"\b(journal|diary|personal|private)\b", re.I)
@@ -78,9 +103,41 @@ def _request(connectors: Connectors, kind: ConnectorKind, method: str, url: str,
 
 
 def own_words(text: str) -> str:
-    """The person's own words in a sent mail: everything above the first quoted line."""
-    found = _QUOTED.search(text)
-    return (text[: found.start()] if found else text).strip()
+    """The words of the one who wrote a mail: everything above the first line that is somebody else's, however
+    their mail program marks it. What no program marked cannot be told apart."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").split("\n")
+    for i, line in enumerate(lines):
+        theirs = _theirs(lines, i, line.strip())
+        if theirs is not None:
+            lines = lines[:theirs]
+            break
+    return "\n".join(lines).strip()
+
+
+def _theirs(lines: list[str], i: int, line: str) -> int | None:
+    """The line from which on nothing is the writer's any more, when this one tells."""
+    if line.startswith(">"):
+        above = next((k for k in range(i - 1, -1, -1) if lines[k].strip()), None)
+        return i if above is None or not lines[above].rstrip().endswith(":") else _sentence(lines, above)
+    if line.endswith(":") and _WROTE.search(line[-160:]):
+        start = _sentence(lines, i)
+        if line.startswith("On ") or _DAY_OR_ADDRESS.search(line + lines[start]):
+            return start
+    after = [lines[k].strip().lstrip("*_ ") for k in range(i + 1, min(i + 2 + _HEADERS, len(lines)))]
+    if line.count("_") >= 20 and not line.strip("_ ") and after and _LABEL.match(after[0]):
+        return i
+    if _FROM.match(line.lstrip("*_ ")):
+        block = after[: after.index("")] if "" in after else after
+        if any(_SUBJECT.match(x) for x in block):
+            return i
+    return i if _DASHED.fullmatch(line) or _HANDED_ON.match(line) or _DEVICE.fullmatch(line) else None
+
+
+def _sentence(lines: list[str], i: int) -> int:
+    """Where "On Monday, Ann wrote:" begins: a mail program breaks a long one, always after a word."""
+    before = lines[i - 1].strip() if i else ""
+    broken = len(before) >= 30 and before[-1] not in ".!?:" and _DAY_OR_ADDRESS.search(before)
+    return i - 1 if broken else i
 
 
 def excerpt(text: str, limit: int = EXCERPT_MAX) -> str:

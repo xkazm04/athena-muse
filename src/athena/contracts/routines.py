@@ -131,7 +131,7 @@ class PasteBody(TypedDict):
     """A message the person wrote, pasted for the voice (a new mailbox has no sent mail)."""
 
     text: str
-    channel: ChannelKind
+    channel: NotRequired[ChannelKind]  # ADR 0111: omitted, it is for the voice of the twin as a whole
 
 
 class ImportBody(TypedDict):

@@ -258,6 +258,7 @@ FENCES: dict[str, Fence] = {
     "athena.connectors._fence.wrap_untrusted": THE_FENCE,
     "athena.connectors.service.fenced": A_TWIN,  # mail and Notion: only a twin reads a connector
     "athena.connectors.service.Service._attempt": A_TWIN,
+    "athena.engine.scripted._samples": THE_FENCE,
     "athena.engine.scripted._twin_json": THE_FENCE,
     "athena.lab.lookup._look_up": A_LOOKUP,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand

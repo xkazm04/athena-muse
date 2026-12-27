@@ -75,6 +75,12 @@ describe("api paths", () => {
       url: "/twins/tw_1/paste",
       body: { text: "Hi", channel: "bio" },
     });
+    // for the voice as a whole: no channel is named
+    expect((await called(() => api.twinPaste("tw_1", { text: "Hi" }))).body).toEqual({ text: "Hi" });
+    expect(await called(() => api.twinUnpaste("tw_1", "p/1"))).toMatchObject({ method: "DELETE", url: expect.stringContaining("/twins/tw_1/paste/p%2F1") as string });
+    // what they write about themselves is only looked for where the page says so
+    expect((await called(() => api.twinSamples("tw_1", ["s1"]))).body).toEqual({ ids: ["s1"] });
+    expect((await called(() => api.twinSamples("tw_1", ["s1"], false))).body).toEqual({ ids: ["s1"], facts: false });
   });
 });
 

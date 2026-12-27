@@ -260,8 +260,8 @@ _KEPT = ("text", "imported", "chat")
 
 
 def samples(twins: Twins, twin_id: str) -> list[Sample]:
-    """The sent mail the slip lists, then the messages the person pasted for a web channel, each as a
-    sample it learns from (its text stays in the store; the slip shows an excerpt)."""
+    """The sent mail the slip lists, then the messages the person pasted, each as a sample it learns from
+    (its text stays in the store; the slip shows an excerpt)."""
     return [
         web.pasted_sample(r)
         if r.get("pasted")

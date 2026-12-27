@@ -1703,6 +1703,20 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s1",
             "s2",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "Hi Mira,"
+            },
+            {
+              "sample": "s2",
+              "words": "Hey!"
+            },
+            {
+              "sample": "s4",
+              "words": "All sorted,"
+            }
           ]
         },
         {
@@ -1714,6 +1728,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "evidence": [
             "s1",
             "s3"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "'Salt Lines' has been on repeat here"
+            },
+            {
+              "sample": "s3",
+              "words": "I'd love to feature 'Low Orbit' this"
+            }
           ]
         },
         {
@@ -1726,6 +1750,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s2",
+              "words": "Does that work?"
+            },
+            {
+              "sample": "s3",
+              "words": "Would you be up for it?"
+            }
           ]
         },
         {
@@ -1739,6 +1773,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s4",
+              "words": "cheers"
+            }
           ]
         },
         {
@@ -2401,6 +2441,20 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s1",
             "s2",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "Hi Mira,"
+            },
+            {
+              "sample": "s2",
+              "words": "Hey!"
+            },
+            {
+              "sample": "s4",
+              "words": "All sorted,"
+            }
           ]
         },
         {
@@ -2412,6 +2466,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "evidence": [
             "s1",
             "s3"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "'Salt Lines' has been on repeat here"
+            },
+            {
+              "sample": "s3",
+              "words": "I'd love to feature 'Low Orbit' this"
+            }
           ]
         },
         {
@@ -2424,6 +2488,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s2",
+              "words": "Does that work?"
+            },
+            {
+              "sample": "s3",
+              "words": "Would you be up for it?"
+            }
           ]
         },
         {
@@ -2437,6 +2511,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s4",
+              "words": "cheers"
+            }
           ]
         },
         {
@@ -4618,6 +4698,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -4629,6 +4723,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -4641,6 +4745,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -4654,6 +4768,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             }
           ],
@@ -4981,6 +5101,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -4992,6 +5126,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -5004,6 +5148,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -5017,6 +5171,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             }
           ],
@@ -5490,6 +5650,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -5501,6 +5675,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -5513,6 +5697,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -5526,6 +5720,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -5869,6 +6069,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -5880,6 +6094,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -5892,6 +6116,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -5905,6 +6139,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             }
           ],
@@ -6344,6 +6584,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -6355,6 +6609,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -6367,6 +6631,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -6380,6 +6654,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -6883,6 +7163,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -6894,6 +7188,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -6906,6 +7210,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -6919,6 +7233,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -7333,6 +7653,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -7344,6 +7678,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -7356,6 +7700,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -7369,6 +7723,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -7905,6 +8265,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -7916,6 +8290,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -7928,6 +8312,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -7941,6 +8335,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -8399,6 +8799,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -8410,6 +8824,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -8422,6 +8846,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -8435,6 +8869,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -8988,6 +9428,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -8999,6 +9453,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -9011,6 +9475,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -9024,6 +9498,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -9490,6 +9970,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -9501,6 +9995,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -9513,6 +10017,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -9526,6 +10040,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -10091,6 +10611,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -10102,6 +10636,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -10114,6 +10658,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -10127,6 +10681,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -10633,6 +11193,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -10644,6 +11218,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -10656,6 +11240,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -10669,6 +11263,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -11277,6 +11877,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -11288,6 +11902,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -11300,6 +11924,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -11313,6 +11947,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -11842,6 +12482,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -11853,6 +12507,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -11865,6 +12529,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -11878,6 +12552,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -12519,6 +13199,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -12530,6 +13224,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -12542,6 +13246,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -12555,6 +13269,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -13082,6 +13802,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -13093,6 +13827,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -13105,6 +13849,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -13118,6 +13872,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -13811,6 +14571,20 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s1",
               "s2",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s1",
+                "words": "Hi Mira,"
+              },
+              {
+                "sample": "s2",
+                "words": "Hey!"
+              },
+              {
+                "sample": "s4",
+                "words": "All sorted,"
+              }
             ]
           },
           {
@@ -13822,6 +14596,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "evidence": [
               "s1",
               "s3"
+            ],
+            "shown": [
+              {
+                "sample": "s1",
+                "words": "'Salt Lines' has been on repeat here"
+              },
+              {
+                "sample": "s3",
+                "words": "I'd love to feature 'Low Orbit' this"
+              }
             ]
           },
           {
@@ -13834,6 +14618,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s2",
               "s3",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s2",
+                "words": "Does that work?"
+              },
+              {
+                "sample": "s3",
+                "words": "Would you be up for it?"
+              }
             ]
           },
           {
@@ -13847,6 +14641,12 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s2",
               "s3",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s4",
+                "words": "cheers"
+              }
             ]
           },
           {
@@ -14518,6 +15318,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s1",
                   "s2",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s1",
+                    "words": "Hi Mira,"
+                  },
+                  {
+                    "sample": "s2",
+                    "words": "Hey!"
+                  },
+                  {
+                    "sample": "s4",
+                    "words": "All sorted,"
+                  }
                 ]
               },
               {
@@ -14529,6 +15343,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "evidence": [
                   "s1",
                   "s3"
+                ],
+                "shown": [
+                  {
+                    "sample": "s1",
+                    "words": "'Salt Lines' has been on repeat here"
+                  },
+                  {
+                    "sample": "s3",
+                    "words": "I'd love to feature 'Low Orbit' this"
+                  }
                 ]
               },
               {
@@ -14541,6 +15365,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s2",
                   "s3",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s2",
+                    "words": "Does that work?"
+                  },
+                  {
+                    "sample": "s3",
+                    "words": "Would you be up for it?"
+                  }
                 ]
               },
               {
@@ -14554,6 +15388,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s2",
                   "s3",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s4",
+                    "words": "cheers"
+                  }
                 ]
               },
               {
@@ -15229,6 +16069,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s1",
                   "s2",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s1",
+                    "words": "Hi Mira,"
+                  },
+                  {
+                    "sample": "s2",
+                    "words": "Hey!"
+                  },
+                  {
+                    "sample": "s4",
+                    "words": "All sorted,"
+                  }
                 ]
               },
               {
@@ -15240,6 +16094,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "evidence": [
                   "s1",
                   "s3"
+                ],
+                "shown": [
+                  {
+                    "sample": "s1",
+                    "words": "'Salt Lines' has been on repeat here"
+                  },
+                  {
+                    "sample": "s3",
+                    "words": "I'd love to feature 'Low Orbit' this"
+                  }
                 ]
               },
               {
@@ -15252,6 +16116,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s2",
                   "s3",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s2",
+                    "words": "Does that work?"
+                  },
+                  {
+                    "sample": "s3",
+                    "words": "Would you be up for it?"
+                  }
                 ]
               },
               {
@@ -15265,6 +16139,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "s2",
                   "s3",
                   "s4"
+                ],
+                "shown": [
+                  {
+                    "sample": "s4",
+                    "words": "cheers"
+                  }
                 ]
               },
               {
@@ -15937,6 +16817,20 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s1",
               "s2",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s1",
+                "words": "Hi Mira,"
+              },
+              {
+                "sample": "s2",
+                "words": "Hey!"
+              },
+              {
+                "sample": "s4",
+                "words": "All sorted,"
+              }
             ]
           },
           {
@@ -15948,6 +16842,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "evidence": [
               "s1",
               "s3"
+            ],
+            "shown": [
+              {
+                "sample": "s1",
+                "words": "'Salt Lines' has been on repeat here"
+              },
+              {
+                "sample": "s3",
+                "words": "I'd love to feature 'Low Orbit' this"
+              }
             ]
           },
           {
@@ -15960,6 +16864,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s2",
               "s3",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s2",
+                "words": "Does that work?"
+              },
+              {
+                "sample": "s3",
+                "words": "Would you be up for it?"
+              }
             ]
           },
           {
@@ -15973,6 +16887,12 @@ export const TWIN_FIXTURE: TwinFixture = {
               "s2",
               "s3",
               "s4"
+            ],
+            "shown": [
+              {
+                "sample": "s4",
+                "words": "cheers"
+              }
             ]
           },
           {
@@ -16684,6 +17604,20 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s1",
                 "s2",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "Hi Mira,"
+                },
+                {
+                  "sample": "s2",
+                  "words": "Hey!"
+                },
+                {
+                  "sample": "s4",
+                  "words": "All sorted,"
+                }
               ]
             },
             {
@@ -16695,6 +17629,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "evidence": [
                 "s1",
                 "s3"
+              ],
+              "shown": [
+                {
+                  "sample": "s1",
+                  "words": "'Salt Lines' has been on repeat here"
+                },
+                {
+                  "sample": "s3",
+                  "words": "I'd love to feature 'Low Orbit' this"
+                }
               ]
             },
             {
@@ -16707,6 +17651,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s2",
+                  "words": "Does that work?"
+                },
+                {
+                  "sample": "s3",
+                  "words": "Would you be up for it?"
+                }
               ]
             },
             {
@@ -16720,6 +17674,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "s2",
                 "s3",
                 "s4"
+              ],
+              "shown": [
+                {
+                  "sample": "s4",
+                  "words": "cheers"
+                }
               ]
             },
             {
@@ -17372,6 +18332,20 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s1",
             "s2",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "Hi Mira,"
+            },
+            {
+              "sample": "s2",
+              "words": "Hey!"
+            },
+            {
+              "sample": "s4",
+              "words": "All sorted,"
+            }
           ]
         },
         {
@@ -17383,6 +18357,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "evidence": [
             "s1",
             "s3"
+          ],
+          "shown": [
+            {
+              "sample": "s1",
+              "words": "'Salt Lines' has been on repeat here"
+            },
+            {
+              "sample": "s3",
+              "words": "I'd love to feature 'Low Orbit' this"
+            }
           ]
         },
         {
@@ -17395,6 +18379,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s2",
+              "words": "Does that work?"
+            },
+            {
+              "sample": "s3",
+              "words": "Would you be up for it?"
+            }
           ]
         },
         {
@@ -17408,6 +18402,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             "s2",
             "s3",
             "s4"
+          ],
+          "shown": [
+            {
+              "sample": "s4",
+              "words": "cheers"
+            }
           ]
         },
         {

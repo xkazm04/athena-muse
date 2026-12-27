@@ -3,7 +3,8 @@
 A twin's parts are sketch nodes on the drafts machinery: a node's `slot` is the piece's place and its
 `kind` says what the piece is, so the shaping rules (coverage from the sketch, ink proven by a quote,
 one question at a time) are the chore's, unchanged. On the wire a node is a `Piece`: `slot` reads
-`place`, the kind is not shown, and a piece learned from sent mail keeps `evidence` (the sample ids).
+`place`, the kind is not shown, and a piece learned from the person's messages keeps `evidence` (the
+sample ids) and `shown` (the words it shows in, `shown.py`).
 """
 
 from __future__ import annotations
@@ -20,6 +21,11 @@ PLACES = ("who", "channels", "voice", "knowledge", "chores", "never", "autonomy"
 #: connected account, or a web channel through her browser); every other piece is a `line`.
 CHANNEL_PIECES = ("gmail", "notion", "mail_web", "bio", "comment", "outlook", "slack", "whatsapp")
 KINDS = ("line", "name", "purpose", *CHANNEL_PIECES)
+
+#: The piece that counts the messages the person pasted for the voice as a whole (`web.paste`). It is no way
+#: of writing: until something is learned from them, the voice is not covered, no draft is written under it
+#: (`voice.agreed`) and there is nothing to preview.
+OWN_PASTED = "p-own"
 
 TWIN_RUBRIC = Rubric(
     places=PLACES,
@@ -62,7 +68,8 @@ CORE = tuple(p for p in PLACES if TWIN_RUBRIC.required[p] > 0)
 
 def coverage(sketch: Sketch) -> PlaceCoverage:
     """Per place: 1 = a confirmed piece, 0.5 = only her proposals, 0 = empty. A twin skips nothing."""
-    return cast("PlaceCoverage", TWIN_RUBRIC.coverage(sketch))
+    counted: Sketch = {**sketch, "nodes": [n for n in sketch["nodes"] if n["id"] != OWN_PASTED]}
+    return cast("PlaceCoverage", TWIN_RUBRIC.coverage(counted))
 
 
 def ready(cov: PlaceCoverage) -> bool:
@@ -99,4 +106,7 @@ def piece(node: SketchNode) -> Piece:
     found = evidence(node)
     if found:
         out["evidence"] = found
+    words = cast("dict[str, Any]", node).get("shown")
+    if words:
+        out["shown"] = words
     return out
