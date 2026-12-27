@@ -17,7 +17,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: the twins, devices and Settings.
+  (only on the setup) and Pages: the twins, devices and Settings; beside Setup, her own page.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
   Its page, the project's own page. Under Use it says how the project stands from what is in it, as every
@@ -94,6 +94,13 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
   keep Western digits, data keeps its own direction, and she answers in Arabic
   ([Arabic](arabic.md), ADR 0089).
+
+## Who decides which colour
+
+(ADR 0115.) The palette alone sets the ground, the ink and every colour that means
+something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
+behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
+instead of both.
 
 ## One look, worn per situation
 
@@ -383,8 +390,10 @@ was kept with).
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
   Arabic lacks.
-- `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
-  carries them, kept in the window until then.
+- `src/lumen/prefs.ts`: the palette, her form, the accent, locale and reply placement, read from the settings once the
+  contract carries them, kept in the window until then; `useTrying` is what the person only looks at.
+- `src/lumen/avatar/`: what her form gives the app (`tones.ts`), the hues on offer (`wheel.ts`, `Hues.tsx`), and which layers
+  the frame wears (`worn.ts`).
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
 - A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
   stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
@@ -470,6 +479,9 @@ one costs as much as a seen one. So:
   backgrounds and the ink set on it, at least the palette's own accent's contrast up to 7:1; the accents
   set from the tint tokens; the dots' own colour unchanged. `shell.test.tsx`: the frame tinted on a
   project's stages, with its hue, and not on the setup.
+- `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
+  accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
+  her eleven forms.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

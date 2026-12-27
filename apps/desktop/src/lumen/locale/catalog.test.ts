@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AR_FILES } from "./ar";
 import { arabicProblems, missingKeys, slotsOf } from "./check";
 import { en } from "./en";
+import { avatar } from "./en.avatar";
 import { character } from "./en.character";
 import { codes } from "./en.codes";
 import { once } from "./en.once";
@@ -32,7 +33,7 @@ import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, codes };
+const FILES: Record<string, Record<string, unknown>> = { avatar, shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, codes };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

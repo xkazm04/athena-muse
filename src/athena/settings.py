@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, TypedDict, cast
 from athena import person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
+    HUE_MAX,
     AthenaForm,
     EngineId,
     LightBy,
@@ -52,6 +53,8 @@ MOTION_KEY = "motion"
 PALETTE_KEY = "palette"  # ADR 0082
 LIGHT_BY_KEY = "light_by"  # ADR 0109
 FORM_KEY = "form"  # ADR 0109
+ACCENT_KEY = "accent"  # ADR 0115: a hue in digits; no row: the palette's own colour
+OWN_ACCENT = "own"  # on the wire: gives the colour back to the palette
 PERSON_NAME_KEY = "person_name"  # ADR 0110: no row until they gave a name
 LOCALE_KEY = "locale"  # ADR 0082
 EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
@@ -133,7 +136,7 @@ class Settings:
             value = self.get(key)
             return value if value in allowed else str(DEFAULT_LOOK[wire])  # type: ignore[literal-required]
 
-        return {
+        look: Look = {
             "theme": cast("ThemeChoice", row("theme")),
             "type_scale": cast("TypeScale", row("type_scale")),
             "motion": cast("MotionChoice", row("motion")),
@@ -141,22 +144,38 @@ class Settings:
             "light_by": cast("LightBy", row("light_by")),
             "form": cast("AthenaForm", row("form")),
         }
+        accent = self.get(ACCENT_KEY)
+        if accent.isascii() and accent.isdigit() and int(accent) <= HUE_MAX:
+            look["accent"] = int(accent)
+        return look
 
     def set_look(self, body: dict[str, Any]) -> Look:
         """Writes the rows the body names, all or none: one bad value refuses the whole body."""
-        unknown = sorted(set(body) - set(LOOK_ROWS))
+        unknown = sorted(set(body) - {*LOOK_ROWS, "accent"})
         if unknown:
             raise ApiError("bad_request", f"Settings has no look called {unknown[0]}")
         if not body:
-            raise ApiError("bad_request", "send theme, type_scale, motion, palette, light_by or form")
-        for wire, value in body.items():
+            raise ApiError("bad_request", f"send {', '.join(LOOK_ROWS)} or accent")
+        rows = {wire: value for wire, value in body.items() if wire != "accent"}
+        accent = body.get("accent", OWN_ACCENT)
+        if accent != OWN_ACCENT and (type(accent) is not int or not 0 <= accent <= HUE_MAX):
+            raise ApiError("bad_request", f"accent must be a hue from 0 to {HUE_MAX}, or {OWN_ACCENT}")
+        for wire, value in rows.items():
             allowed = LOOK_ROWS[wire][1]
             if value not in allowed:
                 raise ApiError("bad_request", f"{wire} must be one of {', '.join(allowed)}")
         with self._store.tx():
-            for wire, value in body.items():
+            for wire, value in rows.items():
                 self.set(LOOK_ROWS[wire][0], cast("str", value))
+            if "accent" in body:
+                self._set_accent(accent)
         return self.look()
+
+    def _set_accent(self, accent: int | str) -> None:
+        if accent == OWN_ACCENT:
+            self._store.run("DELETE FROM settings WHERE key = ?", (ACCENT_KEY,))
+        else:
+            self.set(ACCENT_KEY, str(accent))
 
     def person(self) -> Person:
         """What Athena calls the person (ADR 0110); "" until they gave a name."""

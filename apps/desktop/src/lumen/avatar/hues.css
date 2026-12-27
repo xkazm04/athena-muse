@@ -1,0 +1,55 @@
+/* The colours that have a name (Hues.tsx, ADR 0115). In Settings they stand in a row; on her page each hangs from
+ * the line, at its own place on the wheel (page.css). The colour of each comes from theme/palettes.css. */
+
+[data-lumen] .lm-hues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+
+[data-lumen] .lm-hue {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-inline-size: 66px;
+  padding: 8px 6px 7px;
+  border-radius: var(--lm-r-xs);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-hue i {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--lm-hue-now);
+  box-shadow: 0 0 0 0 var(--lm-hue-now);
+  transition:
+    scale 0.35s var(--lm-ease),
+    box-shadow 0.25s;
+}
+
+/* the palette's own: the bead is the palette's accent, whatever is chosen now */
+[data-lumen] .lm-hue[data-own] i {
+  background: var(--lm-own-default);
+}
+
+[data-lumen] .lm-hue:is(:hover, :focus-visible, [aria-checked="true"]) {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-hue:is(:hover, :focus-visible) i {
+  scale: 1.18;
+}
+
+[data-lumen] .lm-hue[aria-checked="true"] i {
+  outline: 2px solid var(--lm-ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-hue, .lm-hue i) {
+    transition: none;
+  }
+}

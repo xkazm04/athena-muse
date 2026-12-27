@@ -7,7 +7,7 @@ import { needsSetup, opensMeeting } from "./firstRun";
 import { useLocale } from "../lumen/locale/t";
 import { comeHome } from "../lumen/meeting/home";
 import { closeAsleep } from "../lumen/meeting/kept";
-import { useKeptLight, useKeptLocale } from "../lumen/service/boot";
+import { useKeptLocale, useKeptLook } from "../lumen/service/boot";
 import { useFirstPicture } from "../lumen/service/first";
 import { Waking } from "../lumen/service/Waking";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
@@ -30,7 +30,7 @@ export function App() {
   const drawn = useFirstPicture((s) => s.here);
   useLocale();
   useKeptLocale(language);
-  useKeptLight(look);
+  useKeptLook(look);
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });

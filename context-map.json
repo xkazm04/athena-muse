@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 40,
-    "files": 1841
+    "contexts": 41,
+    "files": 1850
   },
   "groups": [
     {
@@ -1910,6 +1910,7 @@
         "apps/desktop/src/lumen/settings/settings.css",
         "apps/desktop/src/lumen/settings/settings.test.tsx",
         "apps/desktop/src/lumen/settings/spend.tsx",
+        "apps/desktop/src/lumen/settings/testing/look.ts",
         "apps/desktop/src/lumen/settings/testing/option.ts",
         "apps/desktop/src/lumen/settings/types.ts",
         "apps/desktop/src/lumen/settings/voice.tsx"
@@ -2379,6 +2380,32 @@
       "api_surface": ""
     },
     {
+      "id": "avatar-ui",
+      "name": "avatar-ui",
+      "group": "shell",
+      "category": "ui",
+      "description": "Her in the app: the portrait on home, the page where her form, her light and the person's own colour are chosen, and what each of them colours.",
+      "keywords": [
+        "avatar",
+        "portrait",
+        "theme",
+        "accent colour",
+        "forms",
+        "palette"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/avatar/Hues.tsx",
+        "apps/desktop/src/lumen/avatar/hues.css",
+        "apps/desktop/src/lumen/avatar/tones.ts",
+        "apps/desktop/src/lumen/avatar/wheel.ts",
+        "apps/desktop/src/lumen/avatar/worn.ts"
+      ],
+      "entry_points": [
+        "apps/desktop/src/lumen/avatar/worn.ts"
+      ],
+      "api_surface": ""
+    },
+    {
       "id": "places-ui",
       "name": "places-ui",
       "group": "shell",
@@ -2454,6 +2481,8 @@
         "apps/desktop/src/lumen/gates/literals.test.ts",
         "apps/desktop/src/lumen/gates/sheets.test.ts",
         "apps/desktop/src/lumen/gates/tint.test.ts",
+        "apps/desktop/src/lumen/gates/worn.test.ts",
+        "apps/desktop/src/lumen/locale/ar.avatar.ts",
         "apps/desktop/src/lumen/locale/ar.character.ts",
         "apps/desktop/src/lumen/locale/ar.codes.ts",
         "apps/desktop/src/lumen/locale/ar.decision.ts",
@@ -2486,6 +2515,7 @@
         "apps/desktop/src/lumen/locale/check.ts",
         "apps/desktop/src/lumen/locale/codes.json",
         "apps/desktop/src/lumen/locale/cost.ts",
+        "apps/desktop/src/lumen/locale/en.avatar.ts",
         "apps/desktop/src/lumen/locale/en.character.ts",
         "apps/desktop/src/lumen/locale/en.codes.ts",
         "apps/desktop/src/lumen/locale/en.decision.ts",

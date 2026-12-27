@@ -1,15 +1,16 @@
-// What Lumen reads of the person's choices: the palette, the locale and where her replies appear. The
-// palette and the locale are settings (ADR 0082: `Look.palette`, `SettingsView.locale`); where her replies
-// appear is kept on this computer, as the prototype keeps it. Each is read through this adapter: the
+// What Lumen reads of the person's choices: the palette, her form, their own colour, the locale and where her
+// replies appear. All but the last are settings (ADR 0082, 0109, 0115: `Look.palette`, `.form`, `.accent`,
+// `SettingsView.locale`); where her replies appear is kept on this computer, as the prototype keeps it. Each is read through this adapter: the
 // settings view when it carries the field, else what this window kept, else the default. A choice is kept
 // here and handed to `persist`, which the shell wires to the settings routes (`persistToSettings`).
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { setLocale as setLocaleSetting, setLook } from "../lib/api";
-import type { SettingsView } from "../lib/contract";
+import { HUE_MAX, type AthenaForm, type LookBody, type SettingsView } from "../lib/contract";
 import { localKey } from "../lib/local";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./locale/t";
+import { DEFAULT_FORM, isForm } from "./meeting/forms";
 import { paletteAt, untilNextLight } from "./theme/clock";
 import { DEFAULT_PALETTE, isPalette, type Palette } from "./theme/palette";
 
@@ -22,17 +23,26 @@ export function isReplyPlacement(v: unknown): v is ReplyPlacement {
   return typeof v === "string" && (REPLY_PLACEMENTS as readonly string[]).includes(v);
 }
 
+/** The person's own colour, a hue (ADR 0115), or the palette's own. */
+export type Accent = number | "own";
+
+export const isAccent = (v: unknown): v is Accent => v === "own" || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= HUE_MAX);
+
 export interface LumenPrefs {
   palette: Palette;
+  form: AthenaForm;
+  accent: Accent;
   locale: Locale;
   reply: ReplyPlacement;
 }
 
-export const DEFAULT_PREFS: LumenPrefs = { palette: DEFAULT_PALETTE, locale: DEFAULT_LOCALE, reply: DEFAULT_REPLY };
+export const DEFAULT_PREFS: LumenPrefs = { palette: DEFAULT_PALETTE, form: DEFAULT_FORM, accent: "own", locale: DEFAULT_LOCALE, reply: DEFAULT_REPLY };
 
 /** Storage keys on this computer (lib/local keeps an empty run's apart). */
 export const PREF_KEYS: Record<keyof LumenPrefs, string> = {
   palette: "athena.lumen.palette",
+  form: "athena.lumen.form",
+  accent: "athena.lumen.accent",
   locale: "athena.lumen.locale",
   reply: "athena.lumen.reply",
 };
@@ -42,14 +52,17 @@ const LIGHT_BY_KEY = "athena.lumen.lightBy";
 
 const VALID: { [K in keyof LumenPrefs]: (v: unknown) => v is LumenPrefs[K] } = {
   palette: isPalette,
+  form: isForm,
+  accent: isAccent,
   locale: isLocale,
   reply: isReplyPlacement,
 };
 
 /**
- * The fields the settings view carries: `look.palette` and `locale.locale` (ADR 0082). Anything missing or
- * unknown (an older daemon, a value this build does not know) is left out. Where her replies appear is not
- * a setting: it stays on this computer. When the clock decides the light, the palette is the one of `at`.
+ * The fields the settings view carries: `look` (its palette, her form, the person's colour) and
+ * `locale.locale`. Anything missing or unknown (an older daemon, a value this build does not know) is left
+ * out, but for the colour: a look without one has the palette's own. Where her replies appear is not a
+ * setting: it stays on this computer. When the clock decides the light, the palette is the one of `at`.
  */
 export function fromSettings(view: SettingsView | null | undefined, at: Date = new Date()): Partial<LumenPrefs> {
   if (!view) return {};
@@ -57,22 +70,30 @@ export function fromSettings(view: SettingsView | null | undefined, at: Date = n
   const palette: unknown = view.look?.palette;
   if (view.look?.light_by === "clock") out.palette = paletteAt(at);
   else if (isPalette(palette)) out.palette = palette;
+  if (isForm(view.look?.form)) out.form = view.look.form;
+  if (view.look) out.accent = isAccent(view.look.accent) ? view.look.accent : "own";
   const locale: unknown = view.locale?.locale;
   if (isLocale(locale)) out.locale = locale;
   return out;
 }
 
-/** Hands a choice to the daemon: the palette through the look, the locale through its own route. */
+/** Hands a choice to the daemon: what is seen through the look, the locale through its own route. */
 export async function persistToSettings(patch: Partial<LumenPrefs>): Promise<void> {
-  // a palette chosen by hand holds: the clock does not change it any more
-  if (patch.palette) await setLook({ palette: patch.palette, light_by: "hand" });
+  const look: LookBody = {
+    // a palette chosen by hand holds: the clock does not change it any more
+    ...(patch.palette ? { palette: patch.palette, light_by: "hand" } : {}),
+    ...(patch.form ? { form: patch.form } : {}),
+    ...(patch.accent === undefined ? {} : { accent: patch.accent }),
+  };
+  if (Object.keys(look).length) await setLook(look);
   if (patch.locale) await setLocaleSetting(patch.locale);
 }
 
 function readLocal<K extends keyof LumenPrefs>(key: K): LumenPrefs[K] | undefined {
   try {
     const raw = window.localStorage.getItem(localKey(PREF_KEYS[key]));
-    return raw !== null && VALID[key](raw) ? (raw as LumenPrefs[K]) : undefined;
+    const value: unknown = key === "accent" && raw && /^\d+$/.test(raw) ? Number(raw) : raw;
+    return VALID[key](value) ? value : undefined;
   } catch {
     return undefined;
   }
@@ -80,7 +101,7 @@ function readLocal<K extends keyof LumenPrefs>(key: K): LumenPrefs[K] | undefine
 
 function writeLocal<K extends keyof LumenPrefs>(key: K, value: LumenPrefs[K]): void {
   try {
-    window.localStorage.setItem(localKey(PREF_KEYS[key]), value);
+    window.localStorage.setItem(localKey(PREF_KEYS[key]), String(value));
   } catch {
     // storage blocked: the choice holds for this session only
   }
@@ -99,6 +120,12 @@ export function keepLightBy(by: "hand" | "clock"): void {
 export function keepLight(palette: Palette, by: "hand" | "clock"): void {
   writeLocal("palette", palette);
   keepLightBy(by);
+}
+
+/** Keeps who she is and the person's colour, for the same picture. */
+export function keepHer(form: AthenaForm, accent: Accent): void {
+  if (isForm(form)) writeLocal("form", form);
+  writeLocal("accent", accent);
 }
 
 function byClock(): boolean {
@@ -152,8 +179,14 @@ export async function choosePref<K extends keyof LumenPrefs>(key: K, value: Lume
   try {
     await persist({ [key]: value } as Partial<LumenPrefs>);
   } catch (e) {
+    // the one before it, when this session kept one, is what is stored now
     const session = { ...useLocalPrefs.getState().session };
+    const was = before[key];
     delete session[key];
+    if (was !== undefined) {
+      session[key] = was;
+      writeLocal(key, was);
+    }
     useLocalPrefs.setState({ session });
     throw e;
   }
@@ -189,6 +222,13 @@ export function letGo(key: keyof LumenPrefs): void {
   delete session[key];
   useLocalPrefs.setState({ session });
 }
+
+/**
+ * What the person is only looking at (her page, `lumen/avatar`): the whole window wears it, nothing is kept,
+ * and it is gone when they look away. It stands over everything that was chosen.
+ */
+export const useTrying = create<Partial<Pick<LumenPrefs, "palette" | "accent">>>()(() => ({}));
+export const tryOn = (what: Partial<Pick<LumenPrefs, "palette" | "accent">>): void => useTrying.setState(what, true);
 
 interface LocalPrefsState {
   /** What this window kept, read once. */

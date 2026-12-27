@@ -230,6 +230,8 @@ export const settings = {
   "settings.look.form": "هيئتها",
   "settings.look.form.hint": "كيف تظهر على الشاشة. بلمسة واحدة أو نقرة تأتي الهيئة المختارة إليك.",
   "settings.look.form.now": "معك الآن",
+  "settings.look.accent": "لونك",
+  "settings.look.accent.hint": "على الأزرار والروابط والعلامات. وتحتفظ صفحات كل مشروع بلونه.",
   "settings.look.lang": "اللغة",
   "settings.look.lang.hint": "لغة كل صفحة في Lumen.",
   "settings.look.lang.en": "الإنجليزية",

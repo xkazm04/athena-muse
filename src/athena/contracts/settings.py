@@ -54,10 +54,12 @@ class Look(TypedDict):
     palette: Palette  # ADR 0082
     light_by: LightBy  # ADR 0109
     form: AthenaForm  # ADR 0109
+    accent: NotRequired[int]  # ADR 0115: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own
 
 
 class LookBody(TypedDict):
-    """POST /settings/look: any of the six; an omitted one keeps what is stored."""
+    """POST /settings/look: any of the seven; an omitted one keeps what is stored. `accent: "own"`
+    gives the colour back to the palette."""
 
     theme: NotRequired[ThemeChoice]
     type_scale: NotRequired[TypeScale]
@@ -65,6 +67,7 @@ class LookBody(TypedDict):
     palette: NotRequired[Palette]
     light_by: NotRequired[LightBy]
     form: NotRequired[AthenaForm]
+    accent: NotRequired[int | Literal["own"]]
 
 
 #: Characters of the name Athena calls the person by.

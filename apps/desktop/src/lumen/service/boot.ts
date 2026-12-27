@@ -5,7 +5,7 @@ import { useLayoutEffect } from "react";
 import type { Look } from "../../lib/contract";
 import { localKey } from "../../lib/local";
 import { applyLocale, isLocale, setLocale } from "../locale/t";
-import { keepLight, PREF_KEYS, readLocalPrefs } from "../prefs";
+import { keepHer, keepLight, PREF_KEYS, readLocalPrefs } from "../prefs";
 
 export function useKeptLocale(fromSettings: unknown): void {
   useLayoutEffect(() => {
@@ -26,10 +26,15 @@ export function useKeptLocale(fromSettings: unknown): void {
 }
 
 /** Whichever way it was chosen: here, in the first meeting, or in another window. */
-export function useKeptLight(look: Look | undefined): void {
+export function useKeptLook(look: Look | undefined): void {
   const palette = look?.palette;
   const by = look?.light_by;
+  const form = look?.form;
+  const accent = look?.accent ?? "own";
   useLayoutEffect(() => {
     if (palette && by) keepLight(palette, by);
   }, [palette, by]);
+  useLayoutEffect(() => {
+    if (form) keepHer(form, accent);
+  }, [form, accent]);
 }

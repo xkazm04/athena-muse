@@ -13,6 +13,7 @@ from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.contracts import (
+    HUE_MAX,
     TONE_DIAL_MAX,
     TONE_DIAL_MIN,
     VOICE_SPEED_MAX,
@@ -21,7 +22,7 @@ from athena.contracts import (
     SettingsView,
 )
 from athena.manner import DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
-from athena.settings import FORM_KEY, LIGHT_BY_KEY, LOCALE_KEY, PALETTE_KEY
+from athena.settings import ACCENT_KEY, FORM_KEY, LIGHT_BY_KEY, LOCALE_KEY, PALETTE_KEY
 from settings_kit import heard
 from shape_kit import conforms
 
@@ -73,6 +74,46 @@ def test_the_clock_decides_the_light_and_the_chosen_palette_waits(client: TestCl
     assert back["light_by"] == "hand" and back["palette"] == "dune"
     daemon.settings.set(LIGHT_BY_KEY, "moon")
     assert client.get("/settings").json()["look"]["light_by"] == "hand"
+
+
+# --- the person's own colour (ADR 0115) -------------------------------------------------------------------
+
+
+def test_a_colour_of_ones_own_is_a_hue_and_both_windows_hear_it(client: TestClient, daemon: Daemon) -> None:
+    assert "accent" not in client.get("/settings").json()["look"]  # the palette's own until somebody chooses
+    seen = heard(daemon)
+    for hue in (0, 210, HUE_MAX):
+        look = client.post("/settings/look", json={"accent": hue}).json()["look"]
+        assert look["accent"] == hue and look["palette"] == "lumen"
+        assert seen[-1] == {"type": "settings", "look": look}
+    # it stays with them through another palette and another form
+    look = client.post("/settings/look", json={"palette": "pearl", "form": "stone"}).json()["look"]
+    assert look["accent"] == HUE_MAX
+    conforms(client.get("/settings").json(), SettingsView)
+
+
+def test_the_colour_goes_back_to_the_palette(client: TestClient, daemon: Daemon) -> None:
+    client.post("/settings/look", json={"accent": 40})
+    look = client.post("/settings/look", json={"accent": "own", "theme": "dark"}).json()["look"]
+    assert "accent" not in look and look["theme"] == "dark"
+    assert "accent" not in client.post("/settings/look", json={"accent": "own"}).json()["look"]
+
+
+@pytest.mark.parametrize("accent", [-1, HUE_MAX + 1, 40.5, True, "40", "red", None, []])
+def test_what_is_no_hue_is_refused_whole(client: TestClient, accent: Any) -> None:
+    client.post("/settings/look", json={"accent": 40})
+    r = client.post("/settings/look", json={"accent": accent, "theme": "dark"})
+    assert r.status_code == 400 and "accent must be a hue from 0 to 359, or own" in r.json()["reason"]
+    look = client.get("/settings").json()["look"]
+    assert look["accent"] == 40 and look["theme"] == "auto"
+
+
+@pytest.mark.parametrize("stored", ["", "red", "360", "-4", "4.5", "\u0664\u0660"])
+def test_a_stored_colour_nobody_can_read_is_the_palettes_own(
+    client: TestClient, daemon: Daemon, stored: str
+) -> None:
+    daemon.settings.set(ACCENT_KEY, stored)
+    assert "accent" not in client.get("/settings").json()["look"]
 
 
 # --- the locale -------------------------------------------------------------------------------------------

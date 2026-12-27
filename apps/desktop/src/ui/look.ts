@@ -2,7 +2,8 @@
 // 0082). The daemon holds the rows; each window reads them at boot and repaints on the `settings`
 // event, so a choice made in one window lands in the other at once. This file is the one writer of
 // `data-type-scale`, `data-motion` and `data-palette`; the theme goes through the theme's own `applyTheme`.
-// The look's other two rows (ADR 0109), who decides the light and her form, are read where they are used.
+// The look's other rows, who decides the light and her form (ADR 0109) and the person's own colour (ADR 0115, left out
+// until somebody chooses one), are read where they are used.
 
 import type { Look, MotionChoice, Palette, ThemeChoice, TypeScale } from "../lib/contract";
 import { applyTheme } from "../theme";

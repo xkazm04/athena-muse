@@ -575,6 +575,94 @@
   --lm-primary-bg: var(--lm-tint);
 }
 
+/* ---------- the person's own colour, and her light (ADR 0115) ----------
+ * Two layers over a palette, on every page that is not a project's. Neither says how dark the app is or what
+ * its words look like: ground, ink, lines, what is good or bad and the trusted frame stay the palette's.
+ *
+ * The accent is the person's: what can be pressed, what is chosen, the ring around it, small headings. The hue
+ * is theirs, the lightness the palette's, so every hue reads as well as the palette's own accent, up to AAA. */
+[data-lumen][data-accent] {
+  --lm-own: oklch(0.84 0.13 var(--lm-own-hue, 210));
+  --lm-own-2: oklch(0.84 0.12 calc(var(--lm-own-hue, 210) + 40));
+  --lm-a1: var(--lm-own);
+  --lm-a2: var(--lm-own-2);
+  --lm-primary-bg: var(--lm-own);
+}
+
+[data-lumen][data-palette="pearl"][data-accent] {
+  --lm-own: oklch(0.42 0.1 var(--lm-own-hue, 210));
+  --lm-own-2: oklch(0.42 0.09 calc(var(--lm-own-hue, 210) + 40));
+  --lm-send-bg: var(--lm-own);
+}
+
+[data-lumen][data-palette="dune"][data-accent] {
+  --lm-own: oklch(0.84 0.1 var(--lm-own-hue, 210));
+  --lm-own-2: oklch(0.84 0.09 calc(var(--lm-own-hue, 210) + 40));
+  --lm-send-bg: var(--lm-own);
+}
+
+/* The same colour at every hue, for whoever chooses one (avatar/Hues.tsx, avatar/page.css): the wheel, each hue on
+ * it, and the accent a palette has by itself. */
+[data-lumen] {
+  --lm-own-default: #5be7ff;
+  --lm-wheel: linear-gradient(90deg in oklch longer hue, oklch(0.84 0.13 0), oklch(0.84 0.13 359.9));
+}
+
+[data-lumen][data-palette="pearl"] {
+  --lm-own-default: #0f6b62;
+  --lm-wheel: linear-gradient(90deg in oklch longer hue, oklch(0.52 0.11 0), oklch(0.52 0.11 359.9));
+}
+
+[data-lumen][data-palette="dune"] {
+  --lm-own-default: #7fd3c0;
+  --lm-wheel: linear-gradient(90deg in oklch longer hue, oklch(0.84 0.1 0), oklch(0.84 0.1 359.9));
+}
+
+[data-lumen] :is(.lm-hue, .lm-av-wheel) {
+  --lm-hue-now: oklch(0.84 0.13 var(--lm-hue-at, 210));
+}
+
+[data-lumen][data-palette="pearl"] :is(.lm-hue, .lm-av-wheel) {
+  --lm-hue-now: oklch(0.42 0.1 var(--lm-hue-at, 210));
+}
+
+[data-lumen][data-palette="dune"] :is(.lm-hue, .lm-av-wheel) {
+  --lm-hue-now: oklch(0.84 0.1 var(--lm-hue-at, 210));
+}
+
+/* Her form is the light behind everything: the aurora, the dots, the scrollbars and the ring she stands in,
+ * and nothing else (gates/worn.test.ts holds the list). The three hues and how strongly they are coloured come
+ * from her (avatar/tones.ts); lightness and strength are the palette's own three lights. */
+[data-lumen][data-her] {
+  --lm-aurora-1: oklch(0.31 calc(0.115 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.85);
+  --lm-aurora-2: oklch(0.66 calc(0.18 * var(--lm-her-c, 1)) var(--lm-her-2, 286) / 0.32);
+  --lm-aurora-3: oklch(0.86 calc(0.12 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.18);
+  --lm-dots: oklch(0.96 calc(0.04 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.075);
+  --lm-scroll: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.22);
+  --lm-scroll-hover: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.42);
+  --lm-her-ring: oklch(0.82 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.4);
+}
+
+[data-lumen][data-palette="pearl"][data-her] {
+  --lm-aurora-1: oklch(0.86 calc(0.065 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.85);
+  --lm-aurora-2: oklch(0.47 calc(0.08 * var(--lm-her-c, 1)) var(--lm-her-2, 184) / 0.32);
+  --lm-aurora-3: oklch(0.53 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 70) / 0.18);
+  --lm-dots: oklch(0.3 calc(0.05 * var(--lm-her-c, 1)) var(--lm-her-3, 70) / 0.09);
+  --lm-scroll: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.25);
+  --lm-scroll-hover: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.45);
+  --lm-her-ring: oklch(0.48 calc(0.08 * var(--lm-her-c, 1)) var(--lm-her-2, 184) / 0.35);
+}
+
+[data-lumen][data-palette="dune"][data-her] {
+  --lm-aurora-1: oklch(0.32 calc(0.06 * var(--lm-her-c, 1)) var(--lm-her-1, 58) / 0.85);
+  --lm-aurora-2: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-2, 180) / 0.32);
+  --lm-aurora-3: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.18);
+  --lm-dots: oklch(0.88 calc(0.06 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.07);
+  --lm-scroll: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.22);
+  --lm-scroll-hover: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.42);
+  --lm-her-ring: oklch(0.83 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-2, 180) / 0.4);
+}
+
 /* Palettes move nothing; the block is here because every Lumen sheet carries one. */
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] {

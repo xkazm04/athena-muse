@@ -214,6 +214,8 @@ export const settings = {
   "settings.look.form": "Her form",
   "settings.look.form.hint": "Who she is on the screen. Touch one, and she comes to you.",
   "settings.look.form.now": "With you",
+  "settings.look.accent": "Your colour",
+  "settings.look.accent.hint": "On buttons, links and marks. A project's own pages keep the project's colour.",
   "settings.look.lang": "Language",
   "settings.look.lang.hint": "The language of every page in Lumen.",
   "settings.look.lang.en": "English",

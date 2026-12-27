@@ -14,6 +14,7 @@ import type {
   TwinPreview,
   VoiceStatus,
 } from "../../../lib/contract";
+import { lookAfter } from "../../settings/testing/look";
 import type { Daemon, Mailbox } from "../talk/meet";
 
 const option = (id: EngineId, over: Partial<EngineOption>): EngineOption => ({
@@ -229,7 +230,7 @@ export function smallDaemon(over: Partial<SmallDaemon> = {}): SmallDaemon {
     },
     async setLook(body) {
       await on("setLook", body);
-      d.view = { ...d.view, look: { ...d.view.look, ...body } };
+      d.view = { ...d.view, look: lookAfter(d.view.look, body) };
     },
     async setTone(body) {
       await on("setTone", body);

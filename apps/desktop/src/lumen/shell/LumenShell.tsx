@@ -11,7 +11,8 @@ import { onboards } from "../journey/rules";
 import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
-import { persistToSettings, resolvePrefs, setPrefsPersist, useLightBy, useLocalPrefs } from "../prefs";
+import { worn } from "../avatar/worn";
+import { persistToSettings, resolvePrefs, setPrefsPersist, useLightBy, useLocalPrefs, useTrying } from "../prefs";
 import { ServiceLine } from "../service/ServiceLine";
 import "../stages";
 import { wornBy } from "../theme/character";
@@ -119,7 +120,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const local = useLocalPrefs((s) => s.local);
   const session = useLocalPrefs((s) => s.session);
   useLightBy(settings?.look?.light_by);
-  const prefs = resolvePrefs(settings, local, session);
+  // what they are only looking at the whole window wears
+  const trying = useTrying();
+  const prefs = { ...resolvePrefs(settings, local, session), ...trying };
   const locale = useLocale();
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
   useEffect(() => setPrefsPersist(persistToSettings), []);
@@ -241,6 +244,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     [project, phase, stage, step, palette, locale, reply],
   );
 
+  const wears = worn(prefs);
   const props: StageProps = { project, phase, step };
   // A project's own page stands beside its phases (ADR 0099): on it, and on its memory, no phase is current.
   const projectPage = project
@@ -311,15 +315,16 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         ref={frameRef}
         className="lm-frame"
         data-lumen=""
-        data-palette={palette}
+        {...(project ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
-        // tints each project; the setup, Settings, the twins and the other places keep the palette's own.
+        // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
+        // and the light of her form instead (ADR 0115).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
         {...wornBy(project?.character)}
-        style={project ? ({ ...LAYOUT_VARS, "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : LAYOUT_VARS}
+        style={project ? ({ ...LAYOUT_VARS, "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : { ...LAYOUT_VARS, ...wears.style }}
         data-pointing={pointing ? "" : undefined}
         data-blueprint={blueprint ? "" : undefined}
         onClickCapture={onClickCapture}

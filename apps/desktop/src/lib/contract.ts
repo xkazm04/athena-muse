@@ -600,9 +600,14 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
+  /** ADR 0115: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
+  accent?: number;
 }
 
-/** POST /settings/look: any of the six; an omitted one keeps what is stored. */
+/**
+ * POST /settings/look: any of the seven; an omitted one keeps what is stored. `accent: "own"`
+ * gives the colour back to the palette.
+ */
 export interface LookBody {
   theme?: ThemeChoice;
   type_scale?: TypeScale;
@@ -610,6 +615,7 @@ export interface LookBody {
   palette?: Palette;
   light_by?: LightBy;
   form?: AthenaForm;
+  accent?: number | "own";
 }
 /** Characters of the name Athena calls the person by. */
 export const PERSON_NAME_MAX = 40;

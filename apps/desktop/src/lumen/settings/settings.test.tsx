@@ -20,6 +20,7 @@ import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
 import { useSpend } from "./spend";
 import { resetVoiceStatus, takeStatus, useVoiceStatus } from "../voice/status";
+import { lookAfter } from "./testing/look";
 import { option } from "./testing/option";
 
 vi.mock("../../lib/api");
@@ -279,7 +280,7 @@ describe("the cap, the look and the manner", () => {
   });
 
   it("leaves the light to their clock, and takes it back with the next palette chosen by hand", async () => {
-    vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: { ...view().look, ...b } }));
+    vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: lookAfter(view().look, b) }));
     setPrefsPersist(persistToSettings);
     await open("#settings/look");
     const clock = () => screen.getByRole("radio", { name: /^By your clock/ });
@@ -294,7 +295,7 @@ describe("the cap, the look and the manner", () => {
 
   it("offers every form of hers at once, and says when Athena refuses one", async () => {
     vi.mocked(api.setLook)
-      .mockImplementationOnce(async (b) => view({ look: { ...view().look, ...b } }))
+      .mockImplementationOnce(async (b) => view({ look: lookAfter(view().look, b) }))
       .mockRejectedValueOnce(new DaemonError(400, "bad_request", "That form is not known here."));
     await open("#settings/look", view({ look: { ...view().look, form: "flock" } }));
     const forms = screen.getByRole("radiogroup", { name: "Her form" });

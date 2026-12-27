@@ -82,7 +82,7 @@ def test_an_empty_look_is_refused(client: TestClient) -> None:
     r = client.post("/settings/look", json={})
     assert (
         r.status_code == 400
-        and "send theme, type_scale, motion, palette, light_by or form" in r.json()["reason"]
+        and "send theme, type_scale, motion, palette, light_by, form or accent" in r.json()["reason"]
     )
 
 

@@ -1,16 +1,17 @@
 // Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune, or the one of the hour), her form
-// (ADR 0109), the language (English, and
-// Arabic as a draft that waits for a native speaker's review), and, for her window and the classic pages,
-// the theme, the text size and motion (ADR 0012, 0082, 0086, 0087). The palette and the language go through
-// prefs.ts's `persistToSettings`, so both windows and the next run agree; each is painted at once, and a
-// refusal shows beside its control while the stored choice shows again.
+// (ADR 0109), the person's own colour (ADR 0115), the language (English, and Arabic as a draft that waits for
+// a native speaker's review), and, for her window and the classic pages, the theme, the text size and motion
+// (ADR 0012, 0082, 0086, 0087). The first four go through prefs.ts's `persistToSettings`, so both windows and
+// the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
+// shows again.
 
 import * as api from "../../lib/api";
 import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
 import { t, type Locale, type MessageKey } from "../locale/t";
-import { ALL_FORMS, DEFAULT_FORM, FORMS, isForm } from "../meeting/forms";
+import { Hues } from "../avatar/Hues";
+import { ALL_FORMS, FORMS } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
 import { Seats } from "../meeting/Seats";
 import { REPLY_PLACEMENTS, choosePref, letGo, resolvePrefs, useLocalPrefs, type ReplyPlacement } from "../prefs";
@@ -125,7 +126,7 @@ function LookDetail() {
     { value: "clock" as const, label: t("settings.look.palette.clock"), hint: t("settings.look.palette.clock.hint"), mark: <Swatch palette={prefs.palette} /> },
   ];
   const byClock = view.look.light_by === "clock" && session.palette === undefined;
-  const form = isForm(view.look.form) ? view.look.form : DEFAULT_FORM;
+  const { form } = prefs;
   const languages: Choice<Locale>[] = (Object.keys(LANGUAGE) as Locale[]).map((l) => ({
     value: l,
     label: LANGUAGE[l].native,
@@ -151,11 +152,15 @@ function LookDetail() {
             label={t("settings.look.form")}
             use={t("settings.look.form.now")}
             onNear={() => undefined}
-            onTry={(id) => id !== form && writes.busy !== "form" && setLook("form", id)}
+            onTry={(id) => id !== form && writes.busy !== "form" && void writes.run("form", () => choosePref("form", id))}
             onHang={() => undefined}
           />
         </div>
         <Refused reason={writes.refused.form} what={t("settings.look.form")} />
+      </Section>
+      <Section title={t("settings.look.accent")} hint={t("settings.look.accent.hint")}>
+        <Hues accent={prefs.accent} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />
+        <Refused reason={writes.refused.accent} what={t("settings.look.accent")} />
       </Section>
       <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>
         <Options label={t("settings.look.lang")} value={prefs.locale} options={languages} cols={2} busy={writes.busy === "locale"} onChoose={chooseLocale} />
