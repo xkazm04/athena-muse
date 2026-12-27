@@ -26,6 +26,8 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 
 - **A route's work** runs in a worker thread, so no answer holds up the events or another request. Code:
   `offloop.py`; `tests/test_offloop.py` names the handlers that stay on the loop.
+- **The export** reads through a connection of its own, over the store as it stood when it began. Code:
+  `Store.snapshot`.
 
 ## What the window reads (ADR 0117)
 

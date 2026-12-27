@@ -214,7 +214,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
 
     def export_all(_: Request) -> Response:
         """The person's data as one JSON bundle, offered as a file to save; never a secret."""
-        with daemon.store.tx() as db:  # one snapshot of every table
+        with daemon.store.snapshot() as db:  # every table as it stood at one moment, and nobody waits
             made = export.bundle(db)
         day = made["manifest"]["exported"][:10]
         headers = {"Content-Disposition": f'attachment; filename="athena-export-{day}.json"'}

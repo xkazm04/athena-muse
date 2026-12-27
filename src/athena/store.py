@@ -491,8 +491,14 @@ END;
 FTS_SECURE_DELETE = (3, 42, 0)
 
 
+#: The pages the connection keeps in memory: SQLite's own 2 MB is less than one read of a project list of
+#: hundreds goes through.
+CACHE_KB = 16_000
+
+
 class Store:
-    """One connection, serialised by a lock; the daemon is the only writer."""
+    """One connection, serialised by a lock; the daemon is the only writer. A read that takes seconds has a
+    connection of its own (`snapshot`)."""
 
     def __init__(self, path: Path | str) -> None:
         self._lock = threading.RLock()
@@ -500,8 +506,12 @@ class Store:
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        self._path = Path(path) if self._logged else None
+        self._reads = 0  # snapshots open now
+        self._owed = False  # a checkpoint they put off
         if self._logged:
             self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute(f"PRAGMA cache_size=-{CACHE_KB}")
         self._db.execute("PRAGMA foreign_keys=ON")
         # ADR 0058: a delete overwrites what it removed, in its page and in a page it frees, so deleted
         # words are not left in the file. It costs some write speed (measured in the ADR).
@@ -529,6 +539,9 @@ class Store:
         )
         found._db.row_factory = sqlite3.Row
         found._logged = False  # it writes nothing, so it has nothing to checkpoint
+        found._path = None
+        found._reads = 0
+        found._owed = False
         found.read_only = True
         found._db.execute("PRAGMA query_only=ON")
         try:  # whether recall has its index here, as `migrate` would have found it
@@ -561,6 +574,35 @@ class Store:
             if outer:
                 self._db.execute("COMMIT")
 
+    @contextmanager
+    def snapshot(self) -> Iterator[sqlite3.Connection]:
+        """A connection of its own that only reads, over the store as it stands now, for a read of seconds
+        (ADR 0116): it holds no lock, so everyone else reads and writes meanwhile, and none of what they
+        write shows in it. In memory there is one connection only, so there it is a transaction."""
+        if self._path is None:
+            with self.tx() as db:
+                yield db
+            return
+        db = sqlite3.connect(
+            f"{self._path.resolve().as_uri()}?mode=ro",
+            uri=True,
+            check_same_thread=False,
+            isolation_level=None,
+        )
+        with self._lock:
+            self._reads += 1
+        try:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()  # the first read is what fixes it
+            yield db
+        finally:
+            db.close()
+            with self._lock:
+                self._reads -= 1
+                if self._owed:  # words deleted meanwhile are still in the log (ADR 0058)
+                    self.checkpoint()
+
     def query(self, sql: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         with self._lock:
             return self._db.execute(sql, params).fetchall()
@@ -573,9 +615,13 @@ class Store:
     def checkpoint(self) -> bool:
         """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
         words a delete removed are in neither. Only outside a transaction; False when it did not run
-        to the end (inside one, an in-memory store, or a reader holding the log)."""
+        to the end (inside one, an in-memory store, or a reader holding the log). While a snapshot is
+        read it is put off to its end: SQLite would wait seconds for the reader, and everyone with it."""
         with self._lock:
             if self._depth or not self._logged:
+                return False
+            self._owed = self._reads > 0
+            if self._owed:
                 return False
             busy = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
             return bool(busy == 0)

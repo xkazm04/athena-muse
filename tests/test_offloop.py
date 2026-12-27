@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
@@ -78,3 +79,25 @@ def test_the_loop_answers_while_the_store_is_held(tmp_path: Path) -> None:
             let_go.set()
             for t in (holder, *waiting):
                 t.join(10)
+
+
+def test_a_snapshot_reads_one_moment_while_others_write(tmp_path: Path) -> None:
+    daemon = _daemon(tmp_path)
+    space = daemon.spaces.create({"name": "Taxes"})["id"]
+    done: list[bool] = []
+
+    def write() -> None:
+        daemon.spaces.update(space, {"name": "Garden"})
+        done.append(daemon.store.checkpoint())
+
+    with daemon.store.snapshot() as db:
+        writer = threading.Thread(target=write)
+        writer.start()
+        writer.join(10)
+        assert done == [False], "the write went through, and the log waits for this read"
+        assert db.execute("SELECT name FROM spaces WHERE id = ?", (space,)).fetchone()["name"] == "Taxes"
+        with pytest.raises(Exception, match="readonly"):
+            db.execute("DELETE FROM spaces")
+    assert daemon.spaces.get(space)["name"] == "Garden"
+    log = tmp_path / "athena.db-wal"
+    assert not log.exists() or log.stat().st_size == 0, "the log was emptied once the read ended"
