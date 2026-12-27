@@ -2,9 +2,10 @@
 // the system's microphone light goes out with the last track. The permission is asked by the platform the
 // first time the person holds to talk, never before; the answer is the platform's to keep.
 //
-// The samples come through an AudioWorklet made from a few lines of text (no file to serve), or a
-// ScriptProcessor where the worklet is missing; both feed a silent gain so the graph runs without a sound.
+// The samples come through an AudioWorklet, or a ScriptProcessor where the worklet is missing; both feed a
+// silent gain so the graph runs without a sound.
 
+import tapUrl from "./tap.worklet.js?url&no-inline";
 import { levelOf } from "./wav";
 
 export type MicProblem = "denied" | "none" | "busy" | "unavailable" | "failed";
@@ -29,21 +30,6 @@ export interface Take {
 }
 
 export type OpenMic = (onLevel: (level: number) => void, keep?: boolean) => Promise<Take>;
-
-const TAP = `class AthenaTap extends AudioWorkletProcessor {
-  constructor() { super(); this.buf = new Float32Array(2048); this.n = 0; }
-  process(inputs) {
-    const ch = inputs[0] && inputs[0][0];
-    if (ch) for (let i = 0; i < ch.length; i++) {
-      this.buf[this.n++] = ch[i];
-      if (this.n === this.buf.length) { this.port.postMessage(this.buf); this.buf = new Float32Array(2048); this.n = 0; }
-    }
-    return true;
-  }
-}
-registerProcessor("athena-tap", AthenaTap);`;
-
-let tapUrl: string | null = null;
 
 /** What the browser's refusal means. */
 export function problemOf(e: unknown): MicProblem {
@@ -77,7 +63,6 @@ export const openMic: OpenMic = async (onLevel, keep = true) => {
   let tap: AudioNode;
   try {
     if (!ctx.audioWorklet) throw new Error("no worklet");
-    tapUrl ??= URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
     await ctx.audioWorklet.addModule(tapUrl);
     const node = new AudioWorkletNode(ctx, "athena-tap");
     node.port.onmessage = (m: MessageEvent<Float32Array>) => take(m.data);
