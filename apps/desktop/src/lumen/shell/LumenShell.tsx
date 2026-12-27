@@ -30,6 +30,7 @@ import { Bubble } from "./Voice";
 import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
+import { Her } from "../her/Her";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -355,6 +356,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
             )}
           </div>
         </main>
+        {/* she is in every place but the setup, which has her own mark on it */}
+        {setup ? null : <Her palette={project?.character?.palette ?? palette} />}
         <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
           <defs>
             <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">
@@ -374,7 +377,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         {reply === "float" ? <Bubble /> : null}
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
-        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />
+        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : "corner"} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>

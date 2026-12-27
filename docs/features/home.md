@@ -5,6 +5,34 @@ time it shows what Athena did, what she will do, what waits for the person and w
 landscape of all their projects by how much was done in each on each day. Every word on it has to be true, on the first
 evening with one need as well as after three years with forty projects.
 
+## Her corner on every other page
+
+On every page but the setup and the first meeting she looks through a small round window at the start of the dock, in the
+form and the light the person chose. The line of the first meeting begins there.
+
+- **She shows how she is, in light and in a word:** resting, listening, working, speaking, stuck. The number on her is how
+  much waits, the same as at Home. A screen reader hears all of it as the button's name.
+- **A click leads home. Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
+  the field. Nothing is sent by it.
+- **Her replies come from her.** A floating one stands above her, and at rest on her line. With replies in the header or in
+  the corner they stand there, as chosen.
+- **She rests.** Without a hand or a key her time slows down after 4.5 seconds (18 at home) until it stands, and nothing is
+  drawn. Now and then she moves for a moment: every 35 to 70 seconds, at home every 22 to 40. The setting Motion, on Calm,
+  stills her for good.
+- **Without a graphics card,** or when her files are missing, the corner is the same button with its number and its word.
+
+Decision: [ADR 0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md).
+
+`apps/desktop/src/lumen/her/` is she in the app, and knows nothing about Home:
+
+- `scene.ts` puts the stage of the first meeting (`meeting/stage/`) on a clock that stops. One canvas moves from seat to seat.
+  `rest.ts` decides when she moves at all. `heard.ts` takes a copy of the sound of a reply for her lips and the line.
+- `doing.ts` is the one place that says which of the five words is true. `store.ts` is where a page finds her.
+- `Her.tsx` stands in the frame and tells her what the person chose. `Seat.tsx` is the empty element a page gives her,
+  `Corner.tsx` the button in the dock.
+
+The number comes from `home/store.ts`: it reads the daemon, and knows when the person was here last.
+
 ## What the daemon reads
 
 Built 2026-12-27 ([ADR 0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)).
@@ -120,3 +148,5 @@ it has a last night and a tomorrow; a day later it is a day old. A folder with a
   use.
 - `tests/test_home_days.py`: what counts, across midnight in four time zones and across both changes of the clocks.
 - `tests/test_home_fixture.py`: the three lives, and that the app opens every project in them.
+- `her/*.test.ts(x)` (44 tests): which word is true, when she stands still, one of her in one seat, what is asked of the
+  stage, a sound that can and one that cannot be copied, and the corner: its number, its words, click and hold.

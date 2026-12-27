@@ -58,7 +58,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
   line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
-  with the whole reply as a tooltip. Her lens and caption
+  with the whole reply as a tooltip. She stands at the start of the dock herself
+  ([her corner](home.md#her-corner-on-every-other-page)): a floating reply that looks at nothing stands above her, and
+  replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first

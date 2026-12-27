@@ -1,0 +1,194 @@
+/* She in the app (ADR 0116). At home she fills the window behind everything; everywhere else she looks through a
+ * small round window at the start of the dock, and the line of the first meeting begins there. Her colours are the
+ * meeting's (--lm-mt-*, theme/palettes.css), so she is the same in both. Cool is hers, amber is the person's. */
+
+[data-lumen] .lm-her {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-her[data-seen] {
+  opacity: 1;
+  transition: opacity 0.5s var(--lm-ease);
+}
+
+[data-lumen] .lm-her canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* ---------- the corner ---------- */
+
+[data-lumen] .lm-hc {
+  --lm-hc-light: var(--lm-mt-cool);
+
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: end;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-hc__her {
+  position: relative;
+  inline-size: 72px;
+  block-size: 84px;
+  border-radius: 50%;
+  touch-action: none;
+  transition: scale 0.35s var(--lm-ease);
+}
+
+[data-lumen] .lm-hc__her:hover {
+  scale: 1.05;
+}
+
+[data-lumen] .lm-hc__her:active {
+  scale: 0.98;
+}
+
+[data-lumen] .lm-hc__her:focus-visible {
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+/* what she looks through; it is there before she is */
+[data-lumen] .lm-hc__glass {
+  position: absolute;
+  inset: 1.5px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-hc__ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  stroke: var(--lm-hc-light);
+  stroke-width: 1.25;
+  opacity: 0.62;
+  transition: opacity 0.4s;
+}
+
+[data-lumen] .lm-hc__her:hover .lm-hc__ring {
+  opacity: 1;
+}
+
+[data-lumen] .lm-hc__lit {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2;
+  stroke-dasharray: 0.2 0.8;
+  opacity: 0;
+  transform-origin: center;
+  transition: opacity 0.3s;
+}
+
+/* she works: a piece of light goes round */
+[data-lumen] .lm-hc[data-doing="working"] .lm-hc__lit {
+  opacity: 1;
+  animation: lm-her-round 2.6s linear infinite;
+}
+
+@keyframes lm-her-round {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+/* she speaks: the whole ring is lit */
+[data-lumen] .lm-hc[data-doing="speaking"] .lm-hc__ring {
+  opacity: 1;
+  filter: drop-shadow(0 0 5px var(--lm-hc-light));
+}
+
+[data-lumen] .lm-hc[data-doing="speaking"] .lm-hc__lit {
+  opacity: 1;
+  stroke-dasharray: none;
+}
+
+/* the person speaks: it is theirs, and as thick as they are loud */
+[data-lumen] .lm-hc[data-doing="listening"] {
+  --lm-hc-light: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-hc[data-doing="listening"] .lm-hc__ring {
+  opacity: 1;
+  stroke-width: calc(1.5 + 4 * var(--lm-hc-level, 0));
+}
+
+/* she cannot: the ring is open */
+[data-lumen] .lm-hc[data-doing="stuck"] .lm-hc__ring {
+  stroke-dasharray: 3 5;
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-hc__n {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  min-inline-size: 21px;
+  block-size: 21px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  font: 650 var(--lm-fs-label) / 1 var(--lm-sans);
+  box-shadow: 0 0 0 2.5px var(--lm-bg);
+}
+
+[data-lumen] .lm-hc__side {
+  display: grid;
+  min-inline-size: 0;
+  padding-block-end: 4px;
+}
+
+/* the line goes on from her ring, and her words stand on it */
+[data-lumen] .lm-hc__line {
+  block-size: 1px;
+  margin-inline-start: -13px;
+  background: linear-gradient(90deg, var(--lm-hc-light), transparent);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-hc__line:dir(rtl) {
+  background: linear-gradient(270deg, var(--lm-hc-light), transparent);
+}
+
+[data-lumen] .lm-hc__words {
+  min-inline-size: 0;
+  padding-block-end: 7px;
+}
+
+/* she is beside her words already */
+[data-lumen] .lm-hc__words .lm-seal {
+  display: none;
+}
+
+[data-lumen] .lm-hc__how {
+  min-block-size: 18px;
+  padding-block-start: 5px;
+  overflow: hidden;
+  font-size: var(--lm-fs-label);
+  line-height: 1.2;
+  color: var(--lm-ink3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-hc[data-doing="working"] .lm-hc__lit {
+    animation: none;
+  }
+
+  [data-lumen] .lm-hc__her,
+  [data-lumen] .lm-her[data-seen] {
+    transition: none;
+  }
+}

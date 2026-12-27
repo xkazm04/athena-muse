@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 40,
-    "files": 1851
+    "contexts": 41,
+    "files": 1874
   },
   "groups": [
     {
@@ -2339,6 +2339,7 @@
         "apps/desktop/src/lumen/shell/attention.test.ts",
         "apps/desktop/src/lumen/shell/attention.ts",
         "apps/desktop/src/lumen/shell/away.test.tsx",
+        "apps/desktop/src/lumen/shell/bubble.test.ts",
         "apps/desktop/src/lumen/shell/changes.tsx",
         "apps/desktop/src/lumen/shell/cut.test.tsx",
         "apps/desktop/src/lumen/shell/describe.tsx",
@@ -2388,6 +2389,45 @@
         "apps/desktop/src/lumen/shell/LumenShell.tsx"
       ],
       "api_surface": ""
+    },
+    {
+      "id": "home-ui",
+      "name": "home-ui",
+      "group": "shell",
+      "category": "ui",
+      "description": "She in the app: her seat, her corner on every page, what she is doing and when she rests; and what the window reads of Home, and since when.",
+      "keywords": [
+        "avatar",
+        "corner",
+        "what waits",
+        "what is new"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/her/Corner.test.tsx",
+        "apps/desktop/src/lumen/her/Corner.tsx",
+        "apps/desktop/src/lumen/her/Her.test.tsx",
+        "apps/desktop/src/lumen/her/Her.tsx",
+        "apps/desktop/src/lumen/her/Seat.tsx",
+        "apps/desktop/src/lumen/her/doing.test.ts",
+        "apps/desktop/src/lumen/her/doing.ts",
+        "apps/desktop/src/lumen/her/heard.test.ts",
+        "apps/desktop/src/lumen/her/heard.ts",
+        "apps/desktop/src/lumen/her/her.css",
+        "apps/desktop/src/lumen/her/rest.test.ts",
+        "apps/desktop/src/lumen/her/rest.ts",
+        "apps/desktop/src/lumen/her/scene.test.ts",
+        "apps/desktop/src/lumen/her/scene.ts",
+        "apps/desktop/src/lumen/her/store.ts",
+        "apps/desktop/src/lumen/her/testing/quiet.ts",
+        "apps/desktop/src/lumen/home/kind.ts",
+        "apps/desktop/src/lumen/home/store.test.ts",
+        "apps/desktop/src/lumen/home/store.ts",
+        "apps/desktop/src/lumen/home/testing/homes.ts"
+      ],
+      "entry_points": [
+        "apps/desktop/src/lumen/her/Corner.tsx"
+      ],
+      "api_surface": "GET /home"
     },
     {
       "id": "places-ui",
@@ -2473,6 +2513,7 @@
         "apps/desktop/src/lumen/locale/ar.figures.ts",
         "apps/desktop/src/lumen/locale/ar.gaps.ts",
         "apps/desktop/src/lumen/locale/ar.golden.ts",
+        "apps/desktop/src/lumen/locale/ar.home.ts",
         "apps/desktop/src/lumen/locale/ar.journey.ts",
         "apps/desktop/src/lumen/locale/ar.locale.ts",
         "apps/desktop/src/lumen/locale/ar.meeting.ts",
@@ -2505,6 +2546,7 @@
         "apps/desktop/src/lumen/locale/en.figures.ts",
         "apps/desktop/src/lumen/locale/en.gaps.ts",
         "apps/desktop/src/lumen/locale/en.golden.ts",
+        "apps/desktop/src/lumen/locale/en.home.ts",
         "apps/desktop/src/lumen/locale/en.journey.ts",
         "apps/desktop/src/lumen/locale/en.locale.ts",
         "apps/desktop/src/lumen/locale/en.meeting.ts",

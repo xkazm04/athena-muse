@@ -191,8 +191,8 @@ window had there too.
   native speaker has read the Arabic.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
-- **Where she is after the meeting.** The chosen form shows in Settings only; everywhere else she is the mark. Decided on
-  2026-12-27: she lives at home, and in the bottom left corner of every other page. Not built yet.
+- **Where she is after the meeting.** Decided on 2026-12-27: she lives at home, and in the bottom left corner of every other
+  page. [The corner](home.md#her-corner-on-every-other-page) is built, home is not yet.
 - **Which forms stay.** All eleven are offered until the owner cuts some.
 - **A public address for her quick voice.** Without one an installed app says every recorded line, and writes what only the
   moment knows: a name, a wish read back, and what her engine thinks.
