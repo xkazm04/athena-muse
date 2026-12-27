@@ -19,7 +19,7 @@ from athena.needs import turn as need_turn
 from athena.records.kinds import key_of, validate
 from athena.report import chat, compute
 from athena.report.validate import check
-from test_needs import Engine
+from needs_kit import Engine
 
 BUDGET = (
     "| Item | € |\n|---|---|\n| Venue, food and drink | 8,800 |\n| **Photography** | 2000 |\n| Rings | 900 |"

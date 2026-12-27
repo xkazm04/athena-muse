@@ -7,8 +7,6 @@ import ast
 from pathlib import Path
 
 HERE = Path(__file__).parent
-#: Still imported from a test file. This list only gets shorter: move what is shared to a kit instead.
-LEFT = {"test_hermetic", "test_needs", "test_settings"}
 
 
 def imported(file: Path) -> set[str]:
@@ -24,10 +22,7 @@ def imported(file: Path) -> set[str]:
 def test_no_test_file_is_another_ones_helper() -> None:
     files = {p.stem: imported(p) for p in HERE.glob("*.py")}
     between = {name: sorted(m for m in names if m.startswith("test_")) for name, names in files.items()}
-    assert {name: m for name, m in between.items() if set(m) - LEFT} == {}
-    assert {m for found in between.values() for m in found} == LEFT, (
-        "take off the list what is imported no more"
-    )
+    assert {name: m for name, m in between.items() if m} == {}, "move what they share to a kit"
 
 
 def test_a_fixture_that_applies_itself_is_named_by_every_file_that_uses_its_kit() -> None:

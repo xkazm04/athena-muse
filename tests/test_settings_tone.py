@@ -18,8 +18,8 @@ from athena.app import Daemon
 from athena.contracts import SettingsView
 from athena.errors import ApiError
 from athena.manner import DEFAULT_HEARING, DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
+from settings_kit import heard
 from shape_kit import conforms
-from test_settings import heard
 from turn_kit import system
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "athena"

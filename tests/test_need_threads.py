@@ -262,7 +262,7 @@ def test_stop_ends_every_threads_call(daemon: Daemon) -> None:
     ["off", "no_plain", "link", "app"],
 )
 def test_the_single_run_stays_where_threads_cannot_serve_the_turn(daemon: Daemon, why: str) -> None:
-    from test_needs import Engine
+    from needs_kit import Engine
 
     text = TRIP + (" Use https://example.com/plan" if why == "link" else "")
     need = lifecycle.start(daemon, text)["id"]

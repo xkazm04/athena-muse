@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1515
+    "files": 1517
   },
   "groups": [
     {
@@ -1828,6 +1828,7 @@
         "src/athena/routes_settings.py",
         "src/athena/settings.py",
         "src/athena/tone.py",
+        "tests/settings_kit.py",
         "tests/test_language.py",
         "tests/test_manner.py",
         "tests/test_settings.py",
@@ -2332,6 +2333,7 @@
         "tests/fixtures/usage_claude_signed_out.json",
         "tests/fixtures/usage_codex.json",
         "tests/hermetic.py",
+        "tests/hermetic_kit.py",
         "tests/hermetic_probe.py",
         "tests/memory_recall_set.json",
         "tests/quick.py",

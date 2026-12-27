@@ -4,7 +4,6 @@ nothing in memory, kept with its page as it stands."""
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
@@ -14,7 +13,7 @@ from starlette.testclient import TestClient
 from athena import clock, mcp, pending, turn
 from athena.app import Daemon
 from athena.buildup import golden
-from athena.engine import TextDelta, ToolCall, Usage
+from athena.engine import ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.needs import lifecycle, offer
@@ -22,6 +21,7 @@ from athena.needs import records as need_records
 from athena.needs import turn as need_turn
 from athena.people import members
 from athena.usage.params import Params
+from needs_kit import Engine
 
 FLAT = golden.by_id("sell-flat")["request"]  # type: ignore[index]
 
@@ -40,33 +40,6 @@ def _run(client: TestClient, text: str, space: str, **extra: Any) -> list[dict[s
 
 def _of(events: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
     return [e for e in events if e["type"] == kind]
-
-
-class Engine:
-    """One scripted round per model call, keeping what it was sent."""
-
-    id = "scripted"
-    model = "scripted"
-    simulated = True
-    cost_estimated = False
-
-    def __init__(self, *rounds: str | list[ToolCall]) -> None:
-        self.rounds = list(rounds)
-        self.sent: list[tuple[list[dict[str, Any]], list[str]]] = []
-
-    def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
-    ) -> Iterator[TextDelta | ToolCall | Usage]:
-        self.sent.append(([dict(m) for m in messages], [t["function"]["name"] for t in tools]))
-        step = self.rounds.pop(0) if self.rounds else "Done."
-        if isinstance(step, str):
-            yield TextDelta(step)
-        else:
-            yield from step
-        yield Usage(input_tokens=1, output_tokens=1)
-
-    def probe(self) -> Any:
-        return {"ok": True}
 
 
 def test_a_need_starts_from_words_and_is_no_project(client: TestClient, daemon: Daemon) -> None:

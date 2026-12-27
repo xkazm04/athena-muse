@@ -15,7 +15,7 @@ import hermetic
 from athena.connectors import vault
 from athena.engine import DEFAULT_MODELS, decide, engine_model
 from athena.keys import KeyStore
-from test_hermetic import hostile
+from hermetic_kit import hostile
 
 #: Read as this module loads, before any fixture runs: what conftest cleared at its own import shows.
 model_at_import = engine_model("claude_api")

@@ -14,6 +14,7 @@ from athena.engine import blocked, build_engine, decide
 from athena.keys import KeyStore
 from athena.server import create_app
 from athena.settings import DEFAULT_LOOK, ENGINE_KEY, THEME_KEY
+from settings_kit import heard
 
 TOKEN = "t"
 
@@ -26,19 +27,6 @@ def no_key(monkeypatch: pytest.MonkeyPatch) -> None:
 def on_path(monkeypatch: pytest.MonkeyPatch, *programs: str) -> None:
     found = {p: f"/bin/{p}" for p in programs}
     monkeypatch.setattr("athena.engine.cli.which", lambda name: found.get(name))
-
-
-def heard(daemon: Daemon) -> list[dict[str, Any]]:
-    """Every event published from here on, kept in a list."""
-    seen: list[dict[str, Any]] = []
-    original = daemon.events.publish
-
-    def keep(event: dict[str, Any]) -> None:
-        seen.append(event)
-        original(event)
-
-    daemon.events.publish = keep  # type: ignore[method-assign]
-    return seen
 
 
 # --- the look -------------------------------------------------------------------------------------
