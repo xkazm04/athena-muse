@@ -109,7 +109,7 @@ meeting's oval is not drawn here: there it fills as she is decided, here it woul
 
 | Address | Asks | Kept as |
 |---|---|---|
-| `#avatar/form` | who she is: all eleven forms, in the light the window has | `Look.form` |
+| `#avatar/form` | who she is: all ten forms, in the light the window has | `Look.form` |
 | `#avatar/light` | in which light: night, dusk, day, or by the clock | `Look.palette`, `Look.light_by` |
 | `#avatar/colour` | the person's own colour: the line is the wheel of hues, with a bead on it and eight hues that have a name | `Look.accent` |
 
@@ -614,7 +614,7 @@ one costs as much as a seen one. So:
   project's stages, with its hue, and not on the setup.
 - `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
-  her eleven forms.
+  her ten forms.
 - `lumen/avatar/avatar.test.tsx`, `portrait.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere. What
   comes after what: her words once she stands there, the last light that was touched, the question without her.

@@ -77,32 +77,6 @@
    "sleep": 7.6
   }
  },
- "starlight": {
-  "night": {
-   "wake": 0.7,
-   "say:about": 2.5,
-   "say:long": 3.5,
-   "listen": 0,
-   "think": 0.3,
-   "sleep": 1.4
-  },
-  "day": {
-   "wake": 12.9,
-   "say:about": 2.3,
-   "say:long": 3,
-   "listen": 0.2,
-   "think": 0.3,
-   "sleep": 7.4
-  },
-  "dusk": {
-   "wake": 0.7,
-   "say:about": 2.7,
-   "say:long": 3.6,
-   "listen": 0.1,
-   "think": 0.4,
-   "sleep": 1.4
-  }
- },
  "flock": {
   "night": {
    "wake": 16.1,

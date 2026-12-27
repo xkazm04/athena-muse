@@ -8,7 +8,6 @@ export const FACE: Record<AthenaForm, readonly [x: number, y: number, half: numb
   breath: [490, 690, 440],
   narrator: [566, 640, 500],
   stone: [560, 520, 430],
-  starlight: [562, 600, 330],
   sky: [562, 440, 420],
   glass: [450, 660, 400],
   eclipse: [500, 660, 440],

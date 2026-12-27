@@ -1,4 +1,4 @@
-// Films of her eleven forms waking up, for the row of seats in which a person chooses one (ADR 0109).
+// Films of her ten forms waking up, for the row of seats in which a person chooses one (ADR 0109).
 // Each is taken from the living being itself, so a seat never promises what the stage does not show. When a
 // being changed, she gets a new film with one command.
 //   node scripts/athenas/films.mjs                      all of them, by night, at dusk and by day
@@ -20,7 +20,7 @@ const LIGHTS = ["night", "dusk", "day"];
 const FILM = { width: 288, height: 352, columns: 6, moments: 36, rest: 23 };
 
 /**
- * Where to look at each of them, chosen by eye so that all eleven read as one family in a row: `x` stands in
+ * Where to look at each of them, chosen by eye so that all ten read as one family in a row: `x` stands in
  * the middle of the seat, `eyes` and `chin` are heights, all in points of her own picture. Every pair of eyes
  * comes to the same height and every head to the same size; `size` and `down` (px of the film) make up for a
  * head that is larger or smaller than her face says. `from`: the first second of waking in which there is
@@ -35,7 +35,6 @@ const SEATS = {
   narrator: { x: 565, eyes: 738, chin: 915, size: 0.53, down: 20, reach: 1.35, from: 0.7, rest: 4.2 },
   sky: { x: 562, eyes: 480, chin: 795, from: 1.05, rest: 3.7 },
   stone: { x: 535, eyes: 512, chin: 815, from: 0.8, rest: 3.8 },
-  starlight: { x: 564, eyes: 566, chin: 820, from: 0.9, rest: 3.7 },
   eclipse: { x: 545, eyes: 630, chin: 985, size: 1.06, from: 0.75, rest: 3.7 },
   breath: { x: 480, eyes: 665, chin: 880, size: 0.78, top: 70, from: 0.95, rest: 3.8 },
   frost: { x: 480, eyes: 560, chin: 918, from: 0.75, rest: 3.7 },

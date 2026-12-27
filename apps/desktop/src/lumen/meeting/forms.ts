@@ -75,15 +75,6 @@ export const FORMS: Record<AthenaForm, FormInfo> = {
       c.chord([73.42, 110, 146.83], 0.04, 0.35, 3.2);
     },
   },
-  // something very high
-  starlight: {
-    name: "meet.form.starlight",
-    seen: "a face made of thousands of small lights",
-    herald(c) {
-      c.chord([587.33, 880, 1174.66], 0.023, 0.8, 3.4, 0.16);
-      c.later(320, () => c.pluck(0.97, 0.3));
-    },
-  },
   // a low hum, and then the light
   eclipse: {
     name: "meet.form.eclipse",

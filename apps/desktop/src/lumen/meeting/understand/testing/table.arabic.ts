@@ -34,7 +34,6 @@ export const ARABIC: Table = {
     show ink: الحبر
     show narrator: الراوية
     show sky: السماء | أريني السماء
-    show starlight: ضوء النجوم
     show stone: أريني الحجر | الرقم خمسة | رقم ٥
     skip: تخطي
     stone: سآخذ الحجر

@@ -75,13 +75,6 @@ export const PLACE_OF: Record<AthenaForm, PlaceOf> = {
     // a statue behind the line; it cracks where the line meets her heart
     sleep: { lies: [606, 1238], zoom: 90, line: 0.6, cutA: 0.512, cutB: 0.488, stir: 0.42, pause: 1700 },
   },
-  starlight: {
-    ...eyes([478, 566], [650, 566]),
-    size: 29,
-    gain: 0.92,
-    // her ember lies on the line
-    sleep: { lies: [564, 1068], zoom: 50, line: 0.42, cutA: 0.66, cutB: 0.54 },
-  },
   sky: {
     ...eyes([443, 477], [682, 477]),
     size: 36,

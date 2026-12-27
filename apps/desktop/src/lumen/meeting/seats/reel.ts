@@ -1,5 +1,5 @@
 // One of her films in the window (ADR 0109): scripts/athenas/films.mjs takes them from the living beings.
-// A film that is unpacked takes 14.6 MB, and there are eleven. So it is whole only while she wakes up or is
+// A film that is unpacked takes 14.6 MB, and there are ten. So it is whole only while she wakes up or is
 // awake, small while she comes into her seat, and in between there is only the one moment at which she rests.
 // What cannot be had is simply not there: her seat stays empty and nothing breaks.
 
@@ -10,7 +10,7 @@ import type { Unpacker } from "./unpack";
 const { width: W, height: H, columns: COLUMNS, moments: MOMENTS } = films;
 const ROWS = Math.ceil(MOMENTS / COLUMNS);
 
-/** How large a film is unpacked: `SMALL` is enough for a seat at rest, and little enough for eleven at once. */
+/** How large a film is unpacked: `SMALL` is enough for a seat at rest, and little enough for ten at once. */
 export const WHOLE = 1;
 export const SMALL = 0.5;
 

@@ -569,7 +569,6 @@ export type AthenaForm =
   | "breath"
   | "narrator"
   | "stone"
-  | "starlight"
   | "sky"
   | "glass"
   | "eclipse"

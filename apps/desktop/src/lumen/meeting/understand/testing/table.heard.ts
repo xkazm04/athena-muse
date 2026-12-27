@@ -9,12 +9,11 @@ export const HEARD: Table = {
     all: Show me all of dem
     keep: Disvan | Debt van
     previous: No weight, the other one
-    show breath: The eight van
     show breath 0.5: Brett
-    show first: D11 van | Deleste van
+    show first: Deleste van
     show first 0.5: The sian one | first attina
     show flock: flock, flock, f | the flock police
-    show frost: Frosty
+    show frost: Frosty | The eight van
     show frost 0.5: The I. C. one
     show ink 0.5: Inc | Think
     show stone: Say dat again
@@ -61,7 +60,6 @@ export const NEARLY: Table = {
     show narrator: narrator's | the narrator one
     show narrator 0.5: narrow tour
     show sky 0.5: Skye | Disci
-    show starlight: star light
     show stone 0.5: Distone
   `,
   form: `

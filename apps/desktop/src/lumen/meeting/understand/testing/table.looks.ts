@@ -116,11 +116,11 @@ export const LOOKS: Table = {
     glass: I'd go with the second one | I'll take two
     ink: I want something with ink
     narrator: the third one please | I want a story teller
-    starlight: I want to be a star | make me a star
     stone: switch to the statue | choose the stone if you like | I'd choose the statue any day | I want you as a statue | keep the stone
     stone 0.7: I'll take the statue because it's calm
     show breath: what's that smoky one? | what is the smoky one called? | can you be the smoke?
-    show eclipse: what about the moon? | number seven | number 7 | 7 | seven | the seventh
+    show breath: number seven | number 7 | 7 | seven | the seventh
+    show eclipse: what about the moon? | number six | the sixth
     show first: First Athena | the first Athena | the original | the cyan one | back to the original | the one on the far right
     show flock: I keep hearing birds | the birds again | I want the birds back | I see a bird | why not the birds
     show flock 0.7: show me the birds and the statue
@@ -131,9 +131,8 @@ export const LOOKS: Table = {
     show glass: the second from the left | the second
     show ink: the second from the right | second to last
     show narrator: no. 3 | number three | the third form | the one with the hood | who's the one with the hood? | third
-    show sky: I'd like to look at the sky
+    show sky: I'd like to look at the sky | do you have something with stars? | something with stars
     show sky 0.7: I like the third one but the fourth is better
-    show starlight: the little lights | do you have something with stars? | something with stars | the one in the middle | the middle one
     show stone: I take back the stone | could you turn into a statue? | be a statue | rather the stone than the ice | no, the stone | no the stone | the stone for now
     show stone: go back to the stone | show me the stone again
     show stone 0.7: not the ice but the stone | the stone was better | I wouldn't mind the statue | the statue, since it doesn't move | I like the statue but it's a bit cold

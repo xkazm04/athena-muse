@@ -18,7 +18,7 @@ across it, above it her, below it the person. The window's first picture is that
   and what the person does is below it, in theirs. Speaking is a wave, writing is dashes, and what nobody has decided is a
   dashed line. A card for a wish carries the picture that rises beside her when it is taken.
 - **One question at a time.** May she listen, a name, what is on their mind, then what she thinks with. After the first
-  message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (eleven,
+  message come six short ones: her voice (five, by ear), her light (night, dusk, day, or by the clock), her form (ten,
   all at once, by eye), how she puts things (a point between plain and kind, short and full, heard as an example that
   changes with it), what she does when she thinks they are wrong, and how the two talk from tomorrow. Then, if they like,
   a twin.
@@ -55,8 +55,8 @@ own. Somebody she has met is not greeted a second time on the plain pages.
 
 ### Her form
 
-One step shows all eleven forms in one row: Flock (the one she has until another is chosen), Glass, Narrator, Sky, Stone,
-Starlight, Eclipse, Breath, Frost, Ink and First Athena, each in the light the person has chosen. The hand over one, or
+One step shows all ten forms in one row: Flock (the one she has until another is chosen), Glass, Narrator, Sky, Stone,
+Eclipse, Breath, Frost, Ink and First Athena, each in the light the person has chosen. The hand over one, or
 its name said, brings her to the stage in that form; "This one", a second touch, Enter or a yes keeps it. The row moves,
 one form at a time and only where the hand is; with less movement asked for, it is still. The same choice is on her
 own page, `#avatar`, and in Settings, Look.
@@ -110,7 +110,7 @@ A twin that works already is left alone: the question is not asked again.
   settled the same way: she asks.
 - `live/` is her voice and her ears (ADRs 0114, 0112): recorded lines, the quick voice, finding speech, whose turn it
   is, writing it down. The models run in three workers.
-- `stage/` draws her: the eleven beings (`public/athenas/beings`, approved in `docs/concepts/athenas`), the line, the
+- `stage/` draws her: the ten beings (`public/athenas/beings`, approved in `docs/concepts/athenas`), the line, the
   wires, the name's relief, and the daybreak when the light changes. WebGL 2; without a graphics card it is softer.
 - `page/` is the React around it. `Score.tsx` draws the line in small on a card, `engraved.ts` cuts the picture of a wish
   from the same heights as the large one, and `work.ts` lets the page of the wish begin and tells how far it is. `seats/`
@@ -192,7 +192,7 @@ window had there too.
 - **Where she is on every other page.** She stands at home (ADR 0116), and her form can be changed on her own page
   ([Lumen](lumen.md#her-page)) and in Settings. Decided on 2026-12-27 and not built yet: in the bottom left corner of every
   other page she is there too.
-- **Which forms stay.** All eleven are offered until the owner cuts some.
+- **Which forms stay.** All ten are offered until the owner cuts some.
 - **A public address for her quick voice.** Without one an installed app says every recorded line, and writes what only the
   moment knows: a name, a wish read back, and what her engine thinks.
 - **Memory.** Hearing and the quick voice together take about 2 GB while the meeting is open (0.8 GB in the window, 1.15 GB on

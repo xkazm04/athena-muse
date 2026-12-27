@@ -24,7 +24,6 @@ AthenaForm = Literal[
     "breath",
     "narrator",
     "stone",
-    "starlight",
     "sky",
     "glass",
     "eclipse",

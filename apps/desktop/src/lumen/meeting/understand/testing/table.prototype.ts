@@ -118,7 +118,7 @@ export const PROTOTYPE: Table = {
     show first: the last one
     show glass: number two
     show narrator: let's see the hooded one | the narrators
-    show starlight 0.7: I think starlight could be nice
+    show eclipse 0.7: I think eclipse could be nice
     show stone: show me the statue | can I see the stones | Can I see the one made of stone?
     all: show me all of them
     decide: you choose
@@ -137,7 +137,7 @@ export const PROTOTYPE: Table = {
   `,
   candour: `
     once: Say it straight. | the second one
-    many candour=once form=starlight: say it once, and I want you to look like starlight
+    many candour=once form=eclipse: say it once, and I want you to look like eclipse
     decide: you choose
     back: back
   `,

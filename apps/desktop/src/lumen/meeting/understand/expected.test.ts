@@ -8,7 +8,7 @@ import { QUESTIONS, type QuestionId } from "./testing/asked";
 describe("what the ears lean towards", () => {
   it("is what stands on the cards", () => {
     const { names, short } = expected(QUESTIONS.form);
-    for (const name of ["Flock", "Starlight", "First Athena", "Claude", "Athena"]) expect(names).toContain(name);
+    for (const name of ["Flock", "Eclipse", "First Athena", "Claude", "Athena"]) expect(names).toContain(name);
     for (const answer of ["Flock.", "First Athena.", "The next one.", "Keep it.", "Yes.", "You choose."]) expect(short).toContain(answer);
   });
 

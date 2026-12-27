@@ -30,15 +30,6 @@ window.RESULTS = {
       day: [['By day', 'White marble, and inside it something that grows. When you speak, candlelight falls on the stone.'], ['What is lost', 'A few very pale strands of her hair.']] },
     numbers: { night: 'Fine detail against the picture: 95 % at rest, 100 % speaking. A frame takes 0.6 of 16.7 ms. 5.0 MB.', day: 'Fine detail against the picture: 96 % at rest, 96 % speaking. A frame takes 0.8 of 16.7 ms. 3.1 MB.' },
     others: { day: [['sky-inside', 'Grey stone, and a blue sky inside']] } },
-  starlight: { no: 13, name: 'Starlight', what: 'In silence only her edges catch light. Her voice lights her from within.', top: 190, base: 1376, mid: 562, low: 1068, drawn: ['night', 'day'],
-    verdict: ['yes', 'As good as her picture'],
-    facts: {
-      night: [['What stays', '168,000 points of light that add up to the picture. Enlarged she gets sharper, not softer.'], ['What is lost', 'A tenth of the finest grain. Her hair does not really stream, and her head turns only a little.']],
-      day: [['By day', 'The light becomes dust of ink, 124,000 grains of it. Her voice falls onto her face as shade.'], ['What is lost', 'The grains are evenly dark, without the soft rims of the drawing.']] },
-    numbers: { night: 'Fine detail against the picture: 101 % at rest, 114 % speaking. A frame takes 0.9 of 16.7 ms. 2.1 MB.', day: 'Fine detail against the picture: 101 % at rest, 104 % speaking. A frame takes 1.5 of 16.7 ms. 1.7 MB.' },
-    others: {
-      night: [[1, 'The closest to your first example: fine points and a wire mesh'], [2, 'Mist and a veil'], [3, 'Flowing lines, the richest of the six'], [4, 'A body of points, seen from a little further away'], [6, 'Softer, with less light']],
-      day: [['graphite', 'In pencil'], ['engraved', 'Engraved, with a firm outline'], ['porcelain', 'Like porcelain'], ['narrow-eyes', 'With narrower eyes'], ['wide-eyes', 'With wider eyes']] } },
   sky: { no: '2A', name: 'Sky', what: 'Northern light that has wound itself into somebody.', top: 8, base: 1376, mid: 561, low: 1200, drawn: ['night', 'dusk', 'day'], tone: { cool: '#b6a5ff', hot: '#f2eeff', you: '#ffbe7a' }, verdict: ['yes', 'As good as the first five'],
     facts: { night: [['What stays', 'At rest you have to look for the border to her picture. The ribbon is made of real rays, and the galaxy really turns.'], ['What is lost', 'A sixth of the finest detail. While she wakes up, one side of her collar is frayed for half a second.']],
       day: [['By day', 'Colour that rains down wet paper. Her hood draws itself as one line, and violet runs out of it. Your voice rises in her like tea.'], ['What is lost', 'A tenth of the finest detail. While she wakes up, her left shoulder stays unfinished for a second.']] }, numbers: { night: '1.1 ms for one picture at 1920 × 1080. Flicker 6 % at most, 25 % is the limit.', day: '1.0 ms for one picture at 1920 × 1080. Flicker 5 % at most, 25 % is the limit.' } },

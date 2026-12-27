@@ -3,7 +3,7 @@
 import fs from 'fs'
 import { APP, DOCS } from './places.mjs'
 const here = DOCS, read = n => fs.readFileSync(new URL(n, here), 'utf8'), R = JSON.parse(read('results.json')), F = JSON.parse(read('flashes.json'))
-const names = ['flock', 'breath', 'narrator', 'stone', 'starlight'], pc = x => Math.round(x * 100) + ' %', ms = x => x.toFixed(1), mb = x => (x / 1024).toFixed(1)
+const names = ['flock', 'breath', 'narrator', 'stone'], pc = x => Math.round(x * 100) + ' %', ms = x => x.toFixed(1), mb = x => (x / 1024).toFixed(1)
 const of = (n, look) => look === 'day' ? R[n].day : R[n], at = (r, size) => r && r.cost['median and slowest twentieth, ms'].find(c => c.size === size)
 // what the page loads for her in this light: being.js, the data both forms need, and the data of this one
 const size = (n, look) => { const w = { AVATAR: {} }; new Function('window', fs.readFileSync(new URL(`beings/${n}/being.js`, APP), 'utf8'))(w); const d = w.AVATAR[n]; return ['being.js', ...(d.data || []), ...(d.only && d.only[look] || [])].reduce((s, f) => s + fs.statSync(new URL(`beings/${n}/${f}`, APP)).size, 0) / 1024 }

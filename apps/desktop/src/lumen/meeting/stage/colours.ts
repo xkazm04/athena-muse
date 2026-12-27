@@ -1,6 +1,6 @@
 // Every colour that is drawn on a canvas in the first meeting, in one table (ADR 0113). The page takes its
 // colours from the app's palettes; a canvas is painted point by point and cannot, so the same three lights
-// stand here once more, tuned by eye against the eleven beings. Night belongs to the palette `lumen`, dusk to
+// stand here once more, tuned by eye against the ten beings. Night belongs to the palette `lumen`, dusk to
 // `dune`, day to `pearl` (theme/palettes.css). A change in one is worth a look at the other.
 
 import type { Light } from "../types";

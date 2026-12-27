@@ -10,7 +10,7 @@ const ROOMS: readonly Room[] = [
   { width: 2560, height: 500 },
   { width: 3840, height: 800 },
 ];
-/** The owner may cut some of the eleven. */
+/** More than there are now, and fewer: forms come and go. */
 const COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const NOBODY: Special = { near: -1, called: -1, away: -1 };
 
@@ -23,7 +23,7 @@ function everyRow(check: (count: number, room: Room, near: number) => void) {
 }
 
 describe("the row of her forms", () => {
-  it("shows all eleven side by side, about as wide as the window", () => {
+  it("shows eleven side by side, about as wide as the window", () => {
     const room = { width: 1280, height: 245 };
     const row = rowOf(11, room);
     expect(row[0]!.width).toBeCloseTo(104, 0);

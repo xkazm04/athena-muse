@@ -1,6 +1,6 @@
 # Athenas, alive
 
-Eleven looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All eleven are
+Ten looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All ten are
 kept: in the first meeting a person chooses one, from a row that shows them all (ADR 0109). Every being has a form
 for the dark app, for dusk and for the light app. They live in the app, in
 [`apps/desktop/public/athenas/`](../../../apps/desktop/public/athenas/); this folder keeps what only a developer
@@ -17,7 +17,6 @@ scroll to look closer.
 | [Breath](notes/breath.md) | smoke that decides to be her | ink in water |
 | [Narrator](notes/narrator.md) | brush and wet ink, a circle for a mouth | black ink and a petrol circle |
 | [Stone](notes/stone.md) | dark stone, light in the cracks | white marble |
-| [Starlight](notes/starlight.md) | 168,000 points of light | grains of ink |
 | [Sky](notes/sky.md) | northern light wound into a hood | colour that rains |
 | [Glass](notes/glass.md) | splinters of sapphire that line up | clear crystal |
 | [Eclipse](notes/eclipse.md) | the first second of light after an eclipse | the moon stays dark, the corona is metal |
@@ -38,8 +37,8 @@ Three more wait as pictures behind "Not alive yet".
   the form for the current light is loaded. The change is a daybreak ([dawn.js](dawn.js)).
 - **A short film of each, in each light**, `apps/desktop/public/athenas/films/<name>-<light>.webp`: 36 moments from
   nothing to awake, taken from the living being. The row of the first meeting
-  ([Seats.tsx](../../../apps/desktop/src/lumen/meeting/Seats.tsx)) plays them, so eleven can be shown without waking
-  eleven. **A being that changes needs a new film.**
+  ([Seats.tsx](../../../apps/desktop/src/lumen/meeting/Seats.tsx)) plays them, so ten can be shown without waking
+  ten. **A being that changes needs a new film.**
 - [kit.js](../../../apps/desktop/public/athenas/kit.js) and [signal.js](../../../apps/desktop/public/athenas/signal.js) go into the app with the beings. [host.js](host.js) is the stage of these pages (the app has
   its own), [show.js](show.js) and [results.js](results.js) this page and its texts, [bench.html](bench.html) the workbench.
   [example](example/being.js) is the smallest being that keeps the contract.
@@ -56,44 +55,44 @@ They stand in [`scripts/athenas/`](../../../scripts/athenas/) and need Chrome an
 | `node scripts/athenas/same.mjs keep\|compare <folder> <name>` | has anything about her changed |
 | `node scripts/athenas/crowded.mjs <name>` | does she load the same on a page that keeps drawing |
 | `node scripts/athenas/frame.mjs <folder>` | the page inside a sealed frame |
-| `node scripts/athenas/films.mjs [<name> ...] [--light day] [--look <folder>]` | takes the films: all 33, or those of one being |
+| `node scripts/athenas/films.mjs [<name> ...] [--light day] [--look <folder>]` | takes the films: all 30, or those of one being |
 | `node scripts/athenas/row.mjs <folder> [--stage]` | pictures of the row she is chosen from, in three windows and three lights |
 
 ## Measured
 
 One computer (NVIDIA RTX Spark N1X, Windows 11, Chrome), 25 to 27 December 2026. **Integrated graphics, other
 browsers and the battery are not measured.** Flicker is the share of any ten degrees of sight that flashes more than
-three times in a second; 25 % is the limit. Over all eleven, by night and by day, the worst is 18.6 % (Flock by day),
+three times in a second; 25 % is the limit. Over all ten, by night and by day, the worst is 18.6 % (Flock by day),
 counted at 960 x 540. At 2880 x 1620 Flock reaches 24 % (waking, dusk).
 
-The first five, in full:
+The first four, in full:
 
 <!-- measured -->
-| **By night** | Flock | Breath | Narrator | Stone | Starlight |
-| --- | --- | --- | --- | --- | --- |
-| Fine detail against the picture, at rest | 100 % | 95 % | 90 % | 95 % | 101 % |
-| the same, speaking | 105 % | 96 % | 97 % | 100 % | 114 % |
-| the same, listening | 86 % | 89 % | 103 % | 95 % | 101 % |
-| the same, thinking | 96 % | 88 % | 88 % | 96 % | 103 % |
-| One frame, 1920 × 1080, awake (slowest twentieth) | 1.0 ms (1.6) | 0.7 ms (1.4) | 0.4 ms (0.9) | 0.6 ms (1.2) | 0.9 ms (2.3) |
-| the same, waking | 1.0 ms (2.3) | 1.0 ms (2.1) | 0.4 ms (1.2) | 0.8 ms (1.8) | 0.8 ms (1.9) |
-| Without a graphics card, 1280 × 720, least detail | 13 ms | 21 ms | 11 ms | 11 ms | 19 ms |
-| Worst flicker by night and at dusk, limit 25 % | 17.8 %, waking | 0.9 %, waking | 9.2 %, listening | 11.0 %, waking | 3.6 %, speaking |
-| To load | 0.2 MB | 2.1 MB | 2.0 MB | 5.0 MB | 2.1 MB |
-| Memory on the card | 31 MB | 34 MB | 78 MB | 111 MB | 72 MB |
+| **By night** | Flock | Breath | Narrator | Stone |
+| --- | --- | --- | --- | --- |
+| Fine detail against the picture, at rest | 100 % | 95 % | 90 % | 95 % |
+| the same, speaking | 105 % | 96 % | 97 % | 100 % |
+| the same, listening | 86 % | 89 % | 103 % | 95 % |
+| the same, thinking | 96 % | 88 % | 88 % | 96 % |
+| One frame, 1920 × 1080, awake (slowest twentieth) | 1.0 ms (1.6) | 0.7 ms (1.4) | 0.4 ms (0.9) | 0.6 ms (1.2) |
+| the same, waking | 1.0 ms (2.3) | 1.0 ms (2.1) | 0.4 ms (1.2) | 0.8 ms (1.8) |
+| Without a graphics card, 1280 × 720, least detail | 13 ms | 21 ms | 11 ms | 11 ms |
+| Worst flicker by night and at dusk, limit 25 % | 17.8 %, waking | 0.9 %, waking | 9.2 %, listening | 11.0 %, waking |
+| To load | 0.2 MB | 2.1 MB | 2.0 MB | 5.0 MB |
+| Memory on the card | 31 MB | 34 MB | 78 MB | 111 MB |
 
-| **By day** | Flock | Breath | Narrator | Stone | Starlight |
-| --- | --- | --- | --- | --- | --- |
-| Fine detail against the picture, at rest | 92 % | 98 % | 90 % | 96 % | 101 % |
-| the same, speaking | 95 % | 99 % | 95 % | 96 % | 104 % |
-| the same, listening | 81 % | 88 % | 95 % | 91 % | 104 % |
-| the same, thinking | 89 % | 89 % | 88 % | 103 % | 102 % |
-| One frame, 1920 × 1080, awake (slowest twentieth) | 0.8 ms (1.4) | 2.0 ms (3.3) | 1.0 ms (2.2) | 0.8 ms (2.0) | 1.5 ms (3.0) |
-| the same, waking | 1.2 ms (2.7) | 3.6 ms (7.1) | 1.2 ms (4.4) | 1.4 ms (3.4) | 1.3 ms (3.1) |
-| Without a graphics card, 1280 × 720, least detail | 13 ms | 40 ms | 15 ms | 12 ms | 55 ms |
-| Worst flicker, limit 25 % | 18.6 %, falling asleep | 7.9 %, waking | 14.6 %, listening | 7.2 %, speaking | 12.9 %, waking |
-| To load | 0.2 MB | 2.5 MB | 2.1 MB | 3.1 MB | 1.7 MB |
-| Memory on the card | 31 MB | 52 MB | 79 MB | 137 MB | 63 MB |
+| **By day** | Flock | Breath | Narrator | Stone |
+| --- | --- | --- | --- | --- |
+| Fine detail against the picture, at rest | 92 % | 98 % | 90 % | 96 % |
+| the same, speaking | 95 % | 99 % | 95 % | 96 % |
+| the same, listening | 81 % | 88 % | 95 % | 91 % |
+| the same, thinking | 89 % | 89 % | 88 % | 103 % |
+| One frame, 1920 × 1080, awake (slowest twentieth) | 0.8 ms (1.4) | 2.0 ms (3.3) | 1.0 ms (2.2) | 0.8 ms (2.0) |
+| the same, waking | 1.2 ms (2.7) | 3.6 ms (7.1) | 1.2 ms (4.4) | 1.4 ms (3.4) |
+| Without a graphics card, 1280 × 720, least detail | 13 ms | 40 ms | 15 ms | 12 ms |
+| Worst flicker, limit 25 % | 18.6 %, falling asleep | 7.9 %, waking | 14.6 %, listening | 7.2 %, speaking |
+| To load | 0.2 MB | 2.5 MB | 2.1 MB | 3.1 MB |
+| Memory on the card | 31 MB | 52 MB | 79 MB | 137 MB |
 <!-- /measured -->
 
 | The other six, 1920 x 1080 | Night | Flicker | Day | Flicker |

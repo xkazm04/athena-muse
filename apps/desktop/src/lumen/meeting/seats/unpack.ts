@@ -1,6 +1,6 @@
 // Her films are unpacked in a worker, a few at a time (ADR 0109). The browser decodes a picture on the side, but makes
-// it smaller on the page's own thread: a sixtieth of a second for each of eleven, one after the other, just when all
-// of them come into their seats. And each keeps a core busy, so eleven at once would leave none for what moves.
+// it smaller on the page's own thread: a sixtieth of a second for each of ten, one after the other, just when all
+// of them come into their seats. And each keeps a core busy, so ten at once would leave none for what moves.
 // Where there is no worker the page does it itself.
 
 /** A piece of the picture, or all of it in another size. */
