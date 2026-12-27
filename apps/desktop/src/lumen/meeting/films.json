@@ -1,0 +1,63 @@
+{
+  "width": 288,
+  "height": 352,
+  "columns": 6,
+  "moments": 36,
+  "rest": {
+    "flock": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "glass": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "narrator": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "sky": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "stone": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "starlight": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "eclipse": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "breath": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "frost": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "ink": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    },
+    "first": {
+      "night": 23,
+      "dusk": 23,
+      "day": 23
+    }
+  }
+}

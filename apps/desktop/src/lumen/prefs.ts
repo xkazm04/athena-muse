@@ -4,11 +4,13 @@
 // settings view when it carries the field, else what this window kept, else the default. A choice is kept
 // here and handed to `persist`, which the shell wires to the settings routes (`persistToSettings`).
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { setLocale as setLocaleSetting, setLook } from "../lib/api";
 import type { SettingsView } from "../lib/contract";
 import { localKey } from "../lib/local";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./locale/t";
+import { paletteAt, untilNextLight } from "./theme/clock";
 import { DEFAULT_PALETTE, isPalette, type Palette } from "./theme/palette";
 
 /** Floating (the default), an island in the header, or the dock's corner (DESIGN.md "Where Athena's replies appear"). */
@@ -35,6 +37,9 @@ export const PREF_KEYS: Record<keyof LumenPrefs, string> = {
   reply: "athena.lumen.reply",
 };
 
+/** Beside the palette on this computer: the person's clock decides it (ADR 0109). */
+const LIGHT_BY_KEY = "athena.lumen.lightBy";
+
 const VALID: { [K in keyof LumenPrefs]: (v: unknown) => v is LumenPrefs[K] } = {
   palette: isPalette,
   locale: isLocale,
@@ -44,13 +49,14 @@ const VALID: { [K in keyof LumenPrefs]: (v: unknown) => v is LumenPrefs[K] } = {
 /**
  * The fields the settings view carries: `look.palette` and `locale.locale` (ADR 0082). Anything missing or
  * unknown (an older daemon, a value this build does not know) is left out. Where her replies appear is not
- * a setting: it stays on this computer.
+ * a setting: it stays on this computer. When the clock decides the light, the palette is the one of `at`.
  */
-export function fromSettings(view: SettingsView | null | undefined): Partial<LumenPrefs> {
+export function fromSettings(view: SettingsView | null | undefined, at: Date = new Date()): Partial<LumenPrefs> {
   if (!view) return {};
   const out: Partial<LumenPrefs> = {};
   const palette: unknown = view.look?.palette;
-  if (isPalette(palette)) out.palette = palette;
+  if (view.look?.light_by === "clock") out.palette = paletteAt(at);
+  else if (isPalette(palette)) out.palette = palette;
   const locale: unknown = view.locale?.locale;
   if (isLocale(locale)) out.locale = locale;
   return out;
@@ -58,7 +64,8 @@ export function fromSettings(view: SettingsView | null | undefined): Partial<Lum
 
 /** Hands a choice to the daemon: the palette through the look, the locale through its own route. */
 export async function persistToSettings(patch: Partial<LumenPrefs>): Promise<void> {
-  if (patch.palette) await setLook({ palette: patch.palette });
+  // a palette chosen by hand holds: the clock does not change it any more
+  if (patch.palette) await setLook({ palette: patch.palette, light_by: "hand" });
   if (patch.locale) await setLocaleSetting(patch.locale);
 }
 
@@ -79,6 +86,29 @@ function writeLocal<K extends keyof LumenPrefs>(key: K, value: LumenPrefs[K]): v
   }
 }
 
+/** Keeps on this computer who decides the light, so the next start wears the right one from its first picture. */
+export function keepLightBy(by: "hand" | "clock"): void {
+  try {
+    window.localStorage.setItem(localKey(LIGHT_BY_KEY), by);
+  } catch {
+    // storage blocked: the settings say it a moment later
+  }
+}
+
+/** Keeps the light the settings carry, for the first picture of the next start. */
+export function keepLight(palette: Palette, by: "hand" | "clock"): void {
+  writeLocal("palette", palette);
+  keepLightBy(by);
+}
+
+function byClock(): boolean {
+  try {
+    return window.localStorage.getItem(localKey(LIGHT_BY_KEY)) === "clock";
+  } catch {
+    return false;
+  }
+}
+
 /** What this window kept, each field on its own. */
 export function readLocalPrefs(): Partial<LumenPrefs> {
   const out: Partial<LumenPrefs> = {};
@@ -86,6 +116,7 @@ export function readLocalPrefs(): Partial<LumenPrefs> {
     const v = readLocal(k);
     if (v !== undefined) (out as Record<string, unknown>)[k] = v;
   }
+  if (byClock()) out.palette = paletteAt(new Date());
   return out;
 }
 
@@ -126,6 +157,37 @@ export async function choosePref<K extends keyof LumenPrefs>(key: K, value: Lume
     useLocalPrefs.setState({ session });
     throw e;
   }
+}
+
+/** Draws again when the person's clock comes to the next light, and keeps on this computer who decides it. */
+export function useLightBy(by: "hand" | "clock" | undefined): void {
+  const [, turn] = useState(0);
+  useEffect(() => {
+    if (by === undefined) return;
+    keepLightBy(by);
+    if (by !== "clock") return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      clearTimeout(timer);
+      turn((n) => n + 1);
+      timer = setTimeout(next, untilNextLight(new Date()) + 500);
+    };
+    next();
+    // a computer that slept wakes up in another light
+    const woke = () => document.visibilityState === "visible" && next();
+    document.addEventListener("visibilitychange", woke);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", woke);
+    };
+  }, [by]);
+}
+
+/** What was chosen in this session gives way to the settings: they were just written another way. */
+export function letGo(key: keyof LumenPrefs): void {
+  const session = { ...useLocalPrefs.getState().session };
+  delete session[key];
+  useLocalPrefs.setState({ session });
 }
 
 interface LocalPrefsState {

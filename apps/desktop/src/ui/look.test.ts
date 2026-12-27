@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyLook, motionStilled } from "./look";
+import { applyLook, DEFAULT_LOOK, motionStilled } from "./look";
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 const sizes = (css: string) =>
@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("the look", () => {
   it("paints the three attributes; auto leaves the theme to the system", () => {
-    applyLook({ theme: "light", type_scale: "large", motion: "calm", palette: "lumen" });
+    applyLook({ ...DEFAULT_LOOK, theme: "light", type_scale: "large", motion: "calm" });
     const root = document.documentElement;
     expect(root.getAttribute("data-theme")).toBe("light");
     expect(root.getAttribute("data-type-scale")).toBe("large");
@@ -27,7 +27,7 @@ describe("the look", () => {
   });
 
   it("paints the palette (ADR 0082); a look without one paints Lumen", () => {
-    applyLook({ theme: "auto", type_scale: "standard", motion: "system", palette: "dune" });
+    applyLook({ ...DEFAULT_LOOK, palette: "dune" });
     expect(document.documentElement.getAttribute("data-palette")).toBe("dune");
     applyLook(null);
     expect(document.documentElement.getAttribute("data-palette")).toBe("lumen");

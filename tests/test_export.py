@@ -19,6 +19,7 @@ from athena.keys import KeyStore
 from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
 from athena.server import create_app, write_handshake
+from athena.settings import DEFAULT_LOOK
 
 MODEL_KEY = "sk-model-key-0000-SECRET-a"
 NOTION_TOKEN = "ntn-connector-token-SECRET-b"
@@ -82,7 +83,7 @@ def home(tmp_path: Path) -> Iterator[tuple[Daemon, str, dict[str, str]]]:
     daemon = Daemon.open(tmp_path)
     space = daemon.spaces.create({"name": "Launch", "brief": "ship the album"})["id"]
     list(turn.run_turn(daemon, Remembers(), "when is the launch?", space))  # type: ignore[arg-type]
-    daemon.settings.set_look({"theme": "dark"})
+    daemon.settings.set_look({"theme": "dark", "form": "glass"})
     daemon.settings.set_manner({"warmth": "warm"})
     daemon.settings.set_memory({"episode_days": 90})
     daemon.settings.set("engine", "scripted")
@@ -156,7 +157,7 @@ def test_the_bundle_carries_the_persons_data_and_no_secret(home: tuple[Daemon, s
     assert (manifest["format"], manifest["schema"]) == ("athena-export", EXPORT_SCHEMA)
     assert manifest["sections"] == {k: len(v) for k, v in made["data"].items()}
     assert made["settings"] == {
-        "look": {"theme": "dark", "type_scale": "standard", "motion": "system", "palette": "lumen"},
+        "look": {**DEFAULT_LOOK, "theme": "dark", "form": "glass"},
         "manner": {"length": "brief", "warmth": "warm", "challenge": "sometimes", "checkins": "off"},
         "memory": {"episode_days": 90},
         "engine": "scripted",
@@ -214,12 +215,7 @@ def test_the_route_answers_the_same_bundle_as_a_file(home: tuple[Daemon, str, di
 
 def test_an_empty_daemon_exports_its_defaults(client: TestClient) -> None:
     made = client.get("/export").json()
-    assert made["settings"]["look"] == {
-        "theme": "auto",
-        "type_scale": "standard",
-        "motion": "system",
-        "palette": "lumen",
-    }
+    assert made["settings"]["look"] == DEFAULT_LOOK
     assert "engine" not in made["settings"] and made["settings"]["memory"] == {}
     assert made["data"]["spaces"] == [] and made["data"]["memory"] == []
 

@@ -1,19 +1,27 @@
-"""Look, locale and tone (ADR 0082): the palette is a look row like the others, the locale reaches both
-windows on the `settings` event with its direction, and the tone's writing dials read the stored manner
-and map back onto it."""
+"""Look, locale and tone (ADR 0082, ADR 0109): the palette, who decides it and her form are look rows like
+the others, the locale reaches both windows on the `settings` event with its direction, and the tone's
+writing dials read the stored manner and map back onto it."""
 
 from __future__ import annotations
 
 import itertools
+import typing
 from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import TONE_DIAL_MAX, TONE_DIAL_MIN, VOICE_SPEED_MAX, VOICE_SPEED_MIN, SettingsView
+from athena.contracts import (
+    TONE_DIAL_MAX,
+    TONE_DIAL_MIN,
+    VOICE_SPEED_MAX,
+    VOICE_SPEED_MIN,
+    AthenaForm,
+    SettingsView,
+)
 from athena.manner import DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
-from athena.settings import LOCALE_KEY, PALETTE_KEY
+from athena.settings import FORM_KEY, LIGHT_BY_KEY, LOCALE_KEY, PALETTE_KEY
 from settings_kit import heard
 from shape_kit import conforms
 
@@ -33,6 +41,38 @@ def test_a_palette_is_chosen_like_any_look_and_both_windows_hear_it(
 def test_an_unknown_stored_palette_reads_as_lumen(client: TestClient, daemon: Daemon) -> None:
     daemon.settings.set(PALETTE_KEY, "neon")
     assert client.get("/settings").json()["look"]["palette"] == "lumen"
+
+
+# --- her form, and who decides the light (ADR 0109) -----------------------------------------------------
+
+
+def test_each_form_is_kept_and_both_windows_hear_it(client: TestClient, daemon: Daemon) -> None:
+    assert client.get("/settings").json()["look"]["form"] == "flock"  # until somebody chooses
+    seen = heard(daemon)
+    for form in typing.get_args(AthenaForm):
+        look = client.post("/settings/look", json={"form": form}).json()["look"]
+        assert look["form"] == form and look["palette"] == "lumen"
+        assert seen[-1] == {"type": "settings", "look": look}
+    assert client.get("/settings").json()["look"]["form"] == "first"
+
+
+def test_a_form_that_was_taken_away_reads_as_the_default(client: TestClient, daemon: Daemon) -> None:
+    daemon.settings.set(FORM_KEY, "loom")
+    assert client.get("/settings").json()["look"]["form"] == "flock"
+    client.post("/settings/look", json={"theme": "dark"})  # another row written beside it
+    assert daemon.settings.get(FORM_KEY) == "loom"  # kept as it was, so it is back if the form is
+
+
+def test_the_clock_decides_the_light_and_the_chosen_palette_waits(client: TestClient, daemon: Daemon) -> None:
+    client.post("/settings/look", json={"palette": "dune"})
+    seen = heard(daemon)
+    look = client.post("/settings/look", json={"light_by": "clock"}).json()["look"]
+    assert look["light_by"] == "clock" and look["palette"] == "dune"
+    assert seen == [{"type": "settings", "look": look}]
+    back = client.post("/settings/look", json={"light_by": "hand"}).json()["look"]
+    assert back["light_by"] == "hand" and back["palette"] == "dune"
+    daemon.settings.set(LIGHT_BY_KEY, "moon")
+    assert client.get("/settings").json()["look"]["light_by"] == "hand"
 
 
 # --- the locale -------------------------------------------------------------------------------------------

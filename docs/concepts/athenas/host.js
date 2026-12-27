@@ -1,6 +1,8 @@
 // Loads beings, gives them a place to draw, and puts them on the page. It knows the contract and nothing about any of them.
+// The beings live in the app, which shows them; the drawings they are compared with, and the example, stay beside this file.
 'use strict';
-window.makeHost = function (canvas, { capture = false, root = '' } = {}) {
+window.makeHost = function (canvas, { capture = false, root = '', beings = '../../../apps/desktop/public/athenas/beings/' } = {}) {
+  /** The folder of a being. */ const home = name => name === 'example' ? root + 'example/' : beings + name + '/';
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: capture }); if (!gl) throw new Error('This browser has no WebGL2.');
   const deep = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); const K = window.Kit, dbg = gl.getExtension('WEBGL_debug_renderer_info'), card = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
   const been = {}, brought = {}, keys = () => Object.keys(window.AVATAR_DATA), script = src => been[src] || (been[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => { brought[src] = keys().filter(k => !Object.values(brought).some(b => b.includes(k))); ok(); }; s.onerror = () => { delete been[src]; no(new Error('Missing file: ' + src)); }; document.head.append(s); }));
@@ -17,7 +19,7 @@ void main(){vec3 c=k>1.?max(texCubic(A,p/size,size).rgb,0.):texture(A,p/size).rg
 
   /** Loads a being. look: 'night' (her form for night and dusk) or 'day'. A being with files of her own for one of them (def.only) has two forms, the others draw every light in one. Returns { name, look, def, live, w, h, bytes, ms }. */
   async function load(name, look = 'night') {
-    const t0 = performance.now(), dir = root + 'beings/' + name + '/'; await script(dir + 'being.js'); const def = window.AVATAR[name]; if (!def) throw new Error('beings/' + name + '/being.js did not set window.AVATAR.' + name);
+    const t0 = performance.now(), dir = home(name); await script(dir + 'being.js'); const def = window.AVATAR[name]; if (!def) throw new Error(dir + 'being.js did not set window.AVATAR.' + name);
     const files = [...(def.data || []), ...(def.only && def.only[look] || [])].map(f => dir + f); await Promise.all(files.map(script)); const data = {}; for (const f of files) for (const k of brought[f]) if (k.startsWith(name + '/')) data[k.slice(name.length + 1)] = window.AVATAR_DATA[k];
     clean(); const Kit = K.mine(), live = await def.make(gl, { data, Kit, deep, card, look, noise: window.makeSignal.noise, random: window.makeSignal.random }); await Kit.ready(gl); clean(); return { name, look, def, live, w: def.w, h: def.h, bytes: Object.values(data).reduce((a, b) => a + b.length * .75, 0), ms: performance.now() - t0 };
   }
@@ -36,5 +38,5 @@ float n=ign(gl_FragCoord.xy)+ign(gl_FragCoord.xy+vec2(47.,17.))-1.;c=clamp(c+n*.
   function into(live, s, v, i) { const t = surface(v.W, v.H, i); clean(); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, v.W, v.H); gl.useProgram(PG.p); gl.uniform3fv(PG.u.bg, s.col.bg); gl.uniform3fv(PG.u.hot, s.light.day > .5 ? s.col.cool : s.col.hot); gl.uniform2f(PG.u.res, v.W, v.H); gl.uniform4f(PG.u.L, v.line ?? -1, Math.max(1, v.dpr || 1), v.showLine ?? 1, 0); K.cover(gl); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); v.fb = t.f; live && live.draw(s, v); clean(); return t; }
   /** Draws one view onto the canvas at x, y (from the top left). v: { W, H, to: [ox, oy, k], line, dpr }. other: a second one to compare with, cut: where the border is, mode: 'alive' | 'split' | 'diff' */
   function show(live, s, v, { x = 0, y = 0, other = null, cut = 0, mode = 'alive' } = {}) { const a = into(live, s, v, 0), b = other ? into(other, s, { ...v }, 1) : a; clean(); gl.viewport(x, canvas.height - y - v.H, v.W, v.H); gl.useProgram(PO.p); K.bind(gl, PO.u, 'A', 0, a); K.bind(gl, PO.u, 'B', 1, b); gl.uniform2f(PO.u.org, x, canvas.height - y - v.H); gl.uniform2f(PO.u.res, v.W, v.H); gl.uniform1f(PO.u.cut, cut); gl.uniform1f(PO.u.mode, !other || mode === 'alive' ? 0 : mode === 'split' ? 1 : 2); K.cover(gl); clean(); }
-  return { gl, card, deep, load, still, step, show, clean, script };
+  return { gl, card, deep, home, load, still, step, show, clean, script };
 };

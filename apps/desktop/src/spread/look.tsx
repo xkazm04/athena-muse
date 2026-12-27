@@ -50,6 +50,7 @@ async function choose(body: LookBody): Promise<void> {
   } catch {
     const root = document.documentElement;
     applyLook({
+      ...DEFAULT_LOOK,
       theme: body.theme ?? pick(root.getAttribute("data-theme"), THEME_CHOICES, DEFAULT_LOOK.theme),
       type_scale: pick(root.getAttribute("data-type-scale"), TYPE_SCALES, DEFAULT_LOOK.type_scale),
       motion: body.motion ?? pick(root.getAttribute("data-motion"), MOTION_CHOICES, DEFAULT_LOOK.motion),

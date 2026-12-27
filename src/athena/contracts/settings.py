@@ -13,6 +13,25 @@ TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under 
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 #: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
 Palette = Literal["lumen", "pearl", "dune"]
+#: ADR 0109: who decides the palette. `hand`: `Look.palette`, as chosen. `clock`: each window goes by the
+#: time of its own computer (Pearl by day, Dune at dusk, Lumen at night), and `palette` waits behind it.
+LightBy = Literal["hand", "clock"]
+#: ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
+#: a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
+#: form that is gone reads as the default.
+AthenaForm = Literal[
+    "flock",
+    "breath",
+    "narrator",
+    "stone",
+    "starlight",
+    "sky",
+    "glass",
+    "eclipse",
+    "frost",
+    "ink",
+    "first",
+]
 #: ADR 0082: the language of the app's own words; the direction follows from it.
 Locale = Literal["en", "ar"]
 TextDirection = Literal["ltr", "rtl"]
@@ -33,15 +52,19 @@ class Look(TypedDict):
     type_scale: TypeScale
     motion: MotionChoice
     palette: Palette  # ADR 0082
+    light_by: LightBy  # ADR 0109
+    form: AthenaForm  # ADR 0109
 
 
 class LookBody(TypedDict):
-    """POST /settings/look: any of the four; an omitted one keeps what is stored."""
+    """POST /settings/look: any of the six; an omitted one keeps what is stored."""
 
     theme: NotRequired[ThemeChoice]
     type_scale: NotRequired[TypeScale]
     motion: NotRequired[MotionChoice]
     palette: NotRequired[Palette]
+    light_by: NotRequired[LightBy]
+    form: NotRequired[AthenaForm]
 
 
 class LocaleView(TypedDict):

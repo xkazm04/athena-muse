@@ -38,6 +38,10 @@ and the stored choice is shown again.
   page shows the key `locale.ar.draft` beside Arabic, since the Arabic is a draft no native speaker has
   reviewed. Under `ar`, her chat, build-up and report instructions carry one `## Language` section
   asking for Modern Standard Arabic; a twin's never do ([Arabic](arabic.md), ADR 0089).
+- **Her form, and light by the clock (ADR 0109).** The look has two more rows: `form`, which of her eleven forms she
+  has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
+  or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
+  `palette` stays what the person chose, so going back to the hand brings it back.
 - **The tone ([ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md), 2 and 3; `src/athena/tone.py`).**
   `POST /settings/tone` takes any of `writing`, `talking` and `hearing`, all or none, and answers the
   whole view; an unknown part or setting, an empty body or part, or one bad value refuses the whole

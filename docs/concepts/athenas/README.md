@@ -1,8 +1,10 @@
 # Athenas, alive
 
 Eleven looks for Athena, each one a living being that sleeps, wakes up, speaks, listens and thinks. All eleven are
-kept: in the end a person chooses one. Every being has a form for the dark app, for dusk and for the light app.
-**This is a study. Nothing of it is in the app yet.**
+kept: in the first meeting a person chooses one, from a row that shows them all (ADR 0109). Every being has a form
+for the dark app, for dusk and for the light app. They live in the app, in
+[`apps/desktop/public/athenas/`](../../../apps/desktop/public/athenas/); this folder keeps what only a developer
+needs: the contract, the viewer, the bench, the drawings and the notes.
 
 Open [index.html](index.html) in a current Chromium-based browser; it works from the disk, without a server and
 without the network. Touch a sleeper and she wakes, comes forward and says hello. `Night`, `Dusk` and `Day` change the
@@ -11,45 +13,51 @@ scroll to look closer.
 
 | | What she is made of | By day |
 | --- | --- | --- |
-| [Flock](beings/flock/NOTES.md), the default | a few thousand swallows that fly as one | the same birds in ink |
-| [Breath](beings/breath/NOTES.md) | smoke that decides to be her | ink in water |
-| [Narrator](beings/narrator/NOTES.md) | brush and wet ink, a circle for a mouth | black ink and a petrol circle |
-| [Stone](beings/stone/NOTES.md) | dark stone, light in the cracks | white marble |
-| [Starlight](beings/starlight/NOTES.md) | 168,000 points of light | grains of ink |
-| [Sky](beings/sky/NOTES.md) | northern light wound into a hood | colour that rains |
-| [Glass](beings/glass/NOTES.md) | splinters of sapphire that line up | clear crystal |
-| [Eclipse](beings/eclipse/NOTES.md) | the first second of light after an eclipse | the moon stays dark, the corona is metal |
-| [Frost](beings/frost/NOTES.md) | hoarfrost grown into a face | drawn in graphite |
-| [Ink](beings/ink/NOTES.md) | magnetic ink that rises from a pool | garnet that daylight shines through |
-| [First Athena](beings/first/NOTES.md) | currents of light from one star | deep water with the light still in it |
+| [Flock](notes/flock.md), the default | a few thousand swallows that fly as one | the same birds in ink |
+| [Breath](notes/breath.md) | smoke that decides to be her | ink in water |
+| [Narrator](notes/narrator.md) | brush and wet ink, a circle for a mouth | black ink and a petrol circle |
+| [Stone](notes/stone.md) | dark stone, light in the cracks | white marble |
+| [Starlight](notes/starlight.md) | 168,000 points of light | grains of ink |
+| [Sky](notes/sky.md) | northern light wound into a hood | colour that rains |
+| [Glass](notes/glass.md) | splinters of sapphire that line up | clear crystal |
+| [Eclipse](notes/eclipse.md) | the first second of light after an eclipse | the moon stays dark, the corona is metal |
+| [Frost](notes/frost.md) | hoarfrost grown into a face | drawn in graphite |
+| [Ink](notes/ink.md) | magnetic ink that rises from a pool | garnet that daylight shines through |
+| [First Athena](notes/first.md) | currents of light from one star | deep water with the light still in it |
 
 Three more wait as pictures behind "Not alive yet".
 
 ## How it is built
 
-- **One set of signals for all.** [signal.js](signal.js) turns time, a line of speech, a listening level and the states
+- **One set of signals for all.** [signal.js](../../../apps/desktop/public/athenas/signal.js) turns time, a line of speech, a listening level and the states
   into one small set of numbers. Every being gets the same ones ([CONTRACT.md](CONTRACT.md)), so any of them can take
   another's place without a change around her.
-- **A being is one folder**, `beings/<name>/`: `being.js` draws her with WebGL2, `data/` is what she is made of. Nobody
+- **A being is one folder**, `apps/desktop/public/athenas/beings/<name>/`: `being.js` draws her with WebGL2, `data/` is what she is made of. Nobody
   is a bent photograph; each was taken apart into real things (curves, points, birds, stiff pieces) that move.
 - **Two forms, one being.** What is light by night is something light falls on by day: ink, marble, water, garnet. Only
   the form for the current light is loaded. The change is a daybreak ([dawn.js](dawn.js)).
-- [kit.js](kit.js) and [host.js](host.js) are the shared helpers and the stage, [show.js](show.js) and
-  [results.js](results.js) this page and its texts, [bench.html](bench.html) the workbench.
-  [beings/example](beings/example/being.js) is the smallest being that keeps the contract.
+- **A short film of each, in each light**, `apps/desktop/public/athenas/films/<name>-<light>.webp`: 36 moments from
+  nothing to awake, taken from the living being. The row of the first meeting
+  ([Seats.tsx](../../../apps/desktop/src/lumen/meeting/Seats.tsx)) plays them, so eleven can be shown without waking
+  eleven. **A being that changes needs a new film.**
+- [kit.js](../../../apps/desktop/public/athenas/kit.js) and [signal.js](../../../apps/desktop/public/athenas/signal.js) go into the app with the beings. [host.js](host.js) is the stage of these pages (the app has
+  its own), [show.js](show.js) and [results.js](results.js) this page and its texts, [bench.html](bench.html) the workbench.
+  [example](example/being.js) is the smallest being that keeps the contract.
 - **Her voice here is recorded**: six lines (Kokoro-82M, voice "heart") in `tracks.js`. No model and no microphone runs on this page.
 
 ## Instruments
 
-They need Chrome and Playwright; `PLAYWRIGHT_FROM` is the `package.json` of a folder that has it. Run them in `tools/`.
+They stand in [`scripts/athenas/`](../../../scripts/athenas/) and need Chrome and Playwright; `PLAYWRIGHT_FROM` is the `package.json` of a folder that has it.
 
 | | |
 | --- | --- |
-| `node bench.mjs check <name> --light day` | does she keep the contract; also `shot`, `strip`, `sheet`, `motion`, `like`, `cost` |
-| `node flashes.mjs <name> [--light day] [--red]` | flicker by WCAG 2.3.1; `--red` is the separate rule for saturated red |
-| `node same.mjs keep\|compare <folder> <name>` | has anything about her changed |
-| `node crowded.mjs <name>` | does she load the same on a page that keeps drawing |
-| `node frame.mjs <folder>` | the page inside a sealed frame |
+| `node scripts/athenas/bench.mjs check <name> --light day` | does she keep the contract; also `shot`, `strip`, `sheet`, `motion`, `like`, `cost` |
+| `node scripts/athenas/flashes.mjs <name> [--light day] [--red]` | flicker by WCAG 2.3.1; `--red` is the separate rule for saturated red |
+| `node scripts/athenas/same.mjs keep\|compare <folder> <name>` | has anything about her changed |
+| `node scripts/athenas/crowded.mjs <name>` | does she load the same on a page that keeps drawing |
+| `node scripts/athenas/frame.mjs <folder>` | the page inside a sealed frame |
+| `node scripts/athenas/films.mjs [<name> ...] [--light day] [--look <folder>]` | takes the films: all 33, or those of one being |
+| `node scripts/athenas/row.mjs <folder> [--stage]` | pictures of the row she is chosen from, in three windows and three lights |
 
 ## Measured
 
@@ -101,9 +109,9 @@ Taken while other work ran on the same computer, so they are rather too high tha
 
 ## What is not here
 
-The originals without loss, the first tries and the steps from picture to data stay outside the repository; where a
-`NOTES.md` names `prep/`, `shots/` or a brief, it means those. The pictures here are lighter copies (WebP, quality 95) for
+The originals without loss, the first tries and the steps from picture to data stay outside the repository; where a note
+names `prep/`, `shots/` or a brief, it means those. The pictures here are lighter copies (WebP, quality 95) for
 comparing by eye, so `bench.mjs like` gives slightly other numbers than the notes. The drawings were made with OpenAI's
 image model through Codex; its terms are to be read again before a release.
 
-Open: a way to offer eleven in the first meeting, whether the colour of the app follows the being, and her live voice.
+Open: whether the colour of the app follows the being, and her live voice.

@@ -484,6 +484,84 @@
   --lm-grid-line: hsl(var(--lm-hue, 40) 70% 72% / 0.07);
 }
 
+/* ---------- the first meeting (meeting/page/meeting.css, ADR 0113) ----------
+ * One line across the window, and what stands on either side of it: hers is cool, the person's is warm. The
+ * grounds are the ones her eleven forms were drawn on. A light that is about to come glows on the line first
+ * (--lm-mt-to-*): bright on a dark page, like ink on paper. */
+[data-lumen] {
+  --lm-mt-bg: #04060c;
+  --lm-mt-ink: #eff4ff;
+  --lm-mt-dim: rgba(212, 225, 255, 0.7);
+  --lm-mt-faint: rgba(200, 216, 255, 0.3);
+  --lm-mt-cool: #aac4ff;
+  --lm-mt-hot: #f3f7ff;
+  --lm-mt-you: #ffbe7a;
+  --lm-mt-on-you: #1a0e04;
+  --lm-mt-bad: #ff9aa4;
+  --lm-mt-glass: rgba(17, 25, 54, 0.58);
+  --lm-mt-glass2: rgba(34, 48, 98, 0.62);
+  --lm-mt-edge: rgba(160, 188, 255, 0.17);
+  --lm-mt-shade: rgba(0, 2, 10, 0.55);
+  --lm-mt-across: #ffffff; /* her words where they cross a window of another light: always the opposite */
+  /* her line while the window waits for her (service/waking.css): the light around it, and how it fades to both ends */
+  --lm-mt-shine: 0 -1px rgba(243, 247, 255, 0.44), 0 1px rgba(243, 247, 255, 0.44), 0 0 0 2px rgba(170, 196, 255, 0.12), 0 0 14px 1px rgba(170, 196, 255, 0.55);
+  --lm-mt-along: linear-gradient(90deg, rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.68) 12%, rgb(0, 0, 0) 36%, rgb(0, 0, 0) 64%, rgba(0, 0, 0, 0.68) 88%, rgba(0, 0, 0, 0.03));
+  --lm-mt-to-night: #a9c2ff;
+  --lm-mt-to-night-far: rgb(70, 102, 220);
+  --lm-mt-to-dusk: #ffbe8c;
+  --lm-mt-to-dusk-far: rgb(214, 112, 58);
+  --lm-mt-to-day: #fff3d6;
+  --lm-mt-to-day-far: rgb(255, 222, 164);
+  /* the three small windows on the cards of the light, the same in every light */
+  --lm-mt-night-bg: #070b18;
+  --lm-mt-night-ink: #eff4ff;
+  --lm-mt-night-line: #aac4ff;
+  --lm-mt-dusk-bg: #1c1110;
+  --lm-mt-dusk-ink: #fff5e8;
+  --lm-mt-dusk-line: #a5e6dd;
+  --lm-mt-day-bg: #f4f0e8;
+  --lm-mt-day-ink: #0b2227;
+  --lm-mt-day-line: #0d5d64;
+}
+
+[data-lumen][data-palette="dune"] {
+  --lm-mt-bg: #120b0b;
+  --lm-mt-ink: #fff5e8;
+  --lm-mt-dim: rgba(255, 234, 208, 0.72);
+  --lm-mt-faint: rgba(255, 220, 176, 0.3);
+  --lm-mt-cool: #a5e6dd;
+  --lm-mt-hot: #f2fffb;
+  --lm-mt-you: #ffb858;
+  --lm-mt-bad: #ff9d92;
+  --lm-mt-glass: rgba(48, 29, 24, 0.62);
+  --lm-mt-glass2: rgba(74, 46, 34, 0.66);
+  --lm-mt-edge: rgba(240, 200, 146, 0.2);
+  --lm-mt-shade: rgba(10, 3, 2, 0.5);
+  --lm-mt-shine: 0 -1px rgba(242, 255, 251, 0.44), 0 1px rgba(242, 255, 251, 0.44), 0 0 0 2px rgba(165, 230, 221, 0.12), 0 0 14px 1px rgba(165, 230, 221, 0.55);
+}
+
+[data-lumen][data-palette="pearl"] {
+  --lm-mt-bg: #f4f0e8;
+  --lm-mt-ink: #0b2227;
+  --lm-mt-dim: rgba(11, 34, 39, 0.74);
+  --lm-mt-faint: rgba(11, 52, 58, 0.28);
+  --lm-mt-cool: #0d5d64;
+  --lm-mt-hot: #052f35;
+  --lm-mt-you: #a04f12;
+  --lm-mt-on-you: #ffffff;
+  --lm-mt-bad: #a3242f;
+  --lm-mt-glass: rgba(255, 253, 249, 0.72);
+  --lm-mt-glass2: rgba(255, 255, 253, 0.92);
+  --lm-mt-edge: rgba(9, 60, 66, 0.17);
+  --lm-mt-shade: rgba(60, 50, 30, 0.14);
+  --lm-mt-across: #ecdcd0;
+  --lm-mt-to-night: #101a40;
+  --lm-mt-to-night-far: rgb(18, 28, 66);
+  --lm-mt-to-dusk: #4a2216;
+  --lm-mt-to-dusk-far: rgb(74, 34, 22);
+  --lm-mt-shine: 0 -1px rgba(5, 47, 53, 0.3), 0 1px rgba(5, 47, 53, 0.3), 0 0 0 2px rgba(13, 93, 100, 0.1); /* paper has no glow */
+}
+
 /* On a project's own stages (its phases, its page, its memory) the frame wears its tint: the accents are
  * the project's, in whichever palette is on. The sheet keeps its warm dark; Pearl's primary stays sea teal
  * and Dune's gold, Lumen's is its accent. */

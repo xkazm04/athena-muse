@@ -2,6 +2,6 @@
 *.png binary
 *.mp4 binary
 # what the living Athenas are made of: long lines of data, not for reading
-docs/concepts/athenas/beings/*/data/*.js -diff linguist-generated
+apps/desktop/public/athenas/beings/*/data/*.js -diff linguist-generated
 docs/concepts/athenas/pictures/*.js -diff linguist-generated
 docs/concepts/athenas/tracks.js -diff linguist-generated

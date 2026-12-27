@@ -11,7 +11,7 @@ import { onboards } from "../journey/rules";
 import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
-import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
+import { persistToSettings, resolvePrefs, setPrefsPersist, useLightBy, useLocalPrefs } from "../prefs";
 import { ServiceLine } from "../service/ServiceLine";
 import "../stages";
 import { wornBy } from "../theme/character";
@@ -118,6 +118,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const waitingCount = useMain((s) => s.waiting.length);
   const local = useLocalPrefs((s) => s.local);
   const session = useLocalPrefs((s) => s.session);
+  useLightBy(settings?.look?.light_by);
   const prefs = resolvePrefs(settings, local, session);
   const locale = useLocale();
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.

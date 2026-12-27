@@ -454,6 +454,28 @@ export type TypeScale = "standard" | "large";
 export type MotionChoice = "system" | "calm";
 /** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
 export type Palette = "lumen" | "pearl" | "dune";
+/**
+ * ADR 0109: who decides the palette. `hand`: `Look.palette`, as chosen. `clock`: each window goes by the
+ * time of its own computer (Pearl by day, Dune at dusk, Lumen at night), and `palette` waits behind it.
+ */
+export type LightBy = "hand" | "clock";
+/**
+ * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
+ * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
+ * form that is gone reads as the default.
+ */
+export type AthenaForm =
+  | "flock"
+  | "breath"
+  | "narrator"
+  | "stone"
+  | "starlight"
+  | "sky"
+  | "glass"
+  | "eclipse"
+  | "frost"
+  | "ink"
+  | "first";
 /** ADR 0082: the language of the app's own words; the direction follows from it. */
 export type Locale = "en" | "ar";
 export type TextDirection = "ltr" | "rtl";
@@ -474,14 +496,20 @@ export interface Look {
   motion: MotionChoice;
   /** ADR 0082 */
   palette: Palette;
+  /** ADR 0109 */
+  light_by: LightBy;
+  /** ADR 0109 */
+  form: AthenaForm;
 }
 
-/** POST /settings/look: any of the four; an omitted one keeps what is stored. */
+/** POST /settings/look: any of the six; an omitted one keeps what is stored. */
 export interface LookBody {
   theme?: ThemeChoice;
   type_scale?: TypeScale;
   motion?: MotionChoice;
   palette?: Palette;
+  light_by?: LightBy;
+  form?: AthenaForm;
 }
 
 /**

@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 from athena.contracts import (
     EPISODE_DAYS_MAX,
+    AthenaForm,
     EngineId,
+    LightBy,
     Locale,
     LocaleView,
     Look,
@@ -46,20 +48,32 @@ THEME_KEY = "theme"
 TYPE_SCALE_KEY = "type_scale"
 MOTION_KEY = "motion"
 PALETTE_KEY = "palette"  # ADR 0082
+LIGHT_BY_KEY = "light_by"  # ADR 0109
+FORM_KEY = "form"  # ADR 0109
 LOCALE_KEY = "locale"  # ADR 0082
 EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
 
-DEFAULT_LOOK: Look = {"theme": "auto", "type_scale": "standard", "motion": "system", "palette": "lumen"}
+DEFAULT_LOOK: Look = {
+    "theme": "auto",
+    "type_scale": "standard",
+    "motion": "system",
+    "palette": "lumen",
+    "light_by": "hand",
+    "form": "flock",
+}
 DEFAULT_LOCALE: Locale = "en"
 LOCALES: tuple[str, ...] = typing.get_args(Locale)
 RTL: frozenset[str] = frozenset({"ar"})  # the locales that read right to left
 
-# The look's three rows: the wire key, the stored key and the values the contract allows.
+# The look's rows: the wire key, the stored key and the values the contract allows. A form that was
+# taken away (ADR 0109) reads as the default like any value the contract does not know.
 LOOK_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "theme": (THEME_KEY, typing.get_args(ThemeChoice)),
     "type_scale": (TYPE_SCALE_KEY, typing.get_args(TypeScale)),
     "motion": (MOTION_KEY, typing.get_args(MotionChoice)),
     "palette": (PALETTE_KEY, typing.get_args(Palette)),
+    "light_by": (LIGHT_BY_KEY, typing.get_args(LightBy)),
+    "form": (FORM_KEY, typing.get_args(AthenaForm)),
 }
 ENGINE_IDS: tuple[str, ...] = typing.get_args(EngineId)
 
@@ -121,6 +135,8 @@ class Settings:
             "type_scale": cast("TypeScale", row("type_scale")),
             "motion": cast("MotionChoice", row("motion")),
             "palette": cast("Palette", row("palette")),
+            "light_by": cast("LightBy", row("light_by")),
+            "form": cast("AthenaForm", row("form")),
         }
 
     def set_look(self, body: dict[str, Any]) -> Look:
@@ -129,7 +145,7 @@ class Settings:
         if unknown:
             raise ApiError("bad_request", f"Settings has no look called {unknown[0]}")
         if not body:
-            raise ApiError("bad_request", "send theme, type_scale, motion or palette")
+            raise ApiError("bad_request", "send theme, type_scale, motion, palette, light_by or form")
         for wire, value in body.items():
             allowed = LOOK_ROWS[wire][1]
             if value not in allowed:

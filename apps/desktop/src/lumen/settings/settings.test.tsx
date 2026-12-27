@@ -8,10 +8,12 @@ import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
-import { setPrefsPersist, useLocalPrefs } from "../prefs";
+import { ALL_FORMS } from "../meeting/forms";
+import { persistToSettings, setPrefsPersist, useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
+import { paletteAt } from "../theme/clock";
 import { useConnections } from "./accounts";
 import { useLedger } from "./costs";
 import { onSettingsEvent } from "./events";
@@ -105,6 +107,7 @@ async function open(hash: string, settings = view()) {
 const panel = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}$`) });
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); // the row of her forms draws nothing here
   localStorage.clear();
   useLocalPrefs.getState().reread();
   resetShell();
@@ -269,10 +272,44 @@ describe("the cap, the look and the manner", () => {
     const persist = vi.fn().mockRejectedValue(new DaemonError(400, "bad_request", "That palette is not known here."));
     await open("#settings/look");
     setPrefsPersist(persist);
-    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Pearl/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Pearl/ })));
     expect(persist).toHaveBeenCalledWith({ palette: "pearl" });
     expect(screen.getByText(/That palette is not known here\./)).toBeTruthy();
     expect(useLocalPrefs.getState().session.palette).toBeUndefined();
+  });
+
+  it("leaves the light to their clock, and takes it back with the next palette chosen by hand", async () => {
+    vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: { ...view().look, ...b } }));
+    setPrefsPersist(persistToSettings);
+    await open("#settings/look");
+    const clock = () => screen.getByRole("radio", { name: /^By your clock/ });
+    await act(async () => void fireEvent.click(clock()));
+    expect(api.setLook).toHaveBeenLastCalledWith({ light_by: "clock" });
+    expect(clock().getAttribute("aria-checked")).toBe("true");
+    expect(document.querySelector("[data-lumen]")?.getAttribute("data-palette")).toBe(paletteAt(new Date()));
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /^Dune/ })));
+    expect(api.setLook).toHaveBeenLastCalledWith({ palette: "dune", light_by: "hand" });
+    expect(clock().getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("offers every form of hers at once, and says when Athena refuses one", async () => {
+    vi.mocked(api.setLook)
+      .mockImplementationOnce(async (b) => view({ look: { ...view().look, ...b } }))
+      .mockRejectedValueOnce(new DaemonError(400, "bad_request", "That form is not known here."));
+    await open("#settings/look", view({ look: { ...view().look, form: "flock" } }));
+    const forms = screen.getByRole("radiogroup", { name: "Her form" });
+    expect(within(forms).getAllByRole("radio")).toHaveLength(ALL_FORMS.length);
+    const seat = (name: RegExp) => within(forms).getByRole("radio", { name });
+    await act(async () => void fireEvent.click(seat(/^Flock/)));
+    expect(api.setLook).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(seat(/^Frost/)));
+    expect(api.setLook).toHaveBeenLastCalledWith({ form: "frost" });
+    expect(seat(/^Frost/).getAttribute("aria-checked")).toBe("true");
+    // after a refusal the settings are read again: they hold the form that was kept
+    vi.mocked(api.settings).mockResolvedValue(view({ look: { ...view().look, form: "frost" } }));
+    await act(async () => void fireEvent.click(seat(/^Ink/)));
+    expect(screen.getByText(/That form is not known here\./)).toBeTruthy();
+    expect(seat(/^Frost/).getAttribute("aria-checked")).toBe("true");
   });
 
   it("offers Arabic as a draft, and the replies' place as the bar's chip keeps it", async () => {

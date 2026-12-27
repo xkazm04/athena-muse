@@ -1,4 +1,5 @@
-// Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune), the language (English, and
+// Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune, or the one of the hour), her form
+// (ADR 0109), the language (English, and
 // Arabic as a draft that waits for a native speaker's review), and, for her window and the classic pages,
 // the theme, the text size and motion (ADR 0012, 0082, 0086, 0087). The palette and the language go through
 // prefs.ts's `persistToSettings`, so both windows and the next run agree; each is painted at once, and a
@@ -7,9 +8,12 @@
 import * as api from "../../lib/api";
 import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook } from "../../ui/look";
+import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
 import { t, type Locale, type MessageKey } from "../locale/t";
-import { REPLY_PLACEMENTS, choosePref, resolvePrefs, useLocalPrefs, type ReplyPlacement } from "../prefs";
+import { ALL_FORMS, DEFAULT_FORM, FORMS, isForm } from "../meeting/forms";
+import { LIGHT_OF } from "../meeting/lights";
+import { Seats } from "../meeting/Seats";
+import { REPLY_PLACEMENTS, choosePref, letGo, resolvePrefs, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { Glance, Options, Refused, Section, type Choice } from "./parts";
 import { useWrites } from "./reads";
@@ -94,9 +98,16 @@ function LookDetail() {
   const putSettings = useMain((s) => s.putSettings);
   const loadSettings = useMain((s) => s.loadSettings);
   const prefs = usePrefs();
+  const session = useLocalPrefs((s) => s.session);
   const writes = useWrites();
   if (!view) return null;
-  const choosePalette = (value: Palette) => void writes.run("palette", () => choosePref("palette", value));
+  /** By their clock, or one palette by hand, which then holds. */
+  const chooseLight = (value: Palette | "clock") =>
+    void writes.run("palette", async () => {
+      if (value !== "clock") return choosePref("palette", value);
+      putSettings(await api.setLook({ light_by: "clock" }));
+      letGo("palette");
+    });
   const chooseLocale = (value: Locale) => void writes.run("locale", () => choosePref("locale", value));
   // The look is painted before it is written: the person is looking at the result.
   const setLook = <K extends keyof Look>(key: K, value: Look[K]) => {
@@ -109,12 +120,12 @@ function LookDetail() {
       () => void loadSettings(),
     );
   };
-  const palettes: Choice<Palette>[] = PALETTES.map((p) => ({
-    value: p,
-    label: t(PALETTE_INFO[p].name),
-    hint: t(PALETTE_INFO[p].sub),
-    mark: <Swatch palette={p} />,
-  }));
+  const lights: Choice<Palette | "clock">[] = [
+    ...PALETTES.map((p) => ({ value: p, label: t(PALETTE_INFO[p].name), hint: t(PALETTE_INFO[p].sub), mark: <Swatch palette={p} /> })),
+    { value: "clock" as const, label: t("settings.look.palette.clock"), hint: t("settings.look.palette.clock.hint"), mark: <Swatch palette={prefs.palette} /> },
+  ];
+  const byClock = view.look.light_by === "clock" && session.palette === undefined;
+  const form = isForm(view.look.form) ? view.look.form : DEFAULT_FORM;
   const languages: Choice<Locale>[] = (Object.keys(LANGUAGE) as Locale[]).map((l) => ({
     value: l,
     label: LANGUAGE[l].native,
@@ -125,8 +136,26 @@ function LookDetail() {
   return (
     <>
       <Section title={t("settings.look.palette")} hint={t("settings.look.palette.hint")}>
-        <Options label={t("settings.look.palette")} value={prefs.palette} options={palettes} cols={3} busy={writes.busy === "palette"} onChoose={choosePalette} />
+        <Options label={t("settings.look.palette")} value={byClock ? "clock" : prefs.palette} options={lights} cols={2} busy={writes.busy === "palette"} onChoose={chooseLight} />
         <Refused reason={writes.refused.palette} what={t("settings.look.palette")} />
+      </Section>
+      <Section title={t("settings.look.form")} hint={t("settings.look.form.hint")}>
+        {/* the row of the first meeting: the one who is with you has left her seat */}
+        <div className="lm-st-forms">
+          <Seats
+            forms={ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) }))}
+            light={LIGHT_OF[prefs.palette]}
+            chosen={form}
+            tried={null}
+            calm={motionStilled()}
+            label={t("settings.look.form")}
+            use={t("settings.look.form.now")}
+            onNear={() => undefined}
+            onTry={(id) => id !== form && writes.busy !== "form" && setLook("form", id)}
+            onHang={() => undefined}
+          />
+        </div>
+        <Refused reason={writes.refused.form} what={t("settings.look.form")} />
       </Section>
       <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>
         <Options label={t("settings.look.lang")} value={prefs.locale} options={languages} cols={2} busy={writes.busy === "locale"} onChoose={chooseLocale} />

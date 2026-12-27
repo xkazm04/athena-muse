@@ -8,7 +8,7 @@ import type { Lab, Palette, ShapeAsk } from "../../../lib/contract";
 import "../../../main/main.css";
 import { lumenRoute } from "../../../main/route";
 import { useMain } from "../../../main/store";
-import { applyLook } from "../../../ui/look";
+import { applyLook, DEFAULT_LOOK } from "../../../ui/look";
 import { applyLocale, isLocale, setLocale, type Locale } from "../../locale/t";
 import { Decision, DecisionPill } from "../../needs/Decision";
 import "../../needs/needs.css";
@@ -109,7 +109,7 @@ function Stage() {
 }
 
 function put(s: Show): void {
-  applyLook({ theme: s.palette === "pearl" ? "light" : "dark", type_scale: s.large ? "large" : "standard", motion: s.calm ? "calm" : "system", palette: s.palette });
+  applyLook({ ...DEFAULT_LOOK, theme: s.palette === "pearl" ? "light" : "dark", type_scale: s.large ? "large" : "standard", motion: s.calm ? "calm" : "system", palette: s.palette });
   // no settings are read here, so the shell takes the language and the palette from what this browser keeps
   useLocalPrefs.setState((p) => ({ session: { ...p.session, locale: s.lang, palette: s.palette } }));
   setLocale(s.lang);

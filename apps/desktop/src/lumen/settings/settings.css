@@ -224,6 +224,13 @@
 }
 
 /* a choice of several */
+/* her forms hang from the section's upper edge, as they hang from the line in the first meeting */
+[data-lumen] .lm-st-forms {
+  position: relative;
+  block-size: 210px;
+  border-block-start: 1px solid var(--lm-line2);
+}
+
 [data-lumen] .lm-st-opts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));

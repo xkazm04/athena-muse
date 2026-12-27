@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 38,
-    "files": 1527
+    "contexts": 39,
+    "files": 1561
   },
   "groups": [
     {
@@ -1911,6 +1911,56 @@
       "api_surface": ""
     },
     {
+      "id": "first-meeting-ui",
+      "name": "first-meeting-ui",
+      "group": "shell",
+      "category": "ui",
+      "description": "The first run as a conversation: the stage she stands on, her recorded and quick voice, her ears in the window, what a sentence means, the fifteen questions and the signature.",
+      "keywords": [
+        "first run",
+        "meeting",
+        "onboarding",
+        "voice first",
+        "microphone",
+        "webgl",
+        "forms"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/meeting/Seats.test.tsx",
+        "apps/desktop/src/lumen/meeting/Seats.tsx",
+        "apps/desktop/src/lumen/meeting/films.json",
+        "apps/desktop/src/lumen/meeting/forms.ts",
+        "apps/desktop/src/lumen/meeting/lights.ts",
+        "apps/desktop/src/lumen/meeting/seats/hung.test.ts",
+        "apps/desktop/src/lumen/meeting/seats/hung.ts",
+        "apps/desktop/src/lumen/meeting/seats/play.test.ts",
+        "apps/desktop/src/lumen/meeting/seats/play.ts",
+        "apps/desktop/src/lumen/meeting/seats/reel.test.ts",
+        "apps/desktop/src/lumen/meeting/seats/reel.ts",
+        "apps/desktop/src/lumen/meeting/seats/row.test.ts",
+        "apps/desktop/src/lumen/meeting/seats/row.ts",
+        "apps/desktop/src/lumen/meeting/seats/seat.ts",
+        "apps/desktop/src/lumen/meeting/seats/seats.css",
+        "apps/desktop/src/lumen/meeting/seats/testing/films.ts",
+        "apps/desktop/src/lumen/meeting/seats/testing/row.html",
+        "apps/desktop/src/lumen/meeting/stage/springs.test.ts",
+        "apps/desktop/src/lumen/meeting/stage/springs.ts",
+        "apps/desktop/src/lumen/meeting/types.ts",
+        "scripts/athenas/bench.mjs",
+        "scripts/athenas/crowded.mjs",
+        "scripts/athenas/films.mjs",
+        "scripts/athenas/films.page.js",
+        "scripts/athenas/flashes.mjs",
+        "scripts/athenas/frame.mjs",
+        "scripts/athenas/judge.mjs",
+        "scripts/athenas/numbers.mjs",
+        "scripts/athenas/same.mjs",
+        "scripts/athenas/show.mjs"
+      ],
+      "entry_points": [],
+      "api_surface": ""
+    },
+    {
       "id": "setup-ui",
       "name": "setup-ui",
       "group": "shell",
@@ -2115,6 +2165,7 @@
         "apps/desktop/src/lumen/locale/ar.golden.ts",
         "apps/desktop/src/lumen/locale/ar.journey.ts",
         "apps/desktop/src/lumen/locale/ar.locale.ts",
+        "apps/desktop/src/lumen/locale/ar.meeting.ts",
         "apps/desktop/src/lumen/locale/ar.once.ts",
         "apps/desktop/src/lumen/locale/ar.openwork.ts",
         "apps/desktop/src/lumen/locale/ar.overview.ts",
@@ -2146,6 +2197,7 @@
         "apps/desktop/src/lumen/locale/en.golden.ts",
         "apps/desktop/src/lumen/locale/en.journey.ts",
         "apps/desktop/src/lumen/locale/en.locale.ts",
+        "apps/desktop/src/lumen/locale/en.meeting.ts",
         "apps/desktop/src/lumen/locale/en.once.ts",
         "apps/desktop/src/lumen/locale/en.openwork.ts",
         "apps/desktop/src/lumen/locale/en.overview.ts",
@@ -2172,6 +2224,8 @@
         "apps/desktop/src/lumen/locale/t.ts",
         "apps/desktop/src/lumen/theme/character.css",
         "apps/desktop/src/lumen/theme/character.ts",
+        "apps/desktop/src/lumen/theme/clock.test.ts",
+        "apps/desktop/src/lumen/theme/clock.ts",
         "apps/desktop/src/lumen/theme/fonts.css",
         "apps/desktop/src/lumen/theme/layout.test.ts",
         "apps/desktop/src/lumen/theme/layout.ts",

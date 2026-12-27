@@ -23,12 +23,19 @@ describe("Lumen's preferences", () => {
     expect(fromSettings(view({}))).toEqual({});
   });
 
+  it("follows the person's clock when they left the light to it", () => {
+    const clock = view({ look: { palette: "lumen", light_by: "clock" } });
+    const at = (h: number, m = 0) => fromSettings(clock, new Date(2026, 11, 27, h, m)).palette;
+    expect([at(6, 59), at(7), at(16, 59), at(17), at(20, 59), at(21), at(0)]).toEqual(["lumen", "pearl", "pearl", "dune", "dune", "lumen", "lumen"]);
+  });
+
   it("hands the palette to the look and the locale to its own route, and keeps the reply here", async () => {
     const api = await import("../lib/api");
     const look = vi.spyOn(api, "setLook").mockResolvedValue({} as SettingsView);
     const loc = vi.spyOn(api, "setLocale").mockResolvedValue({} as SettingsView);
     await persistToSettings({ palette: "dune", locale: "ar", reply: "corner" });
-    expect(look).toHaveBeenCalledWith({ palette: "dune" });
+    // a palette chosen by hand holds: the clock does not change it any more (ADR 0109)
+    expect(look).toHaveBeenCalledWith({ palette: "dune", light_by: "hand" });
     expect(loc).toHaveBeenCalledWith("ar");
     await persistToSettings({ reply: "header" });
     expect(look).toHaveBeenCalledTimes(1);

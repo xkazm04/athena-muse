@@ -19,6 +19,7 @@ from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
 from athena.peer.setup import Ran, SetupTools
 from athena.server import create_app
+from athena.settings import DEFAULT_LOOK
 from peer_kit import MemorySeal
 
 TOKEN = "t"
@@ -463,6 +464,6 @@ def test_hello_carries_the_look_chosen_in_settings_and_nothing_else_of_it(
         request = PeerRequest("GET", "/peer/hello", {}, {}, "127.0.0.1", None)  # type: ignore[arg-type]
         return peer_routes.hello(host, request)[1]["look"]
 
-    assert hello_look() == {"theme": "auto", "type_scale": "standard", "motion": "system", "palette": "lumen"}
+    assert hello_look() == DEFAULT_LOOK
     setup_daemon.settings.set_look({"theme": "light", "motion": "calm"})
-    assert hello_look() == {"theme": "light", "type_scale": "standard", "motion": "calm", "palette": "lumen"}
+    assert hello_look() == {**DEFAULT_LOOK, "theme": "light", "motion": "calm"}

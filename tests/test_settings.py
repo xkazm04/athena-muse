@@ -35,7 +35,14 @@ def on_path(monkeypatch: pytest.MonkeyPatch, *programs: str) -> None:
 def test_a_fresh_daemon_reads_the_default_look(client: TestClient) -> None:
     view = client.get("/settings").json()
     assert view["look"] == DEFAULT_LOOK
-    assert DEFAULT_LOOK == {"theme": "auto", "type_scale": "standard", "motion": "system", "palette": "lumen"}
+    assert DEFAULT_LOOK == {
+        "theme": "auto",
+        "type_scale": "standard",
+        "motion": "system",
+        "palette": "lumen",
+        "light_by": "hand",
+        "form": "flock",
+    }
     assert view["engine"] == "scripted" and view["source"] == "default"
     assert "choice" not in view and "data_dir" not in view  # nothing on disk in a test
 
@@ -44,16 +51,11 @@ def test_the_look_is_written_and_both_windows_hear_it(client: TestClient, daemon
     seen = heard(daemon)
     r = client.post("/settings/look", json={"theme": "light", "motion": "calm"})
     assert r.status_code == 200
-    assert r.json()["look"] == {
-        "theme": "light",
-        "type_scale": "standard",
-        "motion": "calm",
-        "palette": "lumen",
-    }
+    assert r.json()["look"] == {**DEFAULT_LOOK, "theme": "light", "motion": "calm"}
     assert seen == [{"type": "settings", "look": r.json()["look"]}]
     # A partial body keeps the rest.
     again = client.post("/settings/look", json={"type_scale": "large"}).json()["look"]
-    assert again == {"theme": "light", "type_scale": "large", "motion": "calm", "palette": "lumen"}
+    assert again == {**DEFAULT_LOOK, "theme": "light", "type_scale": "large", "motion": "calm"}
 
 
 @pytest.mark.parametrize(
@@ -63,6 +65,8 @@ def test_the_look_is_written_and_both_windows_hear_it(client: TestClient, daemon
         ({"type_scale": "compact"}, "type_scale must be one of standard, large"),
         ({"motion": "full"}, "motion must be one of system, calm"),
         ({"palette": "neon"}, "palette must be one of lumen, pearl, dune"),
+        ({"light_by": "sun"}, "light_by must be one of hand, clock"),
+        ({"form": "robot"}, "form must be one of flock, breath, narrator"),
         ({"skin": "wavefront"}, "no look called skin"),
     ],
 )
@@ -76,7 +80,10 @@ def test_a_bad_look_is_refused_whole(client: TestClient, body: dict[str, Any], s
 
 def test_an_empty_look_is_refused(client: TestClient) -> None:
     r = client.post("/settings/look", json={})
-    assert r.status_code == 400 and "send theme, type_scale, motion or palette" in r.json()["reason"]
+    assert (
+        r.status_code == 400
+        and "send theme, type_scale, motion, palette, light_by or form" in r.json()["reason"]
+    )
 
 
 def test_a_body_that_is_not_an_object_is_refused(client: TestClient) -> None:

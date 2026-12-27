@@ -1,0 +1,228 @@
+/* The row in which the person chooses her form (Seats.tsx, ADR 0109). Her pictures are drawn on one canvas
+ * by seats/hung.ts, which also carries each seat to where its picture is and says how near a hand is.
+ * Here is what can be read: the names, and the mark in the seat of the one who is on the stage. There is no
+ * card and no frame. They hang from the line and stand on the page's own ground. */
+
+[data-lumen] .lm-seats {
+  /* names grow with the window, as every other word of the meeting does */
+  --lm-fs-seat: calc(var(--lm-fs-meta) * var(--lm-seat-letters, 1));
+
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  /* places are counted from the left, whichever way the words run */
+  direction: ltr;
+}
+
+[data-lumen] .lm-seats[data-at="up"] {
+  visibility: hidden;
+}
+
+/* All of them go up through the line. The edge at which they vanish stands still, and only they move: an edge
+ * that moves with them lags a picture behind, and they would be seen above the line. They are up there from the
+ * start, and the animation is only the way: without it they are gone at once. */
+[data-lumen] .lm-seats[data-at="gone"] {
+  overflow: clip;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-seats[data-at="gone"] > * {
+  translate: 0 calc(-1 * var(--lm-seats-height));
+  animation: lm-seats-go 0.28s cubic-bezier(0.5, 0, 0.75, 0.35);
+}
+
+@keyframes lm-seats-go {
+  from {
+    translate: 0 0;
+  }
+}
+
+[data-lumen] .lm-seats__row {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+/* By night and at dusk she is made of light, and light only makes a ground brighter: what is ground in her film
+ * is not seen, and the lines of the page and the glow under the string go on behind her. By day she covers the
+ * paper: she is ink, and parts of her are brighter than it (a fifth of Glass). This needs the page's ground in
+ * the same layer. An element between the two with a `z-index`, an `opacity` or a `transform` of its own would
+ * bring a dark edge back around her. */
+[data-lumen] .lm-seats:is([data-light="night"], [data-light="dusk"]) .lm-seats__row {
+  mix-blend-mode: lighten;
+}
+
+[data-lumen] .lm-seat {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--lm-sans);
+  container-type: inline-size;
+  transform-origin: 50% 0;
+  cursor: pointer;
+}
+
+/* ---------- her name ---------- */
+
+[data-lumen] .lm-seat__name {
+  position: absolute;
+  inset-block-end: 0.5em;
+  inset-inline-start: 50%;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  font-size: var(--lm-fs-seat);
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink3);
+  translate: -50%;
+  scale: calc(1 + 0.3 * var(--lm-seat-near, 0));
+  transition: color 0.3s var(--lm-ease);
+}
+
+[data-lumen] .lm-seat[data-near] .lm-seat__name {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-seat[data-away] .lm-seat__name {
+  scale: 1;
+  color: var(--lm-su-warm);
+}
+
+/* she is as large as she gets under the hand: the ring goes around her name, not around her */
+[data-lumen] .lm-seat:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-seat:focus-visible .lm-seat__name {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* ---------- the mark: an oval, and the words are the line through it ---------- */
+
+[data-lumen] .lm-seat__mark {
+  position: absolute;
+  inset-block-start: calc(4px + 65cqi);
+  inset-inline-start: 50%;
+  display: grid;
+  /* the words are wider than the oval, on both sides alike */
+  grid-template: 100% / 100%;
+  place-items: center;
+  inline-size: 48cqi;
+  aspect-ratio: 86 / 100;
+  translate: -50% -50%;
+  scale: calc(1 + 0.12 * var(--lm-seat-near, 0));
+}
+
+[data-lumen] .lm-seat__mark > * {
+  grid-area: 1 / 1;
+}
+
+[data-lumen] .lm-seat__mark svg {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+[data-lumen] .lm-seat__mark ellipse {
+  fill: none;
+  stroke: var(--lm-su-warm);
+  stroke-width: 2.2px;
+  stroke-dasharray: 1;
+}
+
+[data-lumen] .lm-seat__use {
+  min-inline-size: 137%;
+  padding: 0.24em 0.8em;
+  border-radius: 99px;
+  background: var(--lm-su-warm);
+  color: var(--lm-bg);
+  font-size: var(--lm-fs-seat);
+  font-weight: 600;
+  line-height: 1.44;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-seat__use:empty {
+  min-block-size: 2px;
+  padding: 0;
+}
+
+[data-lumen] .lm-seat[data-away] .lm-seat__mark svg {
+  opacity: 0.8;
+}
+
+[data-lumen] .lm-seat[data-away] .lm-seat__use {
+  opacity: 1;
+}
+
+/* ---------- a seat without a film ---------- */
+
+[data-lumen] .lm-seat[data-empty]:not([data-away]) .lm-seat__mark svg {
+  opacity: 1;
+}
+
+[data-lumen] .lm-seat[data-empty]:not([data-away]) .lm-seat__mark ellipse {
+  stroke: var(--lm-line3);
+}
+
+/* ---------- on the way ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-lumen] .lm-seats[data-at="down"] .lm-seat__name {
+    animation: lm-seats-in 0.5s var(--lm-ease) backwards;
+    animation-delay: calc(var(--lm-seat-order) * 75ms + 0.3s);
+  }
+
+  /* she has gone up through the line: the oval is drawn, and the line through it opens for the words */
+  [data-lumen] .lm-seats[data-at="down"] .lm-seat[data-away] ellipse {
+    animation: lm-seats-draw 0.8s 0.34s var(--lm-ease) backwards;
+  }
+
+  [data-lumen] .lm-seats[data-at="down"] .lm-seat[data-away] .lm-seat__use {
+    animation: lm-seats-open 0.5s 0.46s var(--lm-ease) backwards;
+  }
+}
+
+@keyframes lm-seats-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lm-seats-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes lm-seats-open {
+  from {
+    opacity: 0;
+    scale: 0.3 0.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-seat__name,
+  [data-lumen] .lm-seat__use,
+  [data-lumen] .lm-seat__mark svg {
+    transition: none;
+  }
+
+  [data-lumen] .lm-seats[data-at="gone"] > * {
+    animation: none;
+  }
+}

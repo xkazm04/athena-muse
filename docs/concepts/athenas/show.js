@@ -99,7 +99,7 @@ precision highp float;uniform sampler2D A,B;uniform float t;out vec4 o;${K.GLSL.
   // ---------- the light ----------
   // Every one of them has a form that gives light, for the night and for dusk. Four have a second one that takes it, for the day; Flock draws every light in one.
   const kind = (b, l) => l === 'day' && (window.AVATAR[b.n] || {}).only ? 'day' : 'night'; for (const b of B) Object.defineProperty(b, 'e', { get: () => b.forms[kind(b, looks)] || null });
-  async function form(b, l) { await host.script('beings/' + b.n + '/being.js'); const k = kind(b, l); if (b.forms[k]) return; await (b.wait[k] = b.wait[k] || (async () => { try { const e = await host.load(b.n, k); if (Object.keys(b.forms).length) { host.clean(); e.live.reset(); host.clean(); } if (!b.e) b.lit = 0; b.forms[k] = e; } finally { delete b.wait[k]; } })()); stand(b); }
+  async function form(b, l) { await host.script(host.home(b.n) + 'being.js'); const k = kind(b, l); if (b.forms[k]) return; await (b.wait[k] = b.wait[k] || (async () => { try { const e = await host.load(b.n, k); if (Object.keys(b.forms).length) { host.clean(); e.live.reset(); host.clean(); } if (!b.e) b.lit = 0; b.forms[k] = e; } finally { delete b.wait[k]; } })()); stand(b); }
   /** Changes the light. Whoever is in front gets her form for it first, then the page turns. On the wall the page turns at once, and they come back one after the other. What nobody needs any more is given back. */
   async function lit(l) {
     if (l === goal) return; goal = l; press(); const front = cur && nearGoal ? 1 : 0, list = front ? [cur, ...B.filter(b => b !== cur)] : [...B], late = setTimeout(() => { if (front) note.textContent = 'One moment, she changes for the ' + l; }, 260);

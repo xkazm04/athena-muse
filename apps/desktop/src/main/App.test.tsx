@@ -9,6 +9,7 @@ import { SKIP_KEY } from "./firstRun";
 import { isRedirected, parseHash, toHash } from "./route";
 import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
+import { DEFAULT_LOOK } from "../ui/look";
 
 vi.mock("../lib/api");
 vi.mock("../lib/windows");
@@ -102,7 +103,7 @@ describe("boot", () => {
     await boot();
     const root = document.documentElement;
     expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale"), root.getAttribute("data-motion")]).toEqual(["light", "large", "calm"]);
-    await act(async () => emit({ type: "settings", look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } }));
+    await act(async () => emit({ type: "settings", look: { ...DEFAULT_LOOK, theme: "dark" } }));
     expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale")]).toEqual(["dark", "standard"]);
   });
 
