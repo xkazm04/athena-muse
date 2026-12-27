@@ -129,6 +129,7 @@ class Host:
         self._engine_for = engine_for
         self._tick_s = tick_s
         self.wake = wake if wake is not None else Wake(daemon.store)
+        self._settled: dict[str, tuple[Any, ...]] = {}  # what each project's defaults were last set by
         self._first: list[str] = []  # routines the next tick runs first, due or not (after waking)
         self._stop: asyncio.Event | None = None
         self._task: asyncio.Task[None] | None = None
@@ -228,16 +229,19 @@ class Host:
         except Exception as e:  # the next tick tries again
             log.warning("replication conflicts were not looked at (%s)", type(e).__name__)
         routines = self._daemon.routines
-        for space_id in routines.spaces_with_work():
-            if self._daemon.spaces.phase(space_id) == "closed":
-                continue  # a closed project gets no new routines
+        with_work = routines.spaces_with_work()  # a closed project gets no new routines
+        self._settled = {k: v for k, v in self._settled.items() if k in with_work}
+        for space_id, stands in with_work.items():
+            if self._settled.get(space_id) == stands:
+                continue  # nothing its defaults go by has changed since they were set
             try:
-                routines.ensure_defaults(space_id)
+                routines.set_defaults(space_id)
+                self._settled[space_id] = stands
             except Exception as e:  # one project never stops the others
                 log.warning("the routines of a project were not set up (%s)", type(e).__name__)
         wrote: list[RoutineRun] = []
         first, self._first = self._first, []  # after waking: the twins' checks, due or not
-        for routine_id in [*first, *(r for r in routines.ids() if r not in first)]:
+        for routine_id in [*first, *(r for r in routines.on_ids() if r not in first)]:
             try:
                 if routine_id not in first and not routines.due(routine_id):
                     continue

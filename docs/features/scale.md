@@ -15,3 +15,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   changed. Code: `needs/lifecycle.py`.
 - **One record's newest revision** is found by its key, not by going through its project's. Code:
   `Records._latest`.
+- **Checks in the background** go through a project's default routines only when what decides them moved, and a
+  night asks once which projects have a folder. Code: `routines/host.py`, `openwork.with_folder`.

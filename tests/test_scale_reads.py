@@ -3,10 +3,12 @@ counted, or looked at in SQLite's own plan, so a store with years in it costs wh
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
@@ -16,7 +18,7 @@ from athena.needs import lifecycle
 from athena.standing import since
 from athena.store import Store
 from athena.usage.params import Params
-from routines_kit import project
+from routines_kit import host, project
 
 WATCH: list[RecordKind] = ["creator", "track"]
 
@@ -126,3 +128,31 @@ def test_one_key_is_found_by_its_key(daemon: Daemon) -> None:
     [sql] = [s for s in seen if "JOIN (" in s]
     steps = [p for p in plan(daemon, sql).split(" | ") if "records" in p or p.startswith("SEARCH r")]
     assert steps and all("key=?" in p for p in steps), steps
+
+
+# --- the background ---------------------------------------------------------------------------------
+
+
+def test_a_tick_goes_through_a_projects_defaults_only_when_something_moved(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    one, other = project(daemon, WATCH), project(daemon, ["thread"])
+    went: list[str] = []
+    real = daemon.routines.set_defaults
+
+    def counted(space_id: str) -> None:
+        went.append(space_id)
+        real(space_id)
+
+    monkeypatch.setattr(daemon.routines, "set_defaults", counted)
+    running = host(daemon)
+    running.tick()
+    assert sorted(went) == sorted([one, other])
+    running.tick()  # they have routines now, which is a change: looked at once more, and settled
+    went.clear()
+    running.tick()
+    assert went == []
+    daemon.store.run("UPDATE spaces SET kinds = ? WHERE id = ?", (json.dumps([*WATCH, "thread"]), one))
+    running.tick()
+    assert went == [one]
+    assert {r["kind"] for r in daemon.routines.of_space(one)} == {"watch", "inbox"}
