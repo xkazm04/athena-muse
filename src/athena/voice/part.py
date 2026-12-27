@@ -1,4 +1,5 @@
-"""The daemon's voice: what is chosen for each side, what is ready, what is refused (ADR 0069).
+"""The daemon's voice: what is chosen for each side, what is ready, what is refused (ADR 0069), and the files
+a window hears and speaks with by itself (`live.py`, ADR 0112).
 
 Hearing and speaking are chosen apart and start off. What is stored is the choice only; whether it can
 run is read from the files or the program each time (`status`). Under local-only a side on ChatGPT is
@@ -14,7 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from athena.contracts import VoiceDirection, VoiceHeard, VoiceNote, VoiceSide, VoiceStatus
+from athena.contracts import VoiceDirection, VoiceHeard, VoiceHere, VoiceNote, VoiceSide, VoiceStatus
 from athena.errors import ApiError
 from athena.events import Events
 from athena.settings import Settings, VoiceChoice
@@ -22,6 +23,7 @@ from athena.voice import kokoro, whisper
 from athena.voice.children import Children
 from athena.voice.codex_realtime import Realtime, check_line
 from athena.voice.install import Installer
+from athena.voice.live import Live
 from athena.voice.manifest import LEAVES_DEVICE, voices
 
 LOCAL_ONLY = (
@@ -44,6 +46,7 @@ class Voice:
         self.children = Children()
         root = data_dir / "voice" if data_dir is not None else None
         self.installer = Installer(root, self.children, self.announce)
+        self.live = Live(data_dir, self.children, events)
         self.realtime = Realtime(self.chatgpt_refusal, self._moment, self.announce, root=root)
         settings.on_local_only(self._local_only)
 
@@ -51,15 +54,33 @@ class Voice:
 
     def status(self) -> VoiceStatus:
         chosen = self._settings.voice()
-        return {
-            "hear": self._side("hear"),
-            "speak": self._side("speak"),
+        hear, speak = self.installer.side("hear"), self.installer.side("speak")
+        out: VoiceStatus = {
+            "hear": self._side("hear", hear),
+            "speak": self._side("speak", speak),
             "voice": chosen["voice"],
             "voices": voices(chosen["speak"]),
             "rate": chosen["rate"],
         }
+        here = self._here(hear, speak)
+        if here is not None:
+            out["here"] = here
+        return out
 
-    def _side(self, side: VoiceDirection) -> VoiceSide:
+    def _here(self, hear: VoiceSide, speak: VoiceSide) -> VoiceHere | None:
+        """What each side would need on this computer, whichever engine it has now, so a window can show the
+        size of the download before the person chooses it (ADR 0112). None on a system with nothing to
+        download: a size would promise one."""
+        hears, speaks = self.installer.pinned("hear"), self.installer.pinned("speak")
+        if hears is None or speaks is None:
+            return None
+        return {
+            "hear": {"state": hear["state"], "size_mb": hears.size_mb},
+            "speak": {"state": speak["state"], "size_mb": speaks.size_mb},
+        }
+
+    def _side(self, side: VoiceDirection, here: VoiceSide) -> VoiceSide:
+        """The side on the engine it has; `here` is how it stands on this computer."""
         engine = self._settings.voice()[side]
         if engine == "off":
             return {"engine": "off", "state": "off"}
@@ -67,7 +88,7 @@ class Voice:
         if refused is not None:
             return {"engine": engine, "state": "refused", "reason": refused}
         if engine == "on_device":
-            return self.installer.side(side)
+            return here
         state, reason = self.realtime.state()
         out: VoiceSide = {"engine": engine, "state": state}
         if reason:
@@ -159,18 +180,21 @@ class Voice:
     # --- life -----------------------------------------------------------------------------------------
 
     def start(self) -> None:
-        """At the daemon's start: deletes what an ended daemon left behind, and looks at the chosen side's
-        files in the background, so the first answer to a window does not wait for hashing them."""
+        """At the daemon's start: deletes what an ended daemon left behind, and looks at the files that are
+        there in the background, so the first answer to a window does not wait for hashing them. A side that
+        is off is looked at too, since every answer says how it stands (`_here`)."""
         self.installer.sweep()
-        chosen = self._settings.voice()
-        if "on_device" in (chosen["hear"], chosen["speak"]):
-            threading.Thread(target=self._warm, name="voice-check", daemon=True).start()
+        self.live.installer.sweep()
+        threading.Thread(target=self._warm, name="voice-check", daemon=True).start()
 
     def _warm(self) -> None:
-        with contextlib.suppress(Exception):  # a look that fails is made again, and told, when asked for
-            self.status()
+        for installer in (self.installer, self.live.installer):
+            for part in installer.parts:
+                with contextlib.suppress(Exception):  # a look that fails is made again when it is asked for
+                    installer.side(part)
 
     def shutdown(self) -> None:
         self.realtime.shutdown()
         self.installer.close()
+        self.live.installer.close()
         self.children.stop()

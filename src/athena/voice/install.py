@@ -9,6 +9,9 @@ folder.
 What a side is right now is read from its files each time (`side`): the list of files is compared with
 the last look, and when anything moved they are hashed again and the program is started once. Nothing
 that says "installed" is stored.
+
+The parts a window runs by itself (`live.py`, ADR 0112) come and are looked at the same way, in a folder
+of their own. No program is among their files, so none is started: their hash is all there is to check.
 """
 
 from __future__ import annotations
@@ -30,10 +33,10 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import IO, Any, cast
 
-from athena.contracts import VoiceDirection, VoiceSide, VoiceState
+from athena.contracts import VoiceSide, VoiceState
 from athena.errors import ApiError
 from athena.voice.children import ChildFailure, Children, delete_folder
-from athena.voice.manifest import MIB, Download, Package, package
+from athena.voice.manifest import MIB, Download, Package, VoicePart, package
 
 log = logging.getLogger(__name__)
 
@@ -44,13 +47,14 @@ TRIAL_S = 30.0
 DOWNLOADED = 80
 FREE_SPARE = 100 * MIB
 
-NAMES: dict[VoiceDirection, str] = {"hear": "Hearing", "speak": "Speaking"}
+NAMES: dict[VoicePart, str] = {"hear": "Hearing", "speak": "Speaking"}
 NOT_HERE = "{name} on this computer can only be downloaded on Windows for now."
 NO_FOLDER = "This Athena keeps nothing on the disk, so it has nowhere to put a download."
 OTHER_SIZE = (
     "This download is {size} MB, not the size you were shown, so nothing was downloaded. Look at it again "
     "and choose Download if that is fine."
 )
+NO_ADDRESS = "Athena has no address to download this from yet."
 CHANGED = "Its files are not as they were downloaded. Download them again."
 WONT_START = (
     "Its program does not start on this computer. Installing Microsoft's Visual C++ Redistributable (x64) "
@@ -170,8 +174,8 @@ class _Job:
 
 
 class Installer:
-    """`root` is the voice's folder (None = nothing on disk). `changed` is told whenever what `side`
-    answers may have changed."""
+    """`root` holds one folder for each of `parts`, and nothing else for long (None = nothing on disk).
+    `changed` is told whenever what `side` answers may have changed."""
 
     def __init__(
         self,
@@ -179,35 +183,38 @@ class Installer:
         children: Children,
         changed: Callable[[], None],
         *,
+        parts: tuple[VoicePart, ...] = ("hear", "speak"),
         fetch: Fetch = fetch_https,
-        package_of: Callable[[VoiceDirection], Package | None] = package,
+        package_of: Callable[[VoicePart], Package | None] = package,
     ) -> None:
         self.root = root
+        self.parts = parts
         self._children = children
         self._changed = changed
         self._fetch = fetch
         self._package_of = package_of
         self._lock = threading.Lock()
-        self._jobs: dict[VoiceDirection, _Job] = {}
-        self._failed: dict[VoiceDirection, str] = {}  # why the last download stopped, until the next one
+        self._jobs: dict[VoicePart, _Job] = {}
+        self._failed: dict[VoicePart, str] = {}  # why the last download stopped, until the next one
         #: Held while a side's files are looked at or moved; taken before the side's turn, never after.
-        self._checking: dict[VoiceDirection, threading.Lock] = {
-            "hear": threading.Lock(),
-            "speak": threading.Lock(),
-        }
-        self._seen: dict[VoiceDirection, tuple[list[tuple[str, int, int]], VoiceState, str]] = {}
+        self._checking: dict[VoicePart, threading.Lock] = {part: threading.Lock() for part in parts}
+        self._seen: dict[VoicePart, tuple[list[tuple[str, int, int]], VoiceState, str]] = {}
 
     # --- what is there --------------------------------------------------------------------------------
 
-    def folder(self, side: VoiceDirection) -> Path:
+    def pinned(self, side: VoicePart) -> Package | None:
+        """What this side downloads on this computer; None where no build is pinned for it."""
+        return self._package_of(side)
+
+    def folder(self, side: VoicePart) -> Path:
         assert self.root is not None
         return self.root / side
 
-    def side(self, side: VoiceDirection) -> VoiceSide:
+    def side(self, side: VoicePart) -> VoiceSide:
         """This side's state on this computer, read from its files."""
         pack = self._package_of(side)
         if pack is None:
-            return {"engine": "on_device", "state": "absent", "reason": NOT_HERE.format(name=NAMES[side])}
+            return {"engine": "on_device", "state": "absent", "reason": _not_here(side)}
         if self.root is None:
             return {"engine": "on_device", "state": "absent", "reason": NO_FOLDER, "size_mb": pack.size_mb}
         with self._lock:
@@ -225,7 +232,7 @@ class Installer:
                 out["reason"] = why
         return out
 
-    def _look(self, side: VoiceDirection, pack: Package) -> tuple[VoiceState, str]:
+    def _look(self, side: VoicePart, pack: Package) -> tuple[VoiceState, str]:
         folder = self.folder(side)
         with self._checking[side]:
             try:
@@ -242,9 +249,11 @@ class Installer:
             self._seen[side] = (files, state, reason)
             return state, reason
 
-    def _check(self, side: VoiceDirection, pack: Package, folder: Path) -> tuple[VoiceState, str]:
+    def _check(self, side: VoicePart, pack: Package, folder: Path) -> tuple[VoiceState, str]:
         if tree_digest(folder) != pack.tree:
             return "broken", CHANGED
+        if pack.program is None:
+            return "ready", ""
         try:
             with self._children.turn(side):
                 done = self._children.run(side, [str(folder / pack.program), "--help"], folder, TRIAL_S)
@@ -254,12 +263,14 @@ class Installer:
 
     # --- downloading ----------------------------------------------------------------------------------
 
-    def start(self, side: VoiceDirection, size_mb: object) -> None:
+    def start(self, side: VoicePart, size_mb: object) -> None:
         """Begins the download the person agreed to: `size_mb` is the size they were shown, and it must be
         what would come. One already running goes on, and files already whole are left alone."""
         pack = self._package_of(side)
         if pack is None:
-            raise ApiError("engine_unavailable", NOT_HERE.format(name=NAMES[side]))
+            raise ApiError("engine_unavailable", _not_here(side))
+        if not pack.offered:
+            raise ApiError("engine_unavailable", NO_ADDRESS)
         if self.root is None:
             raise ApiError("engine_unavailable", NO_FOLDER)
         if type(size_mb) is not int or size_mb != pack.size_mb:
@@ -267,7 +278,7 @@ class Installer:
         if self.side(side)["state"] == "ready":
             return
         self.root.mkdir(parents=True, exist_ok=True)
-        need = pack.size + pack.unpacked + FREE_SPARE
+        need = pack.room + FREE_SPARE
         if shutil.disk_usage(self.root).free < need:
             raise ApiError(
                 "engine_unavailable",
@@ -281,7 +292,7 @@ class Installer:
         threading.Thread(target=self._run, args=(side, pack, job), name=f"voice-{side}", daemon=True).start()
         self._changed()
 
-    def cancel_or_remove(self, side: VoiceDirection) -> None:
+    def cancel_or_remove(self, side: VoicePart) -> None:
         """Cancels a running download; with none running, removes the files."""
         with self._lock:
             job = self._jobs.get(side)
@@ -314,7 +325,7 @@ class Installer:
         if self.root is None or not self.root.is_dir():
             return
         for left in self.root.iterdir():
-            if left.name not in NAMES:
+            if left.name not in self.parts:
                 shutil.rmtree(left, ignore_errors=True)
 
     @contextmanager
@@ -329,7 +340,7 @@ class Installer:
         finally:
             delete_folder(path)
 
-    def _run(self, side: VoiceDirection, pack: Package, job: _Job) -> None:
+    def _run(self, side: VoicePart, pack: Package, job: _Job) -> None:
         failed: str | None = None
         try:
             self._install(side, pack, job)
@@ -351,7 +362,7 @@ class Installer:
             job.done.set()
             self._changed()
 
-    def _install(self, side: VoiceDirection, pack: Package, job: _Job) -> None:
+    def _install(self, side: VoicePart, pack: Package, job: _Job) -> None:
         assert self.root is not None
         work = Path(tempfile.mkdtemp(prefix=f"new-{side}-", dir=self.root))
         try:
@@ -429,6 +440,10 @@ class Installer:
         aside = folder.with_name(f"old-{folder.name}-{os.urandom(4).hex()}")
         _rename(folder, aside)
         delete_folder(aside)
+
+
+def _not_here(side: VoicePart) -> str:
+    return NOT_HERE.format(name=NAMES.get(side, "This"))
 
 
 def _rename(source: Path, target: Path) -> None:

@@ -336,6 +336,22 @@ export interface VoiceName {
   label: string;
 }
 
+/**
+ * What one side needs to work on this computer, whichever engine it has now (ADR 0112): so a window
+ * can show the size of the download before the side is chosen.
+ */
+export interface VoiceFiles {
+  /** absent, installing, ready or broken */
+  state: VoiceState;
+  /** the download */
+  size_mb: number;
+}
+
+export interface VoiceHere {
+  hear: VoiceFiles;
+  speak: VoiceFiles;
+}
+
 /** GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install. */
 export interface VoiceStatus {
   hear: VoiceSide;
@@ -346,6 +362,8 @@ export interface VoiceStatus {
   voices: VoiceName[];
   /** percent of normal speed, 80 to 120; on-device only */
   rate: number;
+  /** ADR 0112 */
+  here?: VoiceHere;
 }
 
 /** POST /settings/voice: any of them; an omitted one keeps what is stored. */
@@ -363,6 +381,45 @@ export interface VoiceBody {
 export interface VoiceInstallBody {
   side: VoiceDirection;
   /** the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched */
+  size_mb: number;
+}
+/**
+ * ADR 0112: what a window hears and speaks with by itself while a conversation with her is open. `ears`:
+ * finds speech, judges whether a thought is whole, writes it down. `voice`: says words nobody recorded, as
+ * soon as they are there. Both run in the window; no sound leaves the computer and none is kept.
+ */
+export type LivePart = "ears" | "voice";
+
+/** One part's files, read from the disk each time as a `VoiceSide` is. */
+export interface LiveFiles {
+  /** absent, installing, ready or broken */
+  state: VoiceState;
+  /** plain words: why it is not ready, and the fix */
+  reason?: string;
+  /** the download */
+  size_mb: number;
+  /** installing: whole percent */
+  progress?: number;
+  /** false: there is no public address to download it from yet. It works where its files are there. */
+  offered: boolean;
+}
+
+/**
+ * GET /voice/live, and the answer of POST and DELETE /voice/live/install. The files of a part that is
+ * `ready` are served at /voice/live/{part}/{name}.
+ */
+export interface LiveStatus {
+  ears: LiveFiles;
+  voice: LiveFiles;
+}
+
+/**
+ * POST /voice/live/install starts one part's download. DELETE with `?part=` cancels a running one,
+ * else removes the files.
+ */
+export interface LiveInstallBody {
+  part: LivePart;
+  /** the size the person was shown; any other is refused, nothing fetched */
   size_mb: number;
 }
 
@@ -6973,7 +7030,8 @@ export interface FindsNotice {
  * resync: none (this window missed events: read what it shows again).
  * Each message carries an SSE `id`; a window that reconnects sends the last one it had
  * (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
- * voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+ * voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
+ * window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
@@ -7018,6 +7076,8 @@ export interface AppEvent {
   receipt?: Receipt;
   /** ADR 0069 */
   voice?: VoiceStatus;
+  /** ADR 0112: on `voice` */
+  live?: LiveStatus;
   /** voice_session: one session's moment */
   session?: VoiceNote;
   /** lab_changed */
@@ -7968,6 +8028,10 @@ export const ROUTES = {
   voice_session_item: "/voice/session/{id}",
   voice_session_say: "/voice/session/{id}/say",
   voice_session_finish: "/voice/session/{id}/finish",
+  // what a window hears and speaks with by itself (ADR 0112)
+  voice_live: "/voice/live",
+  voice_live_install: "/voice/live/install",
+  voice_live_file: "/voice/live/{part}/{name}",
   usage: "/usage",
   usage_refresh: "/usage/refresh",
   usage_history: "/usage/history",

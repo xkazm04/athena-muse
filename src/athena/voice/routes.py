@@ -1,6 +1,7 @@
 """Routes of the voice (ADR 0069): GET /voice, POST /settings/voice, POST and DELETE
 /voice/install, POST /voice/hear and /voice/say for the models on this computer, and /voice/session for
-the person's ChatGPT voice. The shapes and a session's protocol are in contracts/engines.py.
+the person's ChatGPT voice. /voice/live and its files are for what a window hears and speaks with by itself
+(`live.py`, ADR 0112). The shapes and a session's protocol are in contracts/engines.py.
 """
 
 from __future__ import annotations
@@ -9,11 +10,11 @@ from typing import Any, cast
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.app import Daemon
-from athena.contracts import ROUTES, VoiceDirection
+from athena.contracts import ROUTES, LivePart, VoiceDirection
 from athena.errors import ApiError
 from athena.voice.codex_realtime import check_line
 from athena.voice.whisper import BODY_MAX
@@ -32,6 +33,12 @@ async def _body(request: Request) -> dict[str, Any]:
 def _side(raw: object) -> VoiceDirection:
     if raw not in ("hear", "speak"):
         raise ApiError("bad_request", "side must be hear or speak")
+    return raw
+
+
+def _part(raw: object) -> LivePart:
+    if raw not in ("ears", "voice"):
+        raise ApiError("bad_request", "part must be ears or voice")
     return raw
 
 
@@ -62,6 +69,25 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             body = await _body(request)
             await run_in_threadpool(voice.installer.start, _side(body.get("side")), body.get("size_mb"))
         return JSONResponse(await run_in_threadpool(voice.status))
+
+    async def live(_: Request) -> Response:
+        return JSONResponse(await run_in_threadpool(voice.live.status))
+
+    async def live_install(request: Request) -> Response:
+        files = voice.live.installer
+        if request.method == "DELETE":
+            await run_in_threadpool(files.cancel_or_remove, _part(request.query_params.get("part")))
+        else:
+            body = await _body(request)
+            await run_in_threadpool(files.start, _part(body.get("part")), body.get("size_mb"))
+        return JSONResponse(await run_in_threadpool(voice.live.status))
+
+    async def live_file(request: Request) -> Response:
+        """One file's bytes, sent as they are read from the disk: the largest has 42 MB."""
+        asked = request.path_params
+        path, kind = await run_in_threadpool(voice.live.file, asked["part"], asked["name"])
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
+        return FileResponse(path, media_type=kind, headers=headers)
 
     async def hear(request: Request) -> Response:
         return JSONResponse(await run_in_threadpool(voice.hear, await _recording(request)))
@@ -98,6 +124,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["voice"], status, methods=["GET"]),
         Route(ROUTES["settings_voice"], choose, methods=["POST"]),
         Route(ROUTES["voice_install"], install, methods=["POST", "DELETE"]),
+        Route(ROUTES["voice_live"], live, methods=["GET"]),
+        Route(ROUTES["voice_live_install"], live_install, methods=["POST", "DELETE"]),
+        Route(ROUTES["voice_live_file"], live_file, methods=["GET"]),
         Route(ROUTES["voice_hear"], hear, methods=["POST"]),
         Route(ROUTES["voice_say"], say, methods=["POST"]),
         Route(ROUTES["voice_session"], session, methods=["POST"]),

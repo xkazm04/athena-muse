@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 39,
-    "files": 1566
+    "files": 1569
   },
   "groups": [
     {
@@ -485,6 +485,7 @@
         "kokoro"
       ],
       "file_paths": [
+        "scripts/live_files.py",
         "scripts/voice_seam.cjs",
         "scripts/voice_seam.py",
         "src/athena/voice/__init__.py",
@@ -493,6 +494,7 @@
         "src/athena/voice/exact.py",
         "src/athena/voice/install.py",
         "src/athena/voice/kokoro.py",
+        "src/athena/voice/live.py",
         "src/athena/voice/manifest.py",
         "src/athena/voice/part.py",
         "src/athena/voice/routes.py",
@@ -502,6 +504,7 @@
         "tests/test_voice_device.py",
         "tests/test_voice_exact.py",
         "tests/test_voice_install.py",
+        "tests/test_voice_live.py",
         "tests/test_voice_realtime.py",
         "tests/test_voice_settings.py",
         "tests/voice_codex_fake.py"

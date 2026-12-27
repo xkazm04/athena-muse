@@ -6,7 +6,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, VoiceBody, VoiceDirection, VoiceNote, VoiceStatus } from "../../lib/contract";
+import type { AppEvent, LiveStatus, VoiceBody, VoiceDirection, VoiceNote, VoiceStatus } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { refusal } from "../locale/said";
 import { t } from "../locale/t";
@@ -81,10 +81,20 @@ export function onSessionNote(listen: (note: VoiceNote) => void): () => void {
   return () => void listeners.delete(listen);
 }
 
+const live = new Set<(status: LiveStatus) => void>();
+
+/** Hears of every change in the files a window hears and speaks with by itself (ADR 0112). */
+export function onLiveStatus(listen: (status: LiveStatus) => void): () => void {
+  live.add(listen);
+  return () => void live.delete(listen);
+}
+
 /** The window's event stream hands the voice its two events here (main/store.ts, athena/store.ts). */
 export function voiceEvent(e: AppEvent): void {
-  if (e.type === "voice" && e.voice) takeStatus(e.voice);
-  else if (e.type === "voice_session" && e.session) for (const listen of [...listeners]) listen(e.session);
+  if (e.type === "voice") {
+    if (e.voice) takeStatus(e.voice);
+    if (e.live) for (const listen of [...live]) listen(e.live);
+  } else if (e.type === "voice_session" && e.session) for (const listen of [...listeners]) listen(e.session);
 }
 
 /** For tests. */
@@ -92,4 +102,5 @@ export function resetVoiceStatus(): void {
   reading = null;
   useVoiceStatus.setState({ status: null, why: "", loaded: false });
   listeners.clear();
+  live.clear();
 }

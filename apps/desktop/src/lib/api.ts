@@ -240,6 +240,9 @@ import {
   type VoiceSessionFinishing,
   type VoiceSessionNew,
   type VoiceStatus,
+  type LiveInstallBody,
+  type LivePart,
+  type LiveStatus,
   type PersonBody,
   // engines and the global cap (ADR 0083)
   type CandidateProbe,
@@ -911,6 +914,17 @@ export const finishVoiceSession = (id: string) =>
 /** Queues a line in a `speak` session; it is `said` on `/events`, in order. */
 export const sayInVoiceSession = (id: string, text: string) =>
   request<VoiceQueued>("POST", path(ROUTES.voice_session_say, { id }), { text } satisfies VoiceSayBody);
+
+// Her ears and her quick voice (ADR 0112): files the window hears and speaks with by itself while a
+// conversation with her is open. Nothing downloads until the person asks, at the size shown.
+export const liveStatus = () => request<LiveStatus>("GET", ROUTES.voice_live);
+export const installLive = (body: LiveInstallBody) => request<LiveStatus>("POST", ROUTES.voice_live_install, body);
+/** Cancels that part's running download, else removes its files. */
+export const removeLive = (part: LivePart) =>
+  request<LiveStatus>("DELETE", `${ROUTES.voice_live_install}${query({ part })}`);
+/** One file of a part that is `ready`, from this computer's disk. */
+export const liveFile = (part: LivePart, name: string, signal?: AbortSignal) =>
+  requestBlob("GET", path(ROUTES.voice_live_file, { part, name }), undefined, signal);
 
 // Engines (ADR 0083, ADR 0095): try one before choosing it, and the models each offers.
 export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}) =>

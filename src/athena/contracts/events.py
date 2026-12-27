@@ -6,7 +6,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase, RecordKind, Region
 from athena.contracts.chores import DraftJob
-from athena.contracts.engines import EngineStatus, VoiceNote, VoiceStatus
+from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
 from athena.contracts.reach import Site, WheelNote
 from athena.contracts.routines import AsleepSpan, Routine
 from athena.contracts.settings import LocaleView, Look, Person
@@ -77,7 +77,8 @@ class AppEvent(TypedDict):
     resync: none (this window missed events: read what it shows again).
     Each message carries an SSE `id`; a window that reconnects sends the last one it had
     (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
-    voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+    voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
+    window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
     links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
     lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
     the revision drawn is newer; one that only changed what she is on carries the same revision).
@@ -113,6 +114,7 @@ class AppEvent(TypedDict):
     twin_id: NotRequired[str]  # ADR 0084
     receipt: NotRequired[Receipt]
     voice: NotRequired[VoiceStatus]  # ADR 0069
+    live: NotRequired[LiveStatus]  # ADR 0112: on `voice`
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
     lab_rev: NotRequired[int]  # lab_changed
     buildup_id: NotRequired[str]  # buildup_changed

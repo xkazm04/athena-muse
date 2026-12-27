@@ -230,6 +230,10 @@ ROUTES = {
     "voice_session_item": "/voice/session/{id}",
     "voice_session_say": "/voice/session/{id}/say",
     "voice_session_finish": "/voice/session/{id}/finish",
+    # what a window hears and speaks with by itself (ADR 0112)
+    "voice_live": "/voice/live",
+    "voice_live_install": "/voice/live/install",
+    "voice_live_file": "/voice/live/{part}/{name}",
     "usage": "/usage",
     "usage_refresh": "/usage/refresh",
     "usage_history": "/usage/history",

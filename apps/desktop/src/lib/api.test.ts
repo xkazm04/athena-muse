@@ -219,3 +219,15 @@ describe("what she calls the person (ADR 0110)", () => {
     expect((await called(() => api.setPerson({ name: "" }))).body).toEqual({ name: "" });
   });
 });
+
+describe("what a window hears and speaks with by itself (ADR 0112)", () => {
+  it("builds her ears and her quick voice: status, download, and one file's bytes", async () => {
+    expect(await called(api.liveStatus)).toMatchObject({ method: "GET", url: "/voice/live" });
+    const install = { part: "ears" as const, size_mb: 88 };
+    expect(await called(() => api.installLive(install))).toEqual({ method: "POST", url: "/voice/live/install", body: install });
+    expect(await called(() => api.removeLive("voice"))).toMatchObject({ method: "DELETE", url: "/voice/live/install?part=voice" });
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(new Uint8Array([8, 9]), { status: 200 })));
+    expect((await api.liveFile("ears", "silero-vad.onnx")).size).toBe(2);
+    expect((fetchMock.mock.calls.at(-1) as [string])[0]).toBe("http://127.0.0.1:1/voice/live/ears/silero-vad.onnx");
+  });
+});

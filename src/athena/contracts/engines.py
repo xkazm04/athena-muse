@@ -184,6 +184,19 @@ class VoiceName(TypedDict):
     label: str
 
 
+class VoiceFiles(TypedDict):
+    """What one side needs to work on this computer, whichever engine it has now (ADR 0112): so a window
+    can show the size of the download before the side is chosen."""
+
+    state: VoiceState  # absent, installing, ready or broken
+    size_mb: int  # the download
+
+
+class VoiceHere(TypedDict):
+    hear: VoiceFiles
+    speak: VoiceFiles
+
+
 class VoiceStatus(TypedDict):
     """GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install."""
 
@@ -192,6 +205,7 @@ class VoiceStatus(TypedDict):
     voice: str  # the chosen voice's id for the speaking engine; "" while speaking is off
     voices: list[VoiceName]  # the speaking engine's voices; [] while speaking is off
     rate: int  # percent of normal speed, 80 to 120; on-device only
+    here: NotRequired[VoiceHere]  # ADR 0112
 
 
 class VoiceBody(TypedDict):
@@ -209,6 +223,39 @@ class VoiceInstallBody(TypedDict):
 
     side: VoiceDirection
     size_mb: int  # the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched
+
+
+#: ADR 0112: what a window hears and speaks with by itself while a conversation with her is open. `ears`:
+#: finds speech, judges whether a thought is whole, writes it down. `voice`: says words nobody recorded, as
+#: soon as they are there. Both run in the window; no sound leaves the computer and none is kept.
+LivePart = Literal["ears", "voice"]
+
+
+class LiveFiles(TypedDict):
+    """One part's files, read from the disk each time as a `VoiceSide` is."""
+
+    state: VoiceState  # absent, installing, ready or broken
+    reason: NotRequired[str]  # plain words: why it is not ready, and the fix
+    size_mb: int  # the download
+    progress: NotRequired[int]  # installing: whole percent
+    #: false: there is no public address to download it from yet. It works where its files are there.
+    offered: bool
+
+
+class LiveStatus(TypedDict):
+    """GET /voice/live, and the answer of POST and DELETE /voice/live/install. The files of a part that is
+    `ready` are served at /voice/live/{part}/{name}."""
+
+    ears: LiveFiles
+    voice: LiveFiles
+
+
+class LiveInstallBody(TypedDict):
+    """POST /voice/live/install starts one part's download. DELETE with `?part=` cancels a running one,
+    else removes the files."""
+
+    part: LivePart
+    size_mb: int  # the size the person was shown; any other is refused, nothing fetched
 
 
 class VoiceHeard(TypedDict):

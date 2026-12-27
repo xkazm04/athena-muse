@@ -1,4 +1,6 @@
 """What a voice can run on, declared once: where the words go, the voices, and every download, pinned.
+Four parts have files of their own: the two sides the daemon runs a program for (`hear`, `speak`, ADR 0069),
+and the two a window runs by itself while a conversation with her is open (`ears`, `voice`, ADR 0112).
 
 A download is an address that names one version and the SHA-256 of the file at it. The hashes were
 computed on 2026-12-21 from the files fetched from these addresses; GitHub's own digests and Hugging
@@ -6,17 +8,21 @@ Face's agreed. `tree` is the hash of the unpacked files that are kept (`install.
 is on the disk is checked against this file and never against a note the installer wrote.
 
 Athena ships none of these files and links to none: the person downloads them from their makers, and
-each runs as a program of its own. Their licences are in the ADR.
+a program among them runs as one of its own. Their licences are in the ADRs.
 """
 
 from __future__ import annotations
 
+import hashlib
 import platform
 import sys
 from dataclasses import dataclass
 from typing import Literal
 
-from athena.contracts import VoiceDirection, VoiceEngine, VoiceName
+from athena.contracts import LivePart, VoiceDirection, VoiceEngine, VoiceName
+
+#: Whatever has files of its own: a side of the voice, or a part a window runs by itself.
+VoicePart = VoiceDirection | LivePart
 
 #: The providers whose words or audio leave this computer; local-only refuses these.
 LEAVES_DEVICE: frozenset[VoiceEngine] = frozenset({"chatgpt"})
@@ -27,7 +33,8 @@ MIB = 1024 * 1024
 @dataclass(frozen=True)
 class Download:
     """One pinned file. `keep` names what is taken out of an archive, each under `root` inside it: a
-    file, or a folder with everything below it. A `file` is kept whole, as `keep[0]`."""
+    file, or a folder with everything below it. A `file` is kept whole, as `keep[0]`. `url` is "" where the
+    file has no public address yet."""
 
     url: str
     sha256: str
@@ -39,11 +46,11 @@ class Download:
 
 @dataclass(frozen=True)
 class Package:
-    """Everything one side needs on this computer: its downloads, the program among them, the hash of
-    the unpacked files, and their size on the disk."""
+    """Everything one part needs on this computer: its downloads, the program among them, the hash of
+    the unpacked files, and their size on the disk. With no program the files count by that hash alone."""
 
     downloads: tuple[Download, ...]
-    program: str
+    program: str | None
     tree: str
     unpacked: int
 
@@ -54,6 +61,17 @@ class Package:
     @property
     def size_mb(self) -> int:
         return round(self.size / MIB)
+
+    @property
+    def room(self) -> int:
+        """What it takes on the disk while it is put in place: an archive stands beside what comes out of it
+        for a moment, a file kept whole is only moved."""
+        return self.unpacked + sum(d.size for d in self.downloads if d.kind != "file")
+
+    @property
+    def offered(self) -> bool:
+        """Every file has an address to come from."""
+        return all(d.url for d in self.downloads)
 
 
 WHISPER_MODEL = "ggml-base.bin"
@@ -142,13 +160,94 @@ _KOKORO = {
 }
 
 
-def package(side: VoiceDirection) -> Package | None:
-    """What this side downloads on this computer; None where no build is pinned (only Windows is). The
-    hearing program has no ARM build, so an ARM computer runs the x64 one."""
+# --- what a window runs by itself (ADR 0112) ---------------------------------------------------------
+# The same files on every system: the window runs them with ONNX Runtime Web, whose own two scripts ship with
+# the app. The sizes and hashes of her ears were compared with their makers' on 2026-12-27. Licences:
+# onnxruntime-web, Silero VAD and Moonshine MIT, Smart Turn BSD-2-Clause, Kokoro-82M Apache-2.0.
+
+
+def _file(name: str, size: int, sha256: str, url: str = "") -> Download:
+    return Download(url=url, sha256=sha256, size=size, kind="file", keep=(name,))
+
+
+def files_alone(*downloads: Download) -> Package:
+    """A package of files kept as they come, none of them a program: the hash of the whole folder follows
+    from theirs (`install.tree_digest`)."""
+    whole = hashlib.sha256()
+    for name, sha256 in sorted((d.keep[0], d.sha256) for d in downloads):
+        whole.update(f"{name}\0{sha256}\n".encode())
+    return Package(downloads, None, whole.hexdigest(), sum(d.size for d in downloads))
+
+
+_RUNTIME = _file(
+    "ort-wasm-simd-threaded.jspi.wasm",
+    17_920_659,
+    "b89a3efceeb6df2ba29a66fef59f48fd7b7c22a62af54c3cfe05e63863a07fd5",
+    "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.jspi.wasm",
+)
+_MOONSHINE = (
+    "https://huggingface.co/onnx-community/moonshine-base-ONNX/resolve/"
+    "b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad/onnx/"
+)
+#: Finds speech, judges whether a thought is whole, writes it down.
+_EARS = files_alone(
+    _RUNTIME,
+    _file(
+        "silero-vad.onnx",
+        2_243_022,
+        "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808",
+        "https://huggingface.co/onnx-community/silero-vad/resolve/"
+        "e71cae966052b992a7eca6b17738916ce0eca4ec/onnx/model.onnx",
+    ),
+    _file(
+        "smart-turn-v3.2-cpu.onnx",
+        8_679_182,
+        "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f",
+        "https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/"
+        "f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx",
+    ),
+    _file(
+        "moonshine-encoder.onnx",
+        20_513_063,
+        "1dd9ab0a7f987113d30affcba5a068d11c8f90fa0223caa3e491ade431ad9751",
+        f"{_MOONSHINE}encoder_model_quantized.onnx",
+    ),
+    _file(
+        "moonshine-decoder.onnx",
+        42_498_870,
+        "cc9f3cd6698a369c6008b41aa60aa3fb3322e7f03c9bdf19d8e6b7200afca4f3",
+        f"{_MOONSHINE}decoder_model_merged_quantized.onnx",
+    ),
+)
+#: Says words nobody recorded: our own small version of Kokoro-82M, its large weights as numbers of 8 bits,
+#: with five of its voices. It has no public address yet, so it runs only where its files are there already.
+_QUICK_VOICE = files_alone(
+    _RUNTIME,
+    _file("graph.onnx", 1_517_502, "4ede73f1d0bdafc0e322c2487e18e851810c13f0e8df661911e37861ebd91fe5"),
+    _file("index.json", 7_687, "65928275483096034ea9a4647c32ea1266df6a0f313f2d6f8591fd07be4efea0"),
+    _file("w1.bin", 27_197_440, "532b89abe6602b7f7e1b8cce223322eb79d0e0dcf18f94efc3537165ad45105e"),
+    _file("w2.bin", 27_197_440, "5ba2c710b885a4e777c54f1f21527fb8bdca13c2e8c650a883bb14adf2f55466"),
+    _file("w3.bin", 27_062_272, "a2a02f881ea2b510718c0fc1b5fa86abd0740f4f17bf6d9f2e2332d96cbcef41"),
+    _file("heart.bin", 522_240, "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"),
+    _file("bella.bin", 522_240, "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b"),
+    _file("emma.bin", 522_240, "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73"),
+    _file("george.bin", 522_240, "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc"),
+    _file("michael.bin", 522_240, "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"),
+)
+
+
+def package(part: VoicePart) -> Package | None:
+    """What this part downloads on this computer. None where no build is pinned: the two sides that run a
+    program have one for Windows only. The hearing program has no ARM build, so an ARM computer runs the x64
+    one."""
+    if part == "ears":
+        return _EARS
+    if part == "voice":
+        return _QUICK_VOICE
     if sys.platform != "win32":
         return None
     arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
-    return _WHISPER if side == "hear" else _KOKORO[arch]
+    return _WHISPER if part == "hear" else _KOKORO[arch]
 
 
 @dataclass(frozen=True)

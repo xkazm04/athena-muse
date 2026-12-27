@@ -37,6 +37,7 @@ answered (`test_a_voice_that_no_longer_starts_says_so_and_points_to_the_other`).
 | `POST /voice/hear`, `POST /voice/say` | one recording to text, one line to a WAV, on this computer |
 | `POST /voice/session`, `DELETE /voice/session/{id}`, `POST .../say` | a ChatGPT session and its lines |
 | `POST /voice/session/{id}/finish` | the person has finished speaking: `heard` follows, with everything said |
+| `GET /voice/live`, `POST DELETE /voice/live/install`, `GET /voice/live/{part}/{name}` | the files a window hears and speaks with by itself in the first meeting: how they stand, their download, one file (ADR 0112) |
 
 Every change is sent as `voice` on `/events`; a session's moments as `voice_session`.
 

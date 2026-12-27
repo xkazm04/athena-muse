@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import cast
 
 from athena.apps.client import end_tree
-from athena.contracts import VoiceDirection
 from athena.engine import cli
+from athena.voice.manifest import VoicePart
 
 log = logging.getLogger(__name__)
 
@@ -73,18 +73,20 @@ class Tree:
 class Children:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._turn: dict[VoiceDirection, threading.Lock] = {
+        self._turn: dict[VoicePart, threading.Lock] = {
             "hear": threading.Lock(),
             "speak": threading.Lock(),
+            "ears": threading.Lock(),
+            "voice": threading.Lock(),
         }
-        self._running: dict[VoiceDirection, Tree] = {}
+        self._running: dict[VoicePart, Tree] = {}
         self._stopped: set[Tree] = set()
 
-    def turn(self, side: VoiceDirection) -> threading.Lock:
-        """Held while a side's program runs, and while its files are replaced or removed."""
+    def turn(self, side: VoicePart) -> threading.Lock:
+        """Held while a side's program runs, and while a part's files are replaced or removed."""
         return self._turn[side]
 
-    def run(self, side: VoiceDirection, argv: list[str], cwd: Path, timeout_s: float) -> Done:
+    def run(self, side: VoicePart, argv: list[str], cwd: Path, timeout_s: float) -> Done:
         """Runs one program to its end. The caller holds the side's `turn`."""
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         try:
@@ -117,7 +119,7 @@ class Children:
             raise ChildFailure("it was stopped")
         return Done(proc.returncode, out)
 
-    def stop(self, side: VoiceDirection | None = None) -> None:
+    def stop(self, side: VoicePart | None = None) -> None:
         """Ends what is running now, for one side or for both."""
         with self._lock:
             ending = [t for s, t in self._running.items() if side in (None, s)]
