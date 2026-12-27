@@ -156,3 +156,35 @@ def test_a_tick_goes_through_a_projects_defaults_only_when_something_moved(
     running.tick()
     assert went == [one]
     assert {r["kind"] for r in daemon.routines.of_space(one)} == {"watch", "inbox"}
+
+
+# --- the ledger -------------------------------------------------------------------------------------
+
+
+def _call(daemon: Daemon, space: str, usd: float, ts: str) -> None:
+    row = daemon.ledger.record(
+        surface="turn", space_id=space, engine="muse", model="m", latency_ms=1, ok=True, cost_usd=usd
+    )
+    daemon.store.run("UPDATE ledger SET ts = ? WHERE id = ?", (ts, row["id"]))
+
+
+def test_the_totals_take_in_each_new_call_and_stay_what_adding_up_gives(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    assert daemon.ledger.page(1)["totals"]["calls"] == 0
+    for n, ts in enumerate(("2026-11-30T23:59:59Z", "2026-12-01T00:00:00Z", "2026-12-02T10:00:00Z")):
+        _call(daemon, space, 0.25 * (n + 1), ts)
+        page = daemon.ledger.page(1, months=12)
+        assert page["totals"]["calls"] == n + 1
+        assert page["totals"] == added_up(daemon)
+        assert sum(m["calls"] for m in page["months"]) == n + 1
+    assert [m["month"] for m in page["months"]] == ["2026-12", "2026-11"]
+    assert [m["cost_usd"] for m in page["months"]] == pytest.approx([1.25, 0.25])
+    assert [m["month"] for m in daemon.ledger.page(1, months=1)["months"]] == ["2026-12"]
+    with said(daemon) as seen:
+        daemon.ledger.page(1, months=12)
+    assert not any("SUM(" in s for s in seen)  # nothing new: nothing is added up
+
+
+def added_up(daemon: Daemon) -> object:
+    """The same totals added up again from the first call, by a ledger that has kept nothing."""
+    return type(daemon.ledger)(daemon.store).page(1)["totals"]

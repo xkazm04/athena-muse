@@ -17,3 +17,4 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   `Records._latest`.
 - **Checks in the background** go through a project's default routines only when what decides them moved, and a
   night asks once which projects have a folder. Code: `routines/host.py`, `openwork.with_folder`.
+- **What it cost** is added up once and takes in the calls since. Code: `Ledger._everything`.
