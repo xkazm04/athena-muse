@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1847
+    "files": 1849
   },
   "groups": [
     {
@@ -2518,6 +2518,8 @@
         "apps/desktop/src/lumen/locale/entry.ts",
         "apps/desktop/src/lumen/locale/format.ts",
         "apps/desktop/src/lumen/locale/held.test.ts",
+        "apps/desktop/src/lumen/locale/kept.test.ts",
+        "apps/desktop/src/lumen/locale/kept.ts",
         "apps/desktop/src/lumen/locale/said.test.ts",
         "apps/desktop/src/lumen/locale/said.ts",
         "apps/desktop/src/lumen/locale/t.test.ts",

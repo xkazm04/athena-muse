@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import { ar } from "./ar";
 import { en, type MessageKey } from "./en";
+import { kept } from "./kept";
 
 export type { MessageKey } from "./en";
 
@@ -64,15 +65,7 @@ export function applyLocale(locale: Locale, root: HTMLElement | null = typeof do
   root.setAttribute("dir", dirOf(locale));
 }
 
-const rules = new Map<Locale, Intl.PluralRules>();
-function pluralOf(locale: Locale, n: number): Intl.LDMLPluralRule {
-  let r = rules.get(locale);
-  if (!r) {
-    r = new Intl.PluralRules(locale);
-    rules.set(locale, r);
-  }
-  return r.select(n);
-}
+const pluralOf = (locale: Locale, n: number): Intl.LDMLPluralRule => kept(Intl.PluralRules, locale).select(n);
 
 /**
  * The Intl tag for a locale (ADR 0089): Arabic is set with Western digits and the Gregorian calendar, as
@@ -113,7 +106,7 @@ function fill(message: string, vars: Vars | undefined, locale: Locale): string {
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const v = vars[name];
     if (v === undefined) return whole;
-    if (typeof v === "number") return new Intl.NumberFormat(intlLocale(locale)).format(v);
+    if (typeof v === "number") return kept(Intl.NumberFormat, intlLocale(locale)).format(v);
     return isolate && WHOLE.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
   });
 }
