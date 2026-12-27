@@ -17,7 +17,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: the twins, devices and Settings.
+  (only on the setup) and Pages: every place that is not one project (projects, her book, memory, the chores,
+  Think lab, the twins, devices, Settings).
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
   Its page, the project's own page. Under Use it says how the project stands from what is in it, as every
@@ -451,7 +452,7 @@ one costs as much as a seen one. So:
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
-  and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  and keyboard focus; `#lumen` and a project that is gone; the Pages menu with every place in it
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
   of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet
