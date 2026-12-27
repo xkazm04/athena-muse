@@ -74,7 +74,7 @@ def test_a_month_has_six_projects_and_a_night_behind_it(fixture: ModuleType, tmp
     daemon, view = _opened(fixture, tmp_path / "month", "month")
     assert len(_everything_opens(daemon)) == 6 == len(view["days"]["spaces"])
     waits = Counter(w["kind"] for w in view["waits"])
-    assert waits["card"] == 2 and waits["overdue"] == 1 and waits["found"] >= 1 and waits["draft"] == 0
+    assert waits == {"card": 2, "overdue": 1} and len(view["finds"]) == 2
     assert [m["how"] for m in home.view(daemon, "2000-01-01")["done"] if m["kind"] == "worked"] != []
     coming = [(m["kind"], m["title"]) for m in view["next"]]
     assert ("event", "Viewing in Mánesova 40") in coming
@@ -93,7 +93,7 @@ def test_three_years_have_more_of_everything_than_the_page_lists(
     assert view["waits_total"] > HOME_WAITS_MAX and view["next_total"] > HOME_MARKS_MAX
     monkeypatch.setattr(home, "HOME_WAITS_MAX", 1_000)
     kinds = {w["kind"] for w in home.view(daemon)["waits"]}
-    assert kinds == {"draft", "card", "unknown", "ask", "overdue", "blocked", "failing", "found"}
+    assert kinds == {"draft", "card", "unknown", "ask", "overdue", "blocked", "failing"} and view["finds"]
     daemon.store.close()
 
 

@@ -1,13 +1,15 @@
 // What each of the homes is given (ADR 0117). They read nothing themselves, so each can be drawn from a made-up life.
 
 import type { HomeView } from "../../lib/contract";
-import type { Moment, News, Places, Thing } from "./model";
+import type { Moment, News, Places, Thing, Wait } from "./model";
 import type { Pose } from "./poses";
 
 export interface HomeProps {
   view: HomeView;
   places: Places;
-  things: Thing[];
+  /** What waits on the person, and what was found and nobody has looked at. */
+  things: Wait[];
+  finds: Thing[];
   moments: Moment[];
   news: News;
   now: number;

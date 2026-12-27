@@ -35,8 +35,9 @@ when, and what can be done.
 
 - Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
 - A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
-- The beads on the line are all the things that wait. The arrow keys go along them. "Not now" puts one at the end of the row
-  until the page is left; nothing about the thing itself changes.
+- The amber beads on the line are all the things that wait. After them, in her own light, comes what was found and nobody
+  has looked at. The arrow keys go along them. "Not now" puts one at the end of the row until the page is left; nothing
+  about the thing itself changes.
 - What is settled runs along the line to her, and the ring around her closes by as much as was settled on this visit. When
   nothing is left, the sun stands over quiet water, and the page says what comes next.
 
@@ -55,14 +56,20 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
 [much was done there](#how-much-was-done-on-a-day). So the shape says where the work is, what began and what stopped.
 
 - The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
-  how much is new, and what she does there now, did last or does next. A small ring marks the day it began.
+  how much is new, and what she does there now, did last, found or does next. A small ring marks the day it began.
+- What belongs to no project ("Core") has a chain too, once there is any of it. A closed project has one only while
+  something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
   horizon, and "19 asleep" leads to all of them.
 - At most twelve chains stand at once, fewer in a low window. Those that wait for the person go first, and the page says how
   many more there are.
 - The hand on a chain says of each day how much was done. A click opens the project.
 
-### What is new
+### What waits, and what is new
+
+What waits is what stands still until the person does something. It is counted once, by the daemon, for all and in each
+place, so *Today*, *Everything* and her corner say the same number. What a schedule found is not in it: a find is news, and
+nobody has to do anything about it.
 
 New is what came of hers while the person was away: what they did themselves is no news. A hand or a key on any page says
 that somebody is here, and half an hour without one that they are away. When they come back, what is new is what came since
@@ -147,7 +154,7 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 | --- | --- | --- |
 | `waits` | Drafts and cards to sign, what may have happened, what is overdue, routines that are held or failing | `pending.everywhere`, by the rules of [what waits on you](projects.md#what-waits-on-you-when-you-come-back). Missed runs ask nothing of the person and are left out |
 | `waits` | Her open question, in a need or a project kept from one: the first, and how many are open | `panels` in `needs/turn.py`, as the need's page has it. Not in a closed project, and not while she answers there |
-| `waits` | New finds nobody has looked at, one line for each project | `unseen` in `standing/since.py`: the number on the project's row |
+| `finds` | What schedules found and nobody has looked at, one for each project | `unseen` in `standing/since.py`: the number on the project's row |
 | `done` | What came after `since`: a routine's finds, a space's answers, the newest run of a goal, what a twin sent by itself, a routine whose newest run failed, each signature once its action was done | `standing/since.py`, `routines/store.py`, `runs/store.py`, and the turns, receipts and cards themselves |
 | `going` | Her answers, the runs on goals and the routines that run now | `busy.py`, `routines/store.py`, `runs/store.py` |
 | `next` | Within 7 days: the next run of each routine, the next night's work, events, what comes due, needs that will be forgotten | `coming` in `routines/store.py` and in `standing/night.py`, the records, `expiries` in `needs/lifecycle.py` |
@@ -155,7 +162,8 @@ It is a read and nothing else. It marks nothing as seen, starts nothing and writ
 
 - **The daemon sorts.** The most urgent kind stands first, and in it what waits longest. A window never sorts again.
 - **The lists are short and the totals are whole.** `waits`, `done` and `next` list 12 each. Where `done` or `next` has
-  more, each kind has its turn, so twenty schedules do not hide the one event of tomorrow.
+  more, each kind has its turn, so twenty schedules do not hide the one event of tomorrow. `waits_in` says how much waits in
+  each place, listed or not, and together it is `waits_total`.
 - **A failure is told once.** A routine that fails and waits for the person is in `waits` and not in `done`. A schedule
   that looked and found nothing is not told at all.
 - **A pick can be sent from Home.** A question in a need carries its own id as `ask`. A turn with `answers: {<ask>: <option>}`

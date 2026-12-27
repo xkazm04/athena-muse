@@ -1,6 +1,6 @@
 // Which home a test stands in, and what is told there, as the daemon tells it.
 
-import type { HomeMark, HomeView, HomeWait, SpaceSummary } from "../../../lib/contract";
+import type { HomeFind, HomeMark, HomeView, HomeWait, SpaceSummary } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
 import { type HomeKind, useHomeKind } from "../kind";
 
@@ -19,6 +19,7 @@ export const oven = aProject({ id: "spc_oven", name: "Who can repair our bread o
 export const PLACES: SpaceSummary[] = [cafe, flat, shed, oven];
 
 export const wait = (over: Partial<HomeWait> = {}): HomeWait => ({ kind: "draft", space_id: "spc_cafe", ref: "drf_1", title: "Reply to the coffee roaster", since: at(17.6), ...over });
+export const find = (over: Partial<HomeFind> = {}): HomeFind => ({ space_id: "spc_flat", n: 3, at: at(8), ...over });
 export const mark = (over: Partial<HomeMark> = {}): HomeMark => ({ kind: "found", space_id: "spc_flat", at: at(8), title: "New flats under €320,000", n: 3, ...over });
 
 /** What the daemon tells of `PLACES` at `NOW`: nothing waits and nothing happened, but for what `over` says. */
@@ -26,11 +27,15 @@ export function aHome(over: Partial<HomeView> = {}): HomeView {
   const waits = over.waits ?? [];
   const done = over.done ?? [];
   const next = over.next ?? [];
+  const waits_in: Record<string, number> = {};
+  for (const { space_id } of waits) waits_in[space_id] = (waits_in[space_id] ?? 0) + 1;
   return {
     at: new Date(NOW).toISOString(),
     since: at(19.7, 1),
     waits,
     waits_total: waits.length,
+    waits_in,
+    finds: [],
     done,
     done_total: done.length,
     news: {},

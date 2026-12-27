@@ -19,7 +19,7 @@ import type { Prompt } from "../shell/types";
 import { useWheel } from "./Distance";
 import { Far } from "./Far";
 import { type Living, useHomeKind } from "./kind";
-import { momentsOf, newsOf, placesOf, thingsOf } from "./model";
+import { findsOf, momentsOf, newsOf, placesOf, thingsOf } from "./model";
 import { Near } from "./Near";
 import { poseFor } from "./poses";
 import { Reply, useReplyHere } from "./Reply";
@@ -118,7 +118,7 @@ function LivingHome({ kind }: { kind: Living }) {
     if (!view) return null;
     const places = placesOf(spaces, needs);
     const moments = momentsOf(view, places, seen, looked);
-    return { view, places, things: thingsOf(view, places), moments, news: newsOf(view, moments, looked), now, name, w, h, pose, mirror };
+    return { view, places, things: thingsOf(view, places), finds: findsOf(view, places), moments, news: newsOf(view, moments, looked), now, name, w, h, pose, mirror };
   }, [view, spaces, needs, seen, looked, now, name, w, h, pose, mirror]);
 
   const Page = PAGES[shown];

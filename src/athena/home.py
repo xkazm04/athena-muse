@@ -26,6 +26,7 @@ from athena.contracts import (
     HOME_WAITS_MAX,
     Card,
     HomeDays,
+    HomeFind,
     HomeMark,
     HomeMarkKind,
     HomeView,
@@ -97,13 +98,15 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
             stand=pending.everywhere(daemon),
         )
         waits, done, going, coming = _waits(look), _done(look), _going(look), _next(look)
-        first = _first(daemon)
+        finds, first = _finds(look), _first(daemon)
     coming += _nights(look)  # it asks the disk whether a run could start, and `days` reads for longer
     out: HomeView = {
         "at": clock.iso(now),
         "since": look.since,
         "waits": waits[:HOME_WAITS_MAX],
         "waits_total": len(waits),
+        "waits_in": dict(Counter(wait["space_id"] for wait in waits)),
+        "finds": finds,
         "done": _listed(done, newest_first=True),
         "done_total": len(done),
         "news": _news(done, last_here),
@@ -165,19 +168,22 @@ def _wait(kind: HomeWaitKind, space_id: str, ref: str, title: str, since: str) -
 
 def _waits(look: _Look) -> list[HomeWait]:
     """Everything that waits on the person, the most urgent kind first and in it what waits longest. What
-    waits, and from when, is `pending`'s to say; her open questions and the finds nobody looked at join it."""
+    waits, and from when, is `pending`'s to say; her open questions join it."""
     out: list[HomeWait] = readable("a waiting card", look.stand.cards, _card)
     out += readable("a receipt", look.stand.unknown, _unknown)
     out += readable("a need's questions", need_turn.panels(look.daemon.store), lambda p: _ask(look, p))
     out += readable("a late record", look.stand.records, lambda record: _overdue(look, record))
     out += _routines(look)
-    for found in changes.unseen(look.daemon):
-        wait = _wait("found", found.space_id, found.space_id, "", found.at)
-        wait["n"] = found.n
-        out.append(wait)
     out = [wait for wait in out if wait["space_id"] in look.spaces]
     out.sort(key=lambda wait: (_URGENCY[wait["kind"]], wait["since"]))
     return out
+
+
+def _finds(look: _Look) -> list[HomeFind]:
+    """What schedules found and nobody has looked at: the number on each project's row."""
+    unseen = [found for found in changes.unseen(look.daemon) if found.space_id in look.spaces]
+    unseen.sort(key=lambda found: found.at, reverse=True)
+    return [{"space_id": found.space_id, "n": found.n, "at": found.at} for found in unseen]
 
 
 def _card(card: Card) -> HomeWait:

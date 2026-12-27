@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -83,7 +82,6 @@ def test_each_kind_waits_once_with_its_words_and_since_when(at_home: Home) -> No
     first = need_turn.newest_asks(h.daemon, wedding)[0]["id"]
     title = "Send a reply to Lenka as you"
     options = [{"id": "here", "label": "Here"}, {"id": "there", "label": "There"}]
-    found = {"kind": "found", "space_id": flat, "ref": flat, "title": "", "since": found_at, "n": 3}
     assert view["waits"] == [
         {"kind": "draft", "space_id": choir, "ref": draft, "title": title, "since": drafted_at}
         | {"title_code": {"code": "cards.twin.send.reply", "values": {"who": "Lenka"}}},
@@ -97,9 +95,10 @@ def test_each_kind_waits_once_with_its_words_and_since_when(at_home: Home) -> No
         {"kind": "blocked", "space_id": flat, "ref": held, "title": "What the bank asks", "since": held_at}
         | {"reason": "signed_out"},
         {"kind": "failing", "space_id": thesis, "ref": failing, "title": "New papers", "since": failed_at},
-        found,
     ]
-    assert view["waits_total"] == 8
+    assert view["waits_total"] == 7
+    # what a schedule found is news: it waits on nobody
+    assert view["finds"] == [{"space_id": flat, "n": 3, "at": found_at}]
     assert "secret" not in json.dumps(view)  # never a message's body
 
 
@@ -108,10 +107,11 @@ def test_past_the_limit_the_least_urgent_are_counted_and_not_listed(at_home: Hom
     for n in range(many):
         with at_home.ago(hours=n + 1):
             at_home.card(space, f"Card {n}")
-    with at_home.ago(days=20):
-        at_home.ran(at_home.routine(space), new=1)
+    late = at_home.project("Late")
+    at_home.request(late, "a quote", at_home.at(days=-20))
     view = at_home.view()
     assert view["waits_total"] == many + 1
+    assert view["waits_in"] == {space: many, late: 1}
     assert [w["title"] for w in view["waits"]] == [f"Card {n}" for n in range(many - 1, 2, -1)]
 
 
@@ -152,7 +152,8 @@ def _everything_that_waits(h: Home) -> list[str]:
 def test_home_and_every_project_say_the_same(at_home: Home, whole_lists: None) -> None:
     """The project's own view and the counts on its row are asked for beside it, over the wire."""
     spaces, client = _everything_that_waits(at_home), at_home.client
-    waits = at_home.view()["waits"]
+    view = at_home.view()
+    waits = view["waits"]
     told = {
         "twin_draft": "draft",
         "overdue_request": "overdue",
@@ -166,15 +167,14 @@ def test_home_and_every_project_say_the_same(at_home: Home, whole_lists: None) -
             for i in items
             if i["kind"] != "routine_missed"
         ]
-        own = [w for w in waits if w["space_id"] == space and w["kind"] != "found"]
+        own = [w for w in waits if w["space_id"] == space]
         assert sorted((w["kind"], w["ref"], w.get("since")) for w in own) == sorted(there)
     rows = client.get("/spaces").json()["spaces"]
-    assert {r["id"]: r["finds"] for r in rows if r.get("finds")} == {
-        w["space_id"]: w["n"] for w in waits if w["kind"] == "found"
-    }
-    counted = Counter(w["space_id"] for w in waits if w["kind"] != "found")
-    assert {r["id"]: r["pending"]["total"] for r in rows if r.get("pending")} == counted
-    assert {w["space_id"] for w in waits if w["kind"] == "found"} == {spaces[1], spaces[3]}
+    assert {r["id"]: r["pending"]["total"] for r in rows if r.get("pending")} == view["waits_in"]
+    assert sum(view["waits_in"].values()) == view["waits_total"]
+    finds = {found["space_id"]: found["n"] for found in view["finds"]}
+    assert {r["id"]: r["finds"] for r in rows if r.get("finds")} == finds
+    assert set(finds) == {spaces[1], spaces[3]}
 
 
 def test_a_second_try_of_what_may_have_happened_says_so(at_home: Home) -> None:
@@ -696,6 +696,8 @@ def test_an_empty_store_is_an_empty_page(at_home: Home) -> None:
         "since": clock.iso(compute.day_begins(today)),
         "waits": [],
         "waits_total": 0,
+        "waits_in": {},
+        "finds": [],
         "done": [],
         "done_total": 0,
         "news": {},
@@ -766,13 +768,13 @@ def test_the_page_costs_the_same_at_6_and_at_40_projects(at_home: Home) -> None:
         _full(at_home, f"Project {n}")
     _asking(at_home, "Plan our wedding")
     few, waits = cost()
-    assert waits == 6 * 6 + 1
+    assert waits == 6 * 5 + 1
     for n in range(6, 40):
         _full(at_home, f"Project {n}", twin=n < 15)
     for n in range(5):
         _asking(at_home, f"Need {n}")
     many, waits = cost()
-    assert waits == 40 * 6 + 6 and many == few, (few, many)
+    assert waits == 40 * 5 + 6 and many == few, (few, many)
 
 
 def test_no_read_of_the_days_walks_all_that_was_ever_said(at_home: Home) -> None:

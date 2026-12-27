@@ -5,9 +5,10 @@
 import { FACE, whenFaceComes } from "../meeting/stage/faces";
 import { clamp, smooth } from "../meeting/stage/springs";
 import type { DrawPoint, ReliefPoint, Sheet } from "../meeting/types";
-import type { HomeWaitKind } from "../../lib/contract";
+import type { Thing } from "./model";
 
-export type Emblem = HomeWaitKind | "calm";
+/** One for each kind of thing, and one for none. */
+export type Emblem = Thing["kind"] | "calm";
 
 const mix = (a: number, b: number, share: number) => a + (b - a) * share;
 /** 1 inside of an edge, 0 outside of it. */

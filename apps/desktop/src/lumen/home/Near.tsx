@@ -28,7 +28,7 @@ const LONG_THING = 84;
 const LONG_ANSWERS = { one: 44, all: 110 };
 const areLong = (options: readonly HomeOption[]) => options.some((o) => o.label.length > LONG_ANSWERS.one) || options.reduce((n, o) => n + o.label.length, 0) > LONG_ANSWERS.all;
 
-export function Near({ view, things, moments, now, w, h, pose, mirror }: HomeProps) {
+export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: HomeProps) {
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
   const sheet = useSheet((s) => s.open);
@@ -37,14 +37,15 @@ export function Near({ view, things, moments, now, w, h, pose, mirror }: HomePro
   const [done, setDone] = useState<readonly string[]>([]);
   const { told, taken, answer } = useAnswers();
 
-  // what was put off comes last, in the order it was put off; what she was told waits no longer
+  // what waits, then what she found; what was put off comes last, in the order it was put off, and what she was told
+  // waits no longer
   const order = useMemo(() => {
-    const open = things.filter((x) => !taken.includes(x.key));
+    const open = [...things, ...finds].filter((x) => !taken.includes(x.key));
     return [...open.filter((x) => !later.includes(x.key)), ...later.flatMap((k) => open.find((x) => x.key === k) ?? [])];
-  }, [things, later, taken]);
+  }, [things, finds, later, taken]);
   const at = Math.max(0, order.findIndex((x) => x.key === chosen));
   const thing = order[at];
-  const total = Math.max(view.waits_total - things.length + order.length, order.length);
+  const total = Math.max(view.waits_total - things.length, 0) + order.length;
 
   // what is gone was settled: its light runs to her, and her ring closes by so much, until it is back
   const settled = done.filter((k) => !order.some((x) => x.key === k)).length;
@@ -53,7 +54,7 @@ export function Near({ view, things, moments, now, w, h, pose, mirror }: HomePro
     const before = was.current;
     was.current = { order, things };
     const cut = view.waits_total > things.length;
-    const gone = before.order.filter((x) => !order.some((y) => y.key === x.key) && (!cut || taken.includes(x.key) || !lostAtTheEnd(x, before.things, things)));
+    const gone = before.order.filter((x) => !order.some((y) => y.key === x.key) && (!cut || x.kind === "found" || taken.includes(x.key) || !lostAtTheEnd(x, before.things, things)));
     if (!gone.length) return;
     setDone((all) => [...new Set([...all, ...gone.map((x) => x.key)])]);
     her?.line.run("warm", 0.9, 0.6, pose.her.eyeX);
@@ -118,7 +119,7 @@ export function Near({ view, things, moments, now, w, h, pose, mirror }: HomePro
           {order.slice(0, BEADS).map((x, i) => (
             <li key={x.key}>
               <button type="button" aria-current={x === thing || undefined} aria-label={t("home.bead", { n: i + 1, all: total, name: nameOf(x) })} title={nameOf(x)} onClick={() => setChosen(x.key)}>
-                <i />
+                <i data-hers={x.kind === "found" || undefined} />
               </button>
             </li>
           ))}

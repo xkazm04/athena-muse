@@ -7,7 +7,7 @@ import type { HomeView, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
-import { deferred } from "../../testing/hands";
+import { deferred, go } from "../../testing/hands";
 import { aProject } from "../../testing/made";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
@@ -21,7 +21,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { type HomeKind, useHomeKind } from "./kind";
 import { resetHome } from "./store";
-import { aHome, at, cafe, flat, homeIs, mark, NOW, oven, shed, wait } from "./testing/homes";
+import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -35,6 +35,7 @@ const late = wait({ kind: "overdue", space_id: "spc_flat", ref: "rec_1", title: 
 const FULL: Partial<HomeView> = {
   waits: [draft, card, question, late],
   waits_total: 6,
+  waits_in: { spc_cafe: 2, spc_oven: 1, spc_flat: 3 },
   done: [mark({ kind: "worked", how: "review", space_id: "spc_cafe", at: at(11.25), title: "Compare five coffee machines" }), mark({ at: at(8) }), mark({ kind: "failed", at: at(7, 2), title: "Papers of the house" })],
   done_total: 9,
   news: { spc_cafe: 1, spc_flat: 6 },
@@ -202,6 +203,17 @@ describe("one thing", () => {
     expect([...beads()].map((b) => (b as HTMLElement).title)).toEqual(["Ask three places for a day in May", "Which part of town?", "Send the papers to the bank", "Reply to the coffee roaster"]);
   });
 
+  it("shows what she found after all that waits, with a bead of her own light", async () => {
+    await home("near", { waits: [draft], finds: [find()] });
+    expect([...beads()].map((b) => b.querySelector("i")!.hasAttribute("data-hers"))).toEqual([false, true]);
+    await press("ArrowRight");
+    expect(name()).toBe("3 new finds");
+    expect(her.told.picture).toBe("home found");
+    expect(thing().textContent).toContain("I found something.");
+    await click(button("Show me"));
+    expect(route()).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
+  });
+
   it("turns the arrows round where the page is read from the right", async () => {
     setLocale("ar");
     await home("near", FULL, { settings: { locale: { locale: "ar" } } as never });
@@ -296,8 +308,8 @@ describe("everything", () => {
   const rows = () => [...document.querySelectorAll<HTMLElement>(".lm-far__name")];
 
   it("has every open project and need, the one used last in front, how much waits and how it is", async () => {
-    await home("far", FULL, { spaces: [cafe, { ...flat, pending: { total: 3, cards: 3, drafts: 0, unknown: 0, overdue: 0, routines: 0 } }, shed, aProject({ id: "spc_x", name: "Shut", phase: "closed", used: at(19) })] });
-    expect(said()).toBe("3 projects and 1 need. 3 wait on you.");
+    await home("far", FULL, { spaces: [cafe, flat, shed, aProject({ id: "spc_x", name: "Shut", phase: "closed", used: at(19) })] });
+    expect(said()).toBe("3 projects and 1 need. 6 things wait on you.");
     expect(rows().map((li) => li.querySelector("b")!.textContent)).toEqual(["Garden shed", oven.name, flat.name, cafe.name]);
     const of = (name: string) => rows().find((li) => li.textContent!.includes(name))!;
     expect(of("Garden shed").textContent).toContain("Quiet since December 8");
@@ -310,10 +322,25 @@ describe("everything", () => {
   });
 
   it("says what is new even where the daemon had no room to tell it, and never that somebody is quiet since today", async () => {
-    await home("far", { news: { spc_cafe: 1 } }, { spaces: [cafe, { ...flat, used: at(18) }] });
+    await home("far", { news: { spc_cafe: 1 }, next: [mark({ kind: "looks", space_id: "spc_cafe", at: at(23) })] }, { spaces: [cafe, { ...flat, used: at(18) }] });
     const [, inFlat, inCafe] = rows().map((li) => li.querySelector(".lm-far__is")!.textContent!.trim());
     expect(inCafe).toBe("1 new");
     expect(inFlat).toBe("Active today");
+  });
+
+  it("says what was found and nobody has looked at, where nothing else is to be told", async () => {
+    await home("far", { finds: [find(), find({ space_id: "spc_cafe", n: 1 })], news: { spc_cafe: 2 } }, { spaces: [cafe, flat] });
+    const [, inFlat, inCafe] = rows().map((li) => li.querySelector(".lm-far__is")!.textContent!.trim());
+    expect([inFlat, inCafe]).toEqual(["3 new finds", "2 new"]);
+  });
+
+  it("has a row for what belongs to no project, once there is any, and it leads to her own book", async () => {
+    await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
+    const core = rows().find((li) => li.querySelector("b")?.textContent === "Core")!;
+    expect(core.textContent).toContain("Quiet since Friday");
+    expect(said()).toBe("1 project and 1 need. Nothing waits on you.");
+    await click(within(core).getByRole("button"));
+    expect(route()).toEqual({ view: "athena" });
   });
 
   it("lets those asleep lie at the horizon, with a way to all of them", async () => {
@@ -361,6 +388,19 @@ describe("the distances", () => {
     expect(screen.getByRole("region", { name: "Your projects" })).toBeTruthy();
     await press("2", "Digit2");
     expect(said()).toContain("Good evening.");
+  });
+
+  it("say one number of what waits, and it is the sum of what waits in the rows; what she found is none of it", async () => {
+    const shut = aProject({ id: "spc_x", name: "Shut", phase: "closed", used: at(9, 40) });
+    const waits = [draft, card, wait({ kind: "card", space_id: "", ref: "crd_3" }), question, wait({ kind: "unknown", space_id: "spc_x", ref: "rcp_1" })];
+    await home("day", { waits, finds: [find()] }, { spaces: [cafe, flat, shed, shut] });
+    expect(said()).toContain("5 things wait on you.");
+    await press("3");
+    expect(said()).toContain("5 things wait on you.");
+    const beads = [...document.querySelectorAll<HTMLElement>(".lm-far__beads[title]")].map((el) => Number.parseInt(el.title, 10));
+    expect(beads.sort()).toEqual([1, 1, 1, 2]);
+    await go("#projects");
+    expect(button(/^Athena: /).getAttribute("aria-label")).toContain("5 things wait on you.");
   });
 
   it("stay as they are while something is typed", async () => {

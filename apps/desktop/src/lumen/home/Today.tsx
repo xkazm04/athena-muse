@@ -11,7 +11,7 @@ import { useKeyHandler } from "../shell/api";
 import { arc, BESIDE, HALF, HOUR, hourOf, onDial, place, type Placed, roomForClock, wire } from "./dial";
 import { distanceKey } from "./Distance";
 import { useHomeKind } from "./kind";
-import { allNews, isWrong, type Moment, openPlace, openThing, rankOf, type Thing } from "./model";
+import { allNews, isWrong, type Moment, openPlace, openThing, rankOf, type Wait } from "./model";
 import { frameOf } from "./poses";
 import { Say } from "./Say";
 import type { HomeProps } from "./types";
@@ -239,7 +239,7 @@ function Beyond({ before, unsaid, after, more, now }: { before: Moment[]; unsaid
 }
 
 /** What waits, hanging from the line. */
-function Cards({ things, total, now }: { things: Thing[]; total: number; now: number }) {
+function Cards({ things, total, now }: { things: Wait[]; total: number; now: number }) {
   const choose = useHomeKind((s) => s.choose);
   const her = useHer((s) => s.her);
   const shown = things.slice(0, CARDS);

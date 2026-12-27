@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetMain, useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { resetShell, useSheet } from "../shell/state";
-import { allNews, isWrong, momentsOf, newsOf, openPlace, openThing, placesOf, rankOf, thingsOf } from "./model";
-import { aHome, at, cafe, flat, mark, NOW, oven, wait } from "./testing/homes";
+import { allNews, findsOf, isWrong, momentsOf, newsOf, openPlace, openThing, placesOf, rankOf, thingsOf } from "./model";
+import { aHome, at, cafe, find, flat, mark, NOW, oven, wait } from "./testing/homes";
 
 const places = placesOf([cafe, flat], [oven]);
 /** They were here last at nine that morning. */
@@ -28,6 +28,14 @@ describe("what waits", () => {
     expect(new Date(due!.day!).toDateString()).toBe(new Date(2026, 11, 24).toDateString());
     expect(odd!.from).toBeNull();
     expect(odd!.day).toBeNull();
+  });
+});
+
+describe("what was found", () => {
+  it("is news and none of what waits: one for each project, with how much and when it came", () => {
+    const view = aHome({ finds: [find(), find({ space_id: "spc_cafe", n: 1, at: at(7, 2) })] });
+    expect(thingsOf(view, places)).toEqual([]);
+    expect(findsOf(view, places).map((x) => [x.kind, x.where?.name, x.n, x.from])).toEqual([["found", flat.name, 3, Date.parse(at(8))], ["found", cafe.name, 1, Date.parse(at(7, 2))]]);
   });
 });
 
@@ -114,7 +122,7 @@ describe("the doors", () => {
     expect(route()).toEqual({ view: "project", id: "spc_flat" });
     openThing(thing({ kind: "ask", ref: "turn_1", space_id: "spc_oven" }));
     expect(route()).toEqual({ view: "lumen", id: "spc_oven", phase: null });
-    openThing(thing({ kind: "found", ref: "spc_flat", space_id: "spc_flat" }));
+    openThing(findsOf(aHome({ finds: [find()] }), places)[0]!);
     expect(route()).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
   });
 });

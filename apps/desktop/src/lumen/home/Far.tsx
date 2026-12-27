@@ -25,34 +25,56 @@ const TOLD = 84;
 const DAY = 86_400_000;
 
 export interface Row {
-  where: Where;
+  id: string;
+  /** Null for all that belongs to no project. */
+  where: Where | null;
+  name: string;
   days: readonly (readonly number[])[];
+  /** When it began, and when it was used last; 0 where nobody knows. */
+  began: number;
   used: number;
   waits: number;
   /** How much of hers came there while they were away. */
   news: number;
-  /** What it does now, did last, or does next. */
+  /** How much was found there that nobody has looked at. */
+  finds: number;
+  /** What it does now or did last; what it does next only where there is nothing new to tell. */
   is: Moment | null;
 }
 
-/** All of them but the closed ones, the one used last first. */
-export function rowsOf({ view, places, things, moments, news, now }: Pick<HomeProps, "view" | "places" | "things" | "moments" | "news" | "now">): Row[] {
-  return [...places.values()]
-    .filter(({ space }) => !isClosed(space))
-    .map<Row>((where) => {
-      const { space } = where;
-      const mine = moments.filter((m) => m.space_id === where.id).sort((a, b) => rankOf(a, now) - rankOf(b, now));
-      const was = mine.filter((m) => m.when === "was");
-      return {
-        where,
-        days: view.days.spaces[where.id] ?? [],
-        used: Date.parse(space.used ?? space.updated ?? space.created),
-        waits: Math.max(space.pending?.total ?? 0, things.filter((x) => x.space_id === where.id && x.kind !== "found").length),
-        news: news.get(where.id) ?? 0,
-        is: mine.find((m) => m.when === "is") ?? was.find((m) => m.fresh || now - m.at < DAY) ?? moments.find((m) => m.space_id === where.id && m.when === "comes") ?? null,
-      };
-    })
-    .sort((a, b) => b.used - a.used);
+/** All of them, the one used last first. What belongs to no project has a row too, once there is any of it; a closed
+ *  project has one only while something waits there. So what waits in the rows is all that waits. */
+export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomeProps, "view" | "places" | "finds" | "moments" | "news" | "now">): Row[] {
+  const row = (id: string, where: Where | null): Row => {
+    const mine = moments.filter((m) => m.space_id === id);
+    const was = mine.filter((m) => m.when === "was").sort((a, b) => rankOf(a, now) - rankOf(b, now));
+    const days = view.days.spaces[id] ?? [];
+    const found = finds.find((x) => x.space_id === id)?.n ?? 0;
+    const fresh = news.get(id) ?? 0;
+    const space = where?.space;
+    return {
+      id,
+      where,
+      name: where?.name ?? t("places.core"),
+      days,
+      began: Date.parse(space?.created ?? view.first ?? view.at),
+      used: space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at), ...days.map(([ago]) => dayBefore(now, ago!))),
+      waits: view.waits_in[id] ?? 0,
+      news: fresh,
+      finds: found,
+      is: mine.find((m) => m.when === "is") ?? was.find((m) => m.fresh || now - m.at < DAY) ?? (fresh || found ? null : mine.find((m) => m.when === "comes")) ?? null,
+    };
+  };
+  const all = [...places.values()].map((where) => row(where.id, where)).filter((r) => r.waits || !isClosed(r.where!.space));
+  const none = row("", null);
+  return (none.waits || none.used || none.is ? [...all, none] : all).sort((a, b) => b.used - a.used);
+}
+
+/** When a day so many days ago began. */
+function dayBefore(now: number, ago: number): number {
+  const day = new Date(now);
+  day.setDate(day.getDate() - ago);
+  return day.setHours(0, 0, 0, 0);
 }
 
 export function Far(props: HomeProps) {
@@ -64,7 +86,7 @@ export function Far(props: HomeProps) {
   const names = Math.min(w * 0.35, 540);
   const field = useMemo<Field>(() => ({ left: edge, right: w - edge - names - 40, top: pose.ly + 40, bottom: h - dock - 44 }), [w, h, edge, names, pose.ly, dock]);
 
-  const awake = all.filter((r) => r.waits > 0 || r.is || now - r.used < ASLEEP);
+  const awake = all.filter((r) => r.waits || r.finds || r.is || now - r.used < ASLEEP);
   // where there is no room for all of them, one that waits on the person goes before one that does not
   const chosen = new Set([...awake].sort((a, b) => Number(b.waits > 0) - Number(a.waits > 0)).slice(0, mostIn(field)));
   // the one used last is in front, so it comes last
@@ -79,8 +101,9 @@ export function Far(props: HomeProps) {
   const navigate = useMain((s) => s.navigate);
   const her = useHer((s) => s.her);
   const x = (at: number) => (mirror ? w - at : at);
-  const needs = all.filter((r) => r.where.once).length;
-  const sentence = allOf(all.length - needs, needs, all.filter((r) => r.waits).length);
+  const known = all.flatMap((r) => r.where ?? []);
+  const needs = known.filter((where) => where.once).length;
+  const sentence = all.length ? allOf(known.length - needs, needs, view.waits_total) : t("home.far.none");
   const count = near === null || day === null ? 0 : (ridges[near]?.days.find(([ago]) => ago === span - 1 - day)?.[1] ?? 0);
 
   /** Which chain a hand is on, and which day of it. */
@@ -114,10 +137,10 @@ export function Far(props: HomeProps) {
         </defs>
         <g transform={mirror ? `translate(${w} 0) scale(-1 1)` : undefined}>
           {others.slice(0, 5).map((r, i) => (
-            <path key={r.where.id} className="lm-far__ground" d={`M${field.left} ${pose.ly + 7 + i * 3 + i * i * 0.7}H${w - edge}`} opacity={0.05 + 0.05 * i} />
+            <path key={r.id} className="lm-far__ground" d={`M${field.left} ${pose.ly + 7 + i * 3 + i * i * 0.7}H${w - edge}`} opacity={0.05 + 0.05 * i} />
           ))}
           {crests.map(({ crest, ground }, i) => (
-            <g key={ridges[i]!.where.id} data-near={near === i || undefined}>
+            <g key={ridges[i]!.id} data-near={near === i || undefined}>
               <path className="lm-far__ground" d={`${ground}M${field.right} ${chains[i]!.y}H${w - edge}`} />
               {chains[i]!.began > 0 ? <circle className="lm-far__began" cx={field.left + chains[i]!.began * (field.right - field.left)} cy={chains[i]!.y} r="2.5" /> : null}
               <path className="lm-far__crest" d={crest} strokeWidth={1.1 + (0.9 * (i + 1)) / crests.length} />
@@ -141,16 +164,17 @@ export function Far(props: HomeProps) {
       <ul className="lm-far__names" aria-label={t("places.projects")}>
         {others.length ? (
           <li className="lm-far__name" data-others="" style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: pose.ly + 30 }}>
-            <button type="button" onClick={() => navigate({ view: "projects" })} title={andList(others.slice(0, 12).map((r) => r.where.name))}>
+            <button type="button" onClick={() => navigate({ view: "projects" })} title={andList(others.slice(0, 12).map((r) => r.name))}>
+              <Beads n={others.reduce((n, r) => n + r.waits, 0)} />
               {t(others.some((r) => awake.includes(r)) ? "home.far.more" : "home.far.asleep", { n: others.length })}
             </button>
           </li>
         ) : null}
         {ridges.map((r, i) => (
-          <li key={r.where.id} className="lm-far__name" data-near={near === i || undefined} style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: chains[i]!.y }}>
+          <li key={r.id} className="lm-far__name" data-near={near === i || undefined} style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: chains[i]!.y }}>
             <button type="button" onClick={() => openPlace(r.where)} onPointerEnter={() => on(i)} onPointerLeave={off} onFocus={() => on(i)} onBlur={off}>
               <Beads n={r.waits} working={r.is?.when === "is"} />
-              <b dir="auto">{r.where.name}</b>
+              <b dir="auto">{r.name}</b>
               <Is of={r} now={now} />
             </button>
           </li>
@@ -174,11 +198,11 @@ function useLand(rows: readonly Row[], span: number, now: number, field: Field, 
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
   // the same days give the same landscape: it does not rise again with every reading
-  const key = `${w}x${h} ${span} ${mirror ? "m" : ""} ${rows.map((r) => `${r.where.id}:${r.days.map((d) => d.join(".")).join()}`).join("|")}`;
+  const key = `${w}x${h} ${span} ${mirror ? "m" : ""} ${rows.map((r) => `${r.id}:${r.days.map((d) => d.join(".")).join()}`).join("|")}`;
   const land = useMemo(() => {
     const busiest = busiestOf(rows.map((r) => r.days));
     const at = rowsIn(rows.length, field);
-    const began = (r: Row) => Math.max(0, 1 - daysApart(Date.parse(r.where.space.created), now) / (span - 1));
+    const began = (r: Row) => Math.max(0, 1 - daysApart(r.began, now) / (span - 1));
     const chains = rows.map<Chain>((r, i) => ({ high: heightsOf(r.days, span, busiest), began: began(r), ...at[i]! }));
     const crests = crestsOf(chains, field);
     // read from the right, today is on the left
@@ -197,13 +221,14 @@ function useLand(rows: readonly Row[], span: number, now: number, field: Field, 
 }
 
 /** How a project is, in a few words: how much is new there, and what it does now, did last or does next. */
-function Is({ of: { where, is, news, used }, now }: { of: Row; now: number }) {
+function Is({ of: { name, is, news, finds, used }, now }: { of: Row; now: number }) {
   // a need is what it is called: it is not said twice
-  const title = !is || titleOf(is) === where.name ? "" : titleOf(is);
+  const title = !is || titleOf(is) === name ? "" : titleOf(is);
   const deed = !is ? "" : title ? deedOf(is) : deedOf(is).replace(/:$/, "");
   // the day is enough for what was, and several new things have several
   const when = !is ? "" : is.when === "comes" ? whenOf(is, now) : news < 2 && daysApart(is.at, now) > 0 ? dayWord(is.at, now) : "";
-  const quiet = is || news ? "" : daysApart(used, now) > 0 ? t("home.far.used", { when: dayWord(used, now) }) : t("home.far.today");
+  const last = !used ? "" : daysApart(used, now) > 0 ? t("home.far.used", { when: dayWord(used, now) }) : t("home.far.today");
+  const quiet = is || news ? "" : finds ? t("home.found", { n: finds }) : last;
   return (
     <span className="lm-far__is" data-wrong={(is && isWrong(is)) || undefined} data-fresh={news > 0 || undefined} title={[when, deed, title].filter(Boolean).join(" ") || undefined}>
       <span>
@@ -216,7 +241,7 @@ function Is({ of: { where, is, news, used }, now }: { of: Row; now: number }) {
 }
 
 /** What waits there, a bead for each. */
-function Beads({ n, working }: { n: number; working: boolean }) {
+function Beads({ n, working }: { n: number; working?: boolean }) {
   return (
     <span className="lm-far__beads" data-working={working || undefined} title={n ? t("her.waits", { n }) : undefined}>
       {n > 5 ? <span>{n}</span> : null}

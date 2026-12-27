@@ -26,8 +26,11 @@ forty projects and a hundred thousand turns.
 5. **What is new is counted here, in each project, listed or not** (`news`). It is only what is hers: nobody has to be
    told what they did themselves.
 6. **The lists are short and the totals are whole.** 12 each, sorted here by what is most urgent, and each kind has its
-   turn. A number on Home is never the number of lines that happened to fit.
-7. **The number of reads does not grow with the projects.** A test holds it, with the indexes that make it so.
+   turn. A number on Home is never the number of lines that happened to fit. What waits is counted for all and in each
+   place (`waits_total`, `waits_in`), so no page adds it up for itself.
+7. **A find waits on nobody.** It is told beside what waits (`finds`) and never counted with it, as on the project's own
+   row. Counted there it was told twice, as new and as waiting, and Home said another number than every other page.
+8. **The number of reads does not grow with the projects.** A test holds it, with the indexes that make it so.
 
 ## Consequences
 

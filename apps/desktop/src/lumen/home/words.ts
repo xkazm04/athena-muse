@@ -25,12 +25,12 @@ export function dayWord(at: number, now: number): string {
   return dateFormat({ day: "numeric", month: "long" }).format(at);
 }
 
-/** Since when it waits; what is overdue says when it was due. */
+/** Since when it waits; what is overdue says when it was due, and what was found when it came. */
 export function sinceOf(thing: Thing, now: number): string {
   const at = thing.day ?? thing.from;
   if (at === null) return "";
   const when = thing.day === null && daysApart(at, now) === 0 ? clockOf(at) : dayWord(at, now);
-  return t(thing.kind === "overdue" ? "home.was.due" : "home.since", { when });
+  return thing.kind === "found" ? when : t(thing.kind === "overdue" ? "home.was.due" : "home.since", { when });
 }
 
 /** Its own words: what was written, asked or promised. */
@@ -60,12 +60,10 @@ export function stateOf(news: number, waits: number): string {
   return fresh + (waits ? t("home.state.waits", { n: waits }) : t("home.state.calm"));
 }
 
-/** All there is, and how much of it waits. */
-export function allOf(projects: number, needs: number, waiting: number): string {
-  if (!projects && !needs) return t("home.far.none");
+/** All there is, and how much waits: the number she says everywhere. */
+export function allOf(projects: number, needs: number, waits: number): string {
   const all = [projects ? t("home.far.n", { n: projects }) : "", needs ? t("home.far.once", { n: needs }) : ""].filter(Boolean);
-  const waits = !waiting ? t("home.state.calm") : projects + needs === 1 ? t("home.far.it") : t("home.far.need", { n: waiting });
-  return `${t("home.far.all", { list: andList(all) })} ${waits}`;
+  return (all.length ? `${t("home.far.all", { list: andList(all) })} ` : "") + stateOf(0, waits);
 }
 
 export function helloOf(now: number, name: string): string {

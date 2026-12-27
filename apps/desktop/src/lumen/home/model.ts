@@ -24,7 +24,9 @@ export function placesOf(spaces: readonly SpaceSummary[], needs: readonly SpaceS
   return all;
 }
 
-export interface Thing extends Omit<HomeWait, "day"> {
+/** What waits on the person, or what her schedules found and nobody has looked at. */
+export interface Thing extends Omit<HomeWait, "day" | "kind"> {
+  kind: HomeWait["kind"] | "found";
   key: string;
   where: Where | null;
   /** When it began to wait; null when nobody knows. */
@@ -32,6 +34,7 @@ export interface Thing extends Omit<HomeWait, "day"> {
   /** The day it was due, by any moment of it, where only a day was given. */
   day: number | null;
 }
+export type Wait = Thing & { kind: HomeWait["kind"] };
 
 const timeOf = (iso: string | undefined): number | null => {
   const at = iso ? Date.parse(iso) : Number.NaN;
@@ -41,8 +44,13 @@ const timeOf = (iso: string | undefined): number | null => {
 /** A day that was given without an hour: its noon on this computer's clock. */
 const dayOf = (day: string | undefined): number | null => timeOf(day && `${day}T12:00:00`);
 
-export function thingsOf(view: HomeView, places: Places): Thing[] {
+export function thingsOf(view: HomeView, places: Places): Wait[] {
   return view.waits.map((w) => ({ ...w, key: `${w.kind}:${w.space_id}:${w.ref}`, where: places.get(w.space_id) ?? null, from: timeOf(w.since), day: dayOf(w.day) }));
+}
+
+/** A find is news. It waits on nobody, so it stands after all that does, and no number of what waits counts it. */
+export function findsOf(view: HomeView, places: Places): Thing[] {
+  return view.finds.map(({ space_id, n, at }) => ({ kind: "found", key: `found:${space_id}`, space_id, ref: space_id, title: "", n, where: places.get(space_id) ?? null, from: timeOf(at), day: null }));
 }
 
 export type When = "was" | "is" | "comes";

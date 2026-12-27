@@ -29,7 +29,6 @@ HomeWaitKind = Literal[
     "overdue",  # a request or a promise past its due time
     "blocked",  # a routine that goes on only when the person does something (`reason`)
     "failing",  # a routine whose newest finished run failed
-    "found",  # what schedules found or saw change, and nobody has looked at (`n`)
 ]
 
 #: What stands on the line of time. The first group is hers, the second the person's own.
@@ -64,12 +63,12 @@ class HomeWait(TypedDict):
 
     kind: HomeWaitKind
     space_id: str
-    ref: str  # the card, receipt, turn, record or routine it is about; the project's id for `found`
+    ref: str  # the card, receipt, turn, record or routine it is about
     #: Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
-    #: promised, a routine's name. "" for `found`. Never a message's body.
+    #: promised, a routine's name. Never a message's body.
     title: str
     title_code: NotRequired[Phrase]  # the same in the app's language, where the app wrote it
-    since: NotRequired[str]  # when it began to wait: filed, asked, due, run or found
+    since: NotRequired[str]  # when it began to wait: filed, asked, due or run
     #: The day it was due, YYYY-MM-DD, where only a day was given: `since` is then the end of that day, which
     #: is the next one's midnight.
     day: NotRequired[str]
@@ -80,6 +79,15 @@ class HomeWait(TypedDict):
     #: Her question's own id, for kind `ask`: what a pick names, `{ask: option}` in a turn's `answers`. There
     #: only where a pick is taken, which is in a need: in a project kept from one the answer is words.
     ask: NotRequired[str]
+
+
+class HomeFind(TypedDict):
+    """What the schedules of one project found or saw change, and nobody has looked at. It is news and waits
+    on nobody, so no number of what waits counts it."""
+
+    space_id: str
+    n: int
+    at: str  # when the newest of it came
 
 
 class HomeMark(TypedDict):
@@ -131,6 +139,9 @@ class HomeView(TypedDict):
     since: str  # what `done` goes back to: as asked, at most HOME_BACK_DAYS before `at`
     waits: list[HomeWait]  # by the order of HomeWaitKind, the longest waiting first within a kind
     waits_total: int
+    #: By space, how much waits there, listed or not: together `waits_total`. "" is outside every project.
+    waits_in: dict[str, int]
+    finds: list[HomeFind]  # the newest first; all of it, one for each project that has any
     done: list[HomeMark]  # newest first
     done_total: int
     #: By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`.

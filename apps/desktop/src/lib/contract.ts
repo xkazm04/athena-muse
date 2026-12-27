@@ -7164,9 +7164,7 @@ export type HomeWaitKind =
   /** a routine that goes on only when the person does something (`reason`) */
   | "blocked"
   /** a routine whose newest finished run failed */
-  | "failing"
-  /** what schedules found or saw change, and nobody has looked at (`n`) */
-  | "found";
+  | "failing";
 /** What stands on the line of time. The first group is hers, the second the person's own. */
 export type HomeMarkKind =
   /** a schedule found something new, or saw a figure change (`n`) */
@@ -7209,16 +7207,16 @@ export interface HomeOption {
 export interface HomeWait {
   kind: HomeWaitKind;
   space_id: string;
-  /** the card, receipt, turn, record or routine it is about; the project's id for `found` */
+  /** the card, receipt, turn, record or routine it is about */
   ref: string;
   /**
    * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
-   * promised, a routine's name. "" for `found`. Never a message's body.
+   * promised, a routine's name. Never a message's body.
    */
   title: string;
   /** the same in the app's language, where the app wrote it */
   title_code?: Phrase;
-  /** when it began to wait: filed, asked, due, run or found */
+  /** when it began to wait: filed, asked, due or run */
   since?: string;
   /**
    * The day it was due, YYYY-MM-DD, where only a day was given: `since` is then the end of that day, which
@@ -7238,6 +7236,17 @@ export interface HomeWait {
    * only where a pick is taken, which is in a need: in a project kept from one the answer is words.
    */
   ask?: string;
+}
+
+/**
+ * What the schedules of one project found or saw change, and nobody has looked at. It is news and waits
+ * on nobody, so no number of what waits counts it.
+ */
+export interface HomeFind {
+  space_id: string;
+  n: number;
+  /** when the newest of it came */
+  at: string;
 }
 
 /** One thing on the line of time: it happened, it is going on, or it comes. */
@@ -7301,6 +7310,10 @@ export interface HomeView {
   /** by the order of HomeWaitKind, the longest waiting first within a kind */
   waits: HomeWait[];
   waits_total: number;
+  /** By space, how much waits there, listed or not: together `waits_total`. "" is outside every project. */
+  waits_in: Record<string, number>;
+  /** the newest first; all of it, one for each project that has any */
+  finds: HomeFind[];
   /** newest first */
   done: HomeMark[];
   done_total: number;

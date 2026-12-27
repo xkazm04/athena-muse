@@ -74,15 +74,6 @@ export const home = {
     other: "{n} حاجة",
   },
   "home.far.all": "{list}.",
-  "home.far.need": {
-    zero: "لا شيء منها بانتظارك.",
-    one: "واحد منها بانتظارك.",
-    two: "اثنان منها بانتظارك.",
-    few: "{n} منها بانتظارك.",
-    many: "{n} منها بانتظارك.",
-    other: "{n} منها بانتظارك.",
-  },
-  "home.far.it": "وهو بانتظارك.",
   "home.far.none": "لا شيء هنا بعد. قل لي ماذا تحتاج.",
   "home.far.day": {
     zero: "{day}: لا شيء",
@@ -154,7 +145,6 @@ export const home = {
   "home.kind.overdue": "فات موعده",
   "home.kind.blocked": "بانتظارك",
   "home.kind.failing": "لم ينجح",
-  "home.kind.found": "جديد",
   "home.found": {
     zero: "لا جديد",
     one: "نتيجة جديدة واحدة",

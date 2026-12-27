@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clockOf, dateFormat } from "../locale/format";
 import { setLocale } from "../locale/t";
-import { momentsOf, placesOf, thingsOf } from "./model";
-import { aHome, at, cafe, flat, mark, NOW, wait } from "./testing/homes";
+import { findsOf, momentsOf, placesOf, thingsOf } from "./model";
+import { aHome, at, cafe, find, flat, mark, NOW, wait } from "./testing/homes";
 import { allOf, daysApart, dayWord, deedOf, helloOf, leadOf, nameOf, sinceOf, stateOf, titleOf, whenOf } from "./words";
 
 const places = placesOf([cafe, flat], []);
@@ -51,7 +51,10 @@ describe("what waits", () => {
 
   it("goes by its own words; finds are counted", () => {
     expect(nameOf(thing({ title: "Reply to the coffee roaster" }))).toBe("Reply to the coffee roaster");
-    expect([1, 3].map((n) => nameOf(thing({ kind: "found", title: "", n })))).toEqual(["1 new find", "3 new finds"]);
+    const found = findsOf(aHome({ finds: [find({ n: 1 }), find({ at: at(8, 1) })] }), new Map());
+    expect(found.map(nameOf)).toEqual(["1 new find", "3 new finds"]);
+    expect(found.map((x) => sinceOf(x, NOW))).toEqual([time(at(8)), "yesterday"]);
+    expect(leadOf(found[0]!)).toBe("I found something.");
   });
 });
 
@@ -71,11 +74,11 @@ describe("what she says first", () => {
     ]);
   });
 
-  it("counts projects and needs apart, and how many of them wait", () => {
-    expect(allOf(0, 0, 0)).toBe("Nothing is here yet. Tell me what you need.");
-    expect(allOf(0, 1, 1)).toBe("1 need. It waits on you.");
-    expect(allOf(8, 1, 4)).toBe("8 projects and 1 need. 4 wait on you.");
+  it("counts projects and needs apart, and what waits as everywhere", () => {
+    expect(allOf(0, 1, 1)).toBe("1 need. 1 thing waits on you.");
+    expect(allOf(8, 1, 4)).toBe("8 projects and 1 need. 4 things wait on you.");
     expect(allOf(2, 0, 0)).toBe("2 projects. Nothing waits on you.");
+    expect(allOf(0, 0, 2)).toBe("2 things wait on you.");
   });
 });
 
