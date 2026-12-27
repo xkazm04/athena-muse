@@ -9,7 +9,7 @@ from athena.contracts.chores import DraftJob
 from athena.contracts.engines import EngineStatus, VoiceNote, VoiceStatus
 from athena.contracts.reach import Site, WheelNote
 from athena.contracts.routines import AsleepSpan, Routine
-from athena.contracts.settings import LocaleView, Look
+from athena.contracts.settings import LocaleView, Look, Person
 from athena.contracts.trust import Card, Receipt, UsageNotice
 
 AppEventType = Literal[
@@ -95,6 +95,7 @@ class AppEvent(TypedDict):
     turn_id: NotRequired[str]
     look: NotRequired[Look]
     locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
+    person: NotRequired[Person]  # on `settings` (ADR 0110)
     wheel: NotRequired[WheelNote]
     routine: NotRequired[Routine]
     #: routine: what that run found, when there is something to tell the person

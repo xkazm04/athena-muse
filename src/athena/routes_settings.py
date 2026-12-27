@@ -1,5 +1,5 @@
 """Routes over Settings (ADR 0012, ADR 0032, ADR 0034): GET /settings, POST /settings/look,
-POST /settings/locale and POST /settings/tone (ADR 0082, ADR 0090),
+POST /settings/locale and POST /settings/tone (ADR 0082, ADR 0090), POST /settings/person (ADR 0110),
 POST /settings/engine, POST /settings/local-only, POST /settings/memory (ADR 0039),
 POST /settings/manner (ADR 0040), and GET /export (leaving with your data, export.md).
 
@@ -75,6 +75,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
         "look": daemon.settings.look(),
+        "person": daemon.settings.person(),
         "locale": daemon.settings.locale(),
         "tone": tone_mod.tone(daemon.settings),
         "manner": daemon.settings.manner(),
@@ -109,6 +110,12 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     async def look(request: Request) -> Response:
         chosen = daemon.settings.set_look(await _body(request))
         daemon.events.publish({"type": "settings", "look": chosen})
+        return JSONResponse(view(daemon, keys))
+
+    async def person(request: Request) -> Response:
+        """ADR 0110: what Athena calls the person. Both windows hear it, and her next turn reads it."""
+        chosen = daemon.settings.set_person(await _body(request))
+        daemon.events.publish({"type": "settings", "person": chosen})
         return JSONResponse(view(daemon, keys))
 
     async def locale(request: Request) -> Response:
@@ -219,6 +226,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     return [
         Route(ROUTES["settings"], settings, methods=["GET"]),
         Route(ROUTES["settings_look"], look, methods=["POST"]),
+        Route(ROUTES["settings_person"], person, methods=["POST"]),
         Route(ROUTES["settings_locale"], locale, methods=["POST"]),
         Route(ROUTES["settings_tone"], tone, methods=["POST"]),
         Route(ROUTES["settings_engine"], engine, methods=["POST"]),

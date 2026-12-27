@@ -511,6 +511,25 @@ export interface LookBody {
   light_by?: LightBy;
   form?: AthenaForm;
 }
+/** Characters of the name Athena calls the person by. */
+export const PERSON_NAME_MAX = 40;
+
+/**
+ * What Athena calls the person (ADR 0110): the person's own setting, never a memory she drew. It
+ * stands in her instructions and on the screen.
+ */
+export interface Person {
+  /** "" until they say one */
+  name: string;
+}
+
+/**
+ * POST /settings/person: letters, marks, spaces, hyphens, apostrophes and full stops, at most
+ * PERSON_NAME_MAX. An empty name takes it away.
+ */
+export interface PersonBody {
+  name: string;
+}
 
 /**
  * The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
@@ -638,6 +657,8 @@ export interface ToneBody {
 /** GET /settings: everything the Settings page reads in one answer. */
 export interface SettingsView {
   look: Look;
+  /** ADR 0110 */
+  person: Person;
   /** ADR 0082 */
   locale: LocaleView;
   /** ADR 0082: writing read from `manner` until the dials are stored */
@@ -3160,11 +3181,13 @@ export interface ExportManifest {
 }
 
 /**
- * The person's preferences, without a secret: the look, Athena's manner, memory's retention,
- * the engine chosen (omitted when none was) and the active project.
+ * The person's preferences, without a secret: the look, what she calls them, her manner, memory's
+ * retention, the engine chosen (omitted when none was) and the active project.
  */
 export interface ExportSettings {
   look: Look;
+  /** ADR 0110 */
+  person: Person;
   manner: Manner;
   memory: MemorySettings;
   engine?: EngineId;
@@ -6941,6 +6964,8 @@ export interface AppEvent {
   look?: Look;
   /** on `settings`, beside `look` (ADR 0082) */
   locale?: LocaleView;
+  /** on `settings` (ADR 0110) */
+  person?: Person;
   wheel?: WheelNote;
   routine?: Routine;
   /** routine: what that run found, when there is something to tell the person */
@@ -7892,6 +7917,7 @@ export const ROUTES = {
   // tone, look and locale (ADR 0082)
   settings_locale: "/settings/locale",
   settings_tone: "/settings/tone",
+  settings_person: "/settings/person",
   // engines and the global cap (ADR 0083)
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",

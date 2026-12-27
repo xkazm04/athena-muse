@@ -42,6 +42,10 @@ and the stored choice is shown again.
   has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
   or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
   `palette` stays what the person chose, so going back to the hand brings it back.
+- **What she calls the person (ADR 0110).** `GET POST /settings/person` keeps one name, at most 40 characters, for every
+  project. It goes into her chat instructions, her talk with a paired computer's Athena, a question's thread and the
+  meeting's questions; never into the first message to an engine, a routine, a twin, a connected app or an answer that is
+  read by a program. An empty one forgets it. The export carries it.
 - **The tone ([ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md), 2 and 3; `src/athena/tone.py`).**
   `POST /settings/tone` takes any of `writing`, `talking` and `hearing`, all or none, and answers the
   whole view; an unknown part or setting, an empty body or part, or one bad value refuses the whole

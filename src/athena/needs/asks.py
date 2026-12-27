@@ -21,7 +21,7 @@ from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import language, regions
+from athena import language, person, regions
 from athena.clock import mint
 from athena.contracts import ROUTES, ShapeAsk, TurnPart
 from athena.engine import EngineError, TextDelta
@@ -71,8 +71,9 @@ def messages_for(daemon: Daemon, space_id: str, ask: ShapeAsk, text: str) -> lis
 
     _, options_max = need_turn.caps(daemon)
     system = SAY_FRAME.replace("{min}", str(offers.OPTIONS_MIN)).replace("{max}", str(options_max))
-    if (words := language.reply_lines(language.of(daemon.settings))) is not None:
-        system += "\n\n" + words
+    for said in (person.line(daemon.settings), language.reply_lines(language.of(daemon.settings))):
+        if said is not None:  # whom she talks with (ADR 0110), and in which language
+            system += "\n\n" + said
     asked = [
         "## The need, as said so far\n" + threads.quoted(daemon, space_id),
         "## The question\n" + _question(ask),

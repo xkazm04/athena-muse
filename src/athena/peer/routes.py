@@ -3,7 +3,7 @@
 ``GET /peer/hello`` (token)
     ``{device_id, name, beacon, window_open, vitals, look}`` - who this is and what it is doing.
     ``vitals`` is this PC's snapshot (``VitalsView``) or ``null`` before its first reading; ``look``
-    is Settings' look (``theme``, ``type_scale``, ``motion``; nothing else) or ``null``, which the
+    is Settings' look (nothing else of Settings) or ``null``, which the
     phone page paints on itself.
 
 ``POST /peer/pair/request`` (open, address-gated)

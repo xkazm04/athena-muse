@@ -460,10 +460,12 @@ def test_hello_carries_the_look_chosen_in_settings_and_nothing_else_of_it(
 
     create_app(setup_daemon, token=TOKEN)
 
-    def hello_look() -> object:
+    def hello() -> dict[str, Any]:
         request = PeerRequest("GET", "/peer/hello", {}, {}, "127.0.0.1", None)  # type: ignore[arg-type]
-        return peer_routes.hello(host, request)[1]["look"]
+        return peer_routes.hello(host, request)[1]
 
-    assert hello_look() == DEFAULT_LOOK
+    assert hello()["look"] == DEFAULT_LOOK
     setup_daemon.settings.set_look({"theme": "light", "motion": "calm"})
-    assert hello_look() == {**DEFAULT_LOOK, "theme": "light", "motion": "calm"}
+    setup_daemon.settings.set_person({"name": "Radek"})  # ADR 0110: the name stays on this computer
+    assert hello()["look"] == {**DEFAULT_LOOK, "theme": "light", "motion": "calm"}
+    assert "Radek" not in json.dumps(hello())

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 39,
-    "files": 1561
+    "files": 1563
   },
   "groups": [
     {
@@ -1827,6 +1827,7 @@
         "src/athena/contracts/settings.py",
         "src/athena/language.py",
         "src/athena/manner.py",
+        "src/athena/person.py",
         "src/athena/routes_settings.py",
         "src/athena/settings.py",
         "src/athena/tone.py",
@@ -1835,6 +1836,7 @@
         "tests/test_manner.py",
         "tests/test_settings.py",
         "tests/test_settings_look_locale_tone.py",
+        "tests/test_settings_person.py",
         "tests/test_settings_tone.py"
       ],
       "entry_points": [

@@ -8,7 +8,7 @@ from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, Rec
 from athena.contracts.character import Character
 from athena.contracts.chores import DraftBadge
 from athena.contracts.routines import SkipReason
-from athena.contracts.settings import Look, Manner, MemorySettings
+from athena.contracts.settings import Look, Manner, MemorySettings, Person
 
 NAME_MAX = 60
 BRIEF_MAX = 1600
@@ -200,10 +200,11 @@ class ExportManifest(TypedDict):
 
 
 class ExportSettings(TypedDict):
-    """The person's preferences, without a secret: the look, Athena's manner, memory's retention,
-    the engine chosen (omitted when none was) and the active project."""
+    """The person's preferences, without a secret: the look, what she calls them, her manner, memory's
+    retention, the engine chosen (omitted when none was) and the active project."""
 
     look: Look
+    person: Person  # ADR 0110
     manner: Manner
     memory: MemorySettings
     engine: NotRequired[EngineId]

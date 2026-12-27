@@ -312,6 +312,21 @@ describe("the cap, the look and the manner", () => {
     expect(seat(/^Frost/).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("keeps the name she calls them by, and takes it away again", async () => {
+    vi.mocked(api.setPerson).mockImplementation(async (b) => view({ person: { name: b.name } }));
+    await open("#settings/manner");
+    const name = () => screen.getByRole("textbox", { name: "Your name" });
+    const keep = () => screen.getByRole("button", { name: "Keep it" });
+    expect(keep().hasAttribute("disabled")).toBe(true);
+    fireEvent.change(name(), { target: { value: " Alex " } });
+    await act(async () => void fireEvent.click(keep()));
+    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "Alex" });
+    expect((name() as HTMLInputElement).value).toBe("Alex");
+    fireEvent.change(name(), { target: { value: "" } });
+    await act(async () => void fireEvent.click(keep()));
+    expect(api.setPerson).toHaveBeenLastCalledWith({ name: "" });
+  });
+
   it("offers Arabic as a draft, and the replies' place as the bar's chip keeps it", async () => {
     await open("#settings/look");
     const arabic = screen.getByRole("radio", { name: /العربية/ });

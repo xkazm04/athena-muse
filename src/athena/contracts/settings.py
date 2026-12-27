@@ -67,6 +67,24 @@ class LookBody(TypedDict):
     form: NotRequired[AthenaForm]
 
 
+#: Characters of the name Athena calls the person by.
+PERSON_NAME_MAX = 40
+
+
+class Person(TypedDict):
+    """What Athena calls the person (ADR 0110): the person's own setting, never a memory she drew. It
+    stands in her instructions and on the screen."""
+
+    name: str  # "" until they say one
+
+
+class PersonBody(TypedDict):
+    """POST /settings/person: letters, marks, spaces, hyphens, apostrophes and full stops, at most
+    PERSON_NAME_MAX. An empty name takes it away."""
+
+    name: str
+
+
 class LocaleView(TypedDict):
     """The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
     `rtl` for Arabic. Her replies follow the person's words, not this."""
@@ -190,6 +208,7 @@ class SettingsView(TypedDict):
     """GET /settings: everything the Settings page reads in one answer."""
 
     look: Look
+    person: Person  # ADR 0110
     locale: LocaleView  # ADR 0082
     tone: Tone  # ADR 0082: writing read from `manner` until the dials are stored
     manner: Manner

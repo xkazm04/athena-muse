@@ -208,6 +208,7 @@ ROUTES = {
     # tone, look and locale (ADR 0082)
     "settings_locale": "/settings/locale",
     "settings_tone": "/settings/tone",
+    "settings_person": "/settings/person",
     # engines and the global cap (ADR 0083)
     "engine_candidate_probe": "/engines/{id}/probe",
     "engine_models": "/engines/{id}/models",

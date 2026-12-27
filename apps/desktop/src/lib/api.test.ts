@@ -206,3 +206,10 @@ describe("voice (ADR 0069)", () => {
     expect(await called(() => api.endVoiceSession("vs_1"))).toMatchObject({ method: "DELETE", url: "/voice/session/vs_1" });
   });
 });
+
+describe("what she calls the person (ADR 0110)", () => {
+  it("keeps the person's name, and an empty one takes it away", async () => {
+    expect(await called(() => api.setPerson({ name: "Radek" }))).toEqual({ method: "POST", url: "/settings/person", body: { name: "Radek" } });
+    expect((await called(() => api.setPerson({ name: "" }))).body).toEqual({ name: "" });
+  });
+});

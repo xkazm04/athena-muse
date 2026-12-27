@@ -12,6 +12,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 
+from athena import person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     AthenaForm,
@@ -28,6 +29,7 @@ from athena.contracts import (
     MemorySettings,
     MotionChoice,
     Palette,
+    Person,
     ThemeChoice,
     TypeScale,
     VoiceEngine,
@@ -50,6 +52,7 @@ MOTION_KEY = "motion"
 PALETTE_KEY = "palette"  # ADR 0082
 LIGHT_BY_KEY = "light_by"  # ADR 0109
 FORM_KEY = "form"  # ADR 0109
+PERSON_NAME_KEY = "person_name"  # ADR 0110: no row until they gave a name
 LOCALE_KEY = "locale"  # ADR 0082
 EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
 
@@ -154,6 +157,21 @@ class Settings:
             for wire, value in body.items():
                 self.set(LOOK_ROWS[wire][0], cast("str", value))
         return self.look()
+
+    def person(self) -> Person:
+        """What Athena calls the person (ADR 0110); "" until they gave a name."""
+        return person.read(self.get(PERSON_NAME_KEY))
+
+    def set_person(self, body: dict[str, Any]) -> Person:
+        """`{name}`, by the rules in `person.checked`; an empty one takes the name away."""
+        unknown = sorted(set(body) - {"name"})
+        if unknown:
+            raise ApiError("bad_request", f"Settings keeps no {unknown[0]} of the person")
+        if name := person.checked(body.get("name")):
+            self.set(PERSON_NAME_KEY, name)
+        else:
+            self._store.run("DELETE FROM settings WHERE key = ?", (PERSON_NAME_KEY,))
+        return self.person()
 
     def locale(self) -> LocaleView:
         """The language of the app's own words and its direction (ADR 0082); unknown reads as English."""

@@ -59,7 +59,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import regions
+from athena import person, regions
 from athena.app import Daemon
 from athena.clock import mint
 from athena.contracts import TEXT_MAX, Card, Surface, tool_event
@@ -764,7 +764,10 @@ def _cards_frame(daemon: Daemon) -> str:
 
 
 def _messages(daemon: Daemon, hidden: str | None) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = [{"role": "system", "content": f"{LAW}\n\n{GUIDE}{_cards_frame(daemon)}"}]
+    parts = [LAW, f"{GUIDE}{_cards_frame(daemon)}"]
+    if (called := person.line(daemon.settings)) is not None:  # ADR 0110
+        parts.insert(1, called)
+    out: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(parts)}]
     for t in daemon.conversation.list(SETUP_SPACE, HISTORY_TURNS):
         out.append({"role": "user" if t["role"] == "person" else "assistant", "content": t["text"]})
     if hidden is not None:

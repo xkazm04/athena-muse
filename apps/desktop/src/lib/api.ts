@@ -239,6 +239,7 @@ import {
   type VoiceSessionFinishing,
   type VoiceSessionNew,
   type VoiceStatus,
+  type PersonBody,
   // engines and the global cap (ADR 0083)
   type CandidateProbe,
   type CandidateProbeBody,
@@ -862,6 +863,8 @@ export const deleteReusePlaybook = (id: string) => request<ReuseDeleted>("DELETE
 export const setLocale = (locale: Locale) =>
   request<SettingsView>("POST", ROUTES.settings_locale, { locale } satisfies LocaleBody);
 export const setTone = (body: ToneBody) => request<SettingsView>("POST", ROUTES.settings_tone, body);
+/** What she calls the person (ADR 0110); an empty name takes it away. Both windows hear it on `settings`. */
+export const setPerson = (body: PersonBody) => request<SettingsView>("POST", ROUTES.settings_person, body);
 
 // Connected apps (ADR 0068): a desktop app reaches Athena until the person revokes it. `link_mcp` is the
 // apps' own door, never a window's.

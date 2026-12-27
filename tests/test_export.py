@@ -84,6 +84,7 @@ def home(tmp_path: Path) -> Iterator[tuple[Daemon, str, dict[str, str]]]:
     space = daemon.spaces.create({"name": "Launch", "brief": "ship the album"})["id"]
     list(turn.run_turn(daemon, Remembers(), "when is the launch?", space))  # type: ignore[arg-type]
     daemon.settings.set_look({"theme": "dark", "form": "glass"})
+    daemon.settings.set_person({"name": "Sam"})
     daemon.settings.set_manner({"warmth": "warm"})
     daemon.settings.set_memory({"episode_days": 90})
     daemon.settings.set("engine", "scripted")
@@ -158,6 +159,7 @@ def test_the_bundle_carries_the_persons_data_and_no_secret(home: tuple[Daemon, s
     assert manifest["sections"] == {k: len(v) for k, v in made["data"].items()}
     assert made["settings"] == {
         "look": {**DEFAULT_LOOK, "theme": "dark", "form": "glass"},
+        "person": {"name": "Sam"},
         "manner": {"length": "brief", "warmth": "warm", "challenge": "sometimes", "checkins": "off"},
         "memory": {"episode_days": 90},
         "engine": "scripted",
@@ -215,7 +217,7 @@ def test_the_route_answers_the_same_bundle_as_a_file(home: tuple[Daemon, str, di
 
 def test_an_empty_daemon_exports_its_defaults(client: TestClient) -> None:
     made = client.get("/export").json()
-    assert made["settings"]["look"] == DEFAULT_LOOK
+    assert made["settings"]["look"] == DEFAULT_LOOK and made["settings"]["person"] == {"name": ""}
     assert "engine" not in made["settings"] and made["settings"]["memory"] == {}
     assert made["data"]["spaces"] == [] and made["data"]["memory"] == []
 

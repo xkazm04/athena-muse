@@ -1,16 +1,17 @@
 // Settings · Manner and tone: how Athena writes to the person (ADR 0040, 0082, 0090). Four writing dials
 // (warmth, brevity, challenge, initiative) store with the manner they map to, so her instructions follow;
-// a sample reply shows the dials at once, before anything is kept. Check-ins are the manner's own and stay
+// a sample reply shows the dials at once, before anything is kept. What she calls the person stands here, too
+// (ADR 0110). Check-ins are the manner's own and stay
 // off by default: she never starts an emotional check-in, whatever they say. A twin keeps its own dials.
 
 import { useState } from "react";
 import * as api from "../../lib/api";
 import type { MannerCheckins, WritingTone } from "../../lib/contract";
-import { TONE_DIAL_MAX } from "../../lib/contract";
+import { PERSON_NAME_MAX, TONE_DIAL_MAX } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { CALM, DIALS, PRESETS, presetOf, reply, toneName, toneWords } from "../setup/tone";
-import { Glance, Options, Refused, Section } from "./parts";
+import { Field, Glance, Options, Refused, Section } from "./parts";
 import { useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
@@ -121,7 +122,41 @@ function MannerDetail() {
         />
         <Refused reason={writes.refused.checkins} what={t("settings.manner.checkins")} />
       </Section>
+      <Name />
     </>
+  );
+}
+
+/** The name they gave in the first meeting, or give here. An empty one takes it away. */
+function Name() {
+  const kept = useMain((s) => s.settings?.person?.name) ?? "";
+  const putSettings = useMain((s) => s.putSettings);
+  const writes = useWrites();
+  const [own, setOwn] = useState<string | null>(null);
+  const name = own ?? kept;
+  const keep = () =>
+    void writes.run("name", async () => {
+      putSettings(await api.setPerson({ name: name.trim() }));
+      setOwn(null);
+    });
+  return (
+    <Section title={t("settings.manner.name")}>
+      <form
+        className="lm-st-acts"
+        onSubmit={(e) => {
+          e.preventDefault();
+          keep();
+        }}
+      >
+        <Field label={t("settings.manner.name.label")} hint={t("settings.manner.name.hint")}>
+          {(p) => <input {...p} className="lm-st-input" dir="auto" autoComplete="given-name" maxLength={PERSON_NAME_MAX} value={name} onChange={(e) => setOwn(e.target.value)} />}
+        </Field>
+        <button type="submit" className="lm-btn lm-st-mini" data-primary="" disabled={name.trim() === kept || writes.busy === "name"}>
+          {writes.busy === "name" ? t("settings.saving") : t("settings.manner.name.keep")}
+        </button>
+      </form>
+      <Refused reason={writes.refused.name} what={t("settings.manner.name")} />
+    </Section>
   );
 }
 

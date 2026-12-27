@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from athena import person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     EXPORT_SCHEMA,
@@ -52,6 +53,7 @@ from athena.settings import (
     EPISODE_DAYS_KEY,
     LOOK_ROWS,
     MANNER_ROWS,
+    PERSON_NAME_KEY,
 )
 from athena.store import TWIN_TABLES
 
@@ -246,6 +248,7 @@ def _settings(db: sqlite3.Connection, left_out: list[ExportLeftOut]) -> ExportSe
 
     out: ExportSettings = {
         "look": cast("Look", pick(LOOK_ROWS, DEFAULT_LOOK)),
+        "person": person.read(raw.get(PERSON_NAME_KEY, "")),
         "manner": cast("Manner", pick(MANNER_ROWS, DEFAULT_MANNER)),
         "memory": _memory(raw.get(EPISODE_DAYS_KEY, "")),
         "active_space_id": raw.get(ACTIVE_SPACE_KEY, ""),
@@ -254,7 +257,7 @@ def _settings(db: sqlite3.Connection, left_out: list[ExportLeftOut]) -> ExportSe
         out["engine"] = cast("EngineId", raw[ENGINE_KEY])
         if raw.get(ENGINE_MODEL_KEY, "").strip():
             out["engine_model"] = raw[ENGINE_MODEL_KEY].strip()
-    known = {ACTIVE_SPACE_KEY, ENGINE_KEY, ENGINE_MODEL_KEY, EPISODE_DAYS_KEY}
+    known = {ACTIVE_SPACE_KEY, ENGINE_KEY, ENGINE_MODEL_KEY, EPISODE_DAYS_KEY, PERSON_NAME_KEY}
     known |= {key for key, _ in LOOK_ROWS.values()} | {key for key, _ in MANNER_ROWS.values()}
     for key in sorted(set(raw) - known):
         left_out.append(
@@ -315,7 +318,13 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
 
 
 def _settings_empty() -> ExportSettings:
-    return {"look": {**DEFAULT_LOOK}, "manner": {**DEFAULT_MANNER}, "memory": {}, "active_space_id": ""}
+    return {
+        "look": {**DEFAULT_LOOK},
+        "person": {"name": ""},
+        "manner": {**DEFAULT_MANNER},
+        "memory": {},
+        "active_space_id": "",
+    }
 
 
 def read_only(path: Path) -> sqlite3.Connection:

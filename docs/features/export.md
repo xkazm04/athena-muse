@@ -21,8 +21,8 @@ The bundle is `{manifest, settings, data}` (`ExportBundle`, schema `EXPORT_SCHEM
 
 - `manifest`: `format` (`athena-export`), `schema`, the daemon `version`, when it was `exported`,
   the rows per section, and `left_out`: every thing not carried, each with why, in plain words.
-- `settings`: the look, Athena's manner, memory's retention, the engine chosen (when one was) and
-  the active project. Never a key.
+- `settings`: the look (her form with it), Athena's manner, what she calls the person, memory's retention, the engine
+  chosen (when one was) and the active project. Never a key.
 - `data`: rows per section, JSON text read back into JSON: projects (`spaces`), `memory` (whole
   text, with provenance), conversations (`turns`), `cards`, `records`, `reports` and
   `report_pins` (the report layouts), `report_rejections` (why a composition was refused, ADR 0044), `report_shares` (which parts and fields an outside host may see), `routines` and their runs, the twins and all their parts

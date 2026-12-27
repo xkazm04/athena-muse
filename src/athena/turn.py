@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, briefs, clock, language, manner, regions, spoken, taint, told
+from athena import admission, briefs, clock, language, manner, person, regions, spoken, taint, told
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -327,6 +327,9 @@ def _frame(
     memory only: the app reaches projects by name, and core is none of them. `aloud` is the section
     asking for her spoken line (`spoken.section`), given while speaking is on."""
     parts = [LAW, manner.instructions(daemon.settings.manner())]
+    # ADR 0110: whom she talks with; an app that asks is not that person
+    if by_app is None and (called := person.line(daemon.settings)) is not None:
+        parts.append(called)
     if (words := language.reply_lines(language.of(daemon.settings))) is not None:  # ADR 0089
         parts.append(words)
     if aloud is not None:  # voicelines: what she says aloud follows the talking tone
