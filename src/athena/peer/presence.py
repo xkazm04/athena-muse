@@ -97,6 +97,9 @@ class PresenceProbe:
         self._vitals: dict[str, tuple[VitalsView | None, datetime]] = {}
         #: This PC's own snapshot, for its hello and ``GET /devices`` (the vitals service sets it).
         self.own_vitals: Callable[[], VitalsView | None] = lambda: None
+        #: Who else reads each look at a paired PC (ADR 0118): its id, the status, and the hello's body
+        #: when it answered. What is in it is the peer's word: the reader types it again.
+        self.readers: list[Callable[[str, int, Mapping[str, Any] | None], None]] = []
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -233,7 +236,19 @@ class PresenceProbe:
                     changed.append(peer_id)
         for peer_id in changed:
             self.host.publish("peer.changed", peer_id=peer_id)
+        for (peer_id, _, _), (status, body) in zip(targets, answered, strict=True):
+            for read in self.readers:
+                self._read(read, peer_id, status, body)
         return changed
+
+    @staticmethod
+    def _read(read: Callable[..., None], peer_id: str, status: int, body: Mapping[str, Any] | None) -> None:
+        from athena.peer.listener import log
+
+        try:
+            read(peer_id, status, body)
+        except Exception as exc:  # a reader's bug costs neither the verdicts nor the other readers
+            log(f"reading a hello raised {type(exc).__name__}")
 
     def _say_hello(self, url: str, token: str) -> HelloAnswer:
         try:

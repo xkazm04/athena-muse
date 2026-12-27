@@ -19,7 +19,7 @@ from athena.clock import iso, parse_iso
 from athena.contracts import EngineId, UsageHistory, UsagePlan, UsagePlanState, UsageReading, UsageWindow
 from athena.engine import known
 from athena.errors import ApiError
-from athena.usage.accounts import Accounts, source_of
+from athena.usage.accounts import DEFAULT_ID, Accounts, mark, source_of
 from athena.usage.pace import SAME_RESET, Point, elapsed, outlook, same_window
 from athena.usage.params import Params
 from athena.usage.readers import (
@@ -71,6 +71,22 @@ class Plans:
     def _program(self, engine: PlanEngine) -> str | None:
         programs = self._accounts.programs
         return programs.claude() if engine == "claude_code" else programs.codex()
+
+    def who(self, source: str) -> str | None:
+        """The mark of the account a plan belongs to, by which the person's other computers know it as the
+        same one (ADR 0118); None while nobody said whose it is."""
+        if source == CODEX:
+            rows = self._store.query("SELECT body FROM usage_sources WHERE id = ?", (source,))
+            who = _kept(rows[0]["body"]).get("who") if rows else None
+            return who if isinstance(who, str) else None
+        account = source.removeprefix(source_of(""))
+        email = next((a.get("email") for a in self._accounts.rows() if a["id"] == account), None)
+        return mark("claude_code", email) if email else None
+
+    @staticmethod
+    def is_own(source: str) -> bool:
+        """The account the computer itself is signed in to, which the person gave no name."""
+        return source == source_of(DEFAULT_ID)
 
     # --- the view -------------------------------------------------------------------------------------
 
@@ -141,10 +157,14 @@ class Plans:
             return "unread", str(said) if said else "This plan was not read yet."
         if said:
             return "stale", f"{said} These are the figures from before."
-        # A reading from later than now means the clock was set back: its age is not known.
-        if not -SAME_RESET <= now - last_ok <= self._params.number("stale_rounds") * self._every():
+        if self.too_old(last_ok, now):
             return "stale", "This plan was not read for a while, so the figures may be out of date."
         return "ok", None
+
+    def too_old(self, read_at: datetime, now: datetime) -> bool:
+        """Whether figures read then still stand. A reading from later than now means the clock was set back:
+        its age is not known."""
+        return not -SAME_RESET <= now - read_at <= self._params.number("stale_rounds") * self._every()
 
     def _every(self) -> timedelta:
         return timedelta(minutes=self._params.number("poll_min"))
@@ -296,6 +316,8 @@ class Plans:
         body: dict[str, Any] = {"windows": []}
         if reading.plan is not None:
             body["plan"] = reading.plan
+        if reading.account is not None:
+            body["who"] = mark("codex", reading.account)
         with self._store.tx() as db:
             if not self._there(source):
                 return

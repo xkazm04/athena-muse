@@ -342,6 +342,37 @@ class ProjectsAnswer(TypedDict):
     items: list[SharedProject]
 
 
+#: Whether a friend's Athena is there (ADR 0118). ``online``: it answered or wrote a moment ago, sealed,
+#: which only theirs can; ``away``: it did not answer, or nobody asked for a while; ``by_file``: they gave
+#: no address, so it cannot be known; ``refused``: it takes nothing from this computer.
+FriendState = Literal["online", "away", "by_file", "refused"]
+
+
+class FriendProject(TypedDict):
+    """A project shared with a friend, on this computer."""
+
+    space_id: str
+    name: str
+
+
+class FriendItem(TypedDict):
+    """A person this Athena exchanges parcels with directly. Nothing here says what they do."""
+
+    fp: str
+    name: str  # as they named themselves last
+    state: FriendState
+    heard: NotRequired[str]  # when their Athena last answered or wrote
+    projects: list[FriendProject]
+
+
+class FriendsAnswer(TypedDict):
+    """GET /people/friends, and POST /people/friends/ask, which asks each of them first."""
+
+    items: list[FriendItem]  # those online first, each group by name
+    online: int
+    every_s: int  # a window that shows them asks this often
+
+
 class BundleAnswer(TypedDict):
     """POST /people/bundles/export and /people/bundles/import."""
 

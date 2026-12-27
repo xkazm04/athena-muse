@@ -1595,6 +1595,88 @@ export interface UsageView {
   holding: UsageHold[];
 }
 
+// What she can think with on all of the person's computers (ADR 0118).
+export type UsageWayKind = "plan" | "key" | "local";
+/**
+ * How much room a way has, by the settings the notices go by. `low`: at this pace it runs out well before it
+ * starts again, or most of its budget is spent (est.). `out`: used up to where routines wait. `unknown`: no
+ * figure stands now; the way's `state` says why, and with `ok` a window that just began was not read yet.
+ */
+export type UsageRoom = "ok" | "low" | "out" | "unknown";
+
+/** One of the person's computers. `peer_id` and `said` are omitted for the one that answers. */
+export interface UsageOn {
+  name: string;
+  /** it answers now */
+  online: boolean;
+  /** its Athena goes this way, by her Settings there or by an open project's own choice */
+  in_use: boolean;
+  /** what she thinks with there when it is in use; Settings' own first */
+  model?: string;
+  peer_id?: string;
+  /** when it last told of its ways */
+  said?: string;
+}
+
+/** What a key cost this calendar month (UTC) on one computer: the calls of the Athena there, est. */
+export interface UsageSpent {
+  /** YYYY-MM */
+  month: string;
+  spent_usd: number;
+  /** calls running now */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end */
+  forecast_usd?: number;
+  unpriced_calls?: number;
+}
+
+/**
+ * One way Athena can think: a provider's plan, a key of the person's, or a model on a computer of theirs.
+ * A plan several of their computers are signed in to is one way, with its newest reading. A key's calls are
+ * counted by each computer, so a key is a way on each.
+ */
+export interface UsageWay {
+  /** A plan's source, `key:<provider>`, `plan:muse_code` or `local`; after `<peer_id>/` when it is not here. */
+  id: string;
+  kind: UsageWayKind;
+  engine: EngineId;
+  /** omitted for a local model */
+  provider?: UsageProvider;
+  /** the computer that answers first */
+  on: UsageOn[];
+  /** of the newest reading; `ok` for a key and a local model */
+  state: UsagePlanState;
+  room: UsageRoom;
+  /** the person's own name for the account */
+  name?: string;
+  /** the plan's name as its program says it */
+  plan?: string;
+  /** a plan's */
+  windows: UsageWindow[];
+  /** the id of the window that ends her work first */
+  first?: string;
+  /** `out`: when there is room again, if that is known */
+  until?: string;
+  /** routines that can wait are held for it on this computer */
+  holds?: boolean;
+  /** a key's */
+  spent?: UsageSpent;
+}
+
+/**
+ * GET /usage/across: every way on this computer and on those paired with it, in one lasting order; and
+ * the paired computers whose ways are not known.
+ */
+export interface UsageAcross {
+  ways: UsageWay[];
+  silent: UsageOn[];
+}
+
 /**
  * One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
  * when none is set.
@@ -6945,6 +7027,38 @@ export interface SharedProject {
 export interface ProjectsAnswer {
   items: SharedProject[];
 }
+/**
+ * Whether a friend's Athena is there (ADR 0118). ``online``: it answered or wrote a moment ago, sealed,
+ * which only theirs can; ``away``: it did not answer, or nobody asked for a while; ``by_file``: they gave
+ * no address, so it cannot be known; ``refused``: it takes nothing from this computer.
+ */
+export type FriendState = "online" | "away" | "by_file" | "refused";
+
+/** A project shared with a friend, on this computer. */
+export interface FriendProject {
+  space_id: string;
+  name: string;
+}
+
+/** A person this Athena exchanges parcels with directly. Nothing here says what they do. */
+export interface FriendItem {
+  fp: string;
+  /** as they named themselves last */
+  name: string;
+  state: FriendState;
+  /** when their Athena last answered or wrote */
+  heard?: string;
+  projects: FriendProject[];
+}
+
+/** GET /people/friends, and POST /people/friends/ask, which asks each of them first. */
+export interface FriendsAnswer {
+  /** those online first, each group by name */
+  items: FriendItem[];
+  online: number;
+  /** a window that shows them asks this often */
+  every_s: number;
+}
 
 /** POST /people/bundles/export and /people/bundles/import. */
 export interface BundleAnswer {
@@ -7035,6 +7149,8 @@ export type AppEventType =
   | "voice_session"
   | "links"
   | "usage"
+  /** ADR 0118 */
+  | "friends"
   /** ADR 0101 (Think lab) */
   | "lab_changed"
   /** ADR 0104 */
@@ -7079,6 +7195,7 @@ export interface FindsNotice {
  * voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
  * window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
  * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+ * friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
  * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
@@ -8243,6 +8360,8 @@ export const ROUTES = {
   people_leave: "/people/projects/{share_id}/leave",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
+  people_friends: "/people/friends",
+  people_friends_ask: "/people/friends/ask",
   // the project build-up (ADR 0080)
   buildups: "/buildups",
   buildup: "/buildups/{id}",
@@ -8301,6 +8420,7 @@ export const ROUTES = {
   voice_live_file: "/voice/live/{part}/{name}",
   usage: "/usage",
   usage_refresh: "/usage/refresh",
+  usage_across: "/usage/across",
   usage_history: "/usage/history",
   usage_settings: "/usage/settings",
   usage_accounts: "/usage/accounts",

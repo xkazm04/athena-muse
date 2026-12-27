@@ -115,6 +115,8 @@ import {
   type TickBody,
   type TrackVerdictBody,
   type TwinSetupEvent,
+  type FriendsAnswer,
+  type UsageAcross,
   type UsageAccountBody,
   type UsageAccountList,
   type UsageAdminKeyBody,
@@ -614,6 +616,8 @@ export const routineRuns = async (id: string) =>
 // Usage (ADR 0071, ADR 0072): plan limits, key budgets and Claude accounts. A setting answers every setting
 // and an account change every account, so the page shows what was stored. An admin key is sent once.
 export const usage = () => request<UsageView>("GET", ROUTES.usage);
+/** Every way she can think, on this computer and on those paired with it (ADR 0118). */
+export const usageAcross = () => request<UsageAcross>("GET", ROUTES.usage_across);
 /** Reads every watched plan and cost report now; it starts programs, so it may take a while. */
 export const refreshUsage = () => request<UsageView>("POST", ROUTES.usage_refresh);
 export const usageHistory = (source: string, window: string, days?: number) =>
@@ -749,6 +753,11 @@ export const exportPeopleBundle = (body: BundleExportBody = {}) =>
   request<BundleAnswer>("POST", ROUTES.people_bundle_export, body);
 export const importPeopleBundle = (bundleB64: string) =>
   request<BundleAnswer>("POST", ROUTES.people_bundle_import, { bundle_b64: bundleB64 } satisfies BundleImportBody);
+
+/** The people this Athena exchanges parcels with, and whose Athena is there, by the last exchanges (ADR 0118). */
+export const friends = () => request<FriendsAnswer>("GET", ROUTES.people_friends);
+/** The same after each of them was asked. One who does not answer costs four seconds, all of them together. */
+export const askFriends = () => request<FriendsAnswer>("POST", ROUTES.people_friends_ask);
 
 // Connected accounts (ADR 0008): Google sign-in runs in the browser, so `connect` starts a flow to watch.
 export const connections = async () => (await request<ConnectionList>("GET", ROUTES.connectors)).connections;

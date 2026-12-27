@@ -1,0 +1,417 @@
+"""What stands in the bar of a made-up life while `home_fixture.py` serves it: what she can think with, the
+person's other computers, and their friends (ADR 0118). All of it is invented.
+
+Nothing here reaches anything of the person's. The programs are a stand-in that prints what Claude Code and
+Codex were captured printing, with made-up figures, so neither is started. The other computers exist only in
+this process: their hello is made up here, no overlay is ever found, and so nothing listens. The friends have
+no address, so nothing goes out to them, and who of them is there is a list. What is written into the folder
+(the readings of the plans, an account, a project shared with a friend) does nothing by itself when the folder
+is opened another way: no plan is watched then, and a friend is known by file only."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from pathlib import Path
+from typing import Any
+
+from athena import clock
+from athena.app import Daemon
+from athena.connectors.seal import MemorySeal
+from athena.engine.cli import CliCall, CliResult
+from athena.peer.listener import PeerHost
+from athena.peer.overlay import Overlay
+from athena.people import roster, streams
+from athena.people.friends import Friends, _Friend
+from athena.people.keys import Keys
+from athena.usage.accounts import DEFAULT_ID, mark, source_of
+from athena.usage.readers import Programs
+
+HOUR = timedelta(hours=1)
+CAPTURED = Path(__file__).resolve().parent.parent / "tests/fixtures"
+MODEL = "claude-opus-5-5"
+CLAUDE, STUDIO_CLAUDE, CHATGPT = "robin@home.example", "studio@home.example", "made-up-chatgpt-account"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+@dataclass(frozen=True)
+class Limit:
+    """One limit of a plan: used so far, how much of it a day at the pace of late, when it starts again."""
+
+    ident: str  # session, week or week:<model>
+    used: float
+    a_day: float
+    hours: float
+
+    @property
+    def length(self) -> timedelta:
+        return timedelta(hours=5) if self.ident == "session" else timedelta(days=7)
+
+    def at(self, when: datetime, filled: datetime) -> tuple[int, datetime]:
+        """How much is used at `when`, and the reset it counts to. Before and after this window there were
+        others, each from nothing."""
+        ends, a_second = filled + timedelta(hours=self.hours), self.a_day / 86400
+        this = True
+        while when < ends - self.length:
+            ends, this = ends - self.length, False
+        while when >= ends:
+            ends, this = ends + self.length, False
+        if this:
+            used = self.used - a_second * (filled - when).total_seconds()
+        else:
+            used = a_second * (when - (ends - self.length)).total_seconds()
+        return round(min(100.0, max(0.0, used))), ends
+
+
+@dataclass(frozen=True)
+class Plan:
+    account: str
+    limits: tuple[Limit, ...]
+
+
+@dataclass(frozen=True)
+class Computer:
+    name: str
+    kind: str = "pc"
+    on: bool = True
+    seen: timedelta = timedelta(0)  # how long ago it last called here
+    ways: Callable[[datetime], list[dict[str, Any]]] | None = None  # None: an Athena too old to tell
+
+
+@dataclass(frozen=True)
+class Someone:
+    name: str
+    projects: tuple[str, ...]
+    there: bool = False
+    heard: timedelta | None = None  # how long ago their words last came
+    by_file: bool = False
+
+
+@dataclass(frozen=True)
+class Around:
+    claude: tuple[Plan, ...]  # the computer's own account first; the last one is in use
+    codex: Plan | None = None
+    keys: tuple[dict[str, Any], ...] = ()
+    computers: tuple[Computer, ...] = ()
+    friends: tuple[Someone, ...] = ()
+
+
+# --- the lives ------------------------------------------------------------------------------------------
+
+
+def _key(provider: str, spent: float, budget: float | None, ahead: float) -> dict[str, Any]:
+    out: dict[str, Any] = {"provider": provider, "spent_usd": spent, "held_usd": 0.0, "forecast_usd": ahead}
+    return out if budget is None else out | {"budget_usd": budget, "used_pct": round(spent / budget * 100, 6)}
+
+
+def _month_of(key: dict[str, Any], now: datetime) -> dict[str, Any]:
+    said = {k: v for k, v in key.items() if k != "provider"}
+    return said | {"month": f"{now.astimezone(UTC):%Y-%m}", "cost_estimated": True}
+
+
+def _told(
+    ident: str, engine: str, plan: Plan | None, filled: datetime, now: datetime, **more: Any
+) -> dict[str, Any]:
+    """One way as another computer says it in its hello (`usage/across.py`)."""
+    out: dict[str, Any] = {"id": ident, "engine": engine, "state": "ok", "in_use": False} | more
+    if plan is not None:
+        read = now - timedelta(minutes=4)
+        said = {limit.ident: limit.at(read, filled) for limit in plan.limits}
+        out["who"] = mark(engine, plan.account)  # type: ignore[arg-type]
+        out["windows"] = [
+            {
+                "id": limit.ident,
+                "used_pct": said[limit.ident][0],
+                "resets_at": clock.iso(said[limit.ident][1]),
+                "length_s": int(limit.length.total_seconds()),
+                "read_at": clock.iso(read),
+                "pace": "on_pace",
+            }
+            for limit in plan.limits
+        ]
+    return out
+
+
+HOME_PLAN = Plan(
+    CLAUDE, (Limit("session", 38, 190, 1.9), Limit("week", 62, 9, 40), Limit("week:fable", 17, 2, 40))
+)
+GPT_PLAN = Plan(CHATGPT, (Limit("week", 81, 10.5, 72),))
+FULL_PLAN = Plan(STUDIO_CLAUDE, (Limit("session", 71, 310, 0.7), Limit("week", 97, 11, 19)))
+SPARE_PLAN = Plan(CLAUDE, (Limit("session", 12, 60, 3.2), Limit("week", 34, 5, 100)))
+QUIET_GPT = Plan(CHATGPT, (Limit("week", 47, 6, 88),))
+
+
+def month(filled: datetime) -> Around:
+    """Two plans and a key; a laptop that is on, a phone; five friends, three of them there."""
+
+    def laptop(now: datetime) -> list[dict[str, Any]]:
+        return [
+            _told(source_of(DEFAULT_ID), "claude_code", HOME_PLAN, filled, now),
+            _told("plan:codex", "codex", GPT_PLAN, filled, now, in_use=True, model="gpt-5.5-codex"),
+        ]
+
+    return Around(
+        claude=(HOME_PLAN,),
+        codex=GPT_PLAN,
+        keys=(_key("anthropic", 11.4, 20.0, 13.1),),
+        computers=(
+            Computer("Laptop", ways=laptop),
+            Computer("Phone", kind="phone", seen=timedelta(minutes=20)),
+        ),
+        friends=(
+            Someone("Jana", ("Dinners", "Japan in May"), there=True),
+            Someone("Petr", ("Dinners",), there=True),
+            Someone("Klára", ("The studio's site",), there=True),
+            Someone("Tomáš", ("Japan in May",), heard=timedelta(days=3)),
+            Someone("Martin", ("The studio's site",), heard=timedelta(days=9), by_file=True),
+        ),
+    )
+
+
+def years(filled: datetime) -> Around:
+    """Every provider and every way; five other devices; two dozen friends."""
+
+    def laptop(now: datetime) -> list[dict[str, Any]]:
+        return [
+            _told(source_of(DEFAULT_ID), "claude_code", SPARE_PLAN, filled, now),
+            _told("plan:codex", "codex", QUIET_GPT, filled, now, in_use=True, model="gpt-5.5-codex"),
+        ]
+
+    def studio(now: datetime) -> list[dict[str, Any]]:
+        openai = _month_of(_key("openai", 41.2, 50.0, 47.0), now)
+        return [
+            _told("plan:muse_code", "muse_code", None, filled, now, state="unread"),
+            _told("key:openai", "openai_api", None, filled, now, spent=openai),
+            _told("local", "local", None, filled, now, in_use=True, model="qwen3-coder-30b"),
+        ]
+
+    house, away = ("Dinners", "Allotment"), timedelta(days=1)
+    return Around(
+        claude=(SPARE_PLAN, FULL_PLAN),
+        codex=QUIET_GPT,
+        keys=(_key("anthropic", 4.1, None, 4.7), _key("meta", 1.2, 10.0, 1.4)),
+        computers=(
+            Computer("Laptop", ways=laptop),
+            Computer("Studio PC", ways=studio),
+            Computer("Attic PC", on=False, seen=3 * away),
+            Computer("Phone", kind="phone", seen=timedelta(minutes=6)),
+            Computer("Tablet", kind="phone", seen=11 * away),
+        ),
+        friends=(
+            Someone("Jana", ("Dinners", "Japan in May"), there=True),
+            Someone("Petr", house, there=True),
+            Someone("Lucie", ("Allotment",), there=True),
+            Someone("Klára", ("The studio's site",), there=True),
+            Someone("Lenka", ("Choir bookings",), there=True),
+            Someone("Father Marek", ("Choir bookings",), there=True),
+            Someone("Eva", ("Letters to the council",), there=True),
+            Someone("Tomáš", ("Japan in May",), heard=3 * HOUR),
+            Someone("Ondřej", ("Thesis on river towns",), heard=9 * HOUR),
+            Someone("Dr. Veselá", ("Thesis on river towns",), heard=away),
+            Someone("Ms. Králová", ("Letters to the council",), heard=2 * away),
+            Someone("Martin", ("The studio's site",), heard=9 * away, by_file=True),
+            Someone("Grandma", ("Dinners",), heard=20 * away, by_file=True),
+            *(
+                Someone(name, ("Choir bookings",), heard=n * 5 * HOUR)
+                for n, name in enumerate(
+                    (
+                        "Alžběta",
+                        "Božena",
+                        "Cyril",
+                        "Dorota",
+                        "František",
+                        "Hedvika",
+                        "Ignác",
+                        "Karolína",
+                        "Ludvík",
+                    ),
+                    start=1,
+                )
+            ),
+            Someone("سامي", ("Dinners",), heard=6 * away),
+        ),
+    )
+
+
+def evening(_: datetime) -> Around:
+    """The first evening: one plan, no other computer, nobody."""
+    return Around(claude=(Plan(CLAUDE, (Limit("session", 21, 110, 3.4), Limit("week", 8, 6, 151))),))
+
+
+LIVES = {"evening": evening, "month": month, "years": years}
+
+
+# --- the programs ---------------------------------------------------------------------------------------
+
+
+class Printed(Programs):
+    """Claude Code and Codex as they were captured printing, with a life's figures."""
+
+    def __init__(self, around: Around, filled: datetime) -> None:
+        super().__init__(run=self.answer, launch=lambda _call, _closed: False)
+        self.around, self.filled = around, filled
+        self.when: datetime | None = None  # another moment than now, for the readings of the last days
+        self.said = {
+            n: json.loads((CAPTURED / f"usage_{n}.json").read_text("utf-8")) for n in ("claude", "codex")
+        }
+
+    def claude(self) -> str | None:
+        return "claude"
+
+    def codex(self) -> str | None:
+        return "codex" if self.around.codex is not None else None
+
+    def answer(self, call: CliCall) -> CliResult:
+        now = self.when or clock.now()
+        if call.argv[1] == "app-server":
+            return self._prints(self._codex(now))
+        # the computer's own account has no folder named; the one other is the one in use
+        plan = self.around.claude[-1 if (call.env or {}).get("CLAUDE_CONFIG_DIR") else 0]
+        if call.argv[1] == "auth":
+            return self._prints(
+                {"loggedIn": True, "authMethod": "claude.ai", "email": plan.account, "planTier": "Max"}
+            )
+        lines = ["You are currently using your subscription to power your Claude Code usage", ""]
+        for limit in plan.limits:
+            used, ends = limit.at(now, self.filled)
+            of = {"session": "session", "week": "week (all models)"}.get(
+                limit.ident, f"week ({limit.ident.removeprefix('week:').capitalize()})"
+            )
+            hour = f"{ends.hour % 12 or 12}:{ends.minute:02}{'am' if ends.hour < 12 else 'pm'}"
+            lines.append(
+                f"Current {of}: {used}% used · resets {MONTHS[ends.month - 1]} {ends.day}, {hour} (UTC)"
+            )
+        return self._prints(self.said["claude"] | {"result": "\n".join(lines)})
+
+    def _codex(self, now: datetime) -> dict[str, Any]:
+        assert self.around.codex is not None
+        used, ends = self.around.codex.limits[0].at(now, self.filled)
+        said: dict[str, Any] = json.loads(json.dumps(self.said["codex"]))
+        said["result"]["rateLimits"]["primary"] |= {"usedPercent": used, "resetsAt": int(ends.timestamp())}
+        said["result"]["rateLimits"]["planType"] = "Plus"
+        said["result"]["accountId"] = self.around.codex.account
+        return said
+
+    @staticmethod
+    def _prints(answer: dict[str, Any]) -> CliResult:
+        return CliResult([json.dumps(answer)], "", 0)
+
+
+def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
+    """Both plans watched and read once an hour for the last day and a half, and Claude in use."""
+    usage = daemon.usage
+    programs = Printed(around, filled)
+    usage.accounts.programs = programs
+    for plan in around.claude[1:]:
+        rows = usage.accounts.add({"label": plan.account.split("@")[0].capitalize()})
+        usage.accounts.use(rows[-1]["id"])
+    kept = usage.params.get
+    watched = {"watch.claude_code": "on", "watch.codex": "on" if around.codex is not None else "off"}
+    usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
+    for back in range(36, -1, -1):
+        programs.when = filled - back * HOUR
+        usage.plans.poll(daemon, force=True, now=programs.when)
+    programs.when = None
+    usage.acting.runs = lambda _daemon: {"claude_code": MODEL}  # type: ignore[method-assign]
+    usage.acting.holding = lambda d, now=None: [  # type: ignore[method-assign]
+        held for held in [usage.acting.hold(d, "claude_code", MODEL, now)] if held is not None
+    ]
+    usage.money.view = lambda _daemon, now=None: [  # type: ignore[method-assign]
+        {"provider": k["provider"], "real": {"state": "no_key", "tried": False}}
+        | _month_of(k, now or clock.now())
+        for k in around.keys
+    ]
+
+
+# --- the computers --------------------------------------------------------------------------------------
+
+
+def _computers(daemon: Daemon, around: Around, folder: Path, filled: datetime) -> None:
+    moment: datetime | None = None
+    host = PeerHost(
+        folder / "made-up-computers",
+        probe=lambda: Overlay("absent"),
+        seal=MemorySeal(),
+        now=lambda: moment or datetime.now(UTC),
+    )
+    host.identity.rename("Desk")
+    named: dict[str, Computer] = {}
+    for n, computer in enumerate(around.computers):
+        peer_id, token = f"dev_{n:012x}", f"made-up-{n}"
+        moment = filled - computer.seen
+        host.registry.admit(
+            peer_id, name=computer.name, kind=computer.kind, grants=["chat"], token=token, expires_days=None
+        )
+        host.registry.touch(peer_id)
+        if computer.kind == "pc":
+            named[token] = computer
+            host.keys.keep(peer_id, "http://127.0.0.1:9", token)  # never asked: the hello is made up
+    moment = None
+
+    def hello(_url: str, token: str) -> tuple[int, dict[str, Any] | None]:
+        computer = named[token]
+        if not computer.on:
+            return 0, None
+        said = {"ok": True, "name": computer.name}
+        return 200, said if computer.ways is None else said | {"usage": computer.ways(clock.now())}
+
+    host.presence.hello = hello
+    host.presence.overlay = frozenset
+    daemon.peers = host
+
+
+# --- the friends ------------------------------------------------------------------------------------------
+
+
+class MadeUp(Friends):
+    """Friends who are there by a list. Asking them asks nobody."""
+
+    def __init__(self, there: frozenset[str], by_file: frozenset[str]) -> None:
+        super().__init__()
+        self.there, self.by_file = there, by_file
+
+    def _friends(self, daemon: Daemon) -> dict[str, _Friend]:
+        found = super()._friends(daemon)
+        for fp, friend in found.items():
+            friend.ways = [] if fp in self.by_file else [("", "")]
+        return found
+
+    def _ask(self, daemon: Daemon, share_id: str, fp: str, url: str) -> None:  # type: ignore[override]
+        (self.met if fp in self.there else self.missed)(daemon, fp)
+
+
+def _friends(daemon: Daemon, around: Around, ids: dict[str, str], filled: datetime) -> None:
+    keys = {f.name: Keys(sha256(f"made up {f.name}".encode()).digest()) for f in around.friends}
+    for project in dict.fromkeys(p for f in around.friends for p in f.projects):
+        share = streams.share(daemon, ids[project], "Robin")
+        for friend in (f for f in around.friends if project in f.projects):
+            who = keys[friend.name]
+            daemon.store.run(
+                "INSERT INTO people_members(share_id, fp, name, pub, role, state, added, rank) "
+                "VALUES (?, ?, ?, ?, 'contributor', 'active', ?, 1)",
+                (share, who.fingerprint, friend.name, who.public_b64, clock.iso(filled - 20 * 24 * HOUR)),
+            )
+            heard = clock.iso(filled - (friend.heard or timedelta(minutes=2)))
+            daemon.store.run(
+                "INSERT INTO people_links(share_id, fp, heard) VALUES (?, ?, ?)",
+                (share, who.fingerprint, heard),
+            )
+    daemon.friends = MadeUp(
+        frozenset(keys[f.name].fingerprint for f in around.friends if f.there),
+        frozenset(keys[f.name].fingerprint for f in around.friends if f.by_file),
+    )
+
+
+def put(daemon: Daemon, life: str, ids: dict[str, str], folder: Path) -> None:
+    """Puts a life's surroundings into a daemon that is about to be served."""
+    filled = clock.now().replace(microsecond=0)
+    around = LIVES[life](filled)
+    _plans(daemon, around, filled)
+    if around.computers:
+        _computers(daemon, around, folder, filled)
+    if around.friends:
+        roster.keys_for(daemon)
+        _friends(daemon, around, ids, filled)

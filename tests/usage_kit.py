@@ -1,7 +1,10 @@
-"""Plans and keys with a limit, read by fake readers at a fixed time."""
+"""Plans and keys with a limit, read by fake readers at a fixed time; and a stand-in for the two programs
+that answers with the real captures."""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -11,9 +14,17 @@ import pytest
 from athena import clock
 from athena.app import Daemon
 from athena.contracts import EngineId, UsageAccount, UsageKey, UsagePlan, UsageProvider, UsageWindow
+from athena.engine.cli import CliCall, CliResult
 from athena.errors import ApiError
 from athena.usage.acting import Acting
 
+FIXTURES = Path(__file__).parent / "fixtures"
+CLAUDE: dict[str, Any] = json.loads((FIXTURES / "usage_claude.json").read_text(encoding="utf-8"))
+SIGNED_OUT: dict[str, Any] = json.loads(
+    (FIXTURES / "usage_claude_signed_out.json").read_text(encoding="utf-8")
+)
+CODEX_SAID: dict[str, Any] = json.loads((FIXTURES / "usage_codex.json").read_text(encoding="utf-8"))
+STATUS = {"loggedIn": True, "authMethod": "claude.ai", "email": "someone@example.com", "planTier": "max_20x"}
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)  # a Wednesday
 
 
@@ -143,3 +154,46 @@ def fakes(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> Fakes:
 
 def held(daemon: Daemon, engine: EngineId = "claude_code", model: str = "claude-fable-5-2") -> Any:
     return daemon.usage.acting.hold(daemon, engine, model, NOW)
+
+
+class Said:
+    """What each program answers now, and every call made. An EngineError is raised, not answered."""
+
+    def __init__(self) -> None:
+        self.claude: dict[str, Any] | Exception = CLAUDE
+        self.codex: dict[str, Any] | Exception = CODEX_SAID
+        self.status: dict[str, Any] | Exception = STATUS
+        self.calls: list[CliCall] = []
+
+    def __call__(self, call: CliCall) -> CliResult:
+        self.calls.append(call)
+        kind = self.kind(call)
+        answer = {"codex": self.codex, "status": self.status, "claude": self.claude}[kind]
+        if isinstance(answer, Exception):
+            raise answer
+        return CliResult([json.dumps(answer)], "", 0)
+
+    @staticmethod
+    def kind(call: CliCall) -> str:
+        if call.argv[1] == "app-server":
+            return "codex"
+        return "status" if call.argv[1] == "auth" else "claude"
+
+    def took(self) -> list[str]:
+        """The kinds of call made since this was last asked."""
+        kinds, self.calls = [self.kind(c) for c in self.calls], []
+        return kinds
+
+    def week(self, used: int, resets: str = "Dec 27, 4pm (UTC)") -> None:
+        self.claude = CLAUDE | {"result": f"Current week (all models): {used}% used · resets {resets}"}
+
+
+@pytest.fixture
+def said(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> Iterator[Said]:
+    """Both programs on the computer, both plans watched."""
+    monkeypatch.setattr("athena.engine.cli.which", lambda name: name)
+    fake = Said()
+    daemon.usage.accounts.programs.run = fake
+    for engine in ("claude_code", "codex"):
+        daemon.usage.params.set(f"watch.{engine}", "on")
+    yield fake

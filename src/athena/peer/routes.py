@@ -44,7 +44,15 @@ MAX_TOKEN_CHARS = 256
 
 def hello(host: PeerHost, request: PeerRequest) -> Reply:
     me = host.identity.identity
+    more: dict[str, Any] = {}
+    asks = request.peer
+    for part in host.hello_to_pc if asks is not None and asks.kind == "pc" else ():
+        try:
+            more |= part()
+        except Exception as exc:  # one part's trouble never makes this computer look asleep
+            log(f"a part of the hello raised {type(exc).__name__}")
     return 200, {
+        **more,
         "ok": True,
         "device_id": me.device_id,
         "name": me.name,

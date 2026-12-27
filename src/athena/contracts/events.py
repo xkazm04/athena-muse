@@ -39,6 +39,7 @@ AppEventType = Literal[
     "voice_session",
     "links",
     "usage",
+    "friends",  # ADR 0118
     "lab_changed",  # ADR 0101 (Think lab)
     "buildup_changed",  # ADR 0104
     "standing_changed",  # ADR 0103
@@ -80,6 +81,7 @@ class AppEvent(TypedDict):
     voice: `voice` (a side's engine, state or download changed), or `live` (ADR 0112: a part of the
     window's own hearing and speaking did); voice_session: `session` (see VoiceNote);
     links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+    friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
     lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
     the revision drawn is newer; one that only changed what she is on carries the same revision).
     buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).

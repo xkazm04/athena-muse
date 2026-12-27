@@ -265,14 +265,19 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+    serve(daemon, args.data, args.port)
+
+
+def serve(daemon: Daemon, data: Path, port: int = 0) -> None:
+    """Serves an open daemon on loopback until it is stopped; the handshake in `data` says where."""
     token = os.environ.get("ATHENA_TOKEN") or secrets.token_urlsafe(32)
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("127.0.0.1", args.port))
+    sock.bind(("127.0.0.1", port))
     port = sock.getsockname()[1]
     daemon.mcp_url = f"http://127.0.0.1:{port}/mcp"
-    write_handshake(args.data, port, token)
+    write_handshake(data, port, token)
     print(f"athena-daemon listening on 127.0.0.1:{port}", flush=True)
 
     config = uvicorn.Config(create_app(daemon, token, app_origins()), log_level="warning", access_log=False)

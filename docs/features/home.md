@@ -212,16 +212,16 @@ Measured on 27 December 2026 on one Windows computer (ARM64), on disk, in the th
 
 | | First evening | A month | Three years |
 | --- | --- | --- | --- |
-| In the folder | 1 need, 6 turns | 6 projects, 836 turns | 40 projects and 3 needs, 100,034 turns, 20,800 records |
-| The first read | 2 ms | 11 ms | 31 ms |
-| 30 more, the median | 0.8 ms | 2.9 ms | 22.6 ms |
-| 30 more, the slowest | 1.5 ms | 4.6 ms | 27.0 ms |
-| SQL statements | 27 | 32 | 33 |
+| In the folder | 1 need, 6 turns | 6 projects, about 820 turns | 40 projects and 3 needs, about 100,000 turns, 20,800 records |
+| The first read | 3 ms | 9 ms | 33 ms |
+| 30 more, the median | 0.8 ms | 3.5 ms | 31.0 ms |
+| 30 more, the slowest | 1.0 ms | 6.1 ms | 35.3 ms |
+| SQL statements | 28 | 34 | 35 |
 
-- **The number of statements does not grow with the projects.** The 33rd is asked only while something may have happened
+- **The number of statements does not grow with the projects.** The 35th is asked only while something may have happened
   and nobody knows. A test holds it: the same number at 6 projects and at 40.
-- **Over HTTP**, on a connection that stays open, the three years took 26 ms in the median and 44 ms at most, of 40. The
-  answer was 12.6 KB.
+- **Over HTTP**, on a connection that stays open, the three years took 33 ms in the median and 39 ms at most, of 40. The
+  answer was 13.2 KB.
 - **Four indexes do it:** `turns_created`, `records_created`, `receipts_at` and `lab_rounds_created`. Without them the
   same read took 2,026 ms in the median, because the time of every turn there is was looked at.
 - **What the indexes cost.** In the three years they are 6.9 of 38.4 MB; the made-up answers there are short. With answers

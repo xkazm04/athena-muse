@@ -29,6 +29,7 @@ from athena.needs import lifecycle as needs
 from athena.operations import checkers
 from athena.peer.listener import PeerHost
 from athena.people import streams
+from athena.people.friends import Friends
 from athena.receipts import Receipts
 from athena.records.store import Records
 from athena.retention import finish_closes
@@ -81,6 +82,7 @@ class Daemon:
     awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
+    friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
 
     @classmethod
     def open(

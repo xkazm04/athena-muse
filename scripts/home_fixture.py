@@ -9,13 +9,14 @@ What is few is made by the daemon's own code (the needs by her scripted engine, 
 What is many is written straight into its tables, in the shape its stores write, with one pinned seed: the
 same moment gives the same words, the same counts and the same times. All times are counted from the moment
 the folder is filled, so the page has a last night and a tomorrow; a day later it is a day old. Every person,
-place, figure and address is invented, and every name says simulated.
+place, figure and address is invented, and every project's name says simulated.
 
 The folder does nothing by itself, whoever opens it. Its addresses end in `.example`, where nothing answers;
 every project's engine is the scripted one; its twin has no account to write from; and the code folder of
 the night's work only looks like a repository: git refuses it before an agent is started. `--serve` also
 keeps the routines, the twin and the night from running at all (`ATHENA_TWIN_POLL=0`), or the first of them
-would change what is on the page. Set it too when the folder is opened another way.
+would change what is on the page. Set it too when the folder is opened another way. What stands in the bar
+(plans, computers, friends) is made up in the served process (`home_around.py`).
 """
 
 from __future__ import annotations
@@ -1072,8 +1073,11 @@ def open_new(folder: Path) -> Daemon:
     return Daemon.open(folder)
 
 
-def _serve(folder: Path, port: int, origin: str) -> None:
-    """The folder served on loopback; the address names the daemon and its token."""
+def _serve(folder: Path, port: int, origin: str, life: str, ids: dict[str, str]) -> None:
+    """The folder served on loopback, with what stands around a life (`home_around.py`); the address names the
+    daemon and its token."""
+    import home_around
+
     from athena import server
     from athena.routines.store import TWIN_POLL_ENV
 
@@ -1085,7 +1089,9 @@ def _serve(folder: Path, port: int, origin: str) -> None:
         server.EXTRA_ORIGINS_ENV: origin,
     }
     print(f"Home: open {origin}/?daemon=http://127.0.0.1:{port}&token={token}", flush=True)
-    server.main(["--data", str(folder), "--port", str(port), "--no-peer"])
+    daemon = Daemon.open(folder)
+    home_around.put(daemon, life, ids, folder)
+    server.serve(daemon, folder, port)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1108,7 +1114,7 @@ def main(argv: list[str] | None = None) -> int:
         daemon.store.close()
     print(json.dumps({"life": args.life, "spaces": ids}, ensure_ascii=True), flush=True)
     if args.serve is not None:
-        _serve(args.data_dir, args.serve, args.origin)
+        _serve(args.data_dir, args.serve, args.origin, args.life, ids)
     return 0
 
 
