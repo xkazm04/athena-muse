@@ -364,7 +364,7 @@ export const restoreMemory = (spaceIdOrCore: string, memId: string) =>
 export const setCoreRecall = (spaceId: string, on: boolean) =>
   request<SpaceSummary>("POST", path(ROUTES.space_core_recall, { id: spaceId }), { on } satisfies CoreRecallBody);
 
-// The conversation outside any project (partner.md, ADR NEXT-pa).
+// The conversation outside any project (partner.md, ADR 0119).
 export const partner = () => request<PartnerView>("GET", ROUTES.partner);
 /** Say what an exchange was about: both its turns and its memory move. */
 export const setPartnerFocus = (turnId: string, focus: Focus) =>

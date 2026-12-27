@@ -1,4 +1,4 @@
-"""ADR NEXT-pa: what the talk outside any project is about. Both turns of an exchange say it, it holds for a
+"""ADR 0119: what the talk outside any project is about. Both turns of an exchange say it, it holds for a
 while, the person corrects it and its memory goes along, and her instructions list the day so far without a
 word that was said."""
 

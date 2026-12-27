@@ -165,7 +165,7 @@ into rules. Nothing is invented: a source with nothing set adds nothing. The sou
 | `agent` | each agent connected or waiting: when its access ends, its limits without asking (signed or not), its file cap | the agent leases |
 | `spend` | the monthly and per-turn limits (est.) | ADR 0043 caps |
 | `local_only` | only engines on this computer run | Settings (ADR 0034) |
-| `core_recall` | whether core's facts and core's conversations about it come in; what is personal never does | ADR 0038, ADR NEXT-pa |
+| `core_recall` | whether core's facts and core's conversations about it come in; what is personal never does | ADR 0038, ADR 0119 |
 
 Tests: `tests/test_space_rules.py` (every signature has its words; a project with nothing set lists
 the signatures and its memory rule only; each source appears when set and goes when cleared; the

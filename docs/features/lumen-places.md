@@ -17,7 +17,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   All projects, and what waits, opening the signing sheet. Under them the needs not kept; her book with
   what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
   a place of its own.
-- **The talk on Home** ([the conversation outside any project](partner.md), ADR NEXT-pa). What is typed or
+- **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or
   said on Home goes into it; a need is not started by typing any more.
   - The thread shows the newest at the bottom and keeps to it unless the person reads back; "Show earlier"
     brings twenty more, up to the 200 messages the daemon answers with. Her reply is written in place and

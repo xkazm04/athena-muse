@@ -230,7 +230,7 @@ def character_of(raw: Any, by: CharacterBy) -> Character:
     return cast("Character", out)
 
 
-#: Core's turns that were about a project, or in which she spoke of it first (ADR NEXT-pa): an opening, a
+#: Core's turns that were about a project, or in which she spoke of it first (ADR 0119): an opening, a
 #: nudge, how a handed task ended. Such a turn is one part, which holds the id of each project it names.
 #: Known by the part and not by answering nothing: a reply stored before `answers` was kept says that too.
 _TURNS_ABOUT_IT = (
@@ -241,7 +241,7 @@ _TURNS_ABOUT_IT = (
 
 def _forget_cards(db: sqlite3.Connection, space_id: str) -> None:
     """In the erase's transaction: core's cards that would do something in the project, waiting or settled,
-    with what came of them, and the lines that show them in a talk that was not about it (ADR NEXT-pa)."""
+    with what came of them, and the lines that show them in a talk that was not about it (ADR 0119)."""
     cards = db.execute(
         "SELECT id, label FROM cards WHERE space_id = '' AND action IN ('remember', 'hand_over') "
         "AND json_extract(args, '$.space_id') = ?",
@@ -347,7 +347,7 @@ class Spaces:
 
     def closed_to_talk(self, rows: builtins.list[sqlite3.Row]) -> dict[str, SightClosed]:
         """Which of these rows of `spaces` the conversation outside any project may not read, and why (ADR
-        NEXT-pa). The person's own word stands. Without one, a project on an engine of its own whose words
+        0119). The person's own word stands. Without one, a project on an engine of its own whose words
         stay on this computer, or one this version does not know, is closed while that conversation's leave
         it. A project without an engine of its own runs on the same one, so nothing more is read for it."""
         out: dict[str, SightClosed] = {r["id"]: "off" for r in rows if r["partner_sight"] == 0}
@@ -391,7 +391,7 @@ class Spaces:
             summary["kinds"] = kinds
         if r["core_recall"] == 0:  # ADR 0038: omitted while core's facts come in (the default)
             summary["core_recall"] = False
-        if r["id"] in closed_to_talk:  # ADR NEXT-pa: omitted while the talk outside it may read it
+        if r["id"] in closed_to_talk:  # ADR 0119: omitted while the talk outside it may read it
             summary["partner_sight"] = closed_to_talk[r["id"]]
         if r["phase"] in ("delivered", "closed"):  # omitted while active
             summary["phase"] = r["phase"]
@@ -613,7 +613,7 @@ class Spaces:
         return self.get(space_id)
 
     def set_partner_sight(self, space_id: str, on: Any) -> SpaceSummary:
-        """Whether the conversation outside any project may read this one (ADR NEXT-pa): the person's word,
+        """Whether the conversation outside any project may read this one (ADR 0119): the person's word,
         over what its engine would say. It is no work in the project, so `updated` stays. Core has no
         switch: ApiError("unknown_ref")."""
         if not isinstance(on, bool):
@@ -662,7 +662,7 @@ class Spaces:
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
         memories go, so its words are in no file. What was said about it outside any project goes too: core's
         memories and turns about it, what she said first of it, and the cards that would have done something
-        in it (ADR NEXT-pa); they are counted with its own. A file another program holds does not stop it:
+        in it (ADR 0119); they are counted with its own. A file another program holds does not stop it:
         `left` is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
         folder waits for `settle`."""
         if space_id == "" or not self.exists(space_id):
@@ -688,7 +688,7 @@ class Spaces:
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
-            also = forget_about(db, space_id, now_iso())  # ADR NEXT-pa: before the turns that name it go
+            also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
             _forget_cards(db, space_id)
             # ADR 0066: a shared project's people go with it: every membership, open invitation, the

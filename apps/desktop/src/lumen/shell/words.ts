@@ -177,7 +177,7 @@ const useThread = create<{ on: boolean; read: number | null }>()(() => ({ on: fa
 /** Words of a turn outside any project, which the thread on Home shows whole. */
 const threads = ({ where, from }: VoiceState): boolean => where === null && from !== undefined;
 
-/** The thread on Home came on screen, or left it (ADR NEXT-pa). While it is there the voice shows no second
+/** The thread on Home came on screen, or left it (ADR 0119). While it is there the voice shows no second
  *  copy of what she says in it, in none of its three places; she is read aloud all the same. A reply that
  *  stood whole in it was read there and does not come up over the next page, but one still coming, or
  *  (`aloud`) still being read out, goes on with the person. */

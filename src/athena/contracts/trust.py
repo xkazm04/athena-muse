@@ -176,7 +176,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
-    # The conversation outside any project (ADR NEXT-pa). A look at a project answers at once and changes
+    # The conversation outside any project (ADR 0119). A look at a project answers at once and changes
     # nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
     # runs there under that project's own rules.
     "look_into": "auto",
@@ -207,10 +207,10 @@ class MemoryRow(TypedDict):
     #: ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
     #: with one was kept by the person's signed card (`card_id`)
     read: NotRequired[str]
-    #: ADR NEXT-pa: kept from the talk outside any project, between her and the person: no project, agent or
+    #: ADR 0119: kept from the talk outside any project, between her and the person: no project, agent or
     #: connected app finds it, and it stays on this computer. Omitted on any other.
     personal: NotRequired[Literal[True]]
-    #: ADR NEXT-pa: the project a core exchange was about, which recalls it too. Omitted when none.
+    #: ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none.
     about: NotRequired[str]
 
 

@@ -4,7 +4,7 @@ Every memory is stamped with the space it was written in (CORE = ""). A view see
 (ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, only while the
 project lets core in, core's facts (kept on purpose) and the core exchanges that were about it. A core
 fact that is `personal` stays between her and the person: no project, agent or other computer ever has it,
-and an exchange she was not sure about reaches no project (ADR NEXT-pa).
+and an exchange she was not sure about reaches no project (ADR 0119).
 
 Every new row says where it came from (ADR 0039): by whom, the person's turn, the card, the device,
 and what that turn had read from outside (`read`, ADR 0064: a fact such a turn asked for is written
@@ -96,7 +96,7 @@ def _clean_text(v: Any) -> str:
 
 @dataclass(frozen=True)
 class Scope:
-    """What one view of memory sees (ADR 0038, ADR NEXT-pa). Its own space, every kind; and in a project
+    """What one view of memory sees (ADR 0038, ADR 0119). Its own space, every kind; and in a project
     whose `core_facts` is on, what core shares: its facts, and the rows `about` this project. A row about one
     project reaches no other, a `personal` one reaches none, whatever it is about, and a project's memory
     never reaches core or another project. `outsider`: who asks is no turn of hers (an agent's lease, a
@@ -227,14 +227,14 @@ class Memory:
         self, space_id: str, text: str, *, source: Source | None = None, about: str | None = None
     ) -> MemoryRow:
         """One exchange; by Athena unless `source` says otherwise. `about`: the project an exchange in core
-        was about, which recalls it too (ADR NEXT-pa)."""
+        was about, which recalls it too (ADR 0119)."""
         return self._insert("episode", space_id, text, source or Source(), about=about)
 
     def write_fact(
         self, space_id: str, text: str, *, source: Source | None = None, personal: bool = False
     ) -> MemoryRow:
         """One fact; by Athena unless `source` says otherwise. `personal`, in core only: between her and the
-        person (ADR NEXT-pa)."""
+        person (ADR 0119)."""
         return self._insert("fact", space_id, text, source or Source(), personal=personal and space_id == "")
 
     def add(self, space_id: str, text: Any, *, replaces: Any = None) -> MemoryRow:
@@ -572,7 +572,7 @@ class Memory:
         return self.get(mem_id)
 
     def set_about(self, turn_id: str, about: str | None) -> set[str]:
-        """The person said what the core exchange of `turn_id` was about (ADR NEXT-pa): a project, which
+        """The person said what the core exchange of `turn_id` was about (ADR 0119): a project, which
         recalls it from then on, or None, and it stays between her and the person. In the trash too, so a
         restored one comes back right. A fact kept in that turn keeps its own reach: `personal` and "for every
         project" were said of the fact, not of the talk. Answers the spaces whose memory reads another way."""
@@ -646,7 +646,7 @@ class Memory:
         return gone
 
     # --- replication (ADR 0017): core episodes and facts only; a project's space ids are per-device ---
-    # What is personal stays here, and an exchange leaves without the project it was about (ADR NEXT-pa).
+    # What is personal stays here, and an exchange leaves without the project it was about (ADR 0119).
 
     def replicable_page(self, since: str | None, after: str | None, limit: int) -> list[dict[str, Any]]:
         """Core episodes and facts from `since` (inclusive; past `after` when given) by (created, id).
@@ -845,7 +845,7 @@ def keep_gone(db: sqlite3.Connection, space_id: str, at: str) -> int:
 
 
 def forget_about(db: sqlite3.Connection, space_id: str, at: str) -> SpaceCounts:
-    """In the open transaction that erases a project (ADR NEXT-pa), before its turns go: core's rows about
+    """In the open transaction that erases a project (ADR 0119), before its turns go: core's rows about
     it, kept and in the trash, and the exchange of every core turn that was about it, whether or not the
     project recalled it. Each leaves a deletion marker, as when the person deletes it (ADR 0052): a paired
     computer may hold a copy, which goes there too and is not taken back here (`receive` answers `local`). The

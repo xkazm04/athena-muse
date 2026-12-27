@@ -39,8 +39,8 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 NAMES: frozenset[str] = frozenset({"hand_over"})
-#: How much of a task its card's title shows; the card holds it whole. As a fact's card (`turn.ASKED_SHOWN`).
-TASK_SHOWN = 200
+#: How much of a task its card's title shows; the card holds it whole, right under the title.
+TASK_SHOWN = 80
 #: A row of `settings` per task handed over since the app started, `<prefix><the reply's turn id>`.
 _HANDED = "partner_handed:"
 #: Two tasks signed at once for one project: the second finds the first one's turn running.

@@ -1,4 +1,4 @@
-// What only the conversation outside any project has (ADR NEXT-pa), in her small window and her book: words,
+// What only the conversation outside any project has (ADR 0119), in her small window and her book: words,
 // with no button of their own, and never a part this version does not know.
 import { expect, it } from "vitest";
 import { settledParts } from "./store";

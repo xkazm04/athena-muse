@@ -234,7 +234,7 @@ def hidden_ids(raw: Any) -> frozenset[str]:
     return frozenset(raw)
 
 
-#: Whom a fact kept outside any project is for (ADR NEXT-pa); inside one it is the project's.
+#: Whom a fact kept outside any project is for (ADR 0119); inside one it is the project's.
 FOR = (
     "me, or left out: between you and the person, seen by no project. A project's name: kept in that "
     "project, when it is about that project's work. everywhere: every project sees it, only when the "
@@ -283,7 +283,7 @@ def run_turn(
     design's own tools only, and a reply with no words that changed and asked nothing ends in `error`.
     `exclude`: memory ids left out of this turn (ADR 0048). `by_app`: the connected app that asks, whose
     `text` is then its words, never the person's; run it inside `by_app.acting()`. `read`: what from outside
-    `text` was written after, for a task handed over (ADR NEXT-pa): the turn is tainted from its start."""
+    `text` was written after, for a task handed over (ADR 0119): the turn is tainted from its start."""
     text = validate(daemon, text, space_id)
     hidden = hidden_ids(exclude)
     if answers is not None and not (
@@ -452,7 +452,7 @@ def _within(history: list[Turn], chars: int | None) -> list[Turn]:
 
 
 def _history(daemon: Daemon, space_id: str, app: str | None, talk: bool) -> list[Turn]:
-    """The turns her messages hold: longer outside any project, where the talk lasts all day (ADR NEXT-pa)."""
+    """The turns her messages hold: longer outside any project, where the talk lasts all day (ADR 0119)."""
     turns, chars = partner.history(daemon) if talk else (HISTORY_TURNS, None)
     return _within(daemon.conversation.said(space_id, turns, app=app, cut=True), chars)
 
@@ -496,7 +496,7 @@ def _refuse_or_label(
     daemon: Daemon, space_id: str, call: ToolCall, *, outsider: bool = False
 ) -> tuple[Said, dict[str, Any]] | str:
     """For a GATED call: (label, clean args) or a plain-words refusal to hand back as the tool result.
-    `outsider`: who asks is no turn of hers, so a personal fact is not there for it (ADR NEXT-pa)."""
+    `outsider`: who asks is no turn of hers, so a personal fact is not there for it (ADR 0119)."""
     args = call.arguments
     if call.name in ("propose_brief", "add_app") and space_id == "":
         return "That needs a project; there is none open."
@@ -647,7 +647,7 @@ def dispatch(
     asked = source or Source()
     with taint.asking(asked):
         done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
-    # ADR NEXT-pa: a look at a project says itself whether it read words from outside
+    # ADR 0119: a look at a project says itself whether it read words from outside
     own = call.name in OWN or (call.name in looks.NAMES and done.read is None)
     if not own and done.card is None:
         taint.raised(asked, _read_from(daemon, space_id, call.name, done))
@@ -702,7 +702,7 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return goal_done.act(daemon, space_id, call.arguments, source)
-    if name in partner.NAMES:  # ADR NEXT-pa: the projects seen from outside them, in her own turn there only
+    if name in partner.NAMES:  # ADR 0119: the projects seen from outside them, in her own turn there only
         if space_id != "" or not _hers(source, core):
             return Dispatched(NOT_OFFERED, refused=True)
         return partner.act(daemon, name, call.arguments, source)
@@ -1175,7 +1175,7 @@ def _stream(
         chat = design is None and portal is None and by_app is None
         aloud = spoken.section(daemon.settings) if chat else None
         split = spoken.Split() if aloud is not None else None
-        company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR NEXT-pa
+        company = partner.begun(daemon) if chat and not once and space_id == "" else None  # ADR 0119
         messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud, company)
         if design is None and portal is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
@@ -1453,7 +1453,7 @@ class _Kept:
 
 
 #: `for` naming nothing she may keep a fact in. The same words for no such project, two of that name and one
-#: closed to her: she is told no more of a project than its name (ADR NEXT-pa).
+#: closed to her: she is told no more of a project than its name (ADR 0119).
 NOT_KEPT = (
     "Nothing was kept: `for` is me, everywhere, or the whole name of one project that is open to you. Ask "
     "the person which they mean, or leave it out to keep this between you two."
@@ -1472,7 +1472,7 @@ def _hers(source: Source, core: bool) -> bool:
 
 
 def _whose(daemon: Daemon, space_id: str, given: Any, *, hers: bool) -> _Kept | str:
-    """Whom a fact is for (ADR NEXT-pa), or why it is not kept. Inside a project it is the project's.
+    """Whom a fact is for (ADR 0119), or why it is not kept. Inside a project it is the project's.
     Outside one she says so with `for`, in the call itself: what the talk was about before may be another
     project. Only a turn of hers names a project from outside it."""
     if space_id != "":
@@ -1513,7 +1513,7 @@ def _ask_to_keep(
     """A fact that waits for the person: a card they sign, nothing written. One from a turn that read
     `read` from outside (ADR 0064), or one that takes the place of the fact `replaces`. The card keeps
     who asked and from which turn, so the signed fact says so, and the old words whole, as they stood; and
-    whom the fact is for (`kept`), a project by its id, so no rename moves it (ADR NEXT-pa)."""
+    whom the fact is for (`kept`), a project by its id, so no rename moves it (ADR 0119)."""
     args: dict[str, Any] = {"text": fact, "by": source.by}
     if kept is not None and kept.personal:
         args["personal"] = True
@@ -1553,7 +1553,7 @@ def _keep(daemon: Daemon, card: Card) -> str:
     """A signed `remember` card (ADR 0064): the fact is kept, with who asked, the turn it came from,
     the card, and what that turn had read. One that replaces a fact does both at once, unless the old
     fact's words changed or moved since the card named them. Nothing is kept in a project that is
-    closed or gone, nor, from outside it, in one closed to her since (ADR NEXT-pa)."""
+    closed or gone, nor, from outside it, in one closed to her since (ADR 0119)."""
     space_id, args = card["space_id"], card["args"]
     kept_in = str(args.get("space_id") or space_id)
     if kept_in != space_id and sight.closed(daemon, kept_in) is not None:
@@ -1653,7 +1653,7 @@ def execute(daemon: Daemon, card: Card) -> str:
         return standing_tools.sign(daemon, card)
     if card["action"] == "goal_done":  # a goal such a turn said was finished
         return goal_done.sign(daemon, card)
-    if card["action"] == "hand_over":  # a task from the talk outside any project (ADR NEXT-pa)
+    if card["action"] == "hand_over":  # a task from the talk outside any project (ADR 0119)
         return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)

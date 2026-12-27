@@ -17,7 +17,7 @@ Athena keeps two kinds of memory, each stamped with the space it was written in 
 - an **episode**, one exchange (the person's words and her reply), written after every turn;
 - a **fact**, one line kept on purpose (her `remember`, or a project fact the person made core).
 
-### Where memory reaches (ADR 0038, ADR NEXT-pa)
+### Where memory reaches (ADR 0038, ADR 0119)
 
 | View | Sees |
 |---|---|

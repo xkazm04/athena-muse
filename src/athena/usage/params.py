@@ -284,7 +284,7 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("lab_pictures", "Draw a picture for each area of a design", "flag", True),
     Param("lab_pictures_max", "Pictures drawn for one design, at most", "number", 40.0, 0, 200, "pictures"),
-    # The conversation outside any project (ADR NEXT-pa, partner.md): read by athena/partner/.
+    # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",
         "Take a talk to be about the same thing for this long after the last word",

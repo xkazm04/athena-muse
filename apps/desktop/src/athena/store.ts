@@ -80,7 +80,7 @@ export function addPart(parts: LivePart[], p: TurnPart): LivePart[] {
     case "shape":
     case "offer":
       return parts; // a need's asks and offer: its own page draws them (lumen/needs)
-    // What only the conversation outside any project has (ADR NEXT-pa), here as words: the thread on Home
+    // What only the conversation outside any project has (ADR 0119), here as words: the thread on Home
     // draws them with their buttons and links (lumen/partner).
     case "begin":
       return aLine(parts, t(p.what === "page" ? "partner.begin.page.line" : "partner.begin.project.line", { text: p.text }), p.at_ms);

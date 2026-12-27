@@ -1,4 +1,4 @@
-// Home (ADR 0099, ADR NEXT-pa): where the window lands with no project open. The conversation outside any
+// Home (ADR 0099, ADR 0119): where the window lands with no project open. The conversation outside any
 // project stands first, and what is typed or said here goes into it (docs/features/partner.md). Beside it
 // the projects and what waits on the person's signature; below, the needs not kept yet, her book, what she
 // knows everywhere, the chores and the other pages. A need starts from the button under one of her replies

@@ -1,4 +1,4 @@
-"""How far she sees into the projects from outside them (ADR NEXT-pa): which are closed to her, the three
+"""How far she sees into the projects from outside them (ADR 0119): which are closed to her, the three
 levels in her instructions, and the looks she asks for with what each does to the turn that reads it."""
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 // turn showed (report parts, the memories she recalled) is kept here for the use track to draw, while its
 // page stands. Its words are read on after that, one turn a project, so her answer follows the person
 // (ADR NEXT-i). A stream lost before the turn ended reads the kept reply back, under the turn's own id. A turn
-// outside any project is written down whole as well, for the thread on Home (partner/live.ts, ADR NEXT-pa).
+// outside any project is written down whole as well, for the thread on Home (partner/live.ts, ADR 0119).
 
 import { create } from "zustand";
 import { CORE, type Character, type OfferPart, type OutlineMode, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";

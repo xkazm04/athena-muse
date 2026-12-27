@@ -32,7 +32,7 @@ def _parts(raw: str | None) -> list[TurnPart] | None:
 
 
 def _focus(r: sqlite3.Row) -> Focus | None:
-    """What a turn's exchange was about (ADR NEXT-pa); None when she was not sure, and inside a project."""
+    """What a turn's exchange was about (ADR 0119); None when she was not sure, and inside a project."""
     if r["focus"] is None:
         return None
     out: Focus = {"kind": r["focus"]}
@@ -240,7 +240,7 @@ class Conversation:
         typed = [r["text"] for r in rows if not r["picked"]]
         return typed, [r["text"] for r in rows if r["picked"]]
 
-    # --- what an exchange was about (ADR NEXT-pa), outside any project only --------------------------------
+    # --- what an exchange was about (ADR 0119), outside any project only --------------------------------
 
     def set_focus(self, turn_ids: Collection[str], focus: Focus | None) -> None:
         """Says what these turns were about; None: she was not sure."""

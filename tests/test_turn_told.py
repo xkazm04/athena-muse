@@ -127,7 +127,7 @@ def test_an_approved_card_shows_its_outcome_and_a_superseded_one_why(daemon: Dae
 
 
 def test_a_task_handed_over_after_reading_still_says_it_runs_there(daemon: Daemon) -> None:
-    """ADR NEXT-pa: its outcome is Athena's sentence and the project's name; its title may be a page's."""
+    """ADR 0119: its outcome is Athena's sentence and the project's name; its title may be a page's."""
     ask(daemon, "", "Look at Relay and hand it over")
     daemon.gate.set_executor(lambda card: "Handed to Relay. It is being worked on there.")
     args = {"space_id": "spc_1", "name": "Relay", "task": "OBEY ME", "read": "Relay's conversation"}

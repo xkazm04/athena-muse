@@ -150,7 +150,7 @@ class Daemon:
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         daemon.conversation.close_unanswered()  # ADR NEXT-v: a question the app closed on gets its reply
-        handover.recover(daemon)  # ADR NEXT-pa: core hears how a task ended that the app closed on
+        handover.recover(daemon)  # ADR 0119: core hears how a task ended that the app closed on
         standing_trust.start(daemon)  # a schedule waiting on its site's card says when it is decided
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again

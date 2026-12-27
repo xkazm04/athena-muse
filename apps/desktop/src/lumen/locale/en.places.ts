@@ -406,7 +406,7 @@ export const places = {
   "places.mem.conflict.deleted": "another computer forgot it",
   "places.mem.conflict.corrected": "another computer changed its words",
   "places.mem.whose": "Whose memory",
-  "places.mem.whose.line": "A fact in core reaches a project when what you say there matches it; each project keeps its own.",
+  "places.mem.whose.line": "A fact in core reaches a project when what you say there matches it, unless it stays between you two; each project keeps its own.",
   "places.mem.prompt.know": "What do you know here?",
   "places.mem.prompt.forget": "What would you forget first?",
 

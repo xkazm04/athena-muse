@@ -627,7 +627,7 @@ export const places = {
   "places.mem.conflict.deleted": "نسيها حاسوب آخر",
   "places.mem.conflict.corrected": "غيّر حاسوب آخر نصها",
   "places.mem.whose": "أي ذاكرة",
-  "places.mem.whose.line": "تصل معلومة المساحة الأساسية إلى المشروع حين يطابقها ما تقوله فيه؛ ولكل مشروع ذاكرته الخاصة.",
+  "places.mem.whose.line": "تصل معلومة المساحة الأساسية إلى المشروع حين يطابقها ما تقوله فيه، إلا ما يبقى بينكما؛ ولكل مشروع ذاكرته الخاصة.",
   "places.mem.prompt.know": "ماذا تعرفين هنا؟",
   "places.mem.prompt.forget": "ماذا ستنسين أولًا؟",
 

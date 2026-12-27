@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 40,
-    "files": 1841
+    "contexts": 42,
+    "files": 1877
   },
   "groups": [
     {
@@ -97,6 +97,84 @@
         "src/athena/routes_turn.py"
       ],
       "api_surface": "/engine /engine/key /engine/probe /run /turns/{id}/stop"
+    },
+    {
+      "id": "partner",
+      "name": "partner",
+      "group": "conversation",
+      "category": "logic",
+      "description": "The conversation outside any project: what each exchange is about, the looks she may take at the projects, a task handed over, something new begun, the day's opening and nudges, and the limits of care.",
+      "keywords": [
+        "partner",
+        "free talk",
+        "focus",
+        "projects",
+        "hand over",
+        "opening",
+        "nudge",
+        "personal"
+      ],
+      "file_paths": [
+        "scripts/partner_focus.py",
+        "src/athena/codes/partner.py",
+        "src/athena/contracts/partner.py",
+        "src/athena/partner/__init__.py",
+        "src/athena/partner/balance.py",
+        "src/athena/partner/begin.py",
+        "src/athena/partner/day.py",
+        "src/athena/partner/focus.py",
+        "src/athena/partner/handover.py",
+        "src/athena/partner/looks.py",
+        "src/athena/partner/marker.py",
+        "src/athena/partner/nudges.py",
+        "src/athena/partner/opening.py",
+        "src/athena/partner/routes.py",
+        "src/athena/partner/sight.py",
+        "src/athena/partner/talk.py",
+        "src/athena/partner/voice.py",
+        "tests/partner_kit.py",
+        "tests/test_partner_first_word.py",
+        "tests/test_partner_focus.py",
+        "tests/test_partner_handover.py",
+        "tests/test_partner_memory.py",
+        "tests/test_partner_sight.py",
+        "tests/test_partner_voice.py"
+      ],
+      "entry_points": [
+        "src/athena/partner/talk.py",
+        "src/athena/partner/routes.py"
+      ],
+      "api_surface": "/partner/focus /partner/opening /spaces/{id}/partner_sight"
+    },
+    {
+      "id": "partner-ui",
+      "name": "partner-ui",
+      "group": "conversation",
+      "category": "ui",
+      "description": "The thread on Home: the conversation outside any project, its chip, what she offers to begin and what she says first.",
+      "keywords": [
+        "home",
+        "thread",
+        "chip",
+        "opening",
+        "nudge",
+        "begin"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/partner/About.tsx",
+        "apps/desktop/src/lumen/partner/Exchange.tsx",
+        "apps/desktop/src/lumen/partner/Thread.tsx",
+        "apps/desktop/src/lumen/partner/live.ts",
+        "apps/desktop/src/lumen/partner/model.test.ts",
+        "apps/desktop/src/lumen/partner/model.ts",
+        "apps/desktop/src/lumen/partner/partner.css",
+        "apps/desktop/src/lumen/partner/partner.test.tsx",
+        "apps/desktop/src/lumen/partner/store.ts"
+      ],
+      "entry_points": [
+        "apps/desktop/src/lumen/partner/Thread.tsx"
+      ],
+      "api_surface": ""
     },
     {
       "id": "needs-once",
@@ -2468,6 +2546,7 @@
         "apps/desktop/src/lumen/locale/ar.once.ts",
         "apps/desktop/src/lumen/locale/ar.openwork.ts",
         "apps/desktop/src/lumen/locale/ar.overview.ts",
+        "apps/desktop/src/lumen/locale/ar.partner.ts",
         "apps/desktop/src/lumen/locale/ar.places.ts",
         "apps/desktop/src/lumen/locale/ar.runs.ts",
         "apps/desktop/src/lumen/locale/ar.service.ts",
@@ -2500,6 +2579,7 @@
         "apps/desktop/src/lumen/locale/en.once.ts",
         "apps/desktop/src/lumen/locale/en.openwork.ts",
         "apps/desktop/src/lumen/locale/en.overview.ts",
+        "apps/desktop/src/lumen/locale/en.partner.ts",
         "apps/desktop/src/lumen/locale/en.places.ts",
         "apps/desktop/src/lumen/locale/en.runs.ts",
         "apps/desktop/src/lumen/locale/en.service.ts",
@@ -2570,6 +2650,7 @@
         "apps/desktop/src/athena/ReplyBlocks.tsx",
         "apps/desktop/src/athena/her.css",
         "apps/desktop/src/athena/main.tsx",
+        "apps/desktop/src/athena/partner.test.ts",
         "apps/desktop/src/athena/setup.test.tsx",
         "apps/desktop/src/athena/store.ts",
         "apps/desktop/src/lib/cards.test.ts",

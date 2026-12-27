@@ -1,7 +1,7 @@
 // A project's own page (ADR 0099), beside its phases on the stepper: everything about the project that is
 // not its report. Its name and brief (saved as they are left), whether Athena works here, what she does on
 // her own, what she keeps, whether core's facts reach it and whether she may read it when they talk outside
-// it (ADR NEXT-pa), the engine it runs on, the sites she opens, the apps and the outside
+// it (ADR 0119), the engine it runs on, the sites she opens, the apps and the outside
 // agents it lets in, and erasing it, held, with the daemon's own words for what that takes. The report and
 // its records are Use's; the delivery and what comes next are Develop's.
 

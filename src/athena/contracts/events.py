@@ -43,7 +43,7 @@ AppEventType = Literal[
     "lab_changed",  # ADR 0101 (Think lab)
     "buildup_changed",  # ADR 0104
     "standing_changed",  # ADR 0103
-    "partner",  # ADR NEXT-pa: she said something outside a turn
+    "partner",  # ADR 0119: she said something outside a turn
 ]
 
 

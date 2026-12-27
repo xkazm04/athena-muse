@@ -88,7 +88,7 @@ export async function notifyFinds(e: AppEvent): Promise<void> {
   await toast(said(e.finds.words, e.finds.words_code));
 }
 
-/** One line she says first during the day (ADR NEXT-pa), told while the person is away from the window; with
+/** One line she says first during the day (ADR 0119), told while the person is away from the window; with
  *  focus the thread on Home has it. */
 export async function notifyNudge(e: AppEvent): Promise<void> {
   if (e.type !== "partner" || !e.nudge || focused()) return;

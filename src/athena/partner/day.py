@@ -1,5 +1,5 @@
 """The person's day, for what she says first in it: where a day begins, which hours are quiet, and the one
-row of `settings` that keeps what was said on which day (ADR NEXT-pa).
+row of `settings` that keeps what was said on which day (ADR 0119).
 
 A day begins when the quiet hours end, if that is in the morning, else at midnight: at half past midnight
 it is still yesterday. The row keeps the last days by their dates, so a clock set back comes to a day it

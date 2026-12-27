@@ -1,4 +1,4 @@
-"""The words she says first outside any project, and what came of a task handed over (ADR NEXT-pa)."""
+"""The words she says first outside any project, and what came of a task handed over (ADR 0119)."""
 
 from __future__ import annotations
 

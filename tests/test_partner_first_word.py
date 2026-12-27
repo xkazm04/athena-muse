@@ -1,4 +1,4 @@
-"""What she says first outside any project (ADR NEXT-pa): the day's opening, the few nudges after it, and
+"""What she says first outside any project (ADR 0119): the day's opening, the few nudges after it, and
 the one fact about how long the day has been. The time is pinned, and a model is only asked where a whole
 turn is the point."""
 

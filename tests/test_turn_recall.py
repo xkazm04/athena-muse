@@ -137,7 +137,7 @@ def test_an_exchange_half_out_of_the_history_is_recalled(daemon: Daemon, branch:
 def test_outside_any_project_the_history_is_longer_and_starts_with_a_question(
     daemon: Daemon, branch: str
 ) -> None:
-    """ADR NEXT-pa: `partner_history_turns` there; her oldest reply never goes out without its question."""
+    """ADR 0119: `partner_history_turns` there; her oldest reply never goes out without its question."""
     held = int(Params(daemon.settings).number("partner_history_turns"))
     assert held > turn.HISTORY_TURNS
     say(daemon, "The kingfisher nests by the weir", "Kingfisher noted.")
@@ -236,7 +236,7 @@ def test_the_recall_tool_still_finds_a_recent_exchange_and_names_it_for_forget(
     say(daemon, "The spare key is under the pot", "Under the pot.")
     mem_id = only_episode(daemon, "spare key")
     assert recalled(say(daemon, "forget about the spare key", "Let me look.")) == []
-    with live() as source:  # a turn of hers: nobody else finds an exchange of core (ADR NEXT-pa)
+    with live() as source:  # a turn of hers: nobody else finds an exchange of core (ADR 0119)
         found = turn.dispatch(daemon, "", ToolCall("c1", "recall", {"query": "spare key pot"}), source=source)
         filed = turn.dispatch(daemon, "", ToolCall("c2", "forget", {"id": mem_id}), source=source)
     assert re.search(rf"- \[{mem_id}\] \(kept [0-9-]+\) Person: The spare key", found.result)

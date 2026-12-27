@@ -1,4 +1,4 @@
-"""The conversation outside any project (ADR NEXT-pa): a few projects, an engine that answers what a test
+"""The conversation outside any project (ADR 0119): a few projects, an engine that answers what a test
 gives it and keeps what it was sent, and the time pinned by hand."""
 
 from __future__ import annotations

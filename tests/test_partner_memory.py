@@ -1,4 +1,4 @@
-"""ADR NEXT-pa: what core's memory lets out. What is personal reaches no project, no agent, no host and no
+"""ADR 0119: what core's memory lets out. What is personal reaches no project, no agent, no host and no
 other computer; an exchange reaches the one project it was about; erasing a project takes what was said about
 it outside it, here and on a paired computer."""
 

@@ -1,6 +1,6 @@
 // What an exchange was about, as a chip: just talking, all projects, one project with its colour, something
 // new, or, when she was not sure, between the two of them. Pressed, it asks and the person's word stands
-// (ADR NEXT-pa). While her reply is written the chip only says what she took it to be.
+// (ADR 0119). While her reply is written the chip only says what she took it to be.
 
 import { useLayoutEffect, useRef } from "react";
 import type { Focus, SpaceSummary } from "../../lib/contract";

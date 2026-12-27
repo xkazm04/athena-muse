@@ -3,7 +3,7 @@
 // is read and can be changed (the list holds only a line), it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
 // fact moved back into a project. A fact can be told in the person's own words. A project says whether
 // core's facts reach it; core lists what a paired computer holds otherwise. What was kept from the talk
-// outside any project says who else finds it: nobody, or the one project it was about (ADR NEXT-pa). It
+// outside any project says who else finds it: nobody, or the one project it was about (ADR 0119). It
 // reads again whenever a memory changes (`memory_changed`) or a turn ends.
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";

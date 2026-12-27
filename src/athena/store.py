@@ -434,7 +434,7 @@ _ADDED = (
     ("records", "shared", "INTEGER"),
     ("files", "shared", "INTEGER"),
     ("sites", "for_schedule", "INTEGER"),  # 1: trusted only for a schedule, and goes with the last one
-    # ADR NEXT-pa: what an exchange outside any project was about, on both its turns; NULL when unsure
+    # ADR 0119: what an exchange outside any project was about, on both its turns; NULL when unsure
     ("turns", "focus", "TEXT"),
     ("turns", "focus_space", "TEXT"),
     ("memory", "personal", "INTEGER"),  # 1: between her and the person, in no project; NULL is not

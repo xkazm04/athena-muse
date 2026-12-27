@@ -270,7 +270,7 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
             + standing_tools.offered(daemon, space_id)
             + goal_done.offered(daemon, space_id)
         )
-        if space_id == "":  # ADR NEXT-pa: the projects seen from outside them, never an outsider's
+        if space_id == "":  # ADR 0119: the projects seen from outside them, never an outsider's
             tools += partner.tools(daemon)
     # A project's app tools (ADR 0025): named for the app, classed by the app's own annotations.
     return tools + report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)

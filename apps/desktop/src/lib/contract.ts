@@ -1055,7 +1055,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
-  // The conversation outside any project (ADR NEXT-pa). A look at a project answers at once and changes
+  // The conversation outside any project (ADR 0119). A look at a project answers at once and changes
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
   look_into: "auto",
@@ -1092,11 +1092,11 @@ export interface MemoryRow {
    */
   read?: string;
   /**
-   * ADR NEXT-pa: kept from the talk outside any project, between her and the person: no project, agent or
+   * ADR 0119: kept from the talk outside any project, between her and the person: no project, agent or
    * connected app finds it, and it stays on this computer. Omitted on any other.
    */
   personal?: true;
-  /** ADR NEXT-pa: the project a core exchange was about, which recalls it too. Omitted when none. */
+  /** ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none. */
   about?: string;
 }
 
@@ -3245,10 +3245,10 @@ export interface SpaceSummary {
   draft?: DraftBadge;
   /**
    * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
-   * default). Of core's exchanges only those marked as about this project reach it (ADR NEXT-pa).
+   * default). Of core's exchanges only those marked as about this project reach it (ADR 0119).
    */
   core_recall?: boolean;
-  /** ADR NEXT-pa: why the conversation outside any project may not read this one; omitted while it may. */
+  /** ADR 0119: why the conversation outside any project may not read this one; omitted while it may. */
   partner_sight?: SightClosed;
   /** delivered or closed; omitted while active */
   phase?: SpacePhase;
@@ -7181,7 +7181,7 @@ export type AppEventType =
   | "buildup_changed"
   /** ADR 0103 */
   | "standing_changed"
-  /** ADR NEXT-pa: she said something outside a turn */
+  /** ADR 0119: she said something outside a turn */
   | "partner";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
@@ -8012,7 +8012,7 @@ export const ROUTES = {
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
-  // ADR NEXT-pa: the conversation outside any project
+  // ADR 0119: the conversation outside any project
   partner: "/partner",
   partner_focus: "/partner/focus",
   partner_opening: "/partner/opening",

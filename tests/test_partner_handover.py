@@ -1,4 +1,4 @@
-"""A task handed over from the talk outside any project (ADR NEXT-pa): the card, its one turn in the project,
+"""A task handed over from the talk outside any project (ADR 0119): the card, its one turn in the project,
 and what core hears of how it ended. And `begin`, which shows a button and does nothing else."""
 
 from __future__ import annotations

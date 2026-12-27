@@ -278,7 +278,7 @@ def test_stream_event_types_match() -> None:
     # threads on, the page's outline and each slot's state (ADR NEXT-e, needs.md).
     chat = (c.BlocksEvent, c.RecalledEvent, c.SpokenEvent, c.ShapeEvent, c.OfferEvent)
     chat += (c.OutlineEvent, c.SlotEvent)
-    # Outside any project: what the exchange is about, and something new she offers to begin (ADR NEXT-pa).
+    # Outside any project: what the exchange is about, and something new she offers to begin (ADR 0119).
     chat += (c.FocusEvent, c.BeginEvent)
     assert _ts_event_types("TurnEvent") == _py_event_types(*turn, *chat, *stage)
     author = (c.AuthorWriting, c.AuthorRepair, c.AuthorWritten, c.AuthorFailed, c.ErrorEvent)

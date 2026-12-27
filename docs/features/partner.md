@@ -2,7 +2,7 @@
 
 The person talks with Athena all day in one place that belongs to no project: small talk, one project,
 all of them, or something new. It is the core conversation (space `""`), with the same turn, manner and
-memory as any other. Decision: ADR NEXT-pa. Code: `src/athena/partner/`; `talk.py` is the one door
+memory as any other. Decision: ADR 0119. Code: `src/athena/partner/`; `talk.py` is the one door
 `turn.py` goes through.
 
 ## What each exchange is about
@@ -152,6 +152,14 @@ a subject holds and how much of the talk she keeps in full. `partner_projects_sh
   project's name is not, until the person corrects it.
 - A fact she kept in a project from here whose words the person later changed keeps its old words in the
   line of the talk that kept it, also after the project is erased.
+- The limits of care are instructions to a model, checked by tests of the instructions and by one live sentence.
+  They are no guarantee, and nobody clinical has reviewed them.
+- What is read of a project here goes to the engine this conversation runs on, also when the project has another.
+- A paired phone with the grant `chat` runs this conversation too, so it reaches the projects open here.
+- Only this turn's reading taints a hand-over: a task worded from what an earlier exchange read says nothing of it.
+- That something was begun is remembered while the window is open; after a restart the button can be pressed again, and an
+  older offer of the same thing stays pressable beside it.
+- No page draws the `partner_*` numbers yet; she reads and changes them when asked (`usage/params.py`).
 
 ## Verified
 
@@ -166,3 +174,12 @@ a subject holds and how much of the talk she keeps in full. `partner_projects_sh
   what each was marked as, and that no mark is seen. On Claude Code with Sonnet, 27 December 2026, one run: 21 of 24
   right, none of the three misses told a project anything, and no mark was seen. The misses: one of all projects left
   unmarked with a question, and two unclear ones marked as just talking.
+- `tests/test_partner_sight.py`, `tests/test_partner_handover.py`, `tests/test_partner_first_word.py`, and in the window
+  `lumen/partner/*.test.*`, `lib/notify.test.ts`, `main/store.test.ts`.
+- **Walked** on 27 December 2026: the built window on the showcase's six simulated projects, on Claude Code with Sonnet, in
+  English and Arabic. Small talk, a question about Relay and back; all projects at once; a personal fact kept; a task
+  handed to Relay, signed by holding, done there in about 20 seconds and told here; an idea offered and begun; an unclear sentence
+  answered with a question and marked "Between us"; a chip corrected and its memory moved both ways; Relay closed to her,
+  which she said; the opening after check-ins were switched on; a nudge for a card made three days old by hand. Inside Relay she
+  did not know the personal fact and did know what was said here about Relay. A sentence about not wanting to be here
+  got a plain question about danger, the emergency number and someone they trust.
