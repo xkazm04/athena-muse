@@ -422,7 +422,10 @@ export const setActiveSpace = (spaceId: string) =>
 
 // List routes answer wrapped (`{spaces}`, `{turns}`, `{cards}`); these unwrap them.
 export const conversation = async (spaceId: string) =>
-  (await request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId }))).turns;
+  (await conversationPage(spaceId)).turns;
+/** The last turns, or the last before the turn `before`; `earlier` counts the questions before them. */
+export const conversationPage = (spaceId: string, before?: string) =>
+  request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
 /** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
 export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
@@ -601,11 +604,11 @@ export const daemonStatus = () => request<DaemonStatus>("GET", ROUTES.status);
 // Run now answers the run it recorded (it may take a minute); the runs come newest first.
 export const spaceRoutines = async (id: string) =>
   (await request<RoutineList>("GET", path(ROUTES.space_routines, { id }))).routines;
+/** Every project's, in one answer. */
+export const everyRoutine = async () => (await request<RoutineList>("GET", ROUTES.routines)).routines;
 export const changeRoutine = (id: string, body: RoutineBody) =>
   request<Routine>("PATCH", path(ROUTES.routine, { id }), body);
 export const runRoutine = (id: string) => request<RoutineRun>("POST", path(ROUTES.routine_run, { id }));
-/** Every project's, in one answer. */
-export const everyRoutine = async () => (await request<RoutineList>("GET", ROUTES.routines)).routines;
 export const routineRuns = async (id: string) =>
   (await request<RunList>("GET", path(ROUTES.routine_runs, { id }))).runs;
 

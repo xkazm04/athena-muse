@@ -10,12 +10,14 @@ from contextlib import contextmanager
 
 from athena.clock import mint, now_iso
 from athena.codes import said, sentence
-from athena.contracts import Role, Turn, TurnPart
+from athena.contracts import Role, Turn, TurnList, TurnPart
+from athena.errors import ApiError
 from athena.store import Store
 
 #: A row of `settings` per question whose reply is being made, `<prefix><question id>`: what is left of
 #: them at the next start was never answered because the app closed or died (ADR NEXT-v).
 _AWAITED = "awaiting_reply:"
+_LAST = 2**63 - 1  # after every row
 
 
 def _parts(raw: str | None) -> list[TurnPart] | None:
@@ -138,6 +140,30 @@ class Conversation:
             "SELECT * FROM turns WHERE space_id = ? ORDER BY rowid DESC LIMIT ?", (space_id, limit)
         )
         return [_turn(r) for r in reversed(rows)]
+
+    def page(self, space_id: str, limit: int, before: str | None = None) -> TurnList:
+        """The last `limit` turns, or the last before the turn `before`, and how many questions came
+        earlier. A reply whose question is on the page before goes with it. ApiError("unknown_ref") for a
+        `before` that is no turn of this conversation."""
+        rows = self._store.query(
+            "SELECT rowid AS n, * FROM turns WHERE space_id = ?"
+            " AND rowid < COALESCE((SELECT rowid FROM turns WHERE id = ? AND space_id = ?), ?)"
+            " ORDER BY rowid DESC LIMIT ?",
+            (space_id, before, space_id, _LAST if before is None else 0, limit + 1),
+        )
+        if before is not None and not rows and self.get(space_id, before) is None:
+            raise ApiError("unknown_ref", "no such turn in this conversation")
+        whole = len(rows) <= limit
+        rows = rows[:limit][::-1]
+        if whole:
+            return {"turns": [_turn(r) for r in rows]}
+        first = next((i for i, r in enumerate(rows) if r["role"] != "athena"), 0)
+        rows = rows[first:]
+        earlier = self._store.query(
+            "SELECT COUNT(*) AS n FROM turns WHERE space_id = ? AND rowid < ? AND role != 'athena'",
+            (space_id, rows[0]["n"]),
+        )
+        return {"turns": [_turn(r) for r in rows], "earlier": int(earlier[0]["n"])}
 
     @contextmanager
     def awaiting(self, space_id: str, question_id: str, turn_id: str) -> Iterator[None]:

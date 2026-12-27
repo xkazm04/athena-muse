@@ -5924,8 +5924,14 @@ export interface Turn {
   answers?: string;
 }
 
+/**
+ * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+ * before the one named. With earlier ones left it begins with a question.
+ */
 export interface TurnList {
   turns: Turn[];
+  /** Questions asked before the first of these turns; omitted when these are the first. */
+  earlier?: number;
 }
 
 /**
@@ -7997,13 +8003,13 @@ export const ROUTES = {
   space_leases: "/spaces/{id}/leases",
   space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
+  routines: "/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
   status: "/status",
   twin_paste: "/twins/{id}/paste",
   twin_pasted: "/twins/{id}/paste/{sample}",
-  routines: "/routines",
   sent_messages: "/sent-messages",
   twin_import: "/twins/{id}/import",
   twin_channels: "/twins/{id}/channels",

@@ -419,6 +419,7 @@ export const places = {
   "places.book.problem": "The conversation could not be read.",
   "places.book.none": "Nothing said in {name} yet. Ask below.",
   "places.book.page": "Page {n}",
+  "places.book.earlier": { one: "Read the page before", other: "Read the {n} pages before" },
   "places.book.unasked": "She spoke first",
   "places.book.unanswered": "No answer kept",
   "places.book.stopped": "Stopped: {why}",

@@ -39,6 +39,9 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **What did not change** stays the same object, so it is not drawn again. Code: `lib/kept.ts`.
 - **The needs and a project's memory** follow only what happened to them, the needs only while they are on
   screen. Code: `lumen/needs/store.ts`, `main/store.ts` (`memoryRevs`).
+- **A long conversation** is read a page at a time: `GET /conversation?before=<turn>` answers the 200 turns before
+  that one, and `earlier` how many questions came before them. Her book goes back to the first word, each page
+  under its own number. Code: `Conversation.page`, `lumen/places/Book.tsx`.
 - **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).
 
 ## What the window draws (ADR 0118)

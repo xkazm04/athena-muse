@@ -285,7 +285,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = _space_arg(request.query_params.get("space_id", CORE))
         if not spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        return JSONResponse({"turns": daemon.conversation.list(space_id, CONVERSATION_LIMIT)})
+        before = request.query_params.get("before")
+        return JSONResponse(daemon.conversation.page(space_id, CONVERSATION_LIMIT, before))
 
     def cards(request: Request) -> Response:
         state = request.query_params.get("state")

@@ -50,6 +50,7 @@ function daemonAnswers(engine: EngineStatus, spaces: SpaceSummary[] = []) {
   vi.mocked(api.ledger).mockResolvedValue(emptyLedger);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
 }
 
 async function boot() {
