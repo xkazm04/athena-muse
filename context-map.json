@@ -819,6 +819,7 @@
         "tests/test_space_file.py",
         "tests/test_space_phase.py",
         "tests/test_space_stands.py",
+        "tests/test_scale_reads.py",
         "tests/test_spaces_list_cost.py",
         "tests/test_state_core.py",
         "tests/test_state_http.py"

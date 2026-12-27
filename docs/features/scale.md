@@ -1,0 +1,11 @@
+# Years of use - hundreds of projects, thousands of conversations
+
+What a heavy person's store holds must not slow the app down. `node scripts/perf/probe.mjs --scale 500` fills
+the showcase with years of use and reads the daemon and the window over it, `--slow 4` on a computer four
+times slower ([dev modes](dev-modes.md)). What was changed for it, each read with its reason in ADR 0115:
+
+## What the daemon reads
+
+- **The project list** reads the last turn, the open records and the runs that found something through indexes
+  that leave out everything else. Code: `store.py` (`_LATE`), `Spaces._listed`, `standing/since.py`,
+  `Records.open_everywhere`.

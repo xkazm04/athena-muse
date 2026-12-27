@@ -14,6 +14,16 @@ from typing import Any
 
 SCHEMA_VERSION = 1
 
+#: Said the same way in an index below and in the read it serves, or SQLite does not use it.
+RUN_ENDED = "COALESCE(ended, started)"
+# An index over a body reads it on every write and when the index is made, so a body that is no JSON must
+# answer nothing there: it would otherwise refuse the write, or the opening of the whole store.
+RUN_NEWS = (
+    "CASE WHEN json_valid(body) THEN"
+    " COALESCE(json_extract(body, '$.new'), 0) + COALESCE(json_extract(body, '$.changed'), 0) ELSE 0 END"
+)
+RECORD_OPEN = "CASE WHEN json_valid(body) THEN json_extract(body, '$.status') END = 'open'"
+
 _TABLES = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spaces (
@@ -36,7 +46,7 @@ CREATE INDEX IF NOT EXISTS memory_marks_noted ON memory_marks (noted, id);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);
-CREATE INDEX IF NOT EXISTS turns_space ON turns (space_id);
+CREATE INDEX IF NOT EXISTS turns_last ON turns (space_id, created);
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, label TEXT NOT NULL,
   args TEXT NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL, resolved TEXT);
@@ -150,6 +160,7 @@ CREATE TABLE IF NOT EXISTS receipts (
   actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
+CREATE INDEX IF NOT EXISTS receipts_card ON receipts (card_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
 CREATE TABLE IF NOT EXISTS operations (
@@ -251,6 +262,8 @@ CREATE TABLE IF NOT EXISTS labs (
 CREATE TABLE IF NOT EXISTS lab_rounds (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
+  WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
@@ -439,6 +452,15 @@ _ADDED = (
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.
 _LATE = (
+    "DROP INDEX IF EXISTS turns_space",  # `turns_last` answers everything it did
+    # decided cards, in the order they were decided: they only ever grow, and a window shows the last ones
+    "CREATE INDEX IF NOT EXISTS cards_decided ON cards (COALESCE(resolved, created))"
+    " WHERE state != 'waiting'",
+    # the runs that found something, which are few beside those that found nothing
+    f"CREATE INDEX IF NOT EXISTS routine_runs_news ON routine_runs (space_id, {RUN_ENDED})"
+    f" WHERE {RUN_NEWS} > 0",
+    # what is still open, which is little beside what was ever asked or promised
+    f"CREATE INDEX IF NOT EXISTS records_open ON records (space_id, kind, key, rev) WHERE {RECORD_OPEN}",
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
 )

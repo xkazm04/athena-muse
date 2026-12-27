@@ -35,7 +35,7 @@ names a recipient, a page or a title, never a message's body.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from athena.clock import iso
@@ -392,7 +392,9 @@ def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
         add(r["space_id"], "twin_draft" if r["twin"] else "card", int(r["n"]))
     for r in store.query(UNKNOWN):
         add(r["space_id"], "unknown", int(r["n"]))
-    for item in daemon.records.open_everywhere(("request", "commitment")):
+    # a day's margin each way for the places a due time can be written in; `overdue` decides
+    late = (now + timedelta(days=2)).date().isoformat()
+    for item in daemon.records.open_everywhere(("request", "commitment"), late):
         if item["space_id"] and overdue(item["body"], now):
             add(item["space_id"], "overdue_commitment" if item["kind"] == "commitment" else "overdue_request")
     for standing in daemon.routines.standing():

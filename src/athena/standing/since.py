@@ -18,6 +18,7 @@ from athena.records.kinds import instant
 from athena.report.compute import due_by
 from athena.routines import marks
 from athena.routines.marks import digest_of
+from athena.store import RUN_ENDED, RUN_NEWS
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -202,10 +203,9 @@ def new_finds(daemon: Daemon, space_id: str | None = None) -> dict[str, int]:
     """New finds and changed figures since each project was last looked at, in one read for every project
     or one; a project with none is not in it."""
     where, params = ("WHERE s.id = ?", (space_id,)) if space_id is not None else ("", ())
-    news = "COALESCE(json_extract(r.body, '$.new'), 0) + COALESCE(json_extract(r.body, '$.changed'), 0)"
     rows = daemon.store.query(
-        f"SELECT s.id AS space_id, SUM({news}) AS n FROM routine_runs r JOIN spaces s ON s.id = r.space_id"
-        f" AND COALESCE(r.ended, r.started) > COALESCE(s.seen_at, s.created) {where} GROUP BY s.id",
+        f"SELECT s.id AS space_id, SUM({RUN_NEWS}) AS n FROM spaces s JOIN routine_runs ON space_id = s.id"
+        f" AND {RUN_ENDED} > COALESCE(s.seen_at, s.created) AND {RUN_NEWS} > 0 {where} GROUP BY s.id",
         params,
     )
     return {r["space_id"]: int(r["n"]) for r in rows if r["n"]}
