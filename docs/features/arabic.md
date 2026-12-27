@@ -173,7 +173,8 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   written.
 - **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
   reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
-  line that starts with a Latin name still reads right to left.
+  line that starts with a Latin name still reads right to left. So does a line put together out of isolated
+  parts alone ("tomorrow, 4:16 PM"): FSI does not look into an isolate, and would set the hour before the day.
 
 ### The survey: each field and its code
 
