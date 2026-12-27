@@ -1,0 +1,106 @@
+/* The gap analysis: the same lights and letters, for tables. */
+:root{--width:min(1440px,100% - 64px)}
+section{padding-block:clamp(56px,9vh,96px);position:relative}
+section+section::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--faint) 20% 80%,transparent)}
+.hero{padding-top:clamp(48px,9vh,96px)}
+h1{margin:14px 0 20px}
+h2{margin-bottom:14px;font-size:clamp(28px,3vw,42px)}
+.lede{font-size:18.5px;max-width:62em}
+.meta{margin-top:18px;font-size:14.5px;max-width:78em}
+.intro{max-width:60em;margin-bottom:28px;font-size:17px}
+/* status: icon and word, the colour never alone */
+.st{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:520;white-space:nowrap}
+.st i{font-style:normal;display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;font-size:11px;line-height:1}
+.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px 24px;margin:18px 0 0}
+.tall{display:flex;gap:3px;height:26px;margin-top:8px}
+.tall .seg{border-radius:7px;display:flex;align-items:center;padding-left:10px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden}
+.bar-label{margin-top:20px;font-size:14.5px}
+.thin{min-width:160px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:52px 0}
+.tile{padding:20px 22px 24px;border-top:2px solid var(--cool);border-radius:0 0 16px 16px;background:linear-gradient(var(--glass2),var(--glass) 70%);box-shadow:inset 0 -1px 0 var(--edge),inset 1px 0 0 var(--edge),inset -1px 0 0 var(--edge)}
+.tile:first-child{border-top-color:var(--hot)}
+.tile .k{font-size:15px;color:var(--dim)}
+.tile .v{font-size:36px;font-weight:560;letter-spacing:-.03em;line-height:1.15;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:16px;font-weight:400;letter-spacing:0;color:var(--dim)}
+.tile p{font-size:15px}
+#by-section{margin-bottom:6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:14px 14px;border-bottom:1px solid var(--edge)}
+thead th{font-size:14.5px;font-weight:500;color:var(--dim);background:var(--bg)}
+tr>:first-child{padding-left:0}
+.sections :is(td,th){vertical-align:middle;padding-block:11px}
+.sections tbody tr:hover{background:var(--glass)}
+.sections th a{text-decoration:none;font-weight:520}
+.num{color:var(--cool);font-weight:500;font-variant-numeric:tabular-nums;margin-right:9px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;width:84px}
+.sections thead th.n{text-align:right}
+td.eff{width:120px;font-weight:560}
+.zero{color:var(--faint)}
+.findings{list-style:none;padding:0;margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:26px 56px}
+.findings li{border-top:1px solid var(--edge);padding-top:16px;font-size:16px;color:var(--dim);text-wrap:pretty}
+.filters{position:sticky;top:var(--bar);z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:8px 0 10px;padding:10px 0;background:var(--bg)}
+.filters .group{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:99px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
+.filters button{padding:7px 14px;border-radius:99px;opacity:.5;transition:opacity .2s,background .2s}
+.filters button:hover{opacity:.85}
+.filters button[aria-pressed=true]{background:var(--glass2);opacity:1}
+.filters :is(select,input[type=search]){background:var(--solid);border:0;box-shadow:inset 0 0 0 1px var(--edge);border-radius:9px;padding:8px 11px;font-size:15px;max-width:100%}
+.filters input[type=search]{min-width:200px}
+.filters input[type=checkbox]{accent-color:var(--you);width:16px;height:16px;margin:0}
+.filters label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--dim);cursor:pointer}
+.shown{margin-left:auto;font-size:14.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#gap{table-layout:fixed}
+#gap thead th{position:sticky;top:calc(var(--bar) + 61px);z-index:2;box-shadow:0 1px 0 var(--edge)}
+#gap td{font-size:15px;line-height:1.48}
+#gap tr[data-id]:hover{background:var(--glass)}
+#gap td p{color:var(--ink)}
+#gap td strong+p{margin-top:4px;color:var(--dim)}
+#gap .st{white-space:normal;align-items:flex-start}
+#gap .st i{margin-top:1px}
+#gap .ev,.legacy .ev{margin-top:8px;font:12.5px/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+#gap td .night{margin-top:8px;font-size:14px;color:var(--cool)}
+#gap td .hist{margin-top:4px;font-size:14px;color:var(--dim)}
+#gap .id,.wave-items .id{color:var(--cool);font-weight:500;font-variant-numeric:tabular-nums;font-size:14.5px}
+tr.sec th{font-size:22px;font-weight:560;letter-spacing:-.022em;padding:44px 0 14px;border-bottom:2px solid var(--cool)}
+tr.sec .num{font-size:15px;letter-spacing:0}
+.effort b{display:block;font-weight:560}
+.effort span{display:block;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.effort .split{margin-top:6px;font-size:13px;line-height:1.45}
+.wave a{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--edge);font-size:14px;font-weight:560;text-decoration:none}
+.wave a:hover{box-shadow:inset 0 0 0 1.5px var(--you);color:var(--you)}
+.legacy td{font-size:15.5px}
+.legacy td p{color:var(--ink)}
+.legacy .feeds{color:var(--cool);font-variant-numeric:tabular-nums;font-size:14.5px;width:150px}
+.verdict{display:inline-block;font-size:13.5px;font-weight:560;line-height:1;padding:5px 10px;border-radius:99px;margin-right:10px;vertical-align:1px}
+.verdict::first-letter{text-transform:uppercase}
+.v-keep{background:var(--built);color:var(--on-built)}.v-done{background:var(--partial);color:var(--on-partial)}.v-rework{background:var(--glass2);box-shadow:inset 0 0 0 1px var(--edge)}.v-retire{box-shadow:inset 0 0 0 1px var(--faint);color:var(--dim)}
+.waves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 20px;align-items:start}
+.wave-card{padding:22px 24px 24px;border-top:2px solid var(--cool);border-radius:0 0 18px 18px;background:linear-gradient(var(--glass2),var(--glass) 220px);box-shadow:inset 0 -1px 0 var(--edge),inset 1px 0 0 var(--edge),inset -1px 0 0 var(--edge)}
+.wave-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:10px}
+.wave-n{display:inline-grid;place-items:center;flex:none;width:34px;height:40px;border-radius:50%;border:3px solid var(--hot);font-size:16px;font-weight:560}
+.when{font-size:14.5px;margin-top:5px}
+.wave-items{list-style:none;padding:0;margin-top:16px;font-size:15px}
+.wave-items li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;border-top:1px solid var(--edge);padding-block:8px}
+.wave-items em{color:var(--dim);font-style:normal}
+.wave-items .st{margin-left:auto}
+.method{columns:2;column-gap:56px;list-style:none;padding:0}
+.method li{break-inside:avoid;margin-bottom:18px;color:var(--dim);font-size:16px}
+footer{padding:30px 0 48px;color:var(--dim);font-size:15px;border-top:1px solid var(--edge)}
+@media screen and (max-width:1100px){.tiles,.findings,.waves{grid-template-columns:minmax(0,1fr)}.tiles{gap:22px}.method{columns:1}.filters,#gap thead th{position:static}}
+@media screen and (max-width:980px){:root{--width:min(1440px,100% - 40px)}}
+#f-section{width:190px}
+@media screen and (max-width:1440px){#gap thead th{position:static}}
+/* a row becomes a card when seven columns do not fit */
+@media screen and (max-width:900px){
+  #gap,#gap :is(tbody,tr,td,th),.legacy,.legacy :is(tbody,tr,td,th){display:block;width:auto}
+  #gap :is(colgroup,thead),.legacy :is(colgroup,thead){display:none}
+  :is(#gap,.legacy) td{border:0;padding:0 0 10px}
+  :is(#gap,.legacy) tr:not(.sec){border-bottom:1px solid var(--edge);padding-block:16px 8px}
+  .sections thead,.sections td.n{display:none}.sections :is(tr,th,td){display:block;border:0;padding:0}.sections tr{padding-block:11px;border-bottom:1px solid var(--edge)}.sections th{padding-bottom:9px}
+  :is(#gap,.legacy,.sections) [hidden]{display:none!important}
+}
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  .filters{display:none}#gap thead th{position:static}tr,.tile,.wave-card,.findings li{break-inside:avoid}
+  section{padding-block:18px}h1{font-size:24pt}h2{font-size:18pt}.tiles{margin:20px 0}.tile .v{font-size:18pt}
+  .lede,.intro{font-size:10pt}#gap td,.legacy td,.findings li,.method li,.wave-items,.tile p{font-size:8.7pt}th,td{padding:6px 7px}tr.sec th{font-size:12pt;padding:14px 0 6px}.meta,.bar-label,thead th,.st{font-size:8.5pt}#gap .ev,.legacy .ev{font-size:7pt}.shown{display:none}
+}

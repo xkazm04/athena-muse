@@ -15,10 +15,10 @@ const range = (lo, hi) => (lo === hi ? num(lo) : `${num(lo)}–${num(hi)}`);
 const whole = (lo, hi) => `${Math.round(lo)}–${Math.round(hi)}`;
 
 const STATUS = {
-  built: { label: "Built", icon: "✓", fill: "#0aac23", on: "#ffffff" },
-  partial: { label: "Partial", icon: "◐", fill: "#fbb315", on: "#0b0b0b" },
-  missing: { label: "Missing", icon: "○", fill: "#f18a59", on: "#ffffff" },
-  against: { label: "Works against", icon: "✕", fill: "#dc3c3d", on: "#ffffff" },
+  built: { label: "Built", icon: "✓", fill: "var(--built)", on: "var(--on-built)" },
+  partial: { label: "Partial", icon: "◐", fill: "var(--partial)", on: "var(--on-partial)" },
+  missing: { label: "Missing", icon: "○", fill: "var(--missing)", on: "var(--on-missing)" },
+  against: { label: "Works against", icon: "✕", fill: "var(--against)", on: "var(--on-against)" },
 };
 const ORDER = ["built", "partial", "missing", "against"];
 const SIZE = { S: "under 1 week", M: "1–3 weeks", L: "3–6 weeks", XL: "over 6 weeks" };
@@ -151,139 +151,27 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Athena — Gap analysis against the target specification</title>
-<style>
-:root{
-  --paper:#f8f6ef;--sheet:#fffef9;--ink:#172e2a;--sub:#4c5f58;--line:#cfd3c7;--hair:#e3e5dc;
-  --accent:#b44224;--pine:#163e37;--green:#316458;--tint:#e9eee6;
-  --serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-  --width:min(1400px,94%);--bar:64px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + 12px)}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-a{color:inherit;text-underline-offset:.2em}
-:focus-visible{outline:3px solid #d96434;outline-offset:3px}
-[hidden]{display:none!important}
-h1,h2,h3,p,ul{margin:0}
-h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.035em;line-height:1.08}
-h1{font-size:clamp(44px,5vw,72px);margin:18px 0 20px}
-h1 em,h2 em{color:var(--accent);font-style:italic}
-h2{font-size:clamp(32px,3.2vw,46px);margin-bottom:14px}
-h3{font-size:24px;letter-spacing:-.02em}
-p{color:var(--sub)}
-strong{color:var(--ink);font-weight:600}
-.wrap{width:var(--width);margin-inline:auto}
-.label{display:flex;align-items:center;gap:12px;font:600 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.label:before{content:"";height:1px;width:32px;background:currentColor}
-header.top{position:sticky;top:0;z-index:10;height:var(--bar);background:var(--paper);border-bottom:1px solid var(--line)}
-header.top .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{font:400 26px/1 var(--serif);letter-spacing:-.04em;text-decoration:none}
-.brand span{font:500 13px/1 var(--sans);letter-spacing:0;color:var(--sub);margin-left:10px}
-nav{display:flex;gap:clamp(14px,2vw,30px);font-size:14px;font-weight:500}
-nav a{text-decoration:none;padding:8px 0}
-nav a:hover{color:var(--accent)}
-.back{font-size:14px;font-weight:500;border:1px solid #aab4aa;border-radius:100px;padding:8px 16px;text-decoration:none;white-space:nowrap}
-.back:hover{background:var(--tint)}
-section{padding:56px 0;border-bottom:1px solid var(--line)}
-.hero{padding:64px 0 48px}
-.lede{font-size:19px;max-width:860px}
-.meta{margin-top:22px;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sub)}
-.intro{max-width:860px;margin-bottom:26px}
-/* Status chip: icon + label, the color never alone */
-.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-.st i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;line-height:1}
-.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:22px;margin:12px 0 0}
-/* Tall segmented bar: one whole split into parts, 2px surface gap */
-.tall{display:flex;gap:2px;height:28px;margin-top:8px}
-.bar-label{margin-top:14px;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sub)}
-.night{margin-top:8px;font:500 12px/1.5 var(--mono);color:var(--accent)}
-#gap td .hist{margin-top:4px;font:12px/1.5 var(--mono);color:var(--sub)}
-#gap td .night{color:var(--accent)}
-.tall .seg{border-radius:4px;display:flex;align-items:center;padding-left:8px;font:600 13px/1 var(--sans);min-width:0;overflow:hidden}
-.thin{display:flex;gap:2px;height:8px;min-width:160px}
-.thin span{border-radius:4px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:34px 0}
-.tile{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.tile .k{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
-.tile .v{font:600 34px/1.15 var(--sans);letter-spacing:-.02em;margin:8px 0 4px;color:var(--ink)}
-.tile .v small{font-size:15px;font-weight:500;color:var(--sub);letter-spacing:0}
-.tile p{font-size:14px}
-table{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--line);border-radius:12px}
-th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--hair)}
-thead th{font:600 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub);background:var(--sheet)}
-.sections td,.sections th{vertical-align:middle;padding:10px 14px}
-.sections th a{text-decoration:none;font-weight:600}
-.sections th a:hover{color:var(--accent)}
-.num{font:600 12px/1 var(--mono);color:var(--accent);margin-right:6px}
-td.n{text-align:right;font-variant-numeric:tabular-nums;width:84px}
-.sections thead th.n{text-align:right}
-td.eff{width:120px;font-weight:600}
-.zero{color:#a3aca4}
-.findings{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 34px;margin-top:38px;list-style:none;padding:0}
-.findings li{border-top:2px solid var(--ink);padding-top:12px;font-size:15.5px;color:var(--sub)}
-/* Filters: one row above the table */
-.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:8px 0 16px;position:sticky;top:var(--bar);z-index:5;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line)}
-.filters .group{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{font:inherit;font-size:13px;border:1px solid #aab4aa;border-radius:100px;padding:5px 12px;background:transparent;color:var(--ink);cursor:pointer}
-.filters button[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
-.filters button[aria-pressed="true"] .st{color:var(--sheet)}
-.filters select,.filters input[type=search]{font:inherit;font-size:13px;border:1px solid #aab4aa;border-radius:8px;padding:5px 10px;background:var(--sheet);color:var(--ink)}
-.filters input[type=search]{min-width:200px}
-.filters label{font-size:13px;display:flex;gap:6px;align-items:center}
-.shown{margin-left:auto;font:500 12px/1 var(--mono);color:var(--sub)}
-#gap{table-layout:fixed}
-#gap thead th{position:sticky;top:calc(var(--bar) + 56px);z-index:2;border-bottom:1px solid var(--line)}
-#gap td{font-size:14px}
-#gap th:last-child,#gap td:last-child{padding-left:6px;padding-right:6px}
-#gap td p{color:var(--ink)}
-#gap td strong + p{margin-top:4px;color:var(--sub)}
-#gap .st{white-space:normal;align-items:flex-start}
-#gap .st i{flex:none;margin-top:1px}
-#gap .ev,.legacy .ev{margin-top:8px;font:12px/1.5 var(--mono);color:var(--sub);word-break:break-word}
-#gap .id,.wave-items .id{font:600 12px/1.6 var(--mono);color:var(--accent)}
-tr.sec th{background:var(--tint);font:400 20px/1.2 var(--serif);letter-spacing:-.02em;padding:12px 14px}
-.effort b{display:block;font:600 15px/1.2 var(--sans)}
-.effort span{display:block;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.effort .split{margin-top:6px;font-size:12px;line-height:1.5}
-.wave a{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font:600 12px/1 var(--mono);text-decoration:none;background:var(--paper)}
-.wave a:hover{border-color:var(--accent);color:var(--accent)}
-.legacy td{font-size:14px}
-.legacy td p{color:var(--ink)}
-.legacy .feeds{font:600 12px/1.6 var(--mono);color:var(--accent);width:150px}
-.verdict{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:6px;margin-right:10px;vertical-align:2px}
-.v-keep{background:var(--pine);color:#fff}.v-rework{background:#e2d9c3;color:var(--ink)}.v-done{background:var(--green);color:#fff}.v-retire{background:transparent;color:var(--ink);border:1px solid var(--ink)}
-.waves{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;align-items:start}
-.wave-card{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
-.wave-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:10px}
-.wave-n{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--sheet);font:600 17px/1 var(--mono)}
-.when{font:500 12px/1.5 var(--mono);letter-spacing:.03em;margin-top:6px}
-.wave-items{list-style:none;padding:0;margin-top:14px;display:grid;gap:6px;font-size:14px}
-.wave-items li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid var(--hair);padding-top:6px}
-.wave-items em{color:var(--sub);font-style:normal}
-.wave-items .st{margin-left:auto;font-size:12px}
-.method{columns:2;column-gap:40px}
-.method li{break-inside:avoid;margin-bottom:12px;color:var(--sub)}
-footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
-@media (max-width:1100px){.tiles,.findings,.waves{grid-template-columns:1fr}.method{columns:1}nav{display:none}.filters,#gap thead th{position:static}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{header.top,.filters{position:static}#gap thead th{position:static}a.back{display:none}section{break-inside:auto}tr{break-inside:avoid}}
-</style>
+<link rel="stylesheet" href="look/look.css">
+<link rel="stylesheet" href="look/gap.css">
+<script src="look/light.js"></script>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#top">Athena<span>Gap analysis</span></a>
-  <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#beyond">Beyond the vision</a><a href="#order">Order</a><a href="#method">Method</a></nav>
-  <a class="back" href="index.html">Target specification</a>
-</div></header>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="Athena, target specification"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="32.8" ry="38" stroke-width="10.5"/><path class="h" d="M4 50h92" stroke-width="5.6"/></svg><span>Athena</span></a>
+  <div class="bar">
+    <button data-lit><b>Light: </b><span>night</span></button>
+    <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#beyond">Beyond the vision</a><a href="#order">Order</a><a href="#method">Method</a></nav>
+    <a href="index.html">Specification</a>
+  </div>
+</header>
 
 <main id="top">
 <section class="hero"><div class="wrap">
-  <p class="label">Gap analysis · ${DATE}</p>
+  <p class="label">Gap analysis, ${DATE}</p>
   <h1>Where the code stands <em>against the target.</em></h1>
   <p class="lede">The <a href="index.html">target specification</a> sets out twelve sections of principles. This page puts each one beside what the code does today: what is built, what is partly there, what is missing, and where today’s behaviour works against the target. Each gap carries an effort estimate and a place in the migration order.</p>
   <p class="meta">Specification: sections 01–12 as of ${first.date} · Code: revision ${REVISION} on main, read on ${DATE} · Earlier readings: ${SNAPSHOTS.map((x) => `${x.rev} (${day(x.date)})`).join(", ")} · Efforts: engineer-weeks still to go, estimates</p>

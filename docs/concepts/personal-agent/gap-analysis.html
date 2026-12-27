@@ -3,139 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Athena — Gap analysis against the target specification</title>
-<style>
-:root{
-  --paper:#f8f6ef;--sheet:#fffef9;--ink:#172e2a;--sub:#4c5f58;--line:#cfd3c7;--hair:#e3e5dc;
-  --accent:#b44224;--pine:#163e37;--green:#316458;--tint:#e9eee6;
-  --serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-  --width:min(1400px,94%);--bar:64px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + 12px)}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-a{color:inherit;text-underline-offset:.2em}
-:focus-visible{outline:3px solid #d96434;outline-offset:3px}
-[hidden]{display:none!important}
-h1,h2,h3,p,ul{margin:0}
-h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.035em;line-height:1.08}
-h1{font-size:clamp(44px,5vw,72px);margin:18px 0 20px}
-h1 em,h2 em{color:var(--accent);font-style:italic}
-h2{font-size:clamp(32px,3.2vw,46px);margin-bottom:14px}
-h3{font-size:24px;letter-spacing:-.02em}
-p{color:var(--sub)}
-strong{color:var(--ink);font-weight:600}
-.wrap{width:var(--width);margin-inline:auto}
-.label{display:flex;align-items:center;gap:12px;font:600 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.label:before{content:"";height:1px;width:32px;background:currentColor}
-header.top{position:sticky;top:0;z-index:10;height:var(--bar);background:var(--paper);border-bottom:1px solid var(--line)}
-header.top .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{font:400 26px/1 var(--serif);letter-spacing:-.04em;text-decoration:none}
-.brand span{font:500 13px/1 var(--sans);letter-spacing:0;color:var(--sub);margin-left:10px}
-nav{display:flex;gap:clamp(14px,2vw,30px);font-size:14px;font-weight:500}
-nav a{text-decoration:none;padding:8px 0}
-nav a:hover{color:var(--accent)}
-.back{font-size:14px;font-weight:500;border:1px solid #aab4aa;border-radius:100px;padding:8px 16px;text-decoration:none;white-space:nowrap}
-.back:hover{background:var(--tint)}
-section{padding:56px 0;border-bottom:1px solid var(--line)}
-.hero{padding:64px 0 48px}
-.lede{font-size:19px;max-width:860px}
-.meta{margin-top:22px;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sub)}
-.intro{max-width:860px;margin-bottom:26px}
-/* Status chip: icon + label, the color never alone */
-.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-.st i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;line-height:1}
-.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:22px;margin:12px 0 0}
-/* Tall segmented bar: one whole split into parts, 2px surface gap */
-.tall{display:flex;gap:2px;height:28px;margin-top:8px}
-.bar-label{margin-top:14px;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--sub)}
-.night{margin-top:8px;font:500 12px/1.5 var(--mono);color:var(--accent)}
-#gap td .hist{margin-top:4px;font:12px/1.5 var(--mono);color:var(--sub)}
-#gap td .night{color:var(--accent)}
-.tall .seg{border-radius:4px;display:flex;align-items:center;padding-left:8px;font:600 13px/1 var(--sans);min-width:0;overflow:hidden}
-.thin{display:flex;gap:2px;height:8px;min-width:160px}
-.thin span{border-radius:4px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:34px 0}
-.tile{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.tile .k{font:600 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
-.tile .v{font:600 34px/1.15 var(--sans);letter-spacing:-.02em;margin:8px 0 4px;color:var(--ink)}
-.tile .v small{font-size:15px;font-weight:500;color:var(--sub);letter-spacing:0}
-.tile p{font-size:14px}
-table{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--line);border-radius:12px}
-th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--hair)}
-thead th{font:600 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sub);background:var(--sheet)}
-.sections td,.sections th{vertical-align:middle;padding:10px 14px}
-.sections th a{text-decoration:none;font-weight:600}
-.sections th a:hover{color:var(--accent)}
-.num{font:600 12px/1 var(--mono);color:var(--accent);margin-right:6px}
-td.n{text-align:right;font-variant-numeric:tabular-nums;width:84px}
-.sections thead th.n{text-align:right}
-td.eff{width:120px;font-weight:600}
-.zero{color:#a3aca4}
-.findings{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 34px;margin-top:38px;list-style:none;padding:0}
-.findings li{border-top:2px solid var(--ink);padding-top:12px;font-size:15.5px;color:var(--sub)}
-/* Filters: one row above the table */
-.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:8px 0 16px;position:sticky;top:var(--bar);z-index:5;background:var(--paper);padding:10px 0;border-bottom:1px solid var(--line)}
-.filters .group{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{font:inherit;font-size:13px;border:1px solid #aab4aa;border-radius:100px;padding:5px 12px;background:transparent;color:var(--ink);cursor:pointer}
-.filters button[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
-.filters button[aria-pressed="true"] .st{color:var(--sheet)}
-.filters select,.filters input[type=search]{font:inherit;font-size:13px;border:1px solid #aab4aa;border-radius:8px;padding:5px 10px;background:var(--sheet);color:var(--ink)}
-.filters input[type=search]{min-width:200px}
-.filters label{font-size:13px;display:flex;gap:6px;align-items:center}
-.shown{margin-left:auto;font:500 12px/1 var(--mono);color:var(--sub)}
-#gap{table-layout:fixed}
-#gap thead th{position:sticky;top:calc(var(--bar) + 56px);z-index:2;border-bottom:1px solid var(--line)}
-#gap td{font-size:14px}
-#gap th:last-child,#gap td:last-child{padding-left:6px;padding-right:6px}
-#gap td p{color:var(--ink)}
-#gap td strong + p{margin-top:4px;color:var(--sub)}
-#gap .st{white-space:normal;align-items:flex-start}
-#gap .st i{flex:none;margin-top:1px}
-#gap .ev,.legacy .ev{margin-top:8px;font:12px/1.5 var(--mono);color:var(--sub);word-break:break-word}
-#gap .id,.wave-items .id{font:600 12px/1.6 var(--mono);color:var(--accent)}
-tr.sec th{background:var(--tint);font:400 20px/1.2 var(--serif);letter-spacing:-.02em;padding:12px 14px}
-.effort b{display:block;font:600 15px/1.2 var(--sans)}
-.effort span{display:block;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
-.effort .split{margin-top:6px;font-size:12px;line-height:1.5}
-.wave a{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font:600 12px/1 var(--mono);text-decoration:none;background:var(--paper)}
-.wave a:hover{border-color:var(--accent);color:var(--accent)}
-.legacy td{font-size:14px}
-.legacy td p{color:var(--ink)}
-.legacy .feeds{font:600 12px/1.6 var(--mono);color:var(--accent);width:150px}
-.verdict{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:6px;margin-right:10px;vertical-align:2px}
-.v-keep{background:var(--pine);color:#fff}.v-rework{background:#e2d9c3;color:var(--ink)}.v-done{background:var(--green);color:#fff}.v-retire{background:transparent;color:var(--ink);border:1px solid var(--ink)}
-.waves{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;align-items:start}
-.wave-card{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
-.wave-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:10px}
-.wave-n{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--sheet);font:600 17px/1 var(--mono)}
-.when{font:500 12px/1.5 var(--mono);letter-spacing:.03em;margin-top:6px}
-.wave-items{list-style:none;padding:0;margin-top:14px;display:grid;gap:6px;font-size:14px}
-.wave-items li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid var(--hair);padding-top:6px}
-.wave-items em{color:var(--sub);font-style:normal}
-.wave-items .st{margin-left:auto;font-size:12px}
-.method{columns:2;column-gap:40px}
-.method li{break-inside:avoid;margin-bottom:12px;color:var(--sub)}
-footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
-@media (max-width:1100px){.tiles,.findings,.waves{grid-template-columns:1fr}.method{columns:1}nav{display:none}.filters,#gap thead th{position:static}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{header.top,.filters{position:static}#gap thead th{position:static}a.back{display:none}section{break-inside:auto}tr{break-inside:avoid}}
-</style>
+<link rel="stylesheet" href="look/look.css">
+<link rel="stylesheet" href="look/gap.css">
+<script src="look/light.js"></script>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#top">Athena<span>Gap analysis</span></a>
-  <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#beyond">Beyond the vision</a><a href="#order">Order</a><a href="#method">Method</a></nav>
-  <a class="back" href="index.html">Target specification</a>
-</div></header>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="Athena, target specification"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="32.8" ry="38" stroke-width="10.5"/><path class="h" d="M4 50h92" stroke-width="5.6"/></svg><span>Athena</span></a>
+  <div class="bar">
+    <button data-lit><b>Light: </b><span>night</span></button>
+    <nav aria-label="Sections"><a href="#summary">Summary</a><a href="#table">Vision against today</a><a href="#legacy">What exists today</a><a href="#beyond">Beyond the vision</a><a href="#order">Order</a><a href="#method">Method</a></nav>
+    <a href="index.html">Specification</a>
+  </div>
+</header>
 
 <main id="top">
 <section class="hero"><div class="wrap">
-  <p class="label">Gap analysis · 24 Dec 2026</p>
+  <p class="label">Gap analysis, 24 Dec 2026</p>
   <h1>Where the code stands <em>against the target.</em></h1>
   <p class="lede">The <a href="index.html">target specification</a> sets out twelve sections of principles. This page puts each one beside what the code does today: what is built, what is partly there, what is missing, and where today’s behaviour works against the target. Each gap carries an effort estimate and a place in the migration order.</p>
   <p class="meta">Specification: sections 01–12 as of 20 Dec 2026 · Code: revision 0f38daa on main, read on 24 Dec 2026 · Earlier readings: 4244482 (20 Dec), f1ec440 (21 Dec) · Efforts: engineer-weeks still to go, estimates</p>
@@ -145,12 +33,12 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
   <h2>Summary</h2>
   <p class="intro">58 capabilities from the specification, by how far the code is from each, at every reading so far.</p>
   <p class="bar-label">24 Dec · 0f38daa · now · 60–110 weeks to go, est.</p>
-  <div class="tall" role="img" aria-label="24 Dec 2026, at 0f38daa: 58 items. Built 18, Partial 38, Missing 1, Works against 1."><span class="seg" style="flex:18;background:#0aac23;color:#ffffff" title="Built: 18 of 58 (31%)">18</span><span class="seg" style="flex:38;background:#fbb315;color:#0b0b0b" title="Partial: 38 of 58 (66%)">38</span><span class="seg" style="flex:1;background:#f18a59;color:#ffffff" title="Missing: 1 of 58 (2%)">1</span><span class="seg" style="flex:1;background:#dc3c3d;color:#ffffff" title="Works against: 1 of 58 (2%)">1</span></div>
+  <div class="tall" role="img" aria-label="24 Dec 2026, at 0f38daa: 58 items. Built 18, Partial 38, Missing 1, Works against 1."><span class="seg" style="flex:18;background:var(--built);color:var(--on-built)" title="Built: 18 of 58 (31%)">18</span><span class="seg" style="flex:38;background:var(--partial);color:var(--on-partial)" title="Partial: 38 of 58 (66%)">38</span><span class="seg" style="flex:1;background:var(--missing);color:var(--on-missing)" title="Missing: 1 of 58 (2%)">1</span><span class="seg" style="flex:1;background:var(--against);color:var(--on-against)" title="Works against: 1 of 58 (2%)">1</span></div>
   <p class="bar-label">21 Dec · f1ec440 · after the overnight backend work · 105–169 weeks to go, est.</p>
-  <div class="tall" role="img" aria-label="21 Dec 2026, at f1ec440: 58 items. Built 5, Partial 45, Missing 6, Works against 2."><span class="seg" style="flex:5;background:#0aac23;color:#ffffff" title="Built: 5 of 58 (9%)">5</span><span class="seg" style="flex:45;background:#fbb315;color:#0b0b0b" title="Partial: 45 of 58 (78%)">45</span><span class="seg" style="flex:6;background:#f18a59;color:#ffffff" title="Missing: 6 of 58 (10%)">6</span><span class="seg" style="flex:2;background:#dc3c3d;color:#ffffff" title="Works against: 2 of 58 (3%)">2</span></div>
+  <div class="tall" role="img" aria-label="21 Dec 2026, at f1ec440: 58 items. Built 5, Partial 45, Missing 6, Works against 2."><span class="seg" style="flex:5;background:var(--built);color:var(--on-built)" title="Built: 5 of 58 (9%)">5</span><span class="seg" style="flex:45;background:var(--partial);color:var(--on-partial)" title="Partial: 45 of 58 (78%)">45</span><span class="seg" style="flex:6;background:var(--missing);color:var(--on-missing)" title="Missing: 6 of 58 (10%)">6</span><span class="seg" style="flex:2;background:var(--against);color:var(--on-against)" title="Works against: 2 of 58 (3%)">2</span></div>
   <p class="bar-label">20 Dec · 4244482 · the first reading · 151–231 weeks to go, est.</p>
-  <div class="tall" role="img" aria-label="20 Dec 2026, at 4244482: 58 items. Built 2, Partial 35, Missing 15, Works against 6."><span class="seg" style="flex:2;background:#0aac23;color:#ffffff" title="Built: 2 of 58 (3%)">2</span><span class="seg" style="flex:35;background:#fbb315;color:#0b0b0b" title="Partial: 35 of 58 (60%)">35</span><span class="seg" style="flex:15;background:#f18a59;color:#ffffff" title="Missing: 15 of 58 (26%)">15</span><span class="seg" style="flex:6;background:#dc3c3d;color:#ffffff" title="Works against: 6 of 58 (10%)">6</span></div>
-  <ul class="legend"><li><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="st"><i style="background:#f18a59;color:#ffffff" aria-hidden="true">○</i>Missing</span></li><li><span class="st"><i style="background:#dc3c3d;color:#ffffff" aria-hidden="true">✕</i>Works against</span></li></ul>
+  <div class="tall" role="img" aria-label="20 Dec 2026, at 4244482: 58 items. Built 2, Partial 35, Missing 15, Works against 6."><span class="seg" style="flex:2;background:var(--built);color:var(--on-built)" title="Built: 2 of 58 (3%)">2</span><span class="seg" style="flex:35;background:var(--partial);color:var(--on-partial)" title="Partial: 35 of 58 (60%)">35</span><span class="seg" style="flex:15;background:var(--missing);color:var(--on-missing)" title="Missing: 15 of 58 (26%)">15</span><span class="seg" style="flex:6;background:var(--against);color:var(--on-against)" title="Works against: 6 of 58 (10%)">6</span></div>
+  <ul class="legend"><li><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="st"><i style="background:var(--missing);color:var(--on-missing)" aria-hidden="true">○</i>Missing</span></li><li><span class="st"><i style="background:var(--against);color:var(--on-against)" aria-hidden="true">✕</i>Works against</span></li></ul>
   <div class="tiles">
     <div class="tile"><div class="k">Built</div><div class="v">18 <small>of 58 capabilities</small></div><p>Built: 2 → 5 → 18. Partial: 35 → 45 → 38. Missing: 15 → 6 → 1. Works against: 6 → 2 → 1. Since 21 Dec, 44 rows moved and 13 of them are now built.</p></div>
     <div class="tile"><div class="k">Pilot path · waves 0–3</div><div class="v">22–43 <small>engineer-weeks, est.</small></div><p>What the specification’s 12-week pilot still needs in code: 68–103 → 31–55 → 22–43. The pilot itself, with real owners and real accounts, has not started.</p></div>
@@ -160,18 +48,18 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
   <table class="sections" aria-labelledby="by-section">
     <thead><tr><th scope="col">Section</th><th scope="col">Status</th><th scope="col" class="n">Built</th><th scope="col" class="n">Partial</th><th scope="col" class="n">Missing</th><th scope="col" class="n">Works against</th><th scope="col" class="n">Effort, wk est.</th></tr></thead>
     <tbody>
-<tr><th scope="row"><a href="#sec-1"><span class="num">01</span> One working screen</a></th><td><div class="thin" role="img" aria-label="One working screen: Built 0, Partial 4, Missing 0, Works against 0"><span style="flex:4;background:#fbb315" title="Partial: 4 of 4"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">4</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">4–8</td></tr>
-<tr><th scope="row"><a href="#sec-2"><span class="num">02</span> Tools and reusable views</a></th><td><div class="thin" role="img" aria-label="Tools and reusable views: Built 2, Partial 5, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 7"></span><span style="flex:5;background:#fbb315" title="Partial: 5 of 7"></span></div></td><td class="n">2</td><td class="n">5</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">8–15</td></tr>
-<tr><th scope="row"><a href="#sec-3"><span class="num">03</span> A personal partner</a></th><td><div class="thin" role="img" aria-label="A personal partner: Built 2, Partial 1, Missing 0, Works against 1"><span style="flex:2;background:#0aac23" title="Built: 2 of 4"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 4"></span><span style="flex:1;background:#dc3c3d" title="Works against: 1 of 4"></span></div></td><td class="n">2</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n">1</td><td class="n eff">6–10</td></tr>
-<tr><th scope="row"><a href="#sec-4"><span class="num">04</span> A digital twin at work</a></th><td><div class="thin" role="img" aria-label="A digital twin at work: Built 4, Partial 7, Missing 0, Works against 0"><span style="flex:4;background:#0aac23" title="Built: 4 of 11"></span><span style="flex:7;background:#fbb315" title="Partial: 7 of 11"></span></div></td><td class="n">4</td><td class="n">7</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">11–21</td></tr>
-<tr><th scope="row"><a href="#sec-5"><span class="num">05</span> Model choice and cost</a></th><td><div class="thin" role="img" aria-label="Model choice and cost: Built 2, Partial 8, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 10"></span><span style="flex:8;background:#fbb315" title="Partial: 8 of 10"></span></div></td><td class="n">2</td><td class="n">8</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">8–14</td></tr>
-<tr><th scope="row"><a href="#sec-6"><span class="num">06</span> Continuity across devices</a></th><td><div class="thin" role="img" aria-label="Continuity across devices: Built 1, Partial 3, Missing 1, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 5"></span><span style="flex:3;background:#fbb315" title="Partial: 3 of 5"></span><span style="flex:1;background:#f18a59" title="Missing: 1 of 5"></span></div></td><td class="n">1</td><td class="n">3</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n eff">13–19</td></tr>
-<tr><th scope="row"><a href="#sec-7"><span class="num">07</span> From one sentence to a project</a></th><td><div class="thin" role="img" aria-label="From one sentence to a project: Built 3, Partial 0, Missing 0, Works against 0"><span style="flex:3;background:#0aac23" title="Built: 3 of 3"></span></div></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–3</td></tr>
-<tr><th scope="row"><a href="#sec-8"><span class="num">08</span> A blueprint before anything is built</a></th><td><div class="thin" role="img" aria-label="A blueprint before anything is built: Built 1, Partial 1, Missing 0, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 2"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 2"></span></div></td><td class="n">1</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
-<tr><th scope="row"><a href="#sec-9"><span class="num">09</span> Evidence in view</a></th><td><div class="thin" role="img" aria-label="Evidence in view: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:#fbb315" title="Partial: 3 of 3"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">3–6</td></tr>
-<tr><th scope="row"><a href="#sec-10"><span class="num">10</span> Signatures instead of settings</a></th><td><div class="thin" role="img" aria-label="Signatures instead of settings: Built 1, Partial 2, Missing 0, Works against 0"><span style="flex:1;background:#0aac23" title="Built: 1 of 3"></span><span style="flex:2;background:#fbb315" title="Partial: 2 of 3"></span></div></td><td class="n">1</td><td class="n">2</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–5</td></tr>
-<tr><th scope="row"><a href="#sec-11"><span class="num">11</span> A life after delivery</a></th><td><div class="thin" role="img" aria-label="A life after delivery: Built 2, Partial 1, Missing 0, Works against 0"><span style="flex:2;background:#0aac23" title="Built: 2 of 3"></span><span style="flex:1;background:#fbb315" title="Partial: 1 of 3"></span></div></td><td class="n">2</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
-<tr><th scope="row"><a href="#sec-12"><span class="num">12</span> Memory you can read</a></th><td><div class="thin" role="img" aria-label="Memory you can read: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:#fbb315" title="Partial: 3 of 3"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
+<tr><th scope="row"><a href="#sec-1"><span class="num">01</span> One working screen</a></th><td><div class="thin" role="img" aria-label="One working screen: Built 0, Partial 4, Missing 0, Works against 0"><span style="flex:4;background:var(--partial)" title="Partial: 4 of 4"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">4</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">4–8</td></tr>
+<tr><th scope="row"><a href="#sec-2"><span class="num">02</span> Tools and reusable views</a></th><td><div class="thin" role="img" aria-label="Tools and reusable views: Built 2, Partial 5, Missing 0, Works against 0"><span style="flex:2;background:var(--built)" title="Built: 2 of 7"></span><span style="flex:5;background:var(--partial)" title="Partial: 5 of 7"></span></div></td><td class="n">2</td><td class="n">5</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">8–15</td></tr>
+<tr><th scope="row"><a href="#sec-3"><span class="num">03</span> A personal partner</a></th><td><div class="thin" role="img" aria-label="A personal partner: Built 2, Partial 1, Missing 0, Works against 1"><span style="flex:2;background:var(--built)" title="Built: 2 of 4"></span><span style="flex:1;background:var(--partial)" title="Partial: 1 of 4"></span><span style="flex:1;background:var(--against)" title="Works against: 1 of 4"></span></div></td><td class="n">2</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n">1</td><td class="n eff">6–10</td></tr>
+<tr><th scope="row"><a href="#sec-4"><span class="num">04</span> A digital twin at work</a></th><td><div class="thin" role="img" aria-label="A digital twin at work: Built 4, Partial 7, Missing 0, Works against 0"><span style="flex:4;background:var(--built)" title="Built: 4 of 11"></span><span style="flex:7;background:var(--partial)" title="Partial: 7 of 11"></span></div></td><td class="n">4</td><td class="n">7</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">11–21</td></tr>
+<tr><th scope="row"><a href="#sec-5"><span class="num">05</span> Model choice and cost</a></th><td><div class="thin" role="img" aria-label="Model choice and cost: Built 2, Partial 8, Missing 0, Works against 0"><span style="flex:2;background:var(--built)" title="Built: 2 of 10"></span><span style="flex:8;background:var(--partial)" title="Partial: 8 of 10"></span></div></td><td class="n">2</td><td class="n">8</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">8–14</td></tr>
+<tr><th scope="row"><a href="#sec-6"><span class="num">06</span> Continuity across devices</a></th><td><div class="thin" role="img" aria-label="Continuity across devices: Built 1, Partial 3, Missing 1, Works against 0"><span style="flex:1;background:var(--built)" title="Built: 1 of 5"></span><span style="flex:3;background:var(--partial)" title="Partial: 3 of 5"></span><span style="flex:1;background:var(--missing)" title="Missing: 1 of 5"></span></div></td><td class="n">1</td><td class="n">3</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n eff">13–19</td></tr>
+<tr><th scope="row"><a href="#sec-7"><span class="num">07</span> From one sentence to a project</a></th><td><div class="thin" role="img" aria-label="From one sentence to a project: Built 3, Partial 0, Missing 0, Works against 0"><span style="flex:3;background:var(--built)" title="Built: 3 of 3"></span></div></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–3</td></tr>
+<tr><th scope="row"><a href="#sec-8"><span class="num">08</span> A blueprint before anything is built</a></th><td><div class="thin" role="img" aria-label="A blueprint before anything is built: Built 1, Partial 1, Missing 0, Works against 0"><span style="flex:1;background:var(--built)" title="Built: 1 of 2"></span><span style="flex:1;background:var(--partial)" title="Partial: 1 of 2"></span></div></td><td class="n">1</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
+<tr><th scope="row"><a href="#sec-9"><span class="num">09</span> Evidence in view</a></th><td><div class="thin" role="img" aria-label="Evidence in view: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:var(--partial)" title="Partial: 3 of 3"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">3–6</td></tr>
+<tr><th scope="row"><a href="#sec-10"><span class="num">10</span> Signatures instead of settings</a></th><td><div class="thin" role="img" aria-label="Signatures instead of settings: Built 1, Partial 2, Missing 0, Works against 0"><span style="flex:1;background:var(--built)" title="Built: 1 of 3"></span><span style="flex:2;background:var(--partial)" title="Partial: 2 of 3"></span></div></td><td class="n">1</td><td class="n">2</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–5</td></tr>
+<tr><th scope="row"><a href="#sec-11"><span class="num">11</span> A life after delivery</a></th><td><div class="thin" role="img" aria-label="A life after delivery: Built 2, Partial 1, Missing 0, Works against 0"><span style="flex:2;background:var(--built)" title="Built: 2 of 3"></span><span style="flex:1;background:var(--partial)" title="Partial: 1 of 3"></span></div></td><td class="n">2</td><td class="n">1</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
+<tr><th scope="row"><a href="#sec-12"><span class="num">12</span> Memory you can read</a></th><td><div class="thin" role="img" aria-label="Memory you can read: Built 0, Partial 3, Missing 0, Works against 0"><span style="flex:3;background:var(--partial)" title="Partial: 3 of 3"></span></div></td><td class="n"><span class="zero">0</span></td><td class="n">3</td><td class="n"><span class="zero">0</span></td><td class="n"><span class="zero">0</span></td><td class="n eff">2–4</td></tr>
     </tbody>
   </table>
   <ul class="findings">
@@ -190,7 +78,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
   <h2>Vision <em>against</em> today</h2>
   <p class="intro">Each row: what the specification asks, what the code does at 0f38daa with the files that show it, what closes the gap, and its estimate. A wave number links to the migration order. Under the gap: what moved the row since 21 Dec, and its earlier status and estimate.</p>
   <div class="filters" role="group" aria-label="Filter the table">
-    <div class="group" aria-label="Status"><button type="button" data-status="built" aria-pressed="true"><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></button><button type="button" data-status="partial" aria-pressed="true"><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></button><button type="button" data-status="missing" aria-pressed="true"><span class="st"><i style="background:#f18a59;color:#ffffff" aria-hidden="true">○</i>Missing</span></button><button type="button" data-status="against" aria-pressed="true"><span class="st"><i style="background:#dc3c3d;color:#ffffff" aria-hidden="true">✕</i>Works against</span></button></div>
+    <div class="group" aria-label="Status"><button type="button" data-status="built" aria-pressed="true"><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></button><button type="button" data-status="partial" aria-pressed="true"><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></button><button type="button" data-status="missing" aria-pressed="true"><span class="st"><i style="background:var(--missing);color:var(--on-missing)" aria-hidden="true">○</i>Missing</span></button><button type="button" data-status="against" aria-pressed="true"><span class="st"><i style="background:var(--against);color:var(--on-against)" aria-hidden="true">✕</i>Works against</span></button></div>
     <select id="f-section" aria-label="Section"><option value="all">All sections</option><option value="1">01 One working screen</option><option value="2">02 Tools and reusable views</option><option value="3">03 A personal partner</option><option value="4">04 A digital twin at work</option><option value="5">05 Model choice and cost</option><option value="6">06 Continuity across devices</option><option value="7">07 From one sentence to a project</option><option value="8">08 A blueprint before anything is built</option><option value="9">09 Evidence in view</option><option value="10">10 Signatures instead of settings</option><option value="11">11 A life after delivery</option><option value="12">12 Memory you can read</option></select>
     <label><input type="checkbox" id="f-pilot"> Pilot path only</label>
     <label><input type="checkbox" id="f-moved"> Moved since 21 Dec</label>
@@ -207,7 +95,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>One working screen</strong><p>Decision, evidence and actions on one desktop screen, without permanent menus. A dashboard only when the task calls for one.</p></td>
 <td><p>The main window is one frame, Lumen: a bar with the projects, a stage with the question and its panels, a dock with the request, and a sheet for what waits for a signature. The middle follows the work: a need’s own page, a build-up, a report, a roadmap or an outcome, with details opening in place. The old frame is gone (ADR 0099). The bar keeps a fixed row of chips, a project that keeps records still opens on its report, and Athena’s small companion window is still a second window with the older parts.</p><p class="ev">apps/desktop/src/lumen/shell/LumenShell.tsx · apps/desktop/src/main/route.ts · ADR 0099 · ADR 0030</p></td>
 <td><p>Decide what the companion window is for and fold it in or bring it to the same look; open a project on what needs deciding now rather than on its report by default. ADR 0030 is still proposed.</p><p class="night">Since 21 Dec: Lumen replaced the old shell; needs and roadmaps · screens only</p><p class="hist">20 Dec: works against, 8–12 wk → 24 Dec: partial, 1–3 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–3 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -216,7 +104,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Results land in place</strong><p>Reserve space for incoming results. Update the relevant parts as answers arrive, keeping selections and edits through follow-ups.</p></td>
 <td><p>Panels hold a dashed place before their data arrives, and a need’s page outlines its parts at once and fills each in place. The window refuses events of another turn or out of order (ADR 0050), keeps reading a reply after the person leaves the page, and a refreshed report stays on screen while it reads. A report or records read that arrives late is still drawn, because the revision is not compared. The question box keeps one draft for every project and loses it when the window closes; the daemon’s draft per project is not used.</p><p class="ev">apps/desktop/src/lumen/shell/turn.ts · apps/desktop/src/lib/regions.ts · apps/desktop/src/lumen/shell/Dock.tsx · ADR 0050</p></td>
 <td><p>Compare the revision before drawing records and the report, and read and write the draft per project; a card filed or decided moves the revision too.</p><p class="night">Since 21 Dec: late turn events refused; parts outlined and filled in place</p><p class="hist">20 Dec: partial, 3–5 wk → 21 Dec: partial, 1–2 wk → 24 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -225,7 +113,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Details in context</strong><p>Open details in context, from a roadmap to a failing check or from an OCR error to the source image.</p></td>
 <td><p>Every figure on a report opens the records it counts, and a record opens in the same column with its fields, who wrote it, where it came from and every revision (ADR 0093). A checklist line opens its options, plan or letter, a gallery picture opens large, and a coding run on the roadmap shows the failing check with the end of its output. A record names its source but does not open it: a web address is plain text. Nothing links a field to its place on a source image.</p><p class="ev">apps/desktop/src/lumen/use/records.tsx · src/athena/report/evidence.py · apps/desktop/src/lumen/openwork/panels.tsx · ADR 0093</p></td>
 <td><p>Open the source itself from a record (the page, the file, the message), and a route that serves the region of a source image.</p><p class="night">Since 21 Dec: record column with source and history; failing checks shown</p><p class="hist">20 Dec: missing, 2–3 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -234,7 +122,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Reach: keyboard, screen reader, voice, low power</strong><p>Keyboard and screen-reader access, reduced motion, an optional voice input and a low-power path for computers without a capable local model.</p></td>
 <td><p>Keyboard paths, visible focus and ARIA roles run through Lumen, and a walk of 16 scenes reached every control by keyboard. Reduced motion stills every animation. The person can hold a key or the microphone to talk, on this computer or through ChatGPT, and Athena’s replies can be read out; both start off (ADR 0069, 0096). A local model can be the engine. There is no low-power mode, and no screen-reader audit has been done.</p><p class="ev">apps/desktop/src/lumen/voice/Mic.tsx · src/athena/voice/ · docs/features/lumen-parity.md · ADR 0069, 0096</p></td>
 <td><p>A low-power mode that drops the animated background and blur and uses a small model; a screen-reader audit with its fixes.</p><p class="night">Since 21 Dec: voice input and read-aloud built and wired</p><p class="hist">20 Dec: partial, 2–4 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -246,7 +134,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Views composed from any source</strong><p>Let the model compose a task-specific interface from websites, MCP tools and headless APIs.</p></td>
 <td><p>Typing a need composes a page for that question: an outline, its parts and an overview, played on a real model. Fifteen record kinds now include general ones (items, notes, events, findings), and the kit has grown to tables, checklists, timelines, graphs, maps and galleries. Public pages are searched and read only for a need’s sale dashboard and a checklist line’s suppliers, where prices come out as typed rows. In a project Athena answers with up to three parts over its records, and app or MCP output reaches a view only when the model writes it into a record.</p><p class="ev">src/athena/needs/threads.py · src/athena/needs/overview.py · src/athena/records/kinds.py · ADR 0018, 0022</p></td>
 <td><p>Adapters that turn MCP, API and page output into typed records without the model copying them; reading public pages and composing a whole page per question inside a project too. ADR 0018 still keeps the kinds closed.</p><p class="night">Since 21 Dec: needs composed per question; general kinds; public pages read</p><p class="hist">20 Dec: partial, 6–10 wk → 24 Dec: partial, 3–5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>3–5 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -255,7 +143,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Tools chosen by intent</strong><p>Manage hundreds of projects and processes behind the scenes. Select tools by intent, project scope and permissions.</p></td>
 <td><p>Tools are offered per project and narrowed per lease; only the daemon mints a lease, and no tool can raise another’s limits. A connected app gets only the tools the person ticked (ADR 0068), and an outside host can be given the report alone (ADR 0060). A turn is still offered every tool its project has. Nothing selects by intent, and there is no index across projects.</p><p class="ev">src/athena/mcp.py · src/athena/agents/ceiling.py · ADR 0068 · ADR 0060</p></td>
 <td><p>A local tool index by intent, scope, permission and catalogue version, used by her turns and by MCP.</p><p class="night">Since 21 Dec: ticked tools for connected apps; no selection by intent</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>3–5 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -264,7 +152,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A reusable component tree</strong><p>Grow a reusable component tree: save layout and bindings after a pin, match exact layouts first, refresh contents with code, version and roll back. Show which panels were reused and which were composed for this question.</p></td>
 <td><p>Each composition, pin, edit and rollback saves a version, and forgetting a source removes the parts that read only it (ADR 0045). The Use page now shows this: a drawer lists the versions with how each was saved, rolls back on a hold and arranges the report for a new question or one answered before, and the Blueprint chip marks each panel composed, reused or edited. A saved layout that fits is used first when the person names a question. Nothing suggests a layout unasked, and the window cannot borrow one from another project.</p><p class="ev">src/athena/report/patterns.py · apps/desktop/src/lumen/use/blueprint.tsx · src/athena/report/versions.py · ADR 0045</p></td>
 <td><p>Offer a fitting saved layout without being asked, from a catalogue across tasks and projects; needs’ pages join it.</p><p class="night">Since 21 Dec: versions, marks, rollback and reuse on screen</p><p class="hist">20 Dec: partial, 4–6 wk → 21 Dec: partial, 1.5–2.5 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -273,7 +161,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Read and verify</strong><p>Extract typed fields with record ID, origin, timestamp and units. Reject ambiguous currencies, stale evidence and duplicate IDs.</p></td>
 <td><p>Records carry their origin and units, an ambiguous currency and the same id from a second source are refused, and an older revision of a conversation is refused (ADR 0042). The Use page shows each record’s origin, unit and currency, and a figure over two units says what it left out. A listing is kept only when its page states both price and area. Nothing says a reading is too old for the figure it feeds.</p><p class="ev">src/athena/records/store.py · apps/desktop/src/lumen/use/records.tsx · src/athena/report/compute.py · ADR 0042</p></td>
 <td><p>A staleness limit per binding, with the figure saying when its evidence is too old.</p><p class="night">Since 21 Dec: origin, unit and currency on screen; mixed units disclosed</p><p class="hist">20 Dec: partial, 2–4 wk → 21 Dec: partial, 0.5–1.5 wk → 24 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -282,7 +170,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Design rules the model cannot change</strong><p>One question per view, answer first, evidence one click away, a text fallback, keyboard order and visible focus. Send, identity and permission controls only in the trusted frame. No model-supplied scripts, HTML or assets.</p></td>
 <td><p>A report must name one question and open with its answer, or it is refused with its reasons kept (ADR 0044), and the Use page now draws the question above the panels. The records behind a figure are one step away. Model text is a markdown subset, never HTML, and signing exists only on the sheet in the trusted frame. A keyboard walk of 16 scenes found the order right and every control reached.</p><p class="ev">src/athena/report/validate.py · apps/desktop/src/lumen/use/UseStage.tsx · docs/features/lumen-parity.md · ADR 0044</p></td>
 <td><p>Automated tests for keyboard order across the stages; today it was walked by hand, with one test for where Tab starts.</p><p class="night">Since 21 Dec: question drawn above the answer; keyboard order walked</p><p class="hist">20 Dec: partial, 1–2 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -291,7 +179,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Pin what worked, export it</strong><p>Pin the useful parts of a view. Let users export their preferences and layouts when they leave.</p></td>
 <td><p>A panel on the report can be pinned, and a part Athena shows in a reply has “Pin to the report” in its column, which saves a version that is never pruned. Keeping a need as a project pins its parts. The export in Settings carries the reports with their layouts and the person’s look and manner, with no key or secret. An export of layouts and preferences alone exists in the daemon but has no control in the window.</p><p class="ev">apps/desktop/src/lumen/use/turns.tsx · src/athena/report/layouts.py · apps/desktop/src/lumen/settings/data.tsx · src/athena/export.py</p></td>
 <td><p>A control for the layouts-only export.</p><p class="night">Since 21 Dec: pin control on a reply’s parts</p><p class="hist">20 Dec: partial, 1–2 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -300,7 +188,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Prove the savings</strong><p>Compare fresh composition, a saved layout and a fixed template on the same recorded inputs. A valid exact hit should use zero model tokens for layout.</p></td>
 <td><p>Layout calls are tagged in the ledger, and a savings replay compares fresh composition, a reused layout and a fixed template over a project’s recorded changes, from the command line or a route. It now keys a composition by the question asked. It estimates rather than measures: past compositions give the tokens and times, and values are rendered over today’s records. No screen shows it.</p><p class="ev">src/athena/replay/savings.py · src/athena/ledger.py · docs/features/replay.md</p></td>
 <td><p>Record each change’s inputs so the replay measures on the same inputs; a run over a real project’s month.</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -312,7 +200,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Shape Athena’s manner</strong><p>Let users shape Athena’s personality, tone and initiative: warmth, brevity, willingness to challenge, check-in frequency. No unsolicited emotional check-ins by default.</p></td>
 <td><p>Settings has a Manner and tone page: four writing dials (warmth, brevity, challenge, initiative) with a sample reply, and check-ins on their own, off by default (ADR 0040, 0082). The dials are stored with the manner she reads in every turn. One line holds whatever they say: she never starts an emotional check-in. Twins keep their own dials.</p><p class="ev">apps/desktop/src/lumen/settings/manner.tsx · src/athena/tone.py · src/athena/manner.py · ADR 0040, 0082</p></td>
 <td><p>A check on a real model that her replies follow the dials.</p><p class="night">Since 21 Dec: Manner and tone page in Lumen's Settings</p><p class="hist">20 Dec: missing, 1–2 wk → 21 Dec: partial, 0.5 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -321,7 +209,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Memory you can correct</strong><p>Make memories easy to review, correct or delete. Show what Athena learned, where it came from and how to undo it. Save a correction only in its chosen context.</p></td>
 <td><p>The Memory place lists facts and exchanges with where each came from, for core and for each project. A memory is read whole, edited in place, forgotten on a hold, and restored for a day; a core fact moves back into a project (ADR 0039, 0058). An edit stays in the space the memory is kept in. A fact from a turn that read outside words is kept only once signed (ADR 0064). On a paired computer a correction withdraws the old words but does not bring the new ones.</p><p class="ev">apps/desktop/src/lumen/places/Memory.tsx · src/athena/memory.py · ADR 0039, 0058 · ADR 0064</p></td>
 <td><p>A correction’s new words reaching paired computers; an undo for an edit, which today replaces the old words for good.</p><p class="night">Since 21 Dec: Lumen's Memory place, whole memories, signed facts</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: built, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -330,7 +218,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A private place to think</strong><p>An adult-only, on-device, temporary session with no tools, sync, training examples, analytics or shared memory. Listen, help me plan, or give me space. Work crosses over only through a previewed neutral rewrite.</p></td>
 <td><p>None. A personal chat held in core is still saved as an exchange, copied to paired computers that share memory, logged in the ledger and sent to the chosen engine; it does not reach a project (ADR 0038). A question typed on Home is now a need, which writes nothing to memory and is erased after some days or at once. That is not a private session: it has tools, a kept conversation, ledger rows and the same engine.</p><p class="ev">src/athena/turn.py:1242 · src/athena/peer/replicate.py · src/athena/needs/turn.py · ADR 0038, 0040</p></td>
 <td><p>Separate temporary storage, a tool-less frame, no replication or ledger rows, the three modes and the neutral rewrite. The local model it needs runs (5.1); an independent clinical safety review comes before any pilot and is not counted here.</p></td>
-<td><span class="st"><i style="background:#dc3c3d;color:#ffffff" aria-hidden="true">✕</i>Works against</span></td>
+<td><span class="st"><i style="background:var(--against);color:var(--on-against)" aria-hidden="true">✕</i>Works against</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>3–5 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -339,7 +227,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Switch projects or twins mid-conversation</strong><p>Switch projects or twins mid-conversation. Resume each with its own goals, permissions and pending decisions.</p></td>
 <td><p>Each project keeps its own conversation, brief, cards, draft and engine. The person can now leave while she replies: the turn runs to its end and is kept with its project. The bar counts what waits beside each project, and a drawer lists it on return. Trusted sites, apps, outside agents and how much she may decide alone are set per project, but every project has the same action catalogue (ADR 0003). Twins have their own pages; her conversation cannot address one.</p><p class="ev">apps/desktop/src/lumen/shell/turn.ts · src/athena/driven.py · apps/desktop/src/lumen/use/promises.tsx · ADR 0003</p></td>
 <td><p>Switching to a twin from the conversation; permission sets per project.</p><p class="night">Since 21 Dec: turns survive leaving; what waits is shown</p><p class="hist">20 Dec: partial, 3–4 wk → 21 Dec: partial, 2.5–3.5 wk → 24 Dec: partial, 2–3 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>2–3 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -351,7 +239,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Recipients, topics and approval rules</strong><p>Communicate in the user’s voice through connected accounts. Set recipients, allowed topics and approval rules.</p></td>
 <td><p>Twins speak on Gmail, Outlook and Slack through the person’s own apps, and draft from a WhatsApp export the person sends by hand (ADR 0097). The desktop now sets each line’s level and bar, who it may write to alone, which topics it may handle and which come back; the send rule checks them in code (ADR 0047). There is still one account per kind for the whole computer. A rule for one conversation is only counted on screen, not set there. Outlook and Slack were tried on fakes only.</p><p class="ev">src/athena/twins/rules.py · apps/desktop/src/lumen/twins/Channels.tsx · ADR 0047 · ADR 0097</p></td>
 <td><p>A connection per account rather than per kind; rules for one conversation set on the desktop; the runs on real accounts.</p><p class="night">Since 21 Dec: Outlook, Slack, WhatsApp export; Lumen sets the rules</p><p class="hist">20 Dec: partial, 3–4 wk → 21 Dec: partial, 1.5–2.5 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -360,7 +248,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A voice with no authority</strong><p>Learn tone from approved examples and let the owner correct each trait. Every claim needs a source. Sounding like the owner gives the twin no authority to make a promise.</p></td>
 <td><p>Voice is learned from sent messages the owner picks on each line, each trait keeps its samples, and edited drafts become examples. Code holds a draft that names money, a date, a promise, an address or an agreement to terms that the person’s own words or the conversation do not support, and a claim stands only on the same fact (ADR 0037, 0057). The card lists what is unsupported, not the source of what is supported. Presets still seed the dials, the traits and dials of a live twin are only shown, and web-channel drafts have no claim lines.</p><p class="ev">src/athena/twins/claims.py · src/athena/twins/style.py · apps/desktop/src/lumen/twins/Voice.tsx · ADR 0037, 0057</p></td>
 <td><p>A source shown on every claim in a draft; dials seeded from examples; traits and dials corrected after setup; claim lines on web-channel drafts.</p><p class="night">Since 21 Dec: claims need the same fact; traits shown with samples</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -369,7 +257,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Limited automatic replies, disclosed</strong><p>Draft, then review, then limited automatic replies under an explicit, expiring rule with a signed count and duration. Identify Athena as acting on the owner’s behalf. Honour requests for a human.</p></td>
 <td><p>Auto is signed in the trusted frame as a limit on time and number of messages, and the desktop shows what is left and until when. The frame always signs 24 hours and 10 messages; the daemon takes other values, the desktop offers none. A message sent alone says an assistant sent it, on Gmail, Outlook and Slack. A request for a person hands the thread back in code (ADR 0036), read in five languages; a message in a language the checks cannot read holds the draft for the person (ADR 0057).</p><p class="ev">src/athena/twins/grants.py · src/athena/twins/human.py · apps/desktop/src/lumen/twins/Channels.tsx · ADR 0036</p></td>
 <td><p>The person picks the hours and the number of messages; the request-for-a-person check in more languages.</p><p class="night">Since 21 Dec: Lumen signs the limit and shows sends left</p><p class="hist">20 Dec: works against, 2–3 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -378,7 +266,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Check again at send time</strong><p>Bind approval to the content and the current thread revision. Pause on a new recipient, a new message, uncertain facts, a sensitive topic or changed terms. Reuse the result of a duplicate request. Reconcile unknown delivery with sent mail before retrying.</p></td>
 <td><p>A card is bound to its text and to the message it answers; a new message, a paused twin or a changed thread stops the send, and the card ends as superseded with its reason (ADR 0035). Every send is now recorded before it is handed over, and one that may have gone never goes again by itself (ADR 0056). The conversation is read again right before an automatic send. The same checks run on Outlook and Slack, tried on fakes only.</p><p class="ev">src/athena/gate.py · src/athena/twins/missions.py · src/athena/twins/lines.py · ADR 0035, 0056</p></td>
 <td><p>The real-account runs: whether Gmail keeps a Message-ID a client sets, and the same look-up on Outlook and Slack.</p><p class="night">Since 21 Dec: recorded before dispatch; Outlook and Slack covered</p><p class="hist">20 Dec: works against, 3–4 wk → 21 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-0" title="Stop what works against the vision">0</a></td>
 </tr>
@@ -387,7 +275,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Audit, pause, revoke, receipts</strong><p>Enforce permissions on the desktop. Let users audit actions, pause work and revoke access. A versioned responsibility record and an action receipt.</p></td>
 <td><p>Every action run for the person keeps one receipt, and a signed card and its receipt end in one transaction (ADR 0041, 0056). A project’s Receipts drawer on the desktop shows them, newest first, a page at a time. Twins and routines pause, agents and connected apps are revoked, and accounts disconnect, all on the desktop. No screen shows the audit across projects. A receipt for an action without a card raises an event, but no window listens to it.</p><p class="ev">src/athena/receipts.py · apps/desktop/src/lumen/use/promises.tsx · src/athena/operations.py · ADR 0041, 0056</p></td>
 <td><p>An audit across projects; the open drawer following that event; a versioned responsibility record.</p><p class="night">Since 21 Dec: Receipts drawer per project; receipts in one transaction</p><p class="hist">20 Dec: partial, 3–5 wk → 21 Dec: partial, 1–2 wk → 24 Dec: partial, 0.5–1.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>0.5–1.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -396,7 +284,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Run a client promise end to end</strong><p>Watch one mailbox and one project tracker. Record each request with its owner, evidence, next check and due date. Follow the thread until the recipient confirms. A daily review of exceptions and overdue commitments.</p></td>
 <td><p>Request and commitment records say who asked or promised, what, from where and by when. Overdue is computed in code, now in the person’s own time zone, and the project’s Waiting drawer lists the overdue ones. A mission follows one thread on Gmail, Outlook or Slack toward a goal, and “resolved” is still the model’s call. A schedule can read one page on a trusted site and tell what is new, but keeps notes, not requests. No routine files requests or promises from the inbox.</p><p class="ev">src/athena/records/kinds.py · src/athena/pending.py · src/athena/report/compute.py · src/athena/twins/missions.py</p></td>
 <td><p>Confirmation tracked in code; the inbox and a tracker filing requests and promises; a daily review of exceptions with its report parts.</p><p class="night">Since 21 Dec: due dates in the person’s zone; overdue on screen</p><p class="hist">20 Dec: partial, 4–6 wk → 21 Dec: partial, 2.5–4 wk → 24 Dec: partial, 2–3.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>2–3.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -405,7 +293,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Checks that admit they are asleep</strong><p>Run scheduled checks only on an awake, authorised device. Show the last successful check and the next due time. After sleep, refresh once and reconcile. Otherwise say “Paused while offline.”</p></td>
 <td><p>The daemon detects time it could not run, records what each routine missed, settles unconfirmed twin sends on waking without sending again, and runs twin routines first (ADR 0051). The project’s page shows each routine’s last run and next due time, and the Waiting drawer says when one missed runs while Athena was asleep. With a schedule on, closing the window leaves her running in the tray. No window shows the last success apart from the last run, or says “Paused while offline.”</p><p class="ev">src/athena/wake.py · apps/desktop/src/lumen/places/project/Routines.tsx · src/athena/pending.py · ADR 0051</p></td>
 <td><p>The desktop shows “Paused while offline” and the last success. The always-on lease belongs with 6.2.</p><p class="night">Since 21 Dec: next due and missed runs on screen; tray · screens only</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: partial, 0.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -414,7 +302,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Coding workers with an independent review</strong><p>A ticket, a fixed base revision, acceptance tests, a disposable workspace and an allowance. Codex app-server for the patch, the Claude Agent SDK for a restricted review. Isolation outside the model, a clean rerun, a diff the owner can discard. Show each worker on the screen with its sandbox, progress and review.</p></td>
 <td><p>Claude Code or Codex now works one goal of an adopted repository in a working copy of its own, on its own branch, under a time limit. Athena runs the project’s setup and checks, commits, and files the merge as a card; declining keeps the branch and merges nothing. When the branch has moved on, the checks run again on the merged result before it goes. The person sees that it runs, then its checks, changed files and line counts, but no diff, and no second agent reviews the patch: the card says Athena has not read it. Runs go without a sandbox by consent; the Codex sandbox path has never been run, and Claude Code has none on Windows. The real runs on record are two small ones with Claude Code on a throwaway repository.</p><p class="ev">src/athena/runs/service.py · src/athena/runs/agents.py · apps/desktop/src/lumen/openwork/panels.tsx · docs/features/open-work.md</p></td>
 <td><p>A restricted, independent review of the patch and a diff view; a measured sandbox with no production credentials or default network; a clean rerun of every patch; progress as the worker goes. Codex runs through its command line, not the app-server.</p><p class="night">Since 21 Dec: agent runs on goals, with a signed merge</p><p class="hist">20 Dec: missing, 8–12 wk → 24 Dec: partial, 3.5–6 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>3.5–6 wk</span><span class="split">wave 2: 1.5–2.5<br>wave 5: 2–3.5</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a> <a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -423,7 +311,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A filtered view for other assistants</strong><p>A filtered show_report over MCP with computed facts, timestamps and a text fallback; only explicitly selected fields; an opt-in bridge with short-lived, revocable access; a redacted file export.</p></td>
 <td><p>show_report is fixed to one project, computes its figures, stamps the time, and has a text fallback and an MCP App view with no outside assets. The owner chooses the parts and fields an outside host may see, and a part whose meaning changed stops being shared (ADR 0060). An opt-in bridge now lets a desktop app on this computer reach it until revoked, signed once and managed in Settings (ADR 0068). That access is not short-lived, the desktop has no screen for the parts and fields or for the plain leases, and the bridge was tried with command-line programs only.</p><p class="ev">src/athena/mcp_views.py · src/athena/link_bridge.py · apps/desktop/src/lumen/settings/links.tsx · ADR 0021, 0060, 0068</p></td>
 <td><p>The desktop’s screen for the fields and the plain leases, a redacted file export of the view, an end date on a link, and a run in a real host.</p><p class="night">Since 21 Dec: connected apps: a bridge signed once, revocable</p><p class="hist">20 Dec: partial, 3–5 wk → 21 Dec: partial, 2–3.5 wk → 24 Dec: partial, 1.5–2.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–2.5 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -432,7 +320,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Revocable leases for outside agents</strong><p>ADR 0027 adds revocable project leases for outside agents (listed in the vision as a foundation to keep).</p></td>
 <td><p>Built: a named lease of up to 4 hours with a narrow tool set, signed limits that are never raised, cards that say who asks, notes between agents, revoke, and every lease ends on restart. The minutes of unattended calls now count from the signature, and a grant whose agent has gone is set aside. A fact an agent asks to keep waits for a signature (ADR 0064). The Agents panel is on the project’s page in Lumen. Tests and a seam run with a real Claude Code pass.</p><p class="ev">src/athena/agents/store.py · apps/desktop/src/lumen/places/project/Agents.tsx · docs/features/agents.md · ADR 0027</p></td>
 <td><p>The two open runs: in a running desktop window, and across two computers.</p><p class="night">Since 21 Dec: limits count from the signature; panel in Lumen</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -441,7 +329,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Imported text is data, not instructions</strong><p>Test prompt injection in imported messages. Restrict authority in the service even when a model ignores its instructions.</p></td>
 <td><p>Reads are wrapped in a fence the text cannot close, draft calls get no tools, and every draft passes the send rule. A message that instructs the twin, or is in a language the checks cannot read, holds every draft of that conversation (ADR 0037, 0057). A fact from a turn that read outside words is kept only once signed (ADR 0064), and a connected app’s question counts as outside words. Injection tests cover missions and automatic sends on Gmail; Outlook, Slack and WhatsApp go through the same code without cases of their own.</p><p class="ev">src/athena/connectors/_fence.py · src/athena/twins/claims.py · tests/test_twin_claims.py · ADR 0037, 0057, 0064</p></td>
 <td><p>Injection cases for each new channel; checks that read more languages instead of holding them (4.3).</p><p class="night">Since 21 Dec: unreadable messages hold; outside words taint memory</p><p class="hist">20 Dec: partial, 1–2 wk → 21 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -453,7 +341,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A local model</strong><p>Run local models. Start with an on-device Ollama model in local-only mode.</p></td>
 <td><p>A local engine runs a model on this computer through an OpenAI-compatible endpoint (Ollama’s by default; an address off the computer is refused), with no key and no bill. Settings has the local-only switch and lists the models Ollama holds, and a project can take one of its own. Local-only refuses every engine whose manifest sends words off the computer and never switches the choice (ADR 0034). Checked against stand-in servers on this computer; no run on a real Ollama is recorded.</p><p class="ev">src/athena/engine/meta.py · src/athena/engine/models.py · apps/desktop/src/lumen/settings/engine.tsx · ADR 0034</p></td>
 <td><p>The first-run setup still calls a local model planned, so offer it there; one run on a real Ollama; whether a computer has room for a model, from the device vitals.</p><p class="night">Since 21 Dec: Lumen Settings: local-only switch and model picker</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -462,7 +350,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Own keys for direct providers</strong><p>Connect providers with your own keys. One direct API first, a second after both pass the same replay suite. Retain Muse.</p></td>
 <td><p>Eight engines: the Muse, Claude and OpenAI APIs, each on the person’s own sealed key; the Muse Code, Claude Code and Codex command-line tools on a plan; the local model; and the simulation. Settings adds, replaces and removes each provider’s key, and an engine can be tried before it is chosen (ADR 0095). Neither the Claude nor the OpenAI key makes its engine the choice on its own. The tests of both direct APIs use a stand-in, and no replay of the two on the same judged examples is recorded.</p><p class="ev">src/athena/engine/openai_api.py · src/athena/engine/claude_api.py · apps/desktop/src/lumen/settings/engine.tsx · ADR 0095</p></td>
 <td><p>A real call on each key, then both direct APIs through the same replay suite (5.7).</p><p class="night">Since 21 Dec: OpenAI API engine, and every key in Settings</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 1.5–2 wk → 24 Dec: partial, 0.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -471,7 +359,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A manifest per provider</strong><p>A versioned manifest with allowed endpoint, authentication and capabilities (tools, structured output, streaming, cancellation, usage, data destination). Adapters isolated from the database and other credentials.</p></td>
 <td><p>Each engine, OpenAI’s and Codex included, declares one frozen, versioned manifest: the provider, where the words go, who pays, how it signs in, its capabilities and the only hosts Athena may call for it. Settings shows it, and an HTTP engine is built only for an address on its list (ADR 0034). Stop now reaches the HTTP engines too, but their manifests still do not say so. Command-line engines still run as the same user, with the environment minus the keys, and connector specs carry no version.</p><p class="ev">src/athena/engine/manifest.py · src/athena/engine/cli.py · src/athena/connectors/spec.py · ADR 0034</p></td>
 <td><p>A process boundary for third-party adapters; connector specs versioned with capabilities, as engines are; the HTTP manifests brought up to date on cancellation.</p><p class="night">Since 21 Dec: OpenAI and Codex manifests; Settings shows them</p><p class="hist">20 Dec: missing, 3–4 wk → 21 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -480,7 +368,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Never send local data to the cloud silently</strong><p>Filter by privacy, capability and remaining budget, then take the cheapest route that passes; otherwise queue or ask. Replace silent provider fallback for restricted work.</p></td>
 <td><p>A chosen engine that cannot run stops every surface’s turn with the reason, and so does one this version does not know; no other provider takes it (ADRs 0032, 0059). A project can run on its own engine, and local-only refuses cloud engines. The daemon can hold a routine marked as able to wait near a plan’s end or at a budget (ADR 0072), but no window marks one. Nothing routes by privacy, capability and budget yet, and a turn that cannot run stops rather than queues.</p><p class="ev">src/athena/engine/__init__.py · src/athena/usage/acting.py · ADR 0059 · ADR 0072</p></td>
 <td><p>A router over manifests, budgets and replay results, with “ask” and “queued” on the turn stream.</p><p class="night">Since 21 Dec: engines fail closed; marked routines can wait</p><p class="hist">20 Dec: works against, 2–3 wk → 21 Dec: partial, 1.5–2.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–2.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -489,7 +377,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Estimates and caps before the call</strong><p>Pay only for tokens used, with estimates and spending limits. Reserve the maximum estimated cost before each call, count retries and workers, reconcile reported usage, and stop if the rate is unknown.</p></td>
 <td><p>Every model call is estimated, checked and reserved before it is made, then reconciled with the reported usage; with a cap set and the rate unknown, the call stops (ADR 0043). One monthly cap over every project, core turns included, is set in the setup and in Settings, which shows the month’s spend. Holds are kept on disk, so a restart or a broken call loses no spend (ADR 0062). A project’s own monthly and per-turn limits show among its rules, but no window sets them.</p><p class="ev">src/athena/spend.py · apps/desktop/src/lumen/settings/spend.tsx · ADR 0062 · ADR 0083</p></td>
 <td><p>A project’s own limits on its page; dollar limits for outside agents.</p><p class="night">Since 21 Dec: one cap over every project; spend survives restarts</p><p class="hist">20 Dec: partial, 3–4 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -498,7 +386,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Model choice saved with the work</strong><p>Save provider, model and reasoning effort in project and workflow metadata. Allow per-task overrides.</p></td>
 <td><p>Settings and each project’s page choose the engine and its model together, and the model chosen is the one that runs. A project’s turns, report, routines, twin and drafts use its own choice, over Settings and the environment, and one that cannot run stops that project with the reason. Reasoning effort is saved nowhere, and chores and routines take their project’s engine.</p><p class="ev">src/athena/spaces.py · src/athena/engine/__init__.py · apps/desktop/src/lumen/places/project/Engine.tsx</p></td>
 <td><p>Reasoning effort; overrides per chore, routine and task.</p><p class="night">Since 21 Dec: engine and model picker on the project’s page</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -507,7 +395,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Replay before switching</strong><p>Keep a local library of examples the owner has judged. Replay them with redacted data before switching models, show which decisions changed, and keep a failing task in draft.</p></td>
 <td><p>Drafts the person judged are kept as examples, redacted by pattern. A replay runs two engines side by side on them, up to three times each, and shows which decisions changed. A project can opt in to hold an engine switch, and only a recent pass over all its examples, up to a hundred with every refusal among them, lets the switch through (ADR 0063). Settings and the project’s page offer “switch anyway”, but no window lists the examples, runs a replay or turns the hold on. The redactor still misses a name with no greeting, an amount in words and a street address, and a change the person did not make is not held.</p><p class="ev">src/athena/replay/run.py · src/athena/replay/hold.py · src/athena/replay/redact.py · ADR 0063</p></td>
 <td><p>A stronger redactor; a hold on changes the person did not make; the desktop’s examples, replay and hold.</p><p class="night">Since 21 Dec: stricter replay gate; “switch anyway” on two screens</p><p class="hist">20 Dec: partial, 4–5 wk → 21 Dec: partial, 1.5–2.5 wk → 24 Dec: partial, 1.5–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–2 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -516,7 +404,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Keys in the operating system’s vault</strong><p>Store credentials in the operating system vault. Keep them out of the webview, workers, logs and exports.</p></td>
 <td><p>Account tokens and the model keys, one per provider, are sealed with DPAPI or the keyring; with no seal a save is refused (ADR 0033). A seal that cannot be read now stops the turn with the reason and is never overwritten (ADR 0059). Settings shows where each key rests and never the key. The export carries no key, and command-line engines start without the key variables. A key is still typed into the webview once.</p><p class="ev">src/athena/keys.py · src/athena/connectors/seal.py · ADR 0033 · ADR 0059</p></td>
 <td><p>Keys per project, when a project needs its own account.</p><p class="night">Since 21 Dec: a locked seal stops the turn; key custody in Settings</p><p class="hist">20 Dec: works against, 1–2 wk → 21 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -525,7 +413,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Token-only mode</strong><p>In token-only mode, disable separately billed search, hosted execution, storage and third-party services.</p></td>
 <td><p>Mostly held by construction: Claude Code and Codex get no built-in tools in a turn, web tools are off for Muse Code, and the direct APIs see only Athena’s own tools. One exception is new: to find public pages Athena makes a Claude Code call that can only search, on the person’s plan, and a setting turns page reading off. Each manifest says who pays, but nothing marks a service billed separately, and there is no token-only switch.</p><p class="ev">src/athena/engine/manifest.py · src/athena/engine/claude_code.py · src/athena/web/__init__.py</p></td>
 <td><p>A visible setting and a “billed separately” capability in the manifest, with the page search under it.</p><p class="night">Since 21 Dec: page search by a Claude Code call</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -534,7 +422,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Begin on the computer</strong><p>Open a sample inbox without signing in, then one real thread in read-only mode. Highlight the exact text that would leave the device before offering a cloud model.</p></td>
 <td><p>The first run is a setup: a plan or a key, a monthly cap, a real test call, then a tone and an optional twin. In Settings a try first shows the exact text that would leave, to whom and at what cost, with nothing sent (ADR 0095); the setup only describes its test call in words. The setup can be skipped into the labelled simulation. There is no sample inbox, and Gmail still asks for read and send in one consent.</p><p class="ev">apps/desktop/src/lumen/setup/engine.tsx · src/athena/engine/candidate.py · src/athena/connectors/builtin/gmail.json · ADR 0095</p></td>
 <td><p>A sample inbox on the simulation; a read-only Gmail scope first; the exact preview in the setup and before a real thread goes to a cloud model.</p><p class="night">Since 21 Dec: Settings previews what a try sends</p><p class="hist">20 Dec: partial, 3–4 wk → 21 Dec: partial, 2.5–3.5 wk → 24 Dec: partial, 2–3 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>2–3 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -546,7 +434,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Projects and memory stay on the desktop</strong><p>Keep projects and memory on the desktop.</p></td>
 <td><p>Built: one local SQLite file; projects are walled (ADR 0003); recall is filtered per project, and core chat does not reach a project, which chooses whether core’s facts come in (ADR 0038). Forget aimed at another project’s memory is refused, when it is asked and again when it is signed, and tested. Erasing a project removes what it owns. A copy of a project goes to another person only when the person shares it (ADR 0066).</p><p class="ev">src/athena/memory.py · tests/test_memory_scope.py · ADR 0038 · ADR 0066</p></td>
 <td><p>Nothing left for this row.</p><p class="hist">20 Dec: built, 0.5–1 wk → 21 Dec: built, 0–0.5 wk → 24 Dec: built, 0 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -555,7 +443,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Continue on another screen</strong><p>Extend device pairing so work can continue on another screen.</p></td>
 <td><p>Pairing over a private overlay with two approvals and instant revoke, and grants for chat, approvals, memory and apps; Settings has the Devices page in Lumen. A remote message runs in core only. Cards can be signed remotely but show no project. A computer can use another’s apps. The phone page is plain HTTP.</p><p class="ev">src/athena/peer/remote.py · src/athena/peer/phone.py · ADR 0017 · ADR 0026</p></td>
 <td><p>Open a project and its conversation on another device; hand off the active project; project labels on remote cards; HTTPS for the phone page; the always-on lease from 4.7.</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>4–6 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -564,7 +452,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Encrypted sync through your own storage</strong><p>Offer optional encrypted sync through storage such as Google Drive, beyond the local network.</p></td>
 <td><p>No sync through the person’s own storage. The nearest thing is made for sharing with people: a shared project’s changes and files can be saved as a bundle sealed to its reader, carried by any folder or drive, and read in by hand from Settings (ADR 0070). A second computer of the same person could join only as a separate member. Memory, drafts and settings never go in, and nothing is sent or fetched on a schedule.</p><p class="ev">src/athena/people/parcel.py · src/athena/people/delivery.py · src/athena/connectors/oauth.py · ADR 0070</p></td>
 <td><p>A storage adapter (the Google sign-in can be reused), the sealed bundles extended to the person’s own computers and to the rest of their work, a schedule and consent.</p><p class="hist">20 Dec: missing, 6–8 wk → 24 Dec: missing, 5–7 wk</p></td>
-<td><span class="st"><i style="background:#f18a59;color:#ffffff" aria-hidden="true">○</i>Missing</span></td>
+<td><span class="st"><i style="background:var(--missing);color:var(--on-missing)" aria-hidden="true">○</i>Missing</span></td>
 <td class="effort"><b title="XL: over 6 weeks">XL</b><span>5–7 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -573,7 +461,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Sync the work, flag conflicts</strong><p>Sync drafts, decisions, reusable views and model preferences. Flag conflicting edits. Keep keys and live permissions local.</p></td>
 <td><p>Core episodes and facts replicate between computers, write-once and checked by hash, and deletion markers follow them (ADR 0052). The Memory page now lists what a paired computer holds otherwise, with no way to keep theirs or mine. Drafts, cards, layouts and model preferences do not sync, and a correction’s new words do not travel. A project shared with people carries its records, files and report versions, but when two people change one item one version stands and nobody is told (ADR 0070).</p><p class="ev">src/athena/peer/replicate.py · apps/desktop/src/lumen/places/Memory.tsx · src/athena/people/items.py · ADR 0052</p></td>
 <td><p>Stable project ids across a person’s devices; sync of drafts, cards, layouts and model preferences; corrections that carry their new words; keep-mine and keep-theirs on a conflict; side effects never replayed from a restored copy.</p><p class="night">Since 21 Dec: conflicts listed on the Memory page</p><p class="hist">20 Dec: partial, 4–6 wk → 21 Dec: partial, 3.5–5 wk → 24 Dec: partial, 3–4.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="L: 3–6 weeks">L</b><span>3–4.5 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -582,7 +470,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Leave with your data</strong><p>Let users export their preferences and layouts when they leave.</p></td>
 <td><p>Settings saves the person’s data as one file (preferences, layouts, projects, memory, conversations, records, receipts and judged examples) and says what it left out and why; no key, token or device identity goes in. Newer preferences, such as the language, the voice, the talking tone, local-only and the monthly cap, are left out and named there. Files are listed, not carried. The smaller export of layouts alone has no button, and there is no import.</p><p class="ev">src/athena/export.py · apps/desktop/src/lumen/settings/data.tsx · docs/features/export.md</p></td>
 <td><p>The newer preferences in the bundle; files carried in a zip; an import.</p><p class="night">Since 21 Dec: the export button in Settings</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-3" title="Repeat value">3</a></td>
 </tr>
@@ -594,7 +482,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>One sentence starts a project</strong><p>Start every project from one sentence in plain words. Athena composes the full picture, from the need to the final output, through a short series of questions.</p></td>
 <td><p>Start a project asks for one sentence. Athena reads it into a plan, asks a few questions, and one signature creates the project with its brief, sources, panels, record kinds and rules (ADR 0080, 0091). An empty project by name, a folder with code and a need kept from Home are the other ways in. The 50 golden sentences were walked from sentence to workspace, on the scripted engine only.</p><p class="ev">src/athena/buildup/session.py · apps/desktop/src/lumen/journey/Stage.tsx · docs/features/golden-walks.md · ADR 0080, 0091</p></td>
 <td><p>A run of the build-up on a real engine, with the fixes it brings; the daemon’s own lock and gate words read only English.</p><p class="night">Since 21 Dec: the build-up engine and its stage</p><p class="hist">20 Dec: partial, 4–6 wk → 24 Dec: built, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -603,7 +491,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Questions that decide something</strong><p>Say why a question is asked, suggest an answer with the reason, and preview what each option would change. Scale the number of questions to the stakes and unknowns.</p></td>
 <td><p>Each question says why it is asked and suggests an answer with the reason. Resting on an option previews the parts it adds and drops, computed by the daemon from the blueprint. A question that changes nothing is dropped, and the daemon caps the number at 2 to 9 from stakes, reversibility, unknowns, parties and sensitivity (ADR 0091). On the golden paths 229 questions were asked against a budget of 318, on the scripted engine.</p><p class="ev">src/athena/buildup/rules.py · src/athena/buildup/blueprint.py · apps/desktop/src/lumen/journey/Card.tsx · ADR 0091</p></td>
 <td><p>Measure on a real engine how many questions it asks and whether its reasons and suggestions hold; tune the budget from that.</p><p class="night">Since 21 Dec: reasons, previews and a question budget</p><p class="hist">20 Dec: partial, 2–3 wk → 24 Dec: built, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -612,7 +500,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Never stuck</strong><p>Athena can decide, assume an answer and mark it for later, or take a note in the person’s own words. Any answer can change, and the plan follows.</p></td>
 <td><p>Every question offers Decide for me, Not sure yet and In my own words, and Decide the rest settles what is left. An assumption is marked on the blueprint, in her picture and again in the signature. Changing an answer redraws the plan and removes answers that no longer apply (ADR 0091). Once signed, answers change through a growth, and her instructions say which were assumed.</p><p class="ev">src/athena/buildup/session.py:478 · src/athena/buildup/decided.py · apps/desktop/src/lumen/journey/Ask.tsx · ADR 0091</p></td>
 <td><p>Confirming an assumption after the signature without a new build-up; own words that fit none of the options are refused, not kept as a note.</p><p class="night">Since 21 Dec: decide, assume, own words and pruning</p><p class="hist">20 Dec: partial, 2–3 wk → 24 Dec: built, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -624,7 +512,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>A blueprint, redrawn after every answer</strong><p>Draw the project as Athena understands it: what she will read, the panels she will build and what the person gets. Beside it, a plain-language picture: the need, when it counts as done, what Athena does, what the person decides and what runs in the background.</p></td>
 <td><p>The build-up draws the project as sources, panels and outputs and redraws it after every answer, in one of seven arrangements (ADR 0091, 0092). Beside it stands her picture: the need, what you get and when, what she does, what you decide and what happens behind the scenes. How she read the request can be corrected. The daemon computes both from the plan and the answers; no model draws them.</p><p class="ev">src/athena/buildup/blueprint.py · apps/desktop/src/lumen/journey/Blueprint.tsx · apps/desktop/src/lumen/journey/Picture.tsx · ADR 0092</p></td>
 <td><p>Her picture’s sentences are English under Arabic; ledger and timeline are drawn simply.</p><p class="night">Since 21 Dec: a project blueprint and picture, both computed</p><p class="hist">20 Dec: partial, 3–5 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -633,7 +521,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>The approved blueprint becomes the screen</strong><p>Turn the approved blueprint into the working screen in place, so the person can see that what they checked is what was built.</p></td>
 <td><p>After the signature the blueprint’s panels become the project’s workspace in the same window, in the same arrangement. In all 50 golden walks the panels were the blueprint’s. A report part can fill a panel only by naming it, and the daemon checks the name against the signed blueprint. Until records arrive every panel waits and says what it will show. Signing connects and reads nothing: the sources signed for are only listed.</p><p class="ev">apps/desktop/src/lumen/use/workspace.tsx · src/athena/report/tiles.py · src/athena/buildup/session.py:597 · docs/features/golden-walks.md</p></td>
 <td><p>The signed sources read into records after the signature, so the panels fill without the person asking; a run on a real engine that shows it.</p><p class="night">Since 21 Dec: Use opens as the signed blueprint</p><p class="hist">20 Dec: missing, 3–4 wk → 24 Dec: partial, 1.5–3 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–3 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -645,7 +533,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Attention you can see</strong><p>Show where Athena’s attention is while she works. Reserve each panel’s place and compose it when its evidence arrives.</p></td>
 <td><p>In the Use page a light moves to the part Athena just showed or to the panel her words name, and a line by her name says which tool she is using. A need’s page reserves each part’s place from the outline, says which is being built, and fills it when it is ready; this was played on a real model. In a project nothing is reserved before a part arrives. Nothing points at the source or record she is reading: the light follows her words and parts, not her tool calls.</p><p class="ev">apps/desktop/src/lumen/shell/attention.ts · apps/desktop/src/lumen/use/turns.tsx · src/athena/needs/threads.py · docs/features/needs.md</p></td>
 <td><p>Attention events on the turn stream for the source or record being read, driving the light; places reserved for parts of a project’s reply too.</p><p class="night">Since 21 Dec: the light follows her reply; needs reserve parts</p><p class="hist">20 Dec: missing, 2–3 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -654,7 +542,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Every claim tied to its record</strong><p>Tie every claim to its record: a ship date to the stream that sets it, a price to the comparable listings, a field to its box on the scan. Let the person point at anything and ask about it.</p></td>
 <td><p>Every figure on a report opens the records it was computed from, and resting on a record draws a line of light to its figure (ADR 0093). A figure Athena assumed says so, and a listing or supplier keeps the page it came from. The person can point at any panel, figure or record with Alt and click and ask about it, but only its name goes with the question, not the record. Athena’s reply text carries no links to records, and no field is tied to its box on a scan.</p><p class="ev">apps/desktop/src/lumen/use/records.tsx · src/athena/report/evidence.py · apps/desktop/src/lumen/shell/Dock.tsx · ADR 0093</p></td>
 <td><p>Record references on claims in replies, checked by the daemon; the pointed element’s record sent with the question; a field’s box on its source image (with 1.3).</p><p class="night">Since 21 Dec: figures open their records; point and ask</p><p class="hist">20 Dec: partial, 2–4 wk → 24 Dec: partial, 1.5–3 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–3 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -663,7 +551,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Uncertainty drawn into the answer</strong><p>Make uncertainty part of the answer with distributions, ranges and the cost of each kind of error. Label estimates and simulations where they appear.</p></td>
 <td><p>Ranges, distributions and the cost of each kind of error are computed by code from records (ADR 0046), and the Use page draws all three with their records behind them. What Athena assumed is labelled Assumed, a sale’s estimate shows the range of asking prices it came from, and simulated words say so. Athena’s replies still refuse the three parts, with a reason that says the window cannot draw them, and the companion window cannot.</p><p class="ev">apps/desktop/src/lumen/use/parts.tsx · src/athena/report/chat.py:96 · src/athena/report/compute.py · ADR 0046</p></td>
 <td><p>Allow the three parts in replies, now that the main window draws them, and draw them in the companion window or drop it (1.1).</p><p class="night">Since 21 Dec: the report draws all three parts</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: partial, 0.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5 wk</span></td>
 <td class="wave"><a href="#wave-4" title="The journey workspace">4</a></td>
 </tr>
@@ -675,7 +563,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Access is a signature</strong><p>Ask for access as a signature at the end of the build-up. Make it read-only, and list each source, the checks and any assumption still open.</p></td>
 <td><p>The build-up now ends in one access signature per project, in the trusted frame. It lists each source as read-only, the checks, the locks, what still waits for a signature and every assumption left open (ADR 0080, 0091). The signature is kept with the project but switches nothing on: no read is allowed or refused by it. Accounts are still connected in Settings or a twin’s page for the whole computer, and Gmail and Outlook ask for read and send in one consent.</p><p class="ev">src/athena/buildup/blueprint.py · apps/desktop/src/lumen/journey/sign.ts · src/athena/connectors/builtin/gmail.json · ADR 0080, 0091</p></td>
 <td><p>The signature’s sources enforced when something is read; connections scoped to the project; read-only scopes first.</p><p class="night">Since 21 Dec: one access signature ends the build-up</p><p class="hist">20 Dec: partial, 2–3 wk → 24 Dec: partial, 1.5–2.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–2.5 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -684,7 +572,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Rules shown before they bite</strong><p>Show rules as locked options with their reason, such as “Merging always needs your signature.” The person sees a limit before running into it.</p></td>
 <td><p>A build-up shows what it may not choose as a locked option with its rule, such as “Merging always needs your signature.”, and the daemon refuses it if picked (ADR 0091). The access signature repeats the locks. Each project has a Rules drawer listing the rules that hold, each with its reason and source, and now says when keeping a record waits for a signature. The list still leaves out the project’s engine and the sites her browser trusts, and the lock words are English.</p><p class="ev">src/athena/rulebook.py · src/athena/buildup/rules.py · apps/desktop/src/lumen/journey/Card.tsx · apps/desktop/src/lumen/use/promises.tsx</p></td>
 <td><p>The two rules the list leaves out; locks found by rule in Arabic plans.</p><p class="night">Since 21 Dec: locked options in the build-up; a Rules drawer</p><p class="hist">20 Dec: partial, 1–2 wk → 21 Dec: partial, 0.5–1 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-2" title="Supervised delivery">2</a></td>
 </tr>
@@ -693,7 +581,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>One trusted frame for everything that leaves</strong><p>Hold everything that leaves the computer, from a reply to a publication, in one trusted frame. Bind each signature to the exact content and keep a receipt.</p></td>
 <td><p>One trusted frame signs the twin’s drafts, web messages, forms, app calls, merges, new members and the build-up’s access, and each signed card keeps one receipt with its operation (ADR 0056). Outreach and web mail draft a card and send nothing until it is signed. Web mail does not read the conversation again before it sends, as the other lines do (4.4). Automatic twin sends and an agent’s unattended calls go out under a signed limit, not a signature on the content. In a project shared with people, later records and files cross with no card and no receipt (ADR 0066).</p><p class="ev">src/athena/gate.py · apps/desktop/src/lumen/shell/Sheet.tsx · src/athena/twins/web.py · ADR 0056, 0066</p></td>
 <td><p>The send-time check on web mail; a receipt, and a choice of frame, for what crosses to people.</p><p class="night">Since 21 Dec: one frame for every card; people sharing added a path</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: partial, 0.5–1.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>0.5–1.5 wk</span></td>
 <td class="wave"><a href="#wave-1" title="Read-only rehearsal">1</a></td>
 </tr>
@@ -705,7 +593,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Delivery is a phase</strong><p>Treat delivery as a phase, not an ending. Show the outcome with its receipts, then offer three ways on: grow, reuse or close.</p></td>
 <td><p>The workspace offers “It’s delivered. What next?” and opens Develop. It shows the outcome counted from the project’s records and receipts, each fact with its basis, and what could not be counted. Then grow, reuse or close, one suggested with the reason, under one signature (ADR 0081, 0094).</p><p class="ev">apps/desktop/src/lumen/develop/DevelopStage.tsx · src/athena/develop/outcome.py · src/athena/develop/sign.py · ADR 0081, 0094</p></td>
 <td><p>A first run on a real project.</p><p class="night">Since 21 Dec: Lumen's Develop stage and the outcome</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: built, 0–0.5 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0–0.5 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -714,7 +602,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Projects that grow over time</strong><p>Let growing projects extend in time, like a release train or a growing business. The next build-up asks only what changed.</p></td>
 <td><p>Growing reopens the project and starts its next build-up. The last plan and its answers are kept: those that still hold come back marked Remembered, and only the rest are asked (ADR 0091). The brief the person changed, their notes and their own answers stay. A project with more work than time can also hold a roadmap. Which answers still hold is the model’s call, tried on the scripted engine only.</p><p class="ev">src/athena/buildup/session.py · src/athena/buildup/store.py · apps/desktop/src/lumen/develop/DevelopStage.tsx · ADR 0091, 0094</p></td>
 <td><p>A growth on a real engine; from Develop the next round starts from a set sentence, so ask the person what changed first.</p><p class="night">Since 21 Dec: stored build-ups and growth rounds</p><p class="hist">20 Dec: missing, 2–3 wk → 24 Dec: built, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></td>
+<td><span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -723,7 +611,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Playbooks without personal data; closing on purpose</strong><p>Turn repeating work into playbooks that get faster with each run, without carrying personal data. Close finished projects by revoking access and deleting copies, with the retention stated.</p></td>
 <td><p>Reuse saves a playbook: sources, panels, questions, gates, limits and answers as values, never a record, file, memory or receipt (ADR 0094). Starting from it makes a new project with its record kinds and limits; the saved questions and answers are not used yet. Closing ends the project’s access, removes copies from outside sources and the pages she read, and states what stays and for how long. The project’s own files, records and conversation stay until it is erased.</p><p class="ev">src/athena/develop/playbook.py · src/athena/develop/close.py · apps/desktop/src/lumen/develop/parts.tsx · ADR 0049, 0094</p></td>
 <td><p>A playbook run that opens as a build-up with its answers filled in, so the next run is faster; a check for names in the plan’s own words; an offer to delete files on close.</p><p class="night">Since 21 Dec: playbooks saved; closing removes outside copies</p><p class="hist">20 Dec: partial, 3–4 wk → 21 Dec: partial, 2–3 wk → 24 Dec: partial, 1.5–2.5 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1.5–2.5 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -735,7 +623,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Read what will be remembered</strong><p>At each delivery, list what Athena would remember: decisions, what worked and the preferences of the people involved. Give each item a switch to forget it.</p></td>
 <td><p>Develop shows What I’ll remember before the signature. The build-up’s answers come first as decisions, each with a switch to forget it; signed cards and rules are listed but locked. Then each fact with its switch, and the conversation as one switch. Nothing says what worked, people’s preferences appear only if she had noted them as facts, and records, files and the twin’s facts are not in it.</p><p class="ev">apps/desktop/src/lumen/develop/DevelopStage.tsx · src/athena/develop/decisions.py · src/athena/delivery.py · ADR 0058</p></td>
 <td><p>What worked and people’s preferences, proposed as items at delivery; records, files and twin facts in the list.</p><p class="night">Since 21 Dec: the review drawn, decisions first with switches</p><p class="hist">20 Dec: missing, 1–2 wk → 21 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -744,7 +632,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Memory scoped to project and role</strong><p>Scope memory to the project and the role. A hiring playbook keeps the criteria, never the applicants.</p></td>
 <td><p>Memory is scoped to a project, and a project chooses whether core’s facts reach it, now with a switch on its pages (ADR 0038). A need writes nothing to memory. A playbook follows one keep-list for every kind of work: the shape and the chosen answers, never records, files, memories or the person’s notes (ADR 0094). There is no role.</p><p class="ev">src/athena/memory.py · apps/desktop/src/lumen/places/Memory.tsx · src/athena/develop/playbook.py · ADR 0038, 0094</p></td>
 <td><p>Role scopes; a keep-list per kind of playbook, with the plan’s own words checked for names.</p><p class="night">Since 21 Dec: playbooks with one keep-list; the core-facts switch</p><p class="hist">20 Dec: partial, 2–3 wk → 21 Dec: partial, 1.5–2 wk → 24 Dec: partial, 1–2 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="M: 1–3 weeks">M</b><span>1–2 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -753,7 +641,7 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <td><strong>Show a remembered answer before it is used</strong><p>Show a remembered answer when it is reused, and let the person change it before it shapes new work.</p></td>
 <td><p>In a project’s workspace a panel lists what she recalled for the turn, how each memory came and who noted it. “Not this one” asks the question again without it (ADR 0048). It appears as she starts to reply, so the person changes the next answer, not this one, and the words are edited only in the Memory place. In a growing project’s build-up, remembered answers are marked and can be changed before signing. A need’s page and her own window draw nothing, and design turns, a chore’s portal and the twin’s setup do not say what they recalled.</p><p class="ev">apps/desktop/src/lumen/use/turns.tsx · src/athena/turn.py · apps/desktop/src/athena/store.ts:73 · ADR 0048</p></td>
 <td><p>Editing a recalled item where it is shown; the list on a need’s page and in her window; the other turn kinds say what they recalled.</p><p class="night">Since 21 Dec: recalled panel in Use; remembered build-up answers</p><p class="hist">20 Dec: missing, 2–3 wk → 21 Dec: partial, 1–1.5 wk → 24 Dec: partial, 0.5–1 wk</p></td>
-<td><span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></td>
+<td><span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></td>
 <td class="effort"><b title="S: under 1 week">S</b><span>0.5–1 wk</span></td>
 <td class="wave"><a href="#wave-5" title="Beyond the studio">5</a></td>
 </tr>
@@ -842,32 +730,32 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--sub)}
 <article class="wave-card" id="wave-0">
 <div class="wave-head"><span class="wave-n">0</span><div><h3>Stop what works against the vision</h3><p class="when">Before the real-account twin run · 1 items · 0–0.5 engineer-weeks, est.</p></div></div>
 <p>Done in code since 21 Dec. What remains is one run on a real account, which waits for the owner.</p>
-<ul class="wave-items"><li><span class="id">4.4</span> Check again at send time <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li></ul>
+<ul class="wave-items"><li><span class="id">4.4</span> Check again at send time <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li></ul>
 </article>
 <article class="wave-card" id="wave-1">
 <div class="wave-head"><span class="wave-n">1</span><div><h3>Read-only rehearsal</h3><p class="when">The vision’s weeks 3–6 · 14 items · 10.5–21.5 engineer-weeks, est.</p></div></div>
 <p>Local and own-key models, a visible budget, receipts and twin rules now have screens. Left: a router that asks or queues, replay on screen, and the promise loop itself: requests filed from the inbox and confirmed in code.</p>
-<ul class="wave-items"><li><span class="id">2.4</span> Read and verify <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.1</span> Recipients, topics and approval rules <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.2</span> A voice with no authority <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.5</span> Audit, pause, revoke, receipts <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.6</span> Run a client promise end to end <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.11</span> Imported text is data, not instructions <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.1</span> A local model <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.3</span> A manifest per provider <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.4</span> Never send local data to the cloud silently <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.5</span> Estimates and caps before the call <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.6</span> Model choice saved with the work <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.7</span> Replay before switching <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.8</span> Keys in the operating system’s vault <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">10.3</span> One trusted frame for everything that leaves <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li></ul>
+<ul class="wave-items"><li><span class="id">2.4</span> Read and verify <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.1</span> Recipients, topics and approval rules <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.2</span> A voice with no authority <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.5</span> Audit, pause, revoke, receipts <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.6</span> Run a client promise end to end <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.11</span> Imported text is data, not instructions <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.1</span> A local model <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.3</span> A manifest per provider <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.4</span> Never send local data to the cloud silently <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.5</span> Estimates and caps before the call <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.6</span> Model choice saved with the work <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.7</span> Replay before switching <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.8</span> Keys in the operating system’s vault <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">10.3</span> One trusted frame for everything that leaves <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li></ul>
 </article>
 <article class="wave-card" id="wave-2">
 <div class="wave-head"><span class="wave-n">2</span><div><h3>Supervised delivery</h3><p class="when">Weeks 7–10 · 11 items · 7.5–14 engineer-weeks, est.</p></div></div>
 <p>Views with versions, memory the owner can edit, and rules shown before they bite are in place. Left: a signature that really grants the access it lists, a first start on a sample inbox, and an independent review of a coding worker’s patch.</p>
-<ul class="wave-items"><li><span class="id">2.3</span> A reusable component tree <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.5</span> Design rules the model cannot change <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">2.6</span> Pin what worked, export it <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">3.2</span> Memory you can correct <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">4.7</span> Checks that admit they are asleep <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.8</span> Coding workers with an independent review <em>(read-only review of a patch, with its diff)</em> <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.10</span> Revocable leases for outside agents <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.10</span> Begin on the computer <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.1</span> Projects and memory stay on the desktop <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">10.1</span> Access is a signature <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">10.2</span> Rules shown before they bite <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li></ul>
+<ul class="wave-items"><li><span class="id">2.3</span> A reusable component tree <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.5</span> Design rules the model cannot change <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">2.6</span> Pin what worked, export it <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">3.2</span> Memory you can correct <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">4.7</span> Checks that admit they are asleep <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.8</span> Coding workers with an independent review <em>(read-only review of a patch, with its diff)</em> <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.10</span> Revocable leases for outside agents <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">5.10</span> Begin on the computer <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.1</span> Projects and memory stay on the desktop <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">10.1</span> Access is a signature <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">10.2</span> Rules shown before they bite <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li></ul>
 </article>
 <article class="wave-card" id="wave-3">
 <div class="wave-head"><span class="wave-n">3</span><div><h3>Repeat value</h3><p class="when">Weeks 11–12 · 6 items · 3.5–6.5 engineer-weeks, est.</p></div></div>
 <p>The OpenAI engine and the limited automatic replies exist. Left: the same replay on both direct APIs, a measured saved-view test, and the filtered view in a real host.</p>
-<ul class="wave-items"><li><span class="id">2.7</span> Prove the savings <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.3</span> Limited automatic replies, disclosed <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">4.9</span> A filtered view for other assistants <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.2</span> Own keys for direct providers <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.9</span> Token-only mode <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.5</span> Leave with your data <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li></ul>
+<ul class="wave-items"><li><span class="id">2.7</span> Prove the savings <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">4.3</span> Limited automatic replies, disclosed <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">4.9</span> A filtered view for other assistants <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.2</span> Own keys for direct providers <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">5.9</span> Token-only mode <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.5</span> Leave with your data <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li></ul>
 </article>
 <article class="wave-card" id="wave-4">
 <div class="wave-head"><span class="wave-n">4</span><div><h3>The journey workspace</h3><p class="when">After the decision to invest · 14 items · 16.5–31 engineer-weeks, est.</p></div></div>
 <p>Built ahead of the pilot: Lumen is the main window, and one sentence becomes a blueprint and then a workspace. Left: a real engine through the build-up, signed sources that fill the panels, evidence that opens its source, and tools chosen by intent.</p>
-<ul class="wave-items"><li><span class="id">1.1</span> One working screen <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">1.2</span> Results land in place <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">1.3</span> Details in context <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.1</span> Views composed from any source <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.2</span> Tools chosen by intent <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">3.4</span> Switch projects or twins mid-conversation <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">7.1</span> One sentence starts a project <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">7.2</span> Questions that decide something <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">7.3</span> Never stuck <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">8.1</span> A blueprint, redrawn after every answer <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">8.2</span> The approved blueprint becomes the screen <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.1</span> Attention you can see <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.2</span> Every claim tied to its record <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.3</span> Uncertainty drawn into the answer <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li></ul>
+<ul class="wave-items"><li><span class="id">1.1</span> One working screen <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">1.2</span> Results land in place <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">1.3</span> Details in context <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.1</span> Views composed from any source <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">2.2</span> Tools chosen by intent <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">3.4</span> Switch projects or twins mid-conversation <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">7.1</span> One sentence starts a project <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">7.2</span> Questions that decide something <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">7.3</span> Never stuck <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">8.1</span> A blueprint, redrawn after every answer <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">8.2</span> The approved blueprint becomes the screen <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.1</span> Attention you can see <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.2</span> Every claim tied to its record <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">9.3</span> Uncertainty drawn into the answer <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li></ul>
 </article>
 <article class="wave-card" id="wave-5">
 <div class="wave-head"><span class="wave-n">5</span><div><h3>Beyond the studio</h3><p class="when">Later releases · 13 items · 22–36.5 engineer-weeks, est.</p></div></div>
 <p>The life after delivery and voice arrived early. Left: the private place to think with its safety review, work across devices, encrypted sync, and measured sandboxes for coding workers.</p>
-<ul class="wave-items"><li><span class="id">1.4</span> Reach: keyboard, screen reader, voice, low power <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">3.1</span> Shape Athena’s manner <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">3.3</span> A private place to think <span class="st"><i style="background:#dc3c3d;color:#ffffff" aria-hidden="true">✕</i>Works against</span></li><li><span class="id">4.8</span> Coding workers with an independent review <em>(a measured sandbox, clean reruns, workers’ progress on screen)</em> <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.2</span> Continue on another screen <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.3</span> Encrypted sync through your own storage <span class="st"><i style="background:#f18a59;color:#ffffff" aria-hidden="true">○</i>Missing</span></li><li><span class="id">6.4</span> Sync the work, flag conflicts <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">11.1</span> Delivery is a phase <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">11.2</span> Projects that grow over time <span class="st"><i style="background:#0aac23;color:#ffffff" aria-hidden="true">✓</i>Built</span></li><li><span class="id">11.3</span> Playbooks without personal data; closing on purpose <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.1</span> Read what will be remembered <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.2</span> Memory scoped to project and role <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.3</span> Show a remembered answer before it is used <span class="st"><i style="background:#fbb315;color:#0b0b0b" aria-hidden="true">◐</i>Partial</span></li></ul>
+<ul class="wave-items"><li><span class="id">1.4</span> Reach: keyboard, screen reader, voice, low power <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">3.1</span> Shape Athena’s manner <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">3.3</span> A private place to think <span class="st"><i style="background:var(--against);color:var(--on-against)" aria-hidden="true">✕</i>Works against</span></li><li><span class="id">4.8</span> Coding workers with an independent review <em>(a measured sandbox, clean reruns, workers’ progress on screen)</em> <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.2</span> Continue on another screen <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">6.3</span> Encrypted sync through your own storage <span class="st"><i style="background:var(--missing);color:var(--on-missing)" aria-hidden="true">○</i>Missing</span></li><li><span class="id">6.4</span> Sync the work, flag conflicts <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">11.1</span> Delivery is a phase <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">11.2</span> Projects that grow over time <span class="st"><i style="background:var(--built);color:var(--on-built)" aria-hidden="true">✓</i>Built</span></li><li><span class="id">11.3</span> Playbooks without personal data; closing on purpose <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.1</span> Read what will be remembered <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.2</span> Memory scoped to project and role <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li><li><span class="id">12.3</span> Show a remembered answer before it is used <span class="st"><i style="background:var(--partial);color:var(--on-partial)" aria-hidden="true">◐</i>Partial</span></li></ul>
 </article>
   </div>
 </div></section>

@@ -1,0 +1,97 @@
+/* The look shared by the specification and its gap analysis: the lights, letters and line of the first meeting.
+   Cool is hers, warm is the person's. One line runs through everything, and what matters hangs from it. */
+@font-face{font-family:Geist;src:url(geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --ease:cubic-bezier(.2,.75,.15,1);--width:min(1240px,100% - 64px);--bar:64px;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  --bg:#04060c;--ink:#eff4ff;--dim:rgba(212,225,255,.72);--faint:rgba(200,216,255,.30);--cool:#aac4ff;--hot:#f3f7ff;--you:#ffbe7a;--on-you:#1a0e04;
+  --glass:rgba(17,25,54,.58);--glass2:rgba(34,48,98,.62);--edge:rgba(160,188,255,.17);--shade:rgba(0,2,10,.55);--solid:#0c1226;
+  --built:#eef3ff;--on-built:#04060c;--partial:#6480c4;--on-partial:#04060c;--missing:#2b3550;--on-missing:#eff4ff;--against:#ff8592;--on-against:#1c0407;
+  color-scheme:dark;
+}
+:root[data-light=dusk]{--bg:#120b0b;--ink:#fff5e8;--dim:rgba(255,234,208,.74);--faint:rgba(255,220,176,.30);--cool:#a5e6dd;--hot:#f2fffb;--you:#ffb858;--glass:rgba(48,29,24,.62);--glass2:rgba(74,46,34,.66);--edge:rgba(240,200,146,.20);--shade:rgba(10,3,2,.5);--solid:#231512;--built:#effffb;--on-built:#120b0b;--partial:#5f9a92;--on-partial:#120b0b;--missing:#4a3329;--on-missing:#fff5e8;--against:#ff8a72;--on-against:#200804}
+:root[data-light=day]{--bg:#f4f0e8;--ink:#0b2227;--dim:rgba(11,34,39,.76);--faint:rgba(11,52,58,.28);--cool:#0d5d64;--hot:#052f35;--you:#a04f12;--on-you:#fff;--glass:rgba(255,253,249,.72);--glass2:rgba(255,255,253,.92);--edge:rgba(9,60,66,.17);--shade:rgba(60,50,30,.14);--solid:#fffdf8;--built:#0b4a51;--on-built:#fff;--partial:#6fa5a6;--on-partial:#062327;--missing:#d3cfc2;--on-missing:#0b2227;--against:#b23442;--on-against:#fff;color-scheme:light}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar) + 20px);background:var(--bg);scrollbar-color:var(--faint) transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.52 Geist,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ol,ul,dl,dd,figure,blockquote{margin:0}
+h1,h2,h3,h4{font-weight:560;text-wrap:balance}
+h1{font-size:clamp(38px,4.6vw,68px);line-height:1.03;letter-spacing:-.034em}
+h2{font-size:clamp(31px,3.7vw,52px);line-height:1.06;letter-spacing:-.03em}
+h3{font-size:clamp(23px,2.1vw,30px);line-height:1.16;letter-spacing:-.022em}
+h4{font-size:18px;line-height:1.3;letter-spacing:-.012em}
+h1 em,h2 em{font-style:normal;color:var(--cool)}
+p{color:var(--dim);text-wrap:pretty}
+strong{font-weight:560;color:var(--ink)}
+a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:.22em;transition:color .2s,text-decoration-color .2s}
+a:hover{color:var(--ink);text-decoration-color:currentColor}
+p a{color:var(--ink)}
+button,input,textarea,select{color:inherit;font:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+select,summary{cursor:pointer}
+a,button,summary,select{touch-action:manipulation}
+code,pre{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+[hidden]:not([hidden=until-found]){display:none!important}
+:focus-visible{outline:2px solid var(--you);outline-offset:4px;border-radius:6px}
+::selection{background:var(--you);color:var(--on-you)}
+.wrap{width:var(--width);margin-inline:auto}
+.label{font-size:15px;font-weight:500;color:var(--cool)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the bar on top, words only */
+header.top{position:sticky;top:0;z-index:10;height:var(--bar);padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(var(--bg) 66%,transparent);font-size:15px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:560;font-size:19px;letter-spacing:-.022em;color:var(--ink);text-decoration:none;flex:none}
+.mark{width:34px;height:34px;fill:none;stroke:var(--hot);overflow:visible}
+:is(#mark,.mark) .h{stroke:var(--cool)}
+.bar{display:flex;align-items:center;min-width:0}
+.bar a,.bar button{color:var(--dim);padding:7px 11px;border-radius:9px;text-decoration:none;white-space:nowrap;transition:color .2s,background .2s;font-size:15px}
+.bar :is(a,button):hover{color:var(--ink);background:var(--glass)}
+.bar [aria-current]{color:var(--ink)}
+.bar nav{display:flex;margin:0 6px;padding:0 6px;border-inline:1px solid var(--edge)}
+[data-lit] b{font-weight:400}
+
+/* buttons: warm, because the person acts */
+.btn,.textlink{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:560;font-size:15.5px;line-height:1.3}
+.btn{padding:11px 20px;border-radius:99px;background:var(--you);color:var(--on-you);transition:filter .2s,box-shadow .2s,background .2s}
+.btn:hover:not(:disabled){color:var(--on-you);box-shadow:0 0 26px -4px var(--you)}
+.btn.light{background:none;color:var(--you);box-shadow:inset 0 0 0 1.5px var(--you)}
+.btn.light:hover:not(:disabled){color:var(--you);background:var(--glass2)}
+.textlink{color:var(--dim)}
+.ico{height:1.15em;width:1.15em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* choices that exclude each other */
+.seg-choice{display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:99px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}
+.seg-choice button{padding:8px 16px;border-radius:99px;color:var(--dim);font-size:15px;transition:color .2s,background .2s}
+.seg-choice button:hover{color:var(--ink)}
+.seg-choice button[aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+
+/* how much is built: the line shines where the code does what is asked */
+.thin{display:flex;gap:3px;height:4px}
+.thin span{border-radius:9px}
+.thin span[style*="--built"]{box-shadow:0 0 14px -1px var(--cool)}
+
+/* what hangs from the line */
+.hang{border-radius:0 0 16px 16px;background:linear-gradient(var(--glass2),var(--glass) 70%);box-shadow:inset 0 -1px 0 var(--edge),inset 1px 0 0 var(--edge),inset -1px 0 0 var(--edge)}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media (max-width:980px){
+  :root{--width:min(1240px,100% - 40px)}
+  header.top{padding:0 12px;gap:4px}
+  .brand>span{display:none}
+  .bar{flex:1}
+  .bar nav{overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;margin:0;padding:0 10px 0 0;border:0;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .bar>[data-lit]{order:2;flex:none}
+  [data-lit] b{display:none}
+  [data-lit] span{text-transform:capitalize}
+  #print{display:none}
+}
+/* On paper it is always day. */
+@media print{
+  :root:root{--bg:#fff;--ink:#0b2227;--dim:#33484c;--faint:#a9b8b9;--cool:#0d5d64;--hot:#052f35;--you:#a04f12;--on-you:#fff;--glass:#f6f4ee;--glass2:#f6f4ee;--edge:#d5dbd8;--solid:#fff;--built:#0b4a51;--on-built:#fff;--partial:#6fa5a6;--on-partial:#062327;--missing:#d3cfc2;--on-missing:#0b2227;--against:#b23442;--on-against:#fff;--width:100%;color-scheme:light}
+  body{font-size:9.75pt;line-height:1.4;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  header.top{position:static;height:44px;padding:0}
+  .bar{display:none}
+  .thin span{box-shadow:none!important}
+}
