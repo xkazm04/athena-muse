@@ -231,6 +231,11 @@
   border-block-start: 1px solid var(--lm-line2);
 }
 
+/* eleven of them need the panel's whole width: a section is as narrow as its words otherwise */
+[data-lumen] .lm-st-sec:has(> .lm-st-forms) {
+  align-self: stretch;
+}
+
 [data-lumen] .lm-st-hers {
   align-self: flex-start;
   inline-size: fit-content;
