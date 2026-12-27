@@ -114,7 +114,7 @@ WENT = (
 
 def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs:
     """Reads one project's state for `build`, at `now` (the clock's time when not given)."""
-    cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
+    cards = daemon.gate.list("waiting", space_id)
     store = daemon.store
     unknown = daemon.receipts.unknown(space_id)
     settled = {r["idem_key"] for r in store.query(WENT, (space_id,))} if unknown else set()

@@ -9,3 +9,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **The project list** reads the last turn, the open records and the runs that found something through indexes
   that leave out everything else. Code: `store.py` (`_LATE`), `Spaces._listed`, `standing/since.py`,
   `Records.open_everywhere`.
+- **Decided cards** come as the last ones: `GET /cards?state=resolved` takes `limit` (200 at most) and
+  `space_id`. Her small window asks for the cards of the project it shows. Code: `Gate.decided`.

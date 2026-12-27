@@ -100,8 +100,8 @@ def _withdrawable(daemon: Daemon, space_id: str) -> list[Card]:
     Athena still looks for that message, and declining it is the person's to do."""
     return [
         c
-        for c in daemon.gate.list("waiting")
-        if c["space_id"] == space_id and not (c["action"] == "twin_send" and c["args"].get("pending"))
+        for c in daemon.gate.list("waiting", space_id)
+        if not (c["action"] == "twin_send" and c["args"].get("pending"))
     ]
 
 

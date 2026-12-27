@@ -425,8 +425,8 @@ export const conversation = async (spaceId: string) =>
   (await request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId }))).turns;
 /** `resolved` = approved or declined; omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });

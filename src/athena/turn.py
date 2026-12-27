@@ -1276,9 +1276,7 @@ WAITING_LISTED = 40
 def _waiting(daemon: Daemon, space_id: str) -> str:
     """The portal cards already filed in this space and still unsigned, so a later turn (a nudge,
     the next phase) does not file one again: the history carries her words, not her cards."""
-    waiting = [
-        c for c in daemon.gate.list("waiting") if c["space_id"] == space_id and c["action"] == "portal_act"
-    ]
+    waiting = [c for c in daemon.gate.list("waiting", space_id) if c["action"] == "portal_act"]
     if not waiting:
         return ""
     lines = [

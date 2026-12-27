@@ -201,13 +201,17 @@ export const useHer = create<HerState>()((set, get) => {
     }
   };
 
+  /** The cards that wait, and those decided in the project on screen, which its conversation names. */
   const loadCards = async (): Promise<void> => {
-    const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
-    set({ cards: byId([...resolved, ...waiting]) });
+    const { activeId, setup } = get();
+    const spaceId = setup ? "setup" : activeId || "core";
+    const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved", { spaceId })]);
+    if (get().activeId === activeId && get().setup === setup) set({ cards: byId([...resolved, ...waiting]) });
   };
 
   const show = (spaceId: string): Promise<boolean> => {
     set({ activeId: spaceId, pendingId: undefined, live: null, sent: "", turns: [], problem: "", setup: false });
+    void loadCards().catch(() => undefined);
     return loadConversation(spaceId);
   };
 
@@ -344,7 +348,7 @@ export const useHer = create<HerState>()((set, get) => {
       if (get().status !== "ready") return;
       set({ setup: true, live: null, sent: "", problem: "", pendingId: undefined });
       if (get().streaming) return;
-      await loadConversation(get().activeId);
+      await Promise.all([loadConversation(get().activeId), loadCards().catch(() => undefined)]);
       await get().send("", { start: true });
     },
 

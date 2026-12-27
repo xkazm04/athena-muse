@@ -750,7 +750,7 @@ class SetupDesign:
 
 
 def _cards_frame(daemon: Daemon) -> str:
-    cards = [c for c in daemon.gate.list() if c["space_id"] == SETUP_SPACE][:CARDS_LISTED]
+    cards = daemon.gate.list(space_id=SETUP_SPACE)[:CARDS_LISTED]
     if not cards:
         return ""
     lines = ["", "", "## Cards so far, newest first"]

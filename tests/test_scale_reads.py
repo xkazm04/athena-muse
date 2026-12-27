@@ -7,6 +7,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from starlette.testclient import TestClient
+
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.contracts import RecordKind
@@ -58,3 +60,41 @@ def test_a_body_that_is_no_json_stops_neither_a_write_nor_the_opening(tmp_path: 
     again = Store(path)  # the indexes are made again over the row
     assert again.query("SELECT body FROM records")[0]["body"] == "not json"
     again.close()
+
+
+# --- decided cards ----------------------------------------------------------------------------------
+
+
+def test_decided_cards_are_the_last_ones_and_one_projects_when_asked(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one = daemon.spaces.create({"name": "One"})["id"]
+    other = daemon.spaces.create({"name": "Other"})["id"]
+    filed = [
+        daemon.gate.file(one if n % 2 else other, "add_app", {"origin": f"https://{n}.example"}, "Add")["id"]
+        for n in range(6)
+    ]
+    for card_id in filed[1:]:
+        assert client.post(f"/decisions/{card_id}", json={"verdict": "decline"}).status_code == 200
+    daemon.store.db.executemany(  # decided in another order than filed
+        "UPDATE cards SET resolved = ? WHERE id = ?",
+        [(f"2027-01-01T10:00:0{9 - n}Z", card_id) for n, card_id in enumerate(filed) if n],
+    )
+
+    def cards(**query: str) -> list[str]:
+        return [c["id"] for c in client.get("/cards", params=query).json()["cards"]]
+
+    assert cards(state="resolved") == filed[1:]
+    assert cards(state="resolved", limit="2") == filed[1:3]
+    assert cards(state="resolved", space_id=one) == [filed[1], filed[3], filed[5]]
+    assert cards(state="waiting") == [filed[0]] == cards(state="waiting", space_id=other)
+    assert cards(state="waiting", space_id=one) == []
+    assert client.get("/cards", params={"state": "resolved", "limit": "0"}).status_code == 400
+
+
+def test_cards_are_read_through_their_indexes(daemon: Daemon) -> None:
+    with said(daemon) as seen:
+        daemon.gate.decided(12)
+        daemon.gate.list("waiting")
+    decided, waiting = (plan(daemon, s) for s in seen)
+    assert "cards_decided" in decided and "cards_waiting" in waiting, (decided, waiting)

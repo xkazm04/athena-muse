@@ -183,7 +183,7 @@ def _view(
         reasons, codes = now.reasons, now.codes
     if codes is None or len(codes) != len(reasons):
         codes = [phrase("common.text", text=r) for r in reasons]
-    cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
+    cards = daemon.gate.list("waiting", space_id)
     pins = set(_pins(daemon, space_id))
     files = files_of(daemon, space_id, spec["blocks"])
     records = ReadOnce(daemon.records)

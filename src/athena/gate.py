@@ -22,6 +22,7 @@ while the first one is still running loses the race ("already decided").
 
 from __future__ import annotations
 
+import builtins
 import json
 import logging
 import sqlite3
@@ -567,11 +568,32 @@ class Gate:
         clean = frozenset(r["id"] for r in [*waiting, *decided] if r["clean"])
         return [_card(r) for r in waiting], [_card(r) for r in decided], unsent, clean
 
-    def list(self, state: CardState | None = None) -> list[Card]:
-        if state is None:
-            rows = self._store.query("SELECT * FROM cards ORDER BY rowid DESC")
-        else:
-            rows = self._store.query("SELECT * FROM cards WHERE state = ? ORDER BY rowid DESC", (state,))
+    def list(self, state: CardState | None = None, space_id: str | None = None) -> list[Card]:
+        """Newest first; `space_id` keeps one project's."""
+        where: builtins.list[str] = []
+        params: builtins.list[str] = []
+        if state == "waiting":  # written out, so the few that wait are found by their own index
+            where.append("state = 'waiting'")
+        elif state is not None:
+            where.append("state = ?")
+            params.append(state)
+        if space_id is not None:
+            where.append("space_id = ?")
+            params.append(space_id)
+        clause = f" WHERE {' AND '.join(where)}" if where else ""
+        # `+`: sorted after, or SQLite walks every card there ever was in rowid order to save the sort
+        rows = self._store.query(f"SELECT * FROM cards{clause} ORDER BY +rowid DESC", tuple(params))
+        return [_card(r) for r in rows]
+
+    def decided(self, limit: int, space_id: str | None = None) -> builtins.list[Card]:
+        """The cards that no longer wait, the last decided first, at most `limit`; `space_id` keeps one
+        project's."""
+        where, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        rows = self._store.query(
+            f"SELECT * FROM cards WHERE state != 'waiting'{where}"
+            " ORDER BY COALESCE(resolved, created) DESC, rowid DESC LIMIT ?",
+            (*params, limit),
+        )
         return [_card(r) for r in rows]
 
 

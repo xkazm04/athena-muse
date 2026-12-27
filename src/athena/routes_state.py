@@ -39,6 +39,7 @@ from athena.twins import missions
 
 LEDGER_LIMIT_MAX = 500
 CONVERSATION_LIMIT = 200
+CARDS_LIMIT = 200  # decided cards in one answer, the last decided first
 PING_SECONDS = 15.0
 
 
@@ -292,9 +293,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         state = request.query_params.get("state")
         if state not in (None, "waiting", "resolved"):
             raise ApiError("bad_request", "state must be waiting or resolved")
-        found = daemon.gate.list("waiting" if state == "waiting" else None)
-        if state == "resolved":
-            found = [c for c in found if c["state"] != "waiting"]
+        space = request.query_params.get("space_id")
+        space_id = None if space is None else _space_arg(space)
+        if state == "resolved":  # they only ever grow, so an answer holds the last decided
+            limit = _limit(request, CARDS_LIMIT, CARDS_LIMIT)
+            return JSONResponse({"cards": await run_in_threadpool(daemon.gate.decided, limit, space_id)})
+        found = await run_in_threadpool(daemon.gate.list, "waiting" if state == "waiting" else None, space_id)
         return JSONResponse({"cards": found})
 
     async def decision(request: Request) -> Response:
