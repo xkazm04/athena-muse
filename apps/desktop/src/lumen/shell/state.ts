@@ -20,11 +20,13 @@ interface LayersState {
   record: Drilled | null;
   /** Where the focused panel stood at L0, for the glide back (frame px). */
   slot: DOMRect | null;
+  /** The panel it took the stage from, its neighbour; null when it opened from the overview. */
+  after: string | null;
   /** Blueprint mode: how each panel was put together. */
   blueprint: boolean;
 }
 
-export const useLayers = create<LayersState>()(() => ({ focused: null, record: null, slot: null, blueprint: false }));
+export const useLayers = create<LayersState>()(() => ({ focused: null, record: null, slot: null, after: null, blueprint: false }));
 
 let backHandler: BackHandler | null = null;
 export function setBackHandler(fn: BackHandler | null): void {
@@ -35,7 +37,7 @@ export function setBackHandler(fn: BackHandler | null): void {
 export function focusPanel(id: string, slot: DOMRect | null = null): void {
   const s = useLayers.getState();
   if (s.focused === id) return;
-  useLayers.setState({ focused: id, record: null, slot });
+  useLayers.setState({ focused: id, record: null, slot, after: s.focused });
 }
 
 export function unfocus(): void {
@@ -229,7 +231,7 @@ export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: n
 
 /** Tests start from a clean shell. */
 export function resetShell(): void {
-  useLayers.setState({ focused: null, record: null, slot: null, blueprint: false });
+  useLayers.setState({ focused: null, record: null, slot: null, after: null, blueprint: false });
   useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} });
   usePoint.setState({ pointing: false, refs: [] });
   usePop.setState({ open: null });

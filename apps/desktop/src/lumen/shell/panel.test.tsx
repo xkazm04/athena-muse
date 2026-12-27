@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Panel } from "./Panel";
 import { focusPanel, resetShell, unfocus } from "./state";
 import type { PanelDef, PanelState } from "./types";
@@ -75,6 +75,60 @@ describe("a panel's name", () => {
       expect(document.querySelector(".lm-pt")?.hasAttribute("title")).toBe(false);
     } finally {
       restore();
+    }
+  });
+});
+
+describe("a panel's second name", () => {
+  it("steps aside where it is cut, all of them measured in one go, and the head keeps it", () => {
+    let look: (entries: { target: Element }[]) => void = () => {};
+    const heads: Element[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(fn: typeof look) {
+          this.fit = fn;
+        }
+        fit: typeof look;
+        observe(el: Element) {
+          if (!el.classList.contains("lm-ph")) return;
+          heads.push(el);
+          look = this.fit;
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const did: string[] = [];
+    const wide = Object.getOwnPropertyDescriptor(Element.prototype, "scrollWidth")!;
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.className !== "lm-ps") return 0;
+        did.push(`${this.textContent} ${this.hidden ? "hidden" : "shown"}`);
+        return this.textContent === "long" ? 300 : 0;
+      },
+    });
+    try {
+      render(
+        <>
+          <Panel def={{ ...def("ready"), id: "one", sub: "long" }} />
+          <Panel def={{ ...def("ready"), id: "two", sub: "short" }} />
+        </>,
+      );
+      look(heads.map((target) => ({ target })));
+      expect(screen.getByText("long").hidden).toBe(true);
+      expect(heads[0]!.getAttribute("title")).toBe("long");
+      expect(screen.getByText("short").hidden).toBe(false);
+      expect(heads[1]!.hasAttribute("title")).toBe(false);
+      // a second look shows it before it measures: it may fit by now
+      did.length = 0;
+      look(heads.map((target) => ({ target })));
+      expect(did).toEqual(["long shown", "short shown"]);
+    } finally {
+      delete (HTMLElement.prototype as { scrollWidth?: unknown }).scrollWidth;
+      Object.defineProperty(Element.prototype, "scrollWidth", wide);
+      vi.unstubAllGlobals();
     }
   });
 });

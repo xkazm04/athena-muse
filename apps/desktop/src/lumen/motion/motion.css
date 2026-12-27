@@ -1,0 +1,107 @@
+/* From one page to the next (passage.tsx): how the picture of the page that goes leaves. The page that comes is
+ * the real one and moves by itself (arrive.ts). The names stand only while the picture is taken, so nothing of
+ * the new page is ever a picture, and the bar and the dock are outside: the scope is the stage. */
+
+[data-lumen] .lm-stage {
+  view-transition-name: none;
+}
+
+/* While the picture is taken nothing may reach over the stage's edge, or Chromium (159) squeezes all of it,
+ * shadows included, into the stage's box: the page jumps for as long as the new one takes to draw. */
+[data-lumen] .lm-stage[data-leaving] {
+  overflow: clip;
+}
+
+[data-lumen] .lm-stage[data-leaving] :is(.lm-head, .lm-stepper, .lm-stage__body) {
+  view-transition-class: lm-leave;
+}
+
+[data-lumen] .lm-stage[data-leaving] > .lm-head {
+  view-transition-name: lm-leave-head;
+}
+
+[data-lumen] .lm-stage[data-leaving] .lm-stepper {
+  view-transition-name: lm-leave-steps;
+}
+
+[data-lumen] .lm-stage[data-leaving] > .lm-stage__body {
+  view-transition-name: lm-leave-body;
+}
+
+/* what is under it is used from the first moment; it stays where the old page was, when the new one's stage is another */
+[data-lumen] .lm-stage::view-transition {
+  pointer-events: none;
+  translate: var(--lm-was-x, 0) var(--lm-was-y, 0);
+}
+
+[data-lumen] .lm-stage::view-transition-group(*.lm-leave) {
+  animation: lm-away var(--lm-t-leave) var(--lm-ease-leave) both;
+}
+
+/* its words go first: the new ones come where they stood */
+[data-lumen] .lm-stage::view-transition-old(*.lm-leave) {
+  mix-blend-mode: normal;
+  animation: lm-gone var(--lm-t-leave) var(--lm-ease) both;
+}
+
+[data-lumen] .lm-stage::view-transition-old(lm-leave-body) {
+  animation-timing-function: ease-out;
+}
+
+/* the steps stood there before and stand there now: only their mark moves on */
+[data-lumen] .lm-stage[data-steps-stay]::view-transition-old(lm-leave-steps) {
+  display: none;
+}
+
+@keyframes lm-away {
+  to {
+    translate: var(--lm-away-x, 0) var(--lm-away-y, 0);
+  }
+}
+
+@keyframes lm-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Panels on their way stand a little lower than their place: a grid that holds them all does not scroll for it. */
+[data-lumen] .lm-canvas[data-moving] {
+  overflow-y: hidden;
+}
+
+/* What goes from a page that stays (Leaves.tsx): a copy, on its way out. It does nothing of its own: no rule by
+ * which the real one came in may bring the copy in again. */
+[data-lumen] [data-left] {
+  pointer-events: none;
+}
+
+[data-lumen] [data-left],
+[data-lumen] [data-left] *,
+[data-lumen] [data-left]::before,
+[data-lumen] [data-left]::after,
+[data-lumen] [data-left] *::before,
+[data-lumen] [data-left] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* another panel stands in its place already: only what it said goes */
+[data-lumen] .lm-panel[data-left="words"] {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-lumen] .lm-panel[data-left="words"]::after {
+  content: none;
+}
+
+/* No picture is taken at all then (`canMove`); this is for one that was under way when it was asked for. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-stage::view-transition-group(*),
+  [data-lumen] .lm-stage::view-transition-old(*) {
+    animation-duration: 0.01s;
+  }
+}

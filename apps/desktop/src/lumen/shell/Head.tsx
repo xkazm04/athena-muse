@@ -2,10 +2,13 @@
 // answers with its tools and sources on the second (the prototype's `.head`). Where the kicker cannot
 // hold all its items, whole items step aside from the end and the full line stays as its tooltip.
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { comma, dateFormat } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
+import { wordsWait } from "../motion/arrive";
+import { WordsLeave } from "../motion/CardLeaves";
+import { settle } from "../motion/move";
 import { Icon } from "./parts";
 import { useHead } from "./state";
 import type { Phase, StageStep } from "./types";
@@ -149,8 +152,20 @@ export function Head({ stepper, fallback, look }: { stepper: StepperProps | null
   const kicker = spec?.kicker ?? fallback.kicker;
   const title = spec?.title ?? fallback.title;
   const titleText = spec?.titleText ?? (typeof title === "string" ? title : undefined);
+  // On a page that stays, words that change come up in their place; with a page that comes they are its first part.
+  const head = useRef<HTMLDivElement>(null);
+  const said = useRef<Record<string, string | undefined>>({});
+  const words: Record<string, string | undefined> = { ".lm-kicker": kicker.join("·"), ".lm-title": titleText, ".lm-tools": spec?.tools ? "there" : "", ".lm-sources": spec?.sources?.length ? "there" : "" };
+  const key = JSON.stringify(words);
+  useLayoutEffect(() => {
+    const before = said.current;
+    said.current = JSON.parse(key) as typeof before;
+    const other = Object.entries(said.current).filter(([part, now]) => part in before && before[part] !== now);
+    settle(other.flatMap(([part]) => head.current?.querySelector<HTMLElement>(part) ?? []), [0, 5], { delay: wordsWait() });
+  }, [key]);
   return (
-    <div className="lm-head">
+    <div ref={head} className="lm-head">
+      <WordsLeave now={titleText ?? ""} of={() => head.current?.querySelector<HTMLElement>(".lm-title:not([data-left])") ?? null} />
       <div className="lm-hrow">
         <div className="lm-kicker" title={kicker.join(" · ")}>
           {kicker.map((k, i) => (

@@ -13,6 +13,8 @@ import { reasonOf, useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
+import { CardLeaves, useWay } from "../motion/CardLeaves";
+import { useShownRoute } from "../motion/passage";
 import { useAskHandler, useKeyHandler, useLumen, usePrompts, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
 import { closeSheet, focusPanel, unfocus, useLayers, type HeadSpec } from "../shell/state";
@@ -49,7 +51,7 @@ import { accessItem, admit, morph, signId } from "./sign";
 
 /** The stage owner's component: which build-up the address names, or the sentence that starts one. */
 export function BuildStage({ project }: StageProps) {
-  const route = useMain((s) => s.route);
+  const route = useShownRoute();
   if (route.view === "buildup") return route.id ? <Session key={route.id} id={route.id} /> : <Start />;
   if (project) return <ProjectBuild key={project.id} project={project} />;
   return <Start />;
@@ -494,6 +496,8 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   } else if (b.makes) card = <IdeaReady b={b} wide={wide} busy={!!busy} />;
   else card = b.adopts ? <AdoptReady b={b} wide={wide} /> : <Ready b={b} wide={wide} />;
 
+  // an answer given again leads back; a card that is not a question stands at one end of them
+  const way = useWay(place || !plan ? -1 : q ? index : 1000);
   const failure =
     failed && (!failed.question || failed.question === q?.id) ? (
       <div className="jr-failed" role="alert" data-planned={failed.planned ? "" : undefined}>
@@ -542,6 +546,7 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
     >
       {failure}
       {card}
+      <CardLeaves now={q?.id ?? (place ? "place" : plan ? "ready" : "reading")} way={way} of={() => stageRef.current?.querySelector<HTMLElement>(".jr-cardwrap > :not([role=alert])") ?? null} />
     </AskPanel>
   );
 
@@ -551,6 +556,7 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
       className="jr-stage"
       data-layout={whole ? "whole" : wide ? "wide" : "interview"}
       data-intake={plan?.intake ?? "interview"}
+      data-way={way}
       data-answered={answered}
       data-total={total}
     >

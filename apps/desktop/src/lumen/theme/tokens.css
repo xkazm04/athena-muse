@@ -51,6 +51,14 @@
   /* motion: one ease for what settles, one spring for what lands */
   --lm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --lm-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* by role (lumen/motion/, "How pages change" in docs/features/lumen.md): what comes, what goes (on an ease of
+   * its own, and always sooner), what takes another place, what is read at last, and one part after the other */
+  --lm-ease-leave: cubic-bezier(0.5, 0, 0.75, 0.35);
+  --lm-t-enter: calc(0.45s * var(--lm-tempo));
+  --lm-t-leave: calc(0.2s * var(--lm-tempo));
+  --lm-t-move: calc(0.46s * var(--lm-tempo));
+  --lm-t-settle: calc(0.3s * var(--lm-tempo));
+  --lm-t-step: calc(0.07s * var(--lm-tempo));
 
   /* A page's character (theme/character.css, ADR NEXT-a in docs/features/lumen.md). Each value here is the
    * core look as it stood before characters, so a page with none reads exactly as it did; an axis moves

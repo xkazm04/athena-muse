@@ -10,6 +10,7 @@ import { useMain } from "../../main/store";
 import { onboards } from "../journey/rules";
 import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
+import { ShownRouteProvider, usePassage } from "../motion/passage";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { worn } from "../avatar/worn";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLightBy, useLocalPrefs, useTrying } from "../prefs";
@@ -114,7 +115,10 @@ function placeProject(route: PlaceRoute): string | null {
   return null;
 }
 
-export function LumenShell({ route }: { route: LumenRouteT }) {
+export function LumenShell({ route: asked }: { route: LumenRouteT }) {
+  // The page that is shown: the one asked for, once the one before it has been taken leave of (lumen/motion).
+  const stageRef = useRef<HTMLElement>(null);
+  const route = usePassage(asked, stageRef);
   const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
   const active = useMain((s) => s.active);
@@ -355,11 +359,13 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
         />
         <ServiceLine />
-        <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
+        <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
           {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (
-              <Stage {...props} />
+              <ShownRouteProvider value={route}>
+                <Stage {...props} />
+              </ShownRouteProvider>
             ) : (
               <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
             )}

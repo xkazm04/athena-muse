@@ -519,7 +519,12 @@
   border-block-start-color: var(--lm-su-panel-top);
   box-shadow: var(--lm-su-panel-shadow);
   backdrop-filter: blur(18px) saturate(1.2);
-  animation: lm-su-rise 0.45s var(--lm-ease) backwards;
+  animation: lm-su-rise var(--lm-t-enter) var(--lm-ease) var(--lm-t-step) backwards;
+}
+
+/* a step back: the card before comes down again */
+[data-lumen] .lm-su[data-way="back"] .lm-su-cin {
+  --lm-su-from: -8px;
 }
 
 /* the card's foot (the suggestion and its buttons) stays in view while a tall question scrolls under it */
@@ -2796,7 +2801,7 @@
 @keyframes lm-su-rise {
   from {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 var(--lm-su-from, 8px);
   }
 }
 

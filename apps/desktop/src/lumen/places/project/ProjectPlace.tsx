@@ -12,6 +12,7 @@ import { lumenRoute } from "../../../main/route";
 import { reasonOf, useMain } from "../../../main/store";
 import { worded } from "../../locale/said";
 import { t, wordsDir } from "../../locale/t";
+import { useShownRoute } from "../../motion/passage";
 import { usePrompts, useStageHead } from "../../shell/api";
 import { onWorkView } from "../../shell/Head";
 import { PanelGrid } from "../../shell/Panel";
@@ -27,7 +28,7 @@ import { useRoutinesPanel } from "./Routines";
 import { useSitesPanel } from "./Sites";
 
 export function ProjectPlace({ project }: StageProps) {
-  const route = useMain((s) => s.route);
+  const route = useShownRoute();
   const spacesLoad = useMain((s) => s.spacesLoad);
   const spacesProblem = useMain((s) => s.spacesProblem);
   const loadSpaces = useMain((s) => s.loadSpaces);

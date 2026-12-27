@@ -3,10 +3,11 @@
 // twin (optional, after the tone), then the summary. `#setup/<step>` names the phase; the greeting comes
 // first on a first visit. B, the Blueprint button or the bar's chip give the blueprint the whole stage.
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMain } from "../../main/store";
 import { markSkipped } from "../../main/firstRun";
 import { t, useLocale } from "../locale/t";
+import { CardLeaves, useWay } from "../motion/CardLeaves";
 import { useLumen, useKeyHandler, usePrompts, useStageHead } from "../shell/api";
 import type { Prompt, StageProps, StageStep } from "../shell/types";
 import { ARABIC, type ArabicStep } from "./arabic";
@@ -249,6 +250,9 @@ export function SetupStage({ step }: StageProps) {
   const links = [...engineLinks(), ...toneLinks(), ...twinLinks()];
   const cur = P ? currentStep(P) : undefined;
   const pillText = view === "hello" ? t("setup.pill.hello") : cur ? t("setup.pill.question", { q: cur.q }) : t("setup.pill.summary");
+  const root = useRef<HTMLDivElement>(null);
+  /** The card's place among all of them, so that a step back also looks like one. */
+  const way = useWay(view === "hello" ? -1 : view === "ready" ? 1000 : SETUP_PHASES.indexOf(view) * 100 + (cur ? stepsOf(P!).indexOf(cur) : 99));
   const layerBody = (() => {
     if (!layer) return null;
     const part = parts.find((p) => p.id === layer.from);
@@ -258,7 +262,7 @@ export function SetupStage({ step }: StageProps) {
   })();
 
   return (
-    <div className="lm-su" data-layout="center" data-exposed={exposed ? "" : undefined} data-view={view}>
+    <div ref={root} className="lm-su" data-layout="center" data-way={way} data-exposed={exposed ? "" : undefined} data-view={view}>
       <World
         mode={mode}
         parts={parts}
@@ -271,6 +275,7 @@ export function SetupStage({ step }: StageProps) {
       {view === "hello" ? <Hello onBegin={begin} onSkip={skipAll} /> : null}
       {view === "ready" ? <Summary onChange={change} onTwin={openTwin} onStart={startProject} onSkip={skipAll} /> : null}
       {P && read ? <QuestionCard P={P} /> : null}
+      <CardLeaves now={`${view}:${cur?.id ?? ""}`} way={way} of={() => root.current?.querySelector<HTMLElement>(".lm-su-card") ?? null} />
       <Layer body={layerBody} />
       <Pill text={pillText} />
     </div>

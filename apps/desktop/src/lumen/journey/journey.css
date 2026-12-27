@@ -409,7 +409,12 @@
   border-radius: var(--lm-r-md);
   border: 1px solid var(--lm-line2);
   background: linear-gradient(180deg, var(--lm-raised), var(--lm-wash));
-  animation: lm-jr-enter 0.55s var(--lm-ease) both;
+  animation: lm-jr-enter var(--lm-t-enter) var(--lm-ease) var(--lm-t-step) both;
+}
+
+/* an answer is opened again: its card comes down to where it was */
+[data-lumen] .jr-stage[data-way="back"] .jr-qcard {
+  --lm-jr-from: -10px;
 }
 
 [data-lumen] .jr-qcard[aria-busy="true"] {
@@ -419,7 +424,7 @@
 @keyframes lm-jr-enter {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(var(--lm-jr-from, 10px));
   }
 }
 

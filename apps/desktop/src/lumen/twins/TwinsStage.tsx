@@ -3,8 +3,8 @@
 // names; the daemon's events read again what is on screen.
 
 import { useEffect } from "react";
-import { useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
+import { useShownRoute } from "../motion/passage";
 import { unfocus } from "../shell/state";
 import { DraftPage } from "./Draft";
 import { EntryPage } from "./Entry";
@@ -17,7 +17,7 @@ import { VoicePage } from "./Voice";
 import "./twins.css";
 
 export function TwinsStage() {
-  const route = useMain((s) => s.route);
+  const route = useShownRoute();
   useAppEvents(onTwinsEvent);
   useEffect(() => {
     void loadConnections();

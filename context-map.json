@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 41,
-    "files": 1869
+    "files": 1886
   },
   "groups": [
     {
@@ -2312,9 +2312,27 @@
         "dock",
         "keyboard",
         "attention",
-        "app shell"
+        "app shell",
+        "page transitions"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/motion/CardLeaves.tsx",
+        "apps/desktop/src/lumen/motion/Glides.tsx",
+        "apps/desktop/src/lumen/motion/Leaves.tsx",
+        "apps/desktop/src/lumen/motion/arrive.ts",
+        "apps/desktop/src/lumen/motion/course.test.ts",
+        "apps/desktop/src/lumen/motion/course.ts",
+        "apps/desktop/src/lumen/motion/inside.test.tsx",
+        "apps/desktop/src/lumen/motion/motion.css",
+        "apps/desktop/src/lumen/motion/move.test.ts",
+        "apps/desktop/src/lumen/motion/move.ts",
+        "apps/desktop/src/lumen/motion/panel.ts",
+        "apps/desktop/src/lumen/motion/passage.test.tsx",
+        "apps/desktop/src/lumen/motion/passage.tsx",
+        "apps/desktop/src/lumen/motion/shell.test.tsx",
+        "apps/desktop/src/lumen/motion/testing/plays.ts",
+        "apps/desktop/src/lumen/motion/tokens.test.ts",
+        "apps/desktop/src/lumen/motion/tokens.ts",
         "apps/desktop/src/lumen/prefs.test.ts",
         "apps/desktop/src/lumen/prefs.ts",
         "apps/desktop/src/lumen/shell/Bar.tsx",

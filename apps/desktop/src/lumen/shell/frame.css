@@ -836,6 +836,14 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
+/* On her page the stage is the window. While a page changes, the browser places what is in the stage by the stage and
+ * not by the window (motion/passage.tsx): with both the same, she does not jump. It stands here and not with her page,
+ * whose sheet comes a moment later the first time. */
+[data-lumen][data-stage="avatar"] .lm-stage {
+  position: fixed;
+  inset: 0;
+}
+
 [data-lumen] .lm-stage__body {
   position: relative;
   min-block-size: 0;

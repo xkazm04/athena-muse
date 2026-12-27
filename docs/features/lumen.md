@@ -419,6 +419,72 @@ was kept with).
   again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
+### How pages change
+
+Everything on the stage comes and goes as it does in [the first meeting](first-meeting.md): on one ease, in a short
+row, gone in half the time it took to come, and nothing blinks (ADR 0118, `lumen/motion/`).
+
+**From page to page.** The old page is a picture that fades while the new one comes in under it: the words over it
+first, then its panels in reading order, each about 70 ms after the one before, all of them on their way within
+0.28 s. The bar and the dock stay as they are, and so does the stepper between a project's phases: only its mark moves.
+The way says where the page lies, read from the two addresses:
+
+| Way | When | The new page | The old one |
+| --- | --- | --- | --- |
+| Deeper | home to anything; the projects to one; the twins to one, to its voice | rises 18 px | goes up |
+| Back out | the same the other way | comes down 14 px | sinks |
+| Onward, before | a project's phases, its page last | from the side, 28 px; mirrored under Arabic | to the other side |
+| Across | one place to another, one project to another | rises 10 px | fades where it stands |
+
+- The last address counts. One asked for while a page changes takes the place of the one before it, and nothing waits.
+- The new page is the real one from its first frame: a click, Tab, Escape and the keys work while the old one still
+  fades. Two stages never stand there at once.
+- A page that its address opens a panel on (`#settings/look`) comes in with that panel open; the panel does not grow over
+  the page that goes.
+- On her page the stage is the window itself, and the picture of the old page stays where that page was.
+- A place this was never told about is taken by its address, under home. A stage does nothing for it, but for reading
+  its own address with `useShownRoute()`.
+
+**On a page that stays.** A panel takes the stage out of its own place and goes back into it, and that place stays free
+meanwhile, so nothing behind it moves up. From one open panel to its neighbour (Settings' items) the words slide on or
+back. A panel that waited comes up when it is ready, in its place; one that joins or leaves makes its neighbours glide.
+An answered question goes up as the next one rises, in the setup and in a build-up, and the other way round when an
+answer is opened again. A title that changes fades over into the new one. What goes here is a copy that takes no click,
+no key and no word of a screen reader.
+
+**With less movement** (`calm` in Settings, or the system's wish) a page is changed in the same moment and nothing
+travels, fades or grows. A test, which has no animations, reads the same. A browser that takes no such picture changes
+the page at once too, and the new page's parts still come in.
+
+**One vocabulary.** `--lm-t-enter` 0.45 s, `--lm-t-leave` 0.2 s, `--lm-t-move` 0.46 s, `--lm-t-settle` 0.3 s,
+`--lm-t-step` 0.07 s, `--lm-ease` and `--lm-ease-leave` in `theme/tokens.css`; `motion/tokens.ts` says the same for
+code, and a test holds the two together. The page's tempo multiplies them.
+
+| File in `lumen/motion/` | What it holds |
+| --- | --- |
+| `passage.tsx` | The change of page: the picture, the shown address, the last wish. |
+| `course.ts` | The way between two addresses. |
+| `arrive.ts` | A page's parts and their turn; a panel that joins later. |
+| `panel.ts`, `Leaves.tsx`, `Glides.tsx`, `CardLeaves.tsx` | A panel to the stage and back, the copy of what goes, the neighbours, one question after the other. |
+| `move.ts` | The one door to the Motion library. |
+
+**Measured** on 27 December 2026: a built app on seeded data, headless Chrome 159 on the owner's computer,
+1280 × 800, twelve changes of page a lap and 0.9 s each, by turns with the build before, three turns of two laps.
+
+| | Before | Now |
+| --- | --- | --- |
+| A new page stands after (median, by page) | 8 to 31 ms | 29 to 46 ms: the old one's picture is taken first |
+| Frames: half, 95 %, 99 % within | 16.7, 18.6, 26.9 ms | 16.7, 17.6, 28.0 ms |
+| Frames over 20 ms | 2.7 % | 2.2 % |
+| Longest frame of a change (median, by page) | 19 to 46 ms | 18 to 36 ms |
+| Largest layout shift of a change | 0.022 | 0.008 |
+
+At 1920 × 1080, one run of three laps each: 95 % within 18.6 ms (17.4 before), 2.8 % over 20 ms (1.9 % before). The
+setup's Begin and the first visit of a twin's page cost a frame of 130 ms and more, now as before.
+
+Left as it was: the first meeting and the way out of it into the shell, which is `main/App.tsx`'s; the dock's
+suggestions and the light behind the page, which change at once when the new page is put there.
+
 ### What moves at rest
 
 A moving thing makes the window draw again for as long as it is open, and every blur over it with it; a hidden
@@ -458,6 +524,12 @@ one costs as much as a seen one. So:
   on its own line). `use/treemap.test.ts`: the treemap's areas, bounds and groups; the unit a table's head
   gives its numbers (a currency by sign or code, none for "$" or two, percent); an estimate to three
   figures.
+- `lumen/motion/*.test.*`: the vocabulary said twice in the same
+  figures, and what goes always sooner than what comes; the way between every kind of place, an address nobody told
+  it about, and the sides mirrored under Arabic; a page's parts in their turn and everything taken away at the end;
+  the old stage gone before the new one's effects, never two; a third address while a page changes, the last one
+  shown; a picture that never comes, no such pictures, calm, and the whole window already a picture; a panel to the
+  stage, to its neighbour and back, its place kept free, a copy without name, key or word, and none left behind.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
@@ -487,7 +559,8 @@ one costs as much as a seen one. So:
   whole and in the body's order, no JSON of it.
 - `lumen/shell/attention.test.ts`: the caption after the lens and below it where it fits, turned at the
   window's end edge in either reading direction, above the lens near the foot.
-- `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
+- `lumen/shell/panel.test.tsx`: the second names of all panels measured in one go, a cut one stepping aside and kept
+  as its head's tooltip; a panel's body keeps its own state from empty to ready to partial and back,
   the empty words before it (the body stands in one slot in every one of the three).
 - `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action
   answers nothing stays done until its caller arms it.

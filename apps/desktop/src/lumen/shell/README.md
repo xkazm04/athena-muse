@@ -26,6 +26,7 @@ project's own page, memory, her book, the chores; ADR 0099). The design is the p
 | `src/lumen/locale/` | `t(key, vars)`, `applyLocale`, and the English catalog: `en.ts` joins `en.shell.ts` with one file per track (`en.setup.ts`, `en.journey.ts`, `en.use.ts`, `en.develop.ts`, `en.voice.ts`). |
 | `src/lumen/prefs.ts` | Palette and locale (settings, ADR 0082) and reply placement (kept on this computer). |
 | `src/lumen/theme/` | Tokens, the three palettes, the fonts. |
+| `src/lumen/motion/` | How pages, panels and questions come and go. |
 
 ## A stage
 
@@ -51,6 +52,14 @@ chore's id, the book's page. A place's route is the old view's (`#home`, `#proje
 `#projects/<id|core>/memory`, `#athena[/<page>]`, `#chores[/<id>]`); `placeOf(route)` in
 `LumenShell.tsx` names the stage. The shell re-renders your stage on every route change
 and resets the layers, threads, lens and any running turn when the stage or project changes.
+
+Your page comes and goes by itself (`lumen/motion/`, "How pages change" in `docs/features/lumen.md`): the shell takes a
+picture of the page before yours, and your panels, or whatever stands side by side in your stage, come in one after the
+other. You register nothing. Two rules: read your address with `useShownRoute()` (`motion/passage.tsx`), never from the
+store, or your page changes under the picture taken of it; and give what moves inside it the durations and eases of
+`theme/tokens.css` (`--lm-t-enter`, `--lm-t-leave`, `--lm-t-move`, `--lm-t-settle`, `--lm-t-step`; `--lm-ease`,
+`--lm-ease-leave`), or `enter`, `settle` and `leave` of `motion/move.ts`. A question that gives way to the next one uses
+`<CardLeaves>`.
 
 Inside a stage:
 

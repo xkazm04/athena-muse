@@ -4,9 +4,13 @@
 // card nested in that column. Escape steps back one layer (keys.ts). Every panel has its states:
 // reserved (a dashed outline), reading, empty, refused with a retry, partly shown, and ready.
 
-import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
-import { motionStilled } from "../../ui/look";
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { t, wordsDir } from "../locale/t";
+import { appear } from "../motion/arrive";
+import { Glides } from "../motion/Glides";
+import { Leaves } from "../motion/Leaves";
+import { overOf } from "../motion/move";
+import { arrived, changedPlace, drilled } from "../motion/panel";
 import { Icon, useCutTip } from "./parts";
 import { back, focusPanel, unfocus, useLayers, usePoint } from "./state";
 import type { PanelDef } from "./types";
@@ -29,7 +33,8 @@ export function PanelGrid({
   rows?: number;
   onHeight?: (height: number, gap: number) => void;
 }) {
-  const focusing = useLayers((s) => s.focused !== null);
+  const open = useLayers((s) => s.focused);
+  const focusing = open !== null;
   const ref = useRef<HTMLDivElement>(null);
   const told = useRef(onHeight);
   told.current = onHeight;
@@ -46,7 +51,7 @@ export function PanelGrid({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const mark = () => el.toggleAttribute("data-more", el.scrollHeight - el.scrollTop > el.clientHeight + 2);
+    const mark = () => el.toggleAttribute("data-more", overOf(el) - el.scrollTop > 2);
     mark();
     const ro = new ResizeObserver(mark);
     ro.observe(el);
@@ -66,8 +71,15 @@ export function PanelGrid({
       role="region"
       aria-label={label ?? t("stage.panels")}
     >
-      {panels?.map((p) => <Panel key={p.id} def={p} />)}
+      {panels?.map((p) => (
+        <Fragment key={p.id}>
+          <Panel def={p} />
+          {/* its place on the grid stays taken while it has the stage, so nothing behind it moves up */}
+          {p.id === open && !p.spare ? <i className="lm-hole" style={{ "--lm-span": p.span ?? 4, "--lm-rows": p.rows ?? 1 } as CSSProperties} aria-hidden="true" /> : null}
+        </Fragment>
+      ))}
       {children}
+      <Glides now={JSON.stringify([rows, panels?.map((p) => [p.id, p.span, p.rows, !!p.spare])])} of={() => ref.current} />
     </div>
   );
 }
@@ -93,17 +105,21 @@ export function Panel({ def }: { def: PanelDef }) {
     if (focused && document.activeElement?.closest("[inert]")) ref.current?.querySelector<HTMLElement>(".lm-px")?.focus({ preventScroll: true });
   }, [focused]);
 
-  // L1 grows out of the panel's own place, and L0 shrinks back into it.
+  // How it comes and goes (lumen/motion): with its page or after it; out of its own place to L1 and back into
+  // it (below, `Leaves`); its words when what it waited for is there; and its column when a record opens there.
+  useLayoutEffect(() => (ref.current ? appear(ref.current) : undefined), []);
+  const waits = def.state === "pending" || def.state === "loading";
+  const waited = useRef(waits);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!focused || !el || motionStilled() || typeof el.animate !== "function") return;
-    const r0 = useLayers.getState().slot;
-    if (!r0) return;
-    const r1 = el.getBoundingClientRect();
-    const inset = `inset(${r0.top - r1.top}px ${r1.right - r0.right}px ${r1.bottom - r0.bottom}px ${r0.left - r1.left}px round 20px)`;
-    const a = el.animate([{ clipPath: inset }, { clipPath: "inset(0 round 20px)" }], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)" });
-    return () => a.cancel();
-  }, [focused]);
+    if (waited.current && !waits && ref.current) arrived(ref.current);
+    waited.current = waits;
+  }, [waits]);
+  const opened = record?.title ?? null;
+  const last = useRef(opened);
+  useLayoutEffect(() => {
+    if (focused && last.current !== null && last.current !== opened && ref.current) drilled(ref.current, opened !== null);
+    last.current = opened;
+  }, [focused, opened]);
 
   const onClick = (e: MouseEvent<HTMLElement>) => {
     if (focused || !focusable || pointing || e.altKey) return;
@@ -142,6 +158,7 @@ export function Panel({ def }: { def: PanelDef }) {
       style={style}
       onClick={onClick}
     >
+      <Leaves now={focused ? "open" : "in"} of={() => ref.current} bare={focused} onLeft={(left) => ref.current && changedPlace(ref.current, left)} />
       <i className="lm-shimmer" aria-hidden="true" />
       <header className="lm-ph">
         {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <Title text={def.title} />}
@@ -280,8 +297,6 @@ function Crumbs({ title, record }: { title: string; record: string | null }) {
   );
 }
 
-/** A panel's subtitle never shows cut: when it does not fit whole it steps aside, and the header's
- *  tooltip keeps it; it shows again when the panel is wider (L1, a wider window). */
 /** The panel's name; cut short by a narrow panel, its whole is the tooltip (the subtitle's, when that
  *  steps aside, stands on the head around it). */
 function Title({ text }: { text: string }) {
@@ -294,23 +309,42 @@ function Title({ text }: { text: string }) {
   );
 }
 
+/** Every second name on the page, by the head it stands in. They are measured in one go: all shown, all read, then
+ *  those that are cut put away. One by one, each would have the whole page worked out anew, twice. */
+const subs = new Map<Element, { el: HTMLElement; text: string }>();
+let heads: ResizeObserver | null = null;
+
+function fitSubs(entries: readonly { target: Element }[]): void {
+  const all = entries.flatMap(({ target }) => {
+    const sub = subs.get(target);
+    return sub ? [{ target, ...sub, cut: false }] : [];
+  });
+  for (const s of all) s.el.hidden = false;
+  for (const s of all) s.cut = s.el.scrollWidth > s.el.clientWidth + 1;
+  for (const s of all) {
+    s.el.hidden = s.cut;
+    if (s.cut) s.target.setAttribute("title", s.text);
+    else s.target.removeAttribute("title");
+  }
+}
+
+/** A panel's subtitle never shows cut: when it does not fit whole it steps aside, and the header's
+ *  tooltip keeps it; it shows again when the panel is wider (L1, a wider window). */
 function Sub({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const head = el?.parentElement;
     if (!el || !head || typeof ResizeObserver === "undefined") return;
-    const fit = () => {
-      el.hidden = false;
-      const cut = el.scrollWidth > el.clientWidth + 1;
-      el.hidden = cut;
-      if (cut) head.title = text;
-      else head.removeAttribute("title");
+    subs.set(head, { el, text });
+    // the first look comes with the first layout, before anything is drawn
+    heads ??= new ResizeObserver(fitSubs);
+    heads.observe(head);
+    return () => {
+      subs.delete(head);
+      heads?.unobserve(head);
+      if (!subs.size) heads = null;
     };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(head);
-    return () => ro.disconnect();
   }, [text]);
   return (
     <span ref={ref} className="lm-ps">
