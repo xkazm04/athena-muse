@@ -95,6 +95,8 @@ own material, so it wears the page's character (`needs/Decision.tsx`): centred o
 nothing is drawn yet or every part waits for the answers, docked at the stage's end once a part is (the
 page keeps the rest of the width),
 and none at all for a plain ask, whose answer is the page's own words, set large when it is a line.
+While she is still at the first answer and none of it can be shown yet, as when the first meeting began the
+turn or another window did, the panel says "Answering…" in place of "Nothing has been answered yet."
 
 - **Where each part stands** is the page's, not the model's (ADR NEXT-n): the outline gives each part a
   `weight` (primary, supporting or aside; one primary at most), and `needs/slots.ts pagePlan` gives it a

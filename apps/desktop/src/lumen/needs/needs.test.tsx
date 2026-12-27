@@ -9,7 +9,7 @@ import * as daemon from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
-import { resetTurn, useTurn } from "../shell/turn";
+import { resetTurn, useComing, useTurn } from "../shell/turn";
 import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
 import { placesOf, unplaced } from "./outline";
 import { pageOf } from "./page";
@@ -258,6 +258,25 @@ describe("a need's page", () => {
     vi.mocked(api.conversation).mockResolvedValue([person, reply]);
     await act(async () => useMain.setState({ turnDone: { space: "spc_n", n: 1 } }));
     expect(within(decisions()).getByText(reply.text)).toBeTruthy();
+  });
+
+  it("says that she is answering to whoever comes before she is done, and that nobody answers only when that is so", async () => {
+    const none = () => screen.queryByText(/Nothing has been answered yet/);
+    // asked before the window was opened, and the daemon still answers
+    vi.mocked(api.conversation).mockResolvedValue([person]);
+    await open("#p/spc_n/use");
+    expect(screen.getByText("Answering…").getAttribute("role")).toBe("status");
+    expect(none()).toBeNull();
+    cleanup();
+    // asked a moment ago in this window, and not a word of it is kept yet
+    vi.mocked(api.conversation).mockResolvedValue([]);
+    useComing.setState({ turns: { spc_n: { turnId: null, stopping: false } } });
+    await open("#p/spc_n/use");
+    expect(screen.getByText("Answering…")).toBeTruthy();
+    expect(none()).toBeNull();
+    await act(async () => useComing.setState({ turns: {} }));
+    expect(none()).toBeTruthy();
+    expect(screen.queryByText("Answering…")).toBeNull();
   });
 
   it("keeps it from the closing question with the life picked; not now folds it and keeps nothing", async () => {

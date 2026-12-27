@@ -20,7 +20,7 @@ import { PanelGrid } from "../shell/Panel";
 import { useRegistry } from "../shell/registry";
 import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
-import { runTurn, useTurn } from "../shell/turn";
+import { runTurn, useComing, useTurn } from "../shell/turn";
 import { useVoice } from "../shell/words";
 import { STOP, tooFew } from "../use/overview";
 import { partPanel, Scoped } from "../use/panel";
@@ -30,7 +30,7 @@ import { AddMaterial } from "./AddMaterial";
 import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { agreeing, withoutEstimate } from "./agree";
-import { displayed, leadOf, pageOf } from "./page";
+import { displayed, leadOf, pageOf, threadOf } from "./page";
 import { LINE_PARTS, PROSE_PARTS, useWholeEnd, wholeEnd } from "./wholeEnd";
 import { compose, SPANS, spanFor, spanWidth, type Room, type Sized } from "./compose";
 import { OVERVIEW } from "./slots";
@@ -327,6 +327,9 @@ export function NeedStage({ project }: StageProps) {
   const stopped = live ? "" : page.stopped || (here && failed ? words : "");
   const text = live ? words : answer;
   const again = () => void runTurn(page.asked || project?.brief || "", id);
+  // asked and not answered: she is still on it, in this window, or in the daemon since before it was opened
+  const coming = useComing((s) => !!s.turns[id]);
+  const waits = coming || (turns ?? []).filter((x) => threadOf(x) === null).at(-1)?.role === "person";
   const herWords = stopped || (problem && !turns) ? (
     <p className="lm-dc__problem" role="alert">
       {stopped || problem}{" "}
@@ -346,6 +349,10 @@ export function NeedStage({ project }: StageProps) {
     <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
       <Prose text={heldTogether(text.length <= SHORT && !live && place === "answer" ? displayed(text) : text)} live={live} />
     </div>
+  ) : waits ? (
+    <p className="lm-dc__wait" role="status">
+      {t("once.answering")}
+    </p>
   ) : (
     <p className="lm-dc__wait">
       {t("once.answer.none")}{" "}
