@@ -97,11 +97,11 @@ def test_hue_cap_and_default(daemon: Daemon) -> None:
     assert sp["hue"] == int(sp["id"][4:], 16) % 360
 
 
-def test_101st_space_refused(daemon: Daemon) -> None:
-    for i in range(100):
+def test_the_501st_open_project_is_refused(daemon: Daemon) -> None:
+    for i in range(500):
         daemon.spaces.create({"name": f"p{i}"})
-    assert "100" in _bad(daemon.spaces.create, {"name": "one too many"}).reason
-    assert len(daemon.spaces.list()) == 100
+    assert "500" in _bad(daemon.spaces.create, {"name": "one too many"}).reason
+    assert len(daemon.spaces.list()) == 500
 
 
 def test_update_touches_updated_and_orders_list(daemon: Daemon) -> None:
