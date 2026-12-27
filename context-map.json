@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 40,
-    "files": 1841
+    "files": 1847
   },
   "groups": [
     {
@@ -2356,6 +2356,7 @@
         "apps/desktop/src/lumen/shell/turn.ts",
         "apps/desktop/src/lumen/shell/types.ts",
         "apps/desktop/src/lumen/shell/voice-prose.test.tsx",
+        "apps/desktop/src/lumen/shell/words.test.ts",
         "apps/desktop/src/lumen/shell/words.ts",
         "apps/desktop/src/lumen/stages.tsx",
         "apps/desktop/src/main/App.test.tsx",
@@ -2588,6 +2589,8 @@
         "apps/desktop/src/lib/mirror.ts",
         "apps/desktop/src/lib/notify.test.ts",
         "apps/desktop/src/lib/notify.ts",
+        "apps/desktop/src/lib/perFrame.test.ts",
+        "apps/desktop/src/lib/perFrame.ts",
         "apps/desktop/src/lib/regions.test.ts",
         "apps/desktop/src/lib/regions.ts",
         "apps/desktop/src/lib/relay.ts",
@@ -2611,6 +2614,7 @@
         "apps/desktop/src/spread/Spread.tsx",
         "apps/desktop/src/spread/fixture.json",
         "apps/desktop/src/spread/keymap.ts",
+        "apps/desktop/src/spread/live.test.tsx",
         "apps/desktop/src/spread/look.tsx",
         "apps/desktop/src/spread/model.test.ts",
         "apps/desktop/src/spread/model.ts",

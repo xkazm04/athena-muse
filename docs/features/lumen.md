@@ -39,6 +39,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
+  her words are drawn once per frame however fast they come, and at once before anything else she does;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person

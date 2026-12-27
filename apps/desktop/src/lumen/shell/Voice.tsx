@@ -336,14 +336,15 @@ export function Island() {
 export function Corner() {
   const ref = useRef<HTMLParagraphElement>(null);
   const full = useVoice((s) => s.full);
-  const shown = useVoice((s) => s.shown);
+  const speaking = useVoice((s) => s.speaking);
   const away = useAway();
   const empty = useVoice((s) => !s.full && !s.you) || away;
+  // the whole of it as the tooltip is read once, when she has said it: not on every word she adds
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || speaking) return;
     if (el.scrollHeight > el.clientHeight + 2) el.title = proseText(full);
     else el.removeAttribute("title");
-  }, [full, shown]);
+  }, [full, speaking]);
   return <div className="lm-corner">{empty ? null : <VoiceBody clampRef={ref} />}</div>;
 }
