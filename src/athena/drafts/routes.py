@@ -24,6 +24,7 @@ from athena.drafts import access, author, jobs, key, preview, rehearse, save, sh
 from athena.engine import Engine, EngineError, cli
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -50,9 +51,9 @@ def _line(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-async def _stream(events: Iterator[dict[str, Any]]) -> Response:
+def _stream(events: Iterator[dict[str, Any]]) -> Response:
     # Takes the project's turn slot now, so a busy project answers 409; off the loop, as every line is.
-    first = await run_in_threadpool(next, events)
+    first = next(events)
 
     def lines() -> Iterator[bytes]:
         yield _line(first)
@@ -126,22 +127,22 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
-    async def drafts(request: Request) -> Response:
-        need = (await _body(request)).get("need")
+    def drafts(request: Request) -> Response:
+        need = body_of(_body, request).get("need")
         if not isinstance(need, str):
             raise ApiError("bad_request", "send the need as text")
         draft = shape.start(daemon, need)  # the first turn runs on the first say
         return JSONResponse(draft, status_code=201)
 
-    async def draft(request: Request) -> Response:
+    def draft(request: Request) -> Response:
         draft_id = request.path_params["id"]
         if request.method == "DELETE":
             shape.abandon(daemon, draft_id)
             return JSONResponse({"id": draft_id})
         return JSONResponse(daemon.drafts.get(draft_id))
 
-    async def say(request: Request) -> Response:
-        body = await _body(request)
+    def say(request: Request) -> Response:
+        body = body_of(_body, request)
         text, choice, view = body.get("text", ""), body.get("choice"), body.get("view")
         if not isinstance(text, str) or not (choice is None or isinstance(choice, str)):
             raise ApiError("bad_request", "send text, and choice if you picked one, as text")
@@ -149,17 +150,19 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", f"the view is one of {', '.join(sorted(STAGE_VIEWS))}")
         daemon.drafts.get(request.path_params["id"])  # an unknown draft is a 404 before the engine
         draft_id = request.path_params["id"]
-        return await _stream(
+        return _stream(
             shape.say(daemon, engine(draft_id), draft_id, text, choice, cast("StageView | None", view))
         )
 
-    async def confirm(request: Request) -> Response:
-        node_ids = _node_ids(await _body(request))
-        return JSONResponse(shape.confirm(daemon, request.path_params["id"], node_ids))
+    def confirm(request: Request) -> Response:
+        node_ids = _node_ids(body_of(_body, request))
+        with daemon.store.tx():  # the sketch is read, changed and written back
+            return JSONResponse(shape.confirm(daemon, request.path_params["id"], node_ids))
 
-    async def drop(request: Request) -> Response:
-        node_ids = _node_ids(await _body(request))
-        return JSONResponse(shape.drop(daemon, request.path_params["id"], node_ids))
+    def drop(request: Request) -> Response:
+        node_ids = _node_ids(body_of(_body, request))
+        with daemon.store.tx():
+            return JSONResponse(shape.drop(daemon, request.path_params["id"], node_ids))
 
     def optional_engine(draft_id: str) -> Engine | None:
         try:
@@ -167,34 +170,32 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         except ApiError:
             return None  # the key step needs one only for missing and never lines; it says so then
 
-    async def write(request: Request) -> Response:
+    def write(request: Request) -> Response:
         draft_id = request.path_params["id"]
         daemon.drafts.get(draft_id)
         work = author.write(daemon, engine(draft_id), draft_id)  # validates; nothing runs until the job does
         return _follow(daemon.jobs.start(daemon, draft_id, "write", work, timeout_s=None), 0)
 
-    async def preview_cards(request: Request) -> Response:
+    def preview_cards(request: Request) -> Response:
         draft_id = request.path_params["id"]
         chore = preview.check(daemon, draft_id)
         work = preview.work(daemon, engine(draft_id), draft_id, chore)
         return _follow(daemon.jobs.start(daemon, draft_id, "preview", work, timeout_s=cli.CLI_TIMEOUT_S), 0)
 
-    async def put_key(request: Request) -> Response:
-        body = await _body(request)
+    def put_key(request: Request) -> Response:
+        body = body_of(_body, request)
         draft_id = request.path_params["id"]
         daemon.drafts.get(draft_id)
-        draft = await run_in_threadpool(
-            key.put_key, daemon, optional_engine(draft_id), draft_id, cast("KeyBody", body)
-        )
+        draft = key.put_key(daemon, optional_engine(draft_id), draft_id, cast("KeyBody", body))
         return JSONResponse(draft)
 
-    async def run(request: Request) -> Response:
+    def run(request: Request) -> Response:
         draft_id = request.path_params["id"]
         chore = rehearse.check(daemon, draft_id)
         work = rehearse.work(daemon, engine(draft_id), draft_id, chore)
         return _follow(daemon.jobs.start(daemon, draft_id, "rehearse", work, timeout_s=cli.CLI_TIMEOUT_S), 0)
 
-    async def job(request: Request) -> Response:
+    def job(request: Request) -> Response:
         draft_id = request.path_params["id"]
         draft = daemon.drafts.get(draft_id)
         raw = request.query_params.get("after", "0")
@@ -208,33 +209,32 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         # After a restart only what was kept: the snapshot, with the stored state.
         return StreamingResponse(iter([_line({"type": "job", "job": draft["job"]})]), media_type=NDJSON)
 
-    async def job_stop(request: Request) -> Response:
+    def job_stop(request: Request) -> Response:
         draft_id = request.path_params["id"]
         daemon.drafts.get(draft_id)
-        await run_in_threadpool(daemon.jobs.stop, daemon, draft_id)
+        daemon.jobs.stop(daemon, draft_id)
         return JSONResponse(daemon.drafts.get(draft_id))
 
-    async def notes(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(await run_in_threadpool(put_notes, daemon, request.path_params["id"], body))
+    def notes(request: Request) -> Response:
+        body = body_of(_body, request)
+        with daemon.store.tx():
+            return JSONResponse(put_notes(daemon, request.path_params["id"], body))
 
-    async def verdict(request: Request) -> Response:
-        body = await _body(request)
+    def verdict(request: Request) -> Response:
+        body = body_of(_body, request)
         word, note = body.get("verdict"), body.get("note")
         if word not in ("keep", "revise") or not (note is None or isinstance(note, str)):
             raise ApiError("bad_request", "send verdict, keep or revise, and a note as text if you have one")
         return JSONResponse(save.verdict(daemon, request.path_params["id"], word, note))
 
-    async def access_act(request: Request) -> Response:
-        body = await _body(request)
+    def access_act(request: Request) -> Response:
+        body = body_of(_body, request)
         origin, what = body.get("origin"), body.get("act")
         if not isinstance(origin, str) or what not in get_args(AccessAct):
             raise ApiError(
                 "bad_request", "send the site's origin and an act: sign_in, check, skip or use_moved"
             )
-        draft = await run_in_threadpool(
-            access.act, daemon, request.path_params["id"], origin, cast("AccessAct", what)
-        )
+        draft = access.act(daemon, request.path_params["id"], origin, cast("AccessAct", what))
         return JSONResponse(draft)
 
     return [

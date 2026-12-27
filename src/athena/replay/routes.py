@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -25,6 +24,7 @@ from athena.app import Daemon
 from athena.contracts import ROUTES, ExampleDeleted, ExampleList, ReplayHold, ReplayList
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 from athena.replay import examples, hold, savings
 from athena.replay import run as replays
 
@@ -42,45 +42,43 @@ async def _body(request: Request) -> dict[str, Any]:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    async def index(request: Request) -> Response:
+    def index(request: Request) -> Response:
         space_id = str(request.path_params["id"])
-        listed: ExampleList = {"examples": await run_in_threadpool(examples.listing, daemon, space_id)}
+        listed: ExampleList = {"examples": examples.listing(daemon, space_id)}
         return JSONResponse(listed)
 
-    async def item(request: Request) -> Response:
+    def item(request: Request) -> Response:
         space_id, ex_id = str(request.path_params["id"]), str(request.path_params["ex_id"])
         if request.method == "DELETE":
-            await run_in_threadpool(examples.delete, daemon, space_id, ex_id)
+            examples.delete(daemon, space_id, ex_id)
             deleted: ExampleDeleted = {"id": ex_id, "deleted": True}
             return JSONResponse(deleted)
-        return JSONResponse(await run_in_threadpool(examples.one, daemon, space_id, ex_id))
+        return JSONResponse(examples.one(daemon, space_id, ex_id))
 
-    async def runs(request: Request) -> Response:
+    def runs(request: Request) -> Response:
         space_id = str(request.path_params["id"])
         if request.method == "POST":
-            body = await _body(request)
-            started = await run_in_threadpool(
-                replays.start, daemon, keys, space_id, body, routes_turn.TRANSPORT
-            )
+            body = body_of(_body, request)
+            started = replays.start(daemon, keys, space_id, body, routes_turn.TRANSPORT)
             return JSONResponse(started, status_code=202)
-        listed: ReplayList = {"replays": await run_in_threadpool(replays.listing, daemon, space_id)}
+        listed: ReplayList = {"replays": replays.listing(daemon, space_id)}
         return JSONResponse(listed)
 
-    async def one_run(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(replays.one, daemon, str(request.path_params["id"])))
+    def one_run(request: Request) -> Response:
+        return JSONResponse(replays.one(daemon, str(request.path_params["id"])))
 
-    async def held(request: Request) -> Response:
+    def held(request: Request) -> Response:
         space_id = str(request.path_params["id"])
         if request.method == "POST":
-            body = await _body(request)
-            setting: ReplayHold = await run_in_threadpool(hold.set_setting, daemon, space_id, body)
+            body = body_of(_body, request)
+            setting: ReplayHold = hold.set_setting(daemon, space_id, body)
             daemon.events.publish({"type": "space_changed", "space_id": space_id})
         else:
-            setting = await run_in_threadpool(hold.setting, daemon, space_id)
+            setting = hold.setting(daemon, space_id)
         return JSONResponse(setting)
 
-    async def saved(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(savings.savings, daemon, str(request.path_params["id"])))
+    def saved(request: Request) -> Response:
+        return JSONResponse(savings.savings(daemon, str(request.path_params["id"])))
 
     return [
         Route(ROUTES["space_examples"], index, methods=["GET"]),

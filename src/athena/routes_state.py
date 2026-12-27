@@ -12,7 +12,6 @@ import json
 from collections.abc import AsyncIterator
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -34,6 +33,7 @@ from athena.contracts import (
     Verdict,
 )
 from athena.errors import ApiError
+from athena.offloop import body_of
 from athena.standing import since
 from athena.twins import missions
 
@@ -109,30 +109,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
                 summary["finds"] = found[summary["id"]]
         return out
 
-    async def spaces_index(request: Request) -> Response:
+    def spaces_index(request: Request) -> Response:
         if request.method == "GET":
-            return JSONResponse({"spaces": await run_in_threadpool(listed)})
-        created = spaces.create(await _body(request))
+            return JSONResponse({"spaces": listed()})
+        created = spaces.create(body_of(_body, request))
         events.publish({"type": "space_changed", "space_id": created["id"]})
         return JSONResponse(created, status_code=201)
 
-    async def space_item(request: Request) -> Response:
+    def space_item(request: Request) -> Response:
         space_id = request.path_params["id"]
         if request.method == "GET":
-            return JSONResponse(await run_in_threadpool(lambda: with_pending(spaces.get(space_id))))
+            return JSONResponse(with_pending(spaces.get(space_id)))
         if request.method == "DELETE":
             runs = daemon.runs.held(space_id)  # read before the rows go
             was_active = daemon.settings.active_space() == space_id
             erased = spaces.erase(space_id)
             daemon.agents.forget_space(space_id)  # every lease on it ends with it (ADR 0060)
-            await run_in_threadpool(daemon.runs.forget_space, space_id, runs)
-            if "left" in erased and not await run_in_threadpool(spaces.settle, space_id):
+            daemon.runs.forget_space(space_id, runs)
+            if "left" in erased and not spaces.settle(space_id):
                 del erased["left"]  # only the runs' folder was waiting
             events.publish({"type": "space_changed", "space_id": space_id, "erased": True})
             if was_active:
                 events.publish({"type": "active_space", "space_id": CORE})
             return JSONResponse(erased)
-        updated = spaces.update(space_id, await _body(request))
+        updated = spaces.update(space_id, body_of(_body, request))
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(updated)
 
@@ -147,10 +147,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "space_changed", "space_id": space_id})
         events.publish({"type": "memory_changed", "space_id": space_id})
 
-    async def space_memory(request: Request) -> Response:
+    def space_memory(request: Request) -> Response:
         space_id = _known(request.path_params["id"])
         if request.method == "POST":  # ADR 0039: a fact in the person's own words
-            body = await _body(request)
+            body = body_of(_body, request)
             row = memory.add(space_id, body.get("text"), replaces=body.get("replaces"))
             remembered(space_id)
             return JSONResponse(row, status_code=201)
@@ -160,7 +160,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, MEMORY_LIMIT_DEFAULT, MEMORY_LIMIT_MAX)
         return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
 
-    async def memory_item(request: Request) -> Response:
+    def memory_item(request: Request) -> Response:
         """ADR 0039: one memory whole (GET), new words for it (POST), or delete it into the trash
         (DELETE)."""
         space_id = _known(request.path_params["id"])
@@ -173,14 +173,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
                 raise ApiError("bad_request", "exchange is 1 or 0")
             out: Any = memory.delete(space_id, mem_id, exchange=exchange == "1")
         else:
-            out = memory.edit(space_id, mem_id, (await _body(request)).get("text"))
+            out = memory.edit(space_id, mem_id, body_of(_body, request).get("text"))
         remembered(space_id)
         return JSONResponse(out)
 
-    async def memory_move(request: Request) -> Response:
+    def memory_move(request: Request) -> Response:
         """ADR 0039: a core fact back into a project."""
         source = _known(request.path_params["id"])
-        to = (await _body(request)).get("space_id")
+        to = body_of(_body, request).get("space_id")
         if isinstance(to, str) and to:
             spaces.ensure_open(to, "no fact is moved into it")
         row = memory.move(source, request.path_params["mem_id"], to)
@@ -188,90 +188,88 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             remembered(space_id)
         return JSONResponse(row)
 
-    async def memory_forgotten(request: Request) -> Response:
+    def memory_forgotten(request: Request) -> Response:
         """ADR 0039: this space's deleted memories that can still be restored."""
         return JSONResponse({"rows": memory.forgotten(_known(request.path_params["id"]))})
 
-    async def memory_restore(request: Request) -> Response:
+    def memory_restore(request: Request) -> Response:
         space_id = _known(request.path_params["id"])
         row = memory.restore(space_id, request.path_params["mem_id"])
         remembered(space_id)
         return JSONResponse(row)
 
-    async def memory_core(request: Request) -> Response:
+    def memory_core(request: Request) -> Response:
         source = _space_arg(request.path_params["id"])
         row = memory.make_core(source, request.path_params["mem_id"])
         remembered(source)
         events.publish({"type": "memory_changed", "space_id": CORE})
         return JSONResponse({"id": row["id"], "kind": row["kind"]})
 
-    async def space_draft(request: Request) -> Response:
+    def space_draft(request: Request) -> Response:
         """ADR 0050: the composer's draft and selection in this project (core's under `core`)."""
         space_id = _known(request.path_params["id"])
         if request.method == "GET":
             return JSONResponse(composer.get(daemon.store, space_id))
         closed = spaces.phase(space_id) == "closed"
-        return JSONResponse(composer.put(daemon.store, space_id, await _body(request), closed=closed))
+        return JSONResponse(composer.put(daemon.store, space_id, body_of(_body, request), closed=closed))
 
-    async def space_pending(request: Request) -> Response:
+    def space_pending(request: Request) -> Response:
         """What waits on the person in this project (core's under `core`) when they come back to it."""
         space_id = _known(request.path_params["id"])
-        return JSONResponse(await run_in_threadpool(pending.view, daemon, space_id, clock.now()))
+        return JSONResponse(pending.view(daemon, space_id, clock.now()))
 
-    async def status(_: Request) -> Response:
+    def status(_: Request) -> Response:
         """ADR 0051: whether the daemon's checks ran, and the spans they could not."""
         return JSONResponse(wake.status(daemon.store))
 
-    async def space_phase(request: Request) -> Response:
+    def space_phase(request: Request) -> Response:
         """A project's life: active -> delivered -> active (grow) or closed. Closing ends what the
         project had running (its agents and leases, its routines, its twin) and answers what it keeps
         and what was stopped (ADR 0049). Closing again runs the same cleanup, which stops only what
         still runs: a close cut off before it finished is finished, and states what it stopped then
         (ADR 0060)."""
         space_id = request.path_params["id"]
-        summary, closed = spaces.set_phase(space_id, (await _body(request)).get("phase"))
+        summary, closed = spaces.set_phase(space_id, body_of(_body, request).get("phase"))
         answer: dict[str, Any] = dict(summary)
         if summary.get("phase") == "closed":
-            stopped = await run_in_threadpool(retention.close, daemon, space_id)
+            stopped = retention.close(daemon, space_id)
             if closed or stopped.anything:
-                answer["retention"] = await run_in_threadpool(
-                    retention.statement, daemon, space_id, retention.done_said(stopped)
-                )
+                answer["retention"] = retention.statement(daemon, space_id, retention.done_said(stopped))
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(answer)
 
-    async def space_retention(request: Request) -> Response:
+    def space_retention(request: Request) -> Response:
         """What a project keeps and for how long, and what stands stopped once it is closed."""
         space_id = request.path_params["id"]
-        return JSONResponse(await run_in_threadpool(retention.statement, daemon, space_id))
+        return JSONResponse(retention.statement(daemon, space_id))
 
-    async def space_rules(request: Request) -> Response:
+    def space_rules(request: Request) -> Response:
         """Every rule that holds in the project, generated from the daemon's state (rulebook.py)."""
         space_id = _space_arg(request.path_params["id"])
-        return JSONResponse(await run_in_threadpool(rulebook.rules, daemon, space_id))
+        return JSONResponse(rulebook.rules(daemon, space_id))
 
-    async def space_review(request: Request) -> Response:
+    def space_review(request: Request) -> Response:
         """What a delivered project would keep, and the person's call on each (delivery.py)."""
         space_id = _space_arg(request.path_params["id"])
         if request.method == "GET":
-            return JSONResponse(await run_in_threadpool(delivery.review, daemon, space_id))
-        applied = await run_in_threadpool(delivery.apply, daemon, space_id, await _body(request))
+            return JSONResponse(delivery.review(daemon, space_id))
+        applied = delivery.apply(daemon, space_id, body_of(_body, request))
         remembered(space_id)
         if applied["made_core"]:
             remembered(CORE)
         return JSONResponse(applied)
 
-    async def core_recall(request: Request) -> Response:
+    def core_recall(request: Request) -> Response:
         """ADR 0038: whether core's facts reach this project's recall."""
         space_id = request.path_params["id"]
-        updated = spaces.set_core_recall(space_id, (await _body(request)).get("on"))
+        updated = spaces.set_core_recall(space_id, body_of(_body, request).get("on"))
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(updated)
 
-    async def active_space(request: Request) -> Response:
+    def active_space(request: Request) -> Response:
         if request.method == "GET":
             return JSONResponse({"space_id": daemon.active_space()})
-        body = await _body(request)
+        body = body_of(_body, request)
         target = body.get("space_id")
         if not isinstance(target, str):
             raise ApiError("bad_request", "space_id must be text")
@@ -283,13 +281,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "active_space", "space_id": target})
         return JSONResponse({"space_id": target})
 
-    async def conversation(request: Request) -> Response:
+    def conversation(request: Request) -> Response:
         space_id = _space_arg(request.query_params.get("space_id", CORE))
         if not spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse({"turns": daemon.conversation.list(space_id, CONVERSATION_LIMIT)})
 
-    async def cards(request: Request) -> Response:
+    def cards(request: Request) -> Response:
         state = request.query_params.get("state")
         if state not in (None, "waiting", "resolved"):
             raise ApiError("bad_request", "state must be waiting or resolved")
@@ -297,43 +295,41 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = None if space is None else _space_arg(space)
         if state == "resolved":  # they only ever grow, so an answer holds the last decided
             limit = _limit(request, CARDS_LIMIT, CARDS_LIMIT)
-            return JSONResponse({"cards": await run_in_threadpool(daemon.gate.decided, limit, space_id)})
-        found = await run_in_threadpool(daemon.gate.list, "waiting" if state == "waiting" else None, space_id)
+            return JSONResponse({"cards": daemon.gate.decided(limit, space_id)})
+        found = daemon.gate.list("waiting" if state == "waiting" else None, space_id)
         return JSONResponse({"cards": found})
 
-    async def decision(request: Request) -> Response:
+    def decision(request: Request) -> Response:
         """A signature (ADR 0009): `edited.text` is the person's words for a twin's draft. The executor
         runs off the event loop; a failed one answers its problem and leaves the card waiting."""
-        body = await _body(request)
+        body = body_of(_body, request)
         verdict, edited = body.get("verdict"), body.get("edited")
         if verdict not in ("approve", "decline"):
             raise ApiError("bad_request", "verdict must be approve or decline")
         if edited is not None and not (isinstance(edited, dict) and isinstance(edited.get("text"), str)):
             raise ApiError("bad_request", "edited must be {text}")
         text = cast("str", edited["text"]) if edited is not None else None
-        card = await run_in_threadpool(
-            daemon.gate.resolve, request.path_params["card_id"], cast("Verdict", verdict), text
-        )
+        card = daemon.gate.resolve(request.path_params["card_id"], cast("Verdict", verdict), text)
         if card["state"] == "declined" and card["action"] in missions.TWIN_ACTIONS:
-            await run_in_threadpool(missions.declined, daemon, card)
+            missions.declined(daemon, card)
         if card["state"] == "declined" and card["action"] == "twin_send_web":
             from athena.twins import web
 
-            await run_in_threadpool(web.declined, daemon, card)
+            web.declined(daemon, card)
         return JSONResponse(card)
 
-    async def ledger(request: Request) -> Response:
+    def ledger(request: Request) -> Response:
         limit = _limit(request, LEDGER_LIMIT_DEFAULT, LEDGER_LIMIT_MAX)
         space = request.query_params.get("space")  # one project's rows and totals; absent = every row
         scope = None if space is None else _space_arg(space)
         return JSONResponse(daemon.ledger.page(limit, scope, _months(request)))
 
-    async def receipts(request: Request) -> Response:
+    def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""
         limit = _limit(request, RECEIPTS_PAGE_DEFAULT, RECEIPTS_PAGE_MAX)
         return JSONResponse(daemon.receipts.page(None, limit, request.query_params.get("before")))
 
-    async def space_receipts(request: Request) -> Response:
+    def space_receipts(request: Request) -> Response:
         """One project's receipts (core's under `core`), newest first, a page at a time."""
         space_id = _space_arg(request.path_params["id"])
         if not spaces.exists(space_id):
@@ -341,11 +337,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, RECEIPTS_PAGE_DEFAULT, RECEIPTS_PAGE_MAX)
         return JSONResponse(daemon.receipts.page(space_id, limit, request.query_params.get("before")))
 
-    async def space_spend(request: Request) -> Response:
+    def space_spend(request: Request) -> Response:
         """A project's spending limits and this month's spend against them (est.); POST sets the limits."""
         space_id = _space_arg(request.path_params["id"])
         if request.method == "POST":
-            view = daemon.spend.set_caps(space_id, await _body(request))
+            view = daemon.spend.set_caps(space_id, body_of(_body, request))
             events.publish({"type": "space_changed", "space_id": space_id})
             events.publish({"type": "spend_changed", "space_id": space_id})  # ADR 0084
             return JSONResponse(view)
@@ -353,11 +349,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse(daemon.spend.view(space_id))
 
-    async def spend_everywhere(request: Request) -> Response:
+    def spend_everywhere(request: Request) -> Response:
         """ADR 0083: the monthly cap over every project and this month's spend across them (est.); POST
         sets or clears the cap."""
         if request.method == "POST":
-            view = daemon.spend.set_global(await _body(request))
+            view = daemon.spend.set_global(body_of(_body, request))
             events.publish({"type": "spend_changed"})  # ADR 0084: no space_id, the cap over every project
             return JSONResponse(view)
         return JSONResponse(daemon.spend.global_view())

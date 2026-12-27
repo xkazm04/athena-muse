@@ -16,7 +16,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -25,10 +24,11 @@ from athena import engine as engine_mod
 from athena import export
 from athena import tone as tone_mod
 from athena.app import Daemon
-from athena.contracts import ROUTES, EngineId, EngineStatus, ExportBundle, SettingsView
+from athena.contracts import ROUTES, EngineId, EngineStatus, SettingsView
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 from athena.replay import hold
 from athena.settings import ENGINE_IDS
 from athena.spaces import model_word
@@ -103,48 +103,48 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
 def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus]) -> list[BaseRoute]:
     """`announce` publishes the engine status the windows' lamps show (routes_turn owns it)."""
 
-    async def settings(_: Request) -> Response:
+    def settings(_: Request) -> Response:
         # a plan engine's program is asked whether it is signed in (ADR 0095): off the event loop
-        return JSONResponse(await run_in_threadpool(view, daemon, keys))
+        return JSONResponse(view(daemon, keys))
 
-    async def look(request: Request) -> Response:
-        chosen = daemon.settings.set_look(await _body(request))
+    def look(request: Request) -> Response:
+        chosen = daemon.settings.set_look(body_of(_body, request))
         daemon.events.publish({"type": "settings", "look": chosen})
         return JSONResponse(view(daemon, keys))
 
-    async def person(request: Request) -> Response:
+    def person(request: Request) -> Response:
         """ADR 0110: what Athena calls the person. Both windows hear it, and her next turn reads it."""
-        chosen = daemon.settings.set_person(await _body(request))
+        chosen = daemon.settings.set_person(body_of(_body, request))
         daemon.events.publish({"type": "settings", "person": chosen})
         return JSONResponse(view(daemon, keys))
 
-    async def locale(request: Request) -> Response:
+    def locale(request: Request) -> Response:
         """ADR 0082: the language of the app's words, and its direction, for both windows at once."""
-        chosen = daemon.settings.set_locale(await _body(request))
+        chosen = daemon.settings.set_locale(body_of(_body, request))
         daemon.events.publish({"type": "settings", "locale": chosen})
         return JSONResponse(view(daemon, keys))
 
-    async def tone(request: Request) -> Response:
+    def tone(request: Request) -> Response:
         """ADR 0082, ADR 0090, ADR 0096: how Athena writes, talks and hears. Dials write the manner beside
         them, so her next turn reads them. Talking and hearing are the voice's own choice (ADR 0069):
         local-only refuses ChatGPT here as there, and a change ends what a side had live and is told as
         `voice`."""
-        body = await _body(request)
+        body = body_of(_body, request)
         before = daemon.settings.voice()
         tone_mod.set_tone(daemon.settings, body, daemon.voice.refuse)
         if daemon.settings.voice() != before:
-            await run_in_threadpool(daemon.voice.settled, before)
+            daemon.voice.settled(before)
         return JSONResponse(view(daemon, keys))
 
-    async def engine(request: Request) -> Response:
-        body = await _body(request)
+    def engine(request: Request) -> Response:
+        body = body_of(_body, request)
         wanted = runnable_or_refuse(body.get("engine"))
         model = model_word(body.get("model", ""))
         if wanted == "scripted" and model:
             raise ApiError("bad_request", "the simulated engine takes no model")
         override = _override(body.get("override"))
         to = (wanted, model)
-        held = await run_in_threadpool(hold.followers, daemon, keys, to)
+        held = hold.followers(daemon, keys, to)
         if held and not override:  # ADR 0055: projects that follow Settings and replay before switching
             raise ApiError("switch_held", _held_by(held))
         daemon.settings.set_engine(wanted, model)
@@ -162,19 +162,19 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
         return cast("EngineId", wanted)
 
-    async def space_engine(request: Request) -> Response:
+    def space_engine(request: Request) -> Response:
         # A project's own engine and model, over the Settings choice (ADR 0032 as amended).
         space_id = request.path_params["id"]
         if request.method == "DELETE":
             daemon.spaces.get(space_id)
             override = request.query_params.get("override", "") == "true"
             to = hold.settings_engine(daemon, keys)
-            why = await run_in_threadpool(hold.reason, daemon, keys, space_id, to)
+            why = hold.reason(daemon, keys, space_id, to)
             if why is not None and not override:
                 raise ApiError("switch_held", why)
             summary = daemon.spaces.clear_engine(space_id)
         else:
-            body = await _body(request)
+            body = body_of(_body, request)
             daemon.spaces.get(space_id)  # an unknown project is a 404 before the engine
             wanted = runnable_or_refuse(body.get("engine"))
             model = body.get("model", "")
@@ -182,7 +182,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
                 raise ApiError("bad_request", "the simulated engine takes no model")
             override = _override(body.get("override"))
             to = (wanted, model if isinstance(model, str) else "")
-            why = await run_in_threadpool(hold.reason, daemon, keys, space_id, to)
+            why = hold.reason(daemon, keys, space_id, to)
             if why is not None and not override:
                 raise ApiError("switch_held", why)
             summary = daemon.spaces.set_engine(space_id, wanted, model)
@@ -191,34 +191,31 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(summary)
 
-    async def local_only(request: Request) -> Response:
+    def local_only(request: Request) -> Response:
         # Turning it on never moves the choice: a chosen cloud engine stops with the reason (ADR 0034).
-        on = (await _body(request)).get("local_only")
+        on = body_of(_body, request).get("local_only")
         if not isinstance(on, bool):
             raise ApiError("bad_request", "send local_only as true or false")
         # In a worker thread: turning it on ends a live ChatGPT voice before this answers.
-        await run_in_threadpool(daemon.settings.set_local_only, on)
+        daemon.settings.set_local_only(on)
         announce()
         return JSONResponse(view(daemon, keys))
 
-    async def memory(request: Request) -> Response:
+    def memory(request: Request) -> Response:
         """ADR 0039: how long an exchange is kept. The sweep runs at once, so a shorter rule shows."""
-        daemon.settings.set_memory(await _body(request))
-        await run_in_threadpool(daemon.memory.sweep)
+        daemon.settings.set_memory(body_of(_body, request))
+        daemon.memory.sweep()
         return JSONResponse(view(daemon, keys))
 
-    async def manner(request: Request) -> Response:
+    def manner(request: Request) -> Response:
         """ADR 0040: how Athena speaks to the person; her next turn reads it."""
-        daemon.settings.set_manner(await _body(request))
+        daemon.settings.set_manner(body_of(_body, request))
         return JSONResponse(view(daemon, keys))
 
-    def bundled() -> ExportBundle:
-        with daemon.store.tx() as db:  # one snapshot of every table
-            return export.bundle(db)
-
-    async def export_all(_: Request) -> Response:
+    def export_all(_: Request) -> Response:
         """The person's data as one JSON bundle, offered as a file to save; never a secret."""
-        made = await run_in_threadpool(bundled)
+        with daemon.store.tx() as db:  # one snapshot of every table
+            made = export.bundle(db)
         day = made["manifest"]["exported"][:10]
         headers = {"Content-Disposition": f'attachment; filename="athena-export-{day}.json"'}
         return JSONResponse(made, headers=headers)

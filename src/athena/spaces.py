@@ -452,6 +452,10 @@ class Spaces:
         return self.get(space_id)
 
     def update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
+        with self._store.tx():  # what the patch leaves out is written back, so nothing comes between
+            return self._update(space_id, patch)
+
+    def _update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
         current = self.get(space_id)  # unknown_ref first
         name = _name(patch["name"]) if "name" in patch else current["name"]
         brief = _brief(patch["brief"]) if "brief" in patch else current["brief"]

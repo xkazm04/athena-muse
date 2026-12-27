@@ -22,6 +22,11 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   `buildup/store.py`.
 - **Recall** ranks a question's matches once for facts and exchanges both. Code: `Memory.recall`.
 
+## Who waits for whom (ADR 0116)
+
+- **A route's work** runs in a worker thread, so no answer holds up the events or another request. Code:
+  `offloop.py`; `tests/test_offloop.py` names the handlers that stay on the loop.
+
 ## What the window reads (ADR 0117)
 
 - **An event** makes the window read again the one project it names, and a burst of them is one read: the first

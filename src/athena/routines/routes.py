@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -17,6 +16,7 @@ from athena.contracts import ROUTES, RoutineBody, RoutineList, RunList
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 from athena.routines.host import Host
 
 if TYPE_CHECKING:
@@ -55,22 +55,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def runs(routine_id: str) -> RunList:
         return {"runs": daemon.routines.runs(routine_id)}
 
-    async def space_routines(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(listed, request.path_params["id"]))
+    def space_routines(request: Request) -> Response:
+        return JSONResponse(listed(request.path_params["id"]))
 
-    async def routine(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(
-            await run_in_threadpool(
-                daemon.routines.change, request.path_params["id"], cast("RoutineBody", body)
-            )
-        )
+    def routine(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(daemon.routines.change(request.path_params["id"], cast("RoutineBody", body)))
 
-    async def routine_run(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(host.run_now, request.path_params["id"]))
+    def routine_run(request: Request) -> Response:
+        return JSONResponse(host.run_now(request.path_params["id"]))
 
-    async def routine_runs(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(runs, request.path_params["id"]))
+    def routine_runs(request: Request) -> Response:
+        return JSONResponse(runs(request.path_params["id"]))
 
     return [
         Route(ROUTES["space_routines"], space_routines, methods=["GET"]),

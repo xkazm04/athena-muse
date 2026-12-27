@@ -20,10 +20,10 @@ __all__ = ["CHORE_ID", "routes"]
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def chores_index(_: Request) -> Response:
+    def chores_index(_: Request) -> Response:
         return JSONResponse({"chores": [summary(c) for c in load_both(daemon.data_dir)]})
 
-    async def chore_item(request: Request) -> Response:
+    def chore_item(request: Request) -> Response:
         chore_id = request.path_params["id"]
         found = find_chore(chore_id, daemon.data_dir)
         if found is None:
