@@ -282,14 +282,16 @@ def test_since_is_what_was_asked_within_what_home_goes_back(at_home: Home) -> No
 def test_a_since_that_is_no_time_is_refused(at_home: Home, since: str) -> None:
     with pytest.raises(ApiError, match="since"):
         at_home.view(since)
-    r = at_home.client.get("/home", params={"since": since})
-    assert r.status_code == 400 and r.json()["error"] == "bad_request"
+    for name in ("since", "seen"):
+        r = at_home.client.get("/home", params={name: since})
+        assert r.status_code == 400 and r.json()["error"] == "bad_request" and name in r.text
 
 
 def test_the_route_answers_the_view(at_home: Home) -> None:
     at_home.card(at_home.project(), "Add it")
-    r = at_home.client.get("/home", params={"since": at_home.at(hours=-2)})
-    assert r.status_code == 200 and r.json() == at_home.view(at_home.at(hours=-2))
+    asked = {"since": at_home.at(hours=-2), "seen": at_home.at(hours=-1)}
+    r = at_home.client.get("/home", params=asked)
+    assert r.status_code == 200 and r.json() == at_home.view(**asked)
     assert at_home.client.get("/home", headers={"Authorization": ""}).status_code == 401
 
 
@@ -467,6 +469,27 @@ def test_past_the_limit_no_kind_hides_another(at_home: Home) -> None:
     assert _kinds(view["done"]) == ["signed"] * (HOME_MARKS_MAX - 1) + ["found"]
     times = [m["at"] for m in view["done"]]
     assert times == sorted(times, reverse=True) and times[0] == h.at(minutes=-1)
+
+
+def test_the_news_are_what_came_of_hers_after_they_were_last_here_listed_or_not(at_home: Home) -> None:
+    h = at_home
+    many = HOME_MARKS_MAX + 3
+    fares, dinners = h.project("Fares"), h.project()
+    for n in range(many):
+        routine = h.routine(fares, f"Fares {n}")
+        with h.ago(hours=2, minutes=n):
+            h.ran(routine, new=1)
+    with h.ago(hours=5):
+        h.said(dinners, "Seen already")
+        h.ran(h.routine(dinners, "Seen as well"), new=1)
+    with h.ago(hours=1):
+        h.sign(h.card(dinners, "Their own"))
+        h.need("Plan our wedding")
+    view = h.view(since=h.at(hours=-12), seen=h.at(hours=-4))
+    need = next(m["space_id"] for m in view["done"] if m["title"] == "Plan our wedding")
+    assert view["news"] == {fares: many, need: 1} and view["done_total"] == many + 4
+    assert h.view(h.at(hours=-12))["news"] == {}  # who was never here has missed nothing
+    assert h.view(h.at(hours=-3), h.at(hours=-9))["news"] == {fares: many, need: 1}  # no further than `done`
 
 
 # --- what is going on -------------------------------------------------------------------------------
@@ -675,6 +698,7 @@ def test_an_empty_store_is_an_empty_page(at_home: Home) -> None:
         "waits_total": 0,
         "done": [],
         "done_total": 0,
+        "news": {},
         "going": [],
         "next": [],
         "next_total": 0,

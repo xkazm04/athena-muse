@@ -7,10 +7,12 @@ evening with one need as well as after three years with forty projects.
 
 ## What the daemon reads
 
-Built 2026-12-27. `GET /home?since=<time>` answers all of it at once (`HomeView` in `src/athena/contracts/home.py`, which
-says what every field means). `since` is the last moment the person was here, as the window knows it. Without it, it is the
-beginning of this day. A time ahead of now is taken as now, one more than 28 days back as 28 days back, and one that is
-no time is refused.
+Built 2026-12-27 ([ADR 0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)).
+`GET /home?since=<time>&seen=<time>` answers all of it at once (`HomeView` in
+`src/athena/contracts/home.py`, which says what every field means). `since` is the moment that what happened is told from.
+Without it, it is the beginning of this day. A time ahead of now is taken as now, one more than 28 days back as 28 days
+back, and one that is no time is refused. `seen` is the last moment the person was here, as the window knows it: `news`
+counts what came of hers in each project after it, also what is not listed.
 
 It is a read and nothing else. It marks nothing as seen, starts nothing and writes nothing.
 
@@ -113,7 +115,8 @@ it has a last night and a tomorrow; a day later it is a day old. A folder with a
 `src/athena/home.py`. The route is in `routes_state.py`.
 
 - `tests/test_home.py`: every kind that waits with its words and its time, what each part leaves out, agreement with every
-  project's own `/pending` and with the finds on its row, a question answered from Home, a night shared by two projects,
-  nothing written, one broken row in each table, the number of statements and the indexes they use.
+  project's own `/pending` and with the finds on its row, what is new since the last visit, a question answered from Home, a
+  night shared by two projects, nothing written, one broken row in each table, the number of statements and the indexes they
+  use.
 - `tests/test_home_days.py`: what counts, across midnight in four time zones and across both changes of the clocks.
 - `tests/test_home_fixture.py`: the three lives, and that the app opens every project in them.

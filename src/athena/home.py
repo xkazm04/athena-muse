@@ -76,10 +76,8 @@ class _Look:
     stand: pending.Everywhere
 
 
-def view(daemon: Daemon, since: str | None = None) -> HomeView:
-    asked = clock.parse_iso(since) if since is not None else None
-    if since is not None and asked is None:
-        raise ApiError("bad_request", "since is a time, as ISO 8601 writes it")
+def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> HomeView:
+    asked, last_here = _moment("since", since), _moment("seen", seen)
     # What runs now stands in memory. It is read first: a turn that ends meanwhile is then told twice, as
     # going on and as done, and never not at all.
     chats, claims = daemon.busy.chats(), daemon.routines.claims()
@@ -108,6 +106,7 @@ def view(daemon: Daemon, since: str | None = None) -> HomeView:
         "waits_total": len(waits),
         "done": _listed(done, newest_first=True),
         "done_total": len(done),
+        "news": _news(done, last_here),
         "going": sorted(going, key=lambda mark: mark["at"], reverse=True),
         "next": _listed(coming, newest_first=False),
         "next_total": len(coming),
@@ -116,6 +115,14 @@ def view(daemon: Daemon, since: str | None = None) -> HomeView:
     if first is not None:
         out["first"] = first
     return out
+
+
+def _moment(name: str, written: str | None) -> datetime | None:
+    if written is None:
+        return None
+    if (at := clock.parse_iso(written)) is None:
+        raise ApiError("bad_request", f"{name} is a time, as ISO 8601 writes it")
+    return at
 
 
 def _back_to(asked: datetime | None, now: datetime) -> datetime:
@@ -298,6 +305,14 @@ def _done(look: _Look) -> list[HomeMark]:
             out.append(_mark("failed", failed.space_id, clock.iso(failed.at), failed.name))
     out += readable("a signed card", daemon.store.query(SIGNED, (look.since,)), _signed)
     return [mark for mark in out if mark["space_id"] in look.spaces]
+
+
+def _news(done: list[HomeMark], seen: datetime | None) -> dict[str, int]:
+    """How much of what is hers came in each space after the person was last here."""
+    if seen is None:
+        return {}
+    after = clock.iso(seen)
+    return dict(Counter(mark["space_id"] for mark in done if mark["kind"] != "signed" and mark["at"] > after))
 
 
 def _worked(look: _Look) -> list[HomeMark]:

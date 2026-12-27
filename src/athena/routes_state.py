@@ -116,8 +116,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(created, status_code=201)
 
     async def home_view(request: Request) -> Response:
-        since = request.query_params.get("since")
-        return JSONResponse(await run_in_threadpool(home.view, daemon, since))
+        asked = (request.query_params.get(name) for name in ("since", "seen"))
+        return JSONResponse(await run_in_threadpool(home.view, daemon, *asked))
 
     async def space_item(request: Request) -> Response:
         space_id = request.path_params["id"]

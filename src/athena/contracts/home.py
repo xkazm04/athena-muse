@@ -117,10 +117,11 @@ class HomeDays(TypedDict):
 
 
 class HomeView(TypedDict):
-    """GET /home?since=<ISO 8601>: everything at one moment, read together.
+    """GET /home?since=<ISO 8601>&seen=<ISO 8601>: everything at one moment, read together.
 
-    `since` is the last moment the person was here, as the window knows it: what `done` tells came after it.
-    Omitted, it is the beginning of this day. Needs that are not kept yet are in it like projects.
+    `since` is the moment `done` goes back to; omitted, the beginning of this day. `seen` is the last moment
+    the person was here, as the window knows it, and `news` counts what came after it: a window shows half a
+    day also to who was away for an hour. Needs that are not kept yet are in it like projects.
 
     `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
     the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
@@ -132,6 +133,8 @@ class HomeView(TypedDict):
     waits_total: int
     done: list[HomeMark]  # newest first
     done_total: int
+    #: By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`.
+    news: dict[str, int]
     going: list[HomeMark]  # the newest first; all of it
     next: list[HomeMark]  # the soonest first
     next_total: int

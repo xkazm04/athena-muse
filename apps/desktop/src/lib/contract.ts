@@ -7284,10 +7284,11 @@ export interface HomeDays {
 }
 
 /**
- * GET /home?since=<ISO 8601>: everything at one moment, read together.
+ * GET /home?since=<ISO 8601>&seen=<ISO 8601>: everything at one moment, read together.
  *
- * `since` is the last moment the person was here, as the window knows it: what `done` tells came after it.
- * Omitted, it is the beginning of this day. Needs that are not kept yet are in it like projects.
+ * `since` is the moment `done` goes back to; omitted, the beginning of this day. `seen` is the last moment
+ * the person was here, as the window knows it, and `news` counts what came after it: a window shows half a
+ * day also to who was away for an hour. Needs that are not kept yet are in it like projects.
  *
  * `done` and `next` list HOME_MARKS_MAX. Where there is more, each kind has its turn: the first of each, in
  * the order of time, then the second of each, and so on; so twenty schedules do not hide tomorrow's one
@@ -7303,6 +7304,8 @@ export interface HomeView {
   /** newest first */
   done: HomeMark[];
   done_total: number;
+  /** By project, how much of `done` is hers and came after `seen`, listed or not. Empty without `seen`. */
+  news: Record<string, number>;
   /** the newest first; all of it */
   going: HomeMark[];
   /** the soonest first */

@@ -53,8 +53,8 @@ class Home:
         """The moment that long from now, as the wire writes it."""
         return clock.iso(self.now + timedelta(**delta))
 
-    def view(self, since: str | None = None) -> HomeView:
-        return home.view(self.daemon, since)
+    def view(self, since: str | None = None, seen: str | None = None) -> HomeView:
+        return home.view(self.daemon, since, seen)
 
     def only(self, part: str, since: str | None = None) -> dict[str, Any]:
         """The one entry of a part of the page."""
