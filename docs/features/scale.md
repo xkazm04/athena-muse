@@ -42,6 +42,8 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **A long conversation** is read a page at a time: `GET /conversation?before=<turn>` answers the 200 turns before
   that one, and `earlier` how many questions came before them. Her book goes back to the first word, each page
   under its own number. Code: `Conversation.page`, `lumen/places/Book.tsx`.
+- **The reports and sites** of the last eight projects opened stay in the window; an earlier one is read again
+  when it is opened again. Code: `main/store.ts` (`heldLast`).
 - **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).
 
 ## What the window draws (ADR 0118)

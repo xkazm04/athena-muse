@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
 import { DaemonError } from "../lib/daemon";
 import type { SpaceSummary } from "../lib/contract";
-import { resetMain, useMain } from "./store";
+import { HELD, resetMain, useMain } from "./store";
 
 vi.mock("../lib/api");
 
@@ -54,6 +54,25 @@ describe("a resync with many projects' routines held", () => {
     expect(useMain.getState().routines["spc_0"]).toEqual({ list: [], load: "ready", problem: "" });
     expect(api.everyRoutine).toHaveBeenCalledTimes(1);
     expect(api.spaceRoutines).not.toHaveBeenCalled();
+  });
+});
+
+describe("going through many projects", () => {
+  it("keeps the reports and sites of the last ones opened, the one on screen among them", async () => {
+    resetMain();
+    vi.clearAllMocks();
+    vi.mocked(api.spaceReport).mockImplementation(async (id) => ({ space_id: id, blocks: [] }) as never);
+    vi.mocked(api.spaceSites).mockResolvedValue([]);
+    for (let i = 0; i < 30; i++) {
+      await useMain.getState().loadReport(`spc_${i}`);
+      await useMain.getState().loadSites(`spc_${i}`);
+      await useMain.getState().loadReport("spc_first"); // looked at again in between
+    }
+    const { reports, sites } = useMain.getState();
+    expect(Object.keys(reports)).toHaveLength(HELD);
+    expect(reports["spc_first"]?.load).toBe("ready");
+    expect(reports["spc_29"]?.load).toBe("ready");
+    expect(Object.keys(sites)).toHaveLength(HELD);
   });
 });
 

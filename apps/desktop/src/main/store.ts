@@ -205,6 +205,15 @@ const putSpace = (list: SpaceSummary[], s: SpaceSummary) =>
 /** What events named since the last read of the projects. Up to `ONE_BY_ONE` of them are read one by one, in
  *  about a millisecond each; more are read as the whole list, which with hundreds of projects is forty. */
 const ONE_BY_ONE = 3;
+
+/** The projects whose report and sites stay in the window once they were opened: the last ones. An earlier one
+ *  is read again when it is opened again, so a day of going through hundreds does not add up. */
+export const HELD = 8;
+
+function heldLast<T>(map: Record<string, T>, id: string, value: T): Record<string, T> {
+  const others = Object.entries(map).filter(([key]) => key !== id);
+  return Object.fromEntries([...others.slice(-(HELD - 1)), [id, value]]);
+}
 const named = new Set<string>();
 let every = false;
 
@@ -479,7 +488,7 @@ export const useMain = create<MainState>()((set, get) => ({
   loadSites: (spaceId) =>
     joined(`sites ${spaceId}`, async () => {
       const sites = await api.spaceSites(spaceId);
-      set({ sites: { ...get().sites, [spaceId]: sites } });
+      set({ sites: heldLast(get().sites, spaceId, sites) });
     }),
 
   putSite: (spaceId, site) => {
@@ -493,7 +502,7 @@ export const useMain = create<MainState>()((set, get) => ({
   loadReport: (spaceId) =>
     joined(`report ${spaceId}`, async () => {
       const at = () => get().reports[spaceId] ?? REPORT_IDLE;
-      const put = (patch: Partial<ReportState>) => set({ reports: { ...get().reports, [spaceId]: { ...at(), ...patch } } });
+      const put = (patch: Partial<ReportState>) => set({ reports: heldLast(get().reports, spaceId, { ...at(), ...patch }) });
       // Only the first read shows placeholders; a refresh keeps the report on screen.
       if (!at().view) put({ load: "reading", problem: "" });
       try {
@@ -505,7 +514,7 @@ export const useMain = create<MainState>()((set, get) => ({
 
   composeReport: async (spaceId) => {
     const at = () => get().reports[spaceId] ?? REPORT_IDLE;
-    const put = (patch: Partial<ReportState>) => set({ reports: { ...get().reports, [spaceId]: { ...at(), ...patch } } });
+    const put = (patch: Partial<ReportState>) => set({ reports: heldLast(get().reports, spaceId, { ...at(), ...patch }) });
     put({ composing: true, composeProblem: "" });
     try {
       put({ view: await api.composeReport(spaceId), load: "ready", problem: "", composing: false });
@@ -519,7 +528,7 @@ export const useMain = create<MainState>()((set, get) => ({
     const pinned = (view?.pinned ?? []).filter((p) => p !== blockId);
     const next = await api.setReportPins(spaceId, on ? [...pinned, blockId] : pinned);
     const at = get().reports[spaceId] ?? REPORT_IDLE;
-    set({ reports: { ...get().reports, [spaceId]: { ...at, view: next, load: "ready", problem: "" } } });
+    set({ reports: heldLast(get().reports, spaceId, { ...at, view: next, load: "ready", problem: "" }) });
   },
 
   verdict: (recordId, body) => api.trackVerdict(recordId, body),
