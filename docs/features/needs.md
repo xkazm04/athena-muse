@@ -263,6 +263,13 @@ says what it will hold and its tag says when, once. A milestone in a narrow pane
 date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
 cost ("Options ›") rather than a pill beside it.
 
+Drawing the page costs what changed on it. A part whose words, look and room are as they were keeps the size it
+was measured at (`useCompose` in `NeedStage.tsx`), and the stage says that a need stands on it (`data-need`), where
+the sheet had asked the page for the decision panel with `:has()` at every change. Three golden asks played on the
+simulated engine, from Enter to a still page, a processor four times slower, medians of three (28 December 2026):
+cards measured 18 to 4 (dinners), 27 to 6 (trip, wedding); the window's own work 4.1 to 3.5 s, 6.6 to 3.8 s and 6.0 to
+4.2 s, on a computer that was doing other work. Every part stands where it stood, to the pixel.
+
 ## A reply in three threads
 
 A need's reply is three threads at once (`src/athena/needs/threads.py`): her words, a plan of the page
