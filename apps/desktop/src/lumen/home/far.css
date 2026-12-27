@@ -1,0 +1,256 @@
+/* Everything (Far.tsx, ADR 0117): the projects as a landscape under the line, their names where today is. The hills
+   are drawn by her stage; the page draws their crests, and time runs over both from left to right. */
+
+[data-lumen] .lm-far__crests {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  animation: lm-far-time 1.5s var(--lm-home-ease) 0.25s backwards;
+}
+
+@keyframes lm-far-time {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+[data-lumen] .lm-far__crests path {
+  fill: none;
+}
+
+[data-lumen] .lm-far__crest {
+  stroke: url("#lm-far-time");
+  stroke-linejoin: round;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-far__then {
+  stop-color: var(--lm-mt-cool);
+  stop-opacity: 0.62;
+}
+
+[data-lumen] .lm-far__now {
+  stop-color: var(--lm-mt-hot);
+}
+
+/* where nothing was done, and under its name: a name stands on the line of its chain */
+[data-lumen] .lm-far__ground {
+  stroke: color-mix(in srgb, var(--lm-mt-cool) 26%, transparent);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-far__began {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-far__crests[data-hand] g:not([data-near]) > .lm-far__crest {
+  opacity: 0.35;
+}
+
+[data-lumen] .lm-far__crests [data-near] > .lm-far__crest {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2.2;
+}
+
+[data-lumen] .lm-far__crests [data-near] > .lm-far__ground {
+  stroke: color-mix(in srgb, var(--lm-mt-hot) 70%, transparent);
+}
+
+[data-lumen] .lm-far__field {
+  position: absolute;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-home[data-kind="far"] .lm-home__say {
+  margin-inline-start: max(26px, 5vw);
+  text-align: start;
+}
+
+/* ---------- the names ---------- */
+
+[data-lumen] .lm-far__names,
+[data-lumen] .lm-far__dates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-far__name {
+  position: absolute;
+  translate: 0 -100%;
+}
+
+[data-lumen] .lm-far__name button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  inline-size: 100%;
+  padding-block: 1px 2px;
+  text-align: start;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+[data-lumen] .lm-far__name b {
+  flex: none;
+  max-inline-size: 62%;
+  overflow: hidden;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 540;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-far__is {
+  display: flex;
+  flex: 1 1 0;
+  gap: 0.3em;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-dim);
+}
+
+/* its own words are shortened first, and at their own end */
+[data-lumen] .lm-far__is > * {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-far__is > span {
+  flex: none;
+  max-inline-size: calc(100% - 15px);
+}
+
+[data-lumen] .lm-far__is time {
+  display: inline-block;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-far__is time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-far__is em {
+  font-style: normal;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-far__is[data-wrong] {
+  color: var(--lm-mt-bad);
+}
+
+/* it came while they were away */
+[data-lumen] .lm-far__is[data-fresh]::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline: 2px 3px;
+  border-radius: 50%;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-far__name:is([data-near], :hover) b {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-far__name[data-others] button {
+  padding-inline-start: 46px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-far__name[data-others] button:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-far__beads {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-end;
+  gap: 4px;
+  inline-size: 36px;
+  font-size: var(--lm-fs-label);
+  line-height: 1;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-far__beads i {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: -1px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-far__beads[data-working]::after {
+  content: "";
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline: 3px;
+  border-radius: 50%;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-mt-cool) 30%, transparent);
+}
+
+/* ---------- time ---------- */
+
+[data-lumen] .lm-far__dates {
+  position: absolute;
+  inset-inline: 0;
+  font-size: var(--lm-fs-label);
+  line-height: 1.3;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-far__dates li {
+  position: absolute;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-far__dates li::first-letter,
+[data-lumen] .lm-far__day::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-far__dates [data-now] {
+  color: var(--lm-mt-ink);
+}
+
+/* the day a hand is on */
+[data-lumen] .lm-far__day {
+  position: absolute;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lm-mt-ink);
+  translate: -50% 5px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-far__crests {
+    animation: none;
+  }
+
+  [data-lumen] .lm-far__crest {
+    transition: none;
+  }
+}

@@ -32,12 +32,14 @@ export interface BarProps {
   reply: ReplyPlacement;
   palette: Palette;
   seal: SealState;
+  /** What stands in the middle, in place of the projects. */
+  middle?: ReactNode;
   /** What the Blueprint chip does on this stage. */
   blueprint: "panels" | "key" | "none";
   onBlueprintKey: () => void;
 }
 
-export function Bar({ project, stage, reply, palette, seal, blueprint, onBlueprintKey }: BarProps) {
+export function Bar({ project, stage, reply, middle, palette, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
   const navigate = useMain((s) => s.navigate);
@@ -56,7 +58,7 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
           </span>
         ) : null}
       </a>
-      <Projects project={project} />
+      {middle ? <div className="lm-bar__home">{middle}</div> : <Projects project={project} />}
       {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}
       <div className="lm-status">
         {engine?.simulated ? (

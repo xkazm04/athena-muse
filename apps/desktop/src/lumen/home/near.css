@@ -1,0 +1,250 @@
+/* One thing (Near.tsx, ADR 0117): the picture of it stands out of the lines beside her, its words on the line, what
+ * can be done under it, and all that waits as beads on the line. */
+
+[data-lumen] .lm-near {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-near__thing {
+  animation: lm-near-comes 0.55s var(--lm-home-ease) both;
+}
+
+@keyframes lm-near-comes {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- on the line: what she says about it, and its own words ---------- */
+
+[data-lumen] .lm-near__say {
+  position: absolute;
+  inset-block-end: calc(100% - var(--lm-home-ly) + 25px);
+  inline-size: max-content;
+  max-inline-size: var(--lm-near-w);
+  translate: -50% 0;
+  text-align: center;
+  text-shadow: var(--lm-home-halo);
+}
+
+/* what she shows stands to the right of her, whichever way the page is read */
+[data-lumen] :is(.lm-near__say, .lm-beads, .lm-near__do):dir(ltr) {
+  inset-inline-start: var(--lm-near-x);
+}
+
+[data-lumen] :is(.lm-near__say, .lm-beads, .lm-near__do):dir(rtl) {
+  inset-inline-end: var(--lm-near-x);
+}
+
+[data-lumen] .lm-near__lead {
+  margin: 0 0 7px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.3;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-near__say h2 {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 470;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+  text-wrap: balance;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* a long one is read whole, too */
+[data-lumen] .lm-near__say h2[data-long] {
+  font-size: var(--lm-fs-home-say);
+  letter-spacing: -0.012em;
+  -webkit-line-clamp: 3;
+}
+
+/* what stands in the middle stays there, whichever way its own words run */
+[data-lumen] .lm-near :is(h2, .lm-near__told, .lm-near__next, .lm-deed)[dir="auto"]:is(:dir(ltr), :dir(rtl)) {
+  text-align: center;
+}
+
+/* ---------- the beads: what waits, on the line ---------- */
+
+[data-lumen] .lm-beads {
+  position: absolute;
+  inset-block-start: var(--lm-home-ly);
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: -50% -50%;
+}
+
+[data-lumen] .lm-beads button {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 30px;
+}
+
+[data-lumen] .lm-beads i {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+  opacity: 0.66;
+  transition:
+    scale 0.35s var(--lm-home-ease),
+    opacity 0.25s,
+    box-shadow 0.35s;
+}
+
+[data-lumen] .lm-beads button:hover i {
+  opacity: 1;
+  scale: 1.25;
+}
+
+[data-lumen] .lm-beads [aria-current] i {
+  opacity: 1;
+  scale: 1.7;
+  box-shadow: 0 0 0 2px var(--lm-mt-bg), 0 0 16px 3px color-mix(in srgb, var(--lm-mt-you) 62%, transparent);
+}
+
+[data-lumen] .lm-beads__more {
+  margin-inline-start: 8px;
+  padding-inline: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-mt-you);
+  white-space: nowrap;
+}
+
+/* ---------- under it: where it belongs, and what can be done ---------- */
+
+[data-lumen] .lm-near__do {
+  position: absolute;
+  inset-block-start: calc(var(--lm-home-ly) + 26px);
+  inline-size: var(--lm-near-w);
+  translate: -50% 0;
+  text-align: center;
+}
+
+[data-lumen] .lm-near__where {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-near__where button {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-near__where button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-near__deeds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-block-start: 18px;
+}
+
+/* she was told: it stands there as the person's, until the next thing comes */
+[data-lumen] .lm-near__told {
+  margin-block: 18px 0;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 44px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-deed {
+  max-inline-size: 100%;
+  padding: 12px 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s;
+}
+
+[data-lumen] .lm-deed:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-deed[data-yours] {
+  color: var(--lm-mt-you);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+}
+
+[data-lumen] .lm-deed[data-yours]:is(:first-child, :hover) {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  box-shadow: none;
+}
+
+/* the answers of a question are all alike: none of them is the first */
+[data-lumen] .lm-near__deeds:has([data-yours] + [data-yours]) .lm-deed[data-yours]:not(:hover) {
+  background: none;
+  color: var(--lm-mt-you);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+}
+
+/* long answers stand two by two, each with all its words */
+[data-lumen] .lm-near__deeds[data-long] {
+  margin-block-start: 14px;
+}
+
+[data-lumen] .lm-near__deeds[data-long] .lm-deed {
+  padding-block: 8px;
+}
+
+[data-lumen] .lm-near__deeds[data-long] .lm-deed[data-yours] {
+  flex: 0 1 calc(50% - 5px);
+  border-radius: 24px;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+[data-lumen] .lm-deed:focus-visible {
+  outline-color: var(--lm-mt-you);
+  border-radius: 999px;
+}
+
+[data-lumen] .lm-near__next {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 540;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-near__thing {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-beads i, .lm-deed) {
+    transition: none;
+  }
+}

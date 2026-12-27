@@ -12,7 +12,8 @@ grid, with the same head, layers (L1 a panel and its column, L2 one record), pro
 Every panel says when it reads, when there is nothing, and a refusal in the daemon's words with Try
 again. A place's blueprint chip says nothing on it was composed for the person.
 
-- **Home** (`#home`). The head says what waits on the person's signature. Panels: the six newest
+- **Home as panels** (`#home`, "Panels"): since 2026-12-27 one of the four kinds of [Home](home.md), kept to compare. The
+  head says what waits on the person's signature. Panels: the six newest
   projects with Start a project and All projects; what waits, opening the signing sheet; her book with
   what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
   a place of its own.

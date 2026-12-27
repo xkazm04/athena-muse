@@ -1,0 +1,243 @@
+// Everything (ADR 0117): far enough away to see all of it at once. She is small, on the horizon; before her lies a
+// landscape in which every project is a chain of hills, its last weeks from left to right (ridge.ts, land.ts). So the
+// shape says what no list says: where the work is, what began, what stopped. Where a chain arrives at today its name
+// stands on its line, with how it is; amber is what waits on the person.
+
+import "./home.css";
+import "./far.css";
+import { useEffect, useMemo, useState } from "react";
+import { isClosed, useMain } from "../../main/store";
+import { useHer } from "../her/store";
+import { andList, dateFormat } from "../locale/format";
+import { t } from "../locale/t";
+import { useKeyHandler } from "../shell/api";
+import { distanceKey } from "./Distance";
+import { landAt, landSheet } from "./land";
+import { isWrong, type Moment, openPlace, rankOf, type Where } from "./model";
+import { frameOf } from "./poses";
+import { ASLEEP, busiestOf, type Chain, crestsOf, dayAt, type Field, FRONT, heightsOf, mostIn, rowsIn, spanOf } from "./ridge";
+import { Say } from "./Say";
+import type { HomeProps } from "./types";
+import { allOf, daysApart, dayWord, deedOf, titleOf, whenOf } from "./words";
+
+/** So many days the daemon tells (HOME_DAYS). */
+const TOLD = 84;
+const DAY = 86_400_000;
+
+export interface Row {
+  where: Where;
+  days: readonly (readonly number[])[];
+  used: number;
+  waits: number;
+  /** How much of hers came there while they were away. */
+  news: number;
+  /** What it does now, did last, or does next. */
+  is: Moment | null;
+}
+
+/** All of them but the closed ones, the one used last first. */
+export function rowsOf({ view, places, things, moments, news, now }: Pick<HomeProps, "view" | "places" | "things" | "moments" | "news" | "now">): Row[] {
+  return [...places.values()]
+    .filter(({ space }) => !isClosed(space))
+    .map<Row>((where) => {
+      const { space } = where;
+      const mine = moments.filter((m) => m.space_id === where.id).sort((a, b) => rankOf(a, now) - rankOf(b, now));
+      const was = mine.filter((m) => m.when === "was");
+      return {
+        where,
+        days: view.days.spaces[where.id] ?? [],
+        used: Date.parse(space.used ?? space.updated ?? space.created),
+        waits: Math.max(space.pending?.total ?? 0, things.filter((x) => x.space_id === where.id && x.kind !== "found").length),
+        news: news.get(where.id) ?? 0,
+        is: mine.find((m) => m.when === "is") ?? was.find((m) => m.fresh || now - m.at < DAY) ?? moments.find((m) => m.space_id === where.id && m.when === "comes") ?? null,
+      };
+    })
+    .sort((a, b) => b.used - a.used);
+}
+
+export function Far(props: HomeProps) {
+  useKeyHandler(distanceKey);
+  const { now, w, h, pose, mirror, view } = props;
+  const all = useMemo(() => rowsOf(props), [props]);
+  const { dock } = frameOf(h);
+  const edge = Math.max(26, w * 0.05);
+  const names = Math.min(w * 0.35, 540);
+  const field = useMemo<Field>(() => ({ left: edge, right: w - edge - names - 40, top: pose.ly + 40, bottom: h - dock - 44 }), [w, h, edge, names, pose.ly, dock]);
+
+  const awake = all.filter((r) => r.waits > 0 || r.is || now - r.used < ASLEEP);
+  // where there is no room for all of them, one that waits on the person goes before one that does not
+  const chosen = new Set([...awake].sort((a, b) => Number(b.waits > 0) - Number(a.waits > 0)).slice(0, mostIn(field)));
+  // the one used last is in front, so it comes last
+  const ridges = awake.filter((r) => chosen.has(r)).reverse();
+  const others = all.filter((r) => !chosen.has(r));
+  const span = spanOf(daysApart(Date.parse(view.first ?? view.at), now), TOLD);
+  const { chains, crests } = useLand(ridges, span, now, field, w, h, mirror);
+  const last = chains[chains.length - 1];
+
+  const [near, setNear] = useState<number | null>(null);
+  const [day, setDay] = useState<number | null>(null);
+  const navigate = useMain((s) => s.navigate);
+  const her = useHer((s) => s.her);
+  const x = (at: number) => (mirror ? w - at : at);
+  const needs = all.filter((r) => r.where.once).length;
+  const sentence = allOf(all.length - needs, needs, all.filter((r) => r.waits).length);
+  const count = near === null || day === null ? 0 : (ridges[near]?.days.find(([ago]) => ago === span - 1 - day)?.[1] ?? 0);
+
+  /** Which chain a hand is on, and which day of it. */
+  const over = (e: React.PointerEvent) => {
+    const px = x(e.clientX);
+    const i = chains.findIndex((c) => e.clientY < c.y + c.room * FRONT * 0.6);
+    const on = i >= 0 && px >= field.left && px <= field.right;
+    if (on && i !== near) her?.look([e.clientX, chains[i]!.y]);
+    setNear(on ? i : null);
+    setDay(on ? Math.round(((px - field.left) / (field.right - field.left)) * (span - 1)) : null);
+  };
+  const off = () => {
+    her?.look("you");
+    setNear(null);
+    setDay(null);
+  };
+  const on = (i: number) => {
+    her?.look([x(w - edge - names / 2), chains[i]!.y]);
+    setNear(i);
+  };
+
+  return (
+    <>
+      <Say w={w} h={h} text={sentence} />
+      <svg className="lm-far__crests" viewBox={`0 0 ${w} ${h}`} data-hand={near !== null || undefined} aria-hidden="true">
+        <defs>
+          <linearGradient id="lm-far-time" gradientUnits="userSpaceOnUse" x1={field.left} x2={field.right} y1="0" y2="0">
+            <stop className="lm-far__then" offset="0" />
+            <stop className="lm-far__now" offset="1" />
+          </linearGradient>
+        </defs>
+        <g transform={mirror ? `translate(${w} 0) scale(-1 1)` : undefined}>
+          {others.slice(0, 5).map((r, i) => (
+            <path key={r.where.id} className="lm-far__ground" d={`M${field.left} ${pose.ly + 7 + i * 3 + i * i * 0.7}H${w - edge}`} opacity={0.05 + 0.05 * i} />
+          ))}
+          {crests.map(({ crest, ground }, i) => (
+            <g key={ridges[i]!.where.id} data-near={near === i || undefined}>
+              <path className="lm-far__ground" d={`${ground}M${field.right} ${chains[i]!.y}H${w - edge}`} />
+              {chains[i]!.began > 0 ? <circle className="lm-far__began" cx={field.left + chains[i]!.began * (field.right - field.left)} cy={chains[i]!.y} r="2.5" /> : null}
+              <path className="lm-far__crest" d={crest} strokeWidth={1.1 + (0.9 * (i + 1)) / crests.length} />
+            </g>
+          ))}
+        </g>
+      </svg>
+      <div
+        className="lm-far__field"
+        style={{ left: x(mirror ? field.right : field.left), top: field.top - 24, width: field.right - field.left, height: field.bottom - field.top + 24 }}
+        onPointerMove={over}
+        onPointerLeave={off}
+        onClick={() => near !== null && openPlace(ridges[near]!.where)}
+        aria-hidden="true"
+      />
+      {near !== null && day !== null && chains[near] ? (
+        <span className="lm-far__day" aria-hidden="true" style={{ left: x(dayAt(field, day, span)), top: chains[near].y }}>
+          {t("home.far.day", { day: dayWord(now - (span - 1 - day) * DAY, now), n: count })}
+        </span>
+      ) : null}
+      <ul className="lm-far__names" aria-label={t("places.projects")}>
+        {others.length ? (
+          <li className="lm-far__name" data-others="" style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: pose.ly + 30 }}>
+            <button type="button" onClick={() => navigate({ view: "projects" })} title={andList(others.slice(0, 12).map((r) => r.where.name))}>
+              {t(others.some((r) => awake.includes(r)) ? "home.far.more" : "home.far.asleep", { n: others.length })}
+            </button>
+          </li>
+        ) : null}
+        {ridges.map((r, i) => (
+          <li key={r.where.id} className="lm-far__name" data-near={near === i || undefined} style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: chains[i]!.y }}>
+            <button type="button" onClick={() => openPlace(r.where)} onPointerEnter={() => on(i)} onPointerLeave={off} onFocus={() => on(i)} onBlur={off}>
+              <Beads n={r.waits} working={r.is?.when === "is"} />
+              <b dir="auto">{r.where.name}</b>
+              <Is of={r} now={now} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {last ? (
+        <ol className="lm-far__dates" aria-hidden="true" style={{ insetBlockStart: last.y + last.room * FRONT + 8 }}>
+          {datesOf(now, field, span).map((d) => (
+            <li key={d.name} style={{ left: x(d.x) }} data-now={d.now || undefined}>
+              {d.name}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </>
+  );
+}
+
+/** The hills are drawn by the ground; the page gets their crests. */
+function useLand(rows: readonly Row[], span: number, now: number, field: Field, w: number, h: number, mirror: boolean): { chains: Chain[]; crests: ReturnType<typeof crestsOf> } {
+  const her = useHer((s) => s.her);
+  const there = useHer((s) => s.seen === "home");
+  // the same days give the same landscape: it does not rise again with every reading
+  const key = `${w}x${h} ${span} ${mirror ? "m" : ""} ${rows.map((r) => `${r.where.id}:${r.days.map((d) => d.join(".")).join()}`).join("|")}`;
+  const land = useMemo(() => {
+    const busiest = busiestOf(rows.map((r) => r.days));
+    const at = rowsIn(rows.length, field);
+    const began = (r: Row) => Math.max(0, 1 - daysApart(Date.parse(r.where.space.created), now) / (span - 1));
+    const chains = rows.map<Chain>((r, i) => ({ high: heightsOf(r.days, span, busiest), began: began(r), ...at[i]! }));
+    const crests = crestsOf(chains, field);
+    // read from the right, today is on the left
+    const seen = mirror ? { ...field, left: w - field.right, right: w - field.left } : field;
+    const sheet = landSheet(chains, seen, key, mirror);
+    return { chains, crests, sheet, at: landAt(seen, w, h) };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- the key holds all it is made of
+  useEffect(() => {
+    if (her && there) her.engrave(rows.length ? land.sheet : null, land.at);
+  }, [her, there, land, rows.length]);
+  useEffect(() => {
+    if (!her) return;
+    return () => her.engrave(null);
+  }, [her]);
+  return land;
+}
+
+/** How a project is, in a few words: how much is new there, and what it does now, did last or does next. */
+function Is({ of: { where, is, news, used }, now }: { of: Row; now: number }) {
+  // a need is what it is called: it is not said twice
+  const title = !is || titleOf(is) === where.name ? "" : titleOf(is);
+  const deed = !is ? "" : title ? deedOf(is) : deedOf(is).replace(/:$/, "");
+  // the day is enough for what was, and several new things have several
+  const when = !is ? "" : is.when === "comes" ? whenOf(is, now) : news < 2 && daysApart(is.at, now) > 0 ? dayWord(is.at, now) : "";
+  const quiet = is || news ? "" : daysApart(used, now) > 0 ? t("home.far.used", { when: dayWord(used, now) }) : t("home.far.today");
+  return (
+    <span className="lm-far__is" data-wrong={(is && isWrong(is)) || undefined} data-fresh={news > 0 || undefined} title={[when, deed, title].filter(Boolean).join(" ") || undefined}>
+      <span>
+        {news > 1 || (news && !is) ? <em>{t("home.far.new", { n: news })} </em> : null}
+        {when ? <time>{when}</time> : null} {deed || quiet}
+      </span>
+      {title ? <bdi>{title}</bdi> : null}
+    </span>
+  );
+}
+
+/** What waits there, a bead for each. */
+function Beads({ n, working }: { n: number; working: boolean }) {
+  return (
+    <span className="lm-far__beads" data-working={working || undefined} title={n ? t("her.waits", { n }) : undefined}>
+      {n > 5 ? <span>{n}</span> : null}
+      {Array.from({ length: n > 5 ? 1 : n }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+}
+
+/** The days to hold on to: the months while many weeks are shown, else the weeks; and today. */
+function datesOf(now: number, field: Field, span: number): { x: number; name: string; now?: boolean }[] {
+  const noon = new Date(now).setHours(12, 0, 0, 0);
+  const months = span > 56;
+  const name = dateFormat(months ? { month: "long" } : { day: "numeric", month: "short" });
+  const out: { x: number; name: string; now?: boolean }[] = [{ x: field.right, name: t("home.today"), now: true }];
+  for (let ago = 1; ago < span; ago++) {
+    const at = new Date(noon - ago * DAY);
+    if (months ? at.getDate() !== 1 : ago % 7) continue;
+    const x = dayAt(field, span - 1 - ago, span);
+    if (out[out.length - 1]!.x - x > 84) out.push({ x, name: name.format(at) });
+  }
+  return out;
+}

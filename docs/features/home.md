@@ -1,9 +1,91 @@
 # Home
 
-Home is the page the window opens on. A person comes back to it after an hour, a night or three weeks. On one line of
-time it shows what Athena did, what she will do, what waits for the person and what comes for them, and behind it a
-landscape of all their projects by how much was done in each on each day. Every word on it has to be true, on the first
-evening with one need as well as after three years with forty projects.
+Home is the page the window opens on, and it is where she is. A person comes back to it after an hour, a night or three
+weeks, with one of three questions: what needs me, what about today, where does everything stand. Every word on it has to
+be true, on the first evening with one need as well as after three years with forty projects.
+
+Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)
+(what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
+(she in the app) and [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself). The last one is
+proposed: four kinds of Home stand side by side until the owner has chosen.
+
+## What it does
+
+### Three distances from her
+
+The line of [the first meeting](first-meeting.md) lies across the window. Above it is she, and what is hers; below it is what
+is the person's. What is hers is cool, what is theirs is amber. Three kinds of Home show this one place from three
+distances, and going from one to the next moves the camera. The fourth is the page there was before.
+
+| | Key | Where she is | What it answers |
+| --- | --- | --- | --- |
+| **One thing** | 1 | as near as in the first meeting | What needs me? |
+| **Today** | 2 | in the middle of the day | What happened, and what comes? |
+| **Everything** | 3 | small, on the horizon | Where does everything stand? |
+| **Panels** | 4 | in the corner | The page of [the places](lumen-places.md), to compare |
+
+They are chosen in the middle of the bar or by the keys; between the first three the wheel goes nearer and further. *Today*
+opens until another one is chosen. The choice is kept on this computer.
+
+**One thing** shows the most urgent thing that needs the person, and nothing else. What kind of thing it is rises out of the
+lines beside her: a sealed letter to send, a page to sign, a door ajar for what may have happened, a question mark, an
+hourglass run out, a key where she cannot go on, a broken ball, an open shell with a find. In each of them one part is
+amber: the person's. On the line stand her words about it and its own name; under it the project it belongs to, since
+when, and what can be done.
+
+- Her question can be answered here, by its own answers. She says what she was told, and goes on with the next thing.
+- A letter, a card and whatever else signs is opened and read first. Nothing is signed at Home.
+- The beads on the line are all the things that wait. The arrow keys go along them. "Not now" puts one at the end of the row
+  until the page is left; nothing about the thing itself changes.
+- What is settled runs along the line to her, and the ring around her closes by as much as was settled on this visit. When
+  nothing is left, the sun stands over quiet water, and the page says what comes next.
+
+**Today** has the day around her as a dial of twenty-four hours, noon above and midnight below, so the sun stands where it
+stands outside. The twelve hours that were are drawn, the twelve that come are dots, and now is the bright place between.
+
+- What she did, what goes on and what comes has its place on the dial and its words beside it, morning on the left, evening
+  on the right. Each leads to the project it belongs to. What there is no room to say is still a dot, and says itself under
+  the hand or the keyboard.
+- She says how it stands: "Good evening. 5 things are new. 5 things wait on you."
+- The three most urgent things that wait hang from the line. "2 more" leads to *One thing*.
+- The day is round, the days before and after it are straight: one quiet row under the cards tells what came while the person
+  was away for longer than the dial goes back, and what comes after it.
+
+**Everything** has every need and project as a chain of hills: its days from left to right, up to 84 of them, each as high as
+[much was done there](#how-much-was-done-on-a-day). So the shape says where the work is, what began and what stopped.
+
+- The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
+  how much is new, and what she does there now, did last or does next. A small ring marks the day it began.
+- A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
+  horizon, and "19 asleep" leads to all of them.
+- At most twelve chains stand at once, fewer in a low window. Those that wait for the person go first, and the page says how
+  many more there are.
+- The hand on a chain says of each day how much was done. A click opens the project.
+
+### What is new
+
+New is what came of hers while the person was away: what they did themselves is no news. A hand or a key on any page says
+that somebody is here, and half an hour without one that they are away. When they come back, what is new is what came since
+that last moment. It is kept on this computer, and it moves on only once Home has shown what came before it. So a window
+that opened by itself, or a visit that never came home, passes over nothing.
+
+A place they have been in on this visit has nothing new any more, until something comes after they left it. On the first
+visit nothing is new.
+
+### What else is on it
+
+- **What is typed is a [need](needs.md)**, as before: its page opens and she answers there. The field stands on a line, without
+  a box, and its two suggestions come when it is used.
+- **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
+  (Escape). She does not speak first at Home.
+- **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
+  "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
+- **When it cannot be read again** the page stays as it was and says from when it is, with Try again.
+- **The rail of projects, the blueprint chip, the choice where replies stand and the card for a signature are not there.**
+  What they would say is on the page. The Pages menu leads to every other place, here as everywhere.
+- **In Arabic** the words, the beads, the row of days and the landscape run from the right, with today on the left. The dial
+  and she stay as they are: a clock turns one way, and her hair flies to the left.
+- **With less movement asked for** everything is there at once and stands still.
 
 ## Her corner on every other page
 
@@ -21,7 +103,7 @@ form and the light the person chose. The line of the first meeting begins there.
   stills her for good.
 - **Without a graphics card,** or when her files are missing, the corner is the same button with its number and its word.
 
-Decision: [ADR 0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md).
+## How the window does it
 
 `apps/desktop/src/lumen/her/` is she in the app, and knows nothing about Home:
 
@@ -31,11 +113,21 @@ Decision: [ADR 0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-t
 - `Her.tsx` stands in the frame and tells her what the person chose. `Seat.tsx` is the empty element a page gives her,
   `Corner.tsx` the button in the dock.
 
-The number comes from `home/store.ts`: it reads the daemon, and knows when the person was here last.
+`apps/desktop/src/lumen/home/` is Home. `Home.tsx` is the page around the kinds, `Distance.tsx` the switch and `kind.ts` what
+it keeps. `store.ts` reads the daemon and knows when the person was here last. `model.ts` makes things and moments out of
+that read, and `words.ts` words them. `poses.ts` holds where the line lies and where she stands, for the page and for her.
+
+| | Page | What it is drawn from |
+| --- | --- | --- |
+| One thing | `Near.tsx`, `near.css` | `emblems.ts`: the nine pictures, each a height for every point |
+| Today | `Today.tsx`, `today.css` | `dial.ts`: where an hour stands, and room for the words on both sides |
+| Everything | `Far.tsx`, `far.css` | `ridge.ts`: rows, heights and crests; `land.ts`: the hillsides, for the ground to draw |
+
+Taking one out is taking its row out, its entry in `kind.ts`, and its pose. Words: `her.*` and `home.*` in
+`locale/en.home.ts` and `ar.home.ts`.
 
 ## What the daemon reads
 
-Built 2026-12-27 ([ADR 0115](../adr/0115-home-is-read-at-one-moment-and-each-thing-from-the-module-that-has-the-say.md)).
 `GET /home?since=<time>&seen=<time>` answers all of it at once (`HomeView` in
 `src/athena/contracts/home.py`, which says what every field means). `since` is the moment that what happened is told from.
 Without it, it is the beginning of this day. A time ahead of now is taken as now, one more than 28 days back as 28 days
@@ -129,7 +221,16 @@ it has a last night and a tomorrow; a day later it is a day old. A folder with a
 - **In the app:** start it with `ATHENA_DATA_DIR=<folder> ATHENA_ENGINE=scripted ATHENA_TWIN_POLL=0`. The last one keeps the
   routines from running, or the first of them would change what is on the page.
 
-### Where it stops
+## Where it stops
+
+In the window:
+
+- **Which of them stays** is the owner's to decide (ADR 0117).
+- **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
+- **A build-up that was broken off** is not told. It stands on the page with every project.
+- **Her small window** (400 × 620) has no picture of her.
+
+In what is read:
 
 - **A night is shared.** The night's number of runs is for all projects together, and Home gives it out as the night host
   does. A project's own page counts as if the night were for it alone, so it can say more goals than Home.
@@ -138,9 +239,9 @@ it has a last night and a tomorrow; a day later it is a day old. A folder with a
 - **A routine's name is as it was written.** The routines Athena names herself have an English name and no code for it.
 - **A folder on a drive that does not answer** holds the read up: for the night's work it looks whether the folder is there.
 
-### Where it is
+## Verified
 
-`src/athena/home.py`. The route is in `routes_state.py`.
+The daemon's side is `src/athena/home.py`; the route is in `routes_state.py`.
 
 - `tests/test_home.py`: every kind that waits with its words and its time, what each part leaves out, agreement with every
   project's own `/pending` and with the finds on its row, what is new since the last visit, a question answered from Home, a
@@ -148,5 +249,27 @@ it has a last night and a tomorrow; a day later it is a day old. A folder with a
   use.
 - `tests/test_home_days.py`: what counts, across midnight in four time zones and across both changes of the clocks.
 - `tests/test_home_fixture.py`: the three lives, and that the app opens every project in them.
+
+The window's side:
+
+- `home/*.test.ts(x)` (124 tests): the arithmetic of the dial, the hills, the land and the poses; what is told and how it is
+  worded; when somebody was here, on which page, and when that moment moves on; and the page itself in the running frame
+  with the daemon's answers played: each kind, its doors, answering a question, what is settled and what only had no more
+  room in the list, keys and wheel, Arabic, a reading that fails, and all of it without her.
 - `her/*.test.ts(x)` (44 tests): which word is true, when she stands still, one of her in one seat, what is asked of the
   stage, a sound that can and one that cannot be copied, and the corner: its number, its words, click and hold.
+- **Looked at** on 27 December 2026 in Edge 159 without a window, from the dev server, on the daemon with the three made-up lives
+  above and on played answers: each kind in the three lights, at 1280 × 720, 1280 × 800, 1440 × 860, 1920 × 1080 and
+  2560 × 1440; a first visit, an evening, a morning after a weekend, nothing that waits, and each kind of thing alone; the
+  longest titles, names and answers the daemon sends; English and Arabic; less movement; the eleven forms by night; the
+  corner in each of its states, held down with a microphone that was only played. Each button of *One thing* takes a click
+  at its middle.
+- **What it costs with nobody at the window,** measured there with the life `month` and her form Flock, all processes of the
+  browser together, in percent of one core. At home 0.2 to 1.7 while she stands still. A moment in which she moves takes 0.5
+  to 0.7 seconds of a core, so about 2 on average. Kept awake she would take 14 to 20. On another page she adds nothing that
+  can be measured while she stands still: such a page took 3.5 to 7 with her picture and without it, and that is the
+  background there, which drifts. With the background still it was 0.1 to 0.7.
+- **What holds the page up,** with three years of life in it: from one kind to another, and at twelve sizes of the window one
+  after the other, no piece of work of 50 ms or more. While the page opens, the longest took 305 ms (dev server).
+- **Not tried:** the app's own window, a weaker graphics card, a computer on its battery, a real microphone in the corner, a
+  life that is not made up, and a native reader of the Arabic.

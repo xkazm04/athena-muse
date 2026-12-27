@@ -182,6 +182,22 @@
   white-space: nowrap;
 }
 
+/* at home there is no corner around it, and it may say more than a word */
+[data-lumen] .lm-hc__how[data-home] {
+  align-self: end;
+  margin: 0;
+  padding-block-end: 5px;
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+  white-space: normal;
+}
+
+[data-lumen] .lm-hc__how button {
+  color: var(--lm-mt-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-hc[data-doing="working"] .lm-hc__lit {
     animation: none;

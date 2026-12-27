@@ -12,6 +12,7 @@ import { resetSession } from "../journey/session";
 import { FakeEngine } from "../journey/testing/engine";
 import { SENTENCES } from "../journey/testing/golden";
 import { wireEngine } from "../journey/testing/wire";
+import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -66,6 +67,7 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.setAttribute("data-motion", "calm");
   useLocalPrefs.getState().reread();
+  homeIs("panels"); // the page of panels, one of Home's four kinds
   resetShell();
   resetVoice();
   resetTurn();

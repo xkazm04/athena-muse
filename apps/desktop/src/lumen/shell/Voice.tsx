@@ -171,7 +171,8 @@ export function placeBubble(
   return { x: Math.min(frame.w / 2 - w / 2, end - w), y: bottom + (folded ? 8 : 0) - h, side: "none", tail: 0 };
 }
 
-export function Bubble() {
+/** `slotted`: only where the stage has a place for it; put away there, it is gone (home/Reply.tsx). */
+export function Bubble({ slotted = false }: { slotted?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLElement>(null);
   const full = useVoice((s) => s.full);
@@ -271,7 +272,7 @@ export function Bubble() {
   });
 
   if (slot) return empty ? null : createPortal(<VoiceBody />, slot);
-  if (empty) return null;
+  if (empty || slotted) return null;
   return (
     <div
       ref={ref}

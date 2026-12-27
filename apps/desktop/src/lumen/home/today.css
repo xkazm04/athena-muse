@@ -1,0 +1,470 @@
+/* Today (Today.tsx, ADR 0117): the day as a dial around her, what happened and what comes on wires beside it, and
+ * what waits hanging from the line. What was is drawn, what comes is not drawn yet. */
+
+[data-lumen] .lm-dial {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  /* the clock runs the same way whichever way the words do */
+  direction: ltr;
+}
+
+[data-lumen] .lm-dial__ground {
+  stroke: var(--lm-mt-bg);
+  stroke-width: 9;
+  stroke-linecap: butt;
+  opacity: 0.72;
+}
+
+[data-lumen] .lm-dial__tick {
+  stroke: var(--lm-mt-dim);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-dial__tick[data-long] {
+  stroke-width: 1.5;
+  opacity: 1;
+}
+
+[data-lumen] .lm-dial__hour {
+  fill: var(--lm-mt-dim);
+  stroke: none;
+  font-size: var(--lm-fs-label);
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+[data-lumen] .lm-dial__was {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 2.6;
+  stroke-linecap: butt;
+  animation: lm-home-comes 0.3s linear calc(var(--lm-i) * 30ms) backwards;
+}
+
+[data-lumen] .lm-dial__time {
+  fill: var(--lm-mt-ink);
+  text-anchor: start;
+}
+
+[data-lumen] .lm-dial__time[data-side="left"] {
+  text-anchor: end;
+}
+
+/* the day passes once when it is opened: what happened and what comes stands there when its hour is over */
+[data-lumen] :is(.lm-dial__wire, .lm-mark) {
+  animation: lm-home-comes 0.45s var(--lm-home-ease) calc(var(--lm-i) * 30ms + 80ms) backwards;
+}
+
+[data-lumen] .lm-dial__comes {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 6.6;
+}
+
+[data-lumen] .lm-dial__now circle {
+  stroke: none;
+  fill: var(--lm-mt-hot);
+}
+
+/* it stands still: one dot that pulses for ever keeps the whole window drawing */
+[data-lumen] .lm-dial__now circle:first-child {
+  fill: var(--lm-mt-cool);
+  opacity: 0.28;
+}
+
+/* ---------- the wires and their dots ---------- */
+
+[data-lumen] .lm-dial__wire {
+  --lm-home-of: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-dial__wire[data-yours] {
+  --lm-home-of: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-dial__wire[data-wrong] {
+  --lm-home-of: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-dial__wire path {
+  stroke: var(--lm-home-of);
+  stroke-width: 1;
+  opacity: 0.42;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-dial__wire[data-when="comes"] path {
+  stroke-dasharray: 2.5 3.5;
+}
+
+[data-lumen] .lm-dial__wire circle {
+  fill: var(--lm-home-of);
+  stroke: var(--lm-mt-bg);
+  stroke-width: 2.5;
+  paint-order: stroke;
+}
+
+[data-lumen] .lm-dial__wire[data-when="comes"] circle {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-home-of);
+  stroke-width: 1.5;
+}
+
+[data-lumen] .lm-dial__wire[data-near] path {
+  opacity: 1;
+}
+
+/* ---------- the words on them ---------- */
+
+[data-lumen] .lm-home__marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-mark {
+  position: absolute;
+  block-size: 42px;
+}
+
+[data-lumen] .lm-mark button {
+  position: relative;
+  display: grid;
+  align-content: end;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: 100%;
+  padding-block-end: 5px;
+  text-align: start;
+}
+
+/* she runs behind some of them: the ground comes closer there */
+[data-lumen] .lm-mark button::before {
+  content: "";
+  position: absolute;
+  inset: -5px -30px 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 93%, transparent) 26px calc(100% - 26px), transparent);
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 11px calc(100% - 3px), transparent);
+}
+
+[data-lumen] .lm-mark button > * {
+  position: relative;
+}
+
+[data-lumen] .lm-mark__when {
+  display: flex;
+  gap: 8px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-label);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mark__when time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-cool);
+}
+
+/* a day begins the row here, it does not stand in a sentence */
+[data-lumen] :is(.lm-mark__when, .lm-home__beyond) time {
+  display: inline-block;
+}
+
+[data-lumen] :is(.lm-mark__when, .lm-home__beyond) time::first-letter {
+  text-transform: uppercase;
+}
+
+/* it came while they were away */
+[data-lumen] .lm-mark[data-fresh] .lm-mark__when::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: -1px;
+  border-radius: 50%;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-mark[data-yours] time {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-mark[data-wrong] time {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-mark__when span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the thing's own words are cut at their own end, whichever way the page is read */
+[data-lumen] .lm-mark__what {
+  display: flex;
+  gap: 0.3em;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-mark__what > :last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-mark__what b {
+  flex: 0 1 auto;
+  font-weight: 560;
+}
+
+[data-lumen] .lm-mark__what b:not(:last-child) {
+  flex: none;
+}
+
+[data-lumen] .lm-mark[data-when="comes"] .lm-mark__what {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-mark button:hover .lm-mark__what {
+  color: var(--lm-mt-hot);
+}
+
+/* what there was no room to say: a dot, and its words when it is asked */
+[data-lumen] .lm-spot {
+  --lm-home-of: var(--lm-mt-cool);
+
+  position: absolute;
+  translate: -50% -50%;
+}
+
+[data-lumen] .lm-spot[data-yours] {
+  --lm-home-of: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-spot[data-wrong] {
+  --lm-home-of: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-spot button {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+[data-lumen] .lm-spot i {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-home-of);
+  box-shadow: 0 0 0 2px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-spot[data-when="comes"] i {
+  background: var(--lm-mt-bg);
+  box-shadow: 0 0 0 1.5px var(--lm-home-of);
+}
+
+[data-lumen] .lm-spot__tip {
+  position: absolute;
+  inset-block-start: 50%;
+  display: grid;
+  gap: 2px;
+  inline-size: max-content;
+  max-inline-size: 300px;
+  padding: 9px 13px 10px;
+  border-radius: 12px;
+  background: var(--lm-mt-glass2);
+  backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 18px 40px -16px var(--lm-mt-shade);
+  text-align: start;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.35;
+  translate: 0 -50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* outside of the dial, whichever way the words run */
+[data-lumen] .lm-spot[data-side="left"] .lm-spot__tip:dir(ltr),
+[data-lumen] .lm-spot[data-side="right"] .lm-spot__tip:dir(rtl) {
+  inset-inline-end: 24px;
+}
+
+[data-lumen] .lm-spot[data-side="right"] .lm-spot__tip:dir(ltr),
+[data-lumen] .lm-spot[data-side="left"] .lm-spot__tip:dir(rtl) {
+  inset-inline-start: 24px;
+}
+
+[data-lumen] .lm-spot small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-spot button:is(:hover, :focus-visible) .lm-spot__tip {
+  opacity: 1;
+}
+
+[data-lumen] .lm-spot:has(button:is(:hover, :focus-visible)) {
+  z-index: var(--lm-z-in);
+}
+
+/* ---------- what waits, hanging from the line ---------- */
+
+[data-lumen] .lm-home__cards {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-home-ly);
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0 var(--lm-gutter);
+  list-style: none;
+}
+
+[data-lumen] .lm-home__cards li {
+  inline-size: min(290px, 24vw);
+}
+
+[data-lumen] .lm-home__cards li > .lm-hcard:not(.lm-hcard--more) {
+  block-size: 100%;
+}
+
+[data-lumen] .lm-home__cards li:has(.lm-hcard--more) {
+  align-self: start;
+  inline-size: auto;
+}
+
+[data-lumen] .lm-hcard--more {
+  min-block-size: 0;
+  padding: 12px 18px 11px;
+  font-size: var(--lm-fs-meta);
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-hcard--more:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-hcard--more::before {
+  opacity: 0.6;
+}
+
+/* ---------- the days before and after, in one quiet row over the field ---------- */
+
+/* in a large window it stays with the cards */
+[data-lumen] .lm-home__beyond {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: max(var(--lm-dock) + 4px, 100% - var(--lm-home-ly) - 210px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 0 var(--lm-gutter);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-home__beyond ul {
+  display: flex;
+  gap: 30px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-home__beyond li {
+  min-inline-size: 0;
+}
+
+/* now stands between them, as it does on the dial */
+[data-lumen] .lm-home__beyond > i {
+  flex: none;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lm-mt-cool) 26%, transparent);
+}
+
+[data-lumen] .lm-home__beyond button {
+  display: flex;
+  gap: 0.35em;
+  max-inline-size: 100%;
+  transition: color 0.2s;
+}
+
+/* when it is stays whole, and its own words are shortened at their own end */
+[data-lumen] .lm-home__beyond button > span {
+  flex: none;
+}
+
+[data-lumen] .lm-home__beyond bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-home__beyond button:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-home__beyond time {
+  display: inline-block;
+  margin-inline-end: 3px;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-home__beyond time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-home__beyond b {
+  font-weight: 540;
+}
+
+[data-lumen] .lm-home__beyond [data-when="was"] b {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-home__beyond [data-yours] time {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-home__beyond [data-wrong] :is(time, b) {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-home__rest {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-dial__was, .lm-dial__wire, .lm-mark) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-dial__wire path, .lm-mark__what) {
+    transition: none;
+  }
+}

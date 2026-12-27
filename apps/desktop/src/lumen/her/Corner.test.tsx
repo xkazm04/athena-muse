@@ -48,7 +48,6 @@ beforeEach(() => {
   vi.mocked(api.spaces).mockResolvedValue([cafe, flat]);
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.conversation).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
 });
@@ -62,6 +61,8 @@ describe("her corner", () => {
     expect(corner()!.querySelector(".lm-hc__n")!.textContent).toBe("7");
     await act(async () => void fireEvent.click(her()));
     expect(useMain.getState().route).toEqual({ view: "home" });
+    expect(corner()).toBeNull(); // there she is herself
+    expect(document.querySelector('.lm-her[data-seat="home"]')).toBeTruthy();
   });
 
   it("goes by what is known here until home could be read", async () => {

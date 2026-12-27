@@ -4,8 +4,9 @@
 
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { useMain } from "../../main/store";
+import { clockOf } from "../locale/format";
 import { t } from "../locale/t";
-import { followHome, useHome } from "../home/store";
+import { followHome, loadHome, useHome } from "../home/store";
 import { usePending } from "../shell/Dock";
 import { useComing } from "../shell/turn";
 import { beginHold, finishHold, useHear } from "../voice/hold";
@@ -24,6 +25,23 @@ export function useSaid(doing: Doing): string {
   if (doing === "resting") return "";
   if (doing === "working" && name) return t("her.working.in", { name });
   return t(`her.${doing}`);
+}
+
+/** At home she is not in the corner, but how she is stands in the same place; and when what is told there cannot be
+ *  read again, from when it is. */
+export function How() {
+  const said = useSaid(useDoing());
+  const from = useHome((s) => (s.load === "problem" ? s.view?.at : undefined));
+  return (
+    <p className="lm-hc__how" data-home="">
+      {from ? `${t("home.stale", { time: clockOf(Date.parse(from)) })} ` : said}
+      {from ? (
+        <button type="button" onClick={() => void loadHome()}>
+          {t("home.again")}
+        </button>
+      ) : null}
+    </p>
+  );
 }
 
 export function Corner({ children }: { children?: ReactNode }) {
