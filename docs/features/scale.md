@@ -11,3 +11,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
   `Records.open_everywhere`.
 - **Decided cards** come as the last ones: `GET /cards?state=resolved` takes `limit` (200 at most) and
   `space_id`. Her small window asks for the cards of the project it shows. Code: `Gate.decided`.
+- **The needs** are listed without a write: their days are set again for all of them only when the setting
+  changed. Code: `needs/lifecycle.py`.

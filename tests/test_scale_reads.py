@@ -12,8 +12,10 @@ from starlette.testclient import TestClient
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.contracts import RecordKind
+from athena.needs import lifecycle
 from athena.standing import since
 from athena.store import Store
+from athena.usage.params import Params
 
 WATCH: list[RecordKind] = ["creator", "track"]
 
@@ -98,3 +100,16 @@ def test_cards_are_read_through_their_indexes(daemon: Daemon) -> None:
         daemon.gate.list("waiting")
     decided, waiting = (plan(daemon, s) for s in seen)
     assert "cards_decided" in decided and "cards_waiting" in waiting, (decided, waiting)
+
+
+# --- the needs --------------------------------------------------------------------------------------
+
+
+def test_listing_the_needs_writes_nothing_until_their_days_change(daemon: Daemon) -> None:
+    lifecycle.start(daemon, "Compare three loans for me")
+    first = lifecycle.listed(daemon)[0]["expires"]
+    writes = daemon.store.db.total_changes
+    assert lifecycle.listed(daemon)[0]["expires"] == first
+    assert daemon.store.db.total_changes == writes
+    Params(daemon.settings).set("need_keep_days", 30)
+    assert lifecycle.listed(daemon)[0]["expires"] > first  # the setting reaches the needs already there
