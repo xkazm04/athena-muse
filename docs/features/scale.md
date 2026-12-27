@@ -27,3 +27,5 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **An event** makes the window read again the one project it names, and a burst of them is one read: the first
   at once, the rest together 300 ms later. Code: `lib/joined.ts` (`gathered`), `main/store.ts` (`followSpace`).
 - **What did not change** stays the same object, so it is not drawn again. Code: `lib/kept.ts`.
+- **The needs and a project's memory** follow only what happened to them, the needs only while they are on
+  screen. Code: `lumen/needs/store.ts`, `main/store.ts` (`memoryRevs`).

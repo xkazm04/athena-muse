@@ -61,7 +61,8 @@ export function MemoryPlace({ project, step }: StageProps) {
 
 function Kept({ project }: { project: SpaceSummary | null }) {
   const ref = project?.id ?? CORE;
-  const rev = useMain((s) => s.memoryRev);
+  // core's also shows the conflicts, which any project's memory can bring
+  const rev = useMain((s) => (project ? (s.memoryRevs[ref] ?? 0) : s.memoryRev));
   const spaces = useMain((s) => s.spaces);
   const key = `${ref}:${rev}`;
   const [facts, retryFacts, factsStale] = useRead<MemoryPage>(() => api.memory(ref, "fact", MEMORY_PAGE), key, t("places.mem.problem"));

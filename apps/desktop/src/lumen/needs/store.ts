@@ -7,7 +7,8 @@ import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, ShapeAsk, SpaceSummary } from "../../lib/contract";
 import { joined } from "../../lib/joined";
-import { reasonOf, useMain } from "../../main/store";
+import { reasonOf, useMain, type MainState } from "../../main/store";
+import { kept } from "../../lib/kept";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTurn, useTurn } from "../shell/turn";
@@ -29,17 +30,27 @@ export function loadNeeds(): Promise<void> {
     if (useNeeds.getState().load !== "ready") useNeeds.setState({ load: "reading", problem: "" });
     try {
       const list = await api.needs();
-      useNeeds.setState({ needs: list?.needs ?? [], load: "ready", problem: "" });
+      useNeeds.setState({ needs: kept(useNeeds.getState().needs, list?.needs ?? [], (n) => n.id), load: "ready", problem: "" });
     } catch (e) {
       useNeeds.setState({ load: "problem", problem: reasonOf(e, t("once.list.problem")) });
     }
   });
 }
 
-// A space changed (a turn, a keep, a sweep): the store reads the projects again, and the needs follow.
-// The projects read for the first time are no change: the needs are being read beside them.
+/** Whether what is on screen is drawn from the needs: Home, and a page that may be a need's own. */
+const shown = ({ route, spaces }: MainState): boolean =>
+  route.view === "home" || (route.view === "lumen" && !!route.id && !spaces.some((s) => s.id === route.id));
+
+/** Something changed the needs while nothing on screen was drawn from them: they are read when it is. */
+let behind = false;
+
+// A turn in a need, a keep, a sweep: the needs follow, once they are on screen. The projects read for the
+// first time are no change: the needs are being read beside them.
 useMain.subscribe((state, before) => {
-  if (state.spaces !== before.spaces && before.spacesLoad === "ready" && useNeeds.getState().load !== "idle") void loadNeeds();
+  if (state.needsRev !== before.needsRev && before.spacesLoad === "ready" && useNeeds.getState().load !== "idle") behind = true;
+  if (!behind || !shown(state)) return;
+  behind = false;
+  void loadNeeds();
 });
 
 // The look a need's outline chose (ADR NEXT-e) is worn at once: its summary takes it before the list is
@@ -109,6 +120,7 @@ export function daysLeft(need: SpaceSummary, now: Date = new Date()): number {
 }
 
 export function resetNeeds(): void {
+  behind = false;
   useNeeds.setState({ needs: [], load: "idle", problem: "", first: null });
   resetDecision();
 }
