@@ -170,7 +170,8 @@ label, taking no row's room. The buttons that sort a table's cards give way befo
 where not one card fits, their names stand alone. A quiet "N more" opens the panel at L1, where every line stands and
 scrolls. It measures what the panel holds at the size it is given, so it holds in every density (played
 compact, even and airy on the trip, the mortgage list, the kept wedding and a wedding budget in a short
-slot: no line cut in any).
+slot: no line cut in any). How many go is found in a few looks at the page, in steps that double and then between the
+last two: a list of 400 lines in a place for 49 is laid out fewer than 25 times, where each line had cost one.
 
 **Who chooses.** The person, in the Look chip on a need's and a project's head: the ten presets, the six
 axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who
