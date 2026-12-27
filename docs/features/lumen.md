@@ -109,8 +109,43 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 | `#avatar/light` | in which light: night, dusk, day, or by the clock | `Look.palette`, `Look.light_by` |
 | `#avatar/colour` | the person's own colour: the line is the wheel of hues, with a bead on it and eight hues that have a name | `Look.accent` |
 
-What is touched is worn by the whole window at once and kept at once; a colour under the hand is only shown. A refusal is
+What is chosen is worn by the whole window and kept at once; a colour under the hand is only shown. A refusal is
 said on the page and the one before it stands again.
+
+**One after the other.** A choice changes much at once, and what starts together stutters together. So each thing has
+its turn, and what a hand is on goes first:
+
+| Chosen | First | Then | Last |
+|---|---|---|---|
+| a form | her seat in the row answers the hand | she comes onto the stage | her words, and her light over the window behind her |
+| a light | the light breaks at the line | the seats and the settings are in it | her words, 0.7 s after it began |
+| a colour | the bead, with every picture | the window, with every second one | |
+| a light in Settings or in the bar | the window fades as one picture, 0.34 s | | |
+
+- A hand that only passes over a colour shows nothing: it has to rest there for 90 ms. One that rests on a form for a
+  quarter of a second has her made ready before she is called.
+- The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
+  left out when another question is on the page by then.
+- A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
+  shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
+- Her films are unpacked in a worker, three at a time, the one under the hand first (`meeting/seats/unpack.ts`), and what she is
+  painted with goes to the graphics card one piece with each picture. On home she is made once the page is in.
+
+Measured on 27 December 2026 in Chromium at 1920 × 1080 on the showcase, the processor slowed to a quarter; the time
+is what the switch lost to late pictures, the median of three runs, taken in turns before and after:
+
+| Switch | Late, before | Late, after | Components drawn |
+|---|---|---|---|
+| a form is chosen on her page | 664 ms | 66 ms | 61 to 45 |
+| back to the row of forms | 664 ms | 66 ms | 84 to 54 |
+| the bead is drawn along the line | 1,282 ms | 377 ms | 1,073 to 143 |
+| from home to her page | 1,394 ms | 397 ms | 147 to 85 |
+| from Settings to home | 631 ms | 349 ms | 646 to 355 |
+| a hand passes six colours in Settings | 515 ms | 348 ms | 822 to 0 |
+
+What did not get faster: three forms chosen within half a second (777 and 841 ms), and the light itself. Another light
+colours everything there is, so one picture is late before it starts to move (about 0.12 s on her page and 0.2 s in
+Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
 **What decides which colour (ADR 0115).** The palette alone sets the ground, the ink and every colour that means
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
@@ -492,6 +527,7 @@ one costs as much as a seen one. So:
 
 - The aurora's three lights step together eight times a second, on one clock; a light with a clock of its own
   makes the window draw that much more.
+- Her page covers the light behind the others with one of her own, so theirs is not drawn there.
 - A shimmer runs only in a panel that waits, the lens's halo only while the lens is shown, and a waiting seal
   calls five times and then stays larger.
 - What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
@@ -576,7 +612,11 @@ one costs as much as a seen one. So:
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
   her eleven forms.
 - `lumen/avatar/avatar.test.tsx`, `portrait.test.tsx`: the three questions and their addresses, what is sent, a form that
-  cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere.
+  cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere. What
+  comes after what: her words once she stands there, the last light that was touched, the question without her.
+- `lumen/avatar/tried.test.tsx`, `motion/shell.test.tsx`: a colour that is tried on draws nothing again, and another light or
+  form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`: three films at
+  a time. `settings/reads.test.ts`: a read that brings no news tells nobody.
 - `lumen/shell/window.test.tsx`: no controls where the system draws a frame, what each does, what the strip moves.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.

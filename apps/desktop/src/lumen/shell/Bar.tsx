@@ -3,13 +3,14 @@
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
 // is on the stage, as in the prototype), her page beside Setup, and Pages: the twins, devices and Settings, each a place of its own.
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { AthenaForm, SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { byUse, isClosed, useMain } from "../../main/store";
 import { dateFormat } from "../locale/format";
 import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
+import { inOtherLight } from "../motion/light";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { Portrait } from "../avatar/Portrait";
 import { ARABIC } from "../setup/arabic";
@@ -39,7 +40,7 @@ export interface BarProps {
   onBlueprintKey: () => void;
 }
 
-export function Bar({ project, stage, reply, palette, form, seal, blueprint, onBlueprintKey }: BarProps) {
+export const Bar = memo(function Bar({ project, stage, reply, palette, form, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
   const locale = useLocale();
   const navigate = useMain((s) => s.navigate);
@@ -122,7 +123,7 @@ export function Bar({ project, stage, reply, palette, form, seal, blueprint, onB
       </div>
     </header>
   );
-}
+});
 
 function Projects({ project }: { project: SpaceSummary | null }) {
   const spaces = useMain((s) => s.spaces);
@@ -324,7 +325,7 @@ function Look({ palette }: { palette: Palette }) {
               className="lm-opt"
               aria-pressed={v === palette}
               onClick={() => {
-                set("palette", v);
+                void inOtherLight(() => set("palette", v));
                 closePop();
               }}
             >

@@ -2,7 +2,7 @@
 // suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
 // click on the stage points at a thing, and the question carries it.
 
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
@@ -322,7 +322,7 @@ export function clock(iso: string): string {
   return clockOf(iso);
 }
 
-export const Dock = forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement }>(function Dock({ project, reply }, handle) {
+export const Dock = memo(forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement }>(function Dock({ project, reply }, handle) {
   return (
     <footer className="lm-dock" data-lm-dock="">
       <div className="lm-dock__voice">{reply === "corner" ? <Corner /> : null}</div>
@@ -330,4 +330,4 @@ export const Dock = forwardRef<AskHandle, { project: SpaceSummary | null; reply:
       <SigCard project={project} />
     </footer>
   );
-});
+}));

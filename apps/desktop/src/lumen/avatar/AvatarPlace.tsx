@@ -2,35 +2,41 @@
 // at a time under her line, exactly as the first meeting asks (docs/features/first-meeting.md). Everything is kept the
 // moment it is chosen and the whole window wears it at once, so there is nothing to save here and nothing to lose.
 // The page fills the window behind the bar; only the dock makes room for what hangs from the line.
+//
+// One thing follows the other (docs/features/lumen.md, "One after the other"): what the hand touched answers first,
+// then she comes, then she speaks, and the light behind the window goes last (theme/palettes.css).
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import { useMain } from "../../main/store";
 import { toHash } from "../../main/route";
 import { motionStilled } from "../../ui/look";
-import { t } from "../locale/t";
+import { t, type MessageKey } from "../locale/t";
 import { FORMS } from "../meeting/forms";
 import { LIGHT_OF, lightAt, PALETTE_OF } from "../meeting/lights";
 import { Words } from "../meeting/page/Words";
 import { useView } from "../meeting/page/part";
-import type { AthenaForm } from "../meeting/types";
+import type { AthenaForm, Light } from "../meeting/types";
 import type { RowAt } from "../meeting/seats/hung";
 import { createView } from "../meeting/view";
-import { choosePref, letGo, tryOn, type Accent } from "../prefs";
+import { choosePref, letGo, useTrying, type Accent } from "../prefs";
 import { useWrites } from "../settings/reads";
 import type { StageProps } from "../shell/types";
 import "../meeting/page/meeting.css";
 import "../meeting/page/decks.css";
 import { ColourDeck, FormDeck, LightDeck, type LightPick } from "./Decks";
 import { createHer, type Her } from "./her";
-import { useNow } from "./now";
+import { useByClock, useKept } from "./now";
 import { STEP, STEPS, stepOf, type AvatarStep } from "./steps";
+import { useTried } from "./tried";
 import { hueName } from "./wheel";
 import { worn } from "./worn";
 import "./page.css";
 
 /** What hangs there goes back into the line before the next comes out of it. */
 const ROLLS_UP_MS = 340;
+/** The question and what hangs under it wait for her, but no longer than this. */
+const PATIENCE_MS = 900;
 
 /** The question whose cards hang there, and how far they are. */
 function useHung(step: AvatarStep, ready: boolean): { shown: AvatarStep; hang: RowAt } {
@@ -49,9 +55,16 @@ function useHung(step: AvatarStep, ready: boolean): { shown: AvatarStep; hang: R
   return now;
 }
 
+/** The person's colour by its name, also one that is only tried on: nothing else of the page is drawn for that. */
+function ColourName({ kept }: { kept: Accent }) {
+  const accent = useTrying((s) => s.accent) ?? kept;
+  return <>{accent === "own" ? t("avatar.hue.own") : t(hueName(accent))}</>;
+}
+
 export function AvatarPlace({ step: address }: StageProps) {
   const step = stepOf(address);
-  const { kept, seen, byClock } = useNow();
+  const kept = useKept();
+  const byClock = useByClock();
   const { form, accent } = kept;
   const light = LIGHT_OF[kept.palette];
   const root = useRef<HTMLElement>(null);
@@ -63,12 +76,24 @@ export function AvatarPlace({ step: address }: StageProps) {
   const [her, setHer] = useState<Her | null>(null);
   /** She is on her way: whoever stands there stays until she is ready. */
   const [calls, setCalls] = useState<AthenaForm | null>(null);
+  /** She stands there, or she was waited for long enough. */
+  const [met, setMet] = useState(false);
+  /** What she says once she stands there, if it is still she, and still what the page is about. */
+  const line = useRef<{ at: AvatarStep; of: AthenaForm; says: string } | null>(null);
+  /** The light that is on its way: the last one that was touched counts, not the one the page still stands in. */
+  const wants = useRef<LightPick | null>(null);
   const writes = useWrites();
   const calm = motionStilled();
   const lay = useView(view, (v) => v.lay);
-  const { shown, hang } = useHung(step, her !== null);
-  const now = useRef({ form, light, step });
-  now.current = { form, light, step };
+  const { shown, hang } = useHung(step, met);
+  useTried(root, accent);
+  const now = useRef({ form, light, step, met });
+  now.current = { form, light, step, met };
+  const lineNow = () => {
+    const [said, { form, step }] = [line.current, now.current];
+    line.current = null;
+    return said?.at === step && said.of === form ? said.says : null;
+  };
 
   useEffect(() => {
     let made: Her | null = null;
@@ -80,8 +105,8 @@ export function AvatarPlace({ step: address }: StageProps) {
     return () => {
       clearTimeout(soon);
       setHer(null);
+      setMet(false);
       made?.dispose();
-      tryOn({});
     };
   }, [view]);
 
@@ -89,15 +114,18 @@ export function AvatarPlace({ step: address }: StageProps) {
     if (!her) return;
     const size = () => her.resize();
     window.addEventListener("resize", size);
-    return () => window.removeEventListener("resize", size);
+    const enough = setTimeout(() => setMet(true), PATIENCE_MS);
+    return () => {
+      window.removeEventListener("resize", size);
+      clearTimeout(enough);
+    };
   }, [her]);
 
-  // each question has its place, and she asks it
+  // each question has its place, and she asks it once she is there
+  useLayoutEffect(() => her?.go(STEP[step].place), [her, step]);
   useLayoutEffect(() => {
-    if (!her) return;
-    her.go(STEP[step].place);
-    her.say(t(STEP[step].asks));
-  }, [her, step]);
+    if (met) her?.say(lineNow() ?? t(STEP[step].asks));
+  }, [her, step, met]);
 
   // whoever is kept stands there, also when she was chosen in Settings or in the other window
   useEffect(() => {
@@ -107,39 +135,48 @@ export function AvatarPlace({ step: address }: StageProps) {
     void her.wear(form).then((came) => {
       if (!mine || came === "late") return;
       setCalls(null);
-      if (came === "none") her.say(t("meet.line.form.no"));
+      if (came === "none") line.current = { at: now.current.step, of: form, says: t("meet.line.form.no") };
+      if (!now.current.met) return setMet(true);
+      const says = lineNow();
+      if (says) her.say(says);
     });
     return () => {
       mine = false;
     };
   }, [her, form]);
   useEffect(() => her?.follow(light), [her, light]);
+  useEffect(() => void (wants.current = null), [light, byClock]);
 
   const chooseForm = (next: AthenaForm) => {
     if (next === form) return;
     setCalls(next);
-    her?.say(t(`meet.line.form.${next}`));
+    line.current = { at: step, of: next, says: t(`meet.line.form.${next}`) };
     void writes.run("form", () => choosePref("form", next));
   };
 
   const chooseLight = (pick: LightPick, x: number) => {
-    if (pick === (byClock ? "clock" : light)) return;
+    if (pick === (wants.current ?? (byClock ? "clock" : light))) return;
+    wants.current = pick;
+    const breaks = async (to: Light, put: () => void, says: MessageKey) => {
+      if (!her) return put();
+      if (await her.light(to, put, x)) her.say(t(says));
+    };
     if (pick === "clock") {
       // the settings say when the clock takes over, and then the light of this hour breaks
       void writes.run("light", async () => {
-        const settings = await api.setLook({ light_by: "clock" });
-        her?.say(t("meet.line.l.sun.a"));
+        const settings = await api.setLook({ light_by: "clock" }).catch((e) => {
+          wants.current = null;
+          throw e;
+        });
         const put = () => {
           useMain.getState().putSettings(settings);
           letGo("palette");
         };
-        await (her ? her.light(lightAt(new Date()), put, x) : put());
+        await breaks(lightAt(new Date()), put, "meet.line.l.sun.a");
       });
       return;
     }
-    her?.say(t("meet.line.l.a"));
-    const put = () => void writes.run("light", () => choosePref("palette", PALETTE_OF[pick]));
-    void (her ? her.light(pick, put, x) : put());
+    void breaks(pick, () => void writes.run("light", () => choosePref("palette", PALETTE_OF[pick])), "meet.line.l.a");
   };
 
   const chooseColour = (next: Accent) => {
@@ -148,13 +185,13 @@ export function AvatarPlace({ step: address }: StageProps) {
     void writes.run("colour", () => choosePref("accent", next));
   };
 
-  const value: Record<AvatarStep, string> = {
+  const value: Record<AvatarStep, ReactNode> = {
     form: t(FORMS[form].name),
     light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
-    colour: seen.accent === "own" ? t("avatar.hue.own") : t(hueName(seen.accent)),
+    colour: <ColourName kept={accent} />,
   };
   const refused = writes.refused[step];
-  const wears = worn(seen);
+  const wears = worn(kept);
 
   return (
     <section

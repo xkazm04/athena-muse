@@ -663,9 +663,36 @@
   --lm-her-ring: oklch(0.83 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-2, 180) / 0.4);
 }
 
-/* Palettes move nothing; the block is here because every Lumen sheet carries one. */
+/* When another of her stands there, she comes first, and her light goes over the page behind her once she is there:
+ * three colours that turn into three others, in steps, for each step draws the blur again. When the light of the day
+ * changes everything changes at once (meeting/stage/dawn.ts), this too. */
+@property --lm-aurora-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lm-aurora-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lm-aurora-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+[data-lumen][data-her] .lm-aurora {
+  transition-property: --lm-aurora-1, --lm-aurora-2, --lm-aurora-3;
+  transition-duration: var(--lm-t-light);
+  transition-timing-function: steps(24);
+  transition-delay: 0.6s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] {
-    --lm-still: 1;
+  [data-lumen][data-her] .lm-aurora {
+    transition: none;
   }
 }

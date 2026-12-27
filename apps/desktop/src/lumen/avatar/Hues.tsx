@@ -1,10 +1,11 @@
 // The colours that have a name, and the palette's own (ADR 0115): one radio group, on her page and in Settings.
 // Where the page has the line for them, each hangs at its own place on the wheel (`along`). A hand that rests on
-// one shows it on the whole window; nothing is kept until it is chosen.
+// one shows it on the whole window (tried.ts); nothing is kept until it is chosen.
 
-import { useRef, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { dirOf, getLocale, t } from "../locale/t";
-import { tryOn, type Accent } from "../prefs";
+import type { Accent } from "../prefs";
+import { lookAt, lookAway } from "./tried";
 import { HUES } from "./wheel";
 import "./hues.css";
 
@@ -17,6 +18,7 @@ interface Props {
 
 export function Hues({ accent, label, along, onChoose }: Props) {
   const group = useRef<HTMLDivElement>(null);
+  useEffect(() => lookAway, []);
   const all: { value: Accent; name: string }[] = [{ value: "own", name: t("avatar.hue.own") }, ...HUES.map(({ hue, name }) => ({ value: hue, name: t(name) }))];
   // a hue between two names is on none of them: the keyboard starts at the first
   const on = Math.max(0, all.findIndex((c) => c.value === accent));
@@ -43,12 +45,12 @@ export function Hues({ accent, label, along, onChoose }: Props) {
           className="lm-hue"
           data-own={value === "own" ? "" : undefined}
           style={value === "own" ? undefined : ({ "--lm-hue-at": value } as CSSProperties)}
-          onPointerEnter={() => tryOn({ accent: value })}
-          onPointerLeave={() => tryOn({})}
-          onFocus={(e) => e.currentTarget.matches(":focus-visible") && tryOn({ accent: value })}
-          onBlur={() => tryOn({})}
+          onPointerEnter={() => lookAt(value)}
+          onPointerLeave={() => lookAt(null)}
+          onFocus={(e) => e.currentTarget.matches(":focus-visible") && lookAt(value)}
+          onBlur={() => lookAt(null)}
           onClick={() => {
-            tryOn({});
+            lookAway();
             onChoose(value);
           }}
         >

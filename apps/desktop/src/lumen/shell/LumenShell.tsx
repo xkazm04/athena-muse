@@ -3,7 +3,7 @@
 // a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
 // the threads, the floating reply and the trusted frame.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type MouseEvent } from "react";
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -12,8 +12,10 @@ import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { ShownRouteProvider, usePassage } from "../motion/passage";
 import { loadNeeds, useNeeds } from "../needs/store";
+import { useKept } from "../avatar/now";
+import { useTried } from "../avatar/tried";
 import { worn } from "../avatar/worn";
-import { persistToSettings, resolvePrefs, setPrefsPersist, useLightBy, useLocalPrefs, useTrying } from "../prefs";
+import { persistToSettings, setPrefsPersist, useLightBy } from "../prefs";
 import { ServiceLine } from "../service/ServiceLine";
 import "../stages";
 import { wornBy } from "../theme/character";
@@ -122,15 +124,10 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
   const active = useMain((s) => s.active);
-  const settings = useMain((s) => s.settings);
   const navigate = useMain((s) => s.navigate);
   const waitingCount = useMain((s) => s.waiting.length);
-  const local = useLocalPrefs((s) => s.local);
-  const session = useLocalPrefs((s) => s.session);
-  useLightBy(settings?.look?.light_by);
-  // what they are only looking at, on her page, the whole window wears
-  const trying = useTrying();
-  const prefs = { ...resolvePrefs(settings, local, session), ...trying };
+  useLightBy(useMain((s) => s.settings?.look?.light_by));
+  const prefs = useKept();
   const locale = useLocale();
   // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
   useEffect(() => setPrefsPersist(persistToSettings), []);
@@ -196,6 +193,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // starts again at the bar, not where the old stage stood.
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
+  // a colour they are only looking at, the whole window wears; a project's pages wear the project's
+  useTried(frameRef, prefs.accent, !project);
   const clearedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (clearedFor.current !== stageId) {
@@ -338,7 +337,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         onClickCapture={onClickCapture}
       >
         <div className="lm-atmo" aria-hidden="true">
-          <div className="lm-aurora">
+          {/* another of her fades into it (palettes.css); to and from a project's light it changes with the page */}
+          <div key={project ? "project" : "hers"} className="lm-aurora">
             <i />
             <i />
             <i />
@@ -356,7 +356,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           form={prefs.form}
           seal={seal}
           blueprint={owner?.blueprint ?? "none"}
-          onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
+          onBlueprintKey={pressBlueprint}
         />
         <ServiceLine />
         <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
@@ -364,7 +364,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
-                <Stage {...props} />
+                <Page Stage={Stage} {...props} />
               </ShownRouteProvider>
             ) : (
               <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
@@ -399,6 +399,14 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
     </LumenContext.Provider>
   );
 }
+
+const pressBlueprint = () => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }));
+
+/** The page on the stage. It follows what it shows by itself, so a frame that is drawn again (a menu opens, she begins
+ *  to speak, the window takes another colour) leaves it as it is. */
+const Page = memo(function Page({ Stage, ...props }: StageProps & { Stage: ComponentType<StageProps> }) {
+  return <Stage {...props} />;
+});
 
 /** Nothing to put on the stage: still reading, no projects yet, or the project in the address is gone. */
 function Elsewhere({ missing, none, problem }: { missing: boolean; none: boolean; problem: string }) {

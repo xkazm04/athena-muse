@@ -5,6 +5,7 @@
 
 import films from "../films.json";
 import type { AthenaForm, Light } from "../types";
+import type { Unpacker } from "./unpack";
 
 const { width: W, height: H, columns: COLUMNS, moments: MOMENTS } = films;
 const ROWS = Math.ceil(MOMENTS / COLUMNS);
@@ -41,6 +42,7 @@ export class Reel {
   constructor(
     readonly form: AthenaForm,
     readonly light: Light,
+    private readonly unpacker: Unpacker,
   ) {}
 
   /** The moment at which she is all there with her eyes closed. */
@@ -60,7 +62,8 @@ export class Reel {
       const answer = await fetch(addressOf(this.form, this.light));
       if (!answer.ok) return false;
       const file = await answer.blob();
-      const still = await createImageBitmap(file, ...cell(this.rest), W, H);
+      const still = await this.unpacker.run(file, { cut: [...cell(this.rest), W, H] }, () => !this.gone);
+      if (!still) return false;
       if (this.gone) {
         still.close();
         return false;
@@ -74,10 +77,11 @@ export class Reel {
 
   /** Unpacks the film, so that it can run. A larger one takes the place of a smaller one. */
   async open(size: number): Promise<void> {
-    if (!this.file || size <= this.size) return;
+    const { file } = this;
+    if (!file || size <= this.size) return;
     this.size = size;
-    const how: ImageBitmapOptions = { resizeWidth: W * COLUMNS * size, resizeHeight: H * ROWS * size, resizeQuality: "medium" };
-    const film = await createImageBitmap(this.file, size === WHOLE ? {} : how).catch(() => null);
+    const how = size === WHOLE ? {} : { size: [W * COLUMNS * size, H * ROWS * size] as const };
+    const film = await this.unpacker.run(file, how, () => this.size === size, size === WHOLE);
     if (this.size !== size) return film?.close();
     this.film?.close();
     this.film = film;

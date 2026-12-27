@@ -1,20 +1,21 @@
-// What she and the app wear right now: the person's choices, with what they are only trying on over them.
+// What she and the app wear right now: the person's choices as they are kept. What is only tried on lies over them
+// and never comes through here (tried.ts).
 
+import { useShallow } from "zustand/react/shallow";
 import { useMain } from "../../main/store";
-import { resolvePrefs, useLocalPrefs, useTrying, type LumenPrefs } from "../prefs";
+import { resolvePrefs, useClockTurn, useLocalPrefs, type LumenPrefs } from "../prefs";
 
-export interface Now {
-  /** As they are kept. */
-  kept: LumenPrefs;
-  /** As the window shows them. */
-  seen: LumenPrefs;
-  /** Their clock decides the light. */
-  byClock: boolean;
+/** The choices, and the same object until one of them is another one: settings that come back as they were chosen
+ *  draw nothing again. */
+export function useKept(): LumenPrefs {
+  useClockTurn();
+  const local = useLocalPrefs((s) => s.local);
+  const session = useLocalPrefs((s) => s.session);
+  return useMain(useShallow((s) => resolvePrefs(s.settings, local, session)));
 }
 
-export function useNow(): Now {
-  const settings = useMain((s) => s.settings);
-  const { local, session } = useLocalPrefs();
-  const kept = resolvePrefs(settings, local, session);
-  return { kept, seen: { ...kept, ...useTrying() }, byClock: settings?.look?.light_by === "clock" && session.palette === undefined };
+/** Their clock decides the light. */
+export function useByClock(): boolean {
+  const chosen = useLocalPrefs((s) => s.session.palette !== undefined);
+  return useMain((s) => s.settings?.look?.light_by === "clock") && !chosen;
 }

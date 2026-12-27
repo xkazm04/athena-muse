@@ -65,6 +65,7 @@ export class Daybreak {
   private readonly sheet: CSSStyleSheet | null;
   private on: ViewTransition | null = null;
   private wish: Wish | null = null;
+  private over: Promise<void> = Promise.resolve();
 
   constructor(private readonly calm: boolean) {
     this.sheet = typeof CSSStyleSheet === "function" && "replaceSync" in CSSStyleSheet.prototype ? new CSSStyleSheet() : null;
@@ -78,11 +79,13 @@ export class Daybreak {
     return this.on !== null;
   }
 
-  /** The last wish counts: one that comes while a light is still on its way makes it hurry, and follows it. */
-  turn(change: () => void, way: () => number, from: Point): void {
+  /** The last wish counts: one that comes while a light is still on its way makes it hurry, and follows it. Settles
+   *  when the page is itself again. */
+  turn(change: () => void, way: () => number, from: Point): Promise<void> {
     this.wish = { change, way, from };
     if (this.on) this.hurry();
-    else void this.run(false);
+    else this.over = this.run(false);
+    return this.over;
   }
 
   private async run(again: boolean): Promise<void> {
@@ -95,7 +98,8 @@ export class Daybreak {
       if (wish && way) this.change(wish);
       return;
     }
-    this.aim(wish.from);
+    // a fade breaks nowhere, and what is written on the root the browser hands down to the whole page
+    if (!this.calm) this.aim(wish.from);
     root.dataset.dawn = this.calm ? "fade" : way > 0 ? "rise" : "set";
     if (!again) this.hand.begin();
     const on = document.startViewTransition(() => this.change(wish));
@@ -110,10 +114,12 @@ export class Daybreak {
     clearTimeout(net);
     this.on = null;
     delete root.dataset.dawn;
+    delete root.dataset.dawnNow;
     return this.run(true);
   }
 
-  /** Everything is in the new light at once: nothing fades there on its own. */
+  /** Everything is in the new light at once: nothing fades there on its own. The browser works out the whole page
+   *  again when that is over, so a light that only fades keeps it for the third of a second it takes. */
   private change({ change }: Wish): void {
     const root = document.documentElement;
     root.dataset.dawnNow = "";
@@ -121,7 +127,7 @@ export class Daybreak {
       change();
       void root.offsetHeight;
     } finally {
-      requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.dawnNow));
+      if (!this.calm || !this.on) requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset.dawnNow));
     }
   }
 

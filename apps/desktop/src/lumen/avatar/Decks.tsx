@@ -1,7 +1,7 @@
 // What hangs from the line on her page (ADR 0116), one question at a time: her forms, the four lights, and the
 // person's own colour, for which the line itself is the wheel.
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { HUE_MAX } from "../../lib/contract";
 import { t } from "../locale/t";
 import { ALL_FORMS, FORMS } from "../meeting/forms";
@@ -12,10 +12,11 @@ import { useBent } from "../meeting/page/Row";
 import { Seats } from "../meeting/Seats";
 import type { AthenaForm, Light } from "../meeting/types";
 import type { RowAt } from "../meeting/seats/hung";
-import { tryOn, type Accent } from "../prefs";
+import type { Accent } from "../prefs";
 import type { Palette } from "../theme/palette";
 import type { Her } from "./her";
 import { Hues } from "./Hues";
+import { follow, lookAway } from "./tried";
 import { hueName, hueOf } from "./wheel";
 
 interface Around {
@@ -39,7 +40,7 @@ export function FormDeck({ her, light, hang, form, calls, calm, onChoose }: Arou
         calm={calm}
         label={t("meet.form.group")}
         use={t("avatar.form.here")}
-        onNear={(id) => id && her?.near(id)}
+        onNear={(id) => her?.near(id)}
         onTry={onChoose}
         onStep={step}
         onHang={onHang}
@@ -92,45 +93,61 @@ export function LightDeck({ hang, picked, onChoose }: Pick<Around, "hang"> & { p
 
 const WHO = ["you", "her", "light"] as const;
 
-/** The line is the wheel: a bead slides along it, the hues that have a name hang from it, and under them stands what
- *  the colour is for. The app around it wears each one while the bead moves. */
-export function ColourDeck({ her, hang, accent, palette, onChoose }: Pick<Around, "her" | "hang"> & { accent: Accent; palette: Palette; onChoose(accent: Accent): void }) {
+interface OnTheLine {
+  her: Her | null;
+  accent: Accent;
+  palette: Palette;
+  onChoose(accent: Accent): void;
+}
+
+/** The line itself, with the bead on it. While the bead moves only this is drawn again. */
+function Wheel({ her, accent, palette, onChoose }: OnTheLine) {
   /** Where the hand has the bead right now; null while nobody holds it. */
   const [held, setHeld] = useState<number | null>(null);
   const hue = held ?? hueOf(accent, palette);
   const own = held === null && accent === "own";
 
+  useEffect(() => lookAway, []);
+
   const slide = (to: number) => {
     setHeld(to);
-    tryOn({ accent: to });
+    follow(to);
   };
   /** It is let go: from here on it is theirs. */
   const keep = (at: HTMLInputElement) => {
     if (held === null) return;
     setHeld(null);
-    tryOn({});
+    lookAway();
     onChoose(held);
     const { left, width } = at.getBoundingClientRect();
     her?.scene.line.hit(left + (held / HUE_MAX) * width, 10, 30);
   };
 
   return (
+    <div className="lm-av-wheel" data-own={own ? "" : undefined} style={{ "--lm-hue-at": hue } as CSSProperties}>
+      <i className="lm-av-wheel__glow" aria-hidden="true" />
+      <input
+        type="range"
+        min={0}
+        max={HUE_MAX}
+        value={hue}
+        aria-label={t("avatar.wheel")}
+        aria-valuetext={own ? t("avatar.hue.own") : t(hueName(hue))}
+        onChange={(e) => slide(Number(e.target.value))}
+        onPointerUp={(e) => keep(e.currentTarget)}
+        onKeyUp={(e) => keep(e.currentTarget)}
+        onBlur={(e) => keep(e.currentTarget)}
+      />
+    </div>
+  );
+}
+
+/** The line is the wheel: a bead slides along it, the hues that have a name hang from it, and under them stands what
+ *  the colour is for. The app around it wears each one while the bead moves. */
+export function ColourDeck({ her, hang, accent, palette, onChoose }: OnTheLine & Pick<Around, "hang">) {
+  return (
     <div className="lm-mt-deck" data-deck="wheel" data-hang={hang}>
-      <div className="lm-av-wheel" data-own={own ? "" : undefined} style={{ "--lm-hue-at": hue } as CSSProperties}>
-        <i className="lm-av-wheel__glow" aria-hidden="true" />
-        <input
-          type="range"
-          min={0}
-          max={HUE_MAX}
-          value={hue}
-          aria-label={t("avatar.wheel")}
-          aria-valuetext={own ? t("avatar.hue.own") : t(hueName(hue))}
-          onChange={(e) => slide(Number(e.target.value))}
-          onPointerUp={(e) => keep(e.currentTarget)}
-          onKeyUp={(e) => keep(e.currentTarget)}
-          onBlur={(e) => keep(e.currentTarget)}
-        />
-      </div>
+      <Wheel her={her} accent={accent} palette={palette} onChoose={onChoose} />
       <Hues accent={accent} label={t("avatar.hues")} along onChoose={onChoose} />
       <div className="lm-av-for">
         <div className="lm-av-sample" aria-hidden="true">

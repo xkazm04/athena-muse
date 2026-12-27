@@ -20,11 +20,14 @@ import { AvatarPlace } from "./AvatarPlace";
 
 vi.mock("../../lib/api");
 
+/** Her files do not come. */
+let slow = false;
 const made: { scene: ReturnType<typeof quietScene>; gone: boolean }[] = [];
 vi.mock("../meeting/stage/scene", () => ({
   createScene: (_parts: unknown, { light }: { light: Light }): Scene => {
     const one = { scene: quietScene(light), gone: false };
     one.scene.dispose = () => void (one.gone = true);
+    if (slow) one.scene.stage.have = () => new Promise(() => {});
     made.push(one);
     return one.scene;
   },
@@ -56,6 +59,7 @@ beforeEach(() => {
   vi.spyOn(document, "createRange").mockReturnValue({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }) } as unknown as Range);
   localStorage.clear();
   made.length = 0;
+  slow = false;
   setLocale("en");
   resetMain();
   useLocalPrefs.getState().reread();
@@ -99,6 +103,43 @@ describe("her page", () => {
     expect(sent()).toHaveLength(1);
   });
 
+  it("lets one thing follow the other: she comes, and then she speaks", async () => {
+    await open("#avatar");
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Stone/ }));
+    await pass(1500);
+    expect([scene().stage.form, says()]).toEqual(["flock", "How do you want to see me?"]);
+    ready();
+    await pass(1500);
+    expect([scene().stage.form, says()]).toEqual(["stone", "Quiet as stone, until I talk."]);
+  });
+
+  it("asks the next question on its page, and says nothing any more about a form chosen on the last", async () => {
+    await open("#avatar");
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementation(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Stone/ }));
+    await pass(100);
+    act(() => useMain.setState({ route: parseHash("#avatar/light") }));
+    await pass(1500);
+    const asks = says();
+    ready();
+    await pass(1500);
+    expect(scene().stage.form).toBe("stone");
+    expect(says()).toBe(asks);
+  });
+
+  it("asks without her when she takes too long", async () => {
+    slow = true;
+    useMain.setState({ settings: settings(), route: parseHash("#avatar") });
+    render(<Page />);
+    await pass(600);
+    expect(says()).toBe("");
+    await pass(1500);
+    expect([scene().stage.form, says()]).toEqual([null, "How do you want to see me?"]);
+  });
+
   it("says so when she cannot be had, and names what the daemon refused", async () => {
     await open("#avatar");
     scene().stage.missing.add("ink");
@@ -107,6 +148,35 @@ describe("her page", () => {
     await pass(1500);
     expect(screen.getByRole("alert").textContent).toContain("That form is not known here.");
     expect(page().dataset.her).toBe("flock");
+  });
+
+  it("does not speak as a form that was refused once the one before stands there again", async () => {
+    await open("#avatar");
+    let refuse: (why: Error) => void = () => {};
+    vi.mocked(api.setLook).mockImplementationOnce(() => new Promise((_, no) => (refuse = no)));
+    let ready = () => {};
+    vi.spyOn(scene().stage, "have").mockImplementationOnce(() => new Promise<void>((done) => (ready = done)));
+    fireEvent.click(screen.getByRole("radio", { name: /^Stone/ }));
+    await pass(100);
+    refuse(new DaemonError(400, "bad_request", "That form is not known here."));
+    await pass(100);
+    ready();
+    await pass(1500);
+    expect([page().dataset.her, scene().stage.form]).toEqual(["flock", "flock"]);
+    expect(says()).toBe("How do you want to see me?");
+  });
+
+  it("takes the last light that was touched, and speaks once it has broken", async () => {
+    await open("#avatar/light");
+    const asks = says();
+    fireEvent.click(screen.getByRole("radio", { name: /^Day/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Dusk/ }));
+    await pass(300);
+    expect(says()).toBe(asks);
+    await pass(2500);
+    expect(sent()).toEqual([{ palette: "dune", light_by: "hand" }]);
+    expect([page().dataset.light, scene().stage.light]).toEqual(["dusk", "dusk"]);
+    expect(says()).not.toBe(asks);
   });
 
   it("breaks the chosen light at the line, over the whole window, and keeps it by hand", async () => {
@@ -134,8 +204,10 @@ describe("her page", () => {
     await open("#avatar/colour");
     const amber = screen.getByRole("radio", { name: "Amber" });
     fireEvent.pointerEnter(amber);
+    await pass(100);
     expect(page().style.getPropertyValue("--lm-own-hue")).toBe("86");
     fireEvent.pointerLeave(amber);
+    await pass(100);
     expect(page().hasAttribute("data-accent")).toBe(false);
     expect(sent()).toEqual([]);
     fireEvent.click(amber);
@@ -154,8 +226,10 @@ describe("her page", () => {
     expect(bead.getAttribute("aria-valuetext")).toBe("The light's own");
     fireEvent.change(bead, { target: { value: "300" } });
     fireEvent.change(bead, { target: { value: "330" } });
-    expect(useTrying.getState()).toEqual({ accent: 330 });
+    // the bead is there at once, and the window with one of the next pictures
     expect(bead.getAttribute("aria-valuetext")).toBe("Orchid");
+    await pass(40);
+    expect(useTrying.getState()).toEqual({ accent: 330 });
     expect(sent()).toEqual([]);
     fireEvent.pointerUp(bead);
     await pass(500);
@@ -166,6 +240,8 @@ describe("her page", () => {
   it("gives everything back when it goes, what was only tried on too", async () => {
     const { unmount } = await open("#avatar/colour");
     fireEvent.pointerEnter(screen.getByRole("radio", { name: "Rose" }));
+    await pass(100);
+    expect(useTrying.getState()).toEqual({ accent: 12 });
     unmount();
     expect(made.map((m) => m.gone)).toEqual([true]);
     expect(useTrying.getState()).toEqual({});

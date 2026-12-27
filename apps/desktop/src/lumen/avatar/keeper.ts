@@ -44,6 +44,9 @@ async function make(): Promise<Bust | null> {
   return (bust = made);
 }
 
+/** She is made already, or on her way: she can be shown at once. */
+export const isMade = (): boolean => coming !== null;
+
 /** Her canvas stands in `host` from now on. Answers how she is taken out of it again. */
 export function stand(host: HTMLElement): () => void {
   clearTimeout(leaving);

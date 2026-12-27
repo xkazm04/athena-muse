@@ -7,6 +7,7 @@ import type { AthenaForm, Light } from "../types";
 import type { Doing } from "./play";
 import { gapOf, lettersOf, placesOf, type Room, restWidth, widthsFor } from "./row";
 import { Seat } from "./seat";
+import { Unpacker } from "./unpack";
 
 export { sagOf } from "./seat";
 
@@ -54,6 +55,7 @@ export class HungRow {
   private frame = 0;
   private last = 0;
   private closed = false;
+  private readonly unpacker = new Unpacker();
   private readonly watch: ResizeObserver | null;
   private readonly c: CanvasRenderingContext2D | null;
 
@@ -71,12 +73,18 @@ export class HungRow {
     this.c = canvas.getContext("2d");
     this.watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => this.measure());
     this.watch?.observe(root);
+    addEventListener("resize", this.measured);
   }
+
+  /** Another window can move the row without making it larger. */
+  private readonly measured = () => this.measure();
 
   set(goal: RowGoal): void {
     const before = this.goal;
     this.goal = goal;
-    this.measure();
+    // the browser says when the row has another size, and says it once the page is laid out: asked here, it would lay
+    // out the page for this, after every change anywhere on it
+    if (!this.watch) this.measure();
     this.keep(goal.forms);
     this.aim();
     for (const s of this.seats) void this.bring(s);
@@ -88,7 +96,9 @@ export class HungRow {
     this.closed = true;
     cancelAnimationFrame(this.frame);
     this.watch?.disconnect();
+    removeEventListener("resize", this.measured);
     for (const s of this.seats) s.dispose();
+    this.unpacker.dispose();
     this.seats = [];
     this.canvas.width = this.canvas.height = 1;
     this.tell.hang([]);
@@ -105,7 +115,7 @@ export class HungRow {
   }
 
   private seat(form: AthenaForm): Seat {
-    const s = new Seat(form, () => this.go());
+    const s = new Seat(form, () => this.go(), this.unpacker);
     s.width.at = restWidth(this.goal!.forms.length, this.room);
     return s;
   }

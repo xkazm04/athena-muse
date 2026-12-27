@@ -5,16 +5,19 @@
 // the next run agree; each is painted at once, and a refusal shows beside its control while the stored choice
 // shows again. `#avatar` asks for the first three with her on the stage (lumen/avatar).
 
+import { useState } from "react";
 import * as api from "../../lib/api";
 import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook, motionStilled } from "../../ui/look";
 import { t, type Locale, type MessageKey } from "../locale/t";
 import { Hues } from "../avatar/Hues";
+import { useByClock, useKept } from "../avatar/now";
 import { ALL_FORMS, FORMS } from "../meeting/forms";
 import { LIGHT_OF } from "../meeting/lights";
 import { Seats } from "../meeting/Seats";
-import { REPLY_PLACEMENTS, choosePref, letGo, resolvePrefs, useLocalPrefs, type ReplyPlacement } from "../prefs";
+import { inOtherLight } from "../motion/light";
+import { REPLY_PLACEMENTS, choosePref, letGo, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { Glance, Options, Refused, Section, type Choice } from "./parts";
 import { useWrites } from "./reads";
@@ -55,19 +58,27 @@ export function Swatch({ palette }: { palette: Palette }) {
   );
 }
 
-/** The palette and the language as the person chose them: this session's, else the stored, else this window's. */
-function usePrefs() {
-  const view = useMain((s) => s.settings);
-  const local = useLocalPrefs((s) => s.local);
-  const session = useLocalPrefs((s) => s.session);
-  return resolvePrefs(view, local, session);
+/** What the panel says at L0. It follows the choices by itself, so that they do not draw all of Settings again. */
+function LookGlance({ look }: { look: Look }) {
+  const prefs = useKept();
+  return (
+    <Glance
+      figure={
+        <>
+          <Swatch palette={prefs.palette} />
+          <b>{t(PALETTE_INFO[prefs.palette].name)}</b>
+          <small lang={LANGUAGE[prefs.locale].lang}>{LANGUAGE[prefs.locale].native}</small>
+        </>
+      }
+      line={t("settings.look.line", { replies: t(REPLY[prefs.reply][0]), theme: t(THEME[look.theme][0]), scale: t(SCALE[look.type_scale][0]) })}
+    />
+  );
 }
 
 export function useLookItem(): ItemDef {
   const view = useMain((s) => s.settings);
   const problem = useMain((s) => s.settingsProblem);
   const loadSettings = useMain((s) => s.loadSettings);
-  const prefs = usePrefs();
   return {
     id: "look",
     title: t("settings.look.title"),
@@ -77,18 +88,7 @@ export function useLookItem(): ItemDef {
     state: !view ? (problem ? "error" : "loading") : problem ? "partial" : "ready",
     problem,
     retry: () => void loadSettings(),
-    glance: view ? (
-      <Glance
-        figure={
-          <>
-            <Swatch palette={prefs.palette} />
-            <b>{t(PALETTE_INFO[prefs.palette].name)}</b>
-            <small lang={LANGUAGE[prefs.locale].lang}>{LANGUAGE[prefs.locale].native}</small>
-          </>
-        }
-        line={t("settings.look.line", { replies: t(REPLY[prefs.reply][0]), theme: t(THEME[view.look.theme][0]), scale: t(SCALE[view.look.type_scale][0]) })}
-      />
-    ) : null,
+    glance: view ? <LookGlance look={view.look} /> : null,
     detail: () => <LookDetail />,
     about: () => <LookAbout />,
   };
@@ -98,16 +98,20 @@ function LookDetail() {
   const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
   const loadSettings = useMain((s) => s.loadSettings);
-  const prefs = usePrefs();
-  const session = useLocalPrefs((s) => s.session);
+  const prefs = useKept();
+  const byClock = useByClock();
+  const [forms] = useState(() => ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) })));
   const writes = useWrites();
   if (!view) return null;
   /** By their clock, or one palette by hand, which then holds. */
   const chooseLight = (value: Palette | "clock") =>
     void writes.run("palette", async () => {
-      if (value !== "clock") return choosePref("palette", value);
-      putSettings(await api.setLook({ light_by: "clock" }));
-      letGo("palette");
+      if (value !== "clock") return inOtherLight(() => choosePref("palette", value));
+      const settings = await api.setLook({ light_by: "clock" });
+      return inOtherLight(() => {
+        putSettings(settings);
+        letGo("palette");
+      });
     });
   const chooseLocale = (value: Locale) => void writes.run("locale", () => choosePref("locale", value));
   // The look is painted before it is written: the person is looking at the result.
@@ -125,7 +129,6 @@ function LookDetail() {
     ...PALETTES.map((p) => ({ value: p, label: t(PALETTE_INFO[p].name), hint: t(PALETTE_INFO[p].sub), mark: <Swatch palette={p} /> })),
     { value: "clock" as const, label: t("settings.look.palette.clock"), hint: t("settings.look.palette.clock.hint"), mark: <Swatch palette={prefs.palette} /> },
   ];
-  const byClock = view.look.light_by === "clock" && session.palette === undefined;
   const { form } = prefs;
   const languages: Choice<Locale>[] = (Object.keys(LANGUAGE) as Locale[]).map((l) => ({
     value: l,
@@ -144,7 +147,7 @@ function LookDetail() {
         {/* the row of the first meeting: the one who is with you has left her seat */}
         <div className="lm-st-forms">
           <Seats
-            forms={ALL_FORMS.map((id) => ({ id, name: t(FORMS[id].name) }))}
+            forms={forms}
             light={LIGHT_OF[prefs.palette]}
             chosen={form}
             tried={null}

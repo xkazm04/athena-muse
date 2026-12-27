@@ -7,6 +7,7 @@ import type { AthenaForm, Light } from "../types";
 import { type Doing, Play } from "./play";
 import { Reel, SMALL, WHOLE } from "./reel";
 import { heightOf, OVER, TALL } from "./row";
+import type { Unpacker } from "./unpack";
 
 /** Px the line bends under a seat, and how much more under the one the hand is on. */
 const SAG = 5;
@@ -49,11 +50,15 @@ export class Seat {
   /** The light before this one, until it has given way. */
   private was: Reel | null = null;
   private mix = 1;
+  /** The film that is on its way. One for a light that has gone meanwhile is not waited for. */
+  private coming: Reel | null = null;
 
   /** `changed`: something came that has to be drawn. */
   constructor(
     readonly form: AthenaForm,
     private readonly changed: () => void,
+    /** Everybody in the row shares it. */
+    private readonly unpacker: Unpacker,
   ) {}
 
   /** The line carries her, or the mark she left behind. */
@@ -65,14 +70,16 @@ export class Seat {
   async bring(light: Light): Promise<boolean | null> {
     if (light === this.light) return null;
     this.light = light;
-    const reel = new Reel(this.form, light);
+    this.coming?.dispose();
+    const reel = (this.coming = new Reel(this.form, light, this.unpacker));
     const there = await reel.load();
     // whoever is awake in the old light is awake in the new one from its first picture on
-    if (there && light === this.light) await this.unpack(reel);
-    if (light !== this.light) {
+    if (there && reel === this.coming) await this.unpack(reel);
+    if (reel !== this.coming) {
       reel.dispose();
       return null;
     }
+    this.coming = null;
     this.was?.dispose();
     this.was = this.reel;
     this.reel = there ? reel : null;
@@ -105,6 +112,8 @@ export class Seat {
 
   dispose(): void {
     this.light = null;
+    this.coming?.dispose();
+    this.coming = null;
     this.reel?.dispose();
     this.was?.dispose();
     this.reel = this.was = null;

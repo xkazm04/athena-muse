@@ -4,7 +4,7 @@
 // settings view when it carries the field, else what this window kept, else the default. A choice is kept
 // here and handed to `persist`, which the shell wires to the settings routes (`persistToSettings`).
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { create } from "zustand";
 import { setLocale as setLocaleSetting, setLook } from "../lib/api";
 import { HUE_MAX, type AthenaForm, type LookBody, type SettingsView } from "../lib/contract";
@@ -192,9 +192,12 @@ export async function choosePref<K extends keyof LumenPrefs>(key: K, value: Lume
   }
 }
 
-/** Draws again when the person's clock comes to the next light, and keeps on this computer who decides it. */
+/** How often the person's clock has come to another light. Whoever shows the choices reads it (avatar/now.ts): the
+ *  settings stay as they are and only mean something else from then on. */
+export const useClockTurn = create<{ n: number }>()(() => ({ n: 0 }));
+
+/** Tells when the person's clock comes to the next light, and keeps on this computer who decides it. */
 export function useLightBy(by: "hand" | "clock" | undefined): void {
-  const [, turn] = useState(0);
   useEffect(() => {
     if (by === undefined) return;
     keepLightBy(by);
@@ -202,7 +205,7 @@ export function useLightBy(by: "hand" | "clock" | undefined): void {
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
       clearTimeout(timer);
-      turn((n) => n + 1);
+      useClockTurn.setState(({ n }) => ({ n: n + 1 }));
       timer = setTimeout(next, untilNextLight(new Date()) + 500);
     };
     next();
@@ -224,11 +227,10 @@ export function letGo(key: keyof LumenPrefs): void {
 }
 
 /**
- * What the person is only looking at (her page, `lumen/avatar`): the whole window wears it, nothing is kept,
- * and it is gone when they look away. It stands over everything that was chosen.
+ * The colour the person is only looking at (`lumen/avatar/tried.ts`): the whole window wears it, nothing is kept, and
+ * it is gone when they look away. It stands over the one that was chosen.
  */
-export const useTrying = create<Partial<Pick<LumenPrefs, "palette" | "accent">>>()(() => ({}));
-export const tryOn = (what: Partial<Pick<LumenPrefs, "palette" | "accent">>): void => useTrying.setState(what, true);
+export const useTrying = create<{ accent?: Accent }>()(() => ({}));
 
 interface LocalPrefsState {
   /** What this window kept, read once. */

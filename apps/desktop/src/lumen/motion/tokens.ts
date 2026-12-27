@@ -16,6 +16,8 @@ export const TIME = {
   settle: 0.3,
   /** One part after the other. */
   step: 0.07,
+  /** Her light, behind everything, when somebody else stands there. It comes last (theme/palettes.css). */
+  light: 1.4,
 } as const;
 
 export const EASE: { settle: Ease; leave: Ease } = {

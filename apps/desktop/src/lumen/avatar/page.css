@@ -7,6 +7,11 @@
   background: var(--lm-bg);
 }
 
+/* The window's own light lies behind this page, where nobody sees it, and a blur is drawn all the same. */
+[data-lumen][data-stage="avatar"] > .lm-atmo {
+  visibility: hidden;
+}
+
 /* Her world is painted on a ground of its own. By night and at dusk only what is brighter than the app's ground is
  * light, by day only what is darker is ink: the ground itself is never seen twice. */
 [data-lumen].lm-av > .lm-mt-behind {
@@ -202,6 +207,11 @@
 [data-lumen] .lm-av-sample__row {
   display: flex;
   gap: 8px;
+}
+
+/* a picture of buttons: they take each colour with the bead, not a moment after it */
+[data-lumen] .lm-av-sample .lm-btn {
+  transition: none;
 }
 
 [data-lumen] .lm-av-who {

@@ -29,6 +29,9 @@ export interface ReadStore<T> extends Read<T> {
   reset: () => void;
 }
 
+/** The same answer once more is no news: whoever shows it is not drawn again. */
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
 /** One read of the daemon, shared by whatever shows it; a second load while one is out waits for it. */
 export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<ReadStore<T>>> {
   let out: Promise<void> | null = null;
@@ -41,8 +44,9 @@ export function createRead<T>(fetch: () => Promise<T>): UseBoundStore<StoreApi<R
       if (get().value === null) set({ state: "loading" });
       out = (async () => {
         try {
-          const value = await fetch();
-          set({ state: "ready", value: value ?? null, problem: "" });
+          const value = (await fetch()) ?? null;
+          const was = get();
+          if (was.state !== "ready" || was.problem || !same(was.value, value)) set({ state: "ready", value, problem: "" });
         } catch (e) {
           set({ state: "error", problem: reasonOf(e) });
         } finally {

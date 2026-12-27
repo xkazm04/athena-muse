@@ -51,6 +51,31 @@ afterEach(() => {
 });
 
 describe("the row as it hangs", () => {
+  it("is measured by the browser when its room changes, and not with everything it is told", () => {
+    fakeFilms();
+    let says = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(told: () => void) {
+        says = told;
+      }
+      observe() {}
+      disconnect() {}
+    });
+    const { row } = hangUp();
+    const root = document.body.lastElementChild!;
+    const measured = vi.spyOn(root, "getBoundingClientRect");
+    row.set(ASLEEP);
+    row.set({ ...ASLEEP, near: 2 });
+    expect(measured).not.toHaveBeenCalled();
+    says();
+    expect(measured).toHaveBeenCalledOnce();
+    dispatchEvent(new Event("resize"));
+    expect(measured).toHaveBeenCalledTimes(2);
+    row.dispose();
+    dispatchEvent(new Event("resize"));
+    expect(measured).toHaveBeenCalledTimes(2);
+  });
+
   it("comes to rest whatever happens while the films are still coming", async () => {
     for (let seed = 1; seed <= 60; seed++) {
       const { under, oneIn } = dice(seed * 7919);

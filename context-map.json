@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 41,
-    "files": 1886
+    "files": 1895
   },
   "groups": [
     {
@@ -1906,6 +1906,7 @@
         "apps/desktop/src/lumen/settings/people/people.css",
         "apps/desktop/src/lumen/settings/people/people.test.tsx",
         "apps/desktop/src/lumen/settings/reads.ts",
+        "apps/desktop/src/lumen/settings/reads.test.ts",
         "apps/desktop/src/lumen/settings/sent.tsx",
         "apps/desktop/src/lumen/settings/settings.css",
         "apps/desktop/src/lumen/settings/settings.test.tsx",
@@ -2078,6 +2079,9 @@
         "apps/desktop/src/lumen/meeting/seats/row.test.ts",
         "apps/desktop/src/lumen/meeting/seats/row.ts",
         "apps/desktop/src/lumen/meeting/seats/seat.ts",
+        "apps/desktop/src/lumen/meeting/seats/unpack.ts",
+        "apps/desktop/src/lumen/meeting/seats/unpack.worker.ts",
+        "apps/desktop/src/lumen/meeting/seats/unpack.test.ts",
         "apps/desktop/src/lumen/meeting/seats/seats.css",
         "apps/desktop/src/lumen/meeting/seats/testing/films.ts",
         "apps/desktop/src/lumen/meeting/seats/testing/page.tsx",
@@ -2325,7 +2329,9 @@
         "apps/desktop/src/lumen/motion/inside.test.tsx",
         "apps/desktop/src/lumen/motion/motion.css",
         "apps/desktop/src/lumen/motion/move.test.ts",
+        "apps/desktop/src/lumen/motion/light.test.ts",
         "apps/desktop/src/lumen/motion/move.ts",
+        "apps/desktop/src/lumen/motion/light.ts",
         "apps/desktop/src/lumen/motion/panel.ts",
         "apps/desktop/src/lumen/motion/passage.test.tsx",
         "apps/desktop/src/lumen/motion/passage.tsx",
@@ -2421,6 +2427,7 @@
         "apps/desktop/src/lumen/avatar/Hues.tsx",
         "apps/desktop/src/lumen/avatar/Portrait.tsx",
         "apps/desktop/src/lumen/avatar/avatar.test.tsx",
+        "apps/desktop/src/lumen/avatar/tried.test.tsx",
         "apps/desktop/src/lumen/avatar/bust.ts",
         "apps/desktop/src/lumen/avatar/framing.ts",
         "apps/desktop/src/lumen/avatar/her.ts",
@@ -2428,6 +2435,8 @@
         "apps/desktop/src/lumen/avatar/keeper.ts",
         "apps/desktop/src/lumen/avatar/lips.ts",
         "apps/desktop/src/lumen/avatar/now.ts",
+        "apps/desktop/src/lumen/avatar/now.test.ts",
+        "apps/desktop/src/lumen/avatar/tried.ts",
         "apps/desktop/src/lumen/avatar/page.css",
         "apps/desktop/src/lumen/avatar/portrait.css",
         "apps/desktop/src/lumen/avatar/portrait.test.tsx",

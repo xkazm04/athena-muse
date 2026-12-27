@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SettingsView } from "../lib/contract";
-import { choosePref, DEFAULT_PREFS, fromSettings, persistToSettings, PREF_KEYS, readLocalPrefs, resolvePrefs, setPrefsPersist, tryOn, useLocalPrefs, useTrying } from "./prefs";
+import { choosePref, DEFAULT_PREFS, fromSettings, persistToSettings, PREF_KEYS, readLocalPrefs, resolvePrefs, setPrefsPersist, useLocalPrefs } from "./prefs";
 
 const view = (extra: Record<string, unknown>) => ({ ...extra }) as unknown as SettingsView;
 
@@ -41,13 +41,6 @@ describe("Lumen's preferences", () => {
     expect(useLocalPrefs.getState().session).toEqual({ form: "stone", accent: "own" });
     expect(readLocalPrefs()).toMatchObject({ form: "stone", accent: "own" });
     look.mockRestore();
-  });
-
-  it("puts what they only look at over everything, and forgets it at once", () => {
-    tryOn({ accent: 86 });
-    expect(useTrying.getState()).toEqual({ accent: 86 });
-    tryOn({});
-    expect(useTrying.getState()).toEqual({});
   });
 
   it("follows the person's clock when they left the light to it", () => {

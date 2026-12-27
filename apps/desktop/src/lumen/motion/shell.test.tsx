@@ -1,9 +1,11 @@
 // The real shell with the real change of page: what a stage registers with the shell when it mounts is still
 // there afterwards, whatever came in between.
-import { act, fireEvent, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { Profiler, useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLocalPrefs } from "../prefs";
+import { Shell } from "../../main/App";
+import { settings } from "../meeting/testing/daemon";
+import { useLocalPrefs, useTrying } from "../prefs";
 import { registerStage } from "../shell/registry";
 import { useKeyHandler, useStageHead } from "../shell/api";
 import { resetShell } from "../shell/state";
@@ -85,5 +87,42 @@ describe("a change of page in the shell", () => {
     plays.length = 0;
     await written();
     expect(plays).toHaveLength(0);
+  });
+});
+
+describe("what the shell draws again", () => {
+  let drawn = 0;
+  const once = (name: string) =>
+    function Stage() {
+      drawn++;
+      return <div className="lm-canvas">{name}</div>;
+    };
+  const frame = () => document.querySelector<HTMLElement>(".lm-frame")!;
+
+  beforeEach(async () => {
+    cleanup();
+    drawn = 0;
+    registerStage({ key: "chores", Component: once("chores") });
+    await openShell("#chores", { spaces: [aProject()], settings: settings() });
+  });
+
+  it("wears a colour that is tried on, and draws nothing for it", async () => {
+    const shell = vi.fn();
+    cleanup();
+    await openShell("#chores", { spaces: [aProject()], settings: settings() }, <Profiler id="shell" onRender={shell}><Shell /></Profiler>);
+    shell.mockClear();
+    await act(async () => useTrying.setState({ accent: 86 }, true));
+    expect(frame().style.getPropertyValue("--lm-own-hue")).toBe("86");
+    await act(async () => useTrying.setState({}, true));
+    expect(frame().hasAttribute("data-accent")).toBe(false);
+    expect(shell).not.toHaveBeenCalled();
+  });
+
+  it("leaves the page as it is when the window takes another light or another form", async () => {
+    const before = drawn;
+    expect(before).toBeGreaterThan(0);
+    await act(async () => useLocalPrefs.setState({ session: { palette: "pearl", form: "stone", accent: 200 } }));
+    expect([frame().dataset.palette, frame().dataset.her, frame().style.getPropertyValue("--lm-own-hue")]).toEqual(["pearl", "stone", "200"]);
+    expect(drawn).toBe(before);
   });
 });

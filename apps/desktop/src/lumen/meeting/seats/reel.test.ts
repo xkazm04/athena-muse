@@ -6,9 +6,11 @@ import { ALL_FORMS } from "../forms";
 import type { AthenaForm, Light } from "../types";
 import { Reel, SMALL, WHOLE } from "./reel";
 import { fakeFilms } from "./testing/films";
+import { Unpacker } from "./unpack";
 
 const LIGHTS: readonly Light[] = ["night", "dusk", "day"];
 const REST = films.rest.sky.night;
+const reelOf = (form: AthenaForm, light: Light) => new Reel(form, light, new Unpacker());
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -23,7 +25,7 @@ describe("her films", () => {
 
   it("show the moment she rests at as soon as the file is there, and nothing of what comes before it", async () => {
     const { asked } = fakeFilms();
-    const reel = new Reel("sky", "night");
+    const reel = reelOf("sky", "night");
     expect(reel.picture(REST)).toBeNull();
     expect(await reel.load()).toBe(true);
     expect(asked).toEqual([expect.stringMatching(/athenas\/films\/sky-night\.webp$/)]);
@@ -33,7 +35,7 @@ describe("her films", () => {
 
   it("give every moment once they are unpacked, as large as they were asked for", async () => {
     fakeFilms();
-    const reel = new Reel("sky", "night");
+    const reel = reelOf("sky", "night");
     await reel.load();
     await reel.open(SMALL);
     // the eighth moment is the second in the second row
@@ -46,9 +48,9 @@ describe("her films", () => {
 
   it("are not there when the file does not come, and nothing breaks", async () => {
     fakeFilms({ missing: ["sky-dusk"] });
-    expect(await new Reel("sky", "dusk").load()).toBe(false);
+    expect(await reelOf("sky", "dusk").load()).toBe(false);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("no way")));
-    const reel = new Reel("sky", "day");
+    const reel = reelOf("sky", "day");
     expect(await reel.load()).toBe(false);
     await reel.open(WHOLE);
     expect(reel.waiting).toBe(false);
@@ -57,7 +59,7 @@ describe("her films", () => {
 
   it("keep one picture while she rests, and none when they are given back", async () => {
     const { open } = fakeFilms();
-    const reel = new Reel("sky", "night");
+    const reel = reelOf("sky", "night");
     await reel.load();
     await reel.open(SMALL);
     await reel.open(WHOLE);
@@ -70,7 +72,7 @@ describe("her films", () => {
 
   it("close what arrives too late", async () => {
     const { open } = fakeFilms();
-    const [left, stopped] = [new Reel("sky", "night"), new Reel("ink", "night")];
+    const [left, stopped] = [reelOf("sky", "night"), reelOf("ink", "night")];
     const loading = left.load();
     left.dispose();
     expect(await loading).toBe(false);

@@ -59,12 +59,14 @@ vec4 r=textureLod(t,vec2(b.x,a.y),0.)*w.x*w0.y+textureLod(t,vec2(a.x,b.y),0.)*w0
   function pair(gl, w, h, o) { const p = { a: target(gl, w, h, o), b: target(gl, w, h, o), w, h, swap() { const x = p.a; p.a = p.b; p.b = x; } }; return p; }
   function drop(gl, ...xs) { for (const x of xs) if (x) { if (x.a) drop(gl, x.a, x.b); else { x.f && gl.deleteFramebuffer(x.f); x.t && gl.deleteTexture(x.t); } } }
 
-  const raw = b64 => { const b = atob(b64), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+  const raw = b64 => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64); const b = atob(b64), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+  /** One picture goes to the card with each picture of the screen: ten of them at once would hold the page still. A hidden window is not waited for. */
+  let row = Promise.resolve(); const turn = () => row = row.then(() => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); }));
   /** Bytes out of a data file. gz: they were packed with gzip, as everything is that is not a picture. */
   async function bytes(b64, gz = false) { const a = raw(b64); return gz ? new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : a; }
   const bitmap = b64 => createImageBitmap(new Blob([raw(b64)], { type: b64.startsWith('iVBOR') ? 'image/png' : 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   /** A picture (webp or png in base64) straight to the graphics card. */
-  async function image(gl, b64, { smooth = true, mips = true, wrap = 'clamp', as = 'rgba8' } = {}) { const m = await bitmap(b64), [i, f, ty] = FORMAT(gl)[as], t = gl.createTexture(), r = { t, w: m.width, h: m.height }; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, i, f, ty, m); m.close(); if (mips) gl.generateMipmap(gl.TEXTURE_2D); setup(gl, smooth, mips, wrap); return r; }
+  async function image(gl, b64, { smooth = true, mips = true, wrap = 'clamp', as = 'rgba8' } = {}) { const m = await bitmap(b64); await turn(); const [i, f, ty] = FORMAT(gl)[as], t = gl.createTexture(), r = { t, w: m.width, h: m.height }; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, i, f, ty, m); m.close(); if (mips) gl.generateMipmap(gl.TEXTURE_2D); setup(gl, smooth, mips, wrap); return r; }
   /** The same picture as numbers: { w, h, data } with four bytes per point. For work that is done once, while loading. */
   async function pixels(b64) { const m = await bitmap(b64), c = new OffscreenCanvas(m.width, m.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0); m.close(); const d = x.getImageData(0, 0, c.width, c.height); return { w: c.width, h: c.height, data: d.data }; }
   const buffer = (gl, data, use) => { const b = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use || gl.STATIC_DRAW); return b; };

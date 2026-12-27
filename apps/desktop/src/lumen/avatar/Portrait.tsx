@@ -9,17 +9,28 @@ import { Seal, type SealState } from "../shell/parts";
 import { useVoice } from "../shell/words";
 import type { Palette } from "../theme/palette";
 import { useHear } from "../voice/hold";
-import { dress, feel, stand, useKeeper } from "./keeper";
+import { dress, feel, isMade, stand, useKeeper } from "./keeper";
 import "./portrait.css";
 
-/** The window's first pictures are not for her: she comes when it has nothing else to do. */
-function whenIdle(run: () => void): () => void {
-  if (typeof requestIdleCallback === "function") {
-    const id = requestIdleCallback(run, { timeout: 1500 });
-    return () => cancelIdleCallback(id);
+/** Ms the page has for itself before she is made: by then all of its parts are in (motion/tokens.ts). */
+const PAGE_FIRST_MS = 750;
+
+/** Making her takes the page's time, so it comes in first, and she when it has nothing else to do. Who is made already
+ *  is there at once. */
+function inHerTurn(run: () => void): () => void {
+  if (isMade()) {
+    run();
+    return () => {};
   }
-  const id = setTimeout(run, 300);
-  return () => clearTimeout(id);
+  let idle = 0;
+  const id = setTimeout(() => {
+    if (typeof requestIdleCallback === "function") idle = requestIdleCallback(run, { timeout: 1500 });
+    else run();
+  }, PAGE_FIRST_MS);
+  return () => {
+    clearTimeout(id);
+    if (idle) cancelIdleCallback(idle);
+  };
 }
 
 export function Portrait({ form, palette, state }: { form: AthenaForm; palette: Palette; state: SealState }) {
@@ -33,7 +44,7 @@ export function Portrait({ form, palette, state }: { form: AthenaForm; palette: 
 
   useEffect(() => {
     let leave = () => {};
-    const never = whenIdle(() => {
+    const never = inHerTurn(() => {
       leave = stand(host.current!);
       dress(now.current.form, now.current.light);
       feel(now.current.mood);

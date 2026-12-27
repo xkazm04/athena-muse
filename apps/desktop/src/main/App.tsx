@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import { getConnection, retryService } from "../lib/daemon";
 import { showcase } from "../lib/dev/devModes";
@@ -65,7 +65,7 @@ export function App() {
   );
 }
 
-export function Shell() {
+export const Shell = memo(function Shell() {
   const route = useMain((s) => s.route);
   const syncRoute = useMain((s) => s.syncRoute);
   const handleEvent = useMain((s) => s.handleEvent);
@@ -98,4 +98,4 @@ export function Shell() {
       </Suspense>
     );
   return isLumenRoute(route) ? <LumenShell route={route} /> : null;
-}
+});

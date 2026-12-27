@@ -31,7 +31,10 @@ export function isStatus(v: unknown): v is VoiceStatus {
 
 /** Keeps a status from an answer or an event. */
 export function takeStatus(s: unknown): void {
-  if (isStatus(s)) useVoiceStatus.setState({ status: s, why: "", loaded: true });
+  if (!isStatus(s)) return;
+  const { status, why, loaded } = useVoiceStatus.getState();
+  // the same once more is no news: whoever shows it is not drawn again
+  if (!loaded || why || JSON.stringify(status) !== JSON.stringify(s)) useVoiceStatus.setState({ status: s, why: "", loaded: true });
 }
 
 let reading: Promise<void> | null = null;

@@ -24,12 +24,14 @@ export interface Her {
   readonly scene: Scene;
   /** Where she and the line stand for what is asked. */
   go(place: PlaceId): void;
-  /** Her files, before anybody asks for her. */
-  near(form: AthenaForm): void;
+  /** A hand is on her seat (null: on none). Her files are brought, and when it stays she is made ready, so that a click
+   *  has nothing left to do but to let her come. */
+  near(form: AthenaForm | null): void;
   /** She comes on. `late`: somebody else was called meanwhile. `none`: she cannot be had now. */
   wear(form: AthenaForm): Promise<"here" | "late" | "none">;
-  /** The whole window changes its light, from this place of the line on. `change` puts the page into it. */
-  light(to: Light, change: () => void, x?: number): Promise<void>;
+  /** The whole window changes its light, from this place of the line on. `change` puts the page into it. Answers when
+   *  the light has passed her words, with whether it is still the one that is wanted: then she can speak of it. */
+  light(to: Light, change: () => void, x?: number): Promise<boolean>;
   /** The page stands in this light already (their clock, the other window). */
   follow(light: Light): void;
   say(words: string): void;
@@ -41,6 +43,12 @@ const DEAF = { on: false, level: 0, wave: null };
 /** How long a word stands alone before the next one comes, and how much longer after a sentence. */
 const WORD_MS = 86;
 const PAUSE_MS = 260;
+/** A hand that stays on a seat for so long, after her files were asked for, means her. */
+const MEANS_MS = 260;
+/** Of the second and a half a light takes, as long as it needs to be where her words stand. */
+const BREAKS_MS = 700;
+
+const after = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 function canvasIn(host: HTMLElement): HTMLCanvasElement {
   const canvas = host.ownerDocument.createElement("canvas");
@@ -64,6 +72,7 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
   let goal = light;
   let said = 0;
   let word: ReturnType<typeof setTimeout> | undefined;
+  let means: ReturnType<typeof setTimeout> | undefined;
 
   places.resize();
   line.jump({ a: 0, her: 1 });
@@ -80,7 +89,13 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
     go(place) {
       places.go(place);
     },
-    near: (form) => void stage.fetch(form).catch(() => undefined),
+    near(form) {
+      clearTimeout(means);
+      if (!form) return;
+      void stage.fetch(form).catch(() => undefined);
+      // nobody is made ready while somebody else is on her way
+      means = setTimeout(() => wish === stage.form && void stage.have(form, goal).catch(() => undefined), MEANS_MS);
+    },
     async wear(form) {
       wish = form;
       try {
@@ -104,10 +119,11 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
       stage.hold = to;
       // whoever stands there by then stands in it from its first moment on
       for (let who = stage.form; who; who = stage.form === who ? null : stage.form) await stage.have(who, to).catch(() => undefined);
-      if (closed || goal !== to) return;
+      if (closed || goal !== to) return false;
       if (to === lit) {
         stage.hold = null;
-        return flushSync(change);
+        flushSync(change);
+        return true;
       }
       scene.dawn(
         () => {
@@ -117,6 +133,8 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
         () => SKY.indexOf(to) - SKY.indexOf(lit),
         [x ?? root.clientWidth / 2, line.y],
       );
+      if (!calm) await after(BREAKS_MS);
+      return !closed && goal === to;
     },
     follow(to) {
       if (to === goal) return;
@@ -143,6 +161,7 @@ export function createHer(hosts: Hosts, view: ViewStore, { light, calm }: { ligh
       if (closed) return;
       closed = true;
       clearTimeout(word);
+      clearTimeout(means);
       scene.dispose();
       for (const canvas of canvases) canvas.remove();
     },
