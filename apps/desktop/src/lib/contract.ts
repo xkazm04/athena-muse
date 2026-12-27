@@ -3245,7 +3245,7 @@ export interface SpaceSummary {
   draft?: DraftBadge;
   /**
    * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
-   * default). Core's exchanges never reach a project either way.
+   * default). Of core's exchanges only those marked as about this project reach it (ADR NEXT-pa).
    */
   core_recall?: boolean;
   /** ADR NEXT-pa: why the conversation outside any project may not read this one; omitted while it may. */

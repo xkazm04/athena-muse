@@ -86,11 +86,49 @@ and the manner's line under 2,200 together.
 
 ## Sight and handing over
 
-What she may read of each project from outside it, and how a signed task goes into one.
+She sees the projects in steps, the cheapest first (`sight.py`, `looks.py`). All but the last are computed by code.
+
+| Step | What she has | When | Characters, for 3 / 12 / 40 projects |
+|---|---|---|---|
+| 0 | their names | always | 134 / 243 / 270 |
+| 1 | a line each: how it stands, what waits, new finds, quiet days, the next goal | the talk is about all projects | 366 / 1,339 / 1,385 |
+| 2 | one project: brief, decisions, roadmap, facts, cards | the talk is about it | 2,666 / 2,775 / 2,817 |
+| 3 | its memory, conversation, records or report (`look_into`), or a search of all (`search_projects`) | she asks | at most `partner_look_chars` |
+
+- At most `partner_projects_shown` projects are named or listed; the rest are counted. The section takes 1.3 to 2.6 ms
+  at 40 projects, and the number of reads does not grow with the projects (generated projects, 27 December 2026).
+- A conversation, records or a report may hold words from outside, so reading one taints the turn (ADR 0064), and so does
+  a remembered fact that came from such a turn. A look writes nothing and marks nothing as seen.
+- **A project closed to her** is a name and nothing more, in every step, search and hand-over. The person closes it on the
+  project's page. It is closed by itself while it runs on a model on this computer and this conversation does not; the
+  person's own switch stands over that. Two different online engines close nothing: what she reads of a project here
+  goes to the engine this conversation runs on.
+
+**Handing over** (`handover.py`): `hand_over` files a card in this conversation with the whole task, and what she had read
+before writing it. Signed, it is an ordinary turn in the project, on its engine, with its memory, tools and limits; the
+task is marked as her wording, and the turn is tainted from its start when she had read something. A project that is
+busy, closed or without an engine returns the card with the reason. When the turn ends, one line of hers says so here:
+done, done with things to sign, or stopped. It never holds the project's words. A task the app closed on is told at the
+next start, and none is begun twice.
+
+**Something new** (`begin.py`): `begin` puts a button under her reply, for a page answered once or for a project.
+Nothing opens without the press.
 
 ## First word
 
-The day's opening, the few times she speaks first, and when she does not.
+All of it follows the check-ins setting, is computed by code and costs nothing. **Check-ins are off by default, and then she
+says nothing first.** `sometimes`: the opening, and one nudge a day. `often`: the opening, and up to
+`partner_nudges_a_day`.
+
+- **The opening** (`opening.py`): on the first visit to Home of the person's day, at most six lines. What waits for a
+  signature, new finds, the project quiet longest, the next goal of the one used last, and where she would start. A day
+  begins when the quiet hours end; two openings are at least four hours apart.
+- **A nudge** (`nudges.py`): a card that waited `partner_waiting_hours`, or a project quiet for `partner_silent_days`. Not in
+  quiet hours, not before the opening, not within `partner_nudge_gap_minutes` of the last thing she said first, not while
+  the two are talking. Each card and each silence once, and nothing the opening already told that day.
+- **How long the day has been** (`balance.py`): after `partner_balance_hours` of being here, or in the quiet hours after an
+  active evening, her instructions hold that plain fact once a day. She may say it once, lightly; she is told never to say
+  how the person must feel.
 
 ## Routes
 
@@ -125,4 +163,6 @@ a subject holds and how much of the talk she keeps in full. `partner_projects_sh
 - `tests/test_partner_voice.py`: the mark in every split of the text, beside the spoken line and after a tool;
   the instructions' size and limits of care.
 - `scripts/partner_focus.py --engine <id>` measures 24 sentences, awkward ones included, on a real engine:
-  what each was marked as, and that no mark is seen. Not run on a real engine yet.
+  what each was marked as, and that no mark is seen. On Claude Code with Sonnet, 27 December 2026, one run: 21 of 24
+  right, none of the three misses told a project anything, and no mark was seen. The misses: one of all projects left
+  unmarked with a question, and two unclear ones marked as just talking.

@@ -5,8 +5,9 @@ This is the first of the three lives a need can have; a kept need is a project.
 
 ## What it does
 
-What the person types on home is a need. Athena answers it on its own page, with nothing asked first and
-nothing signed. The depth follows the question: a definition gets words; a decision with figures gets the
+A need starts on home, from the button Athena puts under a reply when a page would serve better
+([the conversation outside any project](partner.md)). She answers it on its own page, with nothing asked first
+and nothing signed. The depth follows the question: a definition gets words; a decision with figures gets the
 parts of a report. Beside the answer stand the questions that would change it, at most `asks_max` (5),
 each of at most `options_max` (6) options a careful planner would give: a note on what it means, the
 approach it stands for (the usual practice for the place or culture, an economic variant, one that stands
@@ -79,7 +80,8 @@ cards; what a paid key cost stays on the ledger. "Forget now" is the same, at on
 
 ## In the window
 
-Home's question box starts a need and opens it. The quiet list on home shows each with when it goes, to
+"Answer it on a page" under one of her replies on home starts a need from her sentence and opens it.
+The quiet list on home shows each with when it goes, to
 open, keep or forget. A need's page is `#p/<id>`: the parts she drew, and over them the decision panel
 with her words and her questions (below); "Add what you have" is a step away. The head keeps it or
 forgets it on a hold. It has no phases, and is not in the bar's projects. Her reply is already in the

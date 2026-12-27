@@ -12,10 +12,27 @@ grid, with the same head, layers (L1 a panel and its column, L2 one record), pro
 Every panel says when it reads, when there is nothing, and a refusal in the daemon's words with Try
 again. A place's blueprint chip says nothing on it was composed for the person.
 
-- **Home** (`#home`). The head says what waits on the person's signature. Panels: the six newest
-  projects with Start a project and All projects; what waits, opening the signing sheet; her book with
+- **Home** (`#home`). The head says what waits on the person's signature. First the talk with her that
+  belongs to no project (below), and beside it the six newest projects with Start a project, Think lab and
+  All projects, and what waits, opening the signing sheet. Under them the needs not kept; her book with
   what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
   a place of its own.
+- **The talk on Home** ([the conversation outside any project](partner.md), ADR NEXT-pa). What is typed or
+  said on Home goes into it; a need is not started by typing any more.
+  - The thread shows the newest at the bottom and keeps to it unless the person reads back; "Show earlier"
+    brings twenty more, up to the 200 messages the daemon answers with. Her reply is written in place and
+    keeps its place once it is kept. What she did is one line that opens; a card is the door to the signing
+    sheet; a reply that stopped says why, with Ask again, and the way to Settings when the engine is why.
+  - A chip says what an exchange was about: just talking, all projects, one project with its colour,
+    something new, or "Between us" when she was not sure. It stands at the head for the last exchange and at
+    each one where it changed; elsewhere it comes with the pointer or the focus. Pressed, it offers the four
+    and the projects open to this talk. A refusal is said beside it and the old one stands. While a reply is
+    written the chip cannot be changed.
+  - What she offers to begin is one button under her reply: a page starts a need from her sentence, a
+    project opens its build-up with the sentence already in it. It is pressed once; a refusal is said there.
+  - Coming to Home asks for the day's opening once a visit. It is a short list, each line the way to its
+    project. A line she says first during the day, or how a handed task ended, is one line with its
+    project's link; with the window not in focus a nudge is a system notification too.
 - **Build-ups not finished.** Every project's page lists the build-ups that stopped before their
   signature and have no project, to resume or discard; Home shows the newest one, to go on with
   ([buildup](buildup.md#decisions)).
@@ -28,7 +45,9 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - its name and brief, saved on leaving the field; Work here makes it the active project;
   - what Athena does on her own: each routine's last run and spend (est.), pause, resume, run now, an
     address she needs asked in place, and its last runs one layer down;
-  - its memory's counts and whether core's facts reach it (a switch);
+  - its memory's counts, whether core's facts reach it, and whether she may read it when they talk outside
+    it (two switches); the second says why it is closed: the person closed it, or the project runs on a model
+    on this computer and that talk does not;
   - its sites, signing in and checking again;
   - its apps by kind, a paired computer's copy attached or detached, and adding one kind first;
   - the outside agents that may use it: connected with a name, a length and optional limits for calls
@@ -37,7 +56,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
 - **Memory** (`#projects/core`, `#projects/<id|core>/memory`). Facts (with "Tell Athena something to
   keep"), exchanges, what was forgotten in the last day (restore), and core's conflicts with paired
-  computers or a project's core-recall switch. A memory's record shows where it came from and when;
+  computers or a project's core-recall switch. What was kept from the talk outside any project says who else
+  finds it: "Between you two" (nobody) or "About" one project. A memory's record shows where it came from and when;
   its words are edited in place, it is forgotten on a hold, a project's fact is made core, and a core
   fact is moved back into a project. A select switches to core's or any project's memory.
 - **Her book** (`#athena`, `#athena/<page>`). The conversation in the active project (or core), its

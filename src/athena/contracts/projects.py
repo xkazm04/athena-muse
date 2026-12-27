@@ -54,7 +54,7 @@ class SpaceSummary(TypedDict):
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
     draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
     #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
-    #: default). Core's exchanges never reach a project either way.
+    #: default). Of core's exchanges only those marked as about this project reach it (ADR NEXT-pa).
     core_recall: NotRequired[bool]
     #: ADR NEXT-pa: why the conversation outside any project may not read this one; omitted while it may.
     partner_sight: NotRequired[SightClosed]

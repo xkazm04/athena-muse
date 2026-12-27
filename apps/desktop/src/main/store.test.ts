@@ -1,9 +1,11 @@
 // The window's store, where a test of the shell does not reach: what `turn_done` says ended.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
+import { notifyNudge } from "../lib/notify";
 import { resetMain, useMain } from "./store";
 
 vi.mock("../lib/api");
+vi.mock("../lib/notify");
 
 afterEach(() => resetMain());
 
@@ -13,6 +15,16 @@ describe("turn_done", () => {
     expect(useMain.getState().turnDone).toEqual({ space: "spc_a", turn: "turn_1", n: 1 });
     useMain.getState().handleEvent({ type: "turn_done", space_id: "" });
     expect(useMain.getState().turnDone).toEqual({ space: "", turn: "", n: 2 });
+  });
+});
+
+describe("partner", () => {
+  it("counts each line added to the conversation outside any project, and has the notifier look at it", () => {
+    const e = { type: "partner" as const };
+    useMain.getState().handleEvent(e);
+    useMain.getState().handleEvent(e);
+    expect(useMain.getState().partnerRev).toBe(2);
+    expect(notifyNudge).toHaveBeenCalledWith(e);
   });
 });
 

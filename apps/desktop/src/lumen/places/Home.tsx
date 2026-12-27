@@ -1,18 +1,20 @@
-// Home (ADR 0099): where the window lands with no project open. What waits on the person's signature, their
-// projects with what waits in each, the needs not kept yet, her book, what she knows everywhere, the chores,
-// and the pages the older frame still holds. The question box starts a need (docs/features/needs.md), answered
-// with nothing asked first; "Start a project" still opens the build-up (`#start`).
+// Home (ADR 0099, ADR NEXT-pa): where the window lands with no project open. The conversation outside any
+// project stands first, and what is typed or said here goes into it (docs/features/partner.md). Beside it
+// the projects and what waits on the person's signature; below, the needs not kept yet, her book, what she
+// knows everywhere, the chores and the other pages. A need starts from the button under one of her replies
+// (docs/features/needs.md); "Start a project" still opens the build-up (`#start`).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { byUse, isClosed, reasonOf, useMain } from "../../main/store";
+import { byUse, isClosed, useMain } from "../../main/store";
 import { billedWords, costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { NeedList } from "../needs/NeedList";
-import { loadNeeds, startNeed, useNeeds } from "../needs/store";
-import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
-import { usePending, withRefs } from "../shell/Dock";
+import { loadNeeds, useNeeds } from "../needs/store";
+import { useThreadPanel } from "../partner/Thread";
+import { usePrompts, useStageHead } from "../shell/api";
+import { usePending } from "../shell/Dock";
 import { runTurn } from "../shell/turn";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
@@ -47,18 +49,8 @@ export function HomePlace() {
   const needs = useNeeds((s) => s.needs);
   const needsLoad = useNeeds((s) => s.load);
   const needsProblem = useNeeds((s) => s.problem);
-  const [askProblem, setAskProblem] = useState("");
   useEffect(() => void loadNeeds(), []);
-  // What is typed here is a need: its page opens and she answers there.
-  useAskHandler(async (text, refs) => {
-    setAskProblem("");
-    try {
-      await startNeed(withRefs(text, refs.map((r) => r.label)));
-    } catch (e) {
-      setAskProblem(reasonOf(e, t("once.ask.problem")));
-    }
-    return true;
-  });
+  const talk = useThreadPanel();
 
   const head = useMemo<HeadSpec>(
     () => ({
@@ -73,7 +65,6 @@ export function HomePlace() {
     () => [
       { label: t("places.home.prompt.waiting"), run: () => openSheet(), when: () => count > 0 },
       { label: t("places.home.prompt.start"), run: () => useMain.getState().navigate({ view: "buildup", id: null }) },
-      // about the person, so asked of her in core: a need keeps and reads no conversation of theirs
       { label: t("places.home.prompt.know"), run: () => runTurn(t("places.home.prompt.know")) },
     ],
     [count],
@@ -127,21 +118,12 @@ export function HomePlace() {
     sub: needs.length ? t("once.list.sub", { n: needs.length }) : undefined,
     span: 4,
     rows: 2,
-    state: askProblem || needs.length ? "ready" : needsLoad === "problem" ? "error" : needsLoad === "ready" ? "empty" : "loading",
+    state: needs.length ? "ready" : needsLoad === "problem" ? "error" : needsLoad === "ready" ? "empty" : "loading",
     wait: t("once.list.reading"),
     problem: needsProblem || t("once.list.problem"),
     retry: () => void loadNeeds(),
     empty: t("once.list.none"),
-    body: (
-      <>
-        {askProblem ? (
-          <p className="lm-on-warn" role="alert" dir="auto">
-            {askProblem}
-          </p>
-        ) : null}
-        <NeedList needs={needs} />
-      </>
-    ),
+    body: <NeedList needs={needs} />,
   };
 
   const waiting: PanelDef = {
@@ -248,7 +230,7 @@ export function HomePlace() {
     ),
   };
 
-  return <PanelGrid panels={[projects, quiet, waiting, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
+  return <PanelGrid panels={[talk, projects, waiting, quiet, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
 }
 
 /** What a project holds, in a word: its facts, or, with none (a project kept from a need remembers none),

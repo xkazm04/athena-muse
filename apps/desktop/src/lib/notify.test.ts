@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
 import type { AppEvent, DraftJob } from "./contract";
-import { jobEndLine, notifyDraftJob, notifyUsage, resetNotifyForTests } from "./notify";
+import { jobEndLine, notifyDraftJob, notifyNudge, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
 
 vi.mock("./windows");
@@ -91,6 +91,28 @@ describe("the draft job notifier", () => {
     await notifyDraftJob(ended({ kind: "rehearse" }));
     expect(plugin.requestPermission).not.toHaveBeenCalled();
     expect(plugin.sendNotification).toHaveBeenCalledWith({ title: "Athena", body: "The test run is done." });
+  });
+});
+
+describe("a line she says first", () => {
+  const nudge = { kind: "nudge" as const, why: "silent" as const, space_id: "spc_a", line: "Relay has been quiet for 9 days. Shall we look at it?", line_code: { code: "partner.nudge.silent" as const, values: { name: "Relay", n: 9 } } };
+
+  it("is told while the window is away", async () => {
+    await notifyNudge({ type: "partner", nudge });
+    expect(plugin.sendNotification).toHaveBeenCalledExactlyOnceWith({ title: "Athena", body: nudge.line });
+  });
+
+  it("is not told while the window has focus: the thread on Home has it", async () => {
+    focus = true;
+    await notifyNudge({ type: "partner", nudge });
+    expect(plugin.requestPermission).not.toHaveBeenCalled();
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("is nothing when the conversation changed without one, and for another event", async () => {
+    await notifyNudge({ type: "partner" });
+    await notifyNudge({ type: "space_changed", space_id: "spc_a" });
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 });
 

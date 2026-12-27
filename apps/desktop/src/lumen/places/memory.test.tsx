@@ -1,7 +1,8 @@
 // Memory as a Lumen place (ADR 0039, ADR 0099), over a mocked daemon: core's and a project's lists with where
 // each memory came from, a fact told in the person's words, words changed in place, a memory forgotten on a
 // hold and restored from Forgotten, a core fact moved back into a project, what paired computers hold
-// otherwise, the core-recall switch, the select that changes whose memory, and a read again on a change.
+// otherwise, the core-recall switch, the select that changes whose memory, a read again on a change, and who
+// else finds what was kept from the talk outside any project.
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -87,6 +88,23 @@ describe("core's memory and a project's", () => {
     const episodes = panel("Exchanges");
     expect(within(episodes).getByText("1 exchange")).toBeTruthy();
     expect(within(episodes).getByRole("button", { name: /Talked about the move/ }).textContent).toContain("she noted it");
+  });
+
+  it("says who else finds what was kept from the talk outside any project: nobody, or the one project it was about", async () => {
+    remembers(
+      [row("mem_1", "Climbs on Sundays", { personal: true }), row("mem_2", "Pays by card")],
+      [row("ep_1", "How are the taxes?", { kind: "episode", about: "spc_a" }), row("ep_2", "How was the trip?", { kind: "episode", personal: true }), row("ep_3", "And the old flat?", { kind: "episode", about: "spc_gone" })],
+    );
+    await open("#projects/core");
+    const one = (list: string, name: RegExp) => within(panel(list)).getByRole("button", { name });
+    expect(one("Facts", /Climbs on Sundays/).textContent).toContain("Between you two");
+    expect(one("Facts", /Climbs on Sundays/).textContent).toContain("no project, agent or app finds it");
+    expect(one("Facts", /Pays by card/).querySelector(".lm-pl-found")).toBeNull();
+    expect(one("Exchanges", /How are the taxes/).textContent).toContain("About Taxes");
+    expect(one("Exchanges", /How are the taxes/).textContent).toContain("no other project finds it");
+    expect(one("Exchanges", /And the old flat/).textContent).toContain("About a project of yours"); // the projects are not read yet
+    await act(async () => void fireEvent.click(one("Exchanges", /How was the trip/)));
+    expect(screen.getByText("Nobody. No project, agent or app does, and it stays on this computer.")).toBeTruthy();
   });
 
   it("says so when nothing is kept yet", async () => {

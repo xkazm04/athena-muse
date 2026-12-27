@@ -40,12 +40,10 @@ export const once = {
   "once.add.pasted": "pasted text",
   "once.list": "Needs you have not kept",
   "once.list.sub": { one: "{n} need", other: "{n} needs" },
-  "once.list.none": "Ask below and the answer stays here for a while, then goes.",
+  "once.list.none": "None now. When you agree to answer something on a page, it stands here for a while, then goes.",
   "once.list.reading": "Reading your needs…",
   "once.list.problem": "Could not read your needs",
   "once.list.open": "Open",
-  "once.ask": "What do you need?",
-  "once.ask.problem": "Could not start that",
   "once.kept": "The answer you kept",
   "once.problem": "That did not work",
 } satisfies Record<string, Entry>;

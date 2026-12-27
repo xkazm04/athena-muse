@@ -128,7 +128,7 @@ export const places = {
   "places.recall": "Core's facts reach this project",
   "places.recall.on": "A core fact comes in when what you say here matches it",
   "places.recall.off": "Kept out: only this project's own memory",
-  "places.recall.help": "Core's exchanges never reach a project either way.",
+  "places.recall.help": "Of what you two say outside it, only what was about this project comes in, and only while this is on.",
   "places.recall.problem": "It could not be changed.",
   "places.erase": "Erase",
   "places.erase.archive": "Or deliver it, then archive it",

@@ -1,0 +1,519 @@
+/* The conversation outside any project, on Home (docs/features/partner.md): the thread that scrolls in its
+ * panel, the person's words and hers, the chip that says what an exchange was about, and what she offers or
+ * says first. Type only through tokens, colours only through the palette, logical properties only (ADR 0087). */
+
+/* The thread has a head of its own, with what the talk is about in it. */
+[data-lumen] [data-lm-panel="talk"]:not([data-state="error"]) > .lm-ph {
+  display: none;
+}
+
+[data-lumen] [data-lm-panel="talk"] > .lm-pb {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+[data-lumen] [data-lm-panel="talk"]:is([data-state="error"], [data-state="loading"]) > .lm-pb {
+  padding: var(--lm-pad-y) var(--lm-pad-x) var(--lm-pad-foot);
+}
+
+[data-lumen] [data-lm-panel="talk"] .lm-pb__body {
+  flex: 1;
+  min-block-size: 0;
+}
+
+[data-lumen] [data-lm-panel="talk"] .lm-partial {
+  margin: 0;
+  padding: 6px var(--lm-pad-x) 10px;
+}
+
+[data-lumen] .lm-tk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tk__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 12px;
+  max-block-size: 68%;
+  overflow: auto;
+  padding: var(--lm-pad-head) var(--lm-pad-x) 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-tk__head > h2 {
+  margin: 0;
+  padding-block: 5px;
+  font: var(--lm-pt-weight) var(--lm-fs-pt) / 1.2 var(--lm-pt-face);
+  letter-spacing: var(--lm-pt-tracking);
+  text-transform: var(--lm-pt-case);
+  color: var(--lm-ink2);
+}
+
+/* Where it is read: it scrolls by itself, and keeps its own place when words are put above. */
+[data-lumen] .lm-tk__scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  padding: 10px var(--lm-pad-x) var(--lm-pad-foot);
+}
+
+[data-lumen] .lm-tk__scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+[data-lumen] .lm-tk__scroll > .lm-tk__earlier {
+  display: block;
+  margin: 0 auto 10px;
+}
+
+[data-lumen] .lm-tk__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- one exchange ---------- */
+
+[data-lumen] .lm-tk-x {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tk-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-day::before,
+[data-lumen] .lm-tk-day::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: var(--lm-line);
+}
+
+[data-lumen] .lm-tk-you {
+  align-self: flex-end;
+  max-inline-size: min(78%, 62ch);
+  margin: 0;
+  padding: 8px 13px;
+  border-radius: var(--lm-r-md);
+  border-end-end-radius: 5px;
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 22%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 9%, transparent);
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tk-you small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-her {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-inline-size: 76ch;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tk-her > * {
+  max-inline-size: 100%;
+}
+
+[data-lumen] .lm-tk-prose {
+  font-size: var(--lm-fs-read);
+  line-height: 1.55;
+  color: var(--lm-ink);
+}
+
+/* her words come through the prose door: blocks keep their space, lists stand in from their own side */
+[data-lumen] .lm-tk-prose.prose > * + * {
+  margin-block-start: 9px;
+}
+
+[data-lumen] .lm-tk-prose.prose :is(ul, ol) {
+  padding: 0;
+  padding-inline-start: 22px;
+}
+
+[data-lumen] .lm-tk-note {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-tk-foot:empty {
+  display: none;
+}
+
+/* ---------- what she did ---------- */
+
+[data-lumen] .lm-tk-did {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-did > button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  text-align: start;
+  color: inherit;
+}
+
+[data-lumen] .lm-tk-did > button:hover {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tk-did > button[aria-expanded="true"] .lm-chev {
+  transform: rotate(90deg);
+}
+
+[data-lumen] .lm-tk-did ol {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  padding-inline-start: 18px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tk-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-sigcard-line);
+  background: var(--lm-sigcard-bg);
+  text-align: start;
+  color: var(--lm-sigcard-ink);
+}
+
+[data-lumen] button.lm-tk-card:hover {
+  border-color: var(--lm-sigcard-line-hover);
+}
+
+[data-lumen] .lm-tk-card svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--lm-sigcard-lock-ink);
+}
+
+[data-lumen] .lm-tk-card b {
+  display: block;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tk-card small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-sigcard-ink2);
+}
+
+[data-lumen] .lm-tk-card[data-done] {
+  border-color: var(--lm-line);
+  background: transparent;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tk-card[data-done] :is(svg, small) {
+  color: var(--lm-ink3);
+}
+
+/* ---------- what an exchange was about ---------- */
+
+[data-lumen] .lm-tk-about {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tk-about__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-inline-size: 100%;
+  padding: 3px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink2);
+}
+
+/* between the two of them: she was not sure, or it is nobody's business */
+[data-lumen] .lm-tk-chip[data-kind="none"] {
+  border-style: dashed;
+}
+
+[data-lumen] .lm-tk-chip:not([aria-disabled]):hover,
+[data-lumen] .lm-tk-chip[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tk-chip[aria-disabled] {
+  cursor: default;
+}
+
+/* The same as the exchange before: nothing new to say, so it takes no room and comes when it is wanted. */
+[data-lumen] .lm-tk-about[data-same] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--lm-z-in);
+  opacity: 0;
+}
+
+[data-lumen] .lm-tk__head .lm-tk-about[data-same] {
+  position: relative;
+  opacity: 1;
+}
+
+[data-lumen] .lm-tk-x:hover .lm-tk-about[data-same],
+[data-lumen] .lm-tk-about[data-same]:focus-within {
+  opacity: 1;
+}
+
+[data-lumen] .lm-tk-about[data-same] .lm-tk-chip {
+  background: var(--lm-pop);
+}
+
+[data-lumen] .lm-tk-choices {
+  display: grid;
+  gap: 9px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 12px 14px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-pop);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tk-choices > b {
+  font-weight: 500;
+}
+
+[data-lumen] .lm-tk-choices > small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-choices__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-block-size: 98px;
+  overflow: auto;
+}
+
+[data-lumen] .lm-tk-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tk-choice:hover {
+  background: var(--lm-hover);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tk-choice[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 12%, transparent);
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+/* ---------- what she offers to begin, and what she says first ---------- */
+
+[data-lumen] .lm-tk-begin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-tk-begin > p:first-child {
+  flex: 1 1 22ch;
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-btn[aria-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-tk-first {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tk-first > p {
+  margin: 0;
+}
+
+/* the way there goes on from the line, and starts under it when it does not fit beside it */
+[data-lumen] .lm-tk-first .lm-link {
+  margin-inline: 0;
+  padding-inline: 0;
+  text-align: start;
+}
+
+[data-lumen] .lm-tk-opening > small {
+  display: block;
+  margin-block-end: 4px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tk-opening ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-tk-opening li {
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tk-opening li > button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  text-align: start;
+}
+
+[data-lumen] .lm-tk-opening li > button > span {
+  text-decoration: underline;
+  text-decoration-color: var(--lm-line2);
+  text-underline-offset: 4px;
+}
+
+[data-lumen] .lm-tk-opening li > button:hover > span {
+  text-decoration-color: currentColor;
+  color: var(--lm-ink);
+}
+
+/* ---------- the first time, and when she cannot answer ---------- */
+
+[data-lumen] .lm-tk-none {
+  display: grid;
+  gap: 14px;
+  padding-block: 12px;
+}
+
+[data-lumen] .lm-tk-none > p {
+  max-inline-size: 60ch;
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tk-blocked {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 9px var(--lm-pad-x);
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-tk-blocked > p {
+  flex: 1 1 30ch;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-warn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-tk__scroll {
+    scroll-behavior: auto;
+  }
+}

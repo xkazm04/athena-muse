@@ -2,6 +2,18 @@
  * stage's own vocabulary (panels, rows, fields, chips). Type only through tokens, colours only through the
  * palette, logical properties only (ADR 0087). */
 
+/* ---------- home ---------- */
+
+/* Her thread stands over three rows, with the projects and what waits beside it; the rest is below. The
+ * three leave a strip free, so the panels under them are seen to be there. */
+[data-lumen][data-stage="home"] .lm-canvas {
+  grid-template-rows: repeat(3, min((100% - 2 * var(--lm-gap) - 44px) / 3, 220px));
+}
+
+[data-lumen][data-stage="home"] .lm-canvas > :is([data-lm-panel="book"], [data-lm-panel="memory"], [data-lm-panel="chores"], [data-lm-panel="elsewhere"]) {
+  grid-column: span 4;
+}
+
 /* ---------- shared pieces ---------- */
 
 [data-lumen] .lm-pl-stack {
@@ -591,6 +603,15 @@
 
 [data-lumen] .lm-pl-mem b {
   font-weight: 400;
+}
+
+/* whose a memory is, and who else finds it */
+[data-lumen] .lm-pl-mem .lm-pl-found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-start: 4px;
 }
 
 [data-lumen] .lm-pl-gone {

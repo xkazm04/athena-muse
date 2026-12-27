@@ -1,17 +1,18 @@
 // A project's own page (ADR 0099), beside its phases on the stepper: everything about the project that is
 // not its report. Its name and brief (saved as they are left), whether Athena works here, what she does on
-// her own, what she keeps and whether core's facts reach it, the engine it runs on, the sites she opens, the apps and the outside
+// her own, what she keeps, whether core's facts reach it and whether she may read it when they talk outside
+// it (ADR NEXT-pa), the engine it runs on, the sites she opens, the apps and the outside
 // agents it lets in, and erasing it, held, with the daemon's own words for what that takes. The report and
 // its records are Use's; the delivery and what comes next are Develop's.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../../lib/api";
-import { BRIEF_MAX, NAME_MAX, type Retention, type SpaceSummary } from "../../../lib/contract";
+import { BRIEF_MAX, NAME_MAX, type Retention, type SightClosed, type SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { lumenRoute } from "../../../main/route";
 import { reasonOf, useMain } from "../../../main/store";
 import { worded } from "../../locale/said";
-import { t, wordsDir } from "../../locale/t";
+import { t, wordsDir, type MessageKey } from "../../locale/t";
 import { usePrompts, useStageHead } from "../../shell/api";
 import { onWorkView } from "../../shell/Head";
 import { PanelGrid } from "../../shell/Panel";
@@ -76,7 +77,8 @@ function Page({ project }: { project: SpaceSummary }) {
   const agents = useAgentsPanel(project);
   const schedules = useSchedulesPanel(project);
   const standing = project.life === "once" ? [] : [schedules]; // nothing runs for a need answered once
-  return <PanelGrid panels={[about, routines, ...standing, memory, engine, sites, erase, apps, agents]} label={t("places.page.panels")} />;
+  // memory and engine stand two rows high, with the sites and erasing it beside them
+  return <PanelGrid panels={[about, routines, ...standing, memory, { ...engine, rows: 2 }, sites, erase, apps, agents]} label={t("places.page.panels")} />;
 }
 
 // ---------- its name and brief ----------
@@ -184,26 +186,37 @@ function useAboutPanel(project: SpaceSummary): PanelDef {
 
 // ---------- what she keeps here ----------
 
-function useMemoryPanel(project: SpaceSummary): PanelDef {
+const SIGHT: Record<SightClosed, MessageKey> = { off: "partner.sight.off", local: "partner.sight.local" };
+
+/** One of the project's switches: thrown, the projects are read again; refused, it says why. */
+function useSwitch(set: (on: boolean) => Promise<unknown>, problem: string) {
   const loadSpaces = useMain((s) => s.loadSpaces);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
-  const on = project.core_recall !== false;
-  const toggle = async () => {
+  const turn = async (on: boolean) => {
     setBusy(true);
     setRefusal("");
     try {
-      await api.setCoreRecall(project.id, !on);
+      await set(on);
       await loadSpaces();
     } catch (e) {
-      setRefusal(reasonOf(e, t("places.recall.problem")));
+      setRefusal(reasonOf(e, problem));
     }
     setBusy(false);
   };
+  return { busy, refusal, turn: (on: boolean) => void turn(on) };
+}
+
+function useMemoryPanel(project: SpaceSummary): PanelDef {
+  const recall = useSwitch((on) => api.setCoreRecall(project.id, on), t("places.recall.problem"));
+  const sight = useSwitch((on) => api.setPartnerSight(project.id, on), t("partner.sight.problem"));
+  const on = project.core_recall !== false;
+  const closed = project.partner_sight; // why the talk outside any project may not read it; absent while it may
   return {
     id: "memory",
     title: t("places.memory"),
     span: 4,
+    rows: 2,
     focusable: false,
     state: "ready",
     body: (
@@ -216,8 +229,10 @@ function useMemoryPanel(project: SpaceSummary): PanelDef {
           </p>
           <Go to={{ view: "memory", id: project.id }} label={t("places.memory.open")} />
         </div>
-        <Switch on={on} busy={busy} label={t("places.recall")} sub={on ? t("places.recall.on") : t("places.recall.off")} onToggle={() => void toggle()} />
-        <Refusal text={refusal} />
+        <Switch on={on} busy={recall.busy} label={t("places.recall")} sub={on ? t("places.recall.on") : t("places.recall.off")} onToggle={() => recall.turn(!on)} />
+        <Refusal text={recall.refusal} />
+        <Switch on={!closed} busy={sight.busy} label={t("partner.sight")} sub={t(closed ? SIGHT[closed] : "partner.sight.on")} onToggle={() => sight.turn(closed !== undefined)} />
+        <Refusal text={sight.refusal} />
       </div>
     ),
   };
