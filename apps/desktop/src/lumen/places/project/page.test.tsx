@@ -1,6 +1,7 @@
 // A project's own page, past its routines, apps and agents (ADR 0099): its brief with its counter, saved
 // on leaving and a refusal said beside it; Work here; its draft and what waits on the person; its memory's
-// counts, the door to its memory and core's facts as a switch; erasing it on a hold (what goes, in the
+// counts, the door to its memory, core's facts as a switch and whether she may read it when they talk outside
+// it as another; erasing it on a hold (what goes, in the
 // daemon's words, one layer up), then every project; and its sites (ADR 0014): signed in or checking,
 // signed out with what it blocks and a sign-in through her browser that is looked at when that tab moves
 // on, a look followed live, a site that could not be checked, and a read refused with a retry. The name
@@ -168,6 +169,40 @@ describe("what she keeps here", () => {
     await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: /^Core's facts reach this project/ })));
     expect(within(memory).getByRole("alert").textContent).toBe("Athena's background service is not reachable");
     expect(within(memory).getByRole("switch", { name: /^Core's facts reach this project/ }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("whether she may read it when they talk outside it", () => {
+  const sight = () => within(panel("Memory")).getByRole("switch", { name: /^Athena may read this project when you talk outside it/ });
+
+  it("is on, is closed with a press, and says what she still knows then", async () => {
+    vi.mocked(api.setPartnerSight).mockResolvedValue(undefined as never);
+    vi.mocked(api.spaces).mockResolvedValue([space({ partner_sight: "off" }), B]);
+    await open();
+    expect(sight().getAttribute("aria-checked")).toBe("true");
+    expect(sight().textContent).toContain("Talking with her on Home, she can look into it");
+    await act(async () => void fireEvent.click(sight()));
+    expect(api.setPartnerSight).toHaveBeenCalledExactlyOnceWith("spc_a", false);
+    expect(sight().getAttribute("aria-checked")).toBe("false");
+    expect(sight().textContent).toContain("You closed it: there she knows its name and nothing more");
+    vi.mocked(api.spaces).mockResolvedValue([space(), B]);
+    await act(async () => void fireEvent.click(sight()));
+    expect(api.setPartnerSight).toHaveBeenLastCalledWith("spc_a", true);
+    expect(sight().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("is closed for a project on a model of this computer, and says that opening it sends its words out", async () => {
+    await open([space({ partner_sight: "local" }), B]);
+    expect(sight().getAttribute("aria-checked")).toBe("false");
+    expect(sight().textContent).toContain("its words would leave the computer");
+  });
+
+  it("refused, says why and keeps what was", async () => {
+    vi.mocked(api.setPartnerSight).mockRejectedValue(new DaemonError(503, "bad_request", "Athena's background service is not reachable"));
+    await open();
+    await act(async () => void fireEvent.click(sight()));
+    expect(within(panel("Memory")).getByRole("alert").textContent).toBe("Athena's background service is not reachable");
+    expect(sight().getAttribute("aria-checked")).toBe("true");
   });
 });
 

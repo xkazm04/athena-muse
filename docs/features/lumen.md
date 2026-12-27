@@ -42,7 +42,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
-- **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
+- **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id, on
+  Home with none: there it goes into the talk that stands on the page, and the box says so;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person
@@ -55,7 +56,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Her words read out** while speaking is on: each reply as it settles, never the question, the sheet,
   a card or a draft, with quotes, code, addresses and keys held back and marked; Stop and Read again
   beside her name; one voice at a time.
-- **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
+- **Her replies,** in one of three places behind the Replies chip (on Home the thread has the words of the
+  talk outside any project, so none of the three shows them a second time; she is read aloud all the same, and
+  a reply still coming goes on in its usual place when the person leaves the page): Floating (default) beside what she
   looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
   dock's first cell beside the question box when finished, after a while and at once when a panel or the
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last

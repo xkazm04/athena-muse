@@ -170,12 +170,36 @@ export function answerTurn(you: string, where: string | null): TurnWords {
   };
 }
 
-/** Her words belong to another project than the one open: they wait there, unseen here. */
+/** Whether the thread on Home shows the conversation outside any project now, and the reply that was read
+ *  there last. */
+const useThread = create<{ on: boolean; read: number | null }>()(() => ({ on: false, read: null }));
+
+/** Words of a turn outside any project, which the thread on Home shows whole. */
+const threads = ({ where, from }: VoiceState): boolean => where === null && from !== undefined;
+
+/** The thread on Home came on screen, or left it (ADR 0119). While it is there the voice shows no second
+ *  copy of what she says in it, in none of its three places; she is read aloud all the same. A reply that
+ *  stood whole in it was read there and does not come up over the next page, but one still coming, or
+ *  (`aloud`) still being read out, goes on with the person. */
+export function threadShows(on: boolean, aloud = false): void {
+  const s = useVoice.getState();
+  const read = !on && threads(s) && !s.speaking && !s.lost && !aloud;
+  useThread.setState(read ? { on, read: s.seq } : { on });
+}
+
+/** Her words are not for the voice to show here: they belong to another project than the one open and wait
+ *  there, or the thread on Home has them. */
 export function useAway(): boolean {
   const where = useVoice((s) => s.where);
   const here = useHere((s) => s.id);
-  return where !== null && where !== here;
+  const inThread = useVoice(threads);
+  const seq = useVoice((s) => s.seq);
+  const { on, read } = useThread();
+  return (where !== null && where !== here) || (inThread && (on || read === seq));
 }
+
+/** What the voice says now is a reply the thread on Home shows, so its reading controls stand there. */
+export const useThreadSpeaks = (): boolean => useVoice(threads);
 
 /** Characters per second when she types a line. */
 export const CPS = 95;
@@ -265,5 +289,6 @@ export function resetVoice(): void {
   typing = null;
   held.clear();
   fresh = null;
+  useThread.setState({ on: false, read: null });
   useVoice.setState({ ...EMPTY });
 }

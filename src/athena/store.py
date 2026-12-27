@@ -434,6 +434,14 @@ _ADDED = (
     ("records", "shared", "INTEGER"),
     ("files", "shared", "INTEGER"),
     ("sites", "for_schedule", "INTEGER"),  # 1: trusted only for a schedule, and goes with the last one
+    # ADR 0119: what an exchange outside any project was about, on both its turns; NULL when unsure
+    ("turns", "focus", "TEXT"),
+    ("turns", "focus_space", "TEXT"),
+    ("memory", "personal", "INTEGER"),  # 1: between her and the person, in no project; NULL is not
+    ("memory", "about", "TEXT"),  # the project a core exchange was about, which recalls it
+    ("memory_trash", "personal", "INTEGER"),
+    ("memory_trash", "about", "TEXT"),
+    ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
 

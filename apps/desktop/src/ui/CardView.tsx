@@ -72,6 +72,10 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   run_merge: "Merge an agent's work",
   schedule_fetch: "Set a schedule",
   goal_done: "Mark a goal done",
+  look_into: "Look into a project",
+  search_projects: "Search your projects",
+  hand_over: "Hand a task to a project",
+  begin: "Offer to begin something",
   site_trust: "Trust a site",
 };
 
@@ -136,6 +140,9 @@ export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
   const fieldId = `card-text-${card.id}`;
   // The label cuts a new brief short; the person signs the whole of it, so the card shows it whole.
   const brief = card.action === "propose_brief" && typeof card.args.brief === "string" ? card.args.brief : null;
+  // The same for a task handed to a project: it starts work there, and may have been written after reading.
+  const task = card.action === "hand_over" && typeof card.args.task === "string" ? card.args.task : null;
+  const read = task !== null && typeof card.args.read === "string" ? card.args.read : null;
   // A signature refused because what it writes over changed since: what is there now, beside the new.
   const moved = waiting && card.args.moved === true;
   const standing = moved ? now(card) : [];
@@ -166,6 +173,13 @@ export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
         <div className="card-detail" data-role="card-brief">
           <p className="card-action">The new brief, in full</p>
           <p className="card-quote">{brief}</p>
+        </div>
+      )}
+      {task !== null && (
+        <div className="card-detail" data-role="card-task">
+          <p className="card-action">The task, in full</p>
+          <p className="card-quote">{task}</p>
+          {read !== null && <p className="card-action">Written after reading: {read}</p>}
         </div>
       )}
       {drafted !== null &&

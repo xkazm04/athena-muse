@@ -17,6 +17,8 @@ import {
 } from "../lib/contract";
 import { DaemonError, getConnection, streamRun, UNREACHABLE } from "../lib/daemon";
 import { setupConversation, streamSetup } from "../lib/setup";
+import { said } from "../lumen/locale/said";
+import { t } from "../lumen/locale/t";
 import type { SealState } from "../theme";
 import { applyLook } from "../ui/look";
 
@@ -54,6 +56,9 @@ export function appendText(parts: LivePart[], delta: string, at?: number): LiveP
   return [...parts, { kind: "text", text: delta, marks: [0], ...moment(at) }];
 }
 
+/** Words that stand on their own, never run on from the ones before them. */
+const aLine = (parts: LivePart[], text: string, at?: number): LivePart[] => (text ? [...parts, { kind: "text", text, marks: [0], ...moment(at) }] : parts);
+
 /**
  * The one reducer from a turn's parts to what the transcript draws: fed each streamed event live, and
  * fed a settled turn's stored parts after a reload, so a turn looks the same before and after
@@ -75,6 +80,15 @@ export function addPart(parts: LivePart[], p: TurnPart): LivePart[] {
     case "shape":
     case "offer":
       return parts; // a need's asks and offer: its own page draws them (lumen/needs)
+    // What only the conversation outside any project has (ADR 0119), here as words: the thread on Home
+    // draws them with their buttons and links (lumen/partner).
+    case "begin":
+      return aLine(parts, t(p.what === "page" ? "partner.begin.page.line" : "partner.begin.project.line", { text: p.text }), p.at_ms);
+    case "opening":
+      return aLine(parts, p.lines.map((l) => `- ${said(l.line, l.line_code)}`).join("\n"), p.at_ms);
+    case "nudge":
+    case "handed":
+      return aLine(parts, said(p.line, p.line_code), p.at_ms);
     default:
       // A part from a newer daemon: a visible row, never nothing (version skew must not edit the record).
       return [...parts, { kind: "unknown", what: String((p as { kind?: unknown }).kind ?? "") }];
@@ -289,6 +303,9 @@ export const useHer = create<HerState>()((set, get) => {
               case "blocks":
                 patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "blocks", shown: e.shown, at_ms: at() }) }));
                 break;
+              case "begin":
+                patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "begin", what: e.what, text: e.text, at_ms: at() }) }));
+                break;
               case "done":
                 ended = true;
                 patch((l) => ({ ...l, done: true, cost: e.cost_usd }));
@@ -412,6 +429,7 @@ export const useHer = create<HerState>()((set, get) => {
             if (e.space_id === get().activeId && !get().streaming) void show(CORE);
           }
           break;
+        case "partner": // she added a line outside a turn
         case "turn_done":
           if ((e.space_id ?? CORE) === get().activeId && !get().streaming) void loadConversation(get().activeId);
           break;

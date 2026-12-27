@@ -2,8 +2,9 @@
 // The facts and the exchanges, newest first, each with where it came from; one layer down every word of it
 // is read and can be changed (the list holds only a line), it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
 // fact moved back into a project. A fact can be told in the person's own words. A project says whether
-// core's facts reach it; core lists what a paired computer holds otherwise. It reads again whenever a
-// memory changes (`memory_changed`) or a turn ends.
+// core's facts reach it; core lists what a paired computer holds otherwise. What was kept from the talk
+// outside any project says who else finds it: nobody, or the one project it was about (ADR 0119). It
+// reads again whenever a memory changes (`memory_changed`) or a turn ends.
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
@@ -36,6 +37,15 @@ export function originOf(row: MemoryRow): string {
   const when = ago(row.created);
   const edited = row.edited ? t("places.mem.edited") : "";
   return [by, when, edited].filter(Boolean).join(" · ");
+}
+
+/** Who else finds what was kept from the talk outside any project: in a few words for the list, and whole.
+ *  Null for any other memory. */
+export function whoFinds(row: MemoryRow, spaces: readonly SpaceSummary[]): { mark: string; who: string; whole: string } | null {
+  if (row.personal) return { mark: t("partner.mem.personal"), who: t("partner.mem.personal.who"), whole: t("partner.mem.personal.whole") };
+  if (row.about === undefined) return null;
+  const name = spaces.find((s) => s.id === row.about)?.name ?? t("partner.mem.project");
+  return { mark: t("partner.mem.about", { name }), who: t("partner.mem.about.who"), whole: t("partner.mem.about.whole", { name }) };
 }
 
 /** What paired computers hold otherwise. A daemon running without its pairing layer has no such route
@@ -92,6 +102,7 @@ function Kept({ project }: { project: SpaceSummary | null }) {
     load: facts,
     stale: factsStale,
     retry: retryFacts,
+    spaces,
     span: 7,
     open: (row) => drill(t("places.mem.fact"), <Detail spaceRef={ref} project={project} row={row} spaces={spaces} onDone={reload} />, "facts"),
     head: <Tell spaceRef={ref} onKept={reload} />,
@@ -102,6 +113,7 @@ function Kept({ project }: { project: SpaceSummary | null }) {
     load: episodes,
     stale: episodesStale,
     retry: retryEpisodes,
+    spaces,
     span: 5,
     open: (row) => drill(t("places.mem.episode"), <Detail spaceRef={ref} project={project} row={row} spaces={spaces} onDone={reload} />, "episodes"),
   });
@@ -153,12 +165,13 @@ interface ListSpec {
   load: Load<MemoryPage>;
   stale: string;
   retry: () => void;
+  spaces: readonly SpaceSummary[];
   span: number;
   open: (row: MemoryRow) => void;
   head?: ReactNode;
 }
 
-function listPanel({ id, kind, load, stale, retry, span, open, head }: ListSpec): PanelDef {
+function listPanel({ id, kind, load, stale, retry, spaces, span, open, head }: ListSpec): PanelDef {
   const fact = kind === "fact";
   const page = load.state === "ready" ? load.data : null;
   return {
@@ -184,6 +197,7 @@ function listPanel({ id, kind, load, stale, retry, span, open, head }: ListSpec)
                 <span>
                   <b>{r.line}</b>
                   <small>{originOf(r)}</small>
+                  <Found by={whoFinds(r, spaces)} />
                 </span>
               </button>
             ))}
@@ -194,6 +208,18 @@ function listPanel({ id, kind, load, stale, retry, span, open, head }: ListSpec)
       </div>
     ),
   };
+}
+
+/** Whose a memory is, on its row, and who else finds it. */
+function Found({ by }: { by: ReturnType<typeof whoFinds> }) {
+  return by ? (
+    <small className="lm-pl-found">
+      <span className="lm-tag" dir="auto">
+        {by.mark}
+      </span>
+      {by.who}
+    </small>
+  ) : null;
 }
 
 /** A fact in the person's own words. */
@@ -261,6 +287,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
   const open = spaces.filter((s) => !isClosed(s)); // no fact is moved into a closed project
   const [to, setTo] = useState(open[0]?.id ?? "");
   const fact = row.kind === "fact";
+  const found = whoFinds(row, spaces);
 
   const act = async (what: () => Promise<unknown>, said: string, fallback: string, leave = false) => {
     setBusy(true);
@@ -287,6 +314,12 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
           <dt>{t("places.mem.f.kept")}</dt>
           <dd>{stamp(row.created)}</dd>
         </div>
+        {found ? (
+          <div>
+            <dt>{t("partner.mem.f.who")}</dt>
+            <dd>{found.whole}</dd>
+          </div>
+        ) : null}
         {row.read ? (
           <div>
             <dt>{t("places.mem.f.read")}</dt>

@@ -44,6 +44,7 @@ const DOES_KEYS: Record<string, MessageKey> = {
   usage_set: "sheet.does.usage_set",
   schedule_fetch: "sheet.does.schedule_fetch",
   goal_done: "sheet.does.goal_done",
+  hand_over: "sheet.does.hand_over",
 };
 
 /** The actions with a sentence for what a signature does. */
@@ -352,6 +353,14 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   goal_done: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.goal", "title");
+    out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
+
+  hand_over: (card) => {
+    const out = view(card.args);
+    out.arg("sheet.field.handed_to", "name");
+    out.arg("sheet.field.task", "task");
     out.arg("sheet.field.read", "read", readFrom(card));
     return out;
   },

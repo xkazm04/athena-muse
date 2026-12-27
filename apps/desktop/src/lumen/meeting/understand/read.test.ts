@@ -175,7 +175,7 @@ describe("reading", () => {
       const again = some(i).reverse().map((text) => say(read(text, asked)));
       expect(again.reverse(), id).toEqual(once);
     });
-  });
+  }, 30_000); // every sentence twice at every question: 4.3 s alone (27 December 2026), more beside other tests
 
   it("stands anything that can be typed or pasted", () => {
     const ODD = ["", " ", "\n\n", "?", "?!…", "...", "😀", "🙂🙂", "'", "((((((", "\u200f", "\u0000", "$", "|", "a|b", "x".repeat(20_000), "a ".repeat(10_000), "no ".repeat(3000), "?".repeat(5000), "<b>glass</b>", "https://example.com/a?b=c"];

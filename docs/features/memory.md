@@ -17,16 +17,18 @@ Athena keeps two kinds of memory, each stamped with the space it was written in 
 - an **episode**, one exchange (the person's words and her reply), written after every turn;
 - a **fact**, one line kept on purpose (her `remember`, or a project fact the person made core).
 
-### Where memory reaches (ADR 0038)
+### Where memory reaches (ADR 0038, ADR 0119)
 
 | View | Sees |
 |---|---|
 | Core | core's episodes and facts |
-| A project, `core_recall` on (default) | its own episodes and facts, and core's facts |
+| A project, `core_recall` on (default) | its own episodes and facts, core's facts that are not personal, and core's episodes about this project |
 | A project, `core_recall` off | its own episodes and facts only |
 
-Core's episodes (raw core chat) never reach a project: not its frame, not the `recall` tool, not an
-outside agent's lease. A project's memory never reaches core or another project. `forget` filed in a
+A core episode (raw core chat) reaches a project only when the exchange was about that project, as she
+marked it or the person corrected it; a personal fact reaches none ([the conversation outside any
+project](partner.md#memory)). An outside agent's or host's lease on core finds core's facts that are not
+personal and no episode. A project's memory never reaches core or another project. `forget` filed in a
 project, and the signed card, check the same scope.
 
 ### Where each memory came from (ADR 0039)
@@ -192,8 +194,8 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 
 ## How it works
 
-- `src/athena/memory.py`: `Scope(space_id, core_facts)` with `sees(space, kind)` and the SQL
-  `where()`; `Memory.scope(space_id)` reads `spaces.core_recall`; `recall` and `seen` use it.
+- `src/athena/memory.py`: `Scope(space_id, core_facts, outsider)` with `sees(space, kind, personal, about)`
+  and the SQL `where()`; `Memory.scope(space_id)` reads `spaces.core_recall`; `recall` and `seen` use it.
 - `src/athena/taint.py` (ADR 0064): one `Taint` per turn, live under the person's turn id while the
   turn runs (`taint.turn()`, `serves`); `turn.dispatch` raises it by the door an answer came through
   (`turn.OWN` is what does not), and a browser answer names its site (`Dispatched.read`). A tainted

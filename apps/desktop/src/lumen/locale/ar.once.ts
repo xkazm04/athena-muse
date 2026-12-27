@@ -55,12 +55,10 @@ export const once = {
     many: "{n} حاجة",
     other: "{n} حاجة",
   },
-  "once.list.none": "اسأل في الأسفل، وتبقى الإجابة هنا مدة ثم تُمحى.",
+  "once.list.none": "لا شيء الآن. حين توافق على الإجابة عن أمر في صفحة، تبقى هنا مدة ثم تزول.",
   "once.list.reading": "جارٍ قراءة حاجاتك…",
   "once.list.problem": "تعذرت قراءة حاجاتك",
   "once.list.open": "فتح",
-  "once.ask": "ما الذي تحتاج إليه؟",
-  "once.ask.problem": "تعذر البدء",
   "once.kept": "الإجابة التي حفظتها",
   "once.problem": "لم ينجح ذلك",
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

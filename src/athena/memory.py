@@ -1,8 +1,10 @@
 """The memory wall, and the person's hand on it.
 
 Every memory is stamped with the space it was written in (CORE = ""). A view sees its `Scope`
-(ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, from core,
-facts only (kept on purpose, never the raw exchanges) and only while the project lets core in.
+(ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, only while the
+project lets core in, core's facts (kept on purpose) and the core exchanges that were about it. A core
+fact that is `personal` stays between her and the person: no project, agent or other computer ever has it,
+and an exchange she was not sure about reaches no project (ADR 0119).
 
 Every new row says where it came from (ADR 0039): by whom, the person's turn, the card, the device,
 and what that turn had read from outside (`read`, ADR 0064: a fact such a turn asked for is written
@@ -47,7 +49,7 @@ _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
 _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
 #: A memory row's columns, shared by `memory` and `memory_trash` (a deleted row keeps all of them).
-_COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read"
+_COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read, personal, about"
 #: What `receive` answers for a row this computer changed on purpose: edited, moved into a project,
 #: deleted (in the trash or for good) or, for an exchange, older than the retention setting.
 LOCAL = "local"
@@ -94,24 +96,36 @@ def _clean_text(v: Any) -> str:
 
 @dataclass(frozen=True)
 class Scope:
-    """What one view of memory sees (ADR 0038). Its own space, every kind; and in a project whose
-    `core_facts` is on, core's facts. A core episode (a raw exchange) never reaches a project, and a
-    project's memory never reaches core or another project."""
+    """What one view of memory sees (ADR 0038, ADR 0119). Its own space, every kind; and in a project
+    whose `core_facts` is on, what core shares: its facts, and the rows `about` this project. A row about one
+    project reaches no other, a `personal` one reaches none, whatever it is about, and a project's memory
+    never reaches core or another project. `outsider`: who asks is no turn of hers (an agent's lease, a
+    host's), so of core it sees only the facts kept for every project."""
 
     space_id: str
     core_facts: bool
+    outsider: bool = False
 
-    def sees(self, space_id: str, kind: str) -> bool:
-        if space_id == self.space_id:
+    def sees(self, space_id: str, kind: str, *, personal: bool = False, about: str | None = None) -> bool:
+        if space_id == self.space_id and (space_id != "" or not self.outsider):
             return True
-        return self.core_facts and self.space_id != "" and space_id == "" and kind == "fact"
+        if space_id != "" or personal or not (self.core_facts or self.space_id == ""):
+            return False
+        return kind == "fact" if about is None else about == self.space_id
+
+    def sees_row(self, row: sqlite3.Row) -> bool:
+        return self.sees(row["space_id"], row["kind"], personal=bool(row["personal"]), about=row["about"])
 
     def where(self, alias: str = "m") -> tuple[str, tuple[str, ...]]:
-        """The SQL that keeps a query inside this scope, and its one parameter."""
+        """The SQL that keeps a query inside this scope, and its parameters."""
+        shared = f"{alias}.space_id = '' AND {alias}.personal IS NULL"
+        for_all = f"{alias}.about IS NULL AND {alias}.kind = 'fact'"
+        if self.space_id == "" and self.outsider:
+            return f"({shared} AND {for_all})", ()
         if self.space_id == "" or not self.core_facts:
             return f"{alias}.space_id = ?", (self.space_id,)
-        core_facts = f"({alias}.space_id = '' AND {alias}.kind = 'fact')"
-        return f"({alias}.space_id = ? OR {core_facts})", (self.space_id,)
+        core = f"({shared} AND ({alias}.about = ? OR ({for_all})))"
+        return f"({alias}.space_id = ? OR {core})", (self.space_id, self.space_id)
 
 
 def line(text: str) -> str:
@@ -147,7 +161,7 @@ def fit(texts: Sequence[str], budget: int, mark: str) -> list[str]:
     return out
 
 
-_PROVENANCE = ("by", "turn_id", "card_id", "device", "edited", "read")
+_PROVENANCE = ("by", "turn_id", "card_id", "device", "edited", "read", "about")
 
 
 def _row(r: sqlite3.Row) -> MemoryRow:
@@ -161,6 +175,8 @@ def _row(r: sqlite3.Row) -> MemoryRow:
     for key in _PROVENANCE:  # omitted when unknown: a row stored before provenance was kept
         if r[key] is not None:
             out[key] = r[key]  # type: ignore[literal-required]
+    if r["personal"]:
+        out["personal"] = True
     return out
 
 
@@ -174,13 +190,22 @@ class Memory:
         self._settings = Settings(store)
         self._now = now or (lambda: datetime.now(UTC))  # a test pins the clock the sweep reads
 
-    def _insert(self, kind: MemoryKind, space_id: str, text: str, source: Source) -> MemoryRow:
+    def _insert(
+        self,
+        kind: MemoryKind,
+        space_id: str,
+        text: str,
+        source: Source,
+        *,
+        personal: bool = False,
+        about: str | None = None,
+    ) -> MemoryRow:
         if space_id and self._store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,)):
             raise ApiError("bad_request", said("needs.nothing_kept"))
         mem_id = mint("mem_")
         self._store.run(
-            "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device, read)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device, read,"
+            " personal, about) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 mem_id,
                 kind,
@@ -192,17 +217,25 @@ class Memory:
                 source.card_id,
                 source.device,
                 source.read,
+                1 if personal else None,
+                about,
             ),
         )
         return self.get(mem_id)
 
-    def append_episode(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:
-        """One exchange; by Athena unless `source` says otherwise."""
-        return self._insert("episode", space_id, text, source or Source())
+    def append_episode(
+        self, space_id: str, text: str, *, source: Source | None = None, about: str | None = None
+    ) -> MemoryRow:
+        """One exchange; by Athena unless `source` says otherwise. `about`: the project an exchange in core
+        was about, which recalls it too (ADR 0119)."""
+        return self._insert("episode", space_id, text, source or Source(), about=about)
 
-    def write_fact(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:
-        """One fact; by Athena unless `source` says otherwise."""
-        return self._insert("fact", space_id, text, source or Source())
+    def write_fact(
+        self, space_id: str, text: str, *, source: Source | None = None, personal: bool = False
+    ) -> MemoryRow:
+        """One fact; by Athena unless `source` says otherwise. `personal`, in core only: between her and the
+        person (ADR 0119)."""
+        return self._insert("fact", space_id, text, source or Source(), personal=personal and space_id == "")
 
     def add(self, space_id: str, text: Any, *, replaces: Any = None) -> MemoryRow:
         """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters.
@@ -217,20 +250,23 @@ class Memory:
     def replace(self, space_id: str, old_id: str, text: str, *, source: Source) -> MemoryRow:
         """A new fact takes the place of an old one of the same space, in one transaction: the old
         words go to the trash, restorable, and a paired device's copy of them is withdrawn as
-        corrected (ADR 0052). ApiError when `old_id` is no fact kept in `space_id`."""
+        corrected (ADR 0052). The new one reaches as far as the old one did: a personal fact stays
+        personal. ApiError when `old_id` is no fact kept in `space_id`."""
         with self._store.tx() as db:
             row = self._own(db, space_id, old_id)
             if row["kind"] != "fact":
                 raise ApiError("bad_request", "only a fact is replaced; an exchange is forgotten")
             self._mark(db, row, "corrected")
             self._trash(db, old_id, mark=False)
-            return self.write_fact(space_id, text, source=source)
+            personal = bool(row["personal"])
+            return self._insert("fact", space_id, text, source, personal=personal, about=row["about"])
 
-    def scope(self, space_id: str) -> Scope:
+    def scope(self, space_id: str, *, outsider: bool = False) -> Scope:
         """What a view in `space_id` sees. A project lets core's facts in unless the person switched
-        `core_recall` off; a project that is not on record lets nothing in (fails closed)."""
+        `core_recall` off; a project that is not on record lets nothing in (fails closed). `outsider`: who
+        asks is no turn of hers."""
         if space_id == "":
-            return Scope("", core_facts=False)
+            return Scope("", core_facts=False, outsider=outsider)
         rows = self._store.query("SELECT core_recall FROM spaces WHERE id = ?", (space_id,))
         return Scope(space_id, core_facts=bool(rows) and rows[0]["core_recall"] != 0)
 
@@ -243,17 +279,18 @@ class Memory:
         exclude: Collection[str] = (),
         skip: Collection[str] = (),
         core: bool = True,
+        outsider: bool = False,
     ) -> list[MemoryRow]:
         """The memories inside `scope(space_id)` that the words of `query` find (`recall_terms`), best
         first: facts and exchanges have `limit` places each, so neither crowds the other out. An
         episode whose stored text is in `exclude`, and a memory whose id is in `skip` (a handful each:
         each is one bound value), is left out before the limit, so the next match takes its place.
-        `core=False` keeps core's facts out of a project's recall whatever the project lets in (a
-        connected app asked)."""
+        `core=False` keeps everything of core's out of a project's recall whatever the project lets in (a
+        connected app asked); `outsider`, in core, everything but the facts kept for every project."""
         terms = recall_terms.terms(query)
         if not terms:
             return []
-        scope = self.scope(space_id) if core else Scope(space_id, core_facts=False)
+        scope = self.scope(space_id, outsider=outsider) if core else Scope(space_id, False, outsider=True)
         inside, params = scope.where()
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
@@ -386,14 +423,18 @@ class Memory:
                 raise ApiError("unknown_ref", "no such memory in this project")
             if row["kind"] != "fact":
                 raise ApiError("bad_request", "only a fact can be made core")
-            db.execute("UPDATE memory SET space_id = '' WHERE id = ?", (mem_id,))
+            # the person says it by hand: it is for every project, and between nobody
+            db.execute(
+                "UPDATE memory SET space_id = '', personal = NULL, about = NULL WHERE id = ?", (mem_id,)
+            )
         return self.get(mem_id)
 
-    def seen(self, space_id: str, mem_id: str) -> MemoryRow:
+    def seen(self, space_id: str, mem_id: str, *, outsider: bool = False) -> MemoryRow:
         """The memory as a view in `space_id` sees it; ApiError("unknown_ref") when it is absent or
-        outside that view's scope (another project's, a core exchange, a core fact kept out)."""
+        outside that view's scope (another project's, a core exchange about something else, a personal
+        fact, a core fact kept out). `outsider` as in `scope`."""
         rows = self._store.query("SELECT * FROM memory WHERE id = ?", (mem_id,))
-        if not rows or not self.scope(space_id).sees(rows[0]["space_id"], rows[0]["kind"]):
+        if not rows or not self.scope(space_id, outsider=outsider).sees_row(rows[0]):
             raise ApiError("unknown_ref", "no such memory in this project")
         return _row(rows[0])
 
@@ -423,23 +464,8 @@ class Memory:
         that holds one was marked when its words changed, and those are the words a paired device
         holds. An edited row without one (an edit to the same words stamped `edited` and marked
         nothing before ADR 0058) is marked by its words now. A marker held before (a peer's, or one
-        this computer restored) becomes this computer's own."""
-        if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS:
-            return
-        if row["edited"] is not None:
-            live = db.execute(
-                "SELECT 1 FROM memory_marks WHERE id = ? AND restored IS NULL", (row["id"],)
-            ).fetchone()
-            if live is not None:
-                return
-        now = _stamp(self._now())
-        db.execute(
-            "INSERT INTO memory_marks(id, kind, created, sha256, why, at, device, noted, restored) "
-            "VALUES (?,?,?,?,?,?,NULL,?,NULL) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, "
-            "created = excluded.created, sha256 = excluded.sha256, why = excluded.why, at = excluded.at, "
-            "device = NULL, noted = excluded.noted, restored = NULL",
-            (row["id"], row["kind"], row["created"], memory_sha(row["text"]), why, now, now),
-        )
+        this computer restored) becomes this computer's own. A personal row never left, so it has none."""
+        _withdrawn(db, row, why, _stamp(self._now()))
 
     def _trash(self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True) -> ForgottenRow:
         """Moves a row into the trash in the open transaction. The delete trigger drops it from the
@@ -540,8 +566,28 @@ class Memory:
                 raise ApiError(
                     "bad_request", "only a fact moves into a project; an exchange stays where it was said"
                 )
-            db.execute("UPDATE memory SET space_id = ? WHERE id = ?", (to, mem_id))
+            db.execute(
+                "UPDATE memory SET space_id = ?, personal = NULL, about = NULL WHERE id = ?", (to, mem_id)
+            )
         return self.get(mem_id)
+
+    def set_about(self, turn_id: str, about: str | None) -> set[str]:
+        """The person said what the core exchange of `turn_id` was about (ADR 0119): a project, which
+        recalls it from then on, or None, and it stays between her and the person. In the trash too, so a
+        restored one comes back right. A fact kept in that turn keeps its own reach: `personal` and "for every
+        project" were said of the fact, not of the talk. Answers the spaces whose memory reads another way."""
+        with self._store.tx() as db:
+            held = "space_id = '' AND turn_id = ? AND kind = 'episode' AND personal IS NULL"
+            before = {
+                r["about"]
+                for r in db.execute(f"SELECT about FROM memory WHERE {held}", (turn_id,))
+                if r["about"] != about
+            }
+            for table in ("memory", "memory_trash"):
+                db.execute(f"UPDATE {table} SET about = ? WHERE {held}", (about, turn_id))
+        if not before:
+            return set()
+        return {"", *(p for p in (*before, about) if p is not None and self.scope(p).core_facts)}
 
     def sweep(self) -> Swept:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
@@ -589,21 +635,25 @@ class Memory:
 
     def erase_space(self, space_id: str) -> SpaceCounts:
         """Deletes every memory stamped with the space, its trash too, keeping its facts' ids
-        (`keep_gone`); answers what went."""
+        (`keep_gone`), and core's rows about it (`forget_about`); answers what went."""
         with self._store.tx() as db:
             gone = self.counts(space_id)
+            also = forget_about(db, space_id, _stamp(self._now()))
+            gone = {"episodes": gone["episodes"] + also["episodes"], "facts": gone["facts"] + also["facts"]}
             keep_gone(db, space_id, _stamp(self._now()))
             self._store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
             self._store.run("DELETE FROM memory_trash WHERE space_id = ?", (space_id,))
         return gone
 
     # --- replication (ADR 0017): core episodes and facts only; a project's space ids are per-device ---
+    # What is personal stays here, and an exchange leaves without the project it was about (ADR 0119).
 
     def replicable_page(self, since: str | None, after: str | None, limit: int) -> list[dict[str, Any]]:
         """Core episodes and facts from `since` (inclusive; past `after` when given) by (created, id).
         A row the person edited is no longer the write-once row a paired device holds: never listed."""
         marks = ",".join("?" * len(REPLICATED_KINDS))
-        where, params = f"space_id = '' AND edited IS NULL AND kind IN ({marks})", list(REPLICATED_KINDS)
+        where = f"space_id = '' AND edited IS NULL AND personal IS NULL AND kind IN ({marks})"
+        params = list(REPLICATED_KINDS)
         if since is not None and after is not None:
             where += " AND (created > ? OR (created = ? AND id > ?))"
             params += [since, since, after]
@@ -617,9 +667,10 @@ class Memory:
         return [{"id": r["id"], "kind": r["kind"], "text": r["text"], "created": r["created"]} for r in rows]
 
     def replicable(self, mem_id: str) -> dict[str, Any] | None:
-        """One core episode or fact, never edited, as a replication row; None for anything else."""
+        """One core episode or fact, never edited nor personal, as a replication row; None for any other."""
         rows = self._store.query(
-            "SELECT id, kind, text, created FROM memory WHERE id = ? AND space_id = '' AND edited IS NULL",
+            "SELECT id, kind, text, created FROM memory "
+            "WHERE id = ? AND space_id = '' AND edited IS NULL AND personal IS NULL",
             (mem_id,),
         )
         if not rows or rows[0]["kind"] not in REPLICATED_KINDS:
@@ -650,10 +701,10 @@ class Memory:
         cutoff = self._cutoff() if kind == "episode" else None
         with self._store.tx() as db:
             have = db.execute(
-                "SELECT kind, text, space_id, edited FROM memory WHERE id = ?", (mem_id,)
+                "SELECT kind, text, space_id, edited, personal FROM memory WHERE id = ?", (mem_id,)
             ).fetchone()
             if have is not None:
-                if have["space_id"] != "" or have["edited"] is not None:
+                if have["space_id"] != "" or have["edited"] is not None or have["personal"]:
                     return LOCAL
                 return "same" if have["text"] == text and have["kind"] == kind else "differs"
             deleted = db.execute(
@@ -720,7 +771,7 @@ class Memory:
             outcome = "withdrawn"
             if row is None:
                 outcome = "absent"
-            elif row["space_id"] != "" or row["edited"] is not None:
+            elif row["space_id"] != "" or row["edited"] is not None or row["personal"]:
                 outcome = LOCAL
             elif memory_sha(row["text"]) != digest or row["kind"] != kind:
                 return "differs"
@@ -737,6 +788,25 @@ class Memory:
 def memory_sha(text: str) -> str:
     """The digest two devices compare a memory by."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _withdrawn(db: sqlite3.Connection, row: sqlite3.Row, why: str, at: str) -> None:
+    """The marker `Memory._mark` writes, in the open transaction."""
+    if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS or row["personal"]:
+        return
+    if row["edited"] is not None:
+        live = db.execute(
+            "SELECT 1 FROM memory_marks WHERE id = ? AND restored IS NULL", (row["id"],)
+        ).fetchone()
+        if live is not None:
+            return
+    db.execute(
+        "INSERT INTO memory_marks(id, kind, created, sha256, why, at, device, noted, restored) "
+        "VALUES (?,?,?,?,?,?,NULL,?,NULL) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, "
+        "created = excluded.created, sha256 = excluded.sha256, why = excluded.why, at = excluded.at, "
+        "device = NULL, noted = excluded.noted, restored = NULL",
+        (row["id"], row["kind"], row["created"], memory_sha(row["text"]), why, at, at),
+    )
 
 
 #: How many ids `unheld` binds in one query.
@@ -772,3 +842,32 @@ def keep_gone(db: sqlite3.Connection, space_id: str, at: str) -> int:
         "WHERE space_id = ? AND kind = 'fact'",
         (at, space_id, at, space_id),
     ).rowcount
+
+
+def forget_about(db: sqlite3.Connection, space_id: str, at: str) -> SpaceCounts:
+    """In the open transaction that erases a project (ADR 0119), before its turns go: core's rows about
+    it, kept and in the trash, and the exchange of every core turn that was about it, whether or not the
+    project recalled it. Each leaves a deletion marker, as when the person deletes it (ADR 0052): a paired
+    computer may hold a copy, which goes there too and is not taken back here (`receive` answers `local`). The
+    copies of their words that core's cards and lines hold go with them, and those of the project's own facts
+    she kept from core. A personal fact is about no project, so it stays. Answers how many went, the trash not
+    counted."""
+    held = (
+        "space_id = '' AND personal IS NULL AND (about = ? OR (kind = 'episode' AND turn_id IN "
+        "(SELECT id FROM turns WHERE space_id = '' AND focus_space = ?)))"
+    )
+    rows = db.execute(f"SELECT * FROM memory WHERE {held}", (space_id, space_id)).fetchall()
+    trash = db.execute(f"SELECT * FROM memory_trash WHERE {held}", (space_id, space_id)).fetchall()
+    for row in (*rows, *trash):
+        _withdrawn(db, row, "deleted", at)
+    for table in ("memory", "memory_trash"):
+        db.execute(f"DELETE FROM {table} WHERE {held}", (space_id, space_id))
+    from_core = "space_id = ? AND turn_id IN (SELECT id FROM turns WHERE space_id = '')"
+    there = [
+        r
+        for table in ("memory", "memory_trash")
+        for r in db.execute(f"SELECT * FROM {table} WHERE {from_core}", (space_id,)).fetchall()
+    ]
+    memory_scrub.scrub(db, [*rows, *trash, *there])
+    episodes = sum(r["kind"] == "episode" for r in rows)
+    return {"episodes": episodes, "facts": len(rows) - episodes}

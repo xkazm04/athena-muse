@@ -5,12 +5,13 @@ from __future__ import annotations
 import builtins
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
+from typing import NamedTuple
 
 from athena.clock import mint, now_iso
 from athena.codes import said, sentence
-from athena.contracts import Role, Turn, TurnPart
+from athena.contracts import Focus, Role, Turn, TurnPart
 from athena.store import Store
 
 #: A row of `settings` per question whose reply is being made, `<prefix><question id>`: what is left of
@@ -28,6 +29,31 @@ def _parts(raw: str | None) -> list[TurnPart] | None:
     except ValueError:
         return None
     return parts if isinstance(parts, list) else None
+
+
+def _focus(r: sqlite3.Row) -> Focus | None:
+    """What a turn's exchange was about (ADR 0119); None when she was not sure, and inside a project."""
+    if r["focus"] is None:
+        return None
+    out: Focus = {"kind": r["focus"]}
+    if r["focus_space"] is not None:
+        out["space_id"] = r["focus_space"]
+    return out
+
+
+class Exchange(NamedTuple):
+    """A question and her reply to it; None for a question that has none (yet)."""
+
+    asked: Turn
+    reply: Turn | None
+
+
+class Moment(NamedTuple):
+    """One message of a talk without its words: which, when and what it was about."""
+
+    id: str
+    created: str
+    focus: Focus | None
 
 
 def _turn(r: sqlite3.Row) -> Turn:
@@ -55,6 +81,8 @@ def _turn(r: sqlite3.Row) -> Turn:
         t["app"] = r["app"]
     if r["answers"] is not None:
         t["answers"] = r["answers"]
+    if (focus := _focus(r)) is not None:
+        t["focus"] = focus
     return t
 
 
@@ -211,6 +239,60 @@ class Conversation:
         )
         typed = [r["text"] for r in rows if not r["picked"]]
         return typed, [r["text"] for r in rows if r["picked"]]
+
+    # --- what an exchange was about (ADR 0119), outside any project only --------------------------------
+
+    def set_focus(self, turn_ids: Collection[str], focus: Focus | None) -> None:
+        """Says what these turns were about; None: she was not sure."""
+        kind, about = (focus["kind"], focus.get("space_id")) if focus is not None else (None, None)
+        self._store.run(
+            f"UPDATE turns SET focus = ?, focus_space = ? WHERE id IN ({','.join('?' * len(turn_ids))})",
+            (kind, about, *turn_ids),
+        )
+
+    def last_reply(self, space_id: str) -> Turn | None:
+        """Her last reply to the person there, stopped ones included; never words she said first, nor her
+        answer to a connected app."""
+        rows = self._store.query(
+            "SELECT * FROM turns WHERE space_id = ? AND role = 'athena' AND answers IS NOT NULL "
+            "AND app IS NULL ORDER BY rowid DESC LIMIT 1",
+            (space_id,),
+        )
+        return _turn(rows[0]) if rows else None
+
+    def exchange(self, space_id: str, turn_id: str) -> Exchange | None:
+        """The exchange of the person's that either of its two turns names; None for any other turn: one that
+        is not there, an app's, words she said first."""
+        rows = self._store.query(
+            "SELECT * FROM turns WHERE space_id = ? AND app IS NULL AND id = COALESCE("
+            "(SELECT answers FROM turns WHERE id = ? AND role = 'athena'), ?)",
+            (space_id, turn_id, turn_id),
+        )
+        if not rows or rows[0]["role"] != "person":
+            return None
+        replies = self._store.query(
+            "SELECT * FROM turns WHERE space_id = ? AND answers = ? ORDER BY rowid DESC LIMIT 1",
+            (space_id, rows[0]["id"]),
+        )
+        return Exchange(_turn(rows[0]), _turn(replies[0]) if replies else None)
+
+    def answering(self, space_id: str, turn_id: str) -> bool:
+        """Whether a reply is being made now to the question `turn_id`, or under that id (`awaiting`)."""
+        for row in self._store.query("SELECT key, value FROM settings WHERE key LIKE ?", (_AWAITED + "%",)):
+            held = json.loads(row["value"])
+            asked = str(row["key"]).removeprefix(_AWAITED)
+            if held["space_id"] == space_id and turn_id in (asked, held["turn_id"]):
+                return True
+        return False
+
+    def moments(self, space_id: str, since: str) -> builtins.list[Moment]:
+        """The exchanges of the person's from `since` on, message by message, oldest first."""
+        rows = self._store.query(
+            "SELECT id, created, focus, focus_space FROM turns WHERE space_id = ? AND created >= ? "
+            "AND app IS NULL AND (role = 'person' OR answers IS NOT NULL) ORDER BY rowid",
+            (space_id, since),
+        )
+        return [Moment(r["id"], r["created"], _focus(r)) for r in rows]
 
     def erase_space(self, space_id: str) -> int:
         return self._store.run("DELETE FROM turns WHERE space_id = ?", (space_id,))

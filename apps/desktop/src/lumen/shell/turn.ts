@@ -2,7 +2,8 @@
 // as it arrives. Events of another turn, or at or below the last applied, are refused (ADR 0050). What a
 // turn showed (report parts, the memories she recalled) is kept here for the use track to draw, while its
 // page stands. Its words are read on after that, one turn a project, so her answer follows the person
-// (ADR NEXT-i). A stream lost before the turn ended reads the kept reply back, under the turn's own id.
+// (ADR NEXT-i). A stream lost before the turn ended reads the kept reply back, under the turn's own id. A turn
+// outside any project is written down whole as well, for the thread on Home (partner/live.ts, ADR 0119).
 
 import { create } from "zustand";
 import { CORE, type Character, type OfferPart, type OutlineMode, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";
@@ -11,6 +12,7 @@ import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
+import { resetTalk, talks } from "../partner/live";
 import { useSheet } from "./state";
 import { answerTurn, type TurnWords } from "./words";
 
@@ -127,7 +129,9 @@ export async function runTurn(
   let lastSeq = 0;
   let turnId: string | null = null;
   let ended = false;
-  const words = answerTurn(text, spaceId || null); // her words stay with the project the turn is in
+  // her words stay with the project the turn is in; outside any, the thread on Home has them too
+  const talk = key === CORE ? talks(text) : null;
+  const words = both(answerTurn(text, spaceId || null), talk);
   mine.words = words;
   useTurn.setState({ ...IDLE, spaceId: key, running: true, text, exclude });
   const draw = (patch: Partial<TurnState>) => {
@@ -151,6 +155,7 @@ export async function runTurn(
       body,
       (e) => {
         if (!accept(e)) return;
+        talk?.hear(e);
         if (e.type === "outline") useTurn.setState({ mode: e.mode ?? "answer" });
         switch (e.type) {
           case "start":
@@ -230,6 +235,34 @@ export async function runTurn(
   }
 }
 
+/** Her voice, told how a turn ends together with the thread that writes it down. */
+function both(words: TurnWords, talk: ReturnType<typeof talks> | null): TurnWords {
+  if (!talk) return words;
+  return {
+    ...words,
+    end: (reason) => {
+      talk.end(reason);
+      words.end(reason);
+    },
+    lost: (why, again) => {
+      talk.lost(why, again);
+      words.lost(why, again);
+    },
+    kept: (text, reason, asked) => {
+      talk.kept(text, reason, asked);
+      words.kept(text, reason, asked);
+    },
+    stopped: (why) => {
+      talk.stopped(why);
+      words.stopped(why);
+    },
+    drop: () => {
+      talk.drop();
+      words.drop();
+    },
+  };
+}
+
 /** The person pressed Stop on this kept reply: a fact, not a failure. */
 export const byPerson = (reply: Turn): boolean => reply.stopped_code?.code === "engines.stopped";
 
@@ -286,5 +319,6 @@ export function resetTurn(): void {
   readers.delete(space);
   setComing(space, null);
   for (const [id, turn] of lost) if (turn.space === space) lost.delete(id);
+  if (space === CORE) resetTalk();
   useTurn.setState({ ...IDLE });
 }

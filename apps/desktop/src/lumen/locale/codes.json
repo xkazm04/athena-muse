@@ -19,6 +19,10 @@
     "en": "Marking a goal of the roadmap done",
     "slots": []
   },
+  "action.hand_over": {
+    "en": "Handing a task to a project",
+    "slots": []
+  },
   "action.link_grant": {
     "en": "Letting an app on this computer reach Athena",
     "slots": []
@@ -2212,6 +2216,128 @@
   "openwork.roadmap.stale": {
     "en": "The roadmap changed since you read it. Read it again.",
     "slots": []
+  },
+  "partner.focus.closed": {
+    "en": "That project is closed to this conversation.",
+    "slots": []
+  },
+  "partner.focus.running": {
+    "en": "Her reply is still coming; say what it was about once it is there.",
+    "slots": []
+  },
+  "partner.hand.busy": {
+    "en": "{name} is busy with another talk now. Sign again once it is done.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.hand.card": {
+    "en": "Hand this to {name}: {task}",
+    "slots": [
+      "name",
+      "task"
+    ]
+  },
+  "partner.hand.closed": {
+    "en": "{name} is closed to this conversation, so nothing was handed over.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.hand.done": {
+    "en": "{name} finished what you handed over.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.hand.started": {
+    "en": "Handed to {name}. It is being worked on there.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.hand.stopped": {
+    "en": "{name} stopped before it finished what you handed over. Open it to see why.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.hand.waits": {
+    "en": {
+      "one": "{name} finished what you handed over. {n} thing waits for your signature there.",
+      "other": "{name} finished what you handed over. {n} things wait for your signature there."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "partner.nudge.silent": {
+    "en": {
+      "one": "{name} has been quiet for {n} day. Shall we look at it?",
+      "other": "{name} has been quiet for {n} days. Shall we look at it?"
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "partner.nudge.waiting": {
+    "en": {
+      "one": "{name} has waited {n} hour for your signature.",
+      "other": "{name} has waited {n} hours for your signature."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "partner.opening.calm": {
+    "en": "Nothing waits for you today.",
+    "slots": []
+  },
+  "partner.opening.finds": {
+    "en": {
+      "one": "{name}: {n} new find since you looked.",
+      "other": "{name}: {n} new finds since you looked."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "partner.opening.first": {
+    "en": "I would start with {name}.",
+    "slots": [
+      "name"
+    ]
+  },
+  "partner.opening.goal": {
+    "en": "{name}: the next goal is \"{goal}\".",
+    "slots": [
+      "goal",
+      "name"
+    ]
+  },
+  "partner.opening.silent": {
+    "en": {
+      "one": "{name} has been quiet for {n} day.",
+      "other": "{name} has been quiet for {n} days."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "partner.opening.waiting": {
+    "en": {
+      "one": "{name}: {n} thing waits for your signature.",
+      "other": "{name}: {n} things wait for your signature."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
   },
   "pictures.generate.failed": {
     "en": "The picture was not drawn: {why}",

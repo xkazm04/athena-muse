@@ -53,6 +53,7 @@ from athena.needs import lifecycle as needs
 from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
+from athena.partner import routes as routes_partner
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
@@ -136,6 +137,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_replay.routes(daemon),
         *routes_needs.routes(daemon),
         *routes_standing.routes(daemon),
+        *routes_partner.routes(daemon),  # the conversation outside any project
         *routes_openwork.routes(daemon),
         *routes_runs.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people

@@ -1,5 +1,5 @@
-// A need in the window (docs/features/needs.md), over a mocked daemon: home's box starts one and its page
-// asks the words; the page shows the parts marked assumed, and the decision panel over it her words and
+// A need in the window (docs/features/needs.md), over a mocked daemon: what she offers on home starts one and
+// its page asks the words; the page shows the parts marked assumed, and the decision panel over it her words and
 // her questions; a pick goes back as an answer; Keep makes it a project; the quiet list says when each goes.
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { resetTurn, useComing, useTurn } from "../shell/turn";
 import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
 import { placesOf, unplaced } from "./outline";
 import { pageOf } from "./page";
+import { resetPartner } from "../partner/store";
 import { daysLeft, forgetNeed, resetNeeds, useNeeds } from "./store";
 import { panel } from "../../testing/hands";
 import { tidy } from "../../testing/tidy";
@@ -77,6 +78,7 @@ beforeEach(() => {
   resetVoice();
   resetTurn();
   resetNeeds();
+  resetPartner();
   vi.mocked(api.needs).mockResolvedValue({ needs: [need] });
   vi.mocked(api.startNeed).mockResolvedValue({ need });
   vi.mocked(api.conversation).mockResolvedValue([person, reply]);
@@ -94,13 +96,12 @@ beforeEach(() => {
 
 tidy();
 
-describe("what is typed on home", () => {
-  it("starts a need, opens its page, and asks the words there with nothing asked first", async () => {
+describe("a need on home", () => {
+  it("starts from what she offers under a reply: its page opens and asks her sentence there with nothing asked first", async () => {
+    const offered: Turn = { ...reply, id: "turn_c", space_id: "", answers: "turn_q", text: "That can stand on a page.", parts: [{ kind: "text", text: "That can stand on a page." }, { kind: "begin", what: "page", text: "Price my flat" }] };
+    vi.mocked(api.conversation).mockImplementation(async (id) => (id ? [] : [{ ...person, id: "turn_q", space_id: "", text: "What is my flat worth?" }, offered]));
     await open("#home");
-    const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
-    expect(box.placeholder).toBe("What do you need?");
-    fireEvent.change(box, { target: { value: "Price my flat" } });
-    await act(async () => void fireEvent.submit(box.closest("form")!));
+    await click(within(panel("You and Athena")).getByRole("button", { name: "Answer it on a page" }));
 
     expect(api.startNeed).toHaveBeenCalledWith({ text: "Price my flat" });
     expect(window.location.hash).toBe("#p/spc_n");

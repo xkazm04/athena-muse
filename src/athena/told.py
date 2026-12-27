@@ -85,6 +85,8 @@ def _title(card: Card, clean: frozenset[str]) -> str:
 
 def _came_of(card: Card, words: str, clean: frozenset[str]) -> str:
     """What came of a card, where that is Athena's own sentence; "" otherwise."""
+    if card["action"] == "hand_over":  # it names the project and no word of the task, whatever she had read
+        return _line(words, OUTCOME_SHOWN)
     if card["action"] not in OWN_OUTCOMES or (card["id"] not in clean and _code(card) not in OWN_TITLES):
         return ""
     return _line(words, OUTCOME_SHOWN)

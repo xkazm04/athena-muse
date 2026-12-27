@@ -108,7 +108,9 @@ opens; `header` an island in the bar; `corner` three lines in the dock, the whol
 stage that asks puts `<VoiceSlot/>` at the top of its panel, and a floating reply stands there instead.
 A reply belongs to the project it was asked or said in (`where`): in another project, or on a page of none,
 it is not shown, and it is there again on return. Words said on a page of no project (home, a build-up) go
-along. Leaving a project closes its open sheet.
+along. While the thread on Home stands (`threadShows` in `words.ts`), it has a turn's words outside any project
+and the voice shows none of them; one read there whole does not come up on the next page. Leaving a project
+closes its open sheet.
 
 ## The trusted frame
 

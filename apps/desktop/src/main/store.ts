@@ -26,7 +26,7 @@ import { DaemonError } from "../lib/daemon";
 import { joined, resetJoined } from "../lib/joined";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
-import { notifyDraftJob, notifyFinds, notifyUsage } from "../lib/notify";
+import { notifyDraftJob, notifyFinds, notifyNudge, notifyUsage } from "../lib/notify";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -91,6 +91,9 @@ interface Data {
   memoryRev: number;
   /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
   turnDone: { space: string; turn?: string; n: number };
+  /** Counts the lines added to the conversation outside any project between turns: the thread on Home reads it
+   *  again (`lumen/partner/store.ts`). */
+  partnerRev: number;
   /** Counts `resync`: events were missed, so whatever waits for one reads again. */
   resynced: number;
   /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
@@ -178,6 +181,7 @@ const initial = (): Data => ({
   settingsProblem: "",
   memoryRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
+  partnerRev: 0,
   resynced: 0,
   cardsRev: 0,
   spaceRevs: {},
@@ -410,6 +414,11 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadLedger();
         void s.loadCoreCounts();
         set({ turnDone: { space: e.space_id ?? "", turn: e.turn_id ?? "", n: s.turnDone.n + 1 }, memoryRev: s.memoryRev + 1 });
+        break;
+      case "partner":
+        // She said something first, or a task handed over came to an end; with a nudge, told while away.
+        set({ partnerRev: s.partnerRev + 1 });
+        void notifyNudge(e);
         break;
       case "memory_changed":
         // A memory written, changed, forgotten or restored (ADR 0084): the counts and the memory place follow.

@@ -7,6 +7,15 @@ from typing import Literal, NotRequired, TypedDict
 from athena.contracts.base import NeedLife, Phrase, Region
 from athena.contracts.character import Character
 from athena.contracts.chores import Ask, Coverage, SketchOp
+from athena.contracts.partner import (
+    BeginEvent,
+    BeginPart,
+    Focus,
+    FocusEvent,
+    HandedPart,
+    NudgePart,
+    OpeningPart,
+)
 from athena.contracts.projects import SpaceSummary
 from athena.contracts.records import BlockKind, ItemDetailKind, PartVariant, PictureRef, ShownBlocks
 from athena.contracts.stream import (
@@ -138,7 +147,20 @@ class OutlinePart(TypedDict):
 
 
 #: One part of a settled Athena turn, in the order the stream delivered it.
-TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart
+TurnPart = (
+    TextPart
+    | ToolPart
+    | CardPart
+    | BlocksPart
+    | RecalledPart
+    | ShapePart
+    | OfferPart
+    | OutlinePart
+    | BeginPart
+    | OpeningPart
+    | NudgePart
+    | HandedPart
+)
 
 
 class Turn(TypedDict):
@@ -168,6 +190,16 @@ class Turn(TypedDict):
     #: where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
     #: said first, and on turns stored before it was kept.
     answers: NotRequired[str]
+    #: What the exchange was about, on both of its turns, in the conversation outside any project only.
+    #: Omitted when she was not sure, which keeps it between her and the person.
+    focus: NotRequired[Focus]
+
+
+class OpeningAnswer(TypedDict):
+    """POST /partner/opening, when the person comes to Home: the day's opening as a turn of hers; `turn`
+    is omitted when it was said today already or she does not speak first (check-ins off)."""
+
+    turn: NotRequired[Turn]
 
 
 class TurnList(TypedDict):
@@ -384,6 +416,8 @@ TurnEvent = (
     | OfferEvent
     | OutlineEvent
     | SlotEvent
+    | FocusEvent
+    | BeginEvent
     | SketchEvent
     | AskEvent
     | CoverageEvent
