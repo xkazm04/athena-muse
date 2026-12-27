@@ -523,7 +523,8 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean, 
     el.style.setProperty(prop, value, "important");
     undo.push(() => (was ? el.style.setProperty(prop, was, priority) : el.style.removeProperty(prop)));
   };
-  for (const e of card.querySelectorAll<HTMLElement>("[data-aside]:not(.lm-whole-more)")) {
+  // the names stand only where no line does (use/whole.tsx), so they are no part of the whole card
+  for (const e of card.querySelectorAll<HTMLElement>("[data-aside]:not(.lm-whole-more, [data-line-names])")) {
     e.removeAttribute("data-aside");
     undo.push(() => e.setAttribute("data-aside", ""));
   }
@@ -565,13 +566,17 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean, 
   put(card, "inline-size", `${Math.min(spanWidth(spanFor(width, room), room), width)}px`);
   const lines = [...card.querySelectorAll<HTMLElement>("[data-line], .lm-on-page .prose > :not(ul, ol), .lm-on-page .prose > :is(ul, ol) > li")];
   let floor: number;
-  // lines laid across (a timeline across the page) stand or step aside together: their floor is all of them
-  const across = lines.length > 1 && Math.abs(lines[1]!.getBoundingClientRect().top - lines[0]!.getBoundingClientRect().top) < 2;
-  if (across) floor = heights[SPANS.indexOf(spanFor(width, room) as (typeof SPANS)[number])] ?? heights[heights.length - 1]!;
+  // lines laid across stand or step aside a row at a time: a timeline across the page is one row, all of it;
+  // a table's cards are as many rows as they wrap into, and the first is enough (counted whole, the trip's
+  // three inns asked for 560 px or nothing, and were given 92)
+  const tops = lines.map((e) => e.getBoundingClientRect().top);
+  const first = lines.filter((_, i) => Math.abs(tops[i]! - tops[0]!) < 2);
+  if (first.length === lines.length && lines.length > 1) floor = heights[SPANS.indexOf(spanFor(width, room) as (typeof SPANS)[number])] ?? heights[heights.length - 1]!;
   else if (lines.length && !card.querySelector(".lm-ov")) {
-    for (const e of lines.slice(1)) put(e, "display", "none");
+    for (const e of lines) if (!first.includes(e)) put(e, "display", "none");
+    for (const e of card.querySelectorAll<HTMLElement>("[data-line-tool]")) put(e, "display", "none");
     for (const g of card.querySelectorAll<HTMLElement>("[data-line-group], [data-line-mark]")) if (!g.contains(lines[0]!)) put(g, "display", "none");
-    floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > 1 ? MORE_LINE : 0);
+    floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > first.length ? MORE_LINE : 0);
   } else {
     floor = Math.ceil((card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0) + GRAPHIC_FLOOR);
     // a map keeps its first stop whole, its date with it: at its head and the band, the trip's first stop

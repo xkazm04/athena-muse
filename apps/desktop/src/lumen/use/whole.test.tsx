@@ -101,6 +101,38 @@ describe("lines that do not fit", () => {
   });
 });
 
+describe("lines with something that sorts them, and with names", () => {
+  const html = `<h4 data-line-tool>Sort by</h4><ul><li data-line>Hakone</li><li data-line>Koyasan</li></ul><p data-line-names>Hakone, Koyasan</p><button data-whole-more>more</button>`;
+  const now = (el: HTMLElement) => [...el.querySelectorAll("[data-line], [data-line-names], [data-line-tool], button")].filter((e) => !asideOf(e)).map((e) => e.textContent);
+
+  it("are told by their names, in place of the count and of what sorts them", () => {
+    const el = box(html);
+    room = 15; // a line is 20, the names 10
+    expect(stepAside(el, el.querySelector("button"))).toBe(2);
+    expect(now(el)).toEqual(["Hakone, Koyasan"]);
+  });
+
+  it("are counted where there is no room for their names either", () => {
+    const el = box(html);
+    room = 5;
+    stepAside(el, el.querySelector("button"));
+    expect(now(el)).toEqual(["more"]);
+  });
+
+  it("are not told twice: the names are gone as soon as one stands", () => {
+    const el = box(html);
+    room = 40; // both lines, and what sorts them gives way for them
+    expect(stepAside(el, el.querySelector("button"))).toBe(0);
+    expect(now(el)).toEqual(["Hakone", "Koyasan"]);
+    room = 30; // one line and the count
+    expect(stepAside(el, el.querySelector("button"))).toBe(1);
+    expect(now(el)).toEqual(["Hakone", "more"]);
+    room = 500;
+    expect(stepAside(el, el.querySelector("button"))).toBe(0);
+    expect(now(el)).toEqual(["Sort by", "Hakone", "Koyasan"]);
+  });
+});
+
 describe("a part's lines at L0 and at L1", () => {
   const block: Block = { id: "b-c", kind: "checklist", title: "Booking order", span: 4, variant: "groups", config: {}, binding: { kind: "item", filter: { list: "L" } } };
   const value: BlockValue = {
@@ -170,10 +202,17 @@ describe("a part's lines at L0 and at L1", () => {
     expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "€12,000"]);
     expect(screen.getByRole("button", { name: "3 more" }).closest("tfoot")).toBeTruthy();
     cleanup();
-    // a table's cards step aside the same way: its sort row (20) and two cards (40) and the count (10)
-    room = 70;
-    const cards = render(<Scoped scope={scope}>{RENDERERS.table.body({ ...ledger, variant: "cards" }, budget)}</Scoped>);
-    expect([...cards.container.querySelectorAll("li[data-line]")].filter((l) => !asideOf(l))).toHaveLength(2);
+    // a table's cards step aside the same way, what sorts them (20) before any of them: all three (60) stand
+    // in 70, and two and the count (10) in 55
+    for (const [given, stand] of [
+      [70, 3],
+      [55, 2],
+    ] as const) {
+      room = given;
+      const cards = render(<Scoped scope={scope}>{RENDERERS.table.body({ ...ledger, variant: "cards" }, budget)}</Scoped>);
+      expect([...cards.container.querySelectorAll("li[data-line]")].filter((l) => !asideOf(l))).toHaveLength(stand);
+      cleanup();
+    }
   });
 
   it("never stands a wide table's rows without their head, and its last row goes with it (UI night, critic: a practice row of bare numbers)", () => {

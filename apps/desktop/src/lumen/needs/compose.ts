@@ -282,12 +282,15 @@ function lay(parts: readonly Sized[], room: Room, spans: readonly number[]): Lai
  *  which reflow into whatever is left. When the floors alone overflow the page, the last rows give way
  *  first, each down to its least (a head and "N more") whole: between its least and its floor a card
  *  shows no more than its least, and a list across the page given 3 px short of its floor stepped every
- *  line aside (UI night: the Spanish plan's six months). */
+ *  line aside (UI night: the Spanish plan's six months). So a row that what is left cannot bring back to
+ *  its floor gets none of it while another one shows more for it (the first page after the meeting, at
+ *  1280 x 720: 81 px of nothing under three inns, over "7 more"). */
 function allot(parts: readonly Sized[], rows: readonly Row[], room: Room, widened: ReadonlySet<number>): number[] {
   const full = rows.map((r) => Math.max(...r.at.map((i, k) => heightAt(parts[i]!, r.spans[k]!, widened.has(i)))));
   const room0 = room.height - room.gap * (rows.length - 1);
   if (sum(full) <= room0) return full;
   const floors = rows.map((r, n) => Math.min(full[n]!, Math.max(...r.at.map((i) => parts[i]!.floor))));
+  const reads = [...floors];
   const least = rows.map((r, n) => Math.min(floors[n]!, Math.max(...r.at.map((i) => parts[i]!.least || parts[i]!.floor))));
   for (let n = rows.length - 1, over = sum(floors) - room0; n >= 0 && over > 0; n--) {
     over -= floors[n]! - least[n]!;
@@ -296,14 +299,17 @@ function allot(parts: readonly Sized[], rows: readonly Row[], room: Room, widene
   let left = room0 - sum(floors);
   const graphic = rows.map((r) => r.at.every((i) => parts[i]!.fills));
   const given = [...floors];
-  for (const last of [false, true]) {
-    rows.forEach((_, n) => {
-      if (graphic[n] !== last) return;
-      const add = Math.max(0, Math.min(full[n]! - given[n]!, left));
-      left -= add;
-      given[n]! += add;
-    });
-  }
+  // first to the rows that show more for it, then to whichever there are
+  for (const any of [false, true])
+    for (const last of [false, true]) {
+      rows.forEach((_, n) => {
+        if (graphic[n] !== last) return;
+        const add = Math.max(0, Math.min(full[n]! - given[n]!, left));
+        if (!any && given[n]! + add < reads[n]! - 0.5) return;
+        left -= add;
+        given[n]! += add;
+      });
+    }
   return given;
 }
 

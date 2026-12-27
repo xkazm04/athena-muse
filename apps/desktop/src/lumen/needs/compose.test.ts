@@ -136,6 +136,18 @@ describe("the page's layout rule", () => {
   // the director's look at the z- pass: narrow parts stacked in one column, then cut by height
   const stage: Room = { width: 1318, height: 502, gap: 12 };
 
+  it("hands no height to a part that shows no more for it: the trip's inns leave it to what is to be booked", () => {
+    const spots = compose(
+      [part("route", 1318, 163, { floor: 163, least: 163 }), part("inns", 1318, 300, { floor: 300, least: 92 }), part("book", 1318, 330, { floor: 150, least: 92 })],
+      { ...room, height: 454, gap: 13 },
+    );
+    expect(spots.map((s) => [s.id, s.height])).toEqual([
+      ["route", 163],
+      ["inns", 92],
+      ["book", 173],
+    ]);
+  });
+
   it("puts parts whose widths fit side by side in one row: the flat's table beside her words, not under its estimate", () => {
     const words = part("words", 642, [400, 330, 250, 190, 180], { floor: 120, least: 90 });
     const estimate = part("estimate", 750, [260, 220, 180, 150, 150], { floor: 150, least: 90 });

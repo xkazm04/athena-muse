@@ -241,7 +241,8 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
 }
 
 /** A table as cards: each row a card named by its first cell, its other cells as label and value; the
- *  heads above sort them as a table's do. */
+ *  heads above sort them as a table's do. What sorts them gives way before a card does, and
+ *  where not one card fits, their names stand alone. */
 function Cards({
   value,
   rows,
@@ -261,7 +262,7 @@ function Cards({
 }) {
   return (
     <div ref={whole.ref} className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
-      <div className="lm-l-sortby" role="group" aria-label={t("character.cards.sort")}>
+      <div className="lm-l-sortby" data-line-tool="" role="group" aria-label={t("character.cards.sort")}>
         <span aria-hidden="true">{t("character.cards.sort")}</span>
         {heads.map((h, i) => (
           <button
@@ -296,6 +297,13 @@ function Cards({
           </li>
         ))}
       </ul>
+      <p className="lm-l-names" data-line-names="">
+        {rows.map((r) => (
+          <span key={r.record_id} dir="auto">
+            {cellText(r.cells[0] ?? null)}
+          </span>
+        ))}
+      </p>
       {whole.more}
       {value.more ? (
         <p className="lm-from" data-line-first="">

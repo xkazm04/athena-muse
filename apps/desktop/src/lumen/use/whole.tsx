@@ -7,6 +7,8 @@
 //   data-line-group  a group with its head: steps aside when none of its lines stands
 //   data-line-head   a table's head: gives way before its last line, so a line always comes first
 //   data-line-first  words after the lines ("4 more not drawn."): give way once any line does
+//   data-line-tool   what sorts the lines: gives way before any of them
+//   data-line-names  what the lines are called: stands in their place, and the count's, when none of them does
 // A ledger's sum is never marked: it is the last to give way.
 
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -21,6 +23,7 @@ const stands = (e: Element) => !e.hasAttribute(ASIDE);
 /** Every line back in its place, the "N more" set aside. */
 function restore(el: HTMLElement, more: HTMLElement | null): number {
   for (const k of el.querySelectorAll(`[${ASIDE}]`)) aside(k, false);
+  for (const n of el.querySelectorAll("[data-line-names]")) aside(n, true);
   if (more) aside(more, true);
   return 0;
 }
@@ -35,6 +38,8 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
   const over = () => el.scrollHeight > el.clientHeight + 1 || (!!body && body !== el && body.scrollHeight > body.clientHeight + 1);
   const lines = [...el.querySelectorAll<HTMLElement>("[data-line]")];
   if (!lines.length || !over()) return 0;
+  for (const w of el.querySelectorAll("[data-line-tool]")) aside(w, true);
+  if (!over()) return 0;
   if (more) aside(more, false);
   for (const w of el.querySelectorAll("[data-line-first]")) aside(w, true);
   const head = el.querySelector("[data-line-head]");
@@ -62,6 +67,17 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
     gone++;
     if (i === 0 && head && !headless) aside(head, true);
     tidy();
+  }
+  // no room for one of them: their names say what the part holds, where "3 more" said only how many (the
+  // first page after the meeting: three inns, and nothing to be seen of them)
+  const names = el.querySelector("[data-line-names]");
+  if (names && !lines.some(stands)) {
+    if (more) aside(more, true);
+    aside(names, false);
+    if (over()) {
+      aside(names, true);
+      if (more) aside(more, false);
+    }
   }
   return gone;
 }

@@ -165,7 +165,8 @@ rows and cards) and Tonight's lines that do not fit their panel step aside whole
 one cut mid-line: a group's head goes with its last line, today's mark with the last line after it, and
 "4 more not drawn." once any line goes. A table's head gives way before its last row, so a row always
 comes before the head; a ledger's sum is the last to give way, and its count stands beside the sum's
-label, taking no row's room. A quiet "N more" opens the panel at L1, where every line stands and
+label, taking no row's room. The buttons that sort a table's cards give way before a card does, and
+where not one card fits, their names stand alone. A quiet "N more" opens the panel at L1, where every line stands and
 scrolls. It measures what the panel holds at the size it is given, so it holds in every density (played
 compact, even and airy on the trip, the mortgage list, the kept wedding and a wedding budget in a short
 slot: no line cut in any).

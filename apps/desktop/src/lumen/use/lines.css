@@ -298,6 +298,17 @@
   padding: 0;
   list-style: none;
 }
+/* the cards by name, where none of them fits */
+[data-lumen] .lm-l-names {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+}
+[data-lumen] .lm-l-names span + span::before {
+  content: "·";
+  margin-inline: 0.6em;
+  color: var(--lm-ink3);
+}
 [data-lumen] .lm-l-card {
   display: grid;
   align-content: start;
