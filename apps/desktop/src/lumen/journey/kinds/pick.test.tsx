@@ -1,30 +1,15 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Answer, BuildUp, BuildUpPlan, KindPayload, Question } from "../../../lib/contract";
+import type { Answer, KindPayload, Question } from "../../../lib/contract";
 import { Canvas } from "../archetypes/Canvas";
-import { kindKeysHandler } from "../registry";
 import { answersOf } from "../rules";
 import { FakeEngine } from "../testing/engine";
 import { pickPlan } from "../testing/pick";
 import { PickLens, PickReact, PickSize, resolveVerdicts } from "./pick";
+import { buildup, key } from "../testing/buildup";
 
 afterEach(() => {
   cleanup();
-});
-
-const buildup = (plan: BuildUpPlan, answers: Answer[] = []): BuildUp => ({
-  id: "bld_t",
-  sentence: plan.request,
-  state: "asking",
-  rev: 2,
-  plan,
-  answers,
-  blueprint: { parts: [], links: [] },
-  carry: [],
-  engine: "claude_code",
-  simulated: true,
-  created: "2026-12-21T09:00:00Z",
-  updated: "2026-12-21T09:00:00Z",
 });
 
 const KINDS = { decide: PickReact, checks: PickLens, size: PickSize };
@@ -53,8 +38,6 @@ function mount(id: keyof typeof KINDS, over: { value?: string[]; payload?: KindP
   );
   return { q, answer, preview, say };
 }
-
-const key = (k: string) => act(() => void kindKeysHandler()?.(new KeyboardEvent("keydown", { key: k })));
 
 describe("the pick kind: react", () => {
   it("shows the three candidates with Athena's verdicts, and her read resolves to pick", () => {

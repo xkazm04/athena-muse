@@ -1,45 +1,29 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, EngineStatus, RecordItem, ReportView, SpaceSummary, TurnEvent } from "../../lib/contract";
+import type { Card, RecordItem, ReportView, SpaceSummary, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
 import { openSheet, resetShell, useSheet } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
+import { aProject } from "../../testing/made";
+import { deferred } from "../../testing/hands";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Music channel",
-  brief: "A channel that releases a track a week",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-01T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-  kinds: ["creator", "track", "thread", "file", "stat"],
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ kinds: ["creator", "track", "thread", "file", "stat"], ...over });
 
 const A = space();
 const B = space({ id: "spc_b", name: "Shop", brief: "", hue: 30, kinds: [] });
@@ -66,23 +50,8 @@ const track = (id: string, title: string): RecordItem => ({
   created: "2026-12-20T09:00:00Z",
 });
 
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "spc_a", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+async function open(hash: string, over: MainState = {}) {
+  await openShell(hash, { spaces: [A, B], active: "spc_a", ...over });
 }
 
 const frame = () => document.querySelector<HTMLElement>("[data-lumen]")!;

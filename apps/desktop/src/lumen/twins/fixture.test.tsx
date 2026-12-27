@@ -3,13 +3,10 @@
 // object checked against athena.contracts, tests/test_twin_fixture.py keeps it current). The overview, a live
 // twin, a twin being set up and its voice draw those answers as they are. Invented data.
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus } from "../../lib/contract";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -17,34 +14,20 @@ import { resetVoice } from "../shell/words";
 import { resetConverse } from "./converse";
 import { TWIN_FIXTURE as FX } from "./fixture/twins";
 import { resetTwinsData } from "./store";
+import { panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
-vi.mock("../../lib/api", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../lib/api")>();
-  const mocked = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, typeof v === "function" ? vi.fn() : v]));
-  return { ...mocked, isNotBuilt: real.isNotBuilt };
-});
+vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const [DESK, FAMILY, PARTNERS] = FX.page.twins;
 
 async function open(hash: string) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, active: undefined, waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { active: undefined });
 }
-
-const panel = (name: string) => screen.getByRole("region", { name });
 
 beforeEach(() => {
   localStorage.clear();
@@ -59,11 +42,7 @@ beforeEach(() => {
   vi.mocked(api.twins).mockResolvedValue(FX.page);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("the twins stage on the daemon's own answers", () => {
   it("the fixture is the generator's three twins: one live, one paused, one being set up", () => {

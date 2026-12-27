@@ -1,12 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Connection, EngineOption, EngineStatus, Sample, SettingsView, TwinDetail } from "../../lib/contract";
+import type { Connection, EngineOption, Sample, SettingsView, TwinDetail } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -18,20 +16,13 @@ import { enginePhase, engineSign, keepTest, testFor, testOf } from "./engine";
 import { answer, currentStep, startRun, stepsOf, useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
 import { blank, useWalk, type Json, type Walk } from "./walk";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-  request: vi.fn(),
-  requestBlob: vi.fn(),
-}));
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real(), "request", "requestBlob"));
 
 const option = (id: EngineOption["id"], over: Partial<EngineOption> = {}): EngineOption =>
   ({ id, readiness: "ready", provider: "", version: 1, destination: "cloud", billing: "plan", auth: "sign_in", capabilities: [], hosts: [], ...over }) as EngineOption;
@@ -75,12 +66,7 @@ const chosen = (id: EngineOption["id"], over: Partial<SettingsView> = {}) =>
 const spend = (month_usd?: number) => ({ month: "2026-12", spent_usd: 1.5, held_usd: 0, cost_estimated: true, metered: [], unmetered: [], ...(month_usd === undefined ? {} : { month_usd }) });
 
 async function open(hash: string, settings: SettingsView | null = view) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings, active: undefined, waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { settings, active: undefined });
 }
 
 const card = () => document.querySelector<HTMLElement>(".lm-su-card")!;
@@ -105,11 +91,7 @@ beforeEach(() => {
   vi.mocked(daemon.request).mockRejectedValue(notFound());
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("the setup", () => {
   it("greets, then asks one question at a time: the engine matrix, a planned cell saying why", async () => {
@@ -652,12 +634,7 @@ describe("her voice lines in the setup (voicelines)", () => {
   });
 
   async function openTalking(hash: string, settings: SettingsView) {
-    window.location.hash = hash;
-    resetMain();
-    useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings, active: undefined, waiting: [] });
-    await act(async () => {
-      render(<Shell />);
-    });
+    await openShell(hash, { settings, active: undefined });
   }
 
   it("speaks the voice line once speaking is on, and shows the text whole", async () => {

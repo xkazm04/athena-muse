@@ -1,11 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BuildUp, EngineStatus, SpaceSummary } from "../../lib/contract";
+import type { BuildUp, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers, useSheet } from "../shell/state";
@@ -17,39 +16,20 @@ import { accessItem } from "./sign";
 import { FakeEngine } from "./testing/engine";
 import { SENTENCES } from "./testing/golden";
 import { wireEngine, wireNotBuilt } from "./testing/wire";
+import { aProject } from "../../testing/made";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const RELAY = SENTENCES[0]!;
 
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Music channel",
-  brief: "A channel that releases a track a week",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-01T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject(over);
 
 async function open(hash: string) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [space()], spacesLoad: "ready", engine, active: "spc_a", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { spaces: [space()], active: "spc_a" });
 }
 
 /** `#start`, the relay sentence, Enter: the build-up is read and asks its first question. */

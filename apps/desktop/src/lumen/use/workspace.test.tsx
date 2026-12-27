@@ -1,13 +1,11 @@
 // A built-up project's workspace in Use: the signed blueprint's panels in its archetype's arrangement,
 // each drawn by the report's part of the same id or waiting for its first reading with where it reads,
 // its column saying why it is in the plan, and what did not fit counted and opened from one panel.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BlueprintPart, BuildUp, EngineStatus, RecordItem, ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
+import type { BlueprintPart, BuildUp, RecordItem, ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { headDay } from "../shell/Head";
@@ -16,18 +14,14 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { arrange } from "./arrange";
 import { fewNames, forgetWorkspaces, ghostFit, reasonsFor, tilesOf } from "./workspace";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const P: SpaceSummary = {
   id: "spc_r",
   name: "Can we ship on the target date?",
@@ -122,12 +116,7 @@ const BUILDUP = {
 } as unknown as BuildUp;
 
 async function open(project: SpaceSummary = P) {
-  window.location.hash = "#p/spc_r/use";
-  resetMain();
-  useMain.setState({ spaces: [project], spacesLoad: "ready", engine, active: "spc_r", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#p/spc_r/use", { spaces: [project], active: "spc_r" });
 }
 
 beforeEach(() => {
@@ -147,10 +136,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a built-up project's workspace", () => {
   it("stands as its signed blueprint: one panel per tile, the plan's question, the sources it was signed to read", async () => {

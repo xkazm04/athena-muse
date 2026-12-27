@@ -1,32 +1,10 @@
 // The client functions for the built routes the Lumen port wires (docs/concepts/next-gen-ui/PORT.md):
 // each one's method, path and body, in the style of api.test.ts.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as api from "./api";
-import { resetConnection } from "./daemon";
+import { called, caught, fetchMock } from "./testing/wire";
 
-let fetchMock: ReturnType<typeof vi.fn>;
-
-beforeEach(() => {
-  resetConnection();
-  sessionStorage.setItem("athena.connection", JSON.stringify({ url: "http://127.0.0.1:1", token: "t" }));
-  fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}", { status: 200 })));
-  vi.stubGlobal("fetch", fetchMock);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
-});
-
-async function called(run: () => Promise<unknown>): Promise<{ method: string; url: string; body?: unknown }> {
-  await run();
-  const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-  const out: { method: string; url: string; body?: unknown } = {
-    method: init.method ?? "GET",
-    url: url.replace("http://127.0.0.1:1", ""),
-  };
-  if (init.body) out.body = JSON.parse(init.body as string);
-  return out;
-}
+caught();
 
 const answer = (body: unknown) =>
   fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })));

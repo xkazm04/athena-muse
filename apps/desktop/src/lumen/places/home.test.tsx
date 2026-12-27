@@ -3,65 +3,39 @@
 // the twins, devices and Settings; the newest projects with their life and what waits; every project
 // newest first with its facts, its column one layer up and Work here; the name form closed at the most
 // projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, EngineStatus, PendingCounts, SettingsView, SpaceSummary } from "../../lib/contract";
+import type { Card, PendingCounts, SettingsView, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
 import { isRedirected, parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { openProject } from "./parts";
+import { aProject } from "../../testing/made";
+import { h1, panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "File the year's return\nKeep the receipts",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 2, facts: 3 },
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", brief: "File the year's return\nKeep the receipts", updated: "2026-12-10T10:00:00Z", counts: { episodes: 2, facts: 3 }, ...over });
 const A = space();
 const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z", counts: { episodes: 0, facts: 1 } });
 
 const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
 
-
 const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+async function open(hash: string, over: MainState = {}) {
+  await openShell(hash, { spaces: [A, B], ...over });
 }
-
-const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
-const panel = (name: string) => screen.getByRole("region", { name });
 
 beforeEach(() => {
   localStorage.clear();
@@ -85,11 +59,7 @@ beforeEach(() => {
   vi.mocked(api.listAgents).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("home", () => {
   it("says of a design that it is one, never how many facts it has", async () => {

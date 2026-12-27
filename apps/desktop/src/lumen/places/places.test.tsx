@@ -1,16 +1,14 @@
 // The places (ADR 0099): each old view's Lumen home, live on the daemon, in its states; every old address
 // landing on its home; and the words the places share with the daemon (the library's taxonomy, the tool
 // names an agent sees, the body an app or an agent is added with).
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { App, AppTool, ChoreDetail, ChoreSummary, EngineStatus, LedgerPage, MemoryRow, Routine, RoutineRun, SpaceSummary, Turn } from "../../lib/contract";
+import type { App, AppTool, ChoreDetail, ChoreSummary, LedgerPage, MemoryRow, Routine, RoutineRun, Turn } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -19,34 +17,15 @@ import { AREAS, JOBS, areaWord, jobWord } from "./choreWords";
 import { bodyOf, deviceSlug, emptyForm, offeredTools } from "./project/agentWords";
 import { appBody, appReady, argvOf } from "./project/appWords";
 import routinesFixture from "./project/routines.fixture.json";
+import { A, B, space } from "./testing/spaces";
+import { h1, panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
-
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "File the year's return",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 2, facts: 3 },
-  ...over,
-});
-const A = space();
-const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z" });
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const fact = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow =>
   ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", by: "person", ...over }) as MemoryRow;
@@ -69,17 +48,9 @@ const DETAIL: ChoreDetail = { chore: CHORES[0]!, brief: "Who visits when, and wh
 const turn = (id: string, role: "person" | "athena", text: string, created: string): Turn => ({ id, space_id: "", role, text, created });
 const LEDGER: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+async function open(hash: string, over: MainState = {}) {
+  await openShell(hash, { spaces: [A, B], ...over });
 }
-
-const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
-const panel = (name: string) => screen.getByRole("region", { name });
 
 beforeEach(() => {
   localStorage.clear();
@@ -104,12 +75,7 @@ beforeEach(() => {
   vi.mocked(api.listAgents).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("every old address lands on its Lumen home", () => {
   it.each([

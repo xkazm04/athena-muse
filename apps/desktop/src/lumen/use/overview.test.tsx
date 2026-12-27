@@ -5,7 +5,7 @@
 // stands first among the parts.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, OverviewSpec, RecordItem } from "../../lib/contract";
 import { setLocale } from "../locale/t";
@@ -14,6 +14,7 @@ import type { PartScope } from "./context";
 import { dashboardLine, openLine } from "./overview";
 import { Scoped } from "./panel";
 import { RENDERERS, stateOf } from "./parts";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 
@@ -87,10 +88,7 @@ beforeEach(() => {
   resetShell();
   vi.mocked(api.spacePicture).mockResolvedValue(new Blob(["x"], { type: "image/jpeg" }));
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a collage", () => {
   it("draws a flat tile per line with a cost, its area its share, the rest as one link, the total, and says what was assumed", () => {

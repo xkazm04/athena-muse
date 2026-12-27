@@ -4,33 +4,26 @@
 // looked at again, removed on a hold, and a paired computer's copy attached from what it offers or
 // detached on a hold; and an `app` event reading the list again. The pure body an add sends is in
 // places.test.tsx.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { App, AppTool, EngineStatus, OfferedApp, SpaceSummary } from "../../../lib/contract";
+import type { App, AppTool, OfferedApp, SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import type { DevicesView } from "../../../lib/fleet";
-import { Shell } from "../../../main/App";
-import { resetMain, useMain } from "../../../main/store";
-import { setLocale } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useLocalPrefs } from "../../prefs";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
+import { hold } from "../../../testing/hands";
+import { tidy } from "../../../testing/tidy";
+import { openShell } from "../../../testing/shell";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const A: SpaceSummary = {
   id: "spc_a",
   name: "Studio",
@@ -85,12 +78,7 @@ const OFFERED: OfferedApp = { app_id: "app_b001", kind: "mcp_http", label: "Grav
 
 async function open(apps: App[]) {
   vi.mocked(api.spaceApps).mockResolvedValue(apps);
-  window.location.hash = "#projects/spc_a";
-  resetMain();
-  useMain.setState({ spaces: [A], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#projects/spc_a", { spaces: [A] });
 }
 
 const appsPanel = () => screen.getByRole("region", { name: "Apps" });
@@ -100,14 +88,6 @@ const rowNames = () => [...appsPanel().querySelectorAll(".lm-pl-stack > .lm-rows
 async function openApp(label: string) {
   await act(async () => void fireEvent.click(within(appsPanel()).getByRole("button", { name: new RegExp(`^${label}`) })));
   return screen.getByRole("region", { name: label });
-}
-
-/** Holds a hold-to-confirm button until it fills (motion stilled, so a moment is enough). */
-async function hold(button: HTMLElement) {
-  await act(async () => {
-    fireEvent.pointerDown(button);
-    await new Promise((r) => setTimeout(r, 40));
-  });
 }
 
 /** The add form, past its kind. */
@@ -139,12 +119,7 @@ beforeEach(() => {
   vi.mocked(api.devices).mockResolvedValue(devices());
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("a project's apps", () => {
   it("lists the four kinds in plain words with what the last look found, their tools and their copies", async () => {
@@ -173,12 +148,7 @@ describe("a project's apps", () => {
 
   it("says why the apps could not be read, and reads again", async () => {
     vi.mocked(api.spaceApps).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-    window.location.hash = "#projects/spc_a";
-    resetMain();
-    useMain.setState({ spaces: [A], spacesLoad: "ready", engine, active: "", waiting: [] });
-    await act(async () => {
-      render(<Shell />);
-    });
+    await openShell("#projects/spc_a", { spaces: [A] });
     expect(within(appsPanel()).getByRole("alert").textContent).toContain("not reachable");
     vi.mocked(api.spaceApps).mockResolvedValue(FOUR);
     await act(async () => void fireEvent.click(within(appsPanel()).getByRole("button", { name: "Try again" })));

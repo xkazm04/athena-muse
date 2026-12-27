@@ -8,31 +8,23 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { AgentConnect, AgentLease, App, AppTool, EngineStatus, SpaceSummary } from "../../../lib/contract";
+import type { AgentConnect, AgentLease, App, AppTool, SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { Shell } from "../../../main/App";
-import { resetMain, useMain } from "../../../main/store";
-import { setLocale } from "../../locale/t";
 import { useLocalPrefs } from "../../prefs";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
+import { tidy } from "../../../testing/tidy";
+import { openShell } from "../../../testing/shell";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const A: SpaceSummary = {
   id: "spc_a1",
   name: "Studio",
@@ -89,12 +81,7 @@ const CONNECT: AgentConnect = {
 
 async function open(agents: AgentLease[]) {
   vi.mocked(api.listAgents).mockResolvedValue(agents);
-  window.location.hash = "#projects/spc_a1";
-  resetMain();
-  useMain.setState({ spaces: [A], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#projects/spc_a1", { spaces: [A] });
 }
 
 const agentsPanel = () => screen.getByRole("region", { name: "Agents" });
@@ -126,11 +113,7 @@ beforeEach(() => {
   vi.mocked(api.devices).mockResolvedValue({ peers: [] } as never);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("the agents a project lets in", () => {
   it("lists each by the name it was given, what it says it is, where it stands and the calls without asking it has used", async () => {
@@ -151,12 +134,7 @@ describe("the agents a project lets in", () => {
 
   it("checks before the first answer, says a failed read is not none, and reads again on Try again", async () => {
     vi.mocked(api.listAgents).mockReturnValueOnce(new Promise(() => undefined));
-    window.location.hash = "#projects/spc_a1";
-    resetMain();
-    useMain.setState({ spaces: [A], spacesLoad: "ready", engine, active: "", waiting: [] });
-    await act(async () => {
-      render(<Shell />);
-    });
+    await openShell("#projects/spc_a1", { spaces: [A] });
     expect(within(agentsPanel()).getByRole("status").textContent).toBe("Checking for agents…");
     cleanup();
     vi.mocked(api.listAgents).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));

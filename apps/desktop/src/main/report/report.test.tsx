@@ -2,13 +2,14 @@
 // the main window's report once used; Lumen's Use stage draws the project's report (ADR 0099). These hold
 // the parts to the daemon's figures and words, on the view the daemon generated (fixture.json).
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { TrackVerdictBody } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import type { ReportState } from "../store";
 import { Block, type BlockContext } from "./Block";
 import { creatorName, day, isStale, rel, youtubeId } from "./format";
 import { FIXTURE, FIXTURE_LATER, FIXTURE_NOW, REPORT_STATES, emptyQueueView, playerView } from "./reportStates";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 
@@ -47,10 +48,7 @@ const blockOf = (id: string) => {
   return blocks().find((el) => el.getAttribute("aria-labelledby") === `rp-h-${b.id}`)!;
 };
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a report's parts", () => {
   it("renders every part the daemon's view holds, in its order, each as its own sort", () => {

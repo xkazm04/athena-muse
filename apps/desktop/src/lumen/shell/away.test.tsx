@@ -4,67 +4,26 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, SpaceSummary, Turn, TurnEvent, VoiceStatus } from "../../lib/contract";
-import * as daemon from "../../lib/daemon";
+import type { Turn, VoiceStatus } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
-import { useLocalPrefs } from "../prefs";
 import { resetReading } from "../voice/readout";
 import { useVoiceStatus } from "../voice/status";
-import { resetShell } from "./state";
 import { resetTurn, runTurn, useTurn } from "./turn";
 import { resetVoice, say, useVoice } from "./words";
+import { aProject, engine } from "../../testing/made";
+import { go } from "../../testing/hands";
+import { ask, done, heldRuns, send, text } from "./testing/runs";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../voice/player", () => ({ claim: () => () => undefined, playBlob: vi.fn(async () => "played"), stopSound: vi.fn() }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-const space = (id: string, name: string): SpaceSummary => ({ id, name, brief: "", apps: [], hue: 210, created: "2026-12-01T10:00:00Z", updated: "2026-12-01T10:00:00Z", counts: { episodes: 0, facts: 0 }, kinds: [] });
-
-interface Run {
-  on: (e: TurnEvent) => void;
-  signal: AbortSignal;
-  body: unknown;
-  end: () => void;
-  cut: (e: unknown) => void;
-}
-
-/** Each turn asked, held open so a test says what streams and when. */
-let runs: Run[] = [];
-let seq = 0;
-
-const send = (run: Run, e: Record<string, unknown>) => act(async () => run.on({ ...e, seq: ++seq } as TurnEvent));
-const text = (run: Run, turn: string, delta: string) => send(run, { type: "text", turn_id: turn, delta });
-
-async function ask(question: string, turn: string): Promise<Run> {
-  const box = screen.getByRole("textbox", { name: "Ask Athena" });
-  fireEvent.change(box, { target: { value: question } });
-  await act(async () => void fireEvent.submit(box.closest("form")!));
-  const run = runs[runs.length - 1]!;
-  await send(run, { type: "start", turn_id: turn, engine: "scripted", simulated: true });
-  return run;
-}
-
-const go = (hash: string) =>
-  act(async () => {
-    window.location.hash = hash;
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-  });
-
-const done = async (run: Run, turn: string) => {
-  await send(run, { type: "done", turn_id: turn, waiting: false });
-  await act(async () => run.end());
-};
+const space = (id: string, name: string) => aProject({ id, name, brief: "", kinds: [] });
 
 const bubble = () => screen.queryByRole("status", { name: "Athena's reply" });
 const read = () => vi.mocked(api.say).mock.calls.map((c) => c[0]);
@@ -80,24 +39,8 @@ async function open(hash: string, speaking = false) {
 }
 
 beforeEach(() => {
-  runs = [];
-  seq = 0;
-  localStorage.clear();
-  useLocalPrefs.getState().reread();
-  resetShell();
-  resetVoice();
-  resetTurn();
-  vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.spaceReport).mockRejectedValue(new Error("not read here"));
-  vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
+  heldRuns();
   vi.mocked(api.say).mockImplementation(async (line) => new Blob([line]));
-  vi.mocked(daemon.streamRun).mockImplementation(
-    (body, on, signal) =>
-      new Promise<void>((end, cut) => {
-        runs.push({ on, signal: signal!, body, end, cut });
-        signal?.addEventListener("abort", () => end());
-      }),
-  );
 });
 
 afterEach(() => {

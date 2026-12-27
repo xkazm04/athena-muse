@@ -2,46 +2,25 @@
 // each memory came from, a fact told in the person's words, words changed in place, a memory forgotten on a
 // hold and restored from Forgotten, a core fact moved back into a project, what paired computers hold
 // otherwise, the core-recall switch, the select that changes whose memory, and a read again on a change.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, EngineStatus, ForgottenRow, MemoryKind, MemoryRow, SpaceSummary } from "../../lib/contract";
+import type { AppEvent, ForgottenRow, MemoryKind, MemoryRow } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
+import { A, B, space } from "./testing/spaces";
+import { h1, hold, panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
-
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "File the year's return",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 2, facts: 3 },
-  ...over,
-});
-const A = space();
-const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z" });
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const row = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow => ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", space_id: "", by: "person", ...over });
 const page = (rows: MemoryRow[], total = rows.length) => ({ rows, showing: rows.length, total });
@@ -58,24 +37,8 @@ function remembers(facts: MemoryRow[], episodes: MemoryRow[] = [], totals: Parti
   vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "fact" ? page(facts, totals.fact) : page(episodes, totals.episode)));
 }
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
-}
-
-const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
-const panel = (name: string) => screen.getByRole("region", { name });
-
-/** Holds a hold button to its end (motion is calm in these tests, so one frame fills it). */
-async function hold(button: HTMLElement) {
-  await act(async () => {
-    fireEvent.pointerDown(button);
-    await new Promise((r) => setTimeout(r, 40));
-  });
+async function open(hash: string, over: MainState = {}) {
+  await openShell(hash, { spaces: [A, B], ...over });
 }
 
 beforeEach(() => {
@@ -101,12 +64,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("core's memory and a project's", () => {
   it("reads facts and exchanges apart, up to the daemon's most, each with where it came from, and says when only the newest show", async () => {

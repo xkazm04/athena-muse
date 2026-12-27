@@ -2,14 +2,13 @@
 // project's address, one question answered with one click, what was done and the way back, the person's own
 // words from either box, and every reason why nothing happens. How it looks is held by the real window
 // (scripts/lab_fit.mjs, scripts/stage.mjs).
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import { LAB_SENTENCE_MAX, LAB_WORDS_MAX, type AppEvent, type EngineStatus, type Lab, type SpaceSummary } from "../../lib/contract";
+import { LAB_SENTENCE_MAX, LAB_WORDS_MAX, type AppEvent, type Lab, type SpaceSummary } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
-import { Shell } from "../../main/App";
 import { lumenRoute } from "../../main/route";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
@@ -18,18 +17,13 @@ import { resetVoice } from "../shell/words";
 import { resetLab, useLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
 import { LABS } from "./testing/variants";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const first: Lab = { ...LABS.first, tools: { ...LABS.first.tools, search: { on: false } }, asks: [askFor("one", "a_creatures", "p_roles"), askFor("two", "a_fights")], doing: [], last: undefined };
 const space: SpaceSummary = { id: first.space_id, name: "Lighthouse keepers (simulated)", brief: first.sentence, apps: [], hue: 205, created: "2026-12-26T09:00:00Z", updated: "2026-12-26T09:00:00Z", counts: { episodes: 0, facts: 0 }, lab: true };
 
@@ -37,10 +31,7 @@ let d: FakeLab;
 async function open(lab: Lab = first, hash = `#p/${space.id}/use`) {
   d = new FakeLab(lab);
   vi.mocked(daemon.subscribe).mockImplementation((fn: (e: AppEvent) => void) => d.subscribe(fn));
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [space], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => void render(<Shell />));
+  await openShell(hash, { spaces: [space] });
   await act(async () => undefined);
 }
 /** The words that are seen: a button waiting for a reason to be there is not. */

@@ -3,11 +3,9 @@
 // built-up project's tile drawn by the part that names it, or by a part of her reply while it stands.
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Block, BlockKind, BlockValue, GraphValue, ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
@@ -18,16 +16,13 @@ import { layersOf, scaleOf, Web, wordsTo } from "./figures";
 import { Scoped } from "./panel";
 import { RENDERERS, stateOf } from "./parts";
 import { forgetWorkspaces } from "./workspace";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const block = (kind: BlockKind, over: Partial<Block> = {}): Block => ({ id: `b-${kind}`, kind, title: `The ${kind}`, span: 6, config: {}, ...over });
 
@@ -72,10 +67,7 @@ beforeEach(() => {
   vi.mocked(api.recordHistory).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("each figure at L0 and L1", () => {
   it("draws the work in layers, marks the chain that sets the date and names where it starts", () => {
@@ -302,12 +294,7 @@ const FILLED: ReportView = {
 };
 
 async function open() {
-  window.location.hash = "#p/spc_r/use";
-  resetMain();
-  useMain.setState({ spaces: [P], spacesLoad: "ready", engine: { engine: "scripted", model: "scripted", key: "absent", simulated: true }, active: "spc_r", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#p/spc_r/use", { spaces: [P], active: "spc_r" });
 }
 
 describe("a part fills its tile", () => {

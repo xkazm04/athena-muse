@@ -139,8 +139,11 @@ running. With other work on the computer it took 336 s.
   imports what it uses, and names an imported fixture in `__all__`. `tests/conftest.py` has only what any test may ask
   for: `daemon` in memory, `disk` on a folder, `client`.
 - **A test file imports no other test file**, and `conftest.py` imports no kit (`tests/test_kits.py`). Otherwise a change to
-  one test would run every file that borrows from it, or a change to a kit would miss one. Three files are still on its list
-  of exceptions.
+  one test would run every file that borrows from it, or a change to a kit would miss one.
+- **The desktop's** shared test code is in `testing/` folders, `apps/desktop/src/testing/` for every part: `openShell`
+  opens the window at an address, `tidy` clears up after each test, `quietDaemon` stands in for the daemon, `aProject` and
+  `engine` are what tests start from, and `hands` what a person does. Each `vi.mock` stays in its test file, since Vitest
+  reads it there. No `__mocks__` folder: no import leads to one, so `--changed` would miss a change in it.
 
 ## How it works
 

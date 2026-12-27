@@ -2,43 +2,28 @@
 // celebration preset names Pearl; a page whose character names a palette wears it on that page only, and
 // every other project keeps Lumen's and the setup and Settings the person's, as before; the Look chip
 // shows the palette and gives the page its usual one back.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import { CHARACTER_PRESETS, type Character, type EngineStatus, type SpacePatch, type SpaceSummary } from "../../lib/contract";
-import { Shell } from "../../main/App";
+import { CHARACTER_PRESETS, type Character, type SpacePatch, type SpaceSummary } from "../../lib/contract";
 import { FIXTURE } from "../../main/report/reportStates";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { asPreset, fromPreset, withPalette, wornBy } from "../theme/character";
 import { resetShell } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
+import { aProject } from "../../testing/made";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_w",
-  name: "Wedding",
-  brief: "",
-  apps: [],
-  hue: 120,
-  created: "2026-12-22T10:00:00Z",
-  updated: "2026-12-22T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-  kinds: [],
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ id: "spc_w", name: "Wedding", brief: "", hue: 120, created: "2026-12-22T10:00:00Z", updated: "2026-12-22T10:00:00Z", kinds: [], ...over });
 const CELEBRATION: Character = { ...fromPreset("celebration"), by: "athena", why: "A wedding: warm, unhurried, a little festive." };
 const WEDDING = space({ character: CELEBRATION });
 const SHOP = space({ id: "spc_s", name: "Shop", hue: 30 });
@@ -47,12 +32,7 @@ const frame = () => document.querySelector<HTMLElement>("[data-lumen]")!;
 const go = (to: Parameters<ReturnType<typeof useMain.getState>["navigate"]>[0]) => act(async () => useMain.getState().navigate(to));
 
 async function open(hash: string, spaces: SpaceSummary[]) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces, spacesLoad: "ready", engine, active: spaces[0]!.id, waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { spaces, active: spaces[0]!.id });
 }
 
 beforeEach(() => {
@@ -74,10 +54,7 @@ beforeEach(() => {
     return next;
   });
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a look's palette", () => {
   it("comes with the preset that names one, and is worn as the frame's palette", () => {

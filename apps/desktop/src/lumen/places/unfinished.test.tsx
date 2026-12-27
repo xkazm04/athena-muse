@@ -2,46 +2,32 @@
 // listed on Home and on every project's page with how far each got, resumed where it stood, discarded
 // there, on its own page or from a project's Build-up phase; and a signed project's Build-up phase shows
 // the build-up it was signed from.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BuildUp, EngineStatus, SpaceSummary } from "../../lib/contract";
+import type { BuildUp, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { resetSession } from "../journey/session";
 import { FakeEngine } from "../journey/testing/engine";
 import { SENTENCES } from "../journey/testing/golden";
 import { wireEngine } from "../journey/testing/wire";
-import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
+import { aProject } from "../../testing/made";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const RELAY = SENTENCES[0]!;
 
-const space: SpaceSummary = {
-  id: "spc_a",
-  name: "Music channel",
-  brief: "A channel that releases a track a week",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-01T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-};
+const space = aProject();
 
 let fake: FakeEngine;
 
@@ -59,12 +45,7 @@ function signed(b: BuildUp): SpaceSummary {
 }
 
 async function open(hash: string, spaces: SpaceSummary[] = [space]) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces, spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { spaces });
 }
 
 const go = async (view: Parameters<ReturnType<typeof useMain.getState>["navigate"]>[0]) =>
@@ -97,12 +78,7 @@ beforeEach(() => {
   vi.mocked(api.chores).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  document.documentElement.removeAttribute("data-motion");
-  setLocale("en");
-});
+tidy();
 
 describe("build-ups not finished", () => {
   it("lists them on every project's page with how far each got, resumes one, and is silent when there are none", async () => {

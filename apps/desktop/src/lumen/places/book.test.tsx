@@ -3,49 +3,30 @@
 // waits in the book's project and what was decided there, what it cost month by month and call by call,
 // `#athena/<page>` opening a page, the costs, the signing sheet or the report, whose conversation it reads,
 // an ask going to that project, a refused read with a retry, and the pages read again when a turn ends.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, Card, EngineStatus, LedgerPage, SpaceSummary, Turn } from "../../lib/contract";
+import type { AppEvent, Card, LedgerPage, Turn } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { usd } from "./load";
+import { A, B } from "./testing/spaces";
+import { h1, panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
-
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "File the year's return",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 2, facts: 3 },
-  ...over,
-});
-const A = space();
-const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z" });
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const turn = (id: string, role: Turn["role"], text: string, created: string, over: Partial<Turn> = {}): Turn => ({ id, space_id: "", role, text, created, ...over });
 
@@ -62,25 +43,8 @@ const card = (over: Partial<Card> = {}): Card => ({
 
 const LEDGER: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}, strict = false) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(
-      strict ? (
-        <StrictMode>
-          <Shell />
-        </StrictMode>
-      ) : (
-        <Shell />
-      ),
-    );
-  });
-}
-
-const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
-const panel = (name: string) => screen.getByRole("region", { name });
+const open = (hash: string, over: MainState = {}, strict = false) =>
+  openShell(hash, { spaces: [A, B], ...over }, strict ? <StrictMode><Shell /></StrictMode> : <Shell />);
 
 beforeEach(() => {
   localStorage.clear();
@@ -99,11 +63,7 @@ beforeEach(() => {
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("a page of her book", () => {
   const CONVERSATION = [

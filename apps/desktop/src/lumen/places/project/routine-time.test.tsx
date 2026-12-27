@@ -2,7 +2,7 @@
 // window's clock for these rows ticks once a minute and the daemon's may run ahead, so a run that just
 // ended can stamp after the row's `now`: it reads "just now", never a future time beside "ran".
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChangeItem, Routine, SinceAnswer } from "../../../lib/contract";
 import * as api from "../../../lib/api";
 import { resetMain } from "../../../main/store";
@@ -11,6 +11,7 @@ import { SinceStrip } from "../../standing/SinceStrip";
 import { since } from "../load";
 import routinesFixture from "./routines.fixture.json";
 import { RoutineRow } from "./Routines";
+import { tidy } from "../../../testing/tidy";
 
 vi.mock("../../../lib/api");
 
@@ -36,12 +37,7 @@ beforeEach(() => {
   resetMain();
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  vi.useRealTimers();
-  setLocale("en");
-});
+tidy();
 
 describe("a routine's last run, in time past", () => {
   it("says just now for a run that ended after the row's minute tick, or by a clock running ahead", () => {

@@ -2,7 +2,7 @@
 // order with today among its dated steps: what a real model wrote as markdown, drawn from records.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { LINES_MAX, type Block, type BlockKind, type BlockValue, type RecordItem } from "../../lib/contract";
 import { setLocale } from "../locale/t";
@@ -10,6 +10,7 @@ import type { PartScope } from "./context";
 import { Scoped } from "./panel";
 import { daysTo, figureLike, ledgerOf, timeOf } from "./lines";
 import { RENDERERS, stateOf } from "./parts";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 
@@ -37,10 +38,7 @@ beforeEach(() => {
   setLocale("en");
   vi.mocked(api.spaceRecords).mockResolvedValue([]);
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a table", () => {
   it("sorts by the head the person picks, figures before words and nothing last, and back", () => {

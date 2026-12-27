@@ -4,49 +4,27 @@
 // build-up planned while it answers 501, a partial outcome, a refusal with a retry, a project not
 // delivered yet, and a closed project's archive.
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BuildUp, DevelopAnswer, DevelopView, EngineStatus, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
+import type { BuildUp, DevelopAnswer, DevelopView, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet, useStageHooks } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, spokenOf, useVoice } from "../shell/words";
 import { resetDevelop, useGrown } from "./load";
+import { aProject } from "../../testing/made";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
-vi.mock("../../lib/api", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../lib/api")>();
-  const mocked = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, typeof v === "function" ? vi.fn() : v]));
-  return { ...mocked, isNotBuilt: real.isNotBuilt };
-});
+vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Window quotes",
-  brief: "Pick a window fitter",
-  apps: [],
-  hue: 210,
-  created: "2026-03-01T09:00:00Z",
-  updated: "2026-03-11T16:00:00Z",
-  counts: { episodes: 0, facts: 2 },
-  kinds: ["creator"],
-  phase: "delivered",
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Window quotes", brief: "Pick a window fitter", created: "2026-03-01T09:00:00Z", updated: "2026-03-11T16:00:00Z", counts: { episodes: 0, facts: 2 }, kinds: ["creator"], phase: "delivered", ...over });
 
 const receipt = (id: string, summary: string, at: string): Receipt => ({
   id,
@@ -132,12 +110,7 @@ const VIEW: DevelopView = {
 };
 
 async function open(project: SpaceSummary = space()) {
-  window.location.hash = `#p/${project.id}/develop`;
-  resetMain();
-  useMain.setState({ spaces: [project], spacesLoad: "ready", engine, active: project.id, waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(`#p/${project.id}/develop`, { spaces: [project], active: project.id });
 }
 
 const signItem = () => useSheet.getState().local.find((x) => x.id === "develop:spc_a");
@@ -158,12 +131,7 @@ beforeEach(() => {
   vi.mocked(api.reusePlaybooks).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("The Develop stage", () => {
   it("shows the outcome as four facts, opens its receipts at L1 and one at L2", async () => {

@@ -1,11 +1,12 @@
 // A project's own engine and model, chosen on its page (ADR 0032 as amended, ADR NEXT-u).
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { EngineOption, SettingsView, SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { resetMain, useMain } from "../../../main/store";
 import { useEnginePanel } from "./Engine";
+import { tidy } from "../../../testing/tidy";
 
 vi.mock("../../../lib/api");
 
@@ -26,10 +27,7 @@ beforeEach(() => {
   useMain.setState({ settings, loadSpaces: vi.fn(async () => undefined) });
   vi.mocked(api.engineModels).mockResolvedValue({ engine: "claude_api", source: "provider", models: [{ id: "claude-sonnet", label: "Sonnet", default: true }, { id: "claude-opus", label: "Opus" }] });
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("a project's engine", () => {
   it("says what it runs on, and offers nothing to save until something changes", async () => {

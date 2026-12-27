@@ -1,12 +1,11 @@
 // The card you are reading stays: a card filed meanwhile never takes its place, what the person typed is
 // kept until the card is decided, and a signature that runs or is refused stays visible on the dock.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
+import type { Card } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { setLocale } from "../locale/t";
@@ -15,19 +14,16 @@ import { handleKey } from "./keys";
 import { resetShell, useSheet } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
+import { aProject } from "../../testing/made";
+import { deferred, go } from "../../testing/hands";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-const space = (id: string, name: string): SpaceSummary => ({ id, name, brief: "", apps: [], hue: 210, created: "2026-12-01T10:00:00Z", updated: "2026-12-01T10:00:00Z", counts: { episodes: 0, facts: 0 }, kinds: [] });
+const space = (id: string, name: string) => aProject({ id, name, brief: "", kinds: [] });
 
 const card = (id: string, over: Partial<Card> = {}): Card => ({
   id,
@@ -40,27 +36,12 @@ const card = (id: string, over: Partial<Card> = {}): Card => ({
   ...over,
 });
 
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
 /** The cards the daemon holds as waiting, as every read of them answers. */
 let waiting: Card[] = [];
 
 async function open(cards: Card[], hash = "#p/spc_a/use") {
   waiting = cards;
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], spacesLoad: "ready", engine, active: "spc_a", waiting: cards, chores: [], choresLoad: "ready" });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], active: "spc_a", waiting: cards, chores: [], choresLoad: "ready" });
 }
 
 const file = (cards: Card[]) =>
@@ -75,12 +56,6 @@ const openSheetByDock = () => act(async () => void fireEvent.click(dockCard()));
 const closeByButton = () => act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Close" })));
 const text = () => within(sheet()).getByRole<HTMLTextAreaElement>("textbox", { name: "Message text" });
 const type = (value: string) => act(async () => void fireEvent.change(text(), { target: { value } }));
-const go = (hash: string) =>
-  act(async () => {
-    window.location.hash = hash;
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-  });
-
 const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 
 /** Holds the button to its end (calm motion fills it on the first frame). */

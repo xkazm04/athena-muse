@@ -1,29 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as api from "./api";
-import { resetConnection } from "./daemon";
+import { called, caught, fetchMock } from "./testing/wire";
 
-let fetchMock: ReturnType<typeof vi.fn>;
-
-beforeEach(() => {
-  resetConnection();
-  sessionStorage.setItem("athena.connection", JSON.stringify({ url: "http://127.0.0.1:1", token: "t" }));
-  fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}", { status: 200 })));
-  vi.stubGlobal("fetch", fetchMock);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
-});
-
-async function called(run: () => Promise<unknown>): Promise<{ method: string; url: string; body?: unknown }> {
-  await run();
-  const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-  return {
-    method: init.method ?? "GET",
-    url: url.replace("http://127.0.0.1:1", ""),
-    body: init.body ? JSON.parse(init.body as string) : undefined,
-  };
-}
+caught();
 
 const lines = (...events: unknown[]) =>
   fetchMock.mockImplementationOnce(() =>

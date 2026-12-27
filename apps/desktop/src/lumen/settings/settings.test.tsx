@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { CandidateProbe, Connection, EngineOption, EngineStatus, GlobalSpend, LedgerPage, LedgerRow, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
+import type { CandidateProbe, Connection, EngineStatus, GlobalSpend, LedgerPage, LedgerRow, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
@@ -18,6 +18,7 @@ import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
 import { useSpend } from "./spend";
 import { resetVoiceStatus, takeStatus, useVoiceStatus } from "../voice/status";
+import { option } from "./testing/option";
 
 vi.mock("../../lib/api");
 // devices and people have their own tests; here they stand still
@@ -29,19 +30,9 @@ vi.mock("./people/item", () => ({
 }));
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-  request: vi.fn(),
-  requestBlob: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real(), "request", "requestBlob"));
 
 const engine: EngineStatus = { engine: "claude_code", model: "claude-sonnet", key: "absent", simulated: false };
-
-const option = (id: EngineOption["id"], over: Partial<EngineOption> = {}): EngineOption =>
-  ({ id, readiness: "ready", provider: "Anthropic", version: 1, destination: "cloud", billing: "plan", auth: "cli_sign_in", capabilities: ["tools"], hosts: [], ...over }) as EngineOption;
 
 const OPENAI_NO_KEY = "No OpenAI key is kept: add one below.";
 const view = (over: Partial<SettingsView> = {}): SettingsView =>

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 38,
-    "files": 1517
+    "files": 1527
   },
   "groups": [
     {
@@ -656,6 +656,7 @@
         "apps/desktop/src/lumen/journey/rules.ts",
         "apps/desktop/src/lumen/journey/session.ts",
         "apps/desktop/src/lumen/journey/sign.ts",
+        "apps/desktop/src/lumen/journey/testing/buildup.ts",
         "apps/desktop/src/lumen/journey/testing/calibrate.ts",
         "apps/desktop/src/lumen/journey/testing/engine.ts",
         "apps/desktop/src/lumen/journey/testing/golden.ts",
@@ -1758,6 +1759,7 @@
         "apps/desktop/src/lib/daemon.service.test.ts",
         "apps/desktop/src/lib/daemon.test.ts",
         "apps/desktop/src/lib/daemon.ts",
+        "apps/desktop/src/lib/testing/wire.ts",
         "scripts/contract_ts.py",
         "src/athena/__init__.py",
         "src/athena/app.py",
@@ -1899,6 +1901,7 @@
         "apps/desktop/src/lumen/settings/settings.css",
         "apps/desktop/src/lumen/settings/settings.test.tsx",
         "apps/desktop/src/lumen/settings/spend.tsx",
+        "apps/desktop/src/lumen/settings/testing/option.ts",
         "apps/desktop/src/lumen/settings/types.ts",
         "apps/desktop/src/lumen/settings/voice.tsx"
       ],
@@ -2001,6 +2004,7 @@
         "apps/desktop/src/lumen/shell/stands.test.tsx",
         "apps/desktop/src/lumen/shell/state.ts",
         "apps/desktop/src/lumen/shell/stop.test.tsx",
+        "apps/desktop/src/lumen/shell/testing/runs.ts",
         "apps/desktop/src/lumen/shell/turn.ts",
         "apps/desktop/src/lumen/shell/types.ts",
         "apps/desktop/src/lumen/shell/voice-prose.test.tsx",
@@ -2013,7 +2017,12 @@
         "apps/desktop/src/main/main.tsx",
         "apps/desktop/src/main/route.ts",
         "apps/desktop/src/main/store.test.ts",
-        "apps/desktop/src/main/store.ts"
+        "apps/desktop/src/main/store.ts",
+        "apps/desktop/src/testing/hands.ts",
+        "apps/desktop/src/testing/made.ts",
+        "apps/desktop/src/testing/quiet.ts",
+        "apps/desktop/src/testing/shell.tsx",
+        "apps/desktop/src/testing/tidy.ts"
       ],
       "entry_points": [
         "apps/desktop/src/lumen/shell/LumenShell.tsx"
@@ -2065,6 +2074,7 @@
         "apps/desktop/src/lumen/places/project/routines.fixture.json",
         "apps/desktop/src/lumen/places/project/routines.test.tsx",
         "apps/desktop/src/lumen/places/register.ts",
+        "apps/desktop/src/lumen/places/testing/spaces.ts",
         "apps/desktop/src/lumen/places/unfinished.test.tsx",
         "apps/desktop/src/lumen/places/unfinished.tsx"
       ],

@@ -1,30 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BuildUp, BuildUpPlan, KindPayload, Question } from "../../../lib/contract";
+import type { KindPayload, Question } from "../../../lib/contract";
 import { Matrix } from "../archetypes/Matrix";
-import { kindKeysHandler } from "../registry";
 import { answersOf } from "../rules";
 import { FakeEngine } from "../testing/engine";
 import { sortPlan } from "../testing/sort";
 import { SortKind } from "./sort";
+import { buildup, key } from "../testing/buildup";
 
 afterEach(() => {
   cleanup();
-});
-
-const buildup = (plan: BuildUpPlan): BuildUp => ({
-  id: "bld_t",
-  sentence: plan.request,
-  state: "asking",
-  rev: 2,
-  plan,
-  answers: [],
-  blueprint: { parts: [], links: [] },
-  carry: [],
-  engine: "claude_code",
-  simulated: true,
-  created: "2026-12-21T09:00:00Z",
-  updated: "2026-12-21T09:00:00Z",
 });
 
 function mount(over: { value?: string[]; payload?: KindPayload } = {}) {
@@ -52,8 +37,6 @@ function mount(over: { value?: string[]; payload?: KindPayload } = {}) {
 }
 
 const row = (name: string) => screen.getByRole("region", { name });
-const key = (k: string) => act(() => void kindKeysHandler()?.(new KeyboardEvent("keydown", { key: k })));
-
 describe("the sort kind", () => {
   it("lays out Athena's sort: must in order, nice, not used, and the rules that never move", () => {
     mount();

@@ -3,30 +3,26 @@
 // spend as an estimate; Pause and Resume; the page an inbox reads asked in place; a refusal on its row; a
 // signed-out run's sign-in; the last runs one layer down; a refusal with a retry; and a `routine` event
 // changing one row in place. Run now and a failed run are in places.test.tsx.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { EngineStatus, Routine, RoutineRun, Site, SpaceSummary } from "../../../lib/contract";
+import type { Routine, RoutineRun, Site, SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
-import { Shell } from "../../../main/App";
-import { resetMain, useMain } from "../../../main/store";
-import { setLocale } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useLocalPrefs } from "../../prefs";
 import { resetShell, useLayers } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import routinesFixture from "./routines.fixture.json";
 import { runLine } from "./routineWords";
+import { panel } from "../../../testing/hands";
+import { tidy } from "../../../testing/tidy";
+import { openShell } from "../../../testing/shell";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
 // --- the daemon's own routines, generated through the real host (simulated) ---
 
@@ -37,7 +33,6 @@ const byKind = (kind: Routine["kind"]) => ROUTINES.find((r) => r.kind === kind)!
 /** Twelve minutes after the fixture's runs, as the preview's states were read. */
 const NOW = new Date("2026-11-01T16:24:25Z");
 
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const music: SpaceSummary = {
   id: SID,
   name: "Music channel (simulated)",
@@ -51,15 +46,9 @@ const music: SpaceSummary = {
 
 async function open(routines: Routine[] = structuredClone(ROUTINES)) {
   vi.mocked(api.spaceRoutines).mockResolvedValue(routines);
-  window.location.hash = `#projects/${SID}`;
-  resetMain();
-  useMain.setState({ spaces: [music], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(`#projects/${SID}`, { spaces: [music] });
 }
 
-const panel = (name: string) => screen.getByRole("region", { name });
 const routinesPanel = () => panel("What Athena does on her own");
 const rows = () => [...document.querySelectorAll<HTMLElement>(".lm-pl-routine")];
 const rowOf = (name: string) => rows().find((li) => li.querySelector("b")?.textContent === name)!;
@@ -83,12 +72,7 @@ beforeEach(() => {
   vi.mocked(api.routineRuns).mockImplementation(async (id) => FIXTURE.runs[id]?.runs ?? []);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  vi.useRealTimers();
-  setLocale("en");
-});
+tidy();
 
 describe("what Athena does on her own, on a project's page", () => {
   it("draws one row per routine the daemon generated: its last run in words, its note as given, its spend as an estimate, and when it runs next", async () => {
@@ -233,12 +217,7 @@ describe("what Athena does on her own, on a project's page", () => {
 
   it("says it reads, then a refusal with a retry that reads again; a project without routines says so plainly", async () => {
     vi.mocked(api.spaceRoutines).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-    window.location.hash = `#projects/${SID}`;
-    resetMain();
-    useMain.setState({ spaces: [music], spacesLoad: "ready", engine, active: "", waiting: [] });
-    await act(async () => {
-      render(<Shell />);
-    });
+    await openShell(`#projects/${SID}`, { spaces: [music] });
     expect(within(routinesPanel()).getByRole("alert").textContent).toContain("not reachable");
     vi.mocked(api.spaceRoutines).mockResolvedValue(structuredClone(ROUTINES));
     await act(async () => void fireEvent.click(within(routinesPanel()).getByRole("button", { name: "Try again" })));

@@ -1,8 +1,8 @@
 // The Look chip (ADR NEXT-a, docs/features/lumen.md "One look, worn per situation"): a page's character,
 // who chose it and her why; a preset, an axis or the hue kept through POST /spaces/{id} as the person's,
 // worn at once from the store the space is in; Athena's choice sends none; a change not kept goes back.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { CHARACTER_PRESETS, type Character, type SpacePatch, type SpaceSummary } from "../../lib/contract";
 import { resetMain, useMain } from "../../main/store";
@@ -10,21 +10,12 @@ import { setLocale } from "../locale/t";
 import { resetNeeds, useNeeds } from "../needs/store";
 import { LookChip } from "./Look";
 import { resetShell } from "./state";
+import { aProject } from "../../testing/made";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_w",
-  name: "Wedding",
-  brief: "",
-  apps: [],
-  hue: 120,
-  created: "2026-12-22T10:00:00Z",
-  updated: "2026-12-22T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-  kinds: ["item"],
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ id: "spc_w", name: "Wedding", brief: "", hue: 120, created: "2026-12-22T10:00:00Z", updated: "2026-12-22T10:00:00Z", kinds: ["item"], ...over });
 
 const ATHENAS: Character = { preset: "celebration", ...CHARACTER_PRESETS.celebration.axes, hue: 345, by: "athena", why: "A wedding: warm, unhurried, a little festive." };
 
@@ -53,10 +44,7 @@ beforeEach(() => {
     return next;
   });
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("the Look chip", () => {
   it("says the core look stands when none is chosen, and keeps a preset as the person's", async () => {

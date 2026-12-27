@@ -1,11 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, SettingsView, SpaceSummary, VoiceNote, VoiceSide, VoiceStatus } from "../../lib/contract";
+import type { SettingsView, SpaceSummary, VoiceNote, VoiceSide, VoiceStatus } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
 import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
@@ -22,16 +20,12 @@ import { linesOf, portion, resetReading, sentences, speakable, useReading } from
 import { MicError, type OpenMic, type Take } from "./recorder";
 import { resetVoiceStatus, useVoiceStatus, voiceEvent } from "./status";
 import { HEAR_HZ, recordingOf, resampled, wavOf } from "./wav";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 // ---------- the pure parts ----------
 
@@ -102,9 +96,6 @@ describe("what of her words may be heard", () => {
   });
 });
 
-// ---------- the dock ----------
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const A: SpaceSummary = {
   id: "spc_a",
   name: "Music channel",
@@ -141,15 +132,10 @@ function fakeMic(seconds = 1.2, fail?: MicError): OpenMic & { opened: number; ca
   return mic;
 }
 
-async function open(status: VoiceStatus | Error, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
+async function open(status: VoiceStatus | Error, over: MainState = {}) {
   if (status instanceof Error) vi.mocked(api.voiceStatus).mockRejectedValue(status);
   else vi.mocked(api.voiceStatus).mockResolvedValue(status);
-  window.location.hash = "#p/spc_a/use";
-  resetMain();
-  useMain.setState({ spaces: [A], spacesLoad: "ready", engine, active: "spc_a", waiting: [], settings: settings(), ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#p/spc_a/use", { spaces: [A], active: "spc_a", settings: settings(), ...over });
   await waitFor(() => expect(useVoiceStatus.getState().loaded).toBe(true));
 }
 

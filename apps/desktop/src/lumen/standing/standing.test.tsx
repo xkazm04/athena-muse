@@ -2,12 +2,11 @@
 // first, folds past its lines and clears once seen; the backstop is asked once; a schedule is added and
 // removed (held) from the project's page, and a refusal is said in the daemon's words.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { ChangeItem, RecordItem, Routine, SinceAnswer, SpaceSummary, StandingView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
 import { runLine, toneOf } from "../places/project/routineWords";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, resetShell, useSheet } from "../shell/state";
@@ -19,6 +18,7 @@ import { useFindsPanel } from "./Finds";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
 import { LifeStage } from "../use/LifeStage";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 vi.mock("../openwork/WorkStage", () => ({ WorkStage: () => <p>the work</p> }));
@@ -90,12 +90,7 @@ beforeEach(() => {
   vi.mocked(api.standing).mockResolvedValue(standing({}, 0));
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("what changed, above a project", () => {
   it("is absent when there is nothing", async () => {

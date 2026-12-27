@@ -1,30 +1,15 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BuildUp, BuildUpPlan, KindPayload, Question } from "../../../lib/contract";
+import type { KindPayload, Question } from "../../../lib/contract";
 import { Pipeline, stagesOf } from "../archetypes/Pipeline";
-import { kindKeysHandler } from "../registry";
 import { answersOf, type ShownPart } from "../rules";
 import { calibratePlan } from "../testing/calibrate";
 import { FakeEngine } from "../testing/engine";
 import { barOf, CalibrateCurve, CalibrateSamples, nearestOption } from "./calibrate";
+import { buildup, key } from "../testing/buildup";
 
 afterEach(() => {
   cleanup();
-});
-
-const buildup = (plan: BuildUpPlan): BuildUp => ({
-  id: "bld_t",
-  sentence: plan.request,
-  state: "asking",
-  rev: 2,
-  plan,
-  answers: [],
-  blueprint: { parts: [], links: [] },
-  carry: [],
-  engine: "claude_code",
-  simulated: true,
-  created: "2026-12-21T09:00:00Z",
-  updated: "2026-12-21T09:00:00Z",
 });
 
 function mount(id: "samples" | "threshold", over: { value?: string[]; payload?: KindPayload } = {}) {
@@ -51,8 +36,6 @@ function mount(id: "samples" | "threshold", over: { value?: string[]; payload?: 
   );
   return { q, answer, preview, say };
 }
-
-const key = (k: string) => act(() => void kindKeysHandler()?.(new KeyboardEvent("keydown", { key: k })));
 
 describe("the calibrate kind: samples", () => {
   it("reads the first scan field by field and asks nothing it is sure of", () => {

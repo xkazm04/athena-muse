@@ -1,12 +1,10 @@
 // The engine's standing on Settings' overview, read from the settings view alone (ADR 0012: no verdict is
 // stored): what the old Settings model's engine fact guarded, now Lumen's `engineFact`.
 import { afterEach, describe, expect, it } from "vitest";
-import type { EngineOption, SettingsView } from "../../lib/contract";
+import type { SettingsView } from "../../lib/contract";
 import { setLocale } from "../locale/t";
 import { engineFact } from "./engine";
-
-const option = (id: EngineOption["id"], over: Partial<EngineOption> = {}): EngineOption =>
-  ({ id, readiness: "ready", provider: "Anthropic", version: 1, destination: "cloud", billing: "plan", auth: "cli_sign_in", capabilities: ["tools"], hosts: [], ...over }) as EngineOption;
+import { option } from "./testing/option";
 
 const view = (over: Partial<SettingsView> = {}): SettingsView =>
   ({

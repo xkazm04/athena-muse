@@ -5,14 +5,12 @@
 // dropped in; its voice; a new mission from a conversation and her goal; a mission as a script; and a
 // WhatsApp draft with Copy, signed in the frame as the person's to send.
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Card, Connection, EngineStatus, Mission, TwinChannel, TwinDetail, TwinDraft, TwinPage, TwinSummary } from "../../lib/contract";
+import type { Card, Connection, Mission, TwinChannel, TwinDetail, TwinDraft, TwinPage, TwinSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -20,22 +18,14 @@ import { resetVoice } from "../shell/words";
 import { describeTwinCard } from "./card";
 import { resetConverse } from "./converse";
 import { resetTwinsData } from "./store";
+import { panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
-vi.mock("../../lib/api", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../lib/api")>();
-  const mocked = Object.fromEntries(Object.entries(real).map(([k, v]) => [k, typeof v === "function" ? vi.fn() : v]));
-  return { ...mocked, isNotBuilt: real.isNotBuilt };
-});
+vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const channel = (kind: TwinChannel["kind"], over: Partial<TwinChannel> = {}): TwinChannel => ({ kind, account: kind === "slack" ? "alex" : "alex@low-tide.example", status: "connected", autonomy: "assist", bar: 80, ...over });
 
@@ -135,15 +125,8 @@ const twinCard = (over: Partial<Card> = {}): Card => ({
 const gmail: Connection = { kind: "gmail", status: "connected", writes: true, account: "alex@low-tide.example" };
 
 async function open(hash: string, { waiting = [] as Card[] } = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, active: undefined, waiting });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash, { active: undefined, waiting });
 }
-
-const panel = (name: string) => screen.getByRole("region", { name });
 
 beforeEach(() => {
   localStorage.clear();
@@ -160,11 +143,7 @@ beforeEach(() => {
   vi.mocked(api.twin).mockResolvedValue(detail());
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("the twins overview", () => {
   it("shows this week's figures, each twin with its channels, the drafts waiting and the ledger", async () => {

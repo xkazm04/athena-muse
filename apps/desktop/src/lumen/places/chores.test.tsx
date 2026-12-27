@@ -3,47 +3,30 @@
 // stands, the bench's figures on invented cases, its proofs, its brief and the command), a record that
 // cannot be read, where the library stands, a chore of the person's own through the build-up, and what
 // Athena does on her own in every project, naming a project that could not be read.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BenchSummary, ChoreDetail, ChoreSummary, EngineStatus, Routine, SpaceSummary } from "../../lib/contract";
+import type { BenchSummary, ChoreDetail, ChoreSummary, Routine, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { STATUS, VERDICT, arrange, dollars, passTone, tally } from "./choreWords";
 import routinesFixture from "./project/routines.fixture.json";
+import { aProject } from "../../testing/made";
+import { h1, panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented; the figures are made up for these tests, not bench results) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 0, facts: 0 },
-  ...over,
-});
+const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", brief: "", updated: "2026-12-10T10:00:00Z", ...over });
 
 const bench = (over: Partial<BenchSummary> = {}): BenchSummary => ({
   verdict: "exceeds",
@@ -101,17 +84,10 @@ const detail = (over: Partial<ChoreDetail> = {}): ChoreDetail => ({
   ...over,
 });
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+async function open(hash: string, over: MainState = {}) {
+  await openShell(hash, over);
 }
 
-const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
-const panel = (name: string) => screen.getByRole("region", { name });
 const rows = (library: HTMLElement) => [...library.querySelectorAll(".lm-row b")].map((b) => b.textContent);
 
 beforeEach(() => {
@@ -126,11 +102,7 @@ beforeEach(() => {
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("the library", () => {
   it("puts featured chores first by where they stand (proven, rehearsed, failing, unproven), then by title, and the rest after", async () => {

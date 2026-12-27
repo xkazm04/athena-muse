@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { App, AppTool } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { OfferedApps, argvOf, useDeviceApps } from "./apps";
+import { tidy } from "../../../testing/tidy";
 
 vi.mock("../../../lib/api");
 
@@ -35,10 +36,7 @@ const mount = async (list: App[]) => {
 const row = () => document.querySelector<HTMLElement>('[data-role="device-app"]')!;
 
 beforeEach(() => useDeviceApps.getState().reset());
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("apps this computer offers", () => {
   it("says what offering means, and that there are none yet", async () => {

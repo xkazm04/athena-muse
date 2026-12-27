@@ -1,8 +1,8 @@
 // A checklist line's cost at its end and the checklist's total last (COMPOSITION.md 4); a line with a layer
 // under it opens that layer at L2: options to choose between, a plan to the day, a letter to the guests.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, DetailStreamEvent, ItemDetail } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
@@ -13,6 +13,7 @@ import { useChosen } from "./detail";
 import { LineAtL2 } from "./lines";
 import { Scoped } from "./panel";
 import { RENDERERS } from "./parts";
+import { tidy } from "../../testing/tidy";
 
 vi.mock("../../lib/api");
 
@@ -46,10 +47,7 @@ beforeEach(() => {
   vi.mocked(api.spaceRecords).mockResolvedValue([]);
   vi.mocked(api.spacePicture).mockResolvedValue(new Blob(["x"], { type: "image/png" }));
 });
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-});
+tidy();
 
 describe("costs on a checklist", () => {
   it("draws each line's cost at its end, an estimate said so, and the total last in its currency", () => {

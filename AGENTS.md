@@ -68,6 +68,7 @@ nothing about the code (the disk's sync, a page settling, git's maintenance); a 
 
 What several test files share goes into `tests/<part>_kit.py`, never into a test file that another imports
 (`tests/test_kits.py`, [features/dev-modes](docs/features/dev-modes.md)). Look for a kit before writing a fixture.
+The desktop's is in `testing/` folders, `apps/desktop/src/testing/` first.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).

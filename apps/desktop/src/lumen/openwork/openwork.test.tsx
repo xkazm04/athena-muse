@@ -2,12 +2,11 @@
 // and by drag, the one consent held, the way in from the projects page, and the onboarding's fixed lines
 // in the reader's language.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AgentRun, AppEvent, AwakeState, BuildUp, EngineStatus, NightReport, Roadmap, SpaceSummary, StandingView, UsageSetting } from "../../lib/contract";
+import type { AgentRun, AppEvent, AwakeState, BuildUp, NightReport, Roadmap, SpaceSummary, StandingView, UsageSetting } from "../../lib/contract";
 import { DaemonError, subscribe } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
+import { useMain } from "../../main/store";
 import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
@@ -18,20 +17,15 @@ import { counted } from "../journey/rules";
 import { useStanding } from "../standing/state";
 import { AdoptReady, adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
+import { panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const project: SpaceSummary = {
   id: "spc_shop",
   name: "shop",
@@ -76,15 +70,9 @@ const notBuilt = () => Promise.reject(new DaemonError(501, "not_built", "Not bui
 
 async function open(plan: Partial<Roadmap> = {}, space: Partial<SpaceSummary> = {}) {
   held = roadmap(plan);
-  window.location.hash = "#p/spc_shop/use";
-  resetMain();
-  useMain.setState({ spaces: [{ ...project, ...space }], spacesLoad: "ready", engine, active: "spc_shop", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell("#p/spc_shop/use", { spaces: [{ ...project, ...space }], active: "spc_shop" });
 }
 
-const panel = (name: string) => screen.getByRole("region", { name });
 const priorities = () => [...panel("Roadmap").querySelectorAll(".ow-priority__t")].map((e) => e.textContent);
 
 beforeEach(() => {
@@ -105,12 +93,7 @@ beforeEach(() => {
   vi.mocked(api.usageSettings).mockResolvedValue(SETTINGS);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("the model", () => {
   it("moves an item, and leaves a list it would not change", () => {
@@ -896,12 +879,7 @@ describe("the way in", () => {
   it("opens the onboarding for a folder, and keeps a refusal by the form", async () => {
     vi.mocked(api.adoptFolder).mockRejectedValueOnce(new DaemonError(400, "bad_request", "That folder is not the top of a git repository."));
     vi.mocked(api.adoptFolder).mockResolvedValue({ space_id: "spc_new", buildup_id: "bld_new" });
-    window.location.hash = "#projects";
-    resetMain();
-    useMain.setState({ spaces: [project], spacesLoad: "ready", engine, active: "", waiting: [] });
-    await act(async () => {
-      render(<Shell />);
-    });
+    await openShell("#projects", { spaces: [project] });
     const way = panel("Work on a folder");
     fireEvent.change(within(way).getByRole("textbox"), { target: { value: "  C:/code/shop  " } });
     await act(async () => void fireEvent.click(within(way).getByRole("button", { name: "Read it" })));

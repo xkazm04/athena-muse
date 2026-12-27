@@ -1,12 +1,10 @@
 // An app that is asked for in a sentence (ADR 0104): she asks where it is built before she plans anything,
 // makes nothing before the signature, and says plainly what it makes, who builds and what is not built yet.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { AppEvent, BuildUp, BuildUpEvent, BuildUpSigned, EngineStatus, FolderAsk } from "../../lib/contract";
+import type { AppEvent, BuildUp, BuildUpEvent, BuildUpSigned, FolderAsk } from "../../lib/contract";
 import { DaemonError, subscribe } from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
 import { resetSession, useSession } from "../journey/session";
 import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
@@ -15,20 +13,13 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice, useVoice } from "../shell/words";
 import { folderFor, ideaItem, ideaSaid, isPath } from "./idea";
 import { wordedBuildUp } from "./words";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-// --- the wire (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const WISH = "I want a small app. I put in an idea and it gives me six versions of it.";
 const PLACE: FolderAsk = { name: "Small app", folder: "D:\\Athena\\small-app", new: true, git: true, agents: ["claude_code"] };
 
@@ -81,12 +72,7 @@ const reads = (b: BuildUp, words = "Here is what I ask.") =>
 
 async function open(b: BuildUp) {
   vi.mocked(api.buildUp).mockResolvedValue(b);
-  window.location.hash = `#build/${b.id}`;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(`#build/${b.id}`);
 }
 
 const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });

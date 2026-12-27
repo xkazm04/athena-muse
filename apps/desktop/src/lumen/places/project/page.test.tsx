@@ -5,44 +5,27 @@
 // signed out with what it blocks and a sign-in through her browser that is looked at when that tab moves
 // on, a look followed live, a site that could not be checked, and a read refused with a retry. The name
 // saved on blur, a busy project not erased and a missing project are in places.test.tsx.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { EngineStatus, Site, SpaceSummary } from "../../../lib/contract";
+import type { Site, SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
-import { Shell } from "../../../main/App";
-import { resetMain, useMain } from "../../../main/store";
-import { setLocale } from "../../locale/t";
+import { useMain } from "../../../main/store";
 import { useLocalPrefs } from "../../prefs";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
+import { space } from "../testing/spaces";
+import { hold, panel } from "../../../testing/hands";
+import { tidy } from "../../../testing/tidy";
+import { openShell, type MainState } from "../../../testing/shell";
 
 vi.mock("../../../lib/api");
 vi.mock("../../../lib/windows");
 vi.mock("../../../lib/notify");
 vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
-  id: "spc_a",
-  name: "Taxes",
-  brief: "File the year's return",
-  apps: [],
-  hue: 210,
-  created: "2026-12-01T10:00:00Z",
-  updated: "2026-12-10T10:00:00Z",
-  counts: { episodes: 2, facts: 3 },
-  ...over,
-});
 const B = space({ id: "spc_b", name: "Garden", brief: "" });
 
 const CLUB = "https://billing.sunbeam-club.example";
@@ -57,26 +40,12 @@ const site = (over: Partial<Site> = {}): Site => ({
   ...over,
 });
 
-async function open(spaces: SpaceSummary[] = [space(), B], over: Partial<ReturnType<typeof useMain.getState>> = {}) {
-  window.location.hash = `#projects/${spaces[0]!.id}`;
-  resetMain();
-  useMain.setState({ spaces, spacesLoad: "ready", engine, active: "", waiting: [], ...over });
-  await act(async () => {
-    render(<Shell />);
-  });
+async function open(spaces: SpaceSummary[] = [space(), B], over: MainState = {}) {
+  await openShell(`#projects/${spaces[0]!.id}`, { spaces, ...over });
 }
 
-const panel = (name: string) => screen.getByRole("region", { name });
 const siteRows = () => [...panel("Sites").querySelectorAll<HTMLElement>(".lm-pl-site")];
 const stateOf = (row: HTMLElement) => row.querySelector(".lm-pl-state")!.textContent;
-
-/** Holds a hold-to-confirm button until it fills (motion stilled, so a moment is enough). */
-async function hold(button: HTMLElement) {
-  await act(async () => {
-    fireEvent.pointerDown(button);
-    await new Promise((r) => setTimeout(r, 40));
-  });
-}
 
 beforeEach(() => {
   localStorage.clear();
@@ -107,12 +76,7 @@ beforeEach(() => {
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-  document.documentElement.removeAttribute("data-motion");
-});
+tidy();
 
 describe("its name and brief", () => {
   it("edits the brief with its counter, saves it on leaving the field, and says so", async () => {

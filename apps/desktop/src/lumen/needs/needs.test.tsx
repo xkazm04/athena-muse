@@ -1,14 +1,12 @@
 // A need in the window (docs/features/needs.md), over a mocked daemon: home's box starts one and its page
 // asks the words; the page shows the parts marked assumed, and the decision panel over it her words and
 // her questions; a pick goes back as an answer; Keep makes it a project; the quiet list says when each goes.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, OutlineSlot, Roadmap, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
+import type { OutlineSlot, Roadmap, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
-import { Shell } from "../../main/App";
-import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { useMain } from "../../main/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
@@ -16,20 +14,15 @@ import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
 import { placesOf, unplaced } from "./outline";
 import { pageOf } from "./page";
 import { daysLeft, forgetNeed, resetNeeds, useNeeds } from "./store";
+import { panel } from "../../testing/hands";
+import { tidy } from "../../testing/tidy";
+import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(() => () => undefined),
-  streamRun: vi.fn(),
-}));
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
-// --- fixtures (invented) ---
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 const week = () => new Date(Date.now() + 7 * 86_400_000 - 60_000).toISOString();
 
 const need: SpaceSummary = {
@@ -70,15 +63,9 @@ const reply: Turn = {
 const person: Turn = { id: "turn_p", space_id: "spc_n", role: "person", text: "Price my flat", created: "2026-12-22T10:00:00Z" };
 
 async function open(hash: string) {
-  window.location.hash = hash;
-  resetMain();
-  useMain.setState({ spaces: [], spacesLoad: "ready", engine, active: "", waiting: [] });
-  await act(async () => {
-    render(<Shell />);
-  });
+  await openShell(hash);
 }
 
-const panel = (name: string) => screen.getByRole("region", { name });
 /** The decision panel over the page (Decision.tsx): her words and her questions. */
 const decisions = () => screen.getByRole("dialog", { name: "Decisions" });
 const click = (el: Element) => act(async () => void fireEvent.click(el));
@@ -105,11 +92,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.resetAllMocks();
-  setLocale("en");
-});
+tidy();
 
 describe("what is typed on home", () => {
   it("starts a need, opens its page, and asks the words there with nothing asked first", async () => {
