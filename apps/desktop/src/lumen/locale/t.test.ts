@@ -43,6 +43,19 @@ describe("the locale layer", () => {
     }
   });
 
+  it("keeps a sum in one piece under Arabic, where its sign would stand behind it", () => {
+    const [open, close] = ISOLATE;
+    const undo = swapCatalogForTest("ar", { "voice.you": "أنت: $0 أو {text}" });
+    try {
+      expect(translate("ar", "voice.you", { text: "$1,250.50" })).toBe(`أنت: ${open}$0${close} أو ${open}$1,250.50${close}`);
+      expect(translate("ar", "voice.you")).toContain(`${open}$0${close}`);
+      expect(translate("ar", "voice.you", { text: "\u2066$20\u2069" })).toContain(" \u2066$20\u2069");
+      expect(translate("en", "voice.you", { text: "$20" })).toBe("You: $20");
+    } finally {
+      undo();
+    }
+  });
+
   it("sets lang and dir on the root from the locale", () => {
     applyLocale("ar");
     expect(document.documentElement.getAttribute("lang")).toBe("ar");

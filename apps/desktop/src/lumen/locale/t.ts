@@ -96,22 +96,25 @@ export const ISOLATE = ["\u2068", "\u2069"] as const;
 /** Words joined into a line of the reader's own (" · reason"), kept in their own direction under a
  *  right-to-left locale, as a slot is; as they are otherwise, so one text node still reads whole. */
 export const isolated = (text: string): string => (dirOf(getLocale()) === "rtl" ? `${ISOLATE[0]}${text}${ISOLATE[1]}` : text);
-/** A slot with a letter in it; a figure already written as text ("3.5", "1,250") needs no isolate. */
-const WORDY = /\p{L}/u;
+/** A slot with a letter in it, or a sum ("$0.02"); a figure already written as text ("3.5", "1,250") needs no isolate. */
+const WHOLE = /\p{L}|^\p{Sc}/u;
+/** A sum in a sentence of the catalog. After an Arabic letter its sign would stand behind the figure. */
+const SUM = /\$\d+(?:[.,]\d+)*/g;
 
 /**
  * Fills `{name}` slots. Under a right-to-left locale a slot with words in it is isolated (ADR 0089), as Fluent does:
  * an English name in an Arabic sentence keeps its own order, and its stops and brackets stay with it
- * instead of jumping to the sentence's other end.
+ * instead of jumping to the sentence's other end. So does a sum of money, in a slot or in the sentence itself.
  */
-function fill(text: string, vars: Vars | undefined, locale: Locale): string {
-  if (!vars) return text;
+function fill(message: string, vars: Vars | undefined, locale: Locale): string {
   const isolate = dirOf(locale) === "rtl";
+  const text = isolate ? message.replace(SUM, `${ISOLATE[0]}$&${ISOLATE[1]}`) : message;
+  if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const v = vars[name];
     if (v === undefined) return whole;
     if (typeof v === "number") return new Intl.NumberFormat(intlLocale(locale)).format(v);
-    return isolate && WORDY.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
+    return isolate && WHOLE.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
   });
 }
 
