@@ -107,22 +107,56 @@ describe("backoff", () => {
   });
 });
 
+let opened: FakeSource[] = [];
+class FakeSource {
+  onopen: (() => void) | null = null;
+  onmessage: ((m: { data: string; lastEventId: string }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+  constructor(readonly url: string) {
+    opened.push(this);
+  }
+  close() {
+    this.closed = true;
+  }
+}
+
+describe("everyone in a window hears one stream", () => {
+  it("is opened once, reaches the others past one that fails, and closes with the last", async () => {
+    opened = [];
+    vi.stubGlobal("EventSource", FakeSource);
+    const complained = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const heard: string[] = [];
+    const stops = [
+      subscribe(() => {
+        throw new Error("no");
+      }),
+      subscribe((e) => heard.push(`a ${e.type}`)),
+      subscribe((e) => heard.push(`b ${e.type}`)),
+    ];
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    opened[0]!.onmessage?.({ data: '{"type":"links"}', lastEventId: "b00t.1" });
+    expect(heard).toEqual(["a links", "b links"]);
+    expect(complained).toHaveBeenCalledTimes(1);
+    stops[0]!();
+    stops[1]!();
+    stops[1]!(); // undone twice is undone once
+    opened[0]!.onmessage?.({ data: '{"type":"links"}', lastEventId: "b00t.2" });
+    expect(heard).toEqual(["a links", "b links", "b links"]);
+    expect(opened[0]!.closed).toBe(false);
+    stops[2]!();
+    expect(opened[0]!.closed).toBe(true);
+    const stop = subscribe(() => undefined); // whoever comes after opens another
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    stop();
+    complained.mockRestore();
+  });
+});
+
 describe("subscribe resumes from the last event it heard (ADR 0084)", () => {
   it("names the last event id when it opens the stream again", async () => {
     vi.useFakeTimers();
-    const opened: FakeSource[] = [];
-    class FakeSource {
-      onopen: (() => void) | null = null;
-      onmessage: ((m: { data: string; lastEventId: string }) => void) | null = null;
-      onerror: (() => void) | null = null;
-      closed = false;
-      constructor(readonly url: string) {
-        opened.push(this);
-      }
-      close() {
-        this.closed = true;
-      }
-    }
+    opened = [];
     vi.stubGlobal("EventSource", FakeSource);
     const heard: unknown[] = [];
     const stop = subscribe((e) => heard.push(e));

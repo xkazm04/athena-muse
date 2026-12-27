@@ -29,3 +29,4 @@ times slower ([dev modes](dev-modes.md)). What was changed for it, each read wit
 - **What did not change** stays the same object, so it is not drawn again. Code: `lib/kept.ts`.
 - **The needs and a project's memory** follow only what happened to them, the needs only while they are on
   screen. Code: `lumen/needs/store.ts`, `main/store.ts` (`memoryRevs`).
+- **One event stream** serves the whole window. Code: `lib/daemon.ts` (`subscribe`).

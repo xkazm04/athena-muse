@@ -274,11 +274,35 @@ export async function retryService(): Promise<void> {
   for (const kick of kicks) kick();
 }
 
+const heard = new Set<{ onEvent: (e: AppEvent) => void }>();
+let hangUp: (() => void) | null = null;
+
+/** The daemon's events, for as long as it is not undone. Everyone in a window hears one stream: a browser
+ *  keeps six connections to an address, and a stream holds one for good. */
+export function subscribe(onEvent: (e: AppEvent) => void): () => void {
+  const mine = { onEvent };
+  heard.add(mine);
+  hangUp ??= stream((e) => {
+    for (const one of [...heard]) {
+      try {
+        if (heard.has(one)) one.onEvent(e);
+      } catch (problem) {
+        console.error("an event was not taken in", e.type, problem); // the others still hear it
+      }
+    }
+  });
+  return () => {
+    if (!heard.delete(mine) || heard.size) return;
+    hangUp?.();
+    hangUp = null;
+  };
+}
+
 /**
- * The daemon's events, reconnecting with backoff. Each reconnect names the last event heard
+ * The one stream, reconnecting with backoff. Each reconnect names the last event heard
  * (`last_event_id`, ADR 0084), so the daemon sends what was missed, or `resync` when it cannot.
  */
-export function subscribe(onEvent: (e: AppEvent) => void): () => void {
+function stream(onEvent: (e: AppEvent) => void): () => void {
   let stopped = false;
   let last = "";
   let source: EventSource | null = null;
