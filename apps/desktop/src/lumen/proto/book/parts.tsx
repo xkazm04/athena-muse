@@ -17,6 +17,7 @@ import type { StageProps } from "../../shell/types";
 import { useProto } from "../kind";
 import { came, type Day, dayKey, daysOf, found, isGoing, paragraphsOf } from "./model";
 import { type BookState, byPage, dropDid, dropPage, earlierDid, followBook, loadBook, readChanged, useBook, writePage } from "./store";
+import { inLetters, onLetters } from "../../theme/letters";
 import { dayName, hourOfDay, originOf, whatOf, whenWord } from "./words";
 
 // ---------- what a version stands on ----------
@@ -51,14 +52,15 @@ export function useBookPlace({ step }: StageProps): void {
 const NOT_OURS = () => false;
 const showTalk = () => useProto.setState(({ kinds }) => ({ kinds: { ...kinds, book: "now" } }));
 
-/** The window's size, as large as the page is laid out. */
-export function useSize(): { w: number; h: number } {
-  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+/** The window's size, as large as the page is laid out, and how many times as large as standard its letters are. */
+export function useSize(): { w: number; h: number; letters: number } {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight, letters: inLetters(1) });
   const [size, setSize] = useState(read);
   useEffect(() => {
     const again = () => setSize(read());
     addEventListener("resize", again);
-    return () => removeEventListener("resize", again);
+    const letters = onLetters(again);
+    return () => (removeEventListener("resize", again), letters());
   }, []);
   return size;
 }

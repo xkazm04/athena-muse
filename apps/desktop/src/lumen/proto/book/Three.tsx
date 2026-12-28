@@ -27,6 +27,8 @@ const AHEAD = 200;
 /** The width of a few words beside a day, and the height of their two lines. */
 const WIDE = 196;
 const HIGH = 46;
+/** Half of the widest name of a day under the line. */
+const NAME_PX = 40;
 /** The rows of words over the crest. */
 const TOLD = 2;
 /** So many stones have their words; the rest is where they all are. */
@@ -51,8 +53,13 @@ interface Bed {
   learned: number;
   rows: number;
   stones: number;
+  /** Words beside a day, as wide and as high at the letters there are; and half the name of a day. */
+  wide: number;
+  high: number;
+  name: number;
 }
-function bedFor(w: number, h: number): Bed {
+function bedFor(w: number, h: number, letters: number): Bed {
+  const [ahead, wide, high] = [AHEAD * letters, WIDE * letters, HIGH * letters];
   const { bar, dock } = frameOf(h);
   const [top, foot] = [bar + 104, h - dock];
   const stones = Math.max(82, h * 0.105);
@@ -60,19 +67,19 @@ function bedFor(w: number, h: number): Bed {
   const line = Math.round(top + room * 0.56);
   const edge = Math.max(28, w * 0.05);
   const learned = line + 38;
-  return { edge, px: (w - 2 * edge - AHEAD) / SPAN, end: edge + AHEAD, line, crest: line - top - TOLD * HIGH - 14, told: top, learned, rows: Math.max(2, Math.floor((foot - stones - 10 - learned) / HIGH)), stones };
+  return { edge, px: (w - 2 * edge - ahead) / SPAN, end: edge + ahead, line, crest: line - top - TOLD * high - 14, told: top, learned, rows: Math.max(2, Math.floor((foot - stones - 10 - learned) / high)), stones, wide, high, name: NAME_PX * letters };
 }
 
 export default function Three(props: StageProps) {
   useBookPlace(props);
   const now = useNow();
-  const { w, h } = useSize();
+  const { w, h, letters } = useSize();
   const mirror = useLocale() === "ar";
   const book = useBookDays(now);
   const { days, leaves, pages, did, facts } = book;
   const of = useMemo(() => byPage(book.hours.data), [book.hours.data]);
   const today = dayKey(now);
-  const bed = useMemo(() => bedFor(w, h), [w, h]);
+  const bed = useMemo(() => bedFor(w, h, letters), [w, h, letters]);
   const { dock } = frameOf(h);
 
   const [open, setOpen] = useState<Theme | null>(null);
@@ -125,7 +132,7 @@ export default function Three(props: StageProps) {
   }, [at, ago]);
   // words whose day has left the window go with it, rather than be cut
   useLayoutEffect(() => {
-    field.current?.querySelectorAll<HTMLElement>("p[data-back]").forEach((p) => p.toggleAttribute("data-out", Number(p.dataset.back) > ago + SPAN - 1));
+    field.current?.querySelectorAll<HTMLElement>("[data-back]").forEach((p) => p.toggleAttribute("data-out", Number(p.dataset.back) > ago + SPAN - 1));
   });
   useEscape(day || open ? () => (setDay(null), setOpen(null)) : null);
 
@@ -142,7 +149,7 @@ export default function Three(props: StageProps) {
     setOpen(theme);
   };
   const standing = facts.data?.standing ?? [];
-  const style = { "--lm-bk-edge": `${bed.edge}px`, "--lm-bk-line": `${bed.line}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-top": `${frameOf(h).bar}px`, "--lm-bk-stones": `${bed.stones}px`, "--lm-bk-learned": `${bed.learned}px`, "--lm-bk-ahead": `${AHEAD}px` } as CSSProperties;
+  const style = { "--lm-bk-edge": `${bed.edge}px`, "--lm-bk-line": `${bed.line}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-top": `${frameOf(h).bar}px`, "--lm-bk-stones": `${bed.stones}px`, "--lm-bk-learned": `${bed.learned}px`, "--lm-bk-ahead": `${bed.end - bed.edge}px` } as CSSProperties;
 
   return (
     <div className="lm-pp lm-pp-book" data-lm-pp="book" data-v="three" data-near={day || open ? "" : undefined} style={style}>
@@ -253,7 +260,7 @@ interface WorldProps {
   onDay: (key: string) => void;
 }
 const World = memo(function World({ days, today, now, bed, chunk, at, mirror, onDay }: WorldProps) {
-  const { px, end, line } = bed;
+  const { px, end, line, wide: beside, high: tall } = bed;
   // a place in it: px from the end where today is, towards the past
   const back = useCallback((key: string) => daysBetween(key, today) * px, [today, px]);
   const { told, learned, dots } = useMemo(() => layAll(days, back, bed), [days, back, bed]);
@@ -262,7 +269,7 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
   const keys = Array.from({ length: final - Math.max(0, first) + 1 }, (_, i) => dayAfter(today, -(Math.max(0, first) + i)));
   const most = Math.max(1, ...[...days.values()].map((d) => came(didOn(d)).length));
   const style = (key: string) => ({ insetInlineEnd: end + back(key) }) as CSSProperties;
-  const words = (at: number): CSSProperties => ({ insetInlineEnd: end - at - WIDE, inlineSize: WIDE });
+  const words = (at: number): CSSProperties => ({ insetInlineEnd: end - at - beside, inlineSize: beside });
   const month = dateFormat({ month: "long" });
   const wide = (final - Math.max(0, first)) * px;
   // each day with a little of its neighbours, or the crest would be a row of blocks
@@ -277,12 +284,12 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
         <path d={`${crest}V${bed.crest}H${x(0)}Z`} />
       </svg>
       {seen(told).map(({ of, at, row }) => (
-        <p key={of.key} className="lm-pp-book-told" data-back={-at / px} data-outcome={of.outcome} style={{ ...words(at), insetBlockStart: bed.told + (TOLD - 1 - row) * HIGH, "--lm-bk-stem": `${line - bed.told - (TOLD - 1 - row) * HIGH}px` } as CSSProperties}>
+        <p key={of.key} className="lm-pp-book-told" data-back={-at / px} data-outcome={of.outcome} style={{ ...words(at), insetBlockStart: bed.told + (TOLD - 1 - row) * tall, "--lm-bk-stem": `${line - bed.told - (TOLD - 1 - row) * tall}px` } as CSSProperties}>
           <span dir="auto">{of.words}</span>
         </p>
       ))}
       {seen(learned).map(({ of, at, row }) => (
-        <p key={of.key} className="lm-pp-book-lies" data-back={-at / px} style={{ ...words(at), insetBlockStart: bed.learned + row * HIGH, "--lm-bk-stem": `${bed.learned - line + row * HIGH}px` } as CSSProperties}>
+        <p key={of.key} className="lm-pp-book-lies" data-back={-at / px} style={{ ...words(at), insetBlockStart: bed.learned + row * tall, "--lm-bk-stem": `${bed.learned - line + row * tall}px` } as CSSProperties}>
           <span dir="auto">{of.fact.line}</span>
         </p>
       ))}
@@ -303,7 +310,7 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
               ))}
             </span>
             <i className="lm-pp-book-light" aria-hidden="true" />
-            <span className="lm-pp-book-date" data-always={starts || key === today || undefined} aria-hidden="true">
+            <span className="lm-pp-book-date" data-back={(back(key) + bed.name - bed.edge) / px} data-always={starts || key === today || undefined} aria-hidden="true">
               {key === today ? t("pp.book.today") : starts ? month.format(noonOf(key)) : dayName(key, now)}
             </span>
           </button>
@@ -328,14 +335,14 @@ const tellOf = (i: AloneItem) => (i.kind === "run" && i.why ? i.why : whatOf(i))
 
 /** What has words beside its day. Over the line one thing of a day, the most telling first; under it what she learned,
  *  the newest first. `at` counts backwards from today, so both read on towards it. */
-function layAll(days: ReadonlyMap<string, Day>, back: (key: string) => number, { rows }: Bed) {
+function layAll(days: ReadonlyMap<string, Day>, back: (key: string) => number, { rows, wide }: Bed) {
   const all = [...days.values()].sort((a, b) => b.key.localeCompare(a.key));
   const tops = all.flatMap((d) => {
     const top = matters(came(didOn(d)))[0];
-    return top ? [{ of: { key: d.key, words: tellOf(top), outcome: top.outcome, rank: top.kind === "schedule" ? 1 : 0 }, at: -back(d.key), wide: WIDE }] : [];
+    return top ? [{ of: { key: d.key, words: tellOf(top), outcome: top.outcome, rank: top.kind === "schedule" ? 1 : 0 }, at: -back(d.key), wide }] : [];
   });
   const told = layRows([...tops.filter((x) => !x.of.rank), ...tops.filter((x) => x.of.rank)], TOLD).laid;
-  const lies = all.flatMap((d) => learnedOn(d).filter((l) => l.how === "kept" || l.how === "changed").map((of: Learned) => ({ of, at: -back(d.key), wide: WIDE })));
+  const lies = all.flatMap((d) => learnedOn(d).filter((l) => l.how === "kept" || l.how === "changed").map((of: Learned) => ({ of, at: -back(d.key), wide })));
   const { laid, left } = layRows(lies, rows);
   return { told, learned: laid, dots: left };
 }

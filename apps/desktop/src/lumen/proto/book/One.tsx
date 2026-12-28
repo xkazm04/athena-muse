@@ -144,8 +144,9 @@ function Leaf({ day, now, today, pages, read, onAll }: { day: Day; now: number; 
   const learned = day.learned.filter((l) => l.how === "kept" || l.how === "changed");
   const gone = day.learned.filter((l) => l.how === "gone");
   const did = matters(came(day.did));
-  const { h } = useSize();
-  const most = h < DID.under ? DID.low : DID.most;
+  const { h, letters } = useSize();
+  // each takes more lines, and each line more room, as the letters grow: what she learned keeps its place under them
+  const most = Math.max(1, Math.floor((h < DID.under ? DID.low : DID.most) / letters ** 2));
   const part = useBook((s) => s.did);
   return (
     <>

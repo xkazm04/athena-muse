@@ -3,8 +3,8 @@
 
 [data-lumen] .lm-pp-book {
   /* a page of hers is read at arm's length, and grows with the window */
-  --lm-fs-book-page: clamp(calc(var(--fs-lg) + 1px), 2.7vh, calc(var(--fs-xl) + 4px));
-  --lm-fs-book-row: clamp(var(--fs-md), 1.95vh, calc(var(--fs-lg) + 1px));
+  --lm-fs-book-page: clamp(calc(var(--fs-lg) + 1px), calc(2.7vh + 0.5 * var(--fs-grow)), calc(var(--fs-xl) + 4px));
+  --lm-fs-book-row: clamp(var(--fs-md), calc(1.95vh + var(--fs-grow)), calc(var(--fs-lg) + 1px));
 
   line-height: 1.45;
   user-select: text;
@@ -1421,7 +1421,8 @@
   transition: opacity 0.25s;
 }
 
-[data-lumen] .lm-pp-book-days > p[data-out] {
+[data-lumen] .lm-pp-book-days > p[data-out],
+[data-lumen] .lm-pp-book-date[data-out] {
   opacity: 0;
 }
 
