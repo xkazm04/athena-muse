@@ -289,6 +289,22 @@ import {
   type OverviewSpec,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
+import type {
+  FileItem,
+  Fill,
+  PageActBody,
+  PageActed,
+  PageCarried,
+  PageCarryBody,
+  PageChange,
+  PageCheckedBody,
+  PageSaid,
+  PageSays,
+  PageShowBody,
+  PageTakeBody,
+  PageVersion,
+  PageView,
+} from "./contract";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
@@ -1036,3 +1052,43 @@ export const spacePicture = (spaceId: string, pictureId: string, signal?: AbortS
   requestBlob("GET", path(ROUTES.space_picture, { id: spaceId, picture_id: pictureId }), undefined, signal);
 /** The newest overview of a need's page; 404 (`DaemonError`) when none was drawn. */
 export const spaceOverview = (spaceId: string) => request<OverviewSpec>("GET", path(ROUTES.space_overview, { id: spaceId }));
+
+// A page of her own (docs/features/page-of-her-own.md). `page_shown` is the shell's alone. The kinds have no
+// route: they change in the interview and by what is typed under the page.
+/** The page as it stands: what it is built on, today's figures and lists, the version shown, what she is doing. */
+export const spacePage = (id: string) => request<PageView>("GET", path(ROUTES.space_page, { id }));
+/** The first page, or a whole new one. */
+export const writePage = (id: string) => request<PageView>("POST", path(ROUTES.space_page_write, { id }), {});
+export const stopPage = (id: string) => request<PageView>("POST", path(ROUTES.space_page_stop, { id }), {});
+/** What was typed under the page; `about`: what the person had pointed at. Answers after seconds: a model reads it. */
+export const sayOnPage = (id: string, words: string, about?: string[]) =>
+  request<PageSaid>("POST", path(ROUTES.space_page_say, { id }), about?.length ? { words, about } : { words });
+export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("POST", path(ROUTES.space_page_act, { id }), body);
+/** What the entries just made change elsewhere; without `change` when nothing else does. */
+export const carryOnPage = (id: string, changes: number[]) =>
+  request<PageCarried>("POST", path(ROUTES.space_page_carry, { id }), { changes } satisfies PageCarryBody);
+/** Her words of the day; the last ones again while nothing has moved. */
+export const pageSays = (id: string) => request<PageSays>("POST", path(ROUTES.space_page_says, { id }), {});
+/** What was done to the page, the newest first; `record` ("kind:key"): only what touched it. */
+export const pageChanges = async (id: string, record?: string) =>
+  (await request<{ changes: PageChange[] }>("GET", path(ROUTES.space_page_changes, { id }) + query({ record }))).changes;
+export const undoOnPage = (id: string, n: number) =>
+  request<PageActed>("POST", path(ROUTES.space_page_undo, { id, n: String(n) }), {});
+export const pageVersions = async (id: string) =>
+  (await request<{ versions: PageVersion[] }>("GET", path(ROUTES.space_page_versions, { id }))).versions;
+export const usePageVersion = (id: string, n: number) =>
+  request<PageView>("POST", path(ROUTES.space_page_use, { id, n: String(n) }), {});
+/** What the window found when it showed a version to nobody, and once more when it had used it. */
+export const pageChecked = (id: string, n: number, body: PageCheckedBody) =>
+  request<PageView>("POST", path(ROUTES.space_page_checked, { id, n: String(n) }), body);
+/** A ticket the shell brings to open the page once, within 30 seconds. */
+export const showPage = async (id: string, body: PageShowBody) =>
+  (await request<{ ticket: string }>("POST", path(ROUTES.space_page_show, { id }), body)).ticket;
+export const takeFromPage = async (id: string, body: PageTakeBody) =>
+  (await request<{ file: FileItem }>("POST", path(ROUTES.space_page_take, { id }), body)).file;
+export const pageFill = (id: string) => request<Fill>("GET", path(ROUTES.space_fill, { id }));
+export const startFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill, { id }), {});
+export const stopFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill_stop, { id }), {});
+/** A file the person brought, sent as its bytes. */
+export const bringFile = (id: string, name: string, bytes: Blob) =>
+  request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);

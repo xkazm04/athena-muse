@@ -25,5 +25,12 @@ handed over, and changed by words.
 - The rules (figures, lists, rhythms, what is asked about once) stand in one file, `pages/frame/rules.js`: its head says what
   each function takes and gives. The page loads it as it is; the daemon gives the same answers from Python. 105 kept
   projects of invented people (`tests/pages/cases/`) hold both to it.
+- Every part not built yet stands as a function with its final signature, and answers from one kept project of an
+  invented student (`pages/kept.py`), marked `simulated`. `git grep -n "W1\.[0-9]" src/athena` lists who builds which;
+  `routes_planned.PLANNED` keeps a line for each such route until then. The routes are real: `pages/routes.py` reads each
+  body whole, by its shape in the contract, before anything answers.
+- `pages/run.py` alone calls the steps, in the order its head gives. A step is handed a `calls.Call`: the engine, the
+  run's limit, its clock and Stop. One model writes (`calls.WRITER`), another reads and mends (`calls.READER`).
+- A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.
