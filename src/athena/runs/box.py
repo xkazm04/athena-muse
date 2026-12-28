@@ -265,6 +265,9 @@ class Place:
 
 #: In each place, whose copy it holds; what works inside cannot change it.
 _NOTE = "place.json"
+#: uv looks for its settings in every folder above a project and gives up at one that is closed: it finds this
+#: empty one first.
+_UV = "uv.toml"
 
 
 def claim(data: Path, repo: Path) -> Path | None:
@@ -275,6 +278,7 @@ def claim(data: Path, repo: Path) -> Path | None:
         with contextlib.suppress(FileExistsError):
             (root / name).mkdir()
             (root / name / _NOTE).write_text(json.dumps({"repo": str(repo)}), encoding="utf-8")
+            (root / name / _UV).touch()
             return root / name
     return None
 
@@ -287,7 +291,7 @@ def free(slot: Path, data: Path) -> None:
     """Gives a place back once no working copy stands in it."""
     if not is_place(slot, data) or not slot.is_dir():
         return
-    if all(one.name in (_NOTE, "tmp") or one.name.endswith(".scratch") for one in slot.iterdir()):
+    if all(one.name in (_NOTE, _UV, "tmp") or one.name.endswith(".scratch") for one in slot.iterdir()):
         _delete(slot)
 
 

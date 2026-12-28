@@ -302,6 +302,13 @@ def test_a_stopped_check_leaves_the_rest_out(kit: Kit) -> None:
     assert places(kit) == []
 
 
+def test_uv_finds_its_settings_before_it_meets_a_closed_folder(kit: Kit) -> None:
+    slot = box.claim(kit.data, kit.repo)
+    assert slot is not None and (slot / "uv.toml").read_bytes() == b""
+    box.free(slot, kit.data)
+    assert places(kit) == []
+
+
 # --- after a restart --------------------------------------------------------------------------------------
 
 
