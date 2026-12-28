@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from email import policy
 from email.message import EmailMessage, MIMEPart
 from email.parser import BytesParser
@@ -41,6 +42,11 @@ def read_message(message: EmailMessage, out: Sink, depth: int) -> None:
         words, guessed = _words(body)
         if body.get_content_type() == "text/html":
             words = text.of_page(words)
+        else:
+            designed = message.get_body(preferencelist=("html",))
+            if designed is not None:
+                more, unsure = _words(designed)
+                words, guessed = _with(words, text.of_page(more)), guessed or unsure
         text.plain(words, out)
         if guessed:
             out.unread("files.unread.letters")
@@ -62,6 +68,18 @@ def read_message(message: EmailMessage, out: Sink, depth: int) -> None:
         if isinstance(data, bytes) and data:
             with out.inside(f"a{n}", name):
                 any_bytes(data, name, out, depth + 1)
+
+
+def _with(words: str, designed: str) -> str:
+    """The plain words of a mail, then what only its designed form says: many a plain form is no more than
+    "open this in a browser"."""
+
+    def bare(line: str) -> str:
+        return f" {' '.join(re.findall(r'[^\W_]+', line.lower()))} "
+
+    said = bare(words)
+    more = [line for line in designed.splitlines() if bare(line).strip() and bare(line) not in said]
+    return "\n".join([words.rstrip(), *more]) if more else words
 
 
 def _held(message: EmailMessage, out: Sink, depth: int) -> None:

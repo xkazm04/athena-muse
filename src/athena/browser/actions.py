@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 from athena import admission, taint
 from athena.browser import sites
 from athena.codes import Said, phrase, said
+from athena.connectors._fence import wrap_untrusted
 from athena.contracts import CATALOG, ActionName, Card, tool_event
 from athena.errors import ApiError
 from athena.spaces import normalise_origin
@@ -300,8 +301,10 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
     if name == "file_list":
         files = daemon.files.list(space_id)
         lines = [f"{f['id']}  {f['name']}  {f['size']:,} bytes  from {_site(f['origin'])}" for f in files]
+        # whoever made a file chose its name, so the list stands in a fence
+        shown = wrap_untrusted("\n".join(lines), "files") if lines else "This project has no files yet."
         return Dispatched(
-            "\n".join(lines) or "This project has no files yet.",
+            shown,
             [tool_event("file_list", "Looked at the project's files")],
         )
     if name == "tabs_read":

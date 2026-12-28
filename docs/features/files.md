@@ -5,8 +5,8 @@
 - `POST /spaces/{id}/files?name=` keeps a file and puts it in the line; `reading` goes from `waiting` to `read`, `partly` or
   `cannot`, and `unread` says in sentences what was not read, with the number of pages, pictures or cells.
 - What is read: PDF (text, comments, form fields), Word (text, tables, heads and feet, notes, comments), Excel (every sheet,
-  the values of formulas, days as days, comments), PowerPoint (with the notes), mail (.eml: its head, its words and each
-  attached file, three mails deep), plain text, .csv and HTML. What a file is, its first bytes say, not its name.
+  the values of formulas, days as days, comments), PowerPoint (with the notes), mail (.eml: its head, its words, what only
+  its designed form says, and each attached file, three mails deep), plain text, .csv and HTML. What a file is, its first bytes say, not its name.
 - What is not: files of Office before 2007, .rtf, Outlook's .msg, packed folders, OpenDocument. Each says what to save it as.
 - **Every line knows its place.** `GET .../files/{file_id}/read` answers parts with `at` ("p3.2", "s1!7", "a2/l1"), which never
   changes while the file is kept, and `place`, which a window words. `?at=s1!B7` finds a cell in its line. A record's
@@ -16,7 +16,10 @@
   letters or a million lines, and what it had read until then stands. A file that breaks its reader breaks nothing else.
 - What was read lies in `files/read/<file id>.jsonl` beside the bytes and goes with them. A file that waited when the app
   closed is read when it opens. A file her browser downloaded is not read until somebody asks.
-- `intake.reading.told` gives the words of a file to a call: fenced, each line after its place, the file's name inside too.
+- `intake.reading.told` gives the words of a file to a call: fenced, each line after its place, the file's name inside too; `file_list`
+  fences the names as well. `tests/test_intake_orders.py` plants an order in every kind of file, seen, white on white, in notes,
+  in its name and in a mail's head, in English and Arabic: nothing but the file's own row changes. What a real model does with
+  such a file is not measured by it.
 - PDFium reads a PDF (`pypdfium2`: BSD-3 and Apache-2.0, 4.3 MB to download, 8.5 MB on disk, no dependencies). It is loaded only
   in the program that reads; the daemon starts as before.
 - `scripts/files_time.py` measures it. With the computer fully busy (2026-12-28, 7 runs each, median): 100 pages 2.0 s, a table

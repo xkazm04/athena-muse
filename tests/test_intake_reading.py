@@ -120,6 +120,15 @@ def test_a_mail_with_what_is_attached(disk: Daemon, space: str) -> None:
     assert item["unread"].startswith("In locked.pdf: It is locked with a password.")
 
 
+def test_a_mail_whose_plain_words_are_not_all_of_it(disk: Daemon, space: str) -> None:
+    html = "<p>Open this in a browser.</p><p>Your exam is on 14 January</p><p>Room 4</p>"
+    mail = kit.eml("Open this in a browser.\n14 January", html=html)
+    item, found = read(disk, space, "news.eml", mail)
+    assert item["reading"] == "read"
+    words = [p["text"] for p in found if p["at"].startswith("l")]
+    assert words == ["Open this in a browser.", "14 January", "Your exam is on 14 January", "Room 4"]
+
+
 @pytest.mark.parametrize(
     ("name", "data", "wanted"),
     [
@@ -266,6 +275,12 @@ def test_the_words_go_with_the_file(disk: Daemon, space: str) -> None:
     assert [f.name for f in folder.iterdir()] == [f"{item['id']}.jsonl"]
     disk.files.remove(space, item["id"])
     assert list(folder.iterdir()) == []
+
+
+def test_a_name_keeps_its_letters(disk: Daemon, space: str) -> None:
+    for name in ("موقّع (2).txt", "z\u030cluty\u0301.txt"):
+        assert kit.put(disk, space, name, name.encode())["name"] in (name, "žlutý.txt")
+    assert kit.put(disk, space, "../a:b\n.txt", b"x")["name"] == ".._a_b_.txt"
 
 
 def test_leaving_a_file_out_takes_what_was_made_from_it(

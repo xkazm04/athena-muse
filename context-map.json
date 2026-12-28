@@ -1084,6 +1084,7 @@
         "tests/test_pages_rules.py",
         "tests/test_pages_seam.py",
         "tests/files_kit.py",
+        "tests/test_intake_orders.py",
         "tests/test_intake_pictures.py",
         "tests/test_intake_reading.py",
         "tests/test_pages_tables.py"

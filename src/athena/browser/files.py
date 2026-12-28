@@ -13,6 +13,7 @@ import json
 import logging
 import mimetypes
 import shutil
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -74,7 +75,10 @@ def hash_of(path: Path) -> str:
 
 
 def _clean_name(name: str) -> str:
-    kept = "".join(c if c.isalnum() or c in ".-_ " else "_" for c in name).strip()
+    # a mark that sits on a letter (the shadda of Arabic, a caron as a Mac writes it) belongs to the name
+    whole = unicodedata.normalize("NFC", name)
+    ok = (c if c.isalnum() or c in ".-_ ()" or unicodedata.category(c) == "Mn" else "_" for c in whole)
+    kept = "".join(ok).strip()
     return kept[:NAME_MAX] or "file"
 
 
