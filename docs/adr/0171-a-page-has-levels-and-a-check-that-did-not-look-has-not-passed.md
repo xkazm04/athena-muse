@@ -48,10 +48,11 @@ and raised three alarms on pages that were all right. On a busy computer a check
 
 A reader planted 30 faults in three clean pages before these checks were written. **The checks name 15 of the 30**; the trial's named 7.
 Counted is only a check whose sentence says the planted fault: in three more pages something else was reported beside it, and in one the
-fault was hidden, because the clean page has small type too. Afterwards five were read and given a check each: a new thing written twice
+fault was hidden, because the clean page has small type too. Afterwards four kinds were read and given a check each: a new thing written twice
 after its fields were filled, words lost to a choice beside them or to a press that was refused, a choice that only dragging reaches, a number
-typed beside the name of a signed figure, a list of the first view that 300 records push out of the window. **These five are no longer a
-measure**: the faults were known when the checks were written. The next number has to come from new pages.
+typed beside the name of a signed figure. **These are no longer a measure**: the faults were known when the checks were written. The next number has to come from new pages.
+
+Tried and left out: a list that 300 records push out of the window. It said the same of the page without the fault.
 
 ## Consequences
 

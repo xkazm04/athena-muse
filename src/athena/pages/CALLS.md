@@ -58,6 +58,9 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   act has to remember goes into a field that is there; when there is none, the page does without it. A kind can have no records at all: the page still stands and says what comes first.
 - **A number that is shown comes from `athena.figure`** or is a field of a record. A `.length`, a `reduce`, a `+` or a `-` whose result is read by somebody is a fault, and so is "in 9 days" that
   you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.
+- **What stands on `data-figure` has to say its figure**, and the frame reads: a number as it is rounded there, with "," "." or a space between the thousands, also as per cent, in thousands ("4.7 k"), in hours for
+  minutes, in weeks for days; a day as "2027-01-20", "20 January", "Jan 20", "20.1.", "in 9 days", "today", "tomorrow"; a month as "2027-02", "2/2027" or its name in the project's language, and further than eleven months from today with its year.
+- **A signed list that is shortened says so with a number**: inside its `data-list` stands how many are left out ("and 7 more"), or, of more than twelve, how many there are ("all 24"). "Show more" alone says nothing.
 - A day in a record is "2027-01-11". Show it with `new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T00:00Z"))`, with `year` on paper.
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is

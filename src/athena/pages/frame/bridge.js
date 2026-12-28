@@ -102,7 +102,12 @@
 
   // A second press on the same spot, right after something moved there, is not taken (0.7 s, 12 px).
   let last = null;
-  const recordAt = (e) => e.target?.closest?.("[data-record]")?.dataset.record;
+  /** The record a press is about: the one it is in, or, for a button beside its row, the only one in the nearest box around it. */
+  const recordAt = (e) => {
+    const of = e.target?.closest?.("[data-record]")?.dataset.record; if (of) return of;
+    for (let a = e.target?.parentElement; a && a !== document.body; a = a.parentElement) { const ids = new Set([...a.querySelectorAll("[data-record]")].map((x) => x.dataset.record)); if (ids.size) return ids.size === 1 ? [...ids][0] : undefined; }
+    return undefined;
+  };
   const nameAt = (e) => { const c = e.target?.closest?.("button,a,input,select,textarea,summary,[role],[tabindex]"); return c ? `${c.tagName}|${c.getAttribute("aria-label") ?? c.textContent}` : ""; };
   const slip = (e) => {
     if (!real(e) || !last || nowMs() - last.t >= 700 || Math.hypot(e.clientX - last.x, e.clientY - last.y) >= 12) return false;
@@ -114,6 +119,15 @@
   const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
   addEventListener("pointerdown", (e) => { slipped = slip(e); if (slipped) { spare.hand = spare.wish = 0; stop(e); return; } if (real(e)) last = { t: nowMs(), x: e.clientX, y: e.clientY, of: recordAt(e), name: nameAt(e), acted: false }; }, true);
   for (const type of ["mousedown", "pointerup", "mouseup", "click", "dblclick"]) addEventListener(type, (e) => { if (slipped && real(e) && e.detail >= 0 && last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 12) stop(e); }, true);
+  // By keyboard the same: Enter again, with the focus moved on to the next row. A key in between says that it is meant.
+  let entered = null, held_ = false;
+  addEventListener("keydown", (e) => {
+    if (!real(e) || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    if (e.key !== "Enter" && e.key !== " ") { entered = null; return; }
+    const of = recordAt(e); held_ = !!entered?.of && nowMs() - entered.t < 400 && of !== entered.of;
+    if (held_) { if (e.repeat) entered.t = nowMs(); spare.key = spare.wish = 0; stop(e); } else entered = { t: nowMs(), of };
+  }, true);
+  addEventListener("keyup", (e) => { if (held_ && real(e) && (e.key === "Enter" || e.key === " ")) { held_ = false; stop(e); } }, true);
 
   // ---- the records --------------------------------------------------------------------------------------------------
   const KINDS = Object.fromEntries(set.kinds.filter((k) => !k.retired).map((k) => [k.key, k])), VALUES = Object.fromEntries(set.values.map((v) => [v.key, v]));
@@ -790,5 +804,5 @@
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, drafted: (e) => drafted_.has(e), rested: () => { last = null; slipped = false; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

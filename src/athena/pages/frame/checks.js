@@ -200,7 +200,7 @@
   const middle = (e) => { e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const point = (x, y, more = {}) => ({ clientX: x, clientY: y, button: 0, buttons: 1, detail: 1, pointerId: 7, pointerType: "mouse", isPrimary: true, ...more });
   const STANDS = "button,a[href],input,select,textarea,summary,[tabindex],[contenteditable]";
-  const hit = (x, y) => { const e = document.elementFromPoint(x, y); if (!e) return; In.stand(e.closest(STANDS)); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
+  const hit = (x, y, more = {}) => { if (!more.again) In.rested(); const e = document.elementFromPoint(x, y); if (!e) return; In.stand(e.closest(STANDS)); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
   const key = (e, k) => { const o = { key: k, code: k === " " ? "Space" : k }; const go = fire(e, KeyboardEvent, "keydown", o); fire(e, KeyboardEvent, "keyup", o); return go; };
   const enter = (e, w) => {
     fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false });
@@ -266,6 +266,11 @@
   const stands = (text, v) => {
     const t = text.toLowerCase();
     if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) { const [, m, d] = v.split("-").map(Number), n = Math.round((Date.parse(v) - Date.parse(In.today())) / 864e5); return t.includes(v) || (Math.abs(n) < 2 && !/\d/.test(t)) || new RegExp(`(^|\\D)${Math.abs(n)}(\\D|$)`).test(t) || (new RegExp(`(^|\\D)0?${d}(\\D|$)`).test(t) && (MONTHS.some(([w, i]) => i === m && t.includes(w)) || new RegExp(`(^|\\D)0?${m}(\\D|$)`).test(t))); }
+    // a month by its name; one more than eleven months away needs its year
+    if (typeof v === "string" && /^\d{4}-\d\d$/.test(v)) {
+      const [y, m] = v.split("-").map(Number), [ty, tm] = In.today().split("-").map(Number), far = Math.abs((y - ty) * 12 + m - tm) > 11, year = new RegExp(`(^|\\D)${y}(\\D|$)`).test(t), years = /(^|\D)(19|20)\d\d(\D|$)/.test(t);
+      return t.includes(v) || ((year || (!far && !years)) && MONTHS.some(([w, i]) => i === m && new RegExp(`(^|\\P{L})${w}(\\P{L}|$)`, "u").test(t))) || new RegExp(`(^|\\D)0?${m}[./ ]+${y}(\\D|$)`).test(t);
+    }
     if (typeof v !== "number") return t.includes(String(v).toLowerCase());
     const got = t.match(/[−-]?\d+(?:[.,\u00a0\u202f'’]\d+)*/g) ?? [];
     if (!got.length) return true; // "none", "nobody", or a drawing
@@ -334,7 +339,7 @@
       const nowhere = () => document.activeElement === document.body || !seen(document.activeElement); r.lost = nowhere() && !!e.closest(STANDS); if (r.lost) { await wait(120); r.lost = nowhere(); }
       r.double = twins(first.made, one_);
       if (none(first) && !set_ && !waits(e) && !e.__drag && (e.matches('button,a,[role="button"],[data-opens],[data-takes]') || e.onclick || hears.click.has(e)) && face() === was) { await wait(320); r.still = face() === was; }
-      if (again !== undefined) { await wait(again); hit(x, y); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
+      if (again !== undefined) { await wait(again); hit(x, y, { again: true }); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
         // two hours noted one after the other are two hours; two people of one name are a slip
         r.others.push(...second.made.filter((id) => called(id).length > 2 && first.made.some((o) => two.get(o) === two.get(id))).map((id) => `${short(called(id), 40)}, a second time`)); return r; }
       r.look = await acts.look({});
@@ -390,8 +395,6 @@
       else { hit(...middle(e)); await drawn(); opens = none(moved(was, whole())) && lines().some((t) => !at.includes(t)); await note(); }
       return { sets, opens };
     },
-    /** The lists that can be seen without rolling, and those that begin below the window. */
-    async view() { await drawn(); const all = [...document.querySelectorAll("[data-list]")].filter(seen).map((e) => ({ key: e.dataset.list, says: In.set.lists.find((l) => l.key === e.dataset.list.split(":")[0])?.label ?? e.dataset.list, top: e.getBoundingClientRect().top })); return { inside: all.filter((l) => l.top >= 0 && l.top < innerHeight * 0.9), below: all.filter((l) => l.top >= innerHeight) }; },
     async type({ on, words: w }) {
       const e = await seek(on); if (!e) return { missing: true };
       const before = whole(), at = lines(), was = e.isContentEditable ? e.textContent : e.value;

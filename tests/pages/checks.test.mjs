@@ -82,9 +82,9 @@ after(async () => {
   host?.close();
   endAll();
 });
-const lay = ([from, to] = ["", ""]) => {
-  assert.ok(HTML.includes(from), from);
-  d.lay({ case: example().case, html: HTML.replace(from, () => to) });
+const lay = (...changes) => {
+  for (const [from] of changes) assert.ok(HTML.includes(from), from);
+  d.lay({ case: example().case, html: changes.reduce((html, [from, to]) => html.replace(from, () => to), HTML) });
 };
 const wrong = ({ found }) => found.filter((f) => f.ok === "no").map((f) => `${f.check}: ${f.line}`);
 
@@ -124,11 +124,29 @@ test("a long name that stands out of its box is found, where the names of today 
   lay([".row b{flex:1;min-width:0}", ".row b{flex:none;width:300px;background:#234;white-space:nowrap}"]);
   assert.match((await fault("look", "cut")).line ?? "", /out of its box.*300 records/);
 });
-test("a number typed beside the name of a signed figure is found, and a list that 300 records push out", async () => {
+test("a number typed beside the name of a signed figure is found", async () => {
   lay(['<p id="news"', `<p>Exams I can't size yet: 17</p><p id="news"`]);
   assert.match((await fault("look", "figures")).line ?? "", /17/);
-  lay(['<section data-list="exams" id="list"></section>', '<p id="all"></p><section data-list="exams" id="list"></section><script>{ const all = () => document.getElementById("all").replaceChildren(...athena.list("exam").map((e) => athena.el("span", { style: { display: "block" } }, e.name))); athena.on(all); all(); }</script>']);
-  assert.match((await fault("look", "pushed")).line ?? "", /300 records/);
+});
+test("a month is said by its name, and by its year when it is far", async () => {
+  const has = async (words, month) => {
+    const page = HTML.replace('<p id="news"', () => `<p>It is lowest in <b data-figure="lowest">${words}</b>.</p><p id="news"`), kase = structuredClone(example().case);
+    kase.own.values.push({ key: "lowest", label: "The lowest month", type: "month" });
+    kase.own.figures.push({ key: "lowest", label: "The lowest month", says: "The lowest month", rule: { value: "lowest" } });
+    kase.records.push({ ...structuredClone(kase.records[0]), kind: "value", key: "lowest", fields: { value: month }, guessed: undefined });
+    d.lay({ case: kase, html: page });
+    return (await fault("look", "figures")).ok;
+  };
+  const today = example().case.day, [y, m] = today.split("-").map(Number), at = (n) => new Date(Date.UTC(y, m - 1 + n, 1)), key = (n) => at(n).toISOString().slice(0, 7), name = (n) => new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(at(n));
+  assert.equal(await has(name(1), key(1)), "yes");
+  assert.equal(await has(name(2), key(1)), "no");
+  assert.equal(await has(name(13), key(13)), "no");
+  assert.equal(await has(`${name(13)} ${key(13).slice(0, 4)}`, key(13)), "yes");
+});
+test("a list whose rows slide up under the finger is pressed twice without harm", async () => {
+  // "Done" beside the row that names the record: the frame has to find out whose button it is
+  lay(['const list = () => athena.shown("exams");', 'const list = () => athena.shown("exams").filter((e) => e.tries !== 9);'], ['{ tries: (e.tries ?? 0) + 1 }', "{ tries: 9 }"], ['el("div", { class: "row", "data-record": "exam:" + e.key }, el("b", e.name)', 'el("div", { class: "row" }, el("b", { "data-record": "exam:" + e.key }, e.name)']);
+  assert.deepEqual((await tried("use")).found.filter((f) => f.check === "second").map((f) => [f.ok, f.line]), [["yes", undefined]]);
 });
 test("a new thing that is written twice, and words that a choice or a refused press beside them takes away", async () => {
   const form = (add, more = "") => ['$("more").onclick = () => {', `{ const name = el("input", { "aria-label": "Name of the exam" }), unit = el("input", { "aria-label": "Pages or tasks" }), sort = el("select", { "aria-label": "Can it be moved" }, el("option", "not looked into"), el("option", "can be moved"));

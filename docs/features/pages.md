@@ -30,11 +30,13 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   `saveFile` in Settings) and nothing else.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
+- **A second press of an impatient hand does nothing to the next row**: the same place within 0.7 s, or Enter again within 0.4 s with the focus moved on, when another
+  record stands there; a button beside its row belongs to that row. The same record, another place or another key in between counts as ever.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
   person sees, and nothing it does there is kept. `look.ts` looks for at most 12 seconds before it is shown: errors, words under 15 px
   and marks under 13, words cut, out of their box, broken or lying on each other, contrast, controls without a name, out of the keyboard's reach or under
   something unseen, writing without a press, width, signed lists and figures against their rules, numbers that are no figure, days beside the
-  record's own, a number typed beside the name of a signed figure, a list that many records push out of the window, Arabic laid from the left, drafts without a mark; with everything assumed, a field missing, no records and 300, three
+  record's own, a number typed beside the name of a signed figure, Arabic laid from the left, drafts without a mark; with everything assumed, a field missing, no records and 300, three
   sizes, day and night, right to left, large letters. `use.ts` then uses it until everything was tried, for 120 seconds at most, on three copies at once: a press
   and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
   entries, words half typed and then another choice or a refused press, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
