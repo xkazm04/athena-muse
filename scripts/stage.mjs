@@ -155,7 +155,8 @@ class Cdp {
   }
 }
 
-export async function startBrowser(profile) {
+/** `flags`: more of the browser's own switches. */
+export async function startBrowser(profile, flags = []) {
   const child = start(browserPath(), [
     "--headless=new",
     "--remote-debugging-port=0",
@@ -167,6 +168,7 @@ export async function startBrowser(profile) {
     "--disable-component-update",
     "--disable-sync",
     "--window-size=1440,900",
+    ...flags,
     "about:blank",
   ]);
   let err = "";

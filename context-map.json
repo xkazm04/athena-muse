@@ -2057,6 +2057,8 @@
         "apps/desktop/bench/meeting-live/room.mjs",
         "apps/desktop/bench/meeting-live/serve.mjs",
         "apps/desktop/bench/meeting-live/turns.mjs",
+        "apps/desktop/bench/meeting-same.html",
+        "apps/desktop/bench/meeting-same.tsx",
         "apps/desktop/bench/meeting-stage.css",
         "apps/desktop/bench/meeting-stage.html",
         "apps/desktop/bench/meeting-stage.ts",
