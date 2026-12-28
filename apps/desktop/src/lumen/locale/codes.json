@@ -119,6 +119,194 @@
     "en": "Handing her browser to you",
     "slots": []
   },
+  "alone.act.failed": {
+    "en": "{what}. It did not go: {why}",
+    "slots": [
+      "what",
+      "why"
+    ]
+  },
+  "alone.act.to": {
+    "en": "{what}, to {target}",
+    "slots": [
+      "target",
+      "what"
+    ]
+  },
+  "alone.act.unknown": {
+    "en": "{what}. Whether it went is not known",
+    "slots": [
+      "what"
+    ]
+  },
+  "alone.look.again": {
+    "en": {
+      "one": "{what}",
+      "other": "{what} ({n} times in a row)"
+    },
+    "slots": [
+      "n",
+      "what"
+    ]
+  },
+  "alone.look.budget_reached": {
+    "en": "Did not look: the monthly budget was reached",
+    "slots": []
+  },
+  "alone.look.cards": {
+    "en": {
+      "one": "Put one thing before you to sign",
+      "other": "Put {n} things before you to sign"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.count": {
+    "en": {
+      "one": "Found one thing that is new or changed",
+      "other": "Found {n} things that are new or changed"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.failed": {
+    "en": "Looked, and it did not work",
+    "slots": []
+  },
+  "alone.look.found": {
+    "en": "New or changed: {newest}",
+    "slots": [
+      "newest"
+    ]
+  },
+  "alone.look.found_more": {
+    "en": {
+      "one": "New or changed: {newest}, and one more",
+      "other": "New or changed: {newest}, and {n} more"
+    },
+    "slots": [
+      "n",
+      "newest"
+    ]
+  },
+  "alone.look.moved": {
+    "en": "The page had moved to another address",
+    "slots": []
+  },
+  "alone.look.no_browser": {
+    "en": "Could not look: her browser was closed",
+    "slots": []
+  },
+  "alone.look.no_engine": {
+    "en": "Could not look: she had no engine to work with",
+    "slots": []
+  },
+  "alone.look.nothing": {
+    "en": {
+      "one": "Looked, and there was nothing new",
+      "other": "Looked {n} times in a row, nothing new"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.partial": {
+    "en": "Stopped part way, with nothing new until then",
+    "slots": []
+  },
+  "alone.look.signed_out": {
+    "en": "Could not look: the site asked to sign in again",
+    "slots": []
+  },
+  "alone.look.start": {
+    "en": {
+      "one": "Looked for the first time: one thing was there already",
+      "other": "Looked for the first time: {n} things were there already"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "alone.look.unread": {
+    "en": "The page could not be read",
+    "slots": []
+  },
+  "alone.memory.ended": {
+    "en": "Let go of what was no longer so: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.memory.kept": {
+    "en": "Kept: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.memory.replaced": {
+    "en": "Kept: {fact} (until then: {was})",
+    "slots": [
+      "fact",
+      "was"
+    ]
+  },
+  "alone.memory.reworded": {
+    "en": "Kept a fact that you have put in your own words since: {fact}",
+    "slots": [
+      "fact"
+    ]
+  },
+  "alone.page.read": {
+    "en": "Read \"{title}\" on {site}",
+    "slots": [
+      "site",
+      "title"
+    ]
+  },
+  "alone.page.unread": {
+    "en": "Could not read a page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "alone.run.declined": {
+    "en": "Built a piece, and you left it out",
+    "slots": []
+  },
+  "alone.run.done": {
+    "en": "Built a piece, and you put it in",
+    "slots": []
+  },
+  "alone.run.failed": {
+    "en": "Did not get it done. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "alone.run.nothing": {
+    "en": "Worked on it and changed nothing",
+    "slots": []
+  },
+  "alone.run.review": {
+    "en": "Built a piece, which waits for your signature",
+    "slots": []
+  },
+  "alone.run.running": {
+    "en": "Is working on it",
+    "slots": []
+  },
+  "alone.run.stopped": {
+    "en": "Stopped before it was done. {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "alone.run.unsaid": {
+    "en": "Did not get it done",
+    "slots": []
+  },
   "cards.agent.left": {
     "en": "That agent is no longer connected, so nothing was allowed.",
     "slots": []

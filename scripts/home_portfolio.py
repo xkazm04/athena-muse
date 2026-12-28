@@ -1,7 +1,8 @@
-"""How Athena read the projects of a made-up life, and the pages of her journal (ADR NEXT-sp). All invented.
+"""How Athena read the projects of a made-up life, the pages of her journal, and what she kept, let go of and
+read by herself (ADR NEXT-sp). All invented.
 
-`home_fixture.py` calls `put` once the projects stand. Every row goes in through `athena.portfolio.store`, as
-hers would. A project without a line here is one she has not read; a studio with goals of its own shows those."""
+`home_fixture.py` calls `put` once the projects stand. Every row goes in through the store that keeps hers,
+and only its time is moved. A project without a line here is one she has not read; a studio with goals of its own shows those."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from datetime import datetime, timedelta
 from athena import clock
 from athena.app import Daemon
 from athena.contracts import ReadingStep, RoadState
+from athena.memory import Source
 from athena.portfolio import store
 
 #: A project a line: its name | its kind | where it stands | its road. A step begins with + (done),
@@ -73,6 +75,39 @@ JOURNAL = """
 41 | A long evening with the blue album. You named everyone in it but one man with a hat. | Old photographs
 52 | Chapter one is done. You sent it off at a quarter past two in the morning, and I should have told you to sleep. | Thesis
 """
+
+#: The days ago | the project, "-" for none | what she kept | what it took the place of, when it did. Where that
+#: is a fact of a line above, she let go of the older one for it. The oldest first.
+FACTS = """
+210 | Dinners | Jana does not eat mushrooms.
+160 | Running again | The long run is on Sundays.
+96 | Choir bookings | St. Ludmila's has its free Saturdays from the parish office, never from the priest.
+71 | Flat in Vinohrady | You want a lift, or the second floor at most.
+58 | Japan in May | You fly from Prague, or from Vienna when it saves more than a hundred euros.
+44 | Thesis on river towns | Dr. Veselá answers after eleven days, as a rule.
+40 | - | You read long things in the evening, and want only what is urgent before nine.
+33 | Allotment | The water is turned off in the first week of November.
+26 | Letters to the council | The council answers what has a date in it.
+19 | Flat in Vinohrady | The deposit may be three rents at most. | The deposit may be two rents at most.
+15 | Japan in May | The ryokan in Hakone is booked for two nights. | You look for a ryokan in Hakone.
+13 | Running again | The long run is on Saturdays. | The long run is on Sundays.
+9 | Flat in Vinohrady | You want a lift, or the second floor at most. | The flat in Korunní has no lift.
+6 | Dinners | Thursday's guests are six.
+3 | Dinners | Petr eats no fish.
+1 | The studio's site | The first page says for whom the studio works.
+"""
+
+#: The days ago | the hour | the project | the page she read | its address, or an address nothing came of.
+PAGES = """
+41 | 19 | Japan in May | Hakone by the old road | https://hakone.example/old-road
+23 | 11 | Letters to the council | How a crossing is asked for | https://council.example/crossings
+17 | 16 | Home insurance | - | https://insurer.example/cellars
+12 | 10 | Flat in Vinohrady | What may be asked for as a deposit | https://tenants.example/deposit
+8 | 18 | Allotment | Felt roofs, and when to mend them | https://roofs.example/felt
+4 | 9 | Choir bookings | St. Ludmila's: the hall and its days | https://ludmila.example/hall
+2 | 20 | Dinners | Lentil soup for six | https://soups.example/lentils
+1 | 21 | Japan in May | The rail pass from April on | https://railpass.example/april
+"""
 _STATES: dict[str, RoadState] = {"+": "done", ">": "now", "-": "ahead"}
 
 
@@ -81,7 +116,8 @@ def _rows(table: str) -> list[list[str]]:
 
 
 def put(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
-    """Her readings of the projects in `ids`, and her journal up to `now` as far as it speaks of them."""
+    """Her readings of the projects in `ids`, her journal up to `now` as far as it speaks of them, and what she
+    did there on her own beside the looks of her schedules and the work of her nights."""
     for name, kind, stand, road in _rows(READINGS):
         if (space_id := ids.get(name)) is None:
             continue
@@ -98,3 +134,47 @@ def put(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
             store.put_page(daemon.store, day, page.replace("~", "\n\n"), told)
             written = clock.iso(now - timedelta(days=int(ago), minutes=20))
             daemon.store.run("UPDATE journal SET at = ? WHERE day = ?", (written, day))
+    _facts(daemon, ids, now)
+    _pages(daemon, ids, now)
+
+
+def _facts(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
+    hers, store = Source(by="athena"), daemon.store
+    kept: dict[str, str] = {}  # each fact by its words
+    for ago, project, fact, *was in _rows(FACTS):
+        if project != "-" and project not in ids:
+            continue
+        space_id = ids.get(project, "")
+        when = clock.iso(now - timedelta(days=int(ago), hours=2))
+        before = clock.iso(now - timedelta(days=int(ago) + 30))
+        if not was:
+            kept[fact] = daemon.memory.write_fact(space_id, fact, source=hers)["id"]
+        else:
+            if (old := kept.get(was[0])) is None:
+                old = daemon.memory.write_fact(space_id, was[0], source=hers)["id"]
+                store.run("UPDATE memory SET created = ? WHERE id = ?", (before, old))
+            stood = kept.get(fact)
+            kept[fact] = daemon.memory.supersede(space_id, old, fact, source=hers).row["id"]
+            store.run("UPDATE memory_was SET ended = ? WHERE id = ?", (when, old))
+            if stood is not None:
+                continue
+        store.run("UPDATE memory SET created = ? WHERE id = ?", (when, kept[fact]))
+
+
+def _pages(daemon: Daemon, ids: dict[str, str], now: datetime) -> None:
+    for ago, hour, project, title, url in _rows(PAGES):
+        if (space_id := ids.get(project)) is None:
+            continue
+        read = title != "-"
+        receipt = daemon.receipts.write(
+            space_id=space_id,
+            actor="athena",
+            action="page_read",
+            target=url,
+            summary=f"Read {title}" if read else "Not read",
+            outcome="ok" if read else "failed",
+            reason="" if read else "The page did not answer.",
+        )
+        day = now.astimezone() - timedelta(days=int(ago))
+        at = clock.iso(day.replace(hour=int(hour), minute=12))
+        daemon.store.run("UPDATE receipts SET at = ? WHERE id = ?", (at, receipt["id"]))
