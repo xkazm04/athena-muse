@@ -76,6 +76,8 @@ held file; the Task Scheduler entry of another program left alone; uninstalled; 
 - `--upgrade-from <older installer>` begins with an older version (its manifest beside it).
 - `--browser` adds a rung: a link in the window is opened, the browser that asks for the page is no child of Athena's, and
   it still runs after the installation over her. It leaves a tab open, so only the workflow asks for it.
+- `--as-administrator` is for GitHub's machines, where every program has an administrator's rights: WebView2 ignores the
+  environment there, so the ladder says by a policy for `Athena.exe` alone how it may look into the page, and takes it away.
 - `--report <file>` writes the rungs as JSON.
 - `--spoil <name>` breaks one thing on purpose; that run must fail.
 - It refuses where an Athena is installed or something of one is left, and takes away everything it made, also when a

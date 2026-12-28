@@ -1,7 +1,7 @@
 // The acceptance ladder: an installer is tried on this computer, from an empty folder to nothing left behind, and
 // every rung says what it found (docs/features/packaging.md, ADR 0175).
 //
-//   node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--spoil <name>] [--report <file>]
+//   node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--as-administrator] [--spoil <name>] [--report <file>]
 //
 // The installer's manifest lies beside it, as the build leaves it. A rung is ok, FAILED, or COULD NOT VERIFY when it
 // could not be tried; only a ladder with every rung ok ends with 0. Everything happens in a folder of its own with a
@@ -9,6 +9,10 @@
 // Athena is installed: the entry in Windows' list of apps is one per person, not one per folder.
 //
 // `--browser` adds the rung in which Athena opens a web page: it leaves a tab in the browser of whoever runs it.
+//
+// `--as-administrator` is for a computer where everything runs with an administrator's rights, as on GitHub's: the
+// browser in the window does not listen to the environment there, and is told by a policy of Windows how the ladder
+// can look into the page. The policy names Athena.exe alone and is taken away at the end.
 //
 // `--spoil` breaks one thing the ladder is there to see, to show that it does: a run with it must fail.
 
@@ -33,7 +37,7 @@ const READ_MS = 60_000;
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { "upgrade-from": { type: "string" }, browser: { type: "boolean" }, spoil: { type: "string" }, report: { type: "string" } },
+  options: { "upgrade-from": { type: "string" }, browser: { type: "boolean" }, "as-administrator": { type: "boolean" }, spoil: { type: "string" }, report: { type: "string" } },
 });
 
 /** What `--spoil` can break, each done to the installed tree right after the first installation, or where it is named. */
@@ -60,7 +64,7 @@ function usage(words) {
   process.exit(2);
 }
 if (process.platform !== "win32") usage("the ladder is for Windows");
-if (positionals.length !== 1) usage("node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--spoil <name>] [--report <file>]");
+if (positionals.length !== 1) usage("node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--as-administrator] [--spoil <name>] [--report <file>]");
 if (opt.spoil && !Object.hasOwn(SPOILS, opt.spoil) && !SPOILS_LATER.includes(opt.spoil)) usage(`--spoil takes ${[...Object.keys(SPOILS), ...SPOILS_LATER].join(", ")}`);
 
 /** An installer with the manifest that lies beside it. */
@@ -77,6 +81,10 @@ if (first.arch !== now.arch) usage("the older installer is for another processor
 
 const here = found(traces());
 if (here.length) usage(`Athena is installed here, or something of it is left, and the ladder would touch it. Nothing was done.\n${here.join("\n")}`);
+
+const POLICY = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+const ofPolicy = (word, ...more) => system("reg.exe", [word, POLICY, "/v", `${PROGRAM}.exe`, ...more]);
+if (opt["as-administrator"] && ofPolicy("query").code === 0) usage(`${POLICY} says something about ${PROGRAM}.exe already. Nothing was done.`);
 
 const host = hostArch();
 const emulated = now.arch === "x64" && host === "arm64";
@@ -208,6 +216,10 @@ async function start() {
   // app's identity, unless the browser is told otherwise
   if (opt.spoil !== "profile") bare.WEBVIEW2_USER_DATA_FOLDER = profile;
   Object.assign(bare, { PATH: join(windows, "System32"), ATHENA_DATA_DIR: data, ATHENA_ENGINE: "scripted", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${door}` });
+  if (opt["as-administrator"]) {
+    const put = ofPolicy("add", "/d", `--remote-debugging-port=${door}`, "/f");
+    must(put.code === 0, `the policy could not be written: ${put.out}`);
+  }
   const since = new Date();
   let last = "";
   app = spawn(program, [], { env: bare, cwd: temp, stdio: ["ignore", "ignore", "pipe"] });
@@ -528,6 +540,9 @@ async function clean() {
     });
   await step(() => {
     if (hasTask()) system("schtasks.exe", ["/Delete", "/TN", TASK, "/F"]);
+  });
+  await step(() => {
+    if (opt["as-administrator"] && ofPolicy("query").code === 0) must(ofPolicy("delete", "/f").code === 0, `${POLICY} still names ${PROGRAM}.exe`);
   });
   let left = {};
   await step(() => {
