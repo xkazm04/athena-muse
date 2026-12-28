@@ -113,7 +113,6 @@ describe("she in the whole window", () => {
     vi.mocked(api.needs).mockResolvedValue({ needs: [] });
     vi.mocked(api.cards).mockResolvedValue([]);
     vi.mocked(api.conversation).mockResolvedValue([]);
-    vi.mocked(api.chores).mockResolvedValue([]);
     vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
     resetShell();
     homeIs("day");

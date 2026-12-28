@@ -65,8 +65,9 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
 - The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
   how much is new, and what she does there now, did last, found or does next. Of one where nothing goes on, since when it is
   quiet: the last day its hills show. Of a need, until when it is kept.
-- What belongs to no project has a chain too, once there is any of it. It is called "You and Athena" and opens the whole
-  [talk](partner.md). A closed project has one only while
+- What belongs to no project has a chain too, once there is any of it. It is called "Outside any project" and opens
+  her book. What she answered in [the talk](partner.md) there is called "You and Athena" and opens the whole talk, on *Today*
+  too, and here where the row tells nothing else. A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
   horizon, and "19 asleep" leads to all of them.
