@@ -98,7 +98,7 @@ export const Frame: FC<FrameProps> = (props) => {
     keyboard.current?.allow();
     setCards((all) => all.filter((c) => c !== card));
   }, []);
-  const answer = useCallback((id: number, what: What, acted?: PageActed) => line.current?.send({ type: "answer", id, what, ...(acted ? { rows: acted.rows, removed: acted.removed } : {}) }), []);
+  const answer = useCallback((id: number, what: What, acted?: PageActed, failed = false) => line.current?.send({ type: "answer", id, what, ...(failed ? { failed } : {}), ...(acted ? { rows: acted.rows, removed: acted.removed } : {}) }), []);
   const refused = useCallback((e: unknown) => setNote(t("frame.not_kept", { reason: refusal(e, t("frame.not_kept.other")) })), []);
 
   useEffect(() => {
@@ -184,14 +184,14 @@ export const Frame: FC<FrameProps> = (props) => {
           return void (async () => {
             try {
               if (!(await presses.take(m.press, "act"))) {
-                answer(m.id, "not_sent");
+                answer(m.id, "not_sent", undefined, true);
                 return setNote(t("frame.not_kept", { reason: t("frame.not_kept.press") }));
               }
               const { put: rows, keep, remove } = m;
               const acted = await act({ n, ...(m.says ? { says: m.says } : {}), ...(rows.length ? { put: rows } : {}), ...(keep.length ? { keep } : {}), ...(remove.length ? { remove } : {}) }, m.asks);
               answer(m.id, acted ? "kept" : "not_sent", acted ?? undefined);
             } catch (e) {
-              answer(m.id, "not_sent");
+              answer(m.id, "not_sent", undefined, true); // what was typed stands in its field again
               refused(e);
             }
           })();
