@@ -8,7 +8,6 @@
   inline-size: 100%;
   min-block-size: 0;
   overflow: clip;
-  background: var(--lm-bg);
 }
 
 [data-lumen] .lm-page__in {

@@ -273,4 +273,5 @@ it("sentences are counted as the daemon counts them", () => {
   expect(wholeSentences("It is free now, e.g. on 24. December. It opens at 7.30 for all! Really?")).toEqual(["It is free now, e.g. on 24. December.", "It opens at 7.30 for all!", "Really?"]);
   expect(wholeSentences("هل هذا جيد؟ نعم.")).toHaveLength(2);
   expect(wholeSentences("No end")).toEqual(["No end"]);
+  expect(wholeSentences("Two desks share Dr. Hallam's times. Is Mrs. Ito told, e.g. by Prof. Lind? No. We ask.")).toEqual(["Two desks share Dr. Hallam's times.", "Is Mrs. Ito told, e.g. by Prof. Lind?", "No.", "We ask."]);
 });

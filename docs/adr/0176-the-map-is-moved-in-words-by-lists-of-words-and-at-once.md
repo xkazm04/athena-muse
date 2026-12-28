@@ -50,8 +50,11 @@ A third reader then tried the grammar as it stood: none of 38 thoughts was taken
 and 4 of 10 fresh ones. About half of unseen wishes is what lists of words give; the rest goes to her, who leads herself. The
 plain ones of those ten went in, and no more lists are written after this.
 
-How often a model's steps are about their sentences is not measured yet; `scripts/lab_steps.py` does it with 24 invented
-questions.
+Where a real model leads was measured once (28 December, Claude Sonnet through Claude Code, `scripts/lab_steps.py`: 24
+invented questions on four invented designs, 5 to 10 s each): 24 answered, 24 led, no id that is not there, no change nobody
+had asked for. One reader found the steps about their sentences in 20. In the other four, all on the clinic, "Dr. Hallam" was
+cut into two sentences and every place after it came one sentence late; since then a title ends no sentence, and the six
+questions on the clinic, asked again, fit. All in English and typed; no answer in Arabic and none read aloud yet.
 
 ## Consequences
 
