@@ -217,6 +217,8 @@ describe("a step in", () => {
   it("shortens a text to its first sentence, not to a part of one", () => {
     expect(halves("One. Two more.")).toEqual(["One.", " Two more."]);
     expect(halves("Costs 3.5 a day")).toEqual(["Costs 3.5 a day", ""]);
+    expect(halves("The desk types in Dr. Hallam's week. Then it locks.")).toEqual(["The desk types in Dr. Hallam's week.", " Then it locks."]);
+    expect(halves("Late cases, e.g. a cut, wait. Nobody is sent home.")).toEqual(["Late cases, e.g. a cut, wait.", " Nobody is sent home."]);
     expect(halves("واحد؟ اثنان.")).toEqual(["واحد؟", " اثنان."]);
   });
 });

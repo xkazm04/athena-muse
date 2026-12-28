@@ -31,8 +31,9 @@ LabIdeaState = Literal["open", "taken", "refused"]
 #: `clash`: something kept no longer fits; `order`: put the cards under one sentence; `look`: how it looks,
 #: its options may show pictures; `tool`: a tool she has not got would help here.
 LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
-#: What a round came from. `page`: found on the web, so it lands as drafts only.
-LabSourceOf = Literal["answer", "words", "draft", "idea", "keep", "undo", "page"]
+#: What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
+#: themselves where it stands, without a model; `again`: what was just taken back stands again.
+LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page"]
 #: `shaken`: kept, and it rested on something that was taken out.
 LabWhat = Literal["new", "changed", "kept", "out", "clash", "shaken"]
 LabDoingWhat = Literal["asks", "drafts", "words", "lookup", "picture"]
@@ -107,6 +108,13 @@ class LabPointOut(TypedDict):
     why: str
 
 
+class LabHold(TypedDict):
+    """The person looked at it: it still holds, whatever changed under it."""
+
+    do: Literal["hold"]
+    id: str
+
+
 class LabLinkAdd(TypedDict):
     """`point` rests on `on`."""
 
@@ -168,6 +176,7 @@ LabChange = (
     | LabPointChange
     | LabPointMove
     | LabPointOut
+    | LabHold
     | LabLinkAdd
     | LabLinkOut
     | LabClashAdd
@@ -262,9 +271,15 @@ class LabAsk(TypedDict):
     asked_for: NotRequired[bool]  # the person asked to decide this and waits for it; omitted on any other
 
 
+class LabWords(TypedDict):
+    name: str
+    text: str
+
+
 class LabChanged(TypedDict):
     id: str  # a point, an area or an idea
     what: LabWhat
+    was: NotRequired[LabWords]  # what a changed or taken out point said before; only in the list of rounds
 
 
 class LabRound(TypedDict):
@@ -283,7 +298,7 @@ class LabRound(TypedDict):
     reply: NotRequired[str]  # Athena's
     looked_up: NotRequired[str]  # of a `page` round: what was searched for
     dropped: NotRequired[int]  # changes that did not fit and were left out; omitted when none
-    of: NotRequired[str]  # undo: the round it took back; every later one went with it
+    of: NotRequired[str]  # undo: the round it took back, every later one went with it; again: that undo
     taken_back: NotRequired[bool]
 
 
@@ -376,6 +391,12 @@ class LabSayBody(TypedDict):
     text: str
     about: NotRequired[list[str]]  # the points or areas pointed at
     ask_id: NotRequired[str]  # an answer in the person's own words to that question
+
+
+class LabHandBody(TypedDict):
+    """What the person changed by hand: the same list of changes as an option's, checked at the same door."""
+
+    changes: list[LabChange]
 
 
 class LabKeepBody(TypedDict):

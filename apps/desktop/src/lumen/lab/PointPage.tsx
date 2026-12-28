@@ -17,6 +17,8 @@ interface Common {
   room: Room | null;
   turn: string;
   onOut: () => void;
+  /** Where that leads, when it is not its card. */
+  outWords?: string;
   /** Puts it into the question box, to say something about it. */
   onAbout?: (id: string) => void;
 }
@@ -26,7 +28,7 @@ export interface PointPageProps extends Common {
   onKeep?: (ids: string[], keep: boolean) => void;
 }
 
-export function PointPage({ lab, id, marks, room, turn, onInto, onOut, onKeep, onAbout }: PointPageProps) {
+export function PointPage({ lab, id, marks, room, turn, onInto, onOut, outWords, onKeep, onAbout }: PointPageProps) {
   const point = pointOf(lab, id)!;
   const area = areaOf(lab, point.area)!;
   const { on, by } = tiesOf(lab, id);
@@ -55,7 +57,7 @@ export function PointPage({ lab, id, marks, room, turn, onInto, onOut, onKeep, o
       steps={POINT_STEPS}
       room={room}
       says={`${lab.rev}:${turn}`}
-      out={t("lab.out.area", { area: area.name })}
+      out={outWords ?? t("lab.out.area", { area: area.name })}
       onOut={onOut}
       onKeyDown={turnTo}
       acts={
@@ -162,7 +164,7 @@ export interface IdeaPageProps extends Common {
 }
 
 /** An idea's page: what it is, and in sentences what would change if it came in. */
-export function IdeaPage({ lab, id, room, turn, onOut, onIdea, onAbout }: IdeaPageProps) {
+export function IdeaPage({ lab, id, room, turn, onOut, outWords, onIdea, onAbout }: IdeaPageProps) {
   const idea = ideaOf(lab, id)!;
   const home = homeOf(idea, lab);
   const area = home ? areaOf(lab, home) : undefined;
@@ -175,7 +177,7 @@ export function IdeaPage({ lab, id, room, turn, onOut, onIdea, onAbout }: IdeaPa
       steps={POINT_STEPS}
       room={room}
       says={`${lab.rev}:${turn}`}
-      out={area ? t("lab.out.area", { area: area.name }) : t("lab.out")}
+      out={outWords ?? (area ? t("lab.out.area", { area: area.name }) : t("lab.out"))}
       onOut={onOut}
       acts={
         <>

@@ -171,7 +171,8 @@ describe("one question", () => {
     expect(panel().textContent).toContain("Put aside: “(Simulated) two?”");
     await press("Take it back", panel());
     expect(within(panel()).getByRole("heading", { name: "(Simulated) two?" })).toBeTruthy();
-    await press("Take back one more", panel());
+    // what goes next is named before it goes
+    await press("Take back “Yes to one” too", panel());
     expect(within(panel()).getByRole("heading", { name: "(Simulated) one?" })).toBeTruthy();
     expect(panel().textContent).toContain("Taken back: “Yes to one”.");
     expect(screen.queryByRole("button", { name: /^Take/ })).toBeNull();
@@ -241,6 +242,47 @@ describe("the person's own words", () => {
     expect(box().value).toBe("Make it five");
     expect([...document.querySelectorAll(".lm-ref")].map((r) => r.textContent)).toEqual(["A crew is four creatures"]);
     expect(within(panel()).getByRole("alert").textContent).toContain("You took a step back while Athena read this");
+  });
+});
+
+describe("what is not sent yet", () => {
+  const other: SpaceSummary = { ...space, id: "s_other", name: "Harbour (simulated)" };
+  it("stays with its project while the person is in another, with what they pointed at", async () => {
+    d = new FakeLab(first);
+    await openShell(`#p/${space.id}/use`, { spaces: [space, other] });
+    await act(async () => undefined);
+    await act(async () => void fireEvent.click(document.querySelector('[data-rove="p_crew"]')!, { altKey: true }));
+    typed(box(), "Make it five");
+    await act(async () => window.location.assign("#p/s_other/use"));
+    await waitFor(() => expect(document.querySelector(".lm-lab")).toBeNull());
+    expect(box().value).toBe("");
+    expect(document.querySelectorAll(".lm-ref")).toHaveLength(0);
+    typed(box(), "Something for the harbour");
+    await act(async () => window.location.assign(`#p/${space.id}/use`));
+    await waitFor(() => expect(document.querySelector(".lm-lab")).not.toBeNull());
+    expect(box().value).toBe("Make it five");
+    expect([...document.querySelectorAll(".lm-ref")].map((r) => r.textContent)).toEqual(["A crew is four creatures"]);
+  });
+});
+
+describe("the key that takes back", () => {
+  const key = (on: Element = document.body) => act(async () => void fireEvent.keyDown(on, { key: "z", ctrlKey: true }));
+  it("works wherever the keyboard is, and in a field it is the field's own", async () => {
+    await open();
+    await press(/Yes to one/, panel());
+    typed(box(), "Half a thou");
+    await key(box());
+    expect(api.undoInLab).not.toHaveBeenCalled();
+    await key();
+    expect(api.undoInLab).toHaveBeenCalledTimes(1);
+    expect(useLab.getState().ask).toBe("one");
+  });
+
+  it("asks first about a step from before this sitting", async () => {
+    await open({ ...first, rounds: 4, last: { id: "r_4", n: 4, at: "2026-12-25T10:00:00Z", source: "answer", changed: [], ask: "(Simulated) How big?", answer: "Small" } });
+    await key();
+    expect(api.undoInLab).not.toHaveBeenCalled();
+    expect(within(panel()).getByRole("alertdialog")).not.toBeNull();
   });
 });
 

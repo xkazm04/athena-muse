@@ -188,7 +188,7 @@ def stand(daemon: Daemon, space_id: str) -> Stand:
 
 
 def _basis(labs: Labs, space_id: str, rev: int) -> Basis:
-    return Basis(rev, labs.newest(space_id, "undo"))
+    return Basis(rev, labs.newest(space_id, "undo", "again"))
 
 
 # --- one write -------------------------------------------------------------------------------------------
@@ -312,7 +312,10 @@ def _round(
         body["asked"] = asked
     if done := [w for w in kept.get("wishes", []) if w["id"] in settled]:
         kept["wishes"], body["settled"] = [w for w in kept["wishes"] if w not in done], done
-    if source in PERSONS:  # she drafts for what the person touched (lab/think.py)
+    if source == "hand":  # what is done by hand is done: she adds nothing to it until the talk comes to it
+        opened = [c["id"] for c in made.changed if c["what"] == "new" and c["id"] in made.design["areas"]]
+        kept["drafted"] = list(dict.fromkeys([*kept.get("drafted", []), *opened]))
+    elif source in PERSONS:  # she drafts for what the person touched (lab/think.py)
         kept.setdefault("owed", {}).update(dict.fromkeys(_areas(made), kept["rev"]))
     labs.add_round(space_id, kept["rev"], body)
     return told
@@ -480,7 +483,7 @@ def words(
     and `settled`: the earlier such wishes that these words answer. `look_up`: what they asked to have looked
     up. Everything here goes with this round when it is taken back."""
     with _changing(daemon, space_id) as (labs, kept):
-        if labs.newest(space_id, "undo") != basis.undone:
+        if labs.newest(space_id, "undo", "again") != basis.undone:
             raise ApiError("space_busy", said("lab.words.overtaken"))
         ask = next((a for a in kept["asks"] if a["id"] == ask_id), None)
         had = kept["design"]["ideas"]  # one they took or refused on the canvas meanwhile stays as it is
@@ -507,6 +510,17 @@ def words(
             kept["wishes"] = [*kept.get("wishes", []), wish]
         if look_up:
             _to_look_up(kept, [(look_up, "")], kept["rev"])
+    return _moved(daemon, space_id, told)
+
+
+def hand(daemon: Daemon, space_id: str, changes: list[Any]) -> LabMoved:
+    """What the person changed by hand, at once and without a model. Refused with the first reason when none
+    of it fits; what fits stands when some does not."""
+    with _changing(daemon, space_id) as (labs, kept):
+        made = lab.apply(kept["design"], changes, "hand", kept["rev"])
+        if not made.before:  # tying two points marks neither, and is a change all the same
+            raise ApiError("bad_request", made.dropped[0]["why"] if made.dropped else "nothing to change")
+        told = _round(labs, space_id, kept, "hand", made, changes=changes)
     return _moved(daemon, space_id, told)
 
 
@@ -558,12 +572,14 @@ def _offer(kept: Kept, made: Applied, ideas: Iterable[dict[str, Any]], basis_rev
 
 def undo(daemon: Daemon, space_id: str) -> LabMoved:
     """Takes back the person's newest round that stands and every round after it, newest first. What it
-    answered is the first question again; questions written for a design that had it leave."""
+    answered is the first question again, and a step that answered none leaves the first as it is; questions
+    written for a design that had it leave."""
     with _changing(daemon, space_id) as (labs, kept):
         last = labs.last(space_id)
         if last is None:
             raise ApiError("bad_request", said("lab.nothing_back"))
         was, design = kept["design"], kept["design"]
+        had = {k: kept[k] for k in _WAITING if k in kept}
         gone = labs.standing_since(space_id, last["n"])
         back: list[Ask] = []
         wishes: list[dict[str, Any]] = kept.get("wishes", [])
@@ -581,7 +597,11 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
             if ask["basis_rev"] < since:
                 queue.setdefault(ask["id"], ask)  # the oldest: as it was before the round
         fits = [f for a in queue.values() if (f := _fitted(design, design, a)) is not None]
-        fits.sort(key=lambda a: (asked is None or a["id"] != asked["id"], _turn(a)))
+        # a step that answered none: what comes back goes behind what waits, and her question stays
+        waits = {} if asked else {a["id"]: n for n, a in enumerate(kept["asks"])}
+        fits.sort(
+            key=lambda a: (asked is None or a["id"] != asked["id"], _turn(a), waits.get(a["id"], len(waits)))
+        )
         kept["asks"], kept["design"] = fits, design
         kept["lookups"] = [x for x in kept.get("lookups", []) if x["rev"] < since]
         kept["wishes"] = [x for x in wishes if x["rev"] < since]
@@ -589,7 +609,41 @@ def undo(daemon: Daemon, space_id: str) -> LabMoved:
         labs.add_round(
             space_id,
             kept["rev"],
-            {"round": told, "changes": [], "before": {}, "dropped": [], "left": []},
+            {
+                "round": told, "changes": [], "before": {}, "dropped": [], "left": [],
+                "again": {
+                    "rows": lab.rows_of(was, design), "had": had,
+                    "took": [body["round"]["id"] for _, body in gone],
+                },
+            },
+        )  # fmt: skip
+    return _moved(daemon, space_id, told)
+
+
+#: What waits beside the design, as a step back finds it and a step forward gives it back.
+_WAITING = ("asks", "skipped", "lookups", "wishes", "owed", "drafted")
+
+
+def stand_again(daemon: Daemon, space_id: str) -> LabMoved:
+    """What the newest step back took away stands again: only while nothing has come after that step, so
+    nothing that was written since can be lost."""
+    with _changing(daemon, space_id) as (labs, kept):
+        newest = labs.newest_body(space_id)
+        way = (newest or {}).get("again")
+        if newest is None or newest["round"]["source"] != "undo" or not way:
+            raise ApiError("bad_request", said("lab.nothing_back"))
+        was = kept["design"]
+        kept["design"] = design = lab.take_back(was, way["rows"])
+        for key in _WAITING:
+            if key in way["had"]:
+                kept[key] = way["had"][key]
+        for round_id in way["took"]:
+            if (body := labs.body_of(space_id, round_id)) is not None:
+                labs.mark_back(space_id, body, back=False)
+        labs.mark_back(space_id, newest)
+        told = _told(labs, space_id, "again", _between(was, design), of=newest["round"]["id"])
+        labs.add_round(
+            space_id, kept["rev"], {"round": told, "changes": [], "before": {}, "dropped": [], "left": []}
         )
     return _moved(daemon, space_id, told)
 
@@ -622,7 +676,7 @@ def _between(was: Design, now: Design) -> list[LabChanged]:
 
 def _late(labs: Labs, space_id: str, undone: int | None) -> bool:
     """Whether an undo came after what this was written for."""
-    return undone is not None and labs.newest(space_id, "undo") != undone
+    return undone is not None and labs.newest(space_id, "undo", "again") != undone
 
 
 def ready(

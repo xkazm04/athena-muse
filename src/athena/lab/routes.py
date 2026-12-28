@@ -73,6 +73,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         )
         return JSONResponse(moved)
 
+    async def hand(request: Request) -> Response:
+        changes = (await _body(request)).get("changes")
+        if not isinstance(changes, list) or not changes:
+            raise ApiError("bad_request", "send changes as a list")
+        moved = await run_in_threadpool(
+            lambda: _followed(daemon, session.hand(daemon, request.path_params["id"], changes))
+        )
+        return JSONResponse(moved)
+
     async def keep(request: Request) -> Response:
         body = await _body(request)
         ids, wanted = _ids(body.get("ids")), _flag(body, "keep")
@@ -108,6 +117,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             await run_in_threadpool(lambda: _followed(daemon, session.undo(daemon, space_id), undone=True))
         )
 
+    async def again(request: Request) -> Response:
+        space_id = request.path_params["id"]
+        return JSONResponse(
+            await run_in_threadpool(
+                lambda: _followed(daemon, session.stand_again(daemon, space_id), undone=True)
+            )
+        )
+
     async def thinking(request: Request) -> Response:
         """Starts what is not under way and answers the lab at once, with what she is on."""
         space_id = request.path_params["id"]
@@ -140,9 +157,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab"], lab, methods=["GET"]),
         Route(ROUTES["lab_answer"], answer, methods=["POST"]),
         Route(ROUTES["lab_say"], say, methods=["POST"]),
+        Route(ROUTES["lab_hand"], hand, methods=["POST"]),
         Route(ROUTES["lab_keep"], keep, methods=["POST"]),
         Route(ROUTES["lab_idea"], idea, methods=["POST"]),
         Route(ROUTES["lab_undo"], undo, methods=["POST"]),
+        Route(ROUTES["lab_again"], again, methods=["POST"]),
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),

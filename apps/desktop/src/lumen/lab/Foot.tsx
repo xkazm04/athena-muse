@@ -11,13 +11,13 @@ import { doingWords, tiesWords } from "./words";
 
 interface Mark {
   key: string;
-  mark?: "asked" | "lit" | "clash" | "draft" | "idea";
+  mark?: "asked" | "lit" | "clash" | "draft" | "ring" | "idea";
   words: string;
   short?: string;
 }
 
-/** What is marked on the canvas now, the most pressing first. */
-export function markLine(lab: Lab, marks: Marks, offered: boolean): Mark[] {
+/** What is marked on the canvas now, the most pressing first. `ringed`: a draft wears a dotted ring there. */
+export function markLine(lab: Lab, marks: Marks, offered: boolean, ringed = false): Mark[] {
   const out: Mark[] = [];
   if (marks.asked.size)
     out.push(
@@ -27,7 +27,7 @@ export function markLine(lab: Lab, marks: Marks, offered: boolean): Mark[] {
     );
   if (marks.clash.size) out.push({ key: "clash", mark: "clash", words: t("lab.line.clash", { n: lab.clashes.length }), short: t("lab.line.clash.short") });
   if (marks.lit.size) out.push({ key: "lit", mark: "lit", words: t("lab.line.lit"), short: t("lab.line.lit.short") });
-  if (marks.drafts.size) out.push({ key: "draft", mark: "draft", words: t("lab.line.draft"), short: t("lab.line.draft.short") });
+  if (marks.drafts.size) out.push(ringed ? { key: "draft", mark: "ring", words: t("lab.line.ring"), short: t("lab.line.ring.short") } : { key: "draft", mark: "draft", words: t("lab.line.draft"), short: t("lab.line.draft.short") });
   if (lab.ideas.length) out.push({ key: "idea", mark: "idea", words: t("lab.line.idea"), short: t("lab.line.idea.short") });
   return out;
 }
@@ -45,15 +45,21 @@ export interface FootProps {
   /** Every draft stays on the canvas until this is pressed again. */
   held: boolean;
   onHold: () => void;
+  /** Opens the list of them instead of holding them on the canvas. */
+  onList?: (which: "drafts") => void;
   /** Shows what was taken out. */
   onOut?: () => void;
   /** What she is on, or what the person just did, in place of its bare words; null says nothing. */
   said?: ReactNode;
   /** The question's panel, made small. */
   pill?: ReactNode;
+  /** Which view of the design is on. */
+  view?: ReactNode;
+  /** It marks a draft with a dotted ring, not with fainter words. */
+  ringed?: boolean;
 }
 
-export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, onOut, said, pill }: FootProps) {
+export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, onList, onOut, said, pill, view, ringed }: FootProps) {
   const drafts = marks.drafts.size;
   const line = useMemo<Mark[][]>(() => {
     if (quiet) return [];
@@ -62,17 +68,19 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
       const each = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
       if (all.length) return [each(all), each(few), each(few.slice(0, 2)), each(few.slice(0, 1))];
     }
-    const now = markLine(lab, marks, offered);
+    const now = markLine(lab, marks, offered, ringed);
     const short = (all: boolean) => now.map((s) => ({ ...s, words: (all || s.key === "asked") && s.short ? s.short : s.words }));
-    // how many drafts wait is said beside this line, so that word goes first when all have no room
-    return now.length ? [now, short(false), short(true), short(true).filter((s) => s.key !== "draft")] : [];
-  }, [lab, marks, offered, pointed, quiet]);
+    // how many drafts wait is said beside this line, so that word goes first when all have no room, then the last ones
+    const few = short(true).filter((s) => s.key !== "draft");
+    return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
+  }, [lab, marks, offered, pointed, quiet, ringed]);
   return (
     <div className="lm-lab-foot">
       <div className="lm-lab-foot__now">
+        {view}
         {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
         {drafts ? (
-          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={held} title={t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onHold}>
+          <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
             {t("lab.drafts", { n: drafts })}
           </button>
         ) : null}
@@ -105,10 +113,16 @@ function Line({ tries }: { tries: Mark[][] }) {
     if (!el) return;
     const all = [...el.children] as HTMLElement[];
     const fit = () => {
-      for (const [i, one] of all.entries()) {
-        all.forEach((x, j) => (x.hidden = j !== i));
-        if (one.scrollWidth <= el.clientWidth + 1) break;
+      // widths are read by plain styles and said once: each `hidden` changed makes the whole page match its rules anew
+      let i = 0;
+      for (; i < all.length - 1; i++) {
+        all.forEach((x, j) => x.style.setProperty("display", j === i ? "inline-flex" : "none", "important"));
+        if (all[i]!.scrollWidth <= el.clientWidth + 1) break;
       }
+      all.forEach((x, j) => {
+        x.style.removeProperty("display");
+        if (x.hidden !== (j !== i)) x.hidden = j !== i;
+      });
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;
@@ -122,7 +136,7 @@ function Line({ tries }: { tries: Mark[][] }) {
         <span key={i} className="lm-lab-line__try" hidden={i > 0}>
           {marks.map((s) => (
             <span key={s.key} className="lm-lab-line__said" data-mark={s.mark}>
-              {s.mark === "idea" ? <i className="lm-lab-dot" aria-hidden="true" /> : null}
+              {s.mark === "idea" || s.mark === "ring" ? <i className="lm-lab-dot" aria-hidden="true" /> : null}
               {s.mark === "clash" ? (
                 <b className="lm-lab-bang" aria-hidden="true">
                   !

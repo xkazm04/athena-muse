@@ -1,0 +1,12 @@
+/* A design on the canvas: what every look shares. Colours come from palettes.css; an area's from its hue. */
+
+[data-lumen] .lm-lm-thing {
+  outline: none;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-lm-name,
+[data-lumen] .lm-lm-head {
+  pointer-events: none;
+  white-space: nowrap;
+}

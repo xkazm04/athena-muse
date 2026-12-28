@@ -1,0 +1,52 @@
+/* The canvas: its ground, the world on one element, and what keeps its size over it. How the things look is the look's. */
+
+[data-lumen] .lm-cv {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: clip;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+}
+
+[data-lumen] .lm-cv:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .lm-cv[data-hand] {
+  cursor: grabbing;
+}
+
+/* a resting place for the eye that moves with the ground, so that an empty part of it is felt to move too */
+[data-lumen] .lm-cv__ground {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, var(--lm-dots) 1px, transparent 1.5px);
+}
+
+[data-lumen] .lm-cv__world {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0; /* the world has no reading direction: x grows to the right in every language */
+  inline-size: 0;
+  block-size: 0;
+  transform-origin: 0 0;
+}
+
+/* moved as a picture while the hand is on it, drawn sharp again when it rests */
+[data-lumen] .lm-cv[data-moving] .lm-cv__world {
+  will-change: transform;
+}
+[data-lumen] .lm-cv[data-hand] :is(.lm-cv__world, .lm-cv__pins) {
+  pointer-events: none;
+}
+
+[data-lumen] .lm-cv__pins {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  inline-size: 0;
+  block-size: 0;
+}

@@ -7318,8 +7318,11 @@ export type LabIdeaState = "open" | "taken" | "refused";
  * its options may show pictures; `tool`: a tool she has not got would help here.
  */
 export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
-/** What a round came from. `page`: found on the web, so it lands as drafts only. */
-export type LabSourceOf = "answer" | "words" | "draft" | "idea" | "keep" | "undo" | "page";
+/**
+ * What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
+ * themselves where it stands, without a model; `again`: what was just taken back stands again.
+ */
+export type LabSourceOf = "answer" | "words" | "hand" | "draft" | "idea" | "keep" | "undo" | "again" | "page";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
@@ -7398,6 +7401,12 @@ export interface LabPointOut {
   why: string;
 }
 
+/** The person looked at it: it still holds, whatever changed under it. */
+export interface LabHold {
+  do: "hold";
+  id: string;
+}
+
 /** `point` rests on `on`. */
 export interface LabLinkAdd {
   do: "link";
@@ -7452,7 +7461,7 @@ export interface LabLookSet {
   words: string;
 }
 
-export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
+export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
 
 export interface LabArea {
   id: string;
@@ -7551,10 +7560,17 @@ export interface LabAsk {
   asked_for?: boolean;
 }
 
+export interface LabWords {
+  name: string;
+  text: string;
+}
+
 export interface LabChanged {
   /** a point, an area or an idea */
   id: string;
   what: LabWhat;
+  /** what a changed or taken out point said before; only in the list of rounds */
+  was?: LabWords;
 }
 
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
@@ -7581,7 +7597,7 @@ export interface LabRound {
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */
   dropped?: number;
-  /** undo: the round it took back; every later one went with it */
+  /** undo: the round it took back, every later one went with it; again: that undo */
   of?: string;
   taken_back?: boolean;
 }
@@ -7681,6 +7697,11 @@ export interface LabSayBody {
   about?: string[];
   /** an answer in the person's own words to that question */
   ask_id?: string;
+}
+
+/** What the person changed by hand: the same list of changes as an option's, checked at the same door. */
+export interface LabHandBody {
+  changes: LabChange[];
 }
 
 /** Drafts to keep, or to leave out. An area's id means all of its drafts. */
@@ -8198,9 +8219,11 @@ export const ROUTES = {
   lab: "/labs/{id}",
   lab_answer: "/labs/{id}/answer",
   lab_say: "/labs/{id}/say",
+  lab_hand: "/labs/{id}/hand",
   lab_keep: "/labs/{id}/keep",
   lab_idea: "/labs/{id}/ideas/{idea_id}",
   lab_undo: "/labs/{id}/undo",
+  lab_again: "/labs/{id}/again",
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",

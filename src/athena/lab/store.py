@@ -6,11 +6,11 @@ are erased with the project (spaces.erase) and carried by an export."""
 from __future__ import annotations
 
 import json
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
 from athena.clock import now_iso
 from athena.codes import said
-from athena.contracts import LabRound
+from athena.contracts import LabChanged, LabRound
 from athena.errors import ApiError
 from athena.store import Store
 
@@ -32,7 +32,7 @@ Kept = dict[str, Any]
 Body = dict[str, Any]
 
 #: The rounds that are the person's, the ones "Take it back" goes to.
-PERSONS = ("answer", "words", "idea", "keep")
+PERSONS = ("answer", "words", "hand", "idea", "keep")
 _STANDS = "json_extract(r.body, '$.round.taken_back') IS NULL"
 _LAST = (
     f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "
@@ -58,6 +58,15 @@ class Row(NamedTuple):
 
 def none() -> ApiError:
     return ApiError("unknown_ref", said("lab.none"))
+
+
+def _worded(told: LabRound, before: dict[str, Any]) -> LabRound:
+    """The round with what each point it changed or took out said until then."""
+    changed: list[LabChanged] = []
+    for c in told["changed"]:
+        row = before.get(c["id"]) if c["what"] in ("changed", "out") else None
+        changed.append({**c, "was": {"name": row["name"], "text": row["text"]}} if row else c)
+    return {**told, "changed": changed}
 
 
 class Labs:
@@ -130,10 +139,10 @@ class Labs:
 
     def stepped(self, space_id: str) -> int:
         """The revision of the person's newest step, taken back or not, or of an undo; 0 for none."""
-        marks = ", ".join("?" * (len(PERSONS) + 1))
+        marks = ", ".join("?" * (len(PERSONS) + 2))
         rows = self._store.query(
             f"SELECT MAX(rev) AS rev FROM lab_rounds WHERE space_id = ? AND source IN ({marks})",
-            (space_id, *PERSONS, "undo"),
+            (space_id, *PERSONS, "undo", "again"),
         )
         return int(rows[0]["rev"] or 0)
 
@@ -145,13 +154,13 @@ class Labs:
         )
 
     def rounds(self, space_id: str) -> list[LabRound]:
-        """Every round as the wire carries it, newest first."""
+        """Every round as the wire carries it, newest first, with the words its points had before."""
         rows = self._store.query(
-            "SELECT json_extract(body, '$.round') AS round FROM lab_rounds WHERE space_id = ? "
-            "ORDER BY n DESC",
+            "SELECT json_extract(body, '$.round') AS round, json_extract(body, '$.before.points') AS points "
+            "FROM lab_rounds WHERE space_id = ? ORDER BY n DESC",
             (space_id,),
         )
-        return [cast("LabRound", json.loads(r["round"])) for r in rows]
+        return [_worded(json.loads(r["round"]), json.loads(r["points"] or "{}")) for r in rows]
 
     def last(self, space_id: str) -> LabRound | None:
         """The person's newest round that stands."""
@@ -166,14 +175,28 @@ class Labs:
         first: not those already taken back, nor the undos that took them."""
         rows = self._store.query(
             f"SELECT r.rev, r.body FROM lab_rounds r WHERE r.space_id = ? AND r.n >= ? AND {_STANDS} "
-            "AND r.source != 'undo' ORDER BY r.n DESC",
+            "AND r.source NOT IN ('undo', 'again') ORDER BY r.n DESC",
             (space_id, n),
         )
         return [(r["rev"], json.loads(r["body"])) for r in rows]
 
-    def mark_back(self, space_id: str, body: Body) -> None:
-        """The one write a round gets after it was appended."""
-        marked = {**body, "round": {**body["round"], "taken_back": True}}
+    def newest_body(self, space_id: str) -> Body | None:
+        """The newest round of any source, with all that was kept of it."""
+        rows = self._store.query(
+            "SELECT body FROM lab_rounds WHERE space_id = ? ORDER BY n DESC LIMIT 1", (space_id,)
+        )
+        return json.loads(rows[0]["body"]) if rows else None
+
+    def body_of(self, space_id: str, round_id: str) -> Body | None:
+        rows = self._store.query(
+            "SELECT body FROM lab_rounds WHERE id = ? AND space_id = ?", (round_id, space_id)
+        )
+        return json.loads(rows[0]["body"]) if rows else None
+
+    def mark_back(self, space_id: str, body: Body, *, back: bool = True) -> None:
+        """The one write a round gets after it was appended: it was taken back, or stands again."""
+        told = {k: v for k, v in body["round"].items() if k != "taken_back"}
+        marked = {**body, "round": {**told, "taken_back": True} if back else told}
         self._store.run(
             "UPDATE lab_rounds SET body = ? WHERE id = ? AND space_id = ?",
             (json.dumps(marked, ensure_ascii=False), body["round"]["id"], space_id),

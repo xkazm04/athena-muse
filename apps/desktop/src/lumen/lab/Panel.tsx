@@ -12,8 +12,9 @@ import { t } from "../locale/t";
 import { giveWay, type Opened } from "./gives";
 import { drawing } from "./model";
 import { Picture } from "./Picture";
-import { answer, askOf, leaveOwn, openTools, putAway, say, stop, think, undo, useLab, write, type Told } from "./store";
-import { didWords, doingWords, heldWords, lookedWords, offWords, roundWords, troubleWords } from "./words";
+import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
+import { BACK } from "./views/names.words";
+import { didWords, doingWords, heldWords, lookedWords, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
 import "../needs/decision.css";
 
@@ -42,6 +43,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
   const swapped = useLab((s) => s.swapped);
+  const behind = useLab((s) => s.behind);
   const refused = useLab((s) => s.refused);
   const own = useLab((s) => s.own);
   const ref = useRef<HTMLElement>(null);
@@ -54,7 +56,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
   const opened = more?.at === at ? more.of : undefined;
   const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, opened].join("|"));
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, opened].join("|"));
   useWholeEnd(body, now, WHOLE, giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
@@ -93,6 +95,8 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
   useEffect(() => onOver(null), [shown, onOver]);
 
   if (!lab) return null;
+  // the question they were at before one of their own steps brought another to the front
+  const waits = behind.map((id) => askOf(lab, id)).find(Boolean);
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
@@ -115,6 +119,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
           </p>
         ) : null}
         {swapped ? <p className="lm-lab-swap">{t(ask ? "lab.swapped" : "lab.swapped.none")}</p> : null}
+        {ask && !swapped && waits && waits.id !== ask.id ? <p className="lm-lab-swap">{BACK.waits(shortened(waits.ask))}</p> : null}
         {ask ? <Question key={ask.id} lab={lab} ask={ask} heading={question} opened={opened === "ask"} onMore={() => onMore("ask")} over={over} onOver={onOver} onLooks={onLooks} picture={picture} /> : <Now lab={lab} />}
       </div>
       {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : null}
@@ -137,12 +142,12 @@ function More({ of, opened, onMore }: { of: Opened; opened: boolean; onMore: () 
 function useLast(lab: Lab): { round: LabRound; before?: Lab; back?: LabRound } | null {
   const told = useLab((s) => s.told);
   const last = lab.last;
-  if (told && told.round.n >= (last?.n ?? 0)) return { ...told, back: backOf(told) };
+  if (told && told.round.n >= (last?.n ?? 0)) return { ...told, back: backOf(told, lab) };
   return last ? { round: last } : null;
 }
 
-/** The round a step back took away. */
-const backOf = (told: Told): LabRound | undefined => (told.round.source === "undo" ? told.before.last : undefined);
+/** The round a step back took away, or a step forward gave back. */
+const backOf = (told: Told, lab?: Lab): LabRound | undefined => (told.round.source === "undo" ? told.before.last : told.round.source === "again" ? lab?.last : undefined);
 
 /** What came of something the person had asked her to look up; it goes with their words when those are taken back. */
 function Found({ lab, round }: { lab: Lab; round: LabRound }) {
@@ -169,7 +174,8 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
   const said = useLast(lab);
   if (!said) return null;
   const { round, before, back } = said;
-  const did = didWords(round, back);
+  const did = didWords(lab, round, back, before);
+  const undone = round.source === "undo";
   // a question put away, or an idea refused, changes nothing, and that is what was wanted
   const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer;
   const what = quiet ? "" : roundWords(lab, round, before);
@@ -180,8 +186,9 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
           {did}
         </p>
         <More of="told" opened={opened} onMore={onMore} />
-        <TakeBack lab={lab} more={round.source === "undo"} />
+        {undone ? <Redo lab={lab} round={round} /> : <TakeBack lab={lab} />}
       </div>
+      {undone ? <TakeBack lab={lab} more /> : null}
       {round.reply && !found ? (
         <p className="lm-lab-told__reply" dir="auto">
           {round.reply}
@@ -198,13 +205,46 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
   );
 }
 
-/** "Take it back", while there is something to take back. */
-function TakeBack({ lab, more }: { lab: Lab; more: boolean }) {
+/** "Take it back", while there is something to take back. What was done before this sitting is asked about first. */
+function TakeBack({ lab, more }: { lab: Lab; more?: boolean }) {
   const busy = useLab((s) => s.move);
-  if (!lab.last) return null;
+  const older = useLab((s) => s.older);
+  const { last } = lab;
+  if (!last) return null;
+  if (older === last.n)
+    return (
+      <span className="lm-lab-back__asks" role="alertdialog" aria-label={BACK.older(stepName(lab, last))}>
+        <span>{BACK.older(stepName(lab, last))}</span>
+        <button type="button" className="lm-link" autoFocus onClick={() => useLab.setState({ older: null })}>
+          {BACK.no}
+        </button>
+        <button
+          type="button"
+          className="lm-link"
+          aria-disabled={busy ? true : undefined}
+          onClick={() => {
+            useLab.setState({ older: null });
+            void undo();
+          }}
+        >
+          {BACK.yes}
+        </button>
+      </span>
+    );
   return (
-    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} title={didWords(lab.last)} onClick={() => void undo()}>
-      {t(busy?.kind === "undo" ? "lab.undoing" : more ? "lab.undo.more" : "lab.undo")}
+    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} title={didWords(lab, last)} onClick={stepBack}>
+      {busy?.kind === "undo" ? t("lab.undoing") : more ? BACK.too(stepName(lab, last)) : t("lab.undo")}
+    </button>
+  );
+}
+
+/** Right after a step back, and only until something else comes: what it took away can stand again. */
+function Redo({ lab, round }: { lab: Lab; round: LabRound }) {
+  const busy = useLab((s) => s.move);
+  if (lab.rounds !== round.n) return null;
+  return (
+    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} onClick={() => void redo()}>
+      {BACK.again}
     </button>
   );
 }
@@ -566,6 +606,7 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
   const found = useLab((s) => s.found);
   const refused = useLab((s) => s.refused);
   const asks = useLab((s) => s.ask !== null);
+  const older = useLab((s) => s.older);
   // a beginning, and a panel without a question, say all of it themselves
   if (!lab || !drawn || (panel && !asks)) return null;
   if (!panel && refused)
@@ -577,8 +618,16 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
   if (!panel && told)
     return (
       <span className="lm-lab-note">
-        <Said text={found?.reply ?? didWords(told.round, backOf(told))} />
+        <Said text={found?.reply ?? didWords(lab, told.round, backOf(told, lab), told.before)} />
+        {told.round.source === "undo" ? <Redo lab={lab} round={told.round} /> : null}
         <TakeBack lab={lab} more={told.round.source === "undo"} />
+      </span>
+    );
+  // asked by the key, with nothing done yet: the step it means is named here
+  if (!panel && older !== null && lab.last)
+    return (
+      <span className="lm-lab-note">
+        <TakeBack lab={lab} />
       </span>
     );
   // the panel tells whose words she is reading

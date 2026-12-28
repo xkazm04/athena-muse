@@ -6,6 +6,7 @@ import { andList } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t, type MessageKey } from "../locale/t";
 import { areaOf, ideaOf, nameOf, pointOf, tiesOf, type Marks } from "./model";
+import { HAND, quoted } from "./views/names.words";
 
 /** Names past this many are counted: a line is read in one look. */
 const NAMED = 3;
@@ -23,7 +24,7 @@ export function doingWords(lab: Lab, d: LabDoing): string {
   const about = d.about;
   switch (d.what) {
     case "asks":
-      return t(lab.areas.length ? "lab.doing.asks" : "lab.doing.first");
+      return t(lab.areas.length || lab.asks.length ? "lab.doing.asks" : "lab.doing.first");
     case "drafts":
       return about ? t("lab.doing.drafts.about", { about }) : t("lab.doing.drafts");
     case "words":
@@ -102,20 +103,49 @@ export function roundWords(lab: Lab, { changed, source }: { changed: readonly La
   // the order and the look have no name of their own: seen by comparing, so only with the lab before it
   if (before && (!before.order !== !lab.order || (!lines.length && JSON.stringify(before.order) !== JSON.stringify(lab.order)))) lines.push(t(lab.order ? "lab.round.order" : "lab.round.order.back"));
   if (before && before.look !== lab.look) lines.push(t(lab.look ? "lab.round.look" : "lab.round.look.back"));
+  // a clash that is gone is news: it was the one thing in the design that could not stay
+  const settled = (before?.clashes ?? []).filter((c) => !lab.clashes.some((d) => d.id === c.id));
+  const over = settled.flatMap((c): [string, string][] => {
+    const [a, b] = [name(c.a), name(c.b)];
+    return typeof a === "string" && typeof b === "string" ? [[a, b]] : [];
+  });
+  if (over.length) lines.push(HAND.settled(over));
   return lines.length ? lines.join(" ") : before ? t("lab.round.none") : "";
 }
 
 /** What she looked up because the person asked, before what she says of it. */
 export const lookedWords = (round: LabRound): string => (round.looked_up ? t("lab.told.looked", { what: round.looked_up }) : "");
 
+/** What a round of changes by hand did, by name. */
+function handWords(lab: Lab, round: LabRound, before?: Lab): string {
+  const of = (what: LabWhat) => round.changed.filter((c) => c.what === what).flatMap((c) => nameOf(lab, c.id) ?? (before && nameOf(before, c.id)) ?? []);
+  const [out, added, changed, holds] = [of("out"), of("new"), of("changed"), of("kept")];
+  return out.length ? HAND.out(out) : added.length ? HAND.added(added) : changed.length ? HAND.changed(changed) : holds.length ? HAND.holds(holds) : HAND.tied;
+}
+
+/** At most `most` letters, cut between words, with a sign that it was cut. */
+export const shortened = (text: string, most = 60): string => (text.length > most ? `${text.slice(0, most - 1).replace(/\s+\S*$/, "").trimEnd()}…` : text);
+
+/** Letters of a step's name on a button. */
+const STEP = 34;
+/** A step by what it was about, short enough for the button that takes it back. */
+export function stepName(lab: Lab, round: LabRound): string {
+  const names = round.changed.filter((c) => c.what !== "shaken").flatMap((c) => nameOf(lab, c.id) ?? []);
+  const what = round.answer ?? round.idea ?? round.said ?? names[0] ?? round.ask ?? "";
+  return what ? quoted([shortened(what, STEP)]) : "";
+}
+
 /** What the person did in a round, in a sentence that names it. */
-export function didWords(round: LabRound, back?: LabRound): string {
-  if (round.source === "undo") {
+export function didWords(lab: Lab, round: LabRound, back?: LabRound, before?: Lab): string {
+  if (round.source === "undo" || round.source === "again") {
+    const names = back && !back.answer ? back.changed.filter((c) => c.what !== "shaken").flatMap((c) => nameOf(lab, c.id) ?? (before && nameOf(before, c.id)) ?? []) : [];
     const what = back?.answer ?? back?.idea ?? back?.said;
-    return what ? t("lab.told.undo", { what }) : t("lab.told.undone");
+    if (round.source === "again") return what ? HAND.again(quoted([what])) : names.length ? HAND.again(quoted(names)) : HAND.again("");
+    return what ? t("lab.told.undo", { what }) : names.length ? HAND.back(quoted(names)) : t("lab.told.undone");
   }
   if (round.source === "words" && round.said) return t("lab.told.words", { said: round.said });
   if (round.idea) return t(round.taken ? "lab.told.idea" : "lab.told.idea.no", { idea: round.idea });
+  if (round.source === "hand") return handWords(lab, round, before);
   if (round.source === "keep") return t(round.changed.some((c) => c.what === "kept") ? "lab.told.keep" : "lab.told.leave");
   if (round.answer) return t("lab.told.answer", { answer: round.answer });
   return round.ask ? t("lab.told.away", { ask: round.ask }) : "";

@@ -2,14 +2,14 @@
 // suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
 // click on the stage points at a thing, and the question carries it.
 
-import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Icon } from "./parts";
-import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten } from "./state";
+import { boxIn, closeSheet, dropRef, giveRefs, openSheet, setPointing, takeRefs, usePoint, useSheet, useStageHooks, useTyped, useWritten } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
@@ -34,7 +34,10 @@ export function withRefs(text: string, refs: string[]): string {
 
 export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(function Ask({ project }, handle) {
   const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const key = project?.id ?? "";
+  const text = useTyped((s) => s[key] ?? "");
+  const setText = useCallback<Dispatch<SetStateAction<string>>>((to) => useTyped.setState((s) => ({ [key]: typeof to === "function" ? to(s[key] ?? "") : to })), [key]);
+  useEffect(() => boxIn(key), [key]);
   const refs = usePoint((s) => s.refs);
   const pointing = usePoint((s) => s.pointing);
   const stagePrompts = useStageHooks((s) => s.prompts);
@@ -61,7 +64,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     if (took === "back") {
       // not taken: it stands in the box again, unless something else was written there meanwhile
       setText((cur) => cur || words);
-      pointed.forEach(addRef);
+      giveRefs(key, pointed);
       return;
     }
     if (took) return;

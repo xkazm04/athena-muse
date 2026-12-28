@@ -22,7 +22,7 @@ import { LabStage } from "./LabStage";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { askOf, beginLab, closeLab, decide, keep, loadLabs, looked, onLabEvent, openLab, panels, say, useLab, useLabs } from "./store";
+import { askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, say, stepBack, useLab, useLabs } from "./store";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -82,6 +82,18 @@ function Design({ space }: { space: SpaceSummary }) {
     writeAsk(t("lab.taken.words", { name: (now && nameOf(now, of)) ?? "" }));
   }, []);
   const onPanel = useCallback((open: boolean) => void panels.set(id, open), [id]);
+  // Ctrl+Z takes the newest step back wherever the keyboard is, also after a change of view; in a field it is the
+  // field's own
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      stepBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const heard = useHeard(lab);
 
@@ -128,6 +140,8 @@ function Design({ space }: { space: SpaceSummary }) {
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}
+        onChange={hand}
+        onUndo={stepBack}
         onBack={back}
       />
       <p className="lm-lab-sr" role="status">

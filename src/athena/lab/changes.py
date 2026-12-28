@@ -62,20 +62,25 @@ _FIELDS: dict[str, dict[str, bool]] = {
     for do, kind in _KINDS.items()
 }
 #: What each source of a round may do. A page only adds, and a draft may also change or take out drafts;
-#: nothing they bring is kept yet, and neither touches what is.
+#: nothing they bring is kept yet, and neither touches what is. Only the person says that something still
+#: holds.
+_ALL = frozenset(_KINDS) - {"hold"}
 _ADDS = frozenset({"area_add", "point_add", "link", "clash"})
 MAY: dict[LabSourceOf, frozenset[str]] = {
-    "answer": frozenset(_KINDS),
-    "words": frozenset(_KINDS),
-    "idea": frozenset(_KINDS),
+    "answer": _ALL,
+    "words": _ALL,
+    "hand": frozenset(_KINDS),
+    "idea": _ALL,
     "draft": _ADDS | {"point_change", "point_out"},
     "page": _ADDS,
     "keep": frozenset(),
     "undo": frozenset(),
+    "again": frozenset(),
 }
 _ORIGIN: dict[LabSourceOf, LabOrigin] = {
     "answer": "person",
     "words": "person",
+    "hand": "person",
     "idea": "athena",
     "draft": "athena",
     "page": "page",
@@ -359,6 +364,12 @@ class _Work:
         self.not_kept(key)
         self.leave(key, _text(c["why"], LAB_TEXT_MAX, "the why"))
 
+    def hold(self, c: dict[str, Any]) -> None:
+        """It keeps its words and its revision: nothing written for it is older now. The round says it."""
+        key = self.find("points", c["id"], "point")
+        self.remember("points", key)
+        self.mark(key, "kept")
+
     def link(self, c: dict[str, Any]) -> None:
         point, on = self.find("points", c["point"], "point"), self.find("points", c["on"], "point")
         if point == on:
@@ -477,7 +488,7 @@ class _Work:
             for link in self.design["links"].values():
                 row = points[link["point"]]
                 rests = link["on"] in out and alive(link)
-                if rests and row["state"] == "kept" and link["point"] not in self.what:
+                if rests and alive(row) and link["point"] not in self.what:
                     self.mark(link["point"], "shaken")
             order = copy.deepcopy(self.design["order"])
             if order is not None and out & set(self.design["areas"]):
@@ -573,6 +584,19 @@ def take_back(design: Design, before: Before) -> Design:
     for name in SINGLES:
         if name in before:
             out[name] = copy.deepcopy(before[name])
+    return out
+
+
+def rows_of(was: Design, now: Design) -> Before:
+    """What `was` holds wherever `now` differs from it: `take_back(now, rows_of(was, now))` is `was` again."""
+    out: Before = {}
+    for name in MAPS:
+        for key in {**was[name], **now[name]}:
+            if was[name].get(key) != now[name].get(key):
+                out.setdefault(name, {})[key] = copy.deepcopy(was[name].get(key))
+    for name in SINGLES:
+        if was[name] != now[name]:
+            out[name] = copy.deepcopy(was[name])
     return out
 
 

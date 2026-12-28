@@ -51,6 +51,7 @@ import {
   type Lab,
   type LabAnswerBody,
   type LabIdeaBody,
+  type LabHandBody,
   type LabKeepBody,
   type LabList,
   type LabMoved,
@@ -871,12 +872,17 @@ export const answerLab = (id: string, body: LabAnswerBody) =>
 /** The person's own words: a model turns them into changes, so this one takes seconds. */
 export const sayInLab = (id: string, body: LabSayBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_say, { id }), body);
+/** What the person changed by hand: checked at the same door as an answer's changes, and no model is asked. */
+export const handInLab = (id: string, body: LabHandBody) =>
+  request<LabMoved>("POST", path(ROUTES.lab_hand, { id }), body);
 export const keepInLab = (id: string, body: LabKeepBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_keep, { id }), body);
 export const decideIdea = (id: string, ideaId: string, body: LabIdeaBody) =>
   request<LabMoved>("POST", path(ROUTES.lab_idea, { id, idea_id: ideaId }), body);
 /** Takes back `Lab.last` and everything after it; the question it answered is asked again. */
 export const undoInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_undo, { id }));
+/** What the newest step back took away stands again, while nothing has come after it. */
+export const againInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_again, { id }));
 /** Prepares questions and drafts when none are ready or under way: on opening, and after `trouble`. */
 export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_think, { id }));
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));

@@ -265,6 +265,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--no-peer", action="store_true", help="turn the whole multi-device surface off")
     args = parser.parse_args(argv)
+    if os.environ.get("ATHENA_TRYOUT"):  # a prototype tried in the app's own window; never in the product
+        from athena import tryout
+
+        tryout.prepare()
+        args.no_peer = True
 
     daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
     token = os.environ.get("ATHENA_TOKEN") or secrets.token_urlsafe(32)

@@ -20,6 +20,8 @@ export class FakeLab {
   /** Every round, newest first. */
   rounds: LabRound[] = [];
   private before: { lab: Lab; round: LabRound }[] = [];
+  /** What the newest step back took away, until something else comes. */
+  private ahead: { at: number; lab: Lab; before: { lab: Lab; round: LabRound } } | null = null;
   private listeners = new Set<(e: AppEvent) => void>();
 
   constructor(lab: Lab) {
@@ -43,6 +45,7 @@ export class FakeLab {
     on(api.keepInLab, route("keep", (_id: string, b: { ids: string[]; keep: boolean }) => this.keep(b.ids, b.keep)));
     on(api.decideIdea, route("idea", (_id: string, idea: string, b: { take: boolean }) => this.idea(idea, b.take)));
     on(api.undoInLab, route("undo", () => this.undo()));
+    on(api.againInLab, route("again", () => this.again()));
     on(api.sayInLab, route("say", (_id: string, b: { text: string }) => new Promise<LabMoved>((ok, no) => {
       const over = () => (this.reading = null);
       this.reading = {
@@ -113,6 +116,18 @@ export class FakeLab {
     const asks = [...last.lab.asks.filter((a) => a.ask === last.round.ask), ...last.lab.asks.filter((a) => a.ask !== last.round.ask)];
     this.lab = { ...last.lab, asks, rev: now.rev + 1, rounds: n, doing: [], last: this.before[this.before.length - 1]?.round };
     const round: LabRound = { id: `r_${n}`, n, at: "2026-12-26T10:00:00Z", source: "undo", changed, of: last.round.id };
+    this.rounds = [round, ...this.rounds];
+    this.ahead = { at: n, lab: now, before: last };
+    return { lab: this.lab, round };
+  }
+  private again(): LabMoved {
+    const ahead = this.ahead;
+    if (!ahead || ahead.at !== this.lab.rounds) throw new DaemonError(400, "bad_request", "There is nothing to take back.");
+    const n = this.lab.rounds + 1;
+    this.before.push(ahead.before);
+    this.ahead = null;
+    this.lab = { ...ahead.lab, rev: this.lab.rev + 1, rounds: n, last: ahead.before.round };
+    const round: LabRound = { id: `r_${n}`, n, at: "2026-12-26T10:00:00Z", source: "again", changed: [], of: `r_${ahead.at}` };
     this.rounds = [round, ...this.rounds];
     return { lab: this.lab, round };
   }

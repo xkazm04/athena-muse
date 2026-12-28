@@ -167,6 +167,32 @@ export function dropRef(label: string): void {
   usePoint.setState({ refs: usePoint.getState().refs.filter((r) => r.label !== label) });
 }
 
+/** What stands in the question box of each place and is not sent: words written in one project stay with it while
+ *  the person is in another. "" is the window without a project. */
+export const useTyped = create<Record<string, string>>()(() => ({}));
+
+/** What was pointed at in a place the person has left, until they come back to it. */
+const left = new Map<string, readonly PointedRef[]>();
+let place: string | null = null;
+
+/** The question box stands in this place now; the answer is how it leaves. */
+export function boxIn(key: string): () => void {
+  place = key;
+  left.get(key)?.forEach(addRef);
+  left.delete(key);
+  return () => {
+    const refs = takeRefs();
+    if (refs.length) left.set(key, refs);
+    place = null;
+  };
+}
+
+/** What was pointed at for words that were not taken stands beside them again, wherever the person is by now. */
+export function giveRefs(key: string, refs: readonly PointedRef[]): void {
+  if (key === place) refs.forEach(addRef);
+  else if (refs.length) left.set(key, [...(left.get(key) ?? []), ...refs]);
+}
+
 /** Words a stage puts into the question box for the person to read, change and send. */
 export const useWritten = create<{ text: string; seq: number }>()(() => ({ text: "", seq: 0 }));
 
@@ -234,6 +260,8 @@ export function resetShell(): void {
   useLayers.setState({ focused: null, record: null, slot: null, after: null, blueprint: false });
   useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} });
   usePoint.setState({ pointing: false, refs: [] });
+  useTyped.setState({}, true);
+  left.clear();
   usePop.setState({ open: null });
   useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null });
   useHead.setState({ spec: null });

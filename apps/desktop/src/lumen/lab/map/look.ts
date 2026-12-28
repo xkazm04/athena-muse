@@ -1,0 +1,103 @@
+// The seam between the map and how it looks. A look says how large a card is, where everything stands when nobody has
+// moved it, and how each part is drawn at each distance. It never hears of the camera, the wheel or the daemon.
+
+import type { ComponentType } from "react";
+import type { Box, Distance, Spot } from "../../canvas/types";
+import type { CardStyle, Measured, Says, Sizes } from "./measure";
+import type { Area, Scene, Thing } from "./scene";
+
+export interface AreaPlace {
+  /** The ground it takes in the world. */
+  box: Box;
+  /** Where its name stands, and to which side its things lie: 1 right, -1 left, 0 below. */
+  head: Spot;
+  side: 1 | -1 | 0;
+}
+export interface Arrangement {
+  /** Each thing: its top left corner and its size. */
+  boxes: ReadonlyMap<string, Box>;
+  areas: ReadonlyMap<string, AreaPlace>;
+  /** The middle: what the whole design is about. */
+  heart: Box;
+  bounds: Box;
+}
+
+/** How a thing stands while another one is looked at: itself, what it rests on, what rests on it, or none of it. */
+export type Lit = "self" | "on" | "by" | "clash" | "dim" | null;
+export interface Signs {
+  /** Something under it changed: does it still hold? */
+  again: boolean;
+  clash: boolean;
+  /** Made or changed by the last step, until the person does something. */
+  fresh: boolean;
+  /** Her question can change it. */
+  asked: boolean;
+  /** What she proposes and the person has not taken yet: a new one, other words, or that it goes. */
+  ghost: "new" | "changed" | "out" | null;
+}
+
+export interface CardProps {
+  thing: Thing;
+  box: Box;
+  measured: Measured;
+  /** What can be read of it now (measure.ts): nothing, the name alone in `measured.alone`, or all of it. */
+  says: Says;
+  distance: Distance;
+  lit: Lit;
+  picked: boolean;
+  signs: Signs;
+}
+export interface GroundProps {
+  scene: Scene;
+  at: Arrangement;
+  distance: Distance;
+  /** While something is looked at the rest steps back. */
+  quiet: boolean;
+}
+export interface TiesProps extends GroundProps {
+  /** What is looked at, and how each of its ties runs; the look draws them over the ground and under the cards. */
+  of: string;
+  lit: ReadonlyMap<string, Lit>;
+}
+export interface HeadProps {
+  area: Area;
+  place: AreaPlace;
+  distance: Distance;
+  /** How many stand in it, and how many of them wait for the person. */
+  count: number;
+  waits: number;
+  quiet: boolean;
+}
+export interface HeartProps {
+  scene: Scene;
+  box: Box;
+  distance: Distance;
+}
+/** The name of what is looked at and of what it is tied to, where their cards are too small to say it: over the canvas,
+ *  in its own size on the screen. At rest there is none. */
+export interface NameProps {
+  thing: Thing;
+  box: Box;
+}
+
+export interface Look {
+  id: string;
+  name: string;
+  card: CardStyle;
+  /** The type of its headings and of its names, as CSS names it: words are measured in the face they are drawn in. */
+  face: string;
+  /** Pure: the same design and the same sizes give the same picture, and one more thing moves the others as little as it can. */
+  arrange: (scene: Scene, sizes: Sizes) => Arrangement;
+  Ground: ComponentType<GroundProps>;
+  Ties: ComponentType<TiesProps>;
+  Card: ComponentType<CardProps>;
+  Head: ComponentType<HeadProps>;
+  Heart: ComponentType<HeartProps>;
+  Name: ComponentType<NameProps>;
+  /** An area's name is written in px at 100 % and pinned at `AreaPlace.head`: it grows with the world between these two
+   *  zooms and keeps its size below and above them. `headSize` is its box in px at 100 % from that place. */
+  head: { least: number; most: number };
+  headSize: (area: Area) => { w: number; h: number; dx: number; dy: number };
+  /** The size of a far name on the screen, so that none covers another. */
+  nameSize: (thing: Thing) => { w: number; h: number; dx: number; dy: number };
+}

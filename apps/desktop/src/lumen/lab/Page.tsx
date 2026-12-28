@@ -22,11 +22,14 @@ const WAYS = [["all", false], ["first", false], ["first", true], ["names", false
 /** A point's page is read, so its letters stop at reading size and a longer one scrolls. */
 export const POINT_STEPS: readonly PageStep[] = run(2, 7 / 6, "all");
 
+/** A list of names is read in one go down its columns: in reading size, and a long one scrolls. */
+export const LIST_STEPS: readonly PageStep[] = run(1.3, 13 / 12, "all");
+
 export interface PageProps {
   label: string;
   /** The area's colour; none for an idea of no area. */
   hue?: number;
-  kind: "area" | "point" | "idea" | "out" | "looks";
+  kind: "area" | "point" | "idea" | "out" | "looks" | "list";
   steps: readonly PageStep[];
   room: Room | null;
   /** Changes with what the page says and with the letters under it: then it measures itself again. */

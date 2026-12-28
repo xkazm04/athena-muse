@@ -469,6 +469,10 @@ def _step(design: Design, r: LabRound, by_id: dict[str, LabRound]) -> str | None
     if r["source"] == "idea":
         return f"They {'took' if r.get('taken') else 'refused'} your idea \
 {_quoted(r.get('idea', ''))}.{what}"
+    if r["source"] == "hand":
+        if r["changed"] and all(c["what"] == "kept" for c in r["changed"]):
+            return f"They looked again at what a change left open, and it still holds.{what}"
+        return f"They changed the design by hand.{what}"
     if r["source"] == "keep":
         return f"They looked at your drafts.{what}"
     if r["source"] == "undo":

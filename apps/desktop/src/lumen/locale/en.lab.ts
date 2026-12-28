@@ -36,6 +36,8 @@ export const lab = {
   "lab.line.clash.short": "Clash",
   "lab.line.draft": "Faint: a draft",
   "lab.line.draft.short": "Faint: draft",
+  "lab.line.ring": "Dotted ring: a draft",
+  "lab.line.ring.short": "Draft",
   "lab.line.idea": "Hollow dot: an idea",
   "lab.line.idea.short": "Idea",
   // and what belongs to the point pointed at
@@ -63,6 +65,8 @@ export const lab = {
   // a card and a page
   "lab.out": "Back to the whole",
   "lab.out.area": "Back to {area}",
+  "lab.out.view": "Back",
+  "lab.out.list": "Back to the list",
   "lab.none": "Nothing here yet.",
   "lab.draft": "Draft",
   "lab.area.drafts": { one: "{n} draft here", other: "{n} drafts here" },
@@ -160,6 +164,7 @@ export const lab = {
   "lab.told.away": "Put aside: “{ask}”",
   "lab.told.words": "You said “{said}”",
   "lab.told.keep": "You kept what I drafted.",
+  "lab.told.hand": "You changed it by hand.",
   "lab.told.leave": "You left a draft out.",
   "lab.told.idea": "You took in the idea “{idea}”.",
   "lab.told.idea.no": "You said no to the idea “{idea}”.",

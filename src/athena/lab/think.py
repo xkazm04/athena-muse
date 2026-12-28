@@ -368,7 +368,7 @@ def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
         return False
     if sum(i["state"] == "open" for i in design["ideas"].values()) >= IDEAS_OPEN_MAX:
         return False
-    standing = [r for r in rounds if r["source"] != "undo" and not r.get("taken_back")]
+    standing = [r for r in rounds if r["source"] not in ("undo", "again") and not r.get("taken_back")]
     steps = 0
     for r in standing:  # the newest first, to the one that last brought them any
         if any(c["id"] in design["ideas"] and c["what"] == "new" for c in r["changed"]):
