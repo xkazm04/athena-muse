@@ -91,6 +91,22 @@ describe("her seat", () => {
     expect(await pictures(5)).toBe(0);
   });
 
+  it("is on her own page too, with her line before the words, and what she says there is only written", async () => {
+    const [behind, before, home] = [seat(), seat(), seat()];
+    her.sit("avatar", behind, { line: 0.58, her: { eyeX: 0.5 } }, before);
+    expect([behind.querySelectorAll("canvas").length, before.querySelectorAll("canvas").length]).toEqual([1, 1]);
+    expect([goal("ringA"), goal("veil"), line.goals.her]).toEqual([0, 1, 1]);
+    const said = { t: 1, loud: 0.4, wave: new Float32Array(200), talking: true, track: null } satisfies VoiceNow;
+    her.says(() => said);
+    her.doing("working"); // a turn that runs meanwhile does not take the line from her words
+    await go(1);
+    expect([stage.move.mock.lastCall![1].voice, line.goals.her]).toEqual([said, 1]);
+    her.says(null);
+    her.leave(behind);
+    her.sit("home", home, { line: 0.64, her: {} });
+    expect([home.querySelectorAll("canvas").length, before.children.length, goal("veil"), line.goals.her]).toEqual([2, 0, 0, 0]);
+  });
+
   it("is never empty: something is drawn in the moment she sits down, and again when its size changes", async () => {
     const home = seat();
     her.sit("home", home);
@@ -130,6 +146,30 @@ describe("who she is", () => {
     stage.missing.add("frost");
     await her.wear("frost");
     expect([missing, stage.worn]).toEqual([["frost"], ["glass"]]);
+  });
+
+  it("comes once when the window and her page ask for the same one, and is tried again when she could not be had", async () => {
+    const have = vi.spyOn(stage, "have");
+    expect(await Promise.all([her.wear("glass"), her.wear("glass")])).toEqual(["here", "here"]);
+    expect(have).toHaveBeenCalledTimes(1);
+    stage.missing.add("ink");
+    expect(await her.wear("ink")).toBe("none");
+    stage.missing.clear();
+    expect(await her.wear("ink")).toBe("here");
+    const late = her.wear("stone");
+    expect([await her.wear("glass"), await late]).toEqual(["here", "late"]);
+  });
+
+  it("does not turn back into a light that was wanted before the last one", async () => {
+    await her.wear("glass");
+    let there!: () => void;
+    vi.spyOn(stage, "have").mockReturnValueOnce(new Promise<void>((yes) => (there = yes)));
+    her.light("day");
+    her.light("dusk");
+    await go(0);
+    there();
+    await go(0);
+    expect(stage.light).toBe("dusk");
   });
 
   it("changes the light when her form for it is there, and at once when that cannot be had", async () => {

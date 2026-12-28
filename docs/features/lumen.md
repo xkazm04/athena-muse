@@ -12,8 +12,7 @@ The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home,
 project's own page, memory, her book and the chores are its places ([the places](lumen-places.md)).
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
-- **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). On home she
-  stands there herself in the form the person chose, and leads to [her page](#her-page) (ADR 0123).
+- **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
   The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
@@ -450,8 +449,8 @@ was kept with).
   Arabic lacks.
 - `src/lumen/prefs.ts`: the palette, her form, the accent, locale and reply placement, read from the settings once the
   contract carries them, kept in the window until then; `useTrying` is what the person only looks at.
-- `src/lumen/avatar/`: her portrait on home (`Portrait.tsx`, one for the window in `keeper.ts`), her page
-  (`AvatarPlace.tsx`, `Decks.tsx`, and `her.ts` over the first meeting's stage), what her form gives the app (`tones.ts`)
+- `src/lumen/avatar/`: her page
+  (`AvatarPlace.tsx`, `Decks.tsx`, and `her.ts`, which seats the one of the window there, `lumen/her/`), what her form gives the app (`tones.ts`)
   and the hues on offer (`wheel.ts`). `worn.ts` says which layers the frame wears.
 - `src/lumen/shell/window.ts`, `WindowControls.tsx`: the window's own frame; `src/lib/windows.ts` `ownFrame()` is null
   where the system draws one.
@@ -540,8 +539,8 @@ one costs as much as a seen one. So:
   calls five times and then stays larger.
 - What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
   hidden or another window has the keyboard (`theme/away.ts`). What says she works, waits or loads never reads it.
-- Her portrait on home breathes, looks and turns its ring slowly while she works. It is drawn only while home is shown
-  and the window is seen; with less movement asked for she is still.
+- There is one of her in the window ([Home](home.md)): at home, in the corner or on her page. She is drawn only while she
+  moves and the window is seen; with less movement asked for she is still.
 - `lumen/gates/motion.test.ts` names every endless animation in the app. A new one is added there with what it
   says, or the test fails.
 
@@ -619,8 +618,8 @@ one costs as much as a seen one. So:
 - `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
   her twelve forms.
-- `lumen/avatar/avatar.test.tsx`, `portrait.test.tsx`: the three questions and their addresses, what is sent, a form that
-  cannot be had, a refusal, a colour tried and let go, everything given back; her place on home and the seal elsewhere. What
+- `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
+  cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
   comes after what: her words once she stands there, the last light that was touched, the question without her.
 - `lumen/avatar/tried.test.tsx`, `motion/shell.test.tsx`: a colour that is tried on draws nothing again, and another light or
   form leaves the page as it is. `motion/light.test.ts`: one fade for the window. `meeting/seats/unpack.test.ts`: three films at

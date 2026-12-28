@@ -7,8 +7,6 @@ import type { ArEntry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
-  "brand.her": "Athena كما تراها",
-  "brand.her.title": "Athena. اختيار هيئتها على شاشتك",
   "brand.home": "الواجهة: كل الأماكن في Athena",
 
   // the bar

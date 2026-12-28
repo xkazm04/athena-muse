@@ -7,8 +7,6 @@ import type { Entry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
-  "brand.her": "Athena, as you see her",
-  "brand.her.title": "Athena. Choose who she is on your screen",
   "brand.home": "Home: what waits on you, your projects and every place",
 
   // the bar

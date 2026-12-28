@@ -37,10 +37,15 @@ export function quietHer() {
       if (seat?.el === el) seat = null;
     },
     stand: (stand: Stand) => void told.stands.push(stand),
-    wear: async (form: AthenaForm) => void (told.form = form),
+    async wear(form: AthenaForm) {
+      told.form = form;
+      return "here" as const;
+    },
     light: (light: Light) => void (told.light = light),
     doing: (doing: Doing) => void (told.does = doing),
     wake: () => void told.wakes++,
+    moves() {},
+    says() {},
     words: (box: Box | null) => void (told.words = box),
     engrave: (sheet: Sheet | null) => void (told.picture = sheet?.key ?? ""),
     look: (at: "you" | readonly [number, number]) => void told.looks.push(at),

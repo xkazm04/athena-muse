@@ -1,5 +1,6 @@
 // Her page (ADR 0123): three questions under her line, each kept the moment it is answered and worn by the window at
-// once; what is only looked at is kept nowhere. The stage draws nothing here (meeting/testing/quiet.ts).
+// once; what is only looked at is kept nowhere. She is the one the frame made (her/Her.tsx), over a stage that draws nothing
+// (meeting/testing/quiet.ts).
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -8,47 +9,59 @@ import type { LookBody, SettingsView } from "../../lib/contract";
 import { parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
 import { tidy } from "../../testing/tidy";
+import { Her } from "../her/Her";
+import { useHer } from "../her/store";
 import { setLocale } from "../locale/t";
 import { ALL_FORMS } from "../meeting/forms";
 import { settings } from "../meeting/testing/daemon";
-import { quietScene } from "../meeting/testing/quiet";
-import type { Light, Scene } from "../meeting/types";
+import { quietLine, quietStage } from "../meeting/testing/quiet";
+import type { Light } from "../meeting/types";
 import { persistToSettings, setPrefsPersist, useLocalPrefs, useTrying } from "../prefs";
 import { lookAfter } from "../settings/testing/look";
 import { paletteAt } from "../theme/clock";
 import { AvatarPlace } from "./AvatarPlace";
+import { useKept } from "./now";
 
 vi.mock("../../lib/api");
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 /** Her files do not come. */
 let slow = false;
-const made: { scene: ReturnType<typeof quietScene>; gone: boolean }[] = [];
-vi.mock("../meeting/stage/scene", () => ({
-  createScene: (_parts: unknown, { light }: { light: Light }): Scene => {
-    const one = { scene: quietScene(light), gone: false };
-    one.scene.dispose = () => void (one.gone = true);
-    if (slow) one.scene.stage.have = () => new Promise(() => {});
+const drawn = { size() {}, dispose() {} };
+const made: { stage: ReturnType<typeof quietStage>; gone: boolean }[] = [];
+vi.mock("../meeting/stage/stage", () => ({
+  createStage: (_canvas: unknown, { light }: { light: Light }) => {
+    const one = { stage: quietStage(light), gone: false };
+    if (slow) one.stage.have = () => new Promise(() => {});
     made.push(one);
-    return one.scene;
+    return Object.assign(one.stage, drawn, { move() {}, paint() {}, detail: 0, soft: false, drawing: false, dispose: () => void (one.gone = true) });
   },
 }));
+vi.mock("../meeting/stage/line", () => ({ createLine: () => Object.assign(quietLine(), drawn, { frame() {}, light() {}, plain: false, goal: 400 }) }));
 
-const scene = () => made.at(-1)!.scene;
+const scene = () => made.at(-1)!;
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const says = () => document.querySelector(".lm-mt-say")?.textContent?.trim() ?? "";
 const page = () => screen.getByRole("region", { name: "Athena, as you see her" });
 const foot = () => within(screen.getByRole("navigation", { name: "What you can choose" }));
 const sent = () => vi.mocked(api.setLook).mock.calls.map(([b]) => b);
 
-/** The page as the shell shows it: the step comes from the address. */
-function Page() {
+/** The page as the shell shows it: the step comes from the address, and she from the frame. */
+function Page({ gone = false }: { gone?: boolean }) {
   const route = useMain((s) => s.route);
-  return <AvatarPlace project={null} phase={null} step={route.view === "avatar" ? route.step : null} />;
+  const { palette } = useKept();
+  return (
+    <>
+      {gone ? null : <AvatarPlace project={null} phase={null} step={route.view === "avatar" ? route.step : null} />}
+      <Her palette={palette} />
+    </>
+  );
 }
 
 async function open(hash: string, view: SettingsView = settings()) {
   useMain.setState({ settings: view, route: parseHash(hash) });
   const shown = render(<Page />);
+  await act(() => vi.dynamicImportSettled());
   await pass(1500);
   return shown;
 }
@@ -59,6 +72,15 @@ beforeEach(() => {
   vi.spyOn(document, "createRange").mockReturnValue({ selectNodeContents() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }) } as unknown as Range);
   localStorage.clear();
   made.length = 0;
+  vi.stubGlobal("WebGL2RenderingContext", class {});
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  useHer.setState({ her: null, seen: null, missing: null });
   slow = false;
   setLocale("en");
   resetMain();
@@ -134,6 +156,7 @@ describe("her page", () => {
     slow = true;
     useMain.setState({ settings: settings(), route: parseHash("#avatar") });
     render(<Page />);
+    await act(() => vi.dynamicImportSettled());
     await pass(600);
     expect(says()).toBe("");
     await pass(1500);
@@ -237,13 +260,25 @@ describe("her page", () => {
     expect(useTrying.getState()).toEqual({});
   });
 
-  it("gives everything back when it goes, what was only tried on too", async () => {
-    const { unmount } = await open("#avatar/colour");
+  it("gives back what was only tried on when it goes, and leaves her to the window", async () => {
+    const { rerender } = await open("#avatar/colour");
     fireEvent.pointerEnter(screen.getByRole("radio", { name: "Rose" }));
     await pass(100);
     expect(useTrying.getState()).toEqual({ accent: 12 });
-    unmount();
-    expect(made.map((m) => m.gone)).toEqual([true]);
+    expect(useHer.getState().her!.seat).toBe("avatar");
+    rerender(<Page gone />);
+    // she is the window's: her seat here is empty, and nobody loads her again for the next page
+    expect([useHer.getState().her!.seat, made.map((m) => m.gone)]).toEqual([null, [false]]);
     expect(useTrying.getState()).toEqual({});
+  });
+
+  it("asks and keeps all the same where she cannot be drawn", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", undefined);
+    await open("#avatar");
+    expect([says(), made]).toEqual(["How do you want to see me?", []]);
+    fireEvent.click(screen.getByRole("radio", { name: /^Stone/ }));
+    await pass(1500);
+    expect(sent()).toEqual([{ form: "stone" }]);
+    expect(page().dataset.her).toBe("stone");
   });
 });

@@ -120,7 +120,7 @@ function Wheel({ her, accent, palette, onChoose }: OnTheLine) {
     lookAway();
     onChoose(held);
     const { left, width } = at.getBoundingClientRect();
-    her?.scene.line.hit(left + (held / HUE_MAX) * width, 10, 30);
+    her?.scene?.line.hit(left + (held / HUE_MAX) * width, 10, 30);
   };
 
   return (

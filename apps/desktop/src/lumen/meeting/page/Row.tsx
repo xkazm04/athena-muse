@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** The line bends over every seat that hangs from it, and lets go of the ones that are gone. */
-export function useBent(scene: Scene | null): (all: readonly Hung[]) => void {
+export function useBent(scene: Pick<Scene, "line"> | null): (all: readonly Hung[]) => void {
   const bent = useRef(new Set<AthenaForm>());
 
   useEffect(() => {

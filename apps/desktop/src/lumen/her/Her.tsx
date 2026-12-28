@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
-import { DEFAULT_FORM, isForm } from "../meeting/forms";
+import { useKept } from "../avatar/now";
 import { LIGHT_OF } from "../meeting/lights";
 import type { AthenaForm } from "../meeting/types";
 import type { Palette } from "../theme/palette";
@@ -15,18 +15,17 @@ import { useHer } from "./store";
 /** So long the settings may take until she comes as she is by default. */
 const PATIENCE_MS = 3000;
 
-/** The form the person chose; null while nobody knows it yet. */
+/** The form the person chose, from the moment they chose it; null while nobody knows it yet. */
 export function useForm(): AthenaForm | null {
   const known = useMain((s) => s.settings !== null);
-  const form = useMain((s): unknown => s.settings?.look?.form);
+  const { form } = useKept();
   const [late, setLate] = useState(false);
   useEffect(() => {
     if (known) return;
     const soon = setTimeout(() => setLate(true), PATIENCE_MS);
     return () => clearTimeout(soon);
   }, [known]);
-  if (!known && !late) return null;
-  return isForm(form) ? form : DEFAULT_FORM;
+  return known || late ? form : null;
 }
 
 /** Whether less movement is asked for, in the settings or by the system, as it is right now. */
