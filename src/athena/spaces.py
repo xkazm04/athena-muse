@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import urlsplit
 
+from athena import copies, leftovers
 from athena import engine as engine_mod
-from athena import leftovers
 from athena.busy import Busy
 from athena.clock import mint, now_iso
 from athena.codes import Said, closed, said
@@ -649,11 +649,11 @@ class Spaces:
         (ADR 0066), then the space.
         Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
-        memories go, so its words are in no file. What was said about it outside any project goes too: core's
-        memories and turns about it, what she said first of it, and the cards that would have done something
-        in it (ADR 0119); they are counted with its own. A file another program holds does not stop it:
-        `left` is answered and the folders stay owed (ADR NEXT-ag). A project's runs end after this, so their
-        folder waits for `settle`."""
+        memories go, with the copy made before an upgrade, so its words are in no file. What was said about
+        it outside any project goes too: core's memories and turns about it, what she said first of it, and
+        the cards that would have done something in it (ADR 0119); they are counted with its own. A file
+        another program holds does not stop it: `left` is answered and the folders stay owed (ADR NEXT-ag).
+        A project's runs end after this, so their folder waits for `settle`."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         from athena.links.store import unname  # imported here: the links store admits through this module
@@ -676,6 +676,7 @@ class Spaces:
                 )
             ]
             leftovers.owe(self._data_dir, space_id, drafts)  # ADR NEXT-ag: before the rows go
+            copies.owe(self._data_dir)  # ADR 0134: a copy made before an upgrade holds its words too
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             also = forget_about(db, space_id, now_iso())  # ADR 0119: before the turns that name it go
             db.execute(f"DELETE FROM turns WHERE {its_turns}", {"id": space_id})
@@ -723,6 +724,7 @@ class Spaces:
 
         forget_tokens(self._data_dir, sealed)
         left = leftovers.clear(self._data_dir, self._store, space_id, drafts, keep_work=True)
+        left = not copies.drop(self._data_dir) or left
         self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
         if self._data_dir is not None:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))

@@ -17,6 +17,7 @@ import json
 import os
 import secrets
 import socket
+import sys
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -39,6 +40,7 @@ from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
 from athena.connectors import routes as routes_connectors
 from athena.contracts import VERSION
+from athena.copies import Unopened
 from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
@@ -264,7 +266,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--no-peer", action="store_true", help="turn the whole multi-device surface off")
     args = parser.parse_args(argv)
 
-    daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+    try:
+        daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
+    except Unopened as e:  # ADR 0134: the window words it on its starting screen
+        print(e.line(), file=sys.stderr, flush=True)
+        raise SystemExit(3) from None
     serve(daemon, args.data, args.port)
 
 

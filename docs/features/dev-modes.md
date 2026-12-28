@@ -22,6 +22,10 @@ The launcher's words combine as
 `node scripts/app.mjs [inspect] [empty] [keep-keys] [showcase] [evening|month|years] [browser] [plan]`, run from
 `apps/desktop`. `plan` says what would start and starts nothing.
 
+**Not on your own data from a linked working copy.** `pnpm app` and `app:inspect` open your own data folder. In a copy made
+with `git worktree add` they refuse and name what to use instead: `app:empty`, `app:showcase`, or a folder in
+`ATHENA_DATA_DIR`. `pnpm -C apps/desktop app --own-data` opens it all the same.
+
 **Inspect.** In either window, press `;` then `i` to arm the inspector. Esc leaves it.
 
 | Action | What it does |

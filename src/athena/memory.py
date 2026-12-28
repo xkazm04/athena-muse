@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import clock, memory_scrub, recall_terms
+from athena import clock, copies, memory_scrub, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -602,8 +602,8 @@ class Memory:
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
         the retention setting. Never a fact. The copies of their words that cards, receipts and the
         conversation's lines hold go with them (`memory_scrub`). When it ended any, the log is checkpointed
-        and emptied (ADR 0058): with secure delete on, the words are then in no byte of the database's
-        files."""
+        and emptied (ADR 0058) and the copy made before an upgrade goes: with secure delete on, the words are
+        then in no byte of the database's files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -625,8 +625,10 @@ class Memory:
                     "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
                 ).rowcount
             memory_scrub.scrub(db, went)
+            if trash or episodes:
+                copies.owe(self._store.data)
         if trash or episodes:
-            self._store.checkpoint()
+            self._store.gone_for_good()
         return Swept(trash=trash, episodes=episodes)
 
     def _cutoff(self) -> str | None:

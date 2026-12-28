@@ -11,20 +11,24 @@
 //              seeded by scripts/home_fixture.py and played like the showcase
 //   browser    with showcase, empty or a life: the daemon and the window's dev server in a browser instead of the app
 //   plan       say what would start, and start nothing
+//   --own-data from a linked working copy: open the person's own data all the same. Without it such a copy is
+//              refused them: builders work side by side in copies, and none of them belongs on that data
 // With ATHENA_LIVE_FROM an empty run has her ears and her quick voice from that folder, and downloads neither
 // (scripts/live_files.py).
 // `pnpm app:inspect`, `pnpm app:empty`, `pnpm app:empty:inspect`, `pnpm app:empty:browser`, `pnpm app:showcase`,
 // `pnpm app:showcase:browser`, `pnpm app:month` and `pnpm app:month:browser` name the common ones.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** The made-up lives of scripts/home_fixture.py. */
 export const LIVES = ["evening", "month", "years"];
 export const WORDS = ["inspect", "empty", "keep-keys", "showcase", ...LIVES, "browser", "plan"];
+/** The one flag: a linked working copy may open the person's own data. */
+export const OWN_DATA = "--own-data";
 
 /** What a first-time person has none of: the shell's engine keys, choices, models and addresses. */
 export const ENGINE_ENV = [
@@ -53,6 +57,25 @@ export const EMPTY_PORTS = { daemon: 8791, window: 1421 };
 /** A browser's made-up life, beside both of them. */
 export const LIFE_PORTS = { daemon: 8792, window: 1422 };
 
+const NOT_FROM_A_COPY = [
+  "This is a linked working copy, and this would open your own Athena data with the code in it.",
+  "Try it on data of its own: pnpm -C apps/desktop app:empty (a first-time person) or app:showcase (five projects),",
+  "or name a folder in ATHENA_DATA_DIR.",
+  `To open your own data all the same, add ${OWN_DATA}.`,
+].join("\n");
+
+/** Whether `folder` is in a linked working copy (`git worktree add`): it has a git folder of its own beside the
+ *  shared one. False where git cannot say. */
+export function isLinked(folder) {
+  try {
+    const said = execFileSync("git", ["rev-parse", "--git-dir", "--git-common-dir"], { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const [own, shared] = said.trim().split(/\r?\n/).map((p) => resolve(folder, p));
+    return own !== shared;
+  } catch {
+    return false;
+  }
+}
+
 /** A run's id from its start time: sortable, and safe in a folder name and a storage key. */
 export function runId(now = new Date()) {
   return now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
@@ -60,9 +83,11 @@ export function runId(now = new Date()) {
 
 /**
  * What to start for `words`: the Tauri CLI's arguments, the environment, and for an empty run its data
- * folder and the names of the variables left out (never their values). Pure.
+ * folder and the names of the variables left out (never their values). `linked`: this is a linked working
+ * copy, which is refused the person's own data. Pure.
  */
-export function plan(words, env, { root, now = new Date() } = {}) {
+export function plan(given, env, { root, now = new Date(), linked = false } = {}) {
+  const words = given.filter((w) => w !== OWN_DATA);
   const unknown = words.filter((w) => !WORDS.includes(w));
   if (unknown.length) return { error: `Unknown word: ${unknown.join(", ")}. Use any of: ${WORDS.join(", ")}.` };
   const has = (w) => words.includes(w);
@@ -71,6 +96,8 @@ export function plan(words, env, { root, now = new Date() } = {}) {
   const fresh = [...["showcase", "empty"].filter(has), ...lives];
   if (fresh.length > 1) return { error: `${fresh[0]} starts its own fresh folder; leave out ${fresh.slice(1).join(" and ")}.` };
   if (has("browser") && !fresh.length) return { error: "browser only goes with showcase, empty or a life." };
+  const named = Object.entries(env).some(([k, v]) => k.toUpperCase() === "ATHENA_DATA_DIR" && v);
+  if (linked && !fresh.length && !named && !given.includes(OWN_DATA)) return { error: NOT_FROM_A_COPY };
   const args = ["dev"];
   if (has("inspect")) args.push("--config", "src-tauri/tauri.inspect.conf.json");
   const out = { args, env: { ...env }, dataDir: null, run: null, left: [], fill: null, seed: null, daemon: null, browser: null };
@@ -146,12 +173,12 @@ function run(command, args, options) {
 
 async function main() {
   const words = process.argv.slice(2);
-  const p = plan(words, process.env);
+  const app = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const p = plan(words, process.env, { linked: isLinked(app) });
   if (p.error) {
     console.error(p.error);
     process.exit(2);
   }
-  const app = join(dirname(fileURLToPath(import.meta.url)), "..");
   const repo = join(app, "..", "..");
   const kind = words.includes("showcase") ? "Showcase" : words.includes("empty") ? "Empty" : "Made-up";
   if (words.includes("inspect")) console.log("Inspect mode: in a window press ; then i, then right-click an element.");
