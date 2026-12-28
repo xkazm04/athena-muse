@@ -1,19 +1,21 @@
 // The design on the canvas, inside the lab: what the map is told about the design, and what the person does there as
 // changes of it.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LabChange } from "../../../lib/contract";
 import { motionStilled } from "../../../ui/look";
 import { mapWords } from "../map/said";
+import { mid, toScreen } from "../../canvas/camera";
 import type { Insets, Spot } from "../../canvas/types";
 import { give, settle } from "../ground";
 import { DOCK } from "../LabStage";
 import { LabMap, type MapApi } from "../map/LabMap";
+import type { Spots } from "../map/place";
 import { lookOf } from "../map/looks";
 import type { Words } from "../map/write";
 import { usePlaces } from "./canvas/places";
 import { useSays } from "./canvas/says";
-import { addArea, addPoint, reword, said, takeOut } from "./hand";
+import { addArea, addPoint, move, reword, tie, said, takeOut } from "./hand";
 import { useLook } from "./look";
 import { reachOf } from "./reach";
 import type { ViewProps } from "./types";
@@ -24,7 +26,7 @@ const FOOT = 44;
 const GAP = 20;
 
 export function CanvasView(props: ViewProps) {
-  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onUndo, onRedo, onAbout, onPoint } = props;
+  const { lab, marks, again, turn, docked, picked, onPick, onOpen, onChange, onUndo, onRedo, onAbout, onPoint, onKeep, onIdea, onHolds, page = null, pageWide = 0, onSide, back } = props;
   const look = lookOf(useLook((s) => s.look));
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapApi | null>(null);
@@ -48,8 +50,15 @@ export function CanvasView(props: ViewProps) {
   const change = (id: string, words: Words) => {
     const p = lab.points.find((x) => x.id === id);
     const one = p && reword(p, words.name, words.text);
-    if (one) void onChange([one]);
+    return one ? onChange([one]).then((round) => !!round) : undefined;
   };
+  /** To another area is one step with where it was let go: Undo takes back both. */
+  const into = async (ids: readonly string[], area: string, moved: Spots): Promise<boolean> => {
+    const round = await onChange(ids.map((id) => move(id, area)));
+    if (round) give(moved, round.n);
+    return !!round;
+  };
+  const rest = async (id: string, on: string): Promise<boolean> => !!(await onChange([tie(id, on)]));
   const out = (ids: readonly string[]) => void onChange(ids.map((id): LabChange => takeOut(id)));
   const about = (ids: readonly string[]) => ids.forEach(onAbout);
 
@@ -57,7 +66,34 @@ export function CanvasView(props: ViewProps) {
   const words = useMemo(() => mapWords(), [turn]);
   const rtl = document.documentElement.dir === "rtl";
   const side = docked ? DOCK + GAP : 0;
-  const insets: Insets = useMemo(() => ({ top: 0, bottom: FOOT, left: rtl ? side : 0, right: rtl ? 0 : side }), [rtl, side]);
+  // a page stands beside its card and takes nothing of the ground but its own side
+  const [at, setAt] = useState<"left" | "right" | null>(null);
+  const insets: Insets = useMemo(() => {
+    const wide = (of: "left" | "right") => (at === of ? pageWide + GAP : 0) + ((of === "left") === rtl ? side : 0);
+    return { top: 0, bottom: FOOT, left: wide("left"), right: wide("right") };
+  }, [rtl, side, at, pageWide]);
+  const read = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const [m, was] = [map.current, read.current];
+    read.current = page;
+    if (!page) {
+      setAt(null);
+      // closed, the keyboard goes on from the card, unless it was put somewhere else
+      if (was && back.current && (document.activeElement === document.body || !document.activeElement)) m?.focus(was);
+      return;
+    }
+    const box = m && (m.at().boxes.get(page) ?? m.at().areas.get(page)?.box);
+    if (!m || !box || was) return;
+    const [view, on] = [m.view(), toScreen(m.camera(), m.view(), mid(box))];
+    const to = on.x > (view.insets.left + view.size.w - view.insets.right) / 2 ? "left" : "right";
+    setAt(to);
+    onSide?.(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as a page opens or closes
+  }, [page]);
+  // what is read about stays in sight beside its page
+  useEffect(() => {
+    if (page && at) map.current?.to([page]);
+  }, [page, at]);
   // what is picked on the canvas comes back as what is picked: only what others pick is given to it, or several would never be
   const told = useRef<string | null>(null);
   const given = useRef<readonly string[]>([]);
@@ -104,6 +140,12 @@ export function CanvasView(props: ViewProps) {
           steps={steps}
           onAdd={add}
           onReword={change}
+          onInto={into}
+          onTie={rest}
+          onKeep={onKeep}
+          onIdea={onIdea}
+          onHolds={onHolds}
+          reading={page}
           api={(a) => (map.current = a)}
           calm={motionStilled()}
         />

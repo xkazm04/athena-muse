@@ -1,7 +1,7 @@
 // The design on the canvas, in the real window over a simulated daemon: what opens, what a panel, another look and
 // another view leave as it was, and what the hand does becomes a step.
 
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { AppEvent, Lab, SpaceSummary } from "../../../lib/contract";
@@ -132,5 +132,74 @@ describe("the canvas in the lab", () => {
     expect(spot(one)).not.toEqual(now);
     await press("Take the last step back");
     expect(spot(one)).toEqual(now);
+  });
+
+  /** Drags a card onto the ground of an area. */
+  const onto = async (id: string, area: string) => {
+    const { rest, look } = useGround.getState();
+    const [box, [tx, ty, z]] = [rest[look]!.get(area)!, plane() as [number, number, number]];
+    // the hand takes hold at 300, 300 of the window and lets go at the foot of that ground
+    await drag(thing(id), (box.x + box.w / 2) * z + tx - 300, (box.y + box.h - 40) * z + ty - 300);
+  };
+
+  it("a card let go over another area belongs to it, and one Undo takes back both", async () => {
+    await opened();
+    const was = spot(one);
+    const own = design.points[0]!.area;
+    const to = design.areas.find((a) => a.id !== own)!.id;
+    await onto(one, to);
+    expect(d.lab.points.find((p) => p.id === one)!.area).toBe(to);
+    const now = spot(one);
+    expect(now).not.toEqual(was);
+    await act(async () => void fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }));
+    await quiet();
+    expect(d.lab.points.find((p) => p.id === one)!.area).toBe(own);
+    expect(spot(one)).toEqual(was);
+    await act(async () => void fireEvent.keyDown(document.body, { key: "Z", ctrlKey: true, shiftKey: true }));
+    await quiet();
+    expect(spot(one)).toEqual(now);
+  });
+
+  it("so do several, among others of their area", async () => {
+    await opened();
+    const [a, b] = design.points.filter((p) => p.area === design.points[0]!.area).slice(1, 3).map((p) => p.id) as [string, string];
+    for (const id of [a, b]) fireEvent.click(thing(id), { shiftKey: true });
+    const all = () => design.points.map((p) => [p.id, ...spot(p.id)]);
+    const was = all();
+    // the window hears of the change before the act is answered
+    d.early = true;
+    await onto(a, design.areas.find((x) => x.id !== design.points[0]!.area)!.id);
+    expect(d.lab.points.filter((p) => [a, b].includes(p.id)).map((p) => p.area)).not.toContain(design.points[0]!.area);
+    await quiet(200);
+    await act(async () => void fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }));
+    await quiet(200);
+    expect(all()).toEqual(was);
+  });
+
+  it("reads one beside its card: the page takes a side, the canvas goes on, and closed the keyboard is on the card", async () => {
+    await opened();
+    await act(async () => void fireEvent.click(thing(one)));
+    const bar = screen.getByRole("toolbar", { name: /What to do with/ });
+    await act(async () => void fireEvent.click(within(bar).getByText("Read")));
+    await quiet();
+    const page = document.querySelector<HTMLElement>(".lm-lab-page")!;
+    expect(page.getAttribute("data-kind")).toBe("point");
+    expect(document.querySelector(".lm-lab")!.getAttribute("data-page")).toMatch(/left|right/);
+    expect(document.querySelector(".lm-cv")!.closest("[inert]")).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: /What to do with/ })).toBeNull();
+    await act(async () => void fireEvent.keyDown(page, { key: "Escape" }));
+    await quiet();
+    expect(document.querySelector(".lm-lab-page")).toBeNull();
+    expect(document.activeElement).toBe(thing(one));
+  });
+
+  it("refused, it is back where it was, and why is said", async () => {
+    await opened();
+    const was = spot(one);
+    d.refuse.hand = { status: 409, error: "space_busy", reason: "Something else changes the design now." };
+    await onto(one, design.areas.find((a) => a.id !== design.points[0]!.area)!.id);
+    await quiet();
+    expect(spot(one)).toEqual(was);
+    expect(screen.getAllByText("Something else changes the design now.").length).toBeGreaterThan(0);
   });
 });

@@ -67,7 +67,7 @@ describe("what is to be looked at, from far away", () => {
   });
   it("is said on the cards themselves as soon as they can be read", async () => {
     const m = looks(["x", "y", "z", "v"]);
-    await go(m, 1);
+    await go(m, 0.85);
     expect(m.queryByText("4 to look at")).toBeNull();
     expect(m.getAllByText("Look again")).toHaveLength(4);
   });

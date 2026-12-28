@@ -18,7 +18,10 @@ export interface Carry extends Load {
   id: string;
   by: Spot;
   guides: readonly Guide[];
+  /** What letting go here would do besides: it goes to another area, or with Alt it rests on another decision. */
+  drop?: Drop | null;
 }
+export type Drop = { is: "area" | "tie"; id: string };
 export interface CarryStore {
   get: () => Carry | null;
   set: (to: Carry | null) => void;
@@ -53,23 +56,31 @@ interface Asks {
   spots: Spots;
   picked: ReadonlySet<string>;
   /** Keeps what was let go in sight until the owner has it. */
-  put: (moved: Spots) => void;
+  put: (moved: Spots | null) => void;
   onPlace: ((moved: Spots) => void) | undefined;
+  /** Decisions were let go over another area, and where they stand there; or over another one, which they rest on now. */
+  onInto?: (ids: readonly string[], area: string, moved: Spots) => void;
+  onTie?: (id: string, on: string) => void;
 }
 
-/** Where things were put, with what was just let go and the owner of the map has not given back yet. */
-export function useSpots(places: Spots | undefined): [Spots, (moved: Spots) => void] {
+/** Where things were put, with what was just let go and the owner of the map has not given back yet; `null` when that
+ *  was refused: they stand where they were. */
+export function useSpots(places: Spots | undefined): [Spots, (moved: Spots | null) => void] {
   const [own, setOwn] = useState(NONE);
   const spots = useMemo(() => (own.size ? new Map([...(places ?? NONE), ...own]) : (places ?? NONE)), [places, own]);
   useEffect(() => setOwn(NONE), [places]);
-  return [spots, useCallback((moved) => setOwn((o) => new Map([...o, ...moved])), [])];
+  return [spots, useCallback((moved) => setOwn((o) => (moved ? new Map([...o, ...moved]) : NONE)), [])];
 }
 
-export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, put }: Asks) {
+/** A decision that stands in another area can go there; an idea is in none until it is taken. */
+export const mayGo = (scene: Scene, id: string, area: string) => scene.things.get(id)?.kind === "point" && scene.things.get(id)!.area !== area;
+const holds = (b: Box, p: Spot) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+
+export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, onInto, onTie, put }: Asks) {
   const [store] = useState(storeOf);
   const [, again] = useState(0);
-  const now = useRef({ scene, spots, picked, onPlace, put });
-  now.current = { scene, spots, picked, onPlace, put };
+  const now = useRef({ scene, spots, picked, onPlace, onInto, onTie, put });
+  now.current = { scene, spots, picked, onPlace, onInto, onTie, put };
 
   /** The cards at their place by style alone; React writes the same when it draws them next. */
   const write = useCallback(
@@ -99,8 +110,8 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
     [at],
   );
   const step = useCallback(
-    (carry: Carry, by: Spot, guides: readonly Guide[] = []) => {
-      const next = { ...carry, by, guides };
+    (carry: Carry, by: Spot, guides: readonly Guide[] = [], drop: Drop | null = null) => {
+      const next = { ...carry, by, guides, drop };
       write(next, by, true);
       store.set(next);
       return next;
@@ -110,14 +121,23 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
   const finish = useCallback(() => {
     const carry = store.get();
     if (!carry) return;
-    const { by } = carry;
+    const { by, drop } = carry;
+    // tied to another one it goes back to where it stood: only the line is new
+    if (drop?.is === "tie") {
+      write(carry, { x: 0, y: 0 }, false);
+      store.set(null);
+      again((n) => n + 1);
+      return now.current.onTie?.(carry.id, drop.id);
+    }
     write(carry, by, false);
     store.set(null);
     again((n) => n + 1);
     if (!by.x && !by.y) return;
     const moved = carriedTo(carry, by, now.current.spots);
     now.current.put(moved);
-    now.current.onPlace?.(moved);
+    const goes = drop ? [...carry.things.keys()].filter((id) => mayGo(now.current.scene, id, drop.id)) : [];
+    if (drop && goes.length) now.current.onInto?.(goes, drop.id, moved);
+    else now.current.onPlace?.(moved);
   }, [store, write]);
   const cancel = useCallback(() => {
     const carry = store.get();
@@ -135,6 +155,20 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
       const alone = e.altKey;
       let carry: Carry | null = null;
       let others: { box: Box; id: string }[] = [];
+      /** Where in the world it was taken hold of. */
+      const taken = canvas.current!.under(e);
+      const dropAt = (by: Spot, alt: boolean): Drop | null => {
+        const { scene, onInto, onTie } = now.current;
+        if (!carry || carry.area || scene.things.get(id)?.kind !== "point") return null;
+        const [p, { boxes, areas }] = [{ x: taken.x + by.x, y: taken.y + by.y }, at.current!];
+        if (alt) {
+          const on = [...boxes].find(([t, b]) => holds(b, p) && !carry!.things.has(t) && scene.things.get(t)?.kind === "point")?.[0];
+          return on && onTie && !scene.ties.some((x) => (x.from === id && x.to === on) || (x.from === on && x.to === id)) ? { is: "tie", id: on } : null;
+        }
+        const own = scene.things.get(id)!.area;
+        const over = [...areas].filter(([, a]) => holds(a.box, p)).map(([a]) => a);
+        return over.length && !over.includes(own ?? "") && onInto ? { is: "area", id: over[0]! } : null;
+      };
       return {
         begin: () => {
           finish();
@@ -144,14 +178,15 @@ export function useCarrying({ root, canvas, scene, at, spots, picked, onPlace, p
           others = carry.area ? [...areas].filter(([a]) => a !== id).map(([a, p]: [string, AreaPlace]) => ({ id: a, box: p.box })) : [...boxes].filter(([t]) => !carry!.things.has(t)).map(([t, box]) => ({ id: t, box }));
           store.set(carry);
         },
-        move: (by, { ctrl }) => {
+        move: (by, { ctrl, alt }) => {
           if (!carry) return;
           const from = carry.area ? at.current!.areas.get(id)!.box : carry.things.get(id)!;
           const held = { ...from, x: from.x + by.x, y: from.y + by.y };
           const c = canvas.current!;
           const sight = seen(c.camera(), c.view());
-          const snap = ctrl ? null : snapTo(held, others.filter((o) => meet(o.box, sight)).map((o) => o.box), SNAP / c.camera().z);
-          step(carry, snap ? { x: by.x + snap.by.x, y: by.y + snap.by.y } : by, snap?.guides);
+          const drop = dropAt(by, alt);
+          const snap = ctrl || drop?.is === "tie" ? null : snapTo(held, others.filter((o) => meet(o.box, sight)).map((o) => o.box), SNAP / c.camera().z);
+          step(carry, snap ? { x: by.x + snap.by.x, y: by.y + snap.by.y } : by, snap?.guides, drop);
         },
         end: finish,
         cancel,

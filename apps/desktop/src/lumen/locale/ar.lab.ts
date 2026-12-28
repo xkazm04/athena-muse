@@ -327,7 +327,7 @@ export const lab = {
   "lab.map.rewrite": "غيّر كلماته",
   "lab.map.addTo": "اكتب فكرة جديدة في {area}",
   "lab.map.picked": { zero: "لم يُختر شيء", one: "اختير واحد", two: "اختير اثنان", few: "اختيرت {n}", many: "اختير {n}", other: "اختير {n}" },
-  "lab.map.move": "انقل",
+  "lab.map.move": "انقل إلى مجال آخر",
   "lab.map.ask": "اسأل Athena عن هذه",
   "lab.map.out": "أزل",
   "lab.map.about": "اسأل Athena عنه",

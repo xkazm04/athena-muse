@@ -47,7 +47,7 @@ export interface Seen {
 export interface Grab {
   begin?: () => void;
   /** How far it was pulled, in px of the world from where it was taken; also when the ground moved under a still hand. */
-  move: (by: Spot, keys: { ctrl: boolean }) => void;
+  move: (by: Spot, keys: { ctrl: boolean; alt: boolean }) => void;
   end: () => void;
   /** Escape, or the pointer was lost: all of it as it was. */
   cancel: () => void;
@@ -133,6 +133,7 @@ interface Hand {
   from: Spot;
   drags: boolean;
   ctrl: boolean;
+  alt: boolean;
   grab: Grab | null;
 }
 /** What is not empty ground. */
@@ -207,7 +208,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const h = hand.current;
     if (!h?.drags || !h.grab) return;
     const p = toWorld(live.current, view.current, h.at);
-    h.grab.move({ x: p.x - h.from.x, y: p.y - h.from.y }, { ctrl: h.ctrl });
+    h.grab.move({ x: p.x - h.from.x, y: p.y - h.from.y }, { ctrl: h.ctrl, alt: h.alt });
   }, []);
   const moved = useCallback(() => {
     write();
@@ -413,7 +414,12 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       } else if (e.key === "Control" && h.ctrl !== (e.type === "keydown")) {
         h.ctrl = e.type === "keydown";
         pull();
-      } else if (e.key === "Alt") e.preventDefault(); // a menu would take the keyboard away
+      } else if (e.key === "Alt") {
+        e.preventDefault(); // a menu would take the keyboard away
+        if (h.alt === (e.type === "keydown")) return;
+        h.alt = e.type === "keydown";
+        pull();
+      }
     };
     window.addEventListener("keydown", key, true);
     window.addEventListener("keyup", key, true);
@@ -440,7 +446,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const grab = !grounds && e.button === 0 ? (onGrab?.(e) ?? null) : null;
     if (!grounds && !grab && (e.button !== 0 || target.closest(HELD))) return;
     const at = on(e);
-    hand.current = { id: e.pointerId, begun: at, at, from: toWorld(live.current, view.current, at), drags: false, ctrl: e.ctrlKey, grab };
+    hand.current = { id: e.pointerId, begun: at, at, from: toWorld(live.current, view.current, at), drags: false, ctrl: e.ctrlKey, alt: e.altKey, grab };
     if (e.button === 1) e.preventDefault();
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
@@ -457,7 +463,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     }
     const was = h.at;
     h.at = at;
-    h.ctrl = e.ctrlKey;
+    [h.ctrl, h.alt] = [e.ctrlKey, e.altKey];
     if (h.grab) {
       pull();
       edge();

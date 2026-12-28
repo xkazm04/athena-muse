@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { apart, meet } from "../../canvas/camera";
 import { reachOf } from "../views/reach";
 import { plain } from "./looks/plain";
 import { measureAll } from "./measure";
@@ -55,14 +56,18 @@ describe("where the person put things", () => {
     for (const id of area.things) expect(now.boxes.get(id)).toMatchObject({ x: from.boxes.get(id)!.x + 300, y: from.boxes.get(id)!.y + 10 });
   });
 
-  it("gives a place to what the look has none for: an idea of no area is still there", () => {
-    const own = aLab({ points: [aPoint("x", "a")], ideas: ["i", "j"].map((id) => ({ id, name: id, text: "", state: "open", changes: [], touches: [] })) });
+  it("puts an idea outside of all areas, near what it would touch, and over nothing", () => {
+    const own = aLab({ points: [aPoint("x", "a")], ideas: ["i", "j"].map((id) => ({ id, name: id, text: "", state: "open", changes: [], touches: ["x"] })) });
     const s = sceneOf(own, reachOf(own));
     const z = measureAll(s.things.values(), plain.card, (t) => t.length / 2);
-    const p = seated(plain.arrange(s, z), s, z);
+    const p = seated(plain.arrange({ ...s, things: new Map([["x", s.things.get("x")!]]) }, z), s, z);
     expect([...p.boxes.keys()].sort()).toEqual(["i", "j", "x"]);
-    expect(p.boxes.get("i")!.y).toBeGreaterThan(p.boxes.get("x")!.y);
-    expect(p.boxes.get("j")!.x).toBeGreaterThan(p.boxes.get("i")!.x);
+    const [i, j] = [p.boxes.get("i")!, p.boxes.get("j")!];
+    for (const b of [i, j]) {
+      for (const o of [...p.areas.values()].map((a) => a.box).concat(p.heart)) expect(meet(b, o)).toBe(false);
+      expect(apart(b, p.boxes.get("x")!)).toBeLessThan(400);
+    }
+    expect(meet(i, j)).toBe(false);
   });
 
   it("brings what hangs under a decision, all the way down", () => {

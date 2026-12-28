@@ -39,6 +39,8 @@ const CanvasView = lazy(() => import("./views/CanvasView").then((m) => ({ defaul
 const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
 export const DOCK = 372;
+/** The page beside its card on the canvas: its part of what is free, and the least and most px of it. */
+const PAGE = { part: 0.46, least: 420, most: 620 };
 /** Px of a wheel's turn that make one step in or out, and ms before the next: one flick is one step. */
 const WHEEL_STEP = 60;
 const WHEEL_REST = 420;
@@ -345,9 +347,15 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   }, [waiting]);
 
   const empty = !lab.areas.length;
+  // on the canvas a page about one thing stands beside it; the others have all of what is free
+  const free = docked ? beside : roomOf(size.width);
+  const about = !cards && (at.at === "point" || at.at === "area" || at.at === "idea") ? at.id : null;
+  const [side, setSide] = useState<"left" | "right">("right");
+  const pageWide = free ? Math.round(Math.min(free.width, PAGE.most, Math.max(PAGE.least, free.width * PAGE.part))) : 0;
+  const paged = about && free ? { width: pageWide, height: free.height } : room;
   const place = docked ? size.width - DOCK - size.gap : size.width;
   return (
-    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={cards ? undefined : ""} data-empty={empty ? "" : undefined} style={{ "--lm-lab-dock": `${DOCK}px` } as CSSProperties} onWheel={onWheel}>
+    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={cards ? undefined : ""} data-empty={empty ? "" : undefined} data-page={about ? side : undefined} style={{ "--lm-lab-dock": `${DOCK}px`, "--lm-lab-page": `${pageWide}px`, "--lm-lab-free": `${free?.width ?? 0}px`, "--lm-lab-high": `${size.height}px` } as CSSProperties} onWheel={onWheel}>
       <i ref={em} className="lm-lab-em" aria-hidden="true" />
       <i ref={face} className="lm-lab-face" aria-hidden="true">
         0123456789
@@ -373,6 +381,9 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 turn={turn}
                 docked={docked}
                 under={under}
+                page={about}
+                pageWide={pageWide}
+                onSide={setSide}
                 waits={waits}
                 drafts={waiting && (drafts || held)}
                 back={back}
@@ -414,13 +425,13 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           />
         )}
         {at.at === "area" ? (
-          <AreaPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} focus={back.current ?? undefined} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} picture={picture} />
+          <AreaPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={paged} turn={turn} focus={back.current ?? undefined} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} picture={picture} />
         ) : at.at === "list" ? (
           <NamesPage key={levelKey(at)} lab={lab} reach={reach} again={again} was={was} of={at.of} room={room} turn={turn} waits={waits} focus={back.current ?? undefined} onInto={opened} onOut={out} outWords={outWords} onHolds={holds} onKeep={onKeep} onIdea={onIdea} onChange={onChange} />
         ) : at.at === "point" ? (
-          <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
+          <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
         ) : at.at === "idea" ? (
-          <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={room} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
+          <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
         ) : at.at === "looks" && picture ? (

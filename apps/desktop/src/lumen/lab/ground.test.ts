@@ -5,8 +5,9 @@ import * as api from "../../lib/api";
 import type { Lab } from "../../lib/contract";
 import { flush, give, move, settle, tidyUp, useGround, settledIn, wearGround } from "./ground";
 import type { Settled } from "./map/stand";
-import { closeLab, keep, openLab, redo, resetLab, stepAhead, stepBack, useLab } from "./store";
+import { closeLab, hand, keep, onLabEvent, openLab, redo, resetLab, stepAhead, stepBack, useLab } from "./store";
 import { FakeLab } from "./testing/fake";
+import { rename } from "./views/hand";
 import { LABS } from "./testing/variants";
 
 vi.mock("../../lib/api");
@@ -39,6 +40,25 @@ afterEach(() => {
 });
 
 describe("one row of steps", () => {
+  it("has what made way for a change back, though the window heard of the change before the act was answered", async () => {
+    settle(settled(1));
+    d.early = true;
+    d.subscribe(onLabEvent);
+    const act = hand([rename(a, "Another name")]);
+    // heard of and drawn, and something made way for it
+    await vi.waitFor(() => expect(useLab.getState().lab!.points[0]!.name).toBe("Another name"));
+    settle(settled(2));
+    await act;
+    give(new Map([[a, { x: 300, y: 0 }]]), last());
+    stepBack();
+    await vi.waitFor(() => expect(settledIn(useGround.getState())).toEqual(settled(1)));
+    // and where it was let go went with it
+    await vi.waitFor(() => expect(at(a)).toBeUndefined());
+    await vi.waitFor(() => expect(useLab.getState().move).toBeNull());
+    stepAhead();
+    await vi.waitFor(() => expect(at(a)).toBe(300));
+  });
+
   it("takes a move, a change of the design, another move and a tidying up back in the order they happened, and puts them there again", async () => {
     settle(settled(1));
     moved(a, 100);

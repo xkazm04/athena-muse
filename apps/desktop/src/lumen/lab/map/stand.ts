@@ -7,7 +7,7 @@ import { around, grow, meet, mid } from "../../canvas/camera";
 import type { Box, Size, Spot } from "../../canvas/types";
 import type { AreaPlace, Arrangement, Look } from "./look";
 import type { Sizes } from "./measure";
-import { HEART, seated, withHanging, type Spots } from "./place";
+import { ASIDE, HEART, aside, nearOf, seated, withHanging, type Spots } from "./place";
 import type { Area, Large, Scene, Thing } from "./scene";
 
 /** Where something stands that nobody moved, and the room it took. Of an area it is its ground, with its name's place. */
@@ -42,6 +42,13 @@ export function settledOf(at: Arrangement, scene: Scene): Settled {
 const by = <T extends Spot>(b: T, dx: number, dy: number): T => ({ ...b, x: b.x + dx, y: b.y + dy });
 const boundsOf = (at: Omit<Arrangement, "bounds">): Box => grow(around([at.heart, ...[...at.areas.values()].map((a) => a.box), ...at.boxes.values()]), 40);
 
+/** The room of an area's name, over which nothing comes. */
+function nameRoom(a: Area, { head, side }: AreaPlace, look: Look): Box {
+  const [own, k] = [look.headSize(a, Infinity), Math.max(1, look.head.least / WHOLE)];
+  const [w, top] = [own.w * k, head.y + own.dy * k];
+  return { x: side < 0 ? head.x - w : head.x + own.dx * k, y: top, w, h: Math.max(own.h * k, head.y + look.steps.below / 2 - top) };
+}
+
 export interface Standing {
   /** What the look would have arranged, with everything at its settled place; what the person put lies over it. */
   at: Arrangement;
@@ -53,7 +60,9 @@ export interface Standing {
 export function stand(was: Settled | null, scene: Scene, sizes: Sizes, look: Look, spots: Spots, not: ReadonlySet<string> = new Set()): Standing {
   const known = (id: string) => was?.has(id) ?? false;
   if (!was || !scene.areas.some((a) => known(a.id))) {
-    const fresh = seated(look.arrange(scene, sizes), scene, sizes);
+    const bare: Scene = { ...scene, things: new Map([...scene.things].filter(([, t]) => t.kind !== "idea")) };
+    const own = look.arrange(bare, sizes);
+    const fresh = seated(own, scene, sizes, scene.areas.flatMap((a) => (own.areas.has(a.id) ? [nameRoom(a, own.areas.get(a.id)!, look)] : [])));
     // the middle stood there already while the design was empty
     const heart = was?.get(HEART);
     const [dx, dy] = heart ? [mid(heart).x - mid(fresh.heart).x, mid(heart).y - mid(fresh.heart).y] : [0, 0];
@@ -122,14 +131,9 @@ function standing(was: Settled, scene: Scene, sizes: Sizes, look: Look, spots: S
     const o = off(id);
     return by(areas.get(id)!.box, o.x, o.y);
   };
-  /** The room of an area's name, over which nothing comes. */
   const nameOf = (a: Area): Box | null => {
     const place = areas.get(a.id);
-    if (!place) return null;
-    const [o, own, k] = [off(a.id), look.headSize(a, Infinity), Math.max(1, look.head.least / WHOLE)];
-    const [w, h, top] = [own.w * k, own.h * k, place.head.y + o.y + own.dy * k];
-    const x = place.head.x + o.x;
-    return { x: place.side < 0 ? x - w : x + own.dx * k, y: top, w, h: Math.max(h, place.head.y + o.y + s.below / 2 - top) };
+    return place ? nameRoom(a, { ...place, head: by(place.head, off(a.id).x, off(a.id).y) }, look) : null;
   };
 
   // ---------- areas that are new ----------
@@ -280,6 +284,10 @@ function standing(was: Settled, scene: Scene, sizes: Sizes, look: Look, spots: S
       const o = off(t.area);
       const there = by({ x: old.x, y: old.y, ...sizeOf(t.id) }, o.x, o.y);
       if (free(t.id, there, TIGHT)) return settle(t, there);
+    }
+    if (t.kind === "idea") {
+      const stray = [...now].filter(([k]) => k !== t.id && (spots.has(k) || !areaOf(k))).map(([, b]) => b);
+      return settle(t, aside(sizeOf(t.id), nearOf(t.near, now, areas, heartNow), [heartNow, ...names(), ...[...areas.keys()].map(groundOf), ...stray], ASIDE));
     }
     const near = find(t);
     if (near && (near.far <= NEAR || not.has(t.id))) return settle(t, near.box);

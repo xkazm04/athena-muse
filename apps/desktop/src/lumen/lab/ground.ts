@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import { labPlaces, placeInLab } from "../../lib/api";
 import type { LabPlacesBody, LabStood } from "../../lib/contract";
+import type { Spot } from "../canvas/types";
 import type { Spots } from "./map/place";
 import type { Settled, Stood } from "./map/stand";
 
@@ -45,7 +46,7 @@ type Ahead = { of: "place"; step: Step; is: Stands } | { of: "round"; n: number 
 let row: Step[] = [];
 let ahead: Ahead[] = [];
 /** Where things had settled before a round, and once it was taken back after it. */
-let rounds = new Map<number, { look: string; was: Settled | null; is?: Settled | null }>();
+let rounds = new Map<number, { look: string; was: Settled | null; is?: Settled | null; moved?: { from: ReadonlyMap<string, Spot | null>; to: Spots } }>();
 
 const now = (): Stands => {
   const s = useGround.getState();
@@ -60,6 +61,7 @@ const tell = (): void => {
   useGround.setState({ back: row[row.length - 1]?.after ?? null, ahead: last ? (last.of === "place" ? "place" : last.n) : null });
 };
 const step = (after: number, to: Partial<Stands>): void => {
+  begun = null;
   const was = now();
   row.push({ after, was });
   ahead = [];
@@ -71,8 +73,14 @@ const step = (after: number, to: Partial<Stands>): void => {
 export const move = (moved: Spots, after: number): void => step(after, { spots: new Map([...now().spots, ...moved]) });
 /** The look arranges all of it anew. */
 export const tidyUp = (after: number): void => step(after, { spots: BARE, settled: null });
-/** Things got a place with a step of the design, not by one of their own. */
-export const give = (given: Spots): void => stands({ ...now(), spots: new Map([...now().spots, ...given]) });
+/** Things got a place with a step of the design, not by one of their own. Given with its round, they stand where they
+ *  stood before once that is taken back. */
+export function give(given: Spots, n?: number): void {
+  const had = now().spots;
+  const of = n === undefined ? undefined : rounds.get(n);
+  if (of) of.moved = { from: new Map([...given.keys()].map((id) => [id, had.get(id) ?? null])), to: given };
+  stands({ ...now(), spots: new Map([...had, ...given]) });
+}
 /** The canvas came to rest. */
 export const settle = (settled: Settled): void => stands({ ...now(), settled });
 
@@ -99,19 +107,37 @@ export function placeAhead(): boolean {
 /** Whether something can stand again. The daemon gives a round back only while nothing came after it was taken. */
 export const canAhead = (s: GroundState, rounds: number): boolean => s.ahead === "place" || s.ahead === rounds;
 
+/** How it had settled when the person's act was sent. The design may be heard of and drawn before the act is answered. */
+let begun: Pick<Stands, "look" | "settled"> | null = null;
+export const roundBegins = (): void => {
+  begun = now();
+};
+const settledThen = (): Settled | null => {
+  const { look, settled } = now();
+  const was = begun?.look === look ? begun.settled : settled;
+  begun = null;
+  return was;
+};
 /** The person made round `n`. */
 export function roundMade(n: number): void {
   ahead = [];
-  rounds.set(n, { look: useGround.getState().look, was: now().settled });
+  rounds.set(n, { look: useGround.getState().look, was: settledThen() });
   tell();
 }
+/** The same with these where they were, or nowhere of their own. */
+const without = (spots: Spots, from: ReadonlyMap<string, Spot | null>): Spots => {
+  const to = new Map(spots);
+  for (const [id, p] of from) if (p) to.set(id, p); else to.delete(id);
+  return to;
+};
 /** Round `n` was taken back by round `by`: what had made way for it goes back. */
 export function roundBack(n: number, by: number): void {
   ahead.push({ of: "round", n: by });
   tell();
   const of = rounds.get(n);
+  if (of?.moved) stands({ ...now(), spots: without(now().spots, of.moved.from) });
   if (!of || of.look !== useGround.getState().look) return;
-  of.is = now().settled;
+  of.is = settledThen();
   if (of.was) stands({ ...now(), settled: of.was });
 }
 /** It stands again, and what made way for it makes way again. */
@@ -121,6 +147,7 @@ export function roundAgain(n: number): void {
   ahead = ahead.slice(ahead.map((a) => a.of).lastIndexOf("round") + 1);
   tell();
   const of = rounds.get(n);
+  if (of?.moved) stands({ ...now(), spots: new Map([...now().spots, ...of.moved.to]) });
   if (of?.is && of.look === useGround.getState().look) stands({ ...now(), settled: of.is });
 }
 
@@ -183,6 +210,7 @@ export function closeGround(): void {
   row = [];
   ahead = [];
   rounds = new Map();
+  begun = null;
   had = { spots: BARE, look: "", settled: null };
   useGround.setState({ ...EMPTY });
 }

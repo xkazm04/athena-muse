@@ -21,6 +21,21 @@
   background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
 }
 
+/* a page lies on what is free of her question and of the line: one about a card beside it, the others over all of that */
+[data-lumen] .lm-lab[data-canvas] .lm-lab-over {
+  inset-block: 0 auto;
+  inset-inline: 0 auto;
+  inline-size: var(--lm-lab-free);
+  block-size: var(--lm-lab-high);
+}
+[data-lumen] .lm-lab[data-canvas][data-page] .lm-lab-over {
+  inline-size: var(--lm-lab-page);
+  padding-inline: 0;
+}
+[data-lumen] .lm-lab[data-canvas]:is([data-page="right"]:dir(ltr), [data-page="left"]:dir(rtl)) .lm-lab-over {
+  margin-inline-start: calc(var(--lm-lab-free) - var(--lm-lab-page));
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-lab-cv {
     transition: none;

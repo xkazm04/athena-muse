@@ -40,6 +40,11 @@ export interface ViewProps {
   docked: boolean;
   /** A page is open over it: seen, not reachable (`inert`). */
   under: boolean;
+  /** The point, area or idea whose page is open beside it; null for none. */
+  page?: string | null;
+  /** Px of the canvas that page takes at one side, and the side it goes to: the one its card is not at. */
+  pageWide?: number;
+  onSide?: (side: "left" | "right") => void;
   /** A change is on its way to the daemon: nothing else is taken until it is back. */
   waits: boolean;
   /** The line that counts the drafts is pointed at: light them. */

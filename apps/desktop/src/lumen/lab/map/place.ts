@@ -1,8 +1,8 @@
 // Where the person put things, laid over what the look arranged. A thing that was put somewhere stands there; one that
 // was not stands where the look says, in its area, wherever the area was put. Pure.
 
-import { apart, around, grow, meet } from "../../canvas/camera";
-import type { Box, Spot } from "../../canvas/types";
+import { apart, around, grow, meet, mid } from "../../canvas/camera";
+import type { Box, Size, Spot } from "../../canvas/types";
 import type { Arrangement, AreaPlace } from "./look";
 import type { Sizes } from "./measure";
 import type { Scene } from "./scene";
@@ -19,9 +19,41 @@ const NEAR = 320;
 const AROUND = 40;
 const GAP = 24;
 
-/** A look has a place for every thing of an area. What belongs to none, and what it forgot, stands under all the rest:
- *  nothing of a design is ever not there. */
-export function seated(at: Arrangement, scene: Scene, sizes: Sizes): Arrangement {
+/** The free place nearest to `to`, touching none of `hard`. There is always one: outside of all of them. */
+export function aside({ w, h }: Size, to: Spot, hard: readonly Box[], gap: number): Box {
+  const xs = [to.x - w / 2, ...hard.flatMap((o) => [o.x - w - gap, o.x + o.w + gap])];
+  const ys = [to.y - h / 2, ...hard.flatMap((o) => [o.y - h - gap, o.y + o.h + gap])];
+  let [best, far] = [{ x: to.x, y: to.y, w, h }, Infinity];
+  for (const x of xs)
+    for (const y of ys) {
+      const d = Math.hypot(x + w / 2 - to.x, y + h / 2 - to.y);
+      if (d < far && !hard.some((o) => meet(o, { x, y, w, h }, gap - 1))) [best, far] = [{ x, y, w, h }, d];
+    }
+  return best;
+}
+/** The middle of what an idea would touch. */
+export function nearOf(near: readonly string[] | undefined, boxes: ReadonlyMap<string, Box>, areas: ReadonlyMap<string, { box: Box }>, heart: Box): Spot {
+  const of = (near ?? []).flatMap((id) => boxes.get(id) ?? areas.get(id)?.box ?? []);
+  return mid(of.length ? around(of) : heart);
+}
+/** Px between an idea and the ground of an area. */
+export const ASIDE = 46;
+
+/** A look has a place for every thing of an area. An idea stands outside of all areas, near what it would touch; what a look
+ *  forgot stands under all the rest: nothing of a design is ever not there. `names`: the room of the areas' names. */
+export function seated(given: Arrangement, scene: Scene, sizes: Sizes, names: readonly Box[] = []): Arrangement {
+  const ideas = [...scene.things.values()].filter((t) => t.kind === "idea" && sizes.has(t.id));
+  let at = given;
+  if (ideas.length) {
+    const boxes = new Map([...given.boxes].filter(([id]) => scene.things.get(id)?.kind !== "idea"));
+    const hard = [given.heart, ...names, ...[...given.areas.values()].map((a) => a.box)];
+    for (const t of ideas) {
+      const box = aside(sizes.get(t.id)!, nearOf(t.near, boxes, given.areas, given.heart), hard, ASIDE);
+      boxes.set(t.id, box);
+      hard.push(box);
+    }
+    at = { ...given, boxes, bounds: around([given.bounds, ...ideas.map((t) => grow(boxes.get(t.id)!, AROUND))]) };
+  }
   const left = [...scene.things.keys()].filter((id) => !at.boxes.has(id) && sizes.has(id));
   if (!left.length) return at;
   const all = around([at.heart, ...[...at.areas.values()].map((a) => a.box), ...at.boxes.values()]);
