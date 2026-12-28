@@ -18,6 +18,7 @@ from athena.conversation import Conversation
 from athena.driven import Turns
 from athena.events import Events
 from athena.gate import Gate
+from athena.intake.reading import Desk as ReadingDesk
 from athena.lab.desk import Desk
 from athena.ledger import Ledger
 from athena.links.store import Links
@@ -77,6 +78,7 @@ class Daemon:
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
     awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
+    intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR NEXT-in)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
 

@@ -9,6 +9,7 @@ file. Erasing a project removes its rows and its folder. Phase 1's records adopt
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import mimetypes
 import shutil
@@ -16,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from athena.clock import mint, now_iso
+from athena.codes import english
 from athena.contracts import FileItem
 from athena.errors import ApiError
 from athena.store import Store
@@ -35,7 +37,7 @@ def space_dir(data_dir: Path | None, space_id: str) -> Path | None:
 
 def _item(r: object) -> FileItem:
     row = dict(r)  # type: ignore[call-overload]
-    return {
+    item: FileItem = {
         "id": row["id"],
         "space_id": row["space_id"],
         "name": row["name"],
@@ -45,6 +47,12 @@ def _item(r: object) -> FileItem:
         "origin": row["origin"],
         "created": row["created"],
     }
+    if row["reading"]:
+        item["reading"] = row["reading"]
+    if row["unread"]:
+        item["unread_code"] = json.loads(row["unread"])
+        item["unread"] = " ".join(english(p) for p in item["unread_code"])
+    return item
 
 
 def hash_of(path: Path) -> str:
@@ -166,8 +174,14 @@ class Files:
         once that is committed; None when there was no such file. `tell`: it was removed here, so
         `on_removed` hears it."""
         with self._store.tx() as db:
+            named = db.execute("SELECT id FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha))
+            ids = [r["id"] for r in named.fetchall()]
             gone = db.execute("DELETE FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha)).rowcount
             if gone and tell and self.on_removed is not None:
                 self.on_removed(space_id, sha)
         root = space_dir(self.data_dir, space_id)
-        return root / sha if gone and root is not None else None
+        if root is None or not gone:
+            return None
+        for file_id in ids:  # what was read of it goes with it (ADR NEXT-in)
+            (root / "read" / f"{file_id}.jsonl").unlink(missing_ok=True)
+        return root / sha

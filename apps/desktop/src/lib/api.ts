@@ -138,6 +138,7 @@ import {
   type ExampleList,
   type ExportBundle,
   type FileList,
+  type FileRead,
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
@@ -471,6 +472,12 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** What was read of a file (ADR NEXT-in): from `start` on, or the parts around the place `at`. */
+export const fileRead = (id: string, fileId: string, from: { at?: string; start?: number; limit?: number } = {}) =>
+  request<FileRead>("GET", path(ROUTES.space_file_read, { id, file_id: fileId }) + query(from));
+/** Reads a file, or reads again one that could not be read whole. */
+export const readFileAgain = (id: string, fileId: string) =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }));
 /** What she may read in this project by a signed card (ADR NEXT-in), and taking one of them back. */
 export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
 export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>

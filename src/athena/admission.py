@@ -106,6 +106,7 @@ UNASKED: dict[str, str] = {
     "athena.browser.sites.look": "whether they are still signed in at a site of the project; reads no page",
     "athena.browser.sites.sign_in": "the person signs in there themselves",
     "athena.connectors.service.Service._request.request": _ITS_CALLER,
+    "athena.intake.reading._kept": "where a file's words lie: `told` asks before a call has them",
     "athena.partner.handover.act": "hands a task over by a card, and reads nothing in the project",
     "athena.partner.marker.project": "finds which open project a name means, and reads nothing in it",
     "athena.peer.apps.call_route": "a paired computer's call, behind the grant the person gave it here",

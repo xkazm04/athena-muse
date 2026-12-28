@@ -186,6 +186,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
+        await asyncio.to_thread(daemon.intake.start, daemon)  # files that still waited to be read
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -223,6 +224,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.app_clients.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

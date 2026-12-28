@@ -220,6 +220,8 @@ export interface OwnValue {
 export interface OwnSource {
   origin: string;
   day: string;
+  /** the place in the file it was read from (`FilePart.at`) */
+  at?: string;
 }
 /** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
 export interface OwnBody {
@@ -7132,6 +7134,50 @@ export interface FileItem {
   reading?: "waiting" | "read" | "partly" | "cannot";
   /** partly, cannot: what she could not read, in plain words */
   unread?: string;
+  /** the same, a sentence each */
+  unread_code?: Phrase[];
+}
+
+/** Where a part stands in its file, as a window words it. A place names what its kind of file has. */
+export interface FilePlace {
+  page?: number;
+  /** on its page, on its slide, or in the file */
+  line?: number;
+  paragraph?: number;
+  /** the how-manieth table of a document */
+  table?: number;
+  row?: number;
+  sheet?: string;
+  cell?: string;
+  slide?: number;
+  /** which line of a mail's head: "From" */
+  head?: string;
+  /** Beside the text itself: a comment, a footnote, a page's header, a slide's notes, a form's field. */
+  aside?: "comment" | "footnote" | "header" | "footer" | "notes" | "field" | "head";
+  /** the attachment it stands in, the outermost first */
+  within?: string[];
+}
+
+/**
+ * One line of a file. `at` names it for as long as the file is kept ("p3.2", "s1!7"); a cell of a table
+ * is named by its column too ("s1!B7") and is found in its line.
+ */
+export interface FilePart {
+  at: string;
+  place: FilePlace;
+  text: string;
+  /** a table's line: the column and the words of each */
+  cells?: string[][];
+}
+
+/** GET /spaces/{id}/files/{file_id}/read (`?start=&limit=`, or `?at=` for the parts around a place). */
+export interface FileRead {
+  file: FileItem;
+  parts: FilePart[];
+  start: number;
+  total: number;
+  /** which part `at` names, counted like `start` */
+  found?: number;
 }
 
 export interface FileList {
@@ -8725,6 +8771,8 @@ export const ROUTES = {
   space_files: "/spaces/{id}/files",
   // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
+  // ADR NEXT-in: what was read of a file and where each part stands; POST reads it, or reads it again
+  space_file_read: "/spaces/{id}/files/{file_id}/read",
   /** ADR NEXT-in: what she may read here; DELETE takes one back */
   space_reads: "/spaces/{id}/reads",
   space_sites: "/spaces/{id}/sites",

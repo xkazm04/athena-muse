@@ -1,4 +1,4 @@
-"""Routes over what a project may read (ADR NEXT-in)."""
+"""Routes over what a project may read, and what was read of a file (ADR NEXT-in)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,9 @@ from starlette.routing import BaseRoute, Route
 
 from athena import admission
 from athena.app import Daemon
-from athena.contracts import ROUTES
+from athena.contracts import ROUTES, FileItem
 from athena.errors import ApiError
+from athena.intake import reading
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -28,4 +29,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         left = await run_in_threadpool(admission.take_back, daemon, space_id, kind, ref)
         return JSONResponse({"reads": left})
 
-    return [Route(ROUTES["space_reads"], reads, methods=["GET", "DELETE"])]
+    async def read(request: Request) -> Response:
+        space_id, file_id = there(request), str(request.path_params["file_id"])
+        if request.method == "POST":
+            return JSONResponse(await run_in_threadpool(again, space_id, file_id))
+        asked = request.query_params
+        start, limit = number(asked.get("start"), 0), number(asked.get("limit"), reading.SHOWN_MAX)
+        found = await run_in_threadpool(
+            lambda: reading.parts(daemon, space_id, file_id, at=asked.get("at", ""), start=start, limit=limit)
+        )
+        return JSONResponse(found)
+
+    def again(space_id: str, file_id: str) -> FileItem:
+        admission.admit(daemon, space_id, "nothing is read for it")
+        return reading.begin(daemon, space_id, daemon.files.get(space_id, file_id))
+
+    return [
+        Route(ROUTES["space_reads"], reads, methods=["GET", "DELETE"]),
+        Route(ROUTES["space_file_read"], read, methods=["GET", "POST"]),
+    ]
+
+
+def number(raw: str | None, otherwise: int) -> int:
+    if raw is None:
+        return otherwise
+    if not raw.isdigit() or len(raw) > 9:
+        raise ApiError("bad_request", "send start and limit as whole numbers")
+    return int(raw)

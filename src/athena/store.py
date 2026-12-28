@@ -422,6 +422,8 @@ TWIN_TABLES = (
 # Columns added after a table first shipped: (table, column, type). `CREATE TABLE IF NOT EXISTS` leaves
 # an older table as it was, so migrate() adds each one that is missing.
 _ADDED = (
+    ("files", "reading", "TEXT"),  # ADR NEXT-in: how far she has read it; NULL when nobody asked her to
+    ("files", "unread", "TEXT"),  # what she could not read of it, as phrases
     ("drafts", "expected", "TEXT"),
     ("drafts", "views", "TEXT"),
     ("drafts", "ask", "TEXT"),

@@ -97,6 +97,8 @@ ROUTES = {
     "space_files": "/spaces/{id}/files",
     # ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
     "space_file": "/spaces/{id}/files/{file_id}",
+    # ADR NEXT-in: what was read of a file and where each part stands; POST reads it, or reads it again
+    "space_file_read": "/spaces/{id}/files/{file_id}/read",
     "space_reads": "/spaces/{id}/reads",  # ADR NEXT-in: what she may read here; DELETE takes one back
     "space_sites": "/spaces/{id}/sites",
     "space_apps": "/spaces/{id}/apps",
