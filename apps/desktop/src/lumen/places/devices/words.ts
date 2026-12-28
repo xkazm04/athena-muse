@@ -6,7 +6,7 @@ import { dateFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { memoryWords } from "../../settings/devices/memory";
 import { ago, standingOf } from "../../settings/devices/words";
-import { type Device, type Form, isLit, roomOf, waitsForYou } from "./model";
+import { type Device, isLit, roomOf, waitsForYou } from "./model";
 
 /** One sentence about all of them. `yours`: it is about something the person has to do. */
 export function headOf(all: readonly Device[]): { text: string; yours: boolean } {
@@ -66,7 +66,6 @@ export function sinceWords(d: Device): string | null {
 
 const STEPS = ["install_overlay", "overlay_login", "firewall_allow", "open_pairing"];
 export const stepWords = (tool: string): string => t((STEPS.includes(tool) ? `devices.add.step.${tool}` : "devices.add.step.other") as MessageKey);
-
 
 /** This computer's address on the private network, for the other one to type; null while nothing listens. */
 export const addressHere = (view: DevicesView | null): string | null => (view?.listener.up ? view.listener.address : null);
