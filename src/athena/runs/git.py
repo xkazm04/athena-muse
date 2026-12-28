@@ -353,11 +353,28 @@ class Git:
         try:
             self._out(["merge", "--ff-only", "-q", sha], cwd=top)
         except GitError:
-            # a file another program holds open: what was written already is put back as it was
-            if self.unclean(top) == "dirty":
-                with contextlib.suppress(GitError):
-                    self._out(["reset", "-q", "--hard", "HEAD"], cwd=top)
+            with contextlib.suppress(GitError):
+                self._put_back(top, sha)
             raise
+
+    def _put_back(self, top: Path, sha: str) -> None:
+        """After a move to `sha` that broke off (a file another program holds open): what git wrote already is
+        as HEAD has it again. A file that holds anything else was written in this very moment by the person or
+        a program of theirs, and stays."""
+        tracked, new = self.own_changes(top)
+        differ = ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--ignore-submodules=dirty", sha]
+        done = self._run(differ, cwd=top)
+        if done.returncode != 0:
+            raise GitError("git diff")
+        others = set(done.stdout.split("\0"))
+        if written := [path for path in tracked if path not in others]:
+            listed = ["--pathspec-from-file=-", "--pathspec-file-nul"]
+            back = ["--literal-pathspecs", "checkout", "-q", "HEAD", *listed]
+            self._out(back, cwd=top, feed="\0".join(written))
+        wanted = self.held(top, sha) if new else {}
+        for path in new:
+            if path in wanted and self._out(["hash-object", "--", path], cwd=top) == wanted[path][1]:
+                (top / path).unlink(missing_ok=True)
 
     def branches(self, top: Path) -> list[str]:
         """The branches there are, the one last worked on first."""
@@ -365,8 +382,9 @@ class Git:
         return self._out(ask, cwd=top).splitlines()
 
     def show(self, top: Path, branch: str) -> None:
-        """Checks a branch out; git carries what is not committed along, or refuses."""
-        self._out(["checkout", "-q", branch, "--"], cwd=top)
+        """Checks a branch out; git carries what is not committed along, or refuses. It refuses too where a file
+        it is told to ignore stands in the way, which it would replace without a word."""
+        self._out(["checkout", "-q", "--no-overwrite-ignore", branch, "--"], cwd=top)
 
     def branch_here(self, top: Path, name: str) -> None:
         """A new branch at the commit checked out, checked out."""

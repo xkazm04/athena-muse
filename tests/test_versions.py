@@ -1,10 +1,11 @@
-"""The versions of a project's folder (ADR NEXT-vs), on real folders with the fake agent: what the person
+"""The versions of a project's folder (ADR 0133), on real folders with the fake agent: what the person
 changed by hand is kept, a piece goes on whatever stood in its way, and any version can be gone back to.
 Nothing here asks git for what a person would have to: `git` only sets a scene or looks at the end."""
 
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,7 @@ from starlette.testclient import TestClient
 from athena.contracts import ROUTES, AgentRun, Versions
 from athena.errors import ApiError
 from athena.openwork import versions
-from athena.runs.git import Git
+from athena.runs.git import Git, GitError
 from athena.server import create_app
 from runs_kit import Kit, branches, git, goal, kit
 
@@ -346,3 +347,52 @@ def test_a_key_is_named_and_never_shown(made: Kit) -> None:
     found = versions.changes(made.daemon, made.space, head)["files"]
     assert found == [{"path": "server.pem", "how": "new", "parts": [], "unshown": "key"}]
     assert versions.file(made.daemon, made.space, head, "server.pem") == {"path": "server.pem"}
+
+
+# --- what another hand does in the same moment --------------------------------------------------------------
+
+
+def test_a_file_written_while_going_back_is_not_lost(made: Kit) -> None:
+    here = Git(made.data / "no-hooks")
+    first = git(made.repo, "rev-parse", "HEAD").strip()
+    edit(made, "Two", "Two, by hand")
+    act(made, "keep")
+    to = here.commit_of(made.repo, here.tree(made.repo, first), ["HEAD"], "back")
+    write(made, "index.html", "written in this very second\n")
+    with pytest.raises(GitError):
+        here.forward(made.repo, to)
+    assert read(made, "index.html") == "written in this very second\n"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="elsewhere an open file can be replaced")
+def test_a_move_that_breaks_off_puts_back_what_it_wrote_and_nothing_else(made: Kit) -> None:
+    here = Git(made.data / "no-hooks")
+    write(made, "about.html", "<p>one</p>\n")
+    act(made, "keep")
+    write(made, "about.html", "<p>two</p>\n")
+    write(made, "added.html", "<p>new</p>\n")
+    edit(made, "Two", "Two, by hand")
+    act(made, "keep")
+    to = git(made.repo, "rev-parse", "HEAD").strip()
+    git(made.repo, "reset", "-q", "--hard", "HEAD~1")
+    write(made, "notes.txt", "mine\n")
+    with (made.repo / "index.html").open("rb"), pytest.raises(GitError):
+        here.forward(made.repo, to)
+    assert read(made, "about.html") == "<p>one</p>\n" and read(made, "index.html") == PAGE
+    assert here.own_changes(made.repo) == ([], ["notes.txt"])
+
+
+def test_showing_the_main_state_replaces_no_file_that_is_ignored(made: Kit) -> None:
+    write(made, "data.json", "[1]\n")
+    act(made, "keep")
+    run = piece(made, files={"hello.md": "Hello\n"})
+    git(made.repo, "checkout", "-q", "-b", "other")
+    git(made.repo, "rm", "-q", "--cached", "data.json")
+    write(made, ".gitignore", ".env\n*.log\ndata.json\n")
+    git(made.repo, "commit", "-q", "-am", "data is not kept")
+    write(made, "data.json", "[1, 2, 3]\n")
+    with pytest.raises(ApiError) as no:
+        act(made, "show")
+    assert dict(no.value.code or {})["code"] == "openwork.versions.stuck"
+    assert read(made, "data.json") == "[1, 2, 3]\n"
+    assert made.daemon.gate.get(run["card"])["state"] == "waiting"
