@@ -219,9 +219,23 @@ async function start() {
     const crash = code > 255 ? await until("a record of the crash", 15_000, () => crashOf(`${PROGRAM}.exe`, since)).catch(() => "Windows wrote nothing down") : "";
     return [`the program ended with ${code === null ? code : `0x${code.toString(16)}`}`, crash, last.trim()].filter(Boolean).join("; ");
   };
+  /** How far a start came that did not come to its end. */
+  const soFar = async () => {
+    const pages = await fetch(`http://127.0.0.1:${door}/json`).then((r) => r.json(), () => null);
+    const shook = existsSync(join(data, "daemon.json"));
+    return [
+      `runs: ${runningFrom(at).map((p) => basename(p.path)).join(", ") || "nothing"}`,
+      `the browser's part: ${pages ? pages.map((p) => `${p.type} ${p.url}`).join(", ") || "no page" : "does not answer"}`,
+      `the service ${shook ? "is up" : "has not said that it is up"}`,
+      `the window: ${windowOf(app.pid) ?? "none"}`,
+      last.trim(),
+    ].filter(Boolean).join("; ");
+  };
   const said = await until("a window with the service behind it", START_MS, async () => {
     if (!app.pid || app.exitCode !== null) throw new Error(await ended());
     return inPage(door, `window.__TAURI_INTERNALS__?.invoke("daemon_info").then((d) => ({ url: d.url, token: d.token }), (e) => ({ why: e.why, words: e.words }))`);
+  }).catch(async (e) => {
+    throw new Error(app.exitCode === null ? `${e.message} (${await soFar()})` : e.message);
   });
   must(!said.why, `the window says the service is not there (${said.why}): ${said.words}`);
   service = said;
