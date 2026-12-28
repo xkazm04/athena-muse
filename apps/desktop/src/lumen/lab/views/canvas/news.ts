@@ -47,15 +47,18 @@ function useHand(): () => boolean {
 export interface News {
   /** What nobody saw yet. */
   unseen: Set<string>;
+  /** What she did last by herself, until something else is done: for whoever hears it. */
+  made: readonly string[];
 }
 /** `came`: told of what was added, in the order it was made, before anything is painted. */
-export function useNews({ lab, picked, pointed, under }: ViewProps, map: RefObject<MapApi | null>, came: (added: readonly string[]) => void, fly: (ids: readonly string[]) => void): News {
+export function useNews({ lab, picked, pointed, under, fresh }: ViewProps, map: RefObject<MapApi | null>, came: (added: readonly string[]) => void, fly: (ids: readonly string[]) => void): News {
   const [unseen, setUnseen] = useState<Set<string>>(new Set());
+  const [made, setMade] = useState<readonly string[]>([]);
   const was = useRef(lab);
   const busy = useHand();
   const going = useRef(0);
-  const told = useRef({ came, fly });
-  told.current = { came, fly };
+  const told = useRef({ came, fly, fresh });
+  told.current = { came, fly, fresh };
   useLayoutEffect(() => {
     const before = was.current;
     was.current = lab;
@@ -66,6 +69,7 @@ export function useNews({ lab, picked, pointed, under }: ViewProps, map: RefObje
     const here = new Set([...lab.points, ...lab.areas, ...lab.ideas].map((r) => r.id));
     const news = own ? [] : [...added, ...changed];
     setUnseen((had) => new Set([...had].filter((id) => here.has(id) && !(own && changed.includes(id))).concat(news)));
+    setMade(own || told.current.fresh ? [] : news);
     if (!news.length || under || busy()) return;
     // where the cards stand now is known once the map has drawn them
     going.current = requestAnimationFrame(() => {
@@ -98,7 +102,7 @@ export function useNews({ lab, picked, pointed, under }: ViewProps, map: RefObje
     const own = [picked, pointed].filter((x): x is string => !!x);
     setUnseen((had) => (own.some((id) => had.has(id)) ? new Set([...had].filter((id) => !own.includes(id))) : had));
   }, [picked, pointed]);
-  return { unseen };
+  return { unseen, made };
 }
 
 /** The view that holds all of it: as near as one is, and further away only when it has to be. */

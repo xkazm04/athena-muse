@@ -30,7 +30,7 @@ import { CORNER, namesOn } from "./lines";
 import { PartCards } from "./PartCards";
 import { idsOf, partsOn, type PartOn } from "./parts";
 import { useWalk } from "./Stops";
-import { wouldSay } from "./words";
+import { heardOf, wouldSay } from "./words";
 
 export type Ghost = NonNullable<Signs["ghost"]>;
 export interface Says {
@@ -228,7 +228,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     map.current?.put(BARE);
     settle(keptAs(put, settled, ground.spots));
   };
-  const { unseen } = useNews(props, map, came, (ids) => {
+  const { unseen, made } = useNews(props, map, came, (ids) => {
     const to = map.current && flightTo(map.current, ids);
     if (to) flyFrom(to.box, to);
   });
@@ -239,6 +239,11 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
   // whoever goes through a list has a way back of their own
   const walks = walked.which;
   useEffect(() => void (walks && useAttention.setState({ from: null })), [walks]);
+
+  // ---------- heard ----------
+  const heard = useMemo(() => heardOf(lab, { offered, ask, made }), [lab, offered, ask, made]);
+  // apart from the rest, so that this is not told again when nothing is pointed at any more
+  const does = pointed ? wouldSay(pointed) : "";
 
   // ---------- from nothing ----------
   const grows = useRef(useAttention.getState().begun === lab.space_id);
@@ -267,6 +272,8 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         return h(
           Fragment,
           null,
+          h("p", { className: "lm-lab-sr", role: "status", "data-heard": "stands" }, heard),
+          h("p", { className: "lm-lab-sr", role: "status", "data-heard": "does" }, does),
           grew && h(Was, { words: lab.sentence, see, heart: mid(at.heart) }),
           asked && h(AskSign, { see, asked }),
           ghosts?.areas.map(({ area, place }) => h(AreaName, { key: area.id, look, area, place, see })),
@@ -278,7 +285,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         );
       },
     }),
-    [all, ask, lab, look, name, from, back, lit, litIds, walked, grew],
+    [all, ask, lab, look, name, from, back, lit, litIds, walked, grew, heard, does],
   );
   return { lab, ghosts: outs, slots, marks: lights };
 }

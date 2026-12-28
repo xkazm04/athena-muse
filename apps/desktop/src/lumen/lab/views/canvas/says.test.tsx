@@ -157,3 +157,31 @@ it("a question that touches nothing there is stands beside the middle", async ()
   const view = await viewOf({ ...lab, asks: [alone] } as Lab);
   expect(view.all("[data-ask-sign]")).toHaveLength(1);
 });
+
+describe("somebody who hears it", () => {
+  const heard = (view: Awaited<ReturnType<typeof viewOf>>, of: string) => view.q(`[data-heard="${of}"]`)!.textContent;
+  it("is told by name what her question touches", async () => {
+    const view = await viewOf(lab);
+    const names = ask.touches.flatMap((id) => [...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? []);
+    expect(heard(view, "stands")).toContain("Her question is about");
+    expect(heard(view, "stands")!.replace(/[\u2066-\u2069]/g, "")).toContain(names[0]!);
+    expect(view.q("[data-heard]")!.getAttribute("role")).toBe("status");
+  });
+  it("is told what an answer would do, and nothing again when it is left", async () => {
+    const view = await viewOf(lab);
+    const stands = heard(view, "stands");
+    await view.show(lab, { does: [{ do: "point_add", id: "x", area: first.area!, name: "A", text: "" }, { do: "point_add", id: "y", area: first.area!, name: "B", text: "" }] });
+    expect(heard(view, "does")).toBe("Adds 2 points.");
+    expect(heard(view, "stands")).toBe(stands);
+    await view.show(lab);
+    expect([heard(view, "does"), heard(view, "stands")]).toEqual(["", stands]);
+  });
+  it("is told by name what she did by herself, and it is not told again as it is seen", async () => {
+    const view = await viewOf(lab, { ask: null });
+    const added = { ...lab, rev: lab.rev + 1, points: [...lab.points, { ...first, id: "x", name: "A new thing" }] };
+    await view.show(added, { ask: null });
+    expect(heard(view, "stands")!.replace(/[\u2066-\u2069]/g, "")).toBe("She has worked on A new thing.");
+    await view.show(added, { ask: null, picked: "x" });
+    expect(heard(view, "stands")).toContain("A new thing");
+  });
+});
