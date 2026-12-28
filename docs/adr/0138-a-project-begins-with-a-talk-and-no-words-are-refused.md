@@ -35,7 +35,8 @@ waits another half a minute for a comma); a drawing of the page beside each ques
 
 ## Consequences
 
-- **What it costs:** five to seven calls for a talk instead of one or two, and 110 to 150 seconds of her time in all. Most of
-  it runs while the person thinks; the first question still takes about half a minute.
+- **What it costs:** five to seven calls for a talk instead of one or two, and 110 to 150 seconds of her time in all. The
+  first question came after 18 and 22 seconds in two talks by hand, and writing down how the page counts took 90
+  seconds, for which the signature waits.
 - **Known gaps:** questions with something to touch, and work in a folder, keep the older stage. What drawing a page may cost is
   not on the paper until something draws one.
