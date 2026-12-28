@@ -89,6 +89,12 @@ describe.each(["one", "two", "three"] as const)("version %s", (version) => {
     expect(document.querySelectorAll("h1")).toHaveLength(1);
   });
 
+  it("keeps what would be left over when the reading is old, and says of when it is", async () => {
+    const read_at = inHours(-3);
+    await monitoring(version, across([out, { ...studio, state: "stale", room: "unknown", windows: [week({ used_pct: 10, unused_pct: 60, read_at })] }]));
+    expect(door("unused").textContent).toMatch(/^60% of Claude Max · Studio would be left over .*, est\. from what I read .*3 h/);
+  });
+
   it("opens one whole, and Escape and the button lead back to what was pressed", async () => {
     await monitoring(version);
     await click(door(WAY));

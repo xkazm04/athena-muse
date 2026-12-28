@@ -73,6 +73,8 @@ const MADE_FOR = 14;
 
 /** What a page is told of when so much of a week would go unused, until the settings say. */
 const UNUSED_PCT = 30;
+/** The plans are looked at this often, minutes, until the settings say. */
+const POLL_MIN = 15;
 
 export function useWindow(): { w: number; h: number } {
   const read = () => ({ w: window.innerWidth, h: window.innerHeight });
@@ -280,7 +282,10 @@ export function ReadAgain({ ways, now }: { ways: readonly UsageWay[]; now: numbe
 export function Foot({ across, now }: { across: UsageAcross; now: number }) {
   const { ledger, settings, failed } = useWatch();
   const month = ledger?.months?.find((m) => m.month === monthKey(now)) ?? (ledger ? { month: monthKey(now), calls: 0, cost_usd: 0, cost_estimated: false } : null);
-  const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT)[0];
+  const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT, now)[0];
+  // the plans are looked at so often; a forecast from longer ago says of when it is
+  const round = (numberOf(settings, "poll_min") ?? POLL_MIN) * 60_000;
+  const from = unused && unused.read !== null && now - unused.read > round ? agoOf(unused.read, now) : null;
   const ref = useHeight((foot) => useHeights.setState({ foot }));
   return (
     <div ref={ref} className="lm-pp-monitoring__foot">
@@ -291,7 +296,7 @@ export function Foot({ across, now }: { across: UsageAcross; now: number }) {
       ) : null}
       {unused ? (
         <Door to={{ kind: "way", id: unused.way.id }} door="unused" className="lm-pp-monitoring__link" data-yours="">
-          {t("pp.monitoring.foot.unused", { share: shareWord(unused.share), way: nameOf(unused.way), when: whenWord(unused.at, now) })}
+          {t(from ? "pp.monitoring.foot.unused.old" : "pp.monitoring.foot.unused", { share: shareWord(unused.share), way: nameOf(unused.way), when: whenWord(unused.at, now), read: from ?? "" })}
         </Door>
       ) : null}
       <ReadAgain ways={across.ways} now={now} />

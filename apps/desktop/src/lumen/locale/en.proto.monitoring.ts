@@ -59,6 +59,7 @@ export const protoMonitoring = {
   "pp.monitoring.foot.plan": "plan use worth {sum}",
   "pp.monitoring.foot.calls": { one: "{n} call", other: "{n} calls" },
   "pp.monitoring.foot.unused": "{share} of {way} would be left over {when}, est.",
+  "pp.monitoring.foot.unused.old": "{share} of {way} would be left over {when}, est. from what I read {read}",
   "pp.monitoring.foot.read": "Read {when}",
   "pp.monitoring.foot.old": "Not read again since {when}",
   "pp.monitoring.foot.again": "Read now",

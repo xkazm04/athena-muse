@@ -55,6 +55,7 @@ export const protoMonitoring = {
   "pp.monitoring.foot.plan": "استخدام للاشتراكات قيمته {sum}",
   "pp.monitoring.foot.calls": { zero: "لا استدعاءات", one: "استدعاء واحد", two: "استدعاءان", few: "{n} استدعاءات", many: "{n} استدعاءً", other: "{n} استدعاء" },
   "pp.monitoring.foot.unused": "سيبقى {share} من {way} {when}، تقديرًا",
+  "pp.monitoring.foot.unused.old": "سيبقى {share} من {way} {when}، تقديرًا مما قرأته {read}",
   "pp.monitoring.foot.read": "قُرئ {when}",
   "pp.monitoring.foot.old": "لم يُقرأ مجددًا منذ {when}",
   "pp.monitoring.foot.again": "اقرأ الآن",
