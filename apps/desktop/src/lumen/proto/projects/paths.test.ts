@@ -9,7 +9,7 @@ import { farOf, stepsAt, strandOf, waysOf } from "./paths";
 
 const road = (done: number, all: number): ReadingStep[] => Array.from({ length: all }, (_, i) => ({ text: `Step ${i}`, state: i < done ? "done" : i === done ? "now" : "ahead" }));
 const project = (id: string, done: number, all: number, more: Partial<SpaceSummary> = {}) =>
-  itemOf(aProject({ id, name: `Project ${id}`, used: at(9, 60), updated: at(9, 60), reading: { category: "x", category_by: "athena", stand: "It goes.", steps: road(done, all), steps_by: "athena", goals: [], at: at(9), by: "scripted", stale: false } as SpaceSummary["reading"], ...more }), NOW);
+  itemOf(aProject({ id, name: `Project ${id}`, used: at(9, 60), updated: at(9, 60), reading: { category: "x", category_by: "athena", stand: "It goes.", steps: road(done, all), steps_by: "athena", goals: false, at: at(9), by: "scripted", stale: false } as SpaceSummary["reading"], ...more }), NOW);
 const pending = { total: 1, cards: 1, drafts: 0, unknown: 0, overdue: 0, routines: 0 };
 const life = (kinds: number, each: number, waits: number): Group[] =>
   Array.from({ length: kinds }, (_, k) => ({ name: `Kind ${k}`, waits: waits, items: Array.from({ length: each }, (_, i) => project(`${k}-${i}`, i % 4, 4 + (i % 3), i < waits ? { pending } : {})) }));

@@ -82,14 +82,15 @@ export function waysOf(groups: readonly Group[], w: number, h: number, edge: num
   const [begin, end] = [parts + bend, meets - bend];
 
   const lanes = groups.map((group) => ({ group, items: group.items.filter((i) => !isOver(i)).sort(byFar) }));
-  const firsts = new Set(groups.flatMap((g) => g.items.find((i) => i.life === "waits")?.id ?? []));
-  const plans = lit ? [(i: Item): Speaks => (lit.has(i.id) ? 1 : 0)] : [...PLANS, (i: Item): Speaks => (firsts.has(i.id) ? 1 : 0)];
   const letters = inLetters(1);
   const at = (t: number): Sizes => Object.fromEntries((Object.keys(TIGHT) as (keyof Sizes)[]).map((k) => [k, (TIGHT[k] + (ROOMY[k] - TIGHT[k]) * t) * (k === "quiet" || k === "gap" ? 1 : letters)])) as unknown as Sizes;
   const laneHigh = (items: readonly Item[], says: (i: Item) => Speaks, s: Sizes) => Math.max(s.kind, items.reduce((all, i) => all + highOf(says(i), s), 0));
   const total = (says: (i: Item) => Speaks, s: Sizes) => lanes.reduce((all, l) => all + laneHigh(l.items, says, s), 0) + s.gap * Math.max(0, lanes.length - 1);
+  const firsts = new Set(groups.flatMap((g) => g.items.find((i) => i.life === "waits")?.id ?? []));
+  const first = (i: Item): Speaks => (firsts.has(i.id) ? 1 : 0);
   const tight = at(0.12);
-  const says = plans.find((p) => total(p, tight) <= h) ?? plans[plans.length - 1]!;
+  const least = PLANS[PLANS.length - 1]!;
+  const says = lit ? (i: Item): Speaks => (lit.has(i.id) ? 1 : 0) : (PLANS.find((p) => total(p, tight) <= h) ?? (total(least, at(0)) <= h ? least : first));
   // as roomy as the field allows, and where even the least is too much, everything gives way alike
   let [low, high] = [0, 1];
   for (let i = 0; i < 18; i++) {

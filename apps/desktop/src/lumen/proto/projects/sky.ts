@@ -422,6 +422,8 @@ const DEPTHS = [
  *  the dark cloud every eye finds there, and its bright places. */
 const MILK = 0.2;
 const CLOUD = 0.022;
+/** Her words over the sky reach so far across the window. */
+const SPOKEN = 0.46;
 
 export interface Ground {
   px: number;
@@ -444,6 +446,8 @@ export function groundOf(w: number, h: number): Ground[] {
         if (Math.abs(off - cloud) < CLOUD * (1 + Math.sin(a * 23)) || next() > 0.62 + 0.38 * Math.sin(a * 13 + off * 20)) continue;
         y = 0.94 - a * 0.88 + off;
       }
+      // the larger ones are not where she speaks: one of them in a line of words is a speck on a letter
+      if (px > 1.5 && a < SPOKEN && y * h > frameOf(h).bar && y * h < topOf(h)) continue;
       path += `M${(a * w).toFixed(1)} ${(y * h).toFixed(1)}h0`;
     }
     return { px, light, path };
