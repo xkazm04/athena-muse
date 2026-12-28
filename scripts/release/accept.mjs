@@ -21,7 +21,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { IDENTITY, PROGRAM, filesIn, hostArch, readJson, sha256, sizeOf } from "./cells.mjs";
 import { machineOf } from "./pe.mjs";
-import { TASK, callerAt, cameFrom, found, hasTask, isRunning, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
+import { TASK, callerAt, cameFrom, crashOf, found, hasTask, isRunning, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
 
 /** An installer or uninstaller that takes longer has stopped at something. */
 const INSTALL_MS = 10 * 60_000;
@@ -208,10 +208,19 @@ async function start() {
   // app's identity, unless the browser is told otherwise
   if (opt.spoil !== "profile") bare.WEBVIEW2_USER_DATA_FOLDER = profile;
   Object.assign(bare, { PATH: join(windows, "System32"), ATHENA_DATA_DIR: data, ATHENA_ENGINE: "scripted", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${door}` });
-  app = spawn(program, [], { env: bare, cwd: temp, stdio: "ignore" });
+  const since = new Date();
+  let last = "";
+  app = spawn(program, [], { env: bare, cwd: temp, stdio: ["ignore", "ignore", "pipe"] });
   app.once("error", () => undefined);
+  app.stderr.on("data", (b) => (last = `${last}${b}`.slice(-1500)));
+  const ended = async () => {
+    const code = app.exitCode;
+    // Windows writes a crash down a moment after it
+    const crash = code > 255 ? await until("a record of the crash", 15_000, () => crashOf(`${PROGRAM}.exe`, since)).catch(() => "Windows wrote nothing down") : "";
+    return [`the program ended with ${code === null ? code : `0x${code.toString(16)}`}`, crash, last.trim()].filter(Boolean).join("; ");
+  };
   const said = await until("a window with the service behind it", START_MS, async () => {
-    must(app.pid && app.exitCode === null, `the program ended with ${app.exitCode}`);
+    if (!app.pid || app.exitCode !== null) throw new Error(await ended());
     return inPage(door, `window.__TAURI_INTERNALS__?.invoke("daemon_info").then((d) => ({ url: d.url, token: d.token }), (e) => ({ why: e.why, words: e.words }))`);
   });
   must(!said.why, `the window says the service is not there (${said.why}): ${said.words}`);

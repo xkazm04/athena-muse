@@ -32,6 +32,13 @@ export const runningFrom = (folder) =>
     .filter((p) => under(p.ExecutablePath, folder))
     .map((p) => ({ pid: p.ProcessId, parent: p.ParentProcessId, path: p.ExecutablePath }));
 
+/** What Windows wrote down about a crash of `program` since `since`: the part of it that failed, and where. */
+export const crashOf = (program, since) =>
+  asked(
+    `@(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = [DateTime]::Parse('${since.toISOString()}') } -ErrorAction SilentlyContinue | ` +
+      `Where-Object { $_.Properties[0].Value -eq '${program}' } | ForEach-Object { ($_.Properties | Select-Object -First 8 | ForEach-Object { [string]$_.Value }) -join ' ' })`,
+  )[0] ?? null;
+
 /** Whether a process still runs. */
 export const isRunning = (pid) => asked(`@(Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })`).length > 0;
 

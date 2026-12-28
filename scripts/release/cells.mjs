@@ -83,15 +83,30 @@ export function runLogged(cmd, args, log, options = {}) {
 /** Windows' own tar: Git's, which may come first on the path, reads `C:` as another computer's name. */
 export const TAR = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
 
+/** What an address answers. A line that breaks is tried again twice; an answer that says no is one. */
+async function download(url) {
+  for (let left = 2; ; left--) {
+    try {
+      const answer = await fetch(url, { headers: { "User-Agent": "athena-release" } });
+      if (answer.status < 500 || !left) {
+        if (!answer.ok) throw Object.assign(new Error(`${url} answered ${answer.status}`), { final: true });
+        return Buffer.from(await answer.arrayBuffer());
+      }
+    } catch (e) {
+      if (e.final) throw e;
+      if (!left) throw new Error(`${url} could not be read: ${e.cause?.message ?? e.message}`);
+    }
+    await new Promise((done) => setTimeout(done, 3000));
+  }
+}
+
 /** `url` in the cache, held to its hash each time it is used: what is there may be from another day. */
 export async function fetched(url, hash) {
   const file = join(RELEASE, "cache", `${hash.slice(0, 16)}-${decodeURIComponent(url.split("/").at(-1))}`);
   if (!existsSync(file) || sha256(file) !== hash) {
     mkdirSync(dirname(file), { recursive: true });
-    const answer = await fetch(url, { headers: { "User-Agent": "athena-release" } });
-    if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
     const part = `${file}.${process.pid}.part`;
-    writeFileSync(part, Buffer.from(await answer.arrayBuffer()));
+    writeFileSync(part, await download(url));
     const got = sha256(part);
     if (got !== hash) throw new Error(`${url} is not what was pinned: ${got}, not ${hash}`);
     renameSync(part, file);
