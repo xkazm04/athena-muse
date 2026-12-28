@@ -337,7 +337,7 @@ describe("the river", () => {
 
   it("comes near to a day, goes to the one before it, and back", async () => {
     await book("three");
-    await click(day(/^Monday, December 28\. I wrote a page\. I did 2 things\. Learned of you, one thing$/));
+    await click(day(/^Monday, December 28\. I wrote a page\. I did 2 things: waits for you\. Learned of you, one thing$/));
     expect(screen.getByRole("region", { name: "Monday, December 28" })).toBeTruthy();
     expect((button("Day after") as HTMLButtonElement).disabled).toBe(true);
     await click(button("Day before"));
@@ -365,5 +365,26 @@ describe("the river", () => {
     expect(stands()).not.toBe(was);
     await click(button("Back to today"));
     expect(stands()).toBe(was);
+  });
+
+  it("says the marks of a day in words where it is pointed at, and names those that are in the window", async () => {
+    await book("three");
+    const said = () => [...(document.querySelector(".lm-pp-book-said")?.children ?? [])].map((c) => c.textContent);
+    const line = [...document.querySelectorAll(".lm-pp-book-marks > span")].map((c) => c.textContent);
+    // no moon, no triangle and no ring in these weeks, so they are not named
+    expect(line).toEqual(["kept in memory", "waits for you", "wrote a page", "learned of you"]);
+    expect(said()).toEqual([]);
+    await act(async () => void fireEvent.pointerOver(day(/^Monday, December 28/).querySelector(".lm-pp-book-stack i")!));
+    expect(said()).toEqual(["Today", "waits for you", "wrote a page", "learned of you"]);
+    await act(async () => void fireEvent.pointerLeave(document.querySelector(".lm-pp-book-field")!));
+    expect(said()).toEqual([]);
+  });
+
+  it("says the marks of the day the arrows stand on, also to who only hears it", async () => {
+    vi.mocked(api.alone).mockResolvedValue({ items: [1, 2].map((n) => done({ id: `run${n}`, kind: "run", at: at(27, n) })).concat(done({ id: "bad", kind: "action", outcome: "failed", at: at(27) })), more: false });
+    await book("three");
+    await press("ArrowLeft");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Sunday, December 27. I did 3 things: worked in the night ×2 and did not work");
+    expect(document.querySelector(".lm-pp-book-said")?.textContent).toMatch(/worked in the night ×2did not work$/);
   });
 });

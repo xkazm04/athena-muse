@@ -12,7 +12,7 @@ import { writeAsk } from "../../shell/state";
 import { useNow } from "../../home/now";
 import { frameOf } from "../../home/poses";
 import { hourWord } from "../../home/words";
-import { clockOf, dateFormat } from "../../locale/format";
+import { clockOf, dateFormat, andList } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { Inside, NAME, type Theme, THEMES } from "./inside";
 import { came, crestOf, type Day, dayAfter, dayKey, daysBetween, didOn, emptyDay, type Laid, learnedOn, layRows, type Learned, matters, noonOf, PAGE_HOURS, type PageHours, spanOf, wholeFrom } from "./model";
@@ -57,6 +57,8 @@ interface Bed {
   wide: number;
   high: number;
   name: number;
+  /** The line that names the marks, over the stones. */
+  marks: number;
 }
 function bedFor(w: number, h: number, letters: number): Bed {
   const [ahead, wide, high] = [AHEAD * letters, WIDE * letters, HIGH * letters];
@@ -67,7 +69,8 @@ function bedFor(w: number, h: number, letters: number): Bed {
   const line = Math.round(top + room * 0.56);
   const edge = Math.max(28, w * 0.05);
   const learned = line + 38;
-  return { edge, px: (w - 2 * edge - ahead) / SPAN, end: edge + ahead, line, crest: line - top - TOLD * high - 14, told: top, learned, rows: Math.max(2, Math.floor((foot - stones - 10 - learned) / high)), stones, wide, high, name: NAME_PX * letters };
+  const marks = 26 * letters;
+  return { edge, px: (w - 2 * edge - ahead) / SPAN, end: edge + ahead, line, crest: line - top - TOLD * high - 14, told: top, learned, rows: Math.max(1, Math.floor((foot - stones - marks - 6 - learned) / high)), stones, wide, high, name: NAME_PX * letters, marks };
 }
 
 export default function Three(props: StageProps) {
@@ -134,6 +137,12 @@ export default function Three(props: StageProps) {
   useLayoutEffect(() => {
     field.current?.querySelectorAll<HTMLElement>("[data-back]").forEach((p) => p.toggleAttribute("data-out", Number(p.dataset.back) > ago + SPAN - 1));
   });
+  /** The day whose marks are said: the one that is pointed at, or the one the keyboard is on, whichever came last. */
+  const [over, setOver] = useState<string | null>(null);
+  const [held, setHeld] = useState<string | null>(null);
+  const said = over ?? held;
+  const dayOf = (e: { target: EventTarget }) => (e.target as Element).closest<HTMLElement>(".lm-pp-book-col")?.dataset.day ?? null;
+  const seen = useMemo(() => marksOf([...leaves.values()].filter((d) => d.key >= from && d.key <= to)), [leaves, from, to]);
   useEscape(day || open ? () => (setDay(null), setOpen(null)) : null);
 
   const opener = useRef("");
@@ -142,6 +151,8 @@ export default function Three(props: StageProps) {
     opener.current = `.lm-pp-book-col[data-day="${key}"]`;
     setAt(key);
     setDay(key);
+    setOver(null);
+    setHeld(null);
   }, []);
   const show = (theme: Theme, of: string | null = null) => {
     opener.current = of ? `.lm-pp-book-stones [data-fact="${of}"]` : `.lm-pp-book-head [data-theme="${theme}"]`;
@@ -149,7 +160,7 @@ export default function Three(props: StageProps) {
     setOpen(theme);
   };
   const standing = facts.data?.standing ?? [];
-  const style = { "--lm-bk-edge": `${bed.edge}px`, "--lm-bk-line": `${bed.line}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-top": `${frameOf(h).bar}px`, "--lm-bk-stones": `${bed.stones}px`, "--lm-bk-learned": `${bed.learned}px`, "--lm-bk-ahead": `${bed.end - bed.edge}px` } as CSSProperties;
+  const style = { "--lm-bk-edge": `${bed.edge}px`, "--lm-bk-line": `${bed.line}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-top": `${frameOf(h).bar}px`, "--lm-bk-stones": `${bed.stones}px`, "--lm-bk-learned": `${bed.learned}px`, "--lm-bk-ahead": `${bed.end - bed.edge}px`, "--lm-bk-marks": `${bed.marks}px` } as CSSProperties;
 
   return (
     <div className="lm-pp lm-pp-book" data-lm-pp="book" data-v="three" data-near={day || open ? "" : undefined} style={style}>
@@ -160,10 +171,11 @@ export default function Three(props: StageProps) {
         <Whole key={open} theme={open} fact={fact} days={days} now={now} onBack={() => setOpen(null)} onOther={(to) => show(to)} />
       ) : (
         <>
-          <div className="lm-pp-book-field" onWheel={wheel} {...drag}>
+          <div className="lm-pp-book-field" data-said={said ? "" : undefined} onWheel={wheel} onPointerOver={(e) => setOver(dayOf(e))} onPointerLeave={() => setOver(null)} onFocus={(e) => e.target.matches(":focus-visible") && (setHeld(dayOf(e)), setOver(null))} onBlur={() => setHeld(null)} {...drag}>
             <i className="lm-pp-book-river" aria-hidden="true" />
             <div ref={field} className="lm-pp-book-days" role="group" aria-label={t("pp.book.three.days")}>
               <World days={leaves} today={today} now={now} bed={bed} chunk={Math.round(ago / CHUNK) * CHUNK} at={at} mirror={mirror} onDay={come} />
+              {said ? <Said day={leaves.get(said) ?? emptyDay(said)} now={now} back={daysBetween(said, today)} ago={ago} bed={bed} w={w} /> : null}
             </div>
           </div>
           <Head book={book} from={from} to={to} whole={whole <= from} now={now} today={today} ago={ago} onOpen={show} onToday={() => (setAt(today), go(0))} />
@@ -172,6 +184,11 @@ export default function Three(props: StageProps) {
               <p>{t("pp.book.new")}</p>
               <p>{t("pp.book.new.why")}</p>
             </div>
+          ) : null}
+          {seen.length ? (
+            <p className="lm-pp-book-marks" aria-hidden="true">
+              <Marks all={seen} />
+            </p>
           ) : null}
           <Stones standing={standing} known={facts.data !== null} onOpen={(id) => show("us", id)} />
         </>
@@ -294,7 +311,7 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
         </p>
       ))}
       {dots.filter(({ at }) => at / px >= -final && at / px <= -first).map(({ of, at }) => (
-        <i key={of.key} className="lm-pp-book-drop" style={{ insetInlineEnd: end - at }} />
+        <i key={of.key} className="lm-pp-book-mark" data-mark="learned" style={{ insetInlineEnd: end - at }} />
       ))}
       {keys.map((key) => {
         const day = days.get(key);
@@ -306,7 +323,7 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
           <button key={key} type="button" className="lm-pp-book-col" data-day={key} data-page={day?.page ? "" : undefined} tabIndex={key === at ? 0 : -1} style={{ ...style(key), inlineSize: px, marginInlineEnd: -px / 2 }} aria-label={nameOf(key, day, now)} onClick={() => onDay(key)}>
             <span className="lm-pp-book-stack" aria-hidden="true">
               {marks.map((i, n) => (
-                <i key={i.id} data-kind={i.kind} data-outcome={i.outcome} style={{ insetBlockEnd: 12 + n * gap }} />
+                <i key={i.id} className="lm-pp-book-mark" data-mark={markOf(i)} style={{ insetBlockEnd: 12 + n * gap }} />
               ))}
             </span>
             <i className="lm-pp-book-light" aria-hidden="true" />
@@ -324,7 +341,54 @@ const World = memo(function World({ days, today, now, bed, chunk, at, mirror, on
 function nameOf(key: string, day: Day | undefined, now: number): string {
   const n = came(didOn(day)).length;
   const learned = learnedOn(day).filter((l) => l.how !== "gone").length;
-  return [dayTitle(key, now), day?.page ? t("pp.book.three.wrote") : "", n ? t("pp.book.did.n", { n }) : "", learned ? t("pp.book.you.learned", { n: learned }) : ""].filter(Boolean).join(". ");
+  const marks = marksOf(day ? [day] : []).filter(({ mark }) => mark !== "page" && mark !== "learned");
+  return [dayTitle(key, now), day?.page ? t("pp.book.three.wrote") : "", n ? t("pp.book.did.n", { n }) + (marks.length ? `: ${andList(marks.map(wordsOf))}` : "") : "", learned ? t("pp.book.you.learned", { n: learned }) : ""].filter(Boolean).join(". ");
+}
+
+/** The marks of the river, in the order they are named. */
+const MARKS = ["run", "memory", "action", "failed", "waiting", "page", "learned"] as const;
+type Mark = (typeof MARKS)[number];
+interface Counted {
+  mark: Mark;
+  n: number;
+}
+/** How it ended says more than what kind it was, where it ended badly or waits. A schedule has a mark only then. */
+const markOf = (i: AloneItem): Mark => (i.outcome === "failed" || i.outcome === "waiting" ? i.outcome : i.kind === "schedule" ? "waiting" : i.kind);
+
+/** The marks these days have, each with how often. */
+function marksOf(days: readonly Day[]): Counted[] {
+  const n = new Map<Mark, number>();
+  const add = (mark: Mark, by: number) => by && n.set(mark, (n.get(mark) ?? 0) + by);
+  for (const d of days) {
+    for (const i of matters(came(didOn(d))).filter(isTelling)) add(markOf(i), 1);
+    add("page", d.page ? 1 : 0);
+    add("learned", learnedOn(d).filter((l) => l.how === "kept" || l.how === "changed").length);
+  }
+  return MARKS.flatMap((mark) => (n.has(mark) ? [{ mark, n: n.get(mark) as number }] : []));
+}
+const wordsOf = ({ mark, n }: Counted) => (n > 1 ? t("pp.book.mark.times", { what: t(`pp.book.mark.${mark}`), n }) : t(`pp.book.mark.${mark}`));
+
+/** Each mark as it is drawn, and what it says; `counted` with how often. */
+function Marks({ all, counted }: { all: readonly Counted[]; counted?: boolean }) {
+  return all.map((m) => (
+    <span key={m.mark}>
+      <i className="lm-pp-book-mark" data-mark={m.mark} />
+      {counted ? wordsOf(m) : t(`pp.book.mark.${m.mark}`)}
+    </span>
+  ));
+}
+
+/** Under the day that is pointed at: its name, and its marks in words. It leans to the side that has room, so that it never
+ *  leaves the window. */
+function Said({ day, now, back, ago, bed, w }: { day: Day; now: number; back: number; ago: number; bed: Bed; w: number }) {
+  const room = w - 2 * bed.edge;
+  const along = Math.max(0, Math.min(room, bed.end - bed.edge + (back - ago) * bed.px));
+  return (
+    <p className="lm-pp-book-said" aria-hidden="true" style={{ insetInlineEnd: bed.edge + along + ago * bed.px, maxInlineSize: room, "--lm-bk-lean": `${(along / room) * 100}%` } as CSSProperties}>
+      <b>{dayName(day.key, now)}</b>
+      <Marks all={marksOf([day])} counted />
+    </p>
+  );
 }
 
 /** A look of a schedule is told by the height of its day; a night's work, a step into the world, what she kept, and what
