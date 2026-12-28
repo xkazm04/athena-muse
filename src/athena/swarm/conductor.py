@@ -891,7 +891,8 @@ class Conductor:
             seen.why = said("swarms.try.outside", files=row.some(held))
             return seen
         seen.work, seen.widen = work, tuple(out)
-        seen.patch = git.patch(top, facts["base"], work.commit)
+        around = {} if mine is None else {"around": judge.WHOLE}
+        seen.patch = git.patch(top, facts["base"], work.commit, **around)
         if piece["kind"] == "yardstick":
             there = git.held(top, work.commit)
             run = [f for f in work.files if is_test(f) and f in there]
@@ -907,7 +908,14 @@ class Conductor:
             seen.checks, seen.why = self._pass(sight, kept, piece, work.commit)
         if seen.why is None:
             built = row.built_after(kept, piece)
-            found = judge.review(self._asking(kept), kept.goal_words(), piece, seen.patch, built)
+            found = judge.review(
+                self._asking(kept),
+                kept.goal_words(),
+                piece,
+                seen.patch,
+                built,
+                kept.about(piece["id"]).get("correcting", ""),
+            )
             if isinstance(found, Said):
                 seen.why = found
                 return seen

@@ -306,6 +306,10 @@ def test_corrected_tests_stand_in_the_report_with_before_and_after(made: World) 
     decision = world.swarm().body["decisions"][-1]
     assert decision["what"] == "yardstick" and decision["why"] == "They ask for too much."
     assert decision["before"] == "by t1 1" and decision["after"] == "by t1 2"
+    # who reads them hears what was wrong with the old ones, and what the build is asked for
+    first, *_, anew = [m for m in world.model.told(judge.REVIEW) if "This piece: t1" in m]
+    assert "They ask for too much." in anew and "They ask for too much." not in first
+    assert "src/b1.txt says that b1 is done" in anew
     assert finish(world).swarm().status == "handed_over"
 
 

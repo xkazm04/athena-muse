@@ -26,6 +26,8 @@ from athena.swarm.plan import within
 #: What one review call reads of a change, and how many calls one change may take: a larger one is not read
 #: in part and accepted, it goes back.
 PART_CHARS, PARTS_MAX = 60_000, 4
+#: Lines beside a change to tests: the whole file, since what they do not look at is judged too.
+WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.
 RANK_CHARS = 30_000
 #: The reviewer's words that are kept and handed to the next try.
@@ -200,10 +202,14 @@ def _one(ask: Ask, system: str, user: str) -> SwarmReview:
 
 
 def review(
-    ask: Ask, goal: str, piece: SwarmPiece, patch: str, build: SwarmPiece | None = None
+    ask: Ask, goal: str, piece: SwarmPiece, patch: str, build: SwarmPiece | None = None, wrong: str = ""
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
-    are for."""
+    are for; `wrong`: why they are written anew."""
+    asked = _asked(goal, piece, build)
+    if wrong:
+        about = "The tests that were there were judged wrong, and these replace them. What was wrong:"
+        asked += f"\n{about}\n{wrap_untrusted(redact(wrong), 'wrong')}"
     parts = _parts(patch)
     if len(parts) > PARTS_MAX:
         return said("swarms.try.too_large")
@@ -211,7 +217,7 @@ def review(
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
-        found.append(_one(ask, system, f"{_asked(goal, piece, build)}{of}\n{wrap_untrusted(part, 'change')}"))
+        found.append(_one(ask, system, f"{asked}{of}\n{wrap_untrusted(part, 'change')}"))
         if found[-1]["verdict"] == "again":
             break
     worst = next((v for v in ("again", "unsure") if any(r["verdict"] == v for r in found)), None)
