@@ -24,6 +24,7 @@ from athena import engine as engine_mod
 from athena.calls import Call
 from athena.codes import phrase
 from athena.contracts import (
+    PageActed,
     PageAtWork,
     PageCheckedBody,
     PageFinding,
@@ -140,16 +141,41 @@ def use(daemon: Daemon, space_id: str, n: int) -> PageView:
         if now is not None and used is not None:
             body = now.body
             if runs.theirs(body, used["n"]):
-                body["ready"] = None
-                if now.state == "running":
-                    now.state, now.ended = "done", clock.now_iso()
-            elif n in body["ours"]:
+                _theirs(daemon, space_id)
+                return store.view(daemon, space_id)
+            if n in body["ours"]:
                 if body["ready"] is not None and body["ready"] <= n:
                     body["ready"] = None
                 if before is not None and before["n"] != n:
                     body["line"] = versions.changes(daemon, space_id)[0]["n"]
             runs.put(daemon.store, space_id, now)
     return store.view(daemon, space_id)
+
+
+def undo(daemon: Daemon, space_id: str, n: int) -> PageActed:
+    """Takes line `n` back. When that brings an older page back, the run ends with it."""
+    with daemon.store.tx():
+        back = store.undo(daemon, space_id, n)
+        now, used = runs.get(daemon.store, space_id), versions.used(daemon, space_id)
+        ends = now is not None and used is not None and runs.theirs(now.body, used["n"])
+        if ends:
+            _theirs(daemon, space_id)
+    if ends:
+        _say(daemon, space_id)
+    return back
+
+
+def _theirs(daemon: Daemon, space_id: str) -> None:
+    """The person chose the page that is shown: nothing of the run takes its place, and no more is spent."""
+    with daemon.store.tx():
+        now = runs.get(daemon.store, space_id)
+        if now is not None:
+            now.body["ready"] = None
+            if now.state == "running":
+                now.state, now.ended = "done", clock.now_iso()
+            runs.put(daemon.store, space_id, now)
+    for live in _mine(daemon, space_id):
+        live.stop.set()
 
 
 def at_work(daemon: Daemon) -> PagesAtWork:
@@ -216,14 +242,24 @@ def checked(daemon: Daemon, space_id: str, n: int, body: PageCheckedBody) -> Pag
 
 
 def _faults(found: Iterable[PageFinding]) -> dict[str, int]:
-    """The checks that failed, and how much each found."""
-    return {f["check"]: f.get("line", "").count(" | ") + 1 for f in found if f["ok"] == "no"}
+    """The checks that failed, and how much each found: the window names the first eight and says how many
+    more there are (`lumen/pages/frame/checks/look.ts`)."""
+    out: dict[str, int] = {}
+    for f in found:
+        if f["ok"] == "no":
+            named, _, more = f.get("line", "").partition(" | and ")
+            rest = more.removesuffix(" more")
+            out[f["check"]] = named.count(" | ") + 1 + (int(rest) if rest.isdigit() else 0)
+    return out
 
 
 def better(new: list[PageFinding], old: list[PageFinding]) -> bool:
     """Whether a mend is worth taking: fewer checks fail, or as many with less in them. One that failed before
     and was not tried now counts as failing still."""
     was, now = _faults(old), _faults(new)
+    for f in old:  # what nobody had tried before says nothing of the mend
+        if f["ok"] == "not_tried":
+            now.pop(f["check"], None)
     for f in new:
         if f["ok"] == "not_tried" and f["check"] in was:
             now[f["check"]] = was[f["check"]]

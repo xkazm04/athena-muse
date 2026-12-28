@@ -102,6 +102,28 @@ test("a page that is all right is let through and tried whole", async () => {
   assert.deepEqual(wrong(used), []);
   assert.deepEqual(used.found.filter((f) => f.ok === "not_tried"), []);
 });
+// Whether a page may be shown: checks.opens.
+const VIEWS = (n, broken = "") => `<h1>Rooms</h1><script>
+const { el } = athena, names = Array.from({ length: ${n} }, (_, i) => "room" + (i + 1));
+athena.views({
+  home: () => el("main", el("h1", "Rooms"), names.map((r) => el("button", { "data-opens": r }, r))),
+  ...Object.fromEntries(names.map((r) => [r, () => { ${broken} return el("section", el("h1", r)); }])),
+}, Object.fromEntries(names.map((r) => [r, r])));
+</script>`;
+test("a page may be shown when it opens, throws nothing, and every place on it comes up, however many there are", async () => {
+  lay();
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+  d.lay({ case: example().case, html: VIEWS(16) });
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+  d.lay({ case: example().case, html: VIEWS(16, 'if (r === "room16") names[99].length;') });
+  assert.equal((await tried("opens")).found.find((f) => f.check === "errors").ok, "no");
+});
+test("a figure that is not the signed one keeps a page back, small words do not, and a notice of the browser is no error", async () => {
+  lay(SEEN.figures);
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok === "no").map((f) => f.check), ["figures"]);
+  lay(SEEN.small, ["athena.on(draw); draw();", 'athena.on(draw); draw(); { let n = 0; new ResizeObserver(() => { if (n++ < 3) $("news").style.paddingTop = n * 5 + "px"; }).observe($("news")); }']);
+  assert.deepEqual((await tried("opens")).found.filter((f) => f.ok !== "yes"), []);
+});
 test("that takes 12 seconds to look at and 45 to use, on a computer with nothing else to do", { skip: !process.env.ATHENA_TIMED }, async () => {
   lay();
   const [seen, used] = [await check(w, "look"), await check(w, "use")];

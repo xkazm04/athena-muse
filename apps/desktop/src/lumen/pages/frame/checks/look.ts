@@ -98,16 +98,44 @@ export function heard(found: Findings<LookName>, where: string, room: Room): voi
   found.add("unpressed", where, room.heard.flatMap((m) => (m.type === "unpressed" ? [m.of] : m.type === "act" ? ["a record"] : [])));
 }
 
-/** So many views are opened one after the other, and no deeper than this. */
+/** Whether a page can be shown at all: it comes up, throws nothing, writes nothing by itself, every place on it opens, and
+ *  what was signed is right. */
+export const OPENS_S = 15;
+const FIRST = ["errors", "hangs", "unpressed", "lists", "figures", "kept_from"] as const;
+
+export async function opens(eye: Eye, seconds = OPENS_S): Promise<{ found: PageFinding[]; seconds: number }> {
+  const found = new Findings<LookName>(LOOKS), from = performance.now();
+  const over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted;
+  const all = (Object.keys(LOOKS) as LookName[]).filter((n) => !(FIRST as readonly string[]).includes(n));
+  const room = await openRoom(eye, { trial: "today" }, DESK);
+  let late: string[] = [];
+  if (room === "hangs") found.add("hangs", "", ["it did not come up"]);
+  else if (room === "late") late = ["the page itself"];
+  else {
+    try {
+      put(found, "", await room.ask<Seen>("look", { first: true }), room, all);
+      if (!found.fault("hangs")) late = (await everyView(found, room, over, all, Infinity)).late;
+    } finally {
+      room.end();
+    }
+  }
+  const gate = found.all().filter((f) => (FIRST as readonly string[]).includes(f.check));
+  // a page that broke has nothing more to tell; one there was no time for says nothing of itself
+  if (!gate.some((f) => f.ok === "no")) gate.push(late.length ? { check: "places", ok: "not_tried", line: `Not opened: ${late.join(" | ")}` } : { check: "places", ok: "yes" });
+  return { found: gate, seconds: Math.round((performance.now() - from) / 100) / 10 };
+}
+
+/** So many views are looked at one after the other, and no deeper than this. Whether a page may be shown rests on all of
+ *  them: a limit of ours is no fault of the page and none of the computer. */
 const VIEWS_MAX = 12, DEEP = 3;
 interface Doors { views: string[]; papers: string[]; at: string; ids: string[] }
 const nameOf = (id: string) => (id.startsWith("take:") ? id : id.split(":")[0]!);
 
 /** Opens each view once, from what stands there, and each paper. What no press leads to today is named, not guessed. */
-async function everyView(found: Findings<LookName>, room: Room, over: () => boolean): Promise<string[]> {
+async function everyView(found: Findings<LookName>, room: Room, over: () => boolean, but: readonly LookName[] = [], most = VIEWS_MAX): Promise<{ late: string[]; never: string[] }> {
   const home = await room.ask<Doors>("doors");
-  if (!home) return ["the views below the first"];
-  if (!home.views.length) return [];
+  if (!home) return { late: ["the views below the first"], never: [] };
+  if (!home.views.length) return { late: [], never: [] };
   const known = new Set(["home"]), ways: string[][] = [], late: string[] = [];
   const add = (ids: readonly string[], path: string[]) => {
     for (const id of ids) if (path.length < DEEP && !known.has(nameOf(id))) {
@@ -116,19 +144,19 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
     }
   };
   add(home.ids, []);
-  for (let n = 0; ways.length && n < VIEWS_MAX && !over(); n++) {
+  for (let n = 0; ways.length && n < most && !over(); n++) {
     const path = ways.shift()!, id = path.at(-1)!;
     const went = await room.ask<{ at: string }>("go", { path });
     if (!went) late.push(id);
     else if (went.at === id) {
-      put(found, id, await room.ask<Seen>("look", {}), room, []);
+      put(found, id, await room.ask<Seen>("look", {}), room, but);
       const doors = await room.ask<Doors>("doors");
       if (!doors) late.push(`what "${id}" opens`);
       add(doors?.ids ?? [], path);
     } else heard(found, id, room);
   }
   const never = [...home.views, ...home.papers.map((p) => `take:${p}`)].filter((name) => !known.has(name));
-  return [...late, ...ways.map((w) => w.at(-1)!), ...never];
+  return { late: [...late, ...ways.map((w) => w.at(-1)!)], never };
 }
 
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
@@ -168,7 +196,10 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
       put(found, "right to left", await see(room), room, ["small", "lying", "pale", "nameless", "keys", "veiled", "bare", "beside", "turned", "bad", "lists", "figures", "unmarked", "kept_from", "typed_in", "minus", "raw"]);
     }),
     () => one("everything drafted", { trial: "drafts" }),
-    () => one("", { trial: "today" }, async (room) => void missed.push(...(await everyView(found, room, over)))),
+    () => one("", { trial: "today" }, async (room) => {
+      const { late, never } = await everyView(found, room, over);
+      missed.push(...late, ...never);
+    }),
     () => one("no records", { trial: "empty" }, async (room) => {
       // a name out of the records that stands there without them was typed into the page
       const all = await Promise.race([names, new Promise<null>((done) => setTimeout(() => done(null), 4000))]);

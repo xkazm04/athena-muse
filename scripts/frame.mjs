@@ -17,6 +17,9 @@
 //   node scripts/frame.mjs real       a page in its project: opened from the project, a field changed on its record, Undo,
 //                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
 //                                     where there are any, drawings.json and says.json; without it the kept example
+//   node scripts/frame.mjs writing    from the signature to a page: the plain view, the first draft, the mend behind it, while
+//                                     somebody types; `--page <folder>` as above, with mend.txt (scripts/frame_fixture.py).
+//                                     `--engine claude_code` asks that model for real, for real money; `--minutes 30`
 //   node scripts/frame.mjs print      a sheet a page drew, on paper: alone, on A4, and never on the screen
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
@@ -31,7 +34,7 @@ import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs
 import { example, startPage, throwaway } from "./frame_stage.mjs";
 import { PIECES } from "../tests/pages/pieces.mjs";
 
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" }, page: { type: "string", default: "" } } });
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" }, page: { type: "string", default: "" }, engine: { type: "string", default: "scripted" }, minutes: { type: "string", default: "9" } } });
 const [word = "ways"] = positionals;
 const OUT = join(ROOT, "runs", "frame");
 mkdirSync(OUT, { recursive: true });
@@ -39,10 +42,10 @@ const DESKTOP = join(ROOT, "apps", "desktop");
 const PORT = Number(opt.port);
 
 /** The app, with a DevTools door, on a folder of this run. */
-async function startApp({ args = "", ways = false, laid = null } = {}) {
+async function startApp({ args = "", ways = false, laid = null, sign = "", port = 0 } = {}) {
   const data = throwaway("frame");
   if (laid) cpSync(laid, join(data, "page"), { recursive: true });
-  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid });
+  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways, real: !!laid, sign, port });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
   // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
@@ -853,11 +856,127 @@ async function print() {
   return Object.values(did).every((x) => x.good);
 }
 
-const RUNS = { real, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+/** From the signature to a page that is mended, as a person sees it: what stands on the stage each second, and how long
+ *  each step took. On the scripted engine somebody works on it meanwhile, and nothing they enter may be lost. */
+async function writing() {
+  const scripted = opt.engine === "scripted";
+  let laid = opt.page;
+  if (!laid) {
+    laid = join(throwaway("page"), "page");
+    mkdirSync(laid);
+    const { html, case: told } = example();
+    writeFileSync(join(laid, "case.json"), JSON.stringify(told));
+    writeFileSync(join(laid, "page.html"), html.replace("<style>", "<style>h1{color:#15171d!important}"));
+    writeFileSync(join(laid, "mend.txt"), "<<<<<<< html\n<style>h1{color:#15171d!important}\n=======\n<style>\n>>>>>>>\n");
+  }
+  const s = await startApp({ laid, sign: opt.engine }), { d, w, data } = s, did = {}, steps = [], began = Date.now();
+  const ok = (what, good, more = {}) => ((did[what] = { good: good === true, ...more }), console.log(good === true ? "yes" : "NO ", what, good === true ? "" : JSON.stringify(more).slice(0, 600)));
+  const size = (width, height) => w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const at = `/spaces/${d.space}/page`, view = () => d.ask(at);
+  const shot = async (name) => {
+    for (const [width, height] of [[1280, 720], [1440, 900]]) {
+      await size(width, height);
+      await sleep(700);
+      writeFileSync(join(OUT, `writing-${name}-${width}.png`), Buffer.from((await w.send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+    }
+  };
+  const line = () => w.run(`document.querySelector(".lm-making")?.innerText ?? ""`);
+  await size(1440, 900);
+  writeFileSync(join(data, "page", "sign"), "");
+  await w.until(`1`);
+  for (let i = 0; (await view()).state === "none" && i < 200; i++) await sleep(50);
+  const from = Date.now();
+  let last = "", now = null;
+  const step = async () => {
+    now = await view();
+    const r = now.run ?? {}, key = [r.step, r.n, r.first ? "first" : "", r.ready ? `ready ${r.ready}` : "", `shown ${now.version?.n ?? 0}`, now.version?.drawn ? "scene" : ""].filter(Boolean).join(" ");
+    if (key !== last) {
+      steps.push({ at: Math.round((Date.now() - from) / 100) / 10, key, minutes: r.minutes, cost: now.cost_usd, line: await line() });
+      console.log(JSON.stringify(steps.at(-1)));
+      last = key;
+    }
+    return now;
+  };
+  const till = async (good, what, ms) => {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(250)) if (await good(await step())) return true;
+    throw new Error(`never came: ${what}; ${JSON.stringify(now.run)} ${await line()}`);
+  };
+  const long = Number(opt.minutes) * 60_000;
+  await w.run(`location.hash = "#p/${d.space}/use", 1`);
+  await w.until(`document.querySelector(".lm-plain")`, 30_000);
+  ok("the plain view stands at once, under one line", (await line()).length > 20, { line: await line() });
+  await shot("plain");
+  const typed = "Ask the caretaker";
+  if (scripted) {
+    // somebody begins a line and leaves it half typed: the draft may not come up under their hands
+    await w.run(`(() => { const e = document.querySelector(".lm-plain form input"); e.scrollIntoView({ block: "center" }); e.focus(); return 1; })()`);
+    for (const c of typed) await w.send("Input.insertText", { text: c });
+    await till((v) => v.run.ready, "a draft that may be shown", 90_000);
+    await sleep(6000);
+    ok("a draft waits while something is half typed", !(await view()).version && (await w.run(`document.querySelector(".lm-plain form input").value`)) === typed, { line: await line() });
+    await shot("ready");
+    await w.tap("Enter");
+    await sleep(800);
+    await w.run(`document.activeElement.blur(), 1`);
+  }
+  await till((v) => v.version, "a page that is shown", long);
+  await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+  const shown = Math.round((Date.now() - from) / 1000);
+  if (scripted) ok("what was typed in the plain view is kept", (await d.ask(`${at}/find?words=caretaker`)).found.length === 1);
+  ok("the line says that she is still going through it", /still going/.test(await line()), { line: await line() });
+  await shot("draft");
+  if (scripted) {
+    // a note on the draft, and one that is half typed when the mended page is ready
+    await find(w);
+    const box = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+    const field = await w.run(`(() => { const e = document.querySelector("#p-text"); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + 40, r.y + r.height / 2]; })()`, w.kid());
+    if (field) {
+      await w.press(box[0] + field[0], box[1] + field[1]);
+      for (const c of "On the draft") await w.send("Input.insertText", { text: c });
+      await w.tap("Enter");
+      await sleep(1500);
+      ok("a note on the draft is kept", (await d.ask(`${at}/find?words=draft`)).found.length === 1);
+      await find(w); // the page may have been opened again with its scene
+      await w.press(box[0] + field[0], box[1] + field[1]);
+      for (const c of "Half a") await w.send("Input.insertText", { text: c });
+    }
+    await till((v) => v.run.ready === 2, "a mended page", long);
+    await sleep(6000);
+    ok("a mended page waits while something is half typed", field ? (await view()).version.n === 1 : true, { line: await line() });
+    await shot("better");
+    await w.run(`[...document.querySelectorAll(".lm-making button")][0].click(), 1`);
+    await till((v) => v.version.n === 2, "the mended page", 20_000);
+    await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 60_000);
+    await sleep(1500);
+    ok("the line says that the page changed, with Undo", /improved/.test(await line()) && (await w.run(`[...document.querySelectorAll(".lm-making button")].some((b) => b.innerText === "Undo")`)) === true, { line: await line() });
+    ok("the note on the draft is still there", (await d.ask(`${at}/find?words=draft`)).found.length === 1);
+  } else await till((v) => ["done", "failed", "stopped"].includes(v.run.step) && !v.run.ready, "the end", long);
+  if (scripted) await till((v) => v.run.step === "done", "the end", long);
+  await sleep(2500);
+  await shot("end");
+  await d.ask("/settings/look", { palette: "pearl" });
+  await w.until(`document.documentElement.dataset.palette === "pearl" || document.querySelector('[data-palette="pearl"]')`, 10_000);
+  await sleep(2000);
+  await shot("end-day");
+  if (scripted) {
+    await w.run(`[...document.querySelectorAll(".lm-making button")].find((b) => b.innerText === "Undo")?.click(), 1`);
+    await sleep(1500);
+    await till((v) => v.version.by === "back", `the page before (${await w.run(`document.querySelector(".lm-own__said")?.textContent`)})`, 20_000);
+    ok("Undo brings the page before, and nothing takes its place", !(await view()).run.ready);
+    await w.run(`[...document.querySelectorAll(".lm-own__more button")].find((b) => b.innerText === "Versions").click(), 1`);
+    await w.until(`document.querySelector(".lm-versions li")`, 5000);
+    await shot("versions");
+  }
+  const end = await view(), all = (await d.ask(`${at}/versions`)).versions;
+  written({ began, shown, steps, did, cost: end.cost_usd, versions: all.map((v) => ({ n: v.n, by: v.by, used: v.used, found: v.found.filter((f) => f.ok !== "yes") })), fill: await d.ask(`/spaces/${d.space}/fill`), data });
+  return Object.values(did).every((x) => x.good);
+}
+
+const RUNS = { writing, real, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind
-setTimeout(() => (console.error("this took more than nine minutes"), endAll(), process.exit(1)), 540_000).unref();
+setTimeout(() => (console.error(`this took more than ${opt.minutes} minutes`), endAll(), process.exit(1)), Number(opt.minutes) * 60_000).unref();
 try {
   if (!RUNS[word]) throw new Error(`one of: ${Object.keys(RUNS).join(", ")}`);
   good = await RUNS[word]();

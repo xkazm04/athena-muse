@@ -6,6 +6,7 @@ import type { OwnField, OwnKind, OwnSet, OwnValue, PageActBody, PageActed, PageR
 import { numberFormat } from "../locale/format";
 import { refusal, worded } from "../locale/said";
 import { t } from "../locale/t";
+import { useTyped } from "./quiet";
 import { nameOf, valueWords } from "./saying";
 
 export interface PlainProps {
@@ -24,6 +25,7 @@ function Box({ field, held, records, own, onKeep }: { field: OwnField | OwnValue
   const type = BOXES[field.type], stands = held === undefined || held === null ? "" : String(held);
   const [typed, setTyped] = useState(stands), [why, setWhy] = useState("");
   useEffect(() => setTyped(stands), [stands]);
+  useTyped(typed.trim() !== stands);
   const keep = (value: unknown) => {
     setWhy("");
     onKeep(value).catch((e: unknown) => setWhy(refusal(e, t("frame.not_kept.other"))));
@@ -83,6 +85,7 @@ function One({ kind, record, records, own, onAct }: { kind: OwnKind; record: Pag
 
 function Kind({ kind, records, own, onAct }: { kind: OwnKind; records: PageRecord[]; own: OwnSet; onAct: PlainProps["onAct"] }) {
   const [name, setName] = useState(""), [why, setWhy] = useState("");
+  useTyped(!!name.trim());
   const mine = records.filter((r) => r.kind === kind.key);
   const title = kind.fields.find((f) => f.key === kind.title);
   const add = async () => {

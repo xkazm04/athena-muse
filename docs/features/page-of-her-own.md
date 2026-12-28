@@ -35,9 +35,8 @@ handed over, and changed by words.
   [ADR 0179](../adr/0179-a-page-is-shown-as-soon-as-it-opens-and-mended-behind-it.md). A step is handed a `calls.Call`: the engine, the
   run's limit, its clock and Stop. One model writes (`calls.WRITER`), another reads and mends (`calls.READER`).
 - A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
-- The window's other parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version
-  is shown, `PageView.records` carries the records for the plain view; a page of hers is given them by its frame.
-- The frame stands ([Pages](pages.md)): door, bridge, what it draws itself. No place shows it yet.
+- While no version is shown, `PageView.records` carries the records for the plain view; a page of hers is given them by its frame
+  ([Pages](pages.md)).
 - `pages/CAN.md` is the one text of what a page can do today. The interview, the writer and the box under a page are told
   it (`pages/can.py`), and it changes in the commit that changes what a page can do.
 - `tests/test_pages_packages.py` holds, for each part still to be built, the sentence it is built for, as a test that
@@ -67,3 +66,20 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   amount out of the records typed in, no sum of its own.
 - The larger model writes and mends (`page_model`, `page_mender`: both `reader` in `calls.py`); the smaller one goes on putting in the
   records, for which it was measured.
+
+## From the signature to her page, in the window
+
+- `Making.tsx` stands in the shell, not on the project, so that a page is tried and brought up wherever the person is. It asks what is
+  at work (`pagesAtWork`) when the window opens and at each change, and keeps one page at a time on trial.
+- **Whether it may be shown** (`look.ts`, `opens`): it comes up, throws nothing, writes nothing by itself, every place on it opens and
+  every signed figure and list is right. Everything else (`look`, then `use`) is gone through behind the page that is shown.
+- **When it takes the place.** Only while nobody is at it (`quiet.ts`): nothing half typed and nothing open in the window, and the page
+  answers the question `quiet` with no (a press in the last 3 seconds, words not given, an act on its way, another place than the
+  first, an open dialog). Until then the line offers "Open it now". A press that was on its way to the version before counts
+  where both promise the same (`store.act`).
+- `Progress.tsx` is the slim line above the project: what happens, about how many minutes are left, Stop; that the page changed, with
+  Undo; at the end what is not right or was not tried, in three sentences at most; or what went wrong, with "Try again".
+- `Page.tsx` shows the plain view and what `Filling.tsx` asks until there is a page. After that the questions stand behind
+  "2 questions" and the versions behind "Versions" (`Versions.tsx`), with a way back to each. Going back ends the run.
+- To watch it: `node scripts/frame.mjs writing` walks through all of it on the scripted engine while somebody types, and says how long
+  each step took; `--page <folder>` takes other answers.

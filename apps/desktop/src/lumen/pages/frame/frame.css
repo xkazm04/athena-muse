@@ -301,13 +301,9 @@
   inset: 0;
   z-index: var(--lm-z-texture);
   overflow: clip;
+  /* in sight for the browser, which gives what is hidden no time, and for nobody else */
+  opacity: 0;
   pointer-events: none;
-}
-
-[data-lumen] .lm-ontrial__left {
-  margin: 0;
-  font-size: var(--lm-fs-label);
-  color: var(--lm-ink3);
 }
 
 @media (prefers-reduced-motion: reduce) {

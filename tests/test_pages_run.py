@@ -15,6 +15,7 @@ from athena import clock
 from athena.app import Daemon
 from athena.contracts import PageFinding, PageRow, PageView
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.errors import ApiError
 from athena.own import kinds
 from athena.pages import run, runs, store, versions
 from fill_kit import TALK, made
@@ -170,6 +171,43 @@ def test_an_act_on_the_draft_stands_after_the_mend(daemon: Daemon, engine: Scrip
     assert {r["key"] for r in kinds.records(daemon, space)} >= {"cara", "dan"}
 
 
+def test_a_press_that_was_on_its_way_when_the_page_changed_is_kept(daemon: Daemon, engine: Script) -> None:
+    space = signed(daemon)
+    opens(daemon, space, 1)
+    run.use(daemon, space, 1)
+    store.act(daemon, space, {"n": 0, "says": "Cara comes", "put": [person("cara")]})  # from the plain view
+    tried(daemon, space, 1, no("figures"))
+    opens(daemon, space, 2)
+    tried(daemon, space, 2, *yes("figures"))
+    run.use(daemon, space, 2)
+    store.act(daemon, space, {"n": 1, "says": "Dan comes", "put": [person("dan")]})  # from the draft
+    assert {r["key"] for r in kinds.records(daemon, space)} >= {"cara", "dan"}
+    step_ = {"kind": "step", "key": "late", "fields": {"what": "Late"}}
+    with pytest.raises(ApiError):  # the page promised no steps, and an older version has no more rights
+        store.act(daemon, space, {"n": 1, "says": "A step", "put": [step_]})
+    other = versions.add(daemon, space, "<p>Theirs</p>", PROMISE, by="person", asked="Smaller")["n"]
+    run.use(daemon, space, other)
+    with pytest.raises(ApiError):
+        store.act(daemon, space, {"n": 2, "says": "Eve comes", "put": [person("eve")]})
+
+
+@pytest.mark.parametrize("shown", [False, True])
+def test_who_must_not_know_gets_no_open_question_from_the_windows_own_view(
+    daemon: Daemon, engine: Script, shown: bool
+) -> None:
+    space = made(daemon)
+    run.sign(daemon, space, {**PROMISE, "kept_from": [{"who": "Cara", "what": "the show"}]})
+    if shown:
+        opens(daemon, space, 1)
+        run.use(daemon, space, 1)
+    asked: list[Any] = []
+    with pytest.MonkeyPatch.context() as m:
+        put = kinds.put_own
+        m.setattr(kinds, "put_own", lambda *a, **k: (asked.append(k["bare"]), put(*a, **k))[1])
+        store.act(daemon, space, {"n": 0, "says": "Cara", "put": [person("cara")]})
+    assert asked == [{"person:cara"}]
+
+
 # --- the mend ---------------------------------------------------------------------------------------------
 
 
@@ -207,6 +245,9 @@ def test_what_failed_and_was_not_tried_again_has_not_become_right() -> None:
     assert run.better([*yes("figures"), no("cut")], old)
     assert run.better([{"check": "figures", "ok": "not_tried"}, *yes("cut")], old)
     assert not run.better([{"check": "figures", "ok": "not_tried"}, no("cut")], old)
+    assert run.better([no("cut")], [no("cut"), no("figures")])
+    assert run.better([no("cut"), no("focus")], [*old, {"check": "focus", "ok": "not_tried"}])
+    assert run.better([no("cut", "a | b | and 3 more")], [no("cut", "a | b | and 4 more")])
 
 
 def test_changes_that_do_not_fit_end_the_mending_and_the_page_stays(daemon: Daemon, engine: Script) -> None:
@@ -427,6 +468,23 @@ def test_nothing_takes_the_place_of_a_page_the_person_went_back_to(daemon: Daemo
     assert step(view) == "done" and "ready" not in view["run"]
     assert tried(daemon, space, 1, no("figures"))["version"]["n"] == other
     assert engine.asked.count("mend") == 0
+
+
+def test_taking_the_mended_page_back_ends_the_run_and_what_it_spends(daemon: Daemon, engine: Script) -> None:
+    engine.mends = [change("'One'", "'Two'")]
+    space = signed(daemon)
+    opens(daemon, space, 1)
+    run.use(daemon, space, 1)
+    tried(daemon, space, 1, no("figures"), no("cut"))
+    opens(daemon, space, 2)
+    engine.before = lambda _part: (run.use(daemon, space, 2), undo())[-1]  # while she mends once more
+
+    def undo() -> None:
+        run.undo(daemon, space, store.view(daemon, space)["run"]["line"])
+
+    view = tried(daemon, space, 2, *yes("figures"), no("cut"))
+    assert step(view) == "done" and view["version"]["by"] == "back" and "ready" not in view["run"]
+    assert [v["n"] for v in versions.every(daemon, space)] == [3, 2, 1]
 
 
 def test_a_page_written_anew_is_gone_through_before_it_is_offered(daemon: Daemon, engine: Script) -> None:
