@@ -26,6 +26,17 @@ function fold(line: string): string {
 const escaped = (text: string) => text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 
 /** The days as a calendar file. A time is the clock on the wall wherever it is read; a day without one is a whole day. */
+/** The words of a sheet a page drew, line by line, taken out of what would really leave. */
+export function wordsOf(sheet: string): string {
+  const said = (n: Node): string => {
+    if (n instanceof Text) return n.data.replace(/\s+/g, " ");
+    if (!(n instanceof Element) || /^(script|style|template)$/i.test(n.tagName)) return "";
+    const inside = [...n.childNodes].map(said).join("");
+    return /^(td|th)$/i.test(n.tagName) ? `${inside}\t` : /^(span|b|i|em|strong|small|a|sup|sub|time|bdi)$/i.test(n.tagName) ? ` ${inside}` : `\n${inside}\n`;
+  };
+  return said(new DOMParser().parseFromString(sheet, "text/html").body).replace(/[ \t]*\n[\n \t]*/g, "\n").replace(/ {2,}/g, " ").replace(/ ?\t ?/g, "  ").trim();
+}
+
 export function calendarFile(days: readonly DayOut[], made: Date = new Date(), uid: () => string = () => crypto.randomUUID()): string {
   const stamp = `${made.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
   const next = (day: string, minutes: number) => new Date(Date.parse(`${day}T00:00:00Z`) + minutes * 60_000);

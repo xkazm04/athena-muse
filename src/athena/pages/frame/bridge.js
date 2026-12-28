@@ -36,9 +36,13 @@
   // The window counts a press only while this frame has the keyboard: a press on the page brings it here, whatever her code does.
   const come = own(window.focus, window);
   addEventListener("pointerdown", (e) => { if (e.isTrusted && !here()) come(); }, true);
+  // A page on trial never has the keyboard, or it would take it from the person; where it would stand is kept here instead.
+  let stand = null;
+  if (trial) Object.defineProperty(document, "activeElement", { get: () => (stand?.isConnected ? stand : document.body), configurable: false });
+  if (trial) { const theirs = un(HTMLElement.prototype.blur); Object.defineProperty(HTMLElement.prototype, "blur", { value: function () { if (stand === this) stand = null; theirs(this); }, writable: false, configurable: false }); }
   // Typing that is meant for Athena's own box stays there: the page moves the keyboard only while it has it.
-  for (const P of [HTMLElement, SVGElement, MathMLElement]) { const theirs = un(P.prototype.focus); Object.defineProperty(P.prototype, "focus", { value: function (o) { if (here()) theirs(this, o); }, writable: false, configurable: false }); }
-  { const theirs = un(HTMLDialogElement.prototype.showModal); Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: function () { if (here()) theirs(this); }, writable: false, configurable: false }); }
+  for (const P of [HTMLElement, SVGElement, MathMLElement]) { const theirs = un(P.prototype.focus); Object.defineProperty(P.prototype, "focus", { value: function (o) { if (trial) stand = this; if (here()) theirs(this, o); }, writable: false, configurable: false }); }
+  { const theirs = un(HTMLDialogElement.prototype.showModal); Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: function () { if (here() || trial) theirs(this); }, writable: false, configurable: false }); }
   Object.defineProperty(window, "focus", { value: () => {}, writable: false, configurable: false });
   Object.defineProperty(Document.prototype, "execCommand", { value: () => false, writable: false, configurable: false });
 
@@ -79,14 +83,22 @@
   }, true);
   addEventListener("keydown", (e) => { if (real(e) && !["Shift", "Control", "Alt", "Meta", "Escape", "Tab"].includes(e.key) && !(e.repeat && !e.key.startsWith("Arrow"))) sign("key"); }, true);
   addEventListener("pointerdown", (e) => { if (!real(e)) return; held = true; if (e.pointerType === "mouse" || trial) sign("hand"); }, true);
-  addEventListener("pointerup", (e) => { if (!real(e)) return; if (e.pointerType !== "mouse" && !trial) sign("hand"); release(); }, true);
+  addEventListener("pointerup", (e) => { if (!real(e)) return; if (act?.left) flush(true); if (e.pointerType !== "mouse" && !trial) sign("hand"); release(); }, true);
   addEventListener("pointercancel", (e) => { if (real(e)) release(); }, true);
   addEventListener("dragend", (e) => { if (real(e)) release(); }, true);
   addEventListener("drop", (e) => { if (real(e)) { if (!spare.hand) sign("hand"); release(); } }, true);
   // a list that opened over the page, a paste from a menu, a program that reads the screen aloud: no key and no pointer
   addEventListener("change", (e) => { if (!real(e)) return; if (!spare.key && !spare.hand) sign("hand"); leaving = !!spare.key; later(() => { leaving = false; }, 0); }, true);
   addEventListener("click", (e) => { if (real(e) && e.detail === 0 && !spare.key && !spare.hand && nowMs() - lastSign > 1000) sign("hand"); }, true);
-  function release() { held = false; later(flush, 0); }
+  function release() { held = false; later(flush, 0); later(renew, 0); }
+
+  // Who moves the focus, the keyboard or a pointer: only for the first is a ring drawn (look.css), as in the window (ui/ring.ts).
+  const GOES = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "F6"]);
+  const by = (who) => { if (root.dataset.by !== who) root.dataset.by = who; };
+  by("pointer");
+  addEventListener("pointerdown", (e) => { if (real(e)) by("pointer"); }, true);
+  addEventListener("keydown", (e) => { if (real(e) && GOES.has(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Tab" || !e.target?.closest?.("input,textarea,select,[contenteditable]"))) by("keys"); }, true);
+  addEventListener("keyup", (e) => { if (real(e) && e.key === "Tab") by("keys"); }, true); // came in from the window: it was pressed there
 
   // A second press on the same spot, right after something moved there, is not taken (0.7 s, 12 px).
   let last = null;
@@ -129,7 +141,7 @@
   const text = (x) => String(x ?? "");
   const heard = new Set(), looked = new Set();
   const ring = (all, ...given) => { for (const f of [...all]) { try { f(...given); } catch (e) { send("error", { words: String(e?.message ?? e).slice(0, 300) }); } } };
-  const changed = () => { reckon(); ring(heard); soon(); };
+  const changed = () => { reckon(); ring(heard); again(); soon(); };
   const sight = {}, seen = (kind) => (sight[kind] ??= new Set([...(promise?.reads?.[kind] ?? KINDS[kind].fields.map((f) => f.key)), ...(promise?.changes?.[kind] ?? []), KINDS[kind].title]));
   const WHO = { person: "fromYou", model: "fromDraft", file: "fromFile" };
   const said = (s) => ({ ...s, from: mark(WHO[s.origin.split(":")[0]] ?? "fromElse") });
@@ -149,10 +161,11 @@
   let act = null;
   const may = (kind, what) => { if (promise && !(promise.changes[kind] ?? []).includes(what)) throw new Error(`athena: this page does not say that it changes "${kind}.${what}"`); };
   const change = (op) => {
+    for (const g of giving) gave.add(g);
     if (!act) {
       const fresh = spare.key || spare.hand;
       if (!fresh) { send("unpressed", { of: idOf(op.kind, op.key) }); throw new Error("athena: something is written only when the person presses"); }
-      act = { n: take(), ops: [], says: "", id: 0 }; waiting.push(act);
+      act = { n: take(), ops: [], says: "", id: 0, left: leaving }; waiting.push(act);
       if (leaving) later(() => flush(true), 0); else if (!held) later(flush, 0);
     }
     const id = idOf(op.kind, op.key), i = act.ops.findIndex((o) => idOf(o.kind, o.key) === id), first = act.ops[i];
@@ -228,9 +241,11 @@
     case "records": if (m.all) base = new Map(); into(m.rows, m.removed); changed(); return;
     case "carried": carried.push(m); if (!typing()) carry(); return;
     case "says": spoken = m.words ?? []; soon(); return;
-    case "look": { const { look, dress } = m; theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); soon(); return; }
+    case "look": { const { look, dress } = m; theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); again(); soon(); return; }
     case "day": today = m.day; changed(); return;
     case "yours": invited = m.yours === true || !framed || trial !== ""; return;
+    case "open": open(text(m.to)); return;
+    case "back": stepBack(); return;
     case "try": trying?.(m);
   } };
   // While this runs, `window.event.target` is the port itself, for whoever asks. So nothing is called here that her code could
@@ -241,7 +256,7 @@
   /** What became of something that was put to the person: `what` now, and the last word to whoever waits for it. */
   const answered = (id) => {
     let what = "waiting", done; const end = new PromiseOf((d) => { done = d; });
-    answers.set(id, (w) => { what = w; if (w !== "waiting") { answers.delete(id); done(w); ring(heard); } });
+    answers.set(id, (w) => { what = w; if (w !== "waiting") { answers.delete(id); done(w); ring(heard); again(); } });
     if (trial) later(() => answers.get(id)?.("not_sent"), 0);
     return Object.freeze({ get what() { return what; }, then: (yes, no) => resolveLater(end, yes, no) });
   };
@@ -249,7 +264,7 @@
 
   // ---- words -------------------------------------------------------------------------------------------------------
   // The window sends them in the page's language (`frame.page.*` of its catalog); these are the same, for a page alone.
-  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}" };
+  const MARKS = { drafted: "Drafted by Athena", rests: "Rests on {n} drafted by Athena", fromYou: "you", fromDraft: "drafted by Athena", fromFile: "a file you brought", fromElse: "another app", open: "no day yet", away: "paused", done: "done {day}", over: "ended {day}", late: "due {day}, not noted yet", lateLong: "due since {day}, nothing noted", instead: "{day} instead of {other}, this once", doneNext: "done today, next {day}", doneToday: "done today", none: "there is none", which: "Which day is meant?", number: "Which number is meant?", time: "What time is meant?", pick: "Pick a day", prev: "The month before", next: "The next month", dayField: "A day, for example {day}", back: "Back", print: "Print", copy: "Copy", save: "Save", nothing: "Nothing leaves by itself.", now: "It says now: {day}" };
   function mark(key, vars = {}) { return String(boot.marks?.[key] ?? MARKS[key] ?? key).replace(/\{(\w+)\}/g, (_, v) => String(vars[v] ?? "")); }
   const tag = language === "ar" ? "ar-u-ca-gregory-nu-latn" : language === "en" ? "en-GB" : language;
   const stamp = (d) => Date.parse(`${d}T00:00:00Z`), iso = (n) => new Date(n).toISOString().slice(0, 10), plus = (d, n) => iso(stamp(d) + n * 864e5);
@@ -271,6 +286,13 @@
   // The browser's own append writes nothing as the word "null", and a list as "[object ...]". Here they are left out and opened.
   const given = (l) => l.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false && x !== true);
   for (const P of [Element.prototype, Document.prototype, DocumentFragment.prototype, CharacterData.prototype]) for (const n of ["append", "prepend", "replaceChildren", "before", "after", "replaceWith"]) { const theirs = P[n]; if (typeof theirs === "function") P[n] = function (...l) { return theirs.apply(this, given(l)); }; }
+  // `__was`: what a field held when it was drawn. What differs from it was typed, and belongs to the person until it is given.
+  const FIELDS = "input:not([type=button],[type=submit],[type=reset],[type=image],[type=hidden],[type=file]),textarea,select";
+  const holdsNow = (e) => (/^(checkbox|radio)$/.test(e.type) ? e.checked : e.value);
+  const typedIn = (e) => e.__was !== undefined && holdsNow(e) !== e.__was && !taken(e);
+  /** The frame itself is moving the focus, not the person. */
+  let placing = false;
+  for (const type of ["change", "blur", "focusout"]) addEventListener(type, (e) => { if (placing) e.stopImmediatePropagation(); }, true);
   const SVG = new Set("svg g path circle ellipse rect line polyline polygon text tspan textPath defs clipPath pattern linearGradient radialGradient stop marker mask use symbol foreignObject".split(" "));
   const el = (name, attrs, ...inside) => {
     if (attrs instanceof Node || Array.isArray(attrs) || (attrs !== null && attrs !== undefined && typeof attrs !== "object")) { inside.unshift(attrs); attrs = null; }
@@ -286,6 +308,7 @@
     }
     for (const x of given(inside)) if (x !== "") e.append(x instanceof Node ? x : String(x));
     if (name === "select" && attrs && "value" in attrs) e.value = attrs.value ?? "";
+    if (e.matches(FIELDS)) e.__was = holdsNow(e);
     return e;
   };
   /** Draws again without taking the keyboard, a line that is being typed or what is held out of the person's hand: what is
@@ -295,16 +318,18 @@
     const alike = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && keyed(a) === keyed(b) && (a.nodeType !== 1 || a.type === b.type);
     const morph = (a, b) => {
       if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
-      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !["data-assumed", "data-carried", "data-now", "data-told", "data-held"].includes(name)) a.removeAttribute(name);
+      for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === "open" && a.id && a.tagName === "DETAILS") && !["data-assumed", "data-carried", "data-now", "data-told", "data-held"].includes(name)) a.removeAttribute(name);
       for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
       const on = new Set([...Object.keys(a.__on ?? {}), ...Object.keys(b.__on ?? {})]);
       for (const type of on) { if (a.__on?.[type]) a.removeEventListener(type, a.__on[type]); if (b.__on?.[type]) a.addEventListener(type, b.__on[type]); }
       if (on.size) a.__on = b.__on;
       if (b.__drag) a.__drag = b.__drag;
+      if (a.tagName === "DETAILS" && a.open && givenIn(a)) a.open = false;
       if (a.dataset.says !== undefined || a.__whole) return; // hers, or the frame's own field: nobody draws inside it
       if (a.tagName !== "SELECT") inside(a, [...b.childNodes]);
-      if (/^(INPUT|TEXTAREA)$/.test(a.tagName)) { if (a !== busy && a.value !== b.value) a.value = b.value; if (a.checked !== b.checked) a.checked = b.checked; }
-      else if (a.tagName === "SELECT" && a !== busy) { a.replaceChildren(...b.childNodes); a.value = b.dataset.value ?? b.value; }
+      const mine = a.matches(FIELDS) && typedIn(a);
+      if (/^(INPUT|TEXTAREA)$/.test(a.tagName)) { if (a !== busy && !mine) { if (a.value !== b.value) a.value = b.value; a.__was = b.__was; } if (!mine && a.checked !== b.checked) a.checked = b.checked; }
+      else if (a.tagName === "SELECT" && a !== busy) { const chosen = a.value; a.replaceChildren(...b.childNodes); a.value = mine ? chosen : b.dataset.value ?? b.value; if (!mine) a.__was = a.value; }
       if ("disabled" in a && a.disabled !== b.disabled) a.disabled = b.disabled;
     };
     const inside = (a, news) => {
@@ -321,9 +346,11 @@
         else a.insertBefore(n, at);
       }
     };
-    const from = busy && box.contains(busy) && typeof busy.selectionStart === "number" ? [busy.selectionStart, busy.selectionEnd] : null;
+    const mine = busy && busy !== box && box.contains(busy) ? spotOf(box, busy) : null, from = mine && typeof busy.selectionStart === "number" ? [busy.selectionStart, busy.selectionEnd] : null;
     inside(box, given([fresh]).map((x) => (x instanceof Node ? x : document.createTextNode(String(x)))));
-    if (busy && busy !== document.activeElement && busy.isConnected) { busy.focus({ preventScroll: true }); if (from) try { busy.setSelectionRange(...from); } catch { /* a field without letters */ } }
+    if (busy && busy !== document.activeElement && busy.isConnected) { placing = true; busy.focus({ preventScroll: true }); placing = false; if (from) try { busy.setSelectionRange(...from); } catch { /* a field without letters */ } }
+    // its row is gone: what stands in its place has the keyboard, or whoever works without a mouse begins at the top again
+    else if (mine && !busy.isConnected && document.activeElement === document.body) { const all = [...box.querySelectorAll(CAN)], to = spotIn(box, mine) ?? all[Math.min(Math.max(mine.n, 0), all.length - 1)] ?? box; if (to === box) box.tabIndex = -1; placing = true; to.focus({ preventScroll: true }); placing = false; }
     soon();
     return box;
   };
@@ -390,7 +417,7 @@
       grid.hidden = false; pick.setAttribute("aria-expanded", "true");
       if (focus) (grid.querySelector(`[data-at="${v || today}"]`) ?? grid.querySelector("[data-at]"))?.focus();
     };
-    grid.addEventListener("keydown", (e) => { const by = { ArrowLeft: root.dir === "rtl" ? 1 : -1, ArrowRight: root.dir === "rtl" ? -1 : 1, ArrowUp: -7, ArrowDown: 7 }[e.key], d = document.activeElement?.dataset?.at; if (e.key === "Escape") { shut(); pick.focus(); } else if (by && d) { e.preventDefault(); const to = plus(d, by); if (to.slice(0, 7) !== month) { month = to.slice(0, 7); show(); } grid.querySelector(`[data-at="${to}"]`)?.focus(); } });
+    grid.addEventListener("keydown", (e) => { const by = { ArrowLeft: root.dir === "rtl" ? 1 : -1, ArrowRight: root.dir === "rtl" ? -1 : 1, ArrowUp: -7, ArrowDown: 7 }[e.key], d = document.activeElement?.dataset?.at; if (e.key === "Escape") { e.preventDefault(); shut(); pick.focus(); } else if (by && d) { e.preventDefault(); const to = plus(d, by); if (to.slice(0, 7) !== month) { month = to.slice(0, 7); show(); } grid.querySelector(`[data-at="${to}"]`)?.focus(); } });
     pick.addEventListener("click", () => { if (grid.hidden) { month = (v || today).slice(0, 7); show(true); } else shut(); });
     line_.addEventListener("change", (e) => { e.stopPropagation(); if (!line_.value.trim()) return tell(""); const r = readDay(line_.value); if (r.value && !outside(r.value)) tell(r.value); else ask.textContent = r.ask ?? mark("which"); });
     line_.addEventListener("focus", () => { if (v) line_.setSelectionRange(line_.value.length, line_.value.length); });
@@ -448,7 +475,7 @@
   let asked = false;
   function soon() { if (asked) return; asked = true; frame(() => { asked = false; paint(); }); }
   const style = el("style");
-  style.textContent = `.athena-voice{position:fixed;inset-inline-start:50%;translate:-50% 0;bottom:12px;z-index:2147483000;background:var(--pop);color:var(--ink);border-radius:var(--r-s);padding:8px 14px;box-shadow:0 0 0 1px var(--rule-3);max-width:80vw;pointer-events:none}[dir=rtl] .athena-voice{translate:50% 0}.athena-voice:empty{opacity:0}[data-held]{cursor:grabbing;z-index:9;opacity:.85}[data-over]{outline:2px solid var(--accent);outline-offset:2px}.athena-day{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;max-width:100%}.athena-day-line{width:11em;min-width:0;min-height:28px;padding:3px 8px;background:var(--well);border:1px solid var(--rule-3);border-radius:var(--r-xs)}.athena-day-pick{min-width:28px;min-height:28px;background:var(--raised);border:1px solid var(--rule-2);border-radius:var(--r-xs)}.athena-day-ask{flex-basis:100%;font-size:12px;color:var(--warn)}.athena-day-ask:empty{display:none}.athena-day-grid{position:absolute;inset-block-start:100%;inset-inline-start:0;z-index:2147482000;background:var(--pop);color:var(--ink);border:1px solid var(--rule-3);border-radius:var(--r-s);padding:8px;box-shadow:var(--shadow);width:max-content}.athena-day-grid[hidden]{display:none}.athena-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.athena-day-days{display:grid;grid-template-columns:repeat(7,32px);text-align:center;font-size:12px}.athena-day-grid button{min-width:28px;min-height:28px;background:none;border:0;border-radius:var(--r-xs);font-size:13px}.athena-day-grid button:hover{background:var(--raised)}.athena-day-grid [aria-current]{font-weight:700;text-decoration:underline}.athena-day-grid [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}.athena-day-grid button:disabled{opacity:.4}`;
+  style.textContent = `.athena-voice{position:fixed;inset-inline-start:50%;translate:-50% 0;bottom:12px;z-index:2147483000;background:var(--pop);color:var(--ink);border-radius:var(--r-s);padding:8px 14px;box-shadow:0 0 0 1px var(--rule-3);max-width:80vw;pointer-events:none}[dir=rtl] .athena-voice{translate:50% 0}.athena-voice:empty{opacity:0}[data-held]{cursor:grabbing;z-index:9;opacity:.85}[data-over]{outline:2px solid var(--accent);outline-offset:2px}.athena-day{position:relative;display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;max-width:100%}.athena-day-line{width:11em;flex:1}.athena-day-pick{min-width:var(--hand);padding:0;border-radius:var(--r-s)}.athena-day-ask{flex-basis:100%;font-size:var(--t-note);color:var(--warn)}.athena-day-ask:empty{display:none}.athena-day-grid{position:absolute;inset-block-start:100%;inset-inline-start:0;z-index:2147482000;background:var(--pop);color:var(--ink);border:1px solid var(--rule-3);border-radius:var(--r-s);padding:8px;box-shadow:var(--shadow);width:max-content}.athena-day-grid[hidden]{display:none}.athena-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.athena-day-days{display:grid;grid-template-columns:repeat(7,38px);text-align:center;font-size:13px;color:var(--ink-2)}.athena-day-grid button{min-width:34px;min-height:34px;padding:0;background:none;box-shadow:none;color:var(--ink);border-radius:var(--r-xs);font-size:15px}.athena-day-grid button:hover{background:var(--raise-2)}.athena-day-grid [aria-current]{font-weight:700;text-decoration:underline}.athena-day-grid [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}.athena-day-grid button:disabled{opacity:.4}`;
   document.head.append(style);
   addEventListener("DOMContentLoaded", () => {
     document.body.append(voice); paint();
@@ -458,7 +485,7 @@
 
   // ---- the keyboard, files and the past of a record ------------------------------------------------------------------------
   // The cursor never starts in a line that holds something: a slip of the hand took out "allergic to penicillin".
-  addEventListener("focusin", (e) => { const f = e.target; if (nowMs() - lastSign > 1000 && lastTab < nowMs() - 1000 && f?.matches?.("input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),textarea,[contenteditable]") && (f.value ?? f.textContent)) f.blur(); }, true);
+  addEventListener("focusin", (e) => { const f = e.target; if (!placing && nowMs() - lastSign > 1000 && lastTab < nowMs() - 1000 && f?.matches?.("input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),textarea,[contenteditable]") && (f.value ?? f.textContent)) f.blur(); }, true);
   let lastTab = -1e9;
   addEventListener("keydown", (e) => {
     if (!real(e)) return;
@@ -472,6 +499,210 @@
   addEventListener("contextmenu", (e) => { if (!real(e) || e.target?.closest?.("input,textarea,[contenteditable]")) return; const r = e.target.getBoundingClientRect?.(), keys = e.clientX === 0 && e.clientY === 0; if (pastOf(e, keys ? r.x : e.clientX, keys ? r.y : e.clientY)) stop(e); }, true);
   let long = 0;
   addEventListener("pointerdown", (e) => { if (!real(e) || e.button !== 0 || e.target?.closest?.("button,a,input,select,textarea,[draggable=true],[contenteditable]") || e.target?.closest?.("[data-record]")?.__drag) return; const x = e.clientX, y = e.clientY, end = () => { clearTimeout(long); for (const t of ["pointerup", "pointercancel", "pointermove"]) removeEventListener(t, moved, true); }, moved = (m) => { if (m.type !== "pointermove" || Math.hypot(m.clientX - x, m.clientY - y) > 6) end(); }; long = later(() => { end(); if (pastOf(e, x, y)) addEventListener("click", stop, { capture: true, once: true }); addEventListener("pointerup", () => later(() => removeEventListener("click", stop, true), 0), { capture: true, once: true }); }, 650); for (const t of ["pointerup", "pointercancel", "pointermove"]) addEventListener(t, moved, true); }, true);
+
+  // ---- views and papers ------------------------------------------------------------------------------------------------------
+  // A page says what each view holds. The frame opens it over the whole page, one level deep or two, brings the person back to
+  // where they were (the focus, what was scrolled, what was typed) and draws the view again when a record changed. Drawn again
+  // means made anew: her code holds on to the elements it made, and a field it reads must be the one that stands there.
+  const { matchMedia } = window, startView = document.startViewTransition?.bind(document);
+  const still = () => trial !== "" || !startView || document.hidden || root.hasAttribute("data-calm") || matchMedia.call(window, "(prefers-reduced-motion: reduce)").matches;
+  const CAN = "a[href],button,input,select,textarea,summary,[tabindex]";
+  let views = null, papers = {}, called = {}, room = null, where = [], stands_ = "home", stepping = false, due = false, writing = false;
+  /** What was changed, given or pressed in this very moment, and what of it wrote something since the last drawing. */
+  let giving = [];
+  const gave = new Set(), left = new Map();
+  for (const how of ["change", "submit", "click"]) addEventListener(how, (e) => { const one = { how, at: e.target }; giving.push(one); later(() => { giving = giving.filter((g) => g !== one); if (!views) gave.clear(); }, 0); }, true);
+  /** What this field held was given: it wrote itself, or its form was sent. */
+  function taken(e) { return [...gave].some(({ how, at }) => at === e || (how !== "change" && e.form && at.closest?.("form") === e.form)); }
+  /** The writing in there was given: its form was sent, or its only field. */
+  function givenIn(d) { return [...gave].some(({ how, at }) => d.contains(at) && !at.closest?.("summary") && (how !== "change" || d.querySelectorAll(FIELDS).length === 1)); }
+  const split = (id) => { const i = id.indexOf(":"); return i < 0 ? [id, undefined] : [id.slice(0, i), id.slice(i + 1)]; };
+  const has = (all, name) => typeof all?.[name] === "function" && !(name in Object.prototype);
+  const hereNow = () => where.at(-1)?.id ?? "home";
+  const wordsOf = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const nameOfView = (at) => { const [name] = split(at?.id ?? "home"); return text(called[name] ?? (at ? at.title : api.project)) || mark("back"); };
+
+  // -- what is typed and not given yet
+  /** Each field by a name that holds when the rows around it change; one without any name only while there are as many of them. */
+  const fieldsOf = (box) => {
+    const all = [...box.querySelectorAll(FIELDS)], stem = (e) => (e.id ? `#${e.id}` : [e.closest("[data-record]")?.dataset.record, e.form?.id, e.name || e.getAttribute("aria-label") || e.placeholder].map(text).join("|")), many_ = {}, nth = {};
+    for (const e of all) many_[stem(e)] = (many_[stem(e)] ?? 0) + 1;
+    return all.map((e) => { const s = stem(e), i = (nth[s] = (nth[s] ?? 0) + 1); return [e.id ? s : `${s}|${i}${/^\|*$/.test(s) ? `/${many_[s]}` : ""}`, e]; });
+  };
+  const spotOf = (box, e) => { const r = e.closest("[data-record]"); return { id: e.id, of: r?.dataset.record, i: r ? [...r.querySelectorAll(CAN)].indexOf(e) : -1, n: [...box.querySelectorAll(CAN)].indexOf(e) }; };
+  const spotIn = (box, s) => { const r = s.of && box.querySelector(`[data-record="${CSS.escape(s.of)}"]`); return (s.id && box.querySelector(`#${CSS.escape(s.id)}`)) || (r && (s.i < 0 ? r : r.querySelectorAll(CAN)[s.i])) || box.querySelectorAll(CAN)[s.n] || null; };
+  /** Everything a view has that is not in the records, before it is taken away. */
+  const hold = (old, id, from) => {
+    if (!old) return;
+    const a = document.activeElement, mine = a && old.contains(a); // the view itself, where nothing in it could be
+    left.set(id, {
+      typed: Object.fromEntries(fieldsOf(old).filter(([, e]) => typedIn(e)).map(([k, e]) => [k, { value: holdsNow(e), was: e.__was, said: e.__said }])),
+      open: [...old.querySelectorAll("details[open][id]")].filter((d) => !givenIn(d)).map((d) => d.id),
+      rolled: [old, ...old.querySelectorAll("*")].flatMap((e, i) => (e.scrollTop || e.scrollLeft ? [[i, e.scrollTop, e.scrollLeft]] : [])),
+      spot: mine ? spotOf(old, a) : null, caret: mine && typeof a.selectionStart === "number" ? [a.selectionStart, a.selectionEnd] : null,
+      from: from && old.contains(from) ? spotOf(old, from) : left.get(id)?.from,
+    });
+  };
+  const giveBack = (now, typed) => {
+    for (const [key, e] of fieldsOf(now)) {
+      const was = (e.__was = holdsNow(e)), k = typed?.[key];
+      if (!k || k.value === was) continue;
+      if (typeof was === "boolean") { e.checked = k.value; continue; }
+      e.value = k.value; e.__said = k.said;
+      if (was !== k.was && was !== "") { const note = el("small", { "data-now": true, id: `athena-now-${++ids}` }, mark("now", { day: e.tagName === "SELECT" ? wordsOf([...e.options].find((o) => o.value === was)) : number(was) })); (e.closest(".athena-day") ?? e).insertAdjacentElement("afterend", note); e.setAttribute("aria-describedby", note.id); }
+      // the browser tells of a change only what was typed into this very element
+      const leave = () => { if (e.value === e.__was || e.value === e.__said) return; e.__said = e.value; leaving = !!spare.key; later(() => { leaving = false; }, 0); e.dispatchEvent(new Event("change", { bubbles: true })); };
+      e.addEventListener("change", () => { e.__said = e.value; }); e.addEventListener("blur", leave);
+      if (e.tagName === "INPUT") e.addEventListener("keydown", (x) => { if (x.key === "Enter" && !x.isComposing) leave(); });
+    }
+  };
+
+  // -- a view is made
+  /** What stands there now. A view whose record is gone, that holds nothing or that breaks gives way to the one it was opened from. */
+  const made = () => {
+    for (;;) {
+      const at = where.at(-1), [name, key] = split(hereNow());
+      if (!at?.of || rows.has(at.of)) {
+        try { const e = name === "take" ? paper(key) : views[name](key); if (e instanceof Node) return e; if (!at) throw new Error("athena: the view home answers one element"); }
+        catch (e) { if (!at) throw e; send("error", { words: `${at.id}: ${String(e?.message ?? e)}`.slice(0, 300) }); }
+      }
+      where = where.slice(0, -1);
+    }
+  };
+  const build = () => {
+    const inside = made(), at = where.at(-1), up = nameOfView(where.at(-2)), back_ = mark("back");
+    if (at) at.title = wordsOf(inside.querySelector?.("h1,h2,h3")) || text(called[split(at.id)[0]]);
+    const arrow = () => el("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, el("path", { d: "M12 4.5 6.5 10l5.5 5.5" }));
+    const view = el("div", { class: "a-view", tabindex: "-1", "data-view": split(hereNow())[0], ...(at ? { "data-depth": where.length, role: "region", "aria-label": at.title || null } : {}) },
+      at && el("nav", { class: "a-way", "aria-label": back_ }, el("button", { type: "button", "aria-label": up === back_ ? null : `${back_}: ${up}`, onclick: () => stepBack() }, arrow(), up)), inside);
+    // whatever opens something is reached by the keyboard and says that it can be pressed
+    for (const e of view.querySelectorAll("[data-opens],[data-takes]")) if (!e.matches("a[href],button,summary,input,select,textarea")) { if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "0"); if (/^(TR|LI)$/.test(e.tagName) && !e.hasAttribute("aria-label")) e.setAttribute("aria-label", [...(e.tagName === "TR" ? e.children : [e])].map(wordsOf).filter(Boolean).join(", ")); /* a row has no name of its own */ if (!e.hasAttribute("role") && !/^(TR|TD|TH|LI)$/.test(e.tagName) && !e.querySelector(CAN)) e.setAttribute("role", "button"); }
+    return view;
+  };
+  /** Puts it up with everything it had when it was left. `to`: what has the focus then. */
+  const settle = (now, to) => {
+    const id = hereNow(), kept = left.get(id);
+    for (const i of kept?.open ?? []) { const d = now.querySelector(`details#${CSS.escape(i)}`); if (d) d.open = true; }
+    giveBack(now, kept?.typed);
+    placing = true; // a field that is taken away was not left: what is half typed in it is not given
+    room.replaceChildren(now);
+    stands_ = id; gave.clear();
+    const all = [now, ...now.querySelectorAll("*")];
+    for (const [i, t, l] of kept?.rolled ?? []) if (all[i]) { all[i].scrollTop = t; all[i].scrollLeft = l; }
+    let e = to(kept);
+    if (e && !e.checkVisibility()) e = e.closest("details")?.querySelector("summary") ?? null; // the writing it stood in was given
+    e?.focus({ preventScroll: true });
+    placing = false;
+    if (e && e === (kept?.spot && spotIn(now, kept.spot)) && kept.caret) try { e.setSelectionRange(...kept.caret); } catch { /* a field without letters */ }
+    soon();
+    if (carried.length) later(() => { if (!typing()) carry(); }, 60); // a field that was taken away tells nobody that it was left
+  };
+  const pressedOn = (now, id) => (kept) => (kept?.from && spotIn(now, kept.from)) || now.querySelector(`[data-opens="${CSS.escape(id)}"],[data-takes="${CSS.escape(split(id)[1] ?? "")}"]`) || now;
+
+  /** Draws what stands there again: once for everything that changed in this moment, and never under a finger or in the middle of a letter. */
+  function again() { if (!views || due) return; due = true; later(renew, 0); }
+  function renew() {
+    if (!due || held || writing) return;
+    due = false;
+    if (stepping) return; // the view that is coming is made of the records as they are then
+    const old = room.firstElementChild, places = new Map([...old.querySelectorAll("[data-moves]")].map((e) => [e.dataset.moves, e.getBoundingClientRect()])), was = stands_;
+    hold(old, was);
+    let now;
+    try { now = build(); } catch (e) { gave.clear(); return void send("error", { words: String(e?.message ?? e).slice(0, 300) }); }
+    settle(now, hereNow() === was ? (kept) => kept?.spot && (spotIn(now, kept.spot) ?? now) : pressedOn(now, was));
+    if (hereNow() !== was) send("view", { at: hereNow() });
+    if (!still()) for (const e of now.querySelectorAll("[data-moves]")) { const a = places.get(e.dataset.moves), b = e.getBoundingClientRect(); if (a && Math.hypot(a.x - b.x, a.y - b.y) > 2) e.animate([{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: "0px 0px" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); }
+  }
+  addEventListener("compositionstart", () => { writing = true; }, true);
+  addEventListener("compositionend", () => { writing = false; later(renew, 0); }, true);
+
+  /** One level on or back. What was pressed grows into what it opens, and goes back to where it stood. */
+  function step(to, from) {
+    const old = room.firstElementChild, deeper = to.length > where.length, id = stands_;
+    if (!stepping) hold(old, id, deeper ? from : null);
+    where = to; stepping = true;
+    if (last) last.acted = true;
+    let now;
+    const enter = () => { stepping = due = false; now = build(); settle(now, deeper && where.length ? () => now.querySelector(".a-way button") : pressedOn(now, id)); };
+    const grows = (e) => { if (e) e.style.viewTransitionName = "opened"; return e; }, opened = (v) => v.querySelector("[data-opened]") ?? v.querySelector(":scope > :not(.a-way)");
+    if (still()) enter();
+    else {
+      const a = grows(deeper ? from : opened(old));
+      let b;
+      const t = startView(() => { if (a) a.style.viewTransitionName = ""; enter(); b = grows(deeper ? opened(now) : document.activeElement !== now && now.contains(document.activeElement) ? document.activeElement : null); });
+      moving = t;
+      t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; if (b) b.style.viewTransitionName = ""; });
+    }
+    send("view", { at: hereNow() });
+  }
+  // While the browser moves one view into the other nothing on the page can be hit. A press of the person ends the movement and
+  // counts for what stands under it then.
+  let moving = null;
+  addEventListener("pointerdown", (e) => {
+    if (!moving || !real(e) || e.button !== 0 || slipped) return;
+    moving.skipTransition(); moving = null;
+    const x = e.clientX, y = e.clientY;
+    const up_ = (u) => { removeEventListener("pointerup", up_, true); removeEventListener("pointercancel", up_, true); if (u.type === "pointerup" && Math.hypot(u.clientX - x, u.clientY - y) < 12) later(() => { const on = document.elementFromPoint(x, y); on?.closest(CAN)?.focus(); on?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 })); }, 0); };
+    addEventListener("pointerup", up_, true); addEventListener("pointercancel", up_, true);
+  }, true);
+  function stepBack() { if (views && where.length) step(where.slice(0, -1)); }
+  function open(id, from) {
+    const [name, key] = split(id);
+    if (name === "home" ? !views : name === "take" ? !has(papers, key) : !has(views, name)) return void send("error", { words: `nothing called "${id}" opens` });
+    if (id === hereNow()) return;
+    const i = where.findIndex((w) => w.id === id), of = key === undefined || name === "take" ? undefined : [promise?.views?.find((v) => v.name === name)?.of ?? Object.keys(KINDS)].flat().map((k) => idOf(k, key)).find((r) => rows.has(r));
+    step(name === "home" ? [] : i >= 0 ? where.slice(0, i + 1) : [...where, { id, of }], from ?? room.querySelector(`[data-opens="${CSS.escape(id)}"]`));
+  }
+  addEventListener("click", (e) => {
+    const b = e.target?.closest?.("[data-opens],[data-takes]");
+    if (!b || !views || e.defaultPrevented) return;
+    const inner = e.target.closest("button,input,select,textarea,a,label,summary");
+    if (!inner || inner === b || !b.contains(inner)) open(b.dataset.opens ?? `take:${b.dataset.takes}`, b);
+  });
+  // What was pressed is gone with its row, or hidden: what stands in its place has the keyboard then, or whoever works without a
+  // mouse begins at the top of the page again. A page that puts it somewhere itself is left alone.
+  addEventListener("click", (e) => {
+    const b = e.target?.closest?.(CAN); if (!b) return;
+    const s = spotOf(document.body, b);
+    frame(() => { const a = document.activeElement; if ((b.isConnected && b.checkVisibility()) || (a && a !== document.body && a !== b)) return; const all = [...document.body.querySelectorAll(CAN)], n = Math.min(Math.max(s.n, 0), all.length - 1), to = spotIn(document.body, s); (to?.checkVisibility() ? to : all.slice(n).find((x) => x.checkVisibility()) ?? all.slice(0, n).findLast((x) => x.checkVisibility()))?.focus({ preventScroll: true }); });
+  }, true);
+  // The frame's sandbox lets no form be sent, and the browser then keeps quiet about it: the page would never hear `submit`.
+  // So the bridge tells it. The browser presses the form's button itself when Enter is pressed in a field.
+  const submit = (form, by_ = null) => { if (form.noValidate || by_?.formNoValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: by_ })); };
+  const SENDS = "button:not([type=button],[type=reset]),input[type=submit],input[type=image]";
+  addEventListener("click", (e) => { const b = e.target?.closest?.(SENDS); if (b?.form && !b.disabled && !e.defaultPrevented) { e.preventDefault(); submit(b.form, b); } });
+  addEventListener("keydown", (e) => { const f = e.target?.form; if (e.key === "Enter" && !e.isComposing && !e.defaultPrevented && f && e.target.tagName === "INPUT" && ![...f.elements].some((x) => x.matches(SENDS))) { e.preventDefault(); e.target.dispatchEvent(new Event("change", { bubbles: true })); submit(f); } });
+  Object.defineProperty(HTMLFormElement.prototype, "requestSubmit", { value: function (b) { submit(this, b); }, writable: false, configurable: false });
+  // writing waits behind a press, and its field has the keyboard then
+  const writes = (d) => !!d?.querySelector(`form,${FIELDS}`);
+  addEventListener("click", (e) => { const d = e.target?.closest?.("summary")?.parentElement; if (d && !e.defaultPrevented) frame(() => { if (d.open && writes(d)) (d.querySelector(FIELDS) ?? d.querySelector("button"))?.focus(); }); });
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.isComposing) return;
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat && views && e.target?.matches?.("[data-opens],[data-takes]") && !e.target.matches("a[href],button,summary,input,select,textarea")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return; }
+    if (e.key !== "Escape" || document.querySelector("dialog[open],:popover-open")) return;
+    const near_ = e.target?.closest?.("details[open]"), d = writes(near_) ? near_ : [...document.querySelectorAll("details[open]")].filter(writes).at(-1);
+    if (d) { e.preventDefault(); d.open = false; d.querySelector("summary")?.focus(); }
+    else if (where.length) { e.preventDefault(); stepBack(); }
+  });
+
+  // -- what leaves is shown whole before it does
+  const longDay = (d) => new Intl.DateTimeFormat(language === "en" && set.region ? `en-${set.region}` : tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(stamp(d));
+  const FORMS = { text: "copy", print: "print", calendar: "save", table: "save" };
+  function paper(key) {
+    const p = papers[key]();
+    if (!p) return null;
+    if (!FORMS[p.as]) throw new Error('`as` is "text", "print", "calendar" or "table"');
+    const grid = (head, lines) => el("table", head && el("thead", el("tr", head.map((h) => el("th", humane(h))))), el("tbody", lines.map((l) => el("tr", l.map((c) => el("td", typeof c === "number" ? number(c) : humane(c)))))));
+    let shown, more = p;
+    if (p.as === "print") {
+      const sheet = el("div", { class: "sheet", lang: language, dir: root.dir }, p.body instanceof Node ? p.body : el("div", { style: { whiteSpace: "pre-wrap" } }, humane(p.body)), el("div", { class: "a-foot" }, el("span", humane(p.name)), el("span", longDay(today))));
+      for (const s of sheet.querySelectorAll("script")) s.remove();
+      shown = el("div", { class: "a-sheet", role: "document", "aria-label": text(p.name) });
+      shown.attachShadow({ mode: "open" }).append(el("style", boot.paper ?? ""), sheet);
+      more = { ...p, get body() { return sheet.innerText; }, sheet: sheet.outerHTML };
+    } else shown = el("div", { class: "a-words", dir: "auto" }, p.as === "calendar" ? grid(null, (p.days ?? []).map((d) => [longDay(d.day), d.time ?? "", d.title])) : p.as === "table" ? grid(p.head ?? [], p.rows ?? []) : humane(p.body));
+    return el("div", { class: "a-take", "data-as": p.as }, el("div", { class: "a-aside" }, el("h2", humane(p.name)), p.why && el("p", humane(p.why)), el("div", el("button", { type: "button", "data-main": true, onclick: () => { api.out(more); } }, mark(FORMS[p.as]))), el("small", mark("nothing"))), shown);
+  }
 
   // ---- what the page is given -----------------------------------------------------------------------------------------------
   const rhythm = (kind) => { known(KINDS, kind, "kind"); const f = KINDS[kind].fields.find((x) => x.type === "rhythm"); if (!f) throw new Error(`athena: "${kind}" has no rhythm`); return f; };
@@ -496,7 +727,7 @@
       const spec = known(FIGURES, key, "figure"), f = now.get(of === undefined || of === null ? key : `${key}:${of}`), words = inWords(spec.states, f?.value);
       return { value: copy(f?.value), says: spec.says, ...(words ? { in_words: words } : {}), ...(f?.told === undefined ? {} : { told: f.told, day: f.day, since: f.since }), missing: f?.missing ?? 0, assumed: f?.assumed ?? 0, why: f ? f.why ?? "" : mark("none"), records: [...(f?.records ?? [])] };
     },
-    shown(key, day) { known(LISTS, key, "list"); return rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))); },
+    shown(key, day) { known(LISTS, key, "list"); const all = rules.shown(set, recs, today, key, day).map((r) => (typeof r === "string" ? r : shownAs(rows.get(idOf(r.kind, r.key))))); return Object.defineProperty(all, "drafts", { value: all.filter((r) => r.assumed).length }); },
     passed(kind) { if (kind !== undefined) known(KINDS, kind, "kind"); return rules.passed(set, recs, today).filter((id) => kind === undefined || id.startsWith(`${kind}:`)).map((id) => shownAs(rows.get(id))); },
     stands(kind, key) { const f = rhythm(kind), r = rec(kind, key); if (!r) return undefined; const s = rules.stands(f, r, today); return { ...s, words: standing(s) }; },
     falls(kind, key, from = today, to = from) { const f = rhythm(kind), r = rec(kind, key); return r ? rules.days(f, r, from, to, today) : []; },
@@ -506,6 +737,10 @@
     read(what, words) { return (READ[what] ?? (() => { throw new Error('athena.read: "day", "number", "money" or "time"'); }))(words); },
     field(what, attrs) { if (what !== "day") throw new Error('athena.field: "day"'); return dayField(attrs); },
     el, draw, drag,
+    views(all, names = {}) { if (!has(all, "home")) throw new Error("athena.views: the first view is called home"); views = all; called = names; where = []; room = document.getElementById("a-root") ?? document.body.appendChild(el("div", { id: "a-root" })); settle(build(), () => null); },
+    papers(all) { papers = all; },
+    open(id) { open(text(id)); },
+    back() { stepBack(); },
     put(kind, key, fields, was) { return Array.isArray(kind) ? kind.map((r) => write(...r)) : write(kind, key, fields, was); },
     set(key, value) { oneValue(key); write1("value", key, { value }); },
     keep(kind, key) { many(kind, key, keepOne); },
@@ -516,14 +751,14 @@
     onLook(f) { looked.add(f); return () => { looked.delete(f); }; },
     ask(words, about) { return wish("ask", { words: text(words), about: given([about]).map(String) }); },
     propose({ what, to, words, checks, done }) { return wish("propose", { what: humane(what), to: humane(to), words: humane(words), checks: given([checks]).map((c) => humane(c)), ...(done ? { done: copy(done) } : {}) }); },
-    out({ name, as, body, list, day, days, head, rows: lines }) {
+    out({ name, as, body, list, day, days, head, rows: lines, sheet }) {
       if (!["text", "print", "calendar", "table"].includes(as)) throw new Error('athena.out: `as` is "text", "print", "calendar" or "table"');
       if (as === "calendar" && !Array.isArray(days)) throw new Error("athena.out: a calendar takes `days`: [{ title, day, time?, minutes? }]");
       if (as === "table" && !(Array.isArray(head) && Array.isArray(lines))) throw new Error("athena.out: a table takes `head` and `rows`");
       if (list) known(LISTS, list, "list");
-      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
+      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });
-  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
+  if (trial) Object.defineProperty(window, "__athenaIn", { value: Object.freeze({ stand: (e) => { stand = e; }, send, set, promise, rows: () => rows, recs: () => recs, now: () => now, rules, today: () => today, spare, back: () => back(0), open, up: stepBack, views: () => ({ views: Object.keys(views ?? {}), papers: Object.keys(papers), at: hereNow() }), standing, inWords, number, hear: (f) => { trying = f; } }), configurable: true });
 })();

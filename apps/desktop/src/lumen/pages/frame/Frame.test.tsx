@@ -219,6 +219,35 @@ describe("what would leave", () => {
   });
 });
 
+describe("the levels of a page", () => {
+  it("the window hears where the page stands, and opens a view or goes back in it", async () => {
+    const onView = vi.fn(), { say, told, view, props } = await open({ onView });
+    await say({ type: "view", at: "tenant:novak" });
+    expect(onView).toHaveBeenCalledWith("tenant:novak");
+    for (const to of ["tenant:kral", ""]) await act(async () => (view.rerender(<Frame {...props} onView={onView} go={{ to }} />), void (await new Promise((done) => setTimeout(done, 30)))));
+    expect(told.filter((t) => t.type === "open" || t.type === "back")).toEqual([{ type: "open", to: "tenant:kral" }, { type: "back" }]);
+  });
+  it("a paper of words is copied as it stands, and the page hears that it was", async () => {
+    const copy = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: copy }, configurable: true });
+    const { press, answers } = await open();
+    const id = await press({ type: "out", as: "text", name: "To the chat", body: "Hello, we dig on Tuesday." });
+    const card = screen.getByRole("dialog", { name: "To the chat" });
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Copy" })));
+    expect(copy).toHaveBeenCalledWith("Hello, we dig on Tuesday.");
+    await waitFor(() => expect(answers()[0]).toEqual({ type: "answer", id, what: "copied" }));
+  });
+  it("a sheet to print is read as words here, and leaves as the page drew it", async () => {
+    const { props, press } = await open(), sheet = `<h1>All steps</h1><p>Dig</p><img src="x" onerror="window.ran = 1"><script>window.ran = 1</script>`;
+    await press({ type: "out", as: "print", name: "For the wall", body: "", sheet });
+    const card = screen.getByRole("dialog");
+    expect(card.querySelector("pre")!.textContent).toBe("All steps\nDig");
+    expect([card.querySelector("img"), (window as unknown as { ran?: number }).ran]).toEqual([null, undefined]);
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Keep the file" })));
+    expect(props.onOut).toHaveBeenCalledWith(expect.objectContaining({ name: "For the wall", body: sheet }));
+  });
+});
+
 describe("the past of a record", () => {
   const changes = [{ n: 9, day: "2027-01-11", by: "person" as const, words: "Law: seen", touched: ["exam:law"] }, { n: 3, day: "2027-01-10", by: "athena" as const, words: "Law was drafted", touched: ["exam:law"] }];
   it("says what was done, when and by whom, and takes the last thing back", async () => {

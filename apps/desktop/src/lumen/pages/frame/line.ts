@@ -20,7 +20,9 @@ export interface DayOut {
 }
 
 export type Leaving =
-  | { as: "text" | "print"; name: string; body: string; list?: string }
+  | { as: "text"; name: string; body: string; list?: string }
+  /** `sheet`: the paper as the page drew it. A stranger's HTML: it is never put into a window of ours. */
+  | { as: "print"; name: string; body: string; sheet?: string; list?: string }
   | { as: "calendar"; name: string; days: DayOut[]; list?: string }
   | { as: "table"; name: string; head: string[]; rows: (string | number)[][]; list?: string };
 
@@ -37,6 +39,8 @@ export type Heard =
   | { type: "propose"; id: number; press: number; what: string; to: string; words: string; checks: string[]; done?: [string, string, Record<string, unknown>] }
   | { type: "out"; id: number; press: number; leaving: Leaving }
   | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
+  /** Where the page stands: "home", "view:key" or "take:paper". */
+  | { type: "view"; id: number; at: string }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -49,6 +53,8 @@ export type Told =
   | { type: "says"; words: unknown[] }
   | { type: "look"; look: "dark" | "light"; dress: Record<string, string> }
   | { type: "day"; day: string }
+  | { type: "open"; to: string }
+  | { type: "back" }
   | { type: "yours"; yours: boolean }
   | ({ type: "try"; what: string } & Record<string, unknown>);
 
@@ -85,7 +91,8 @@ const rows = (x: unknown): PageRow[] =>
 
 function leaving(m: Raw): Leaving | null {
   const name = words(m.name, 200).trim(), more = typeof m.list === "string" ? { list: m.list.slice(0, 80) } : {};
-  if (m.as === "text" || m.as === "print") return { as: m.as, name, body: words(m.body), ...more };
+  if (m.as === "text") return { as: "text", name, body: words(m.body), ...more };
+  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...more };
   if (m.as === "calendar")
     return {
       as: "calendar", name, ...more,
@@ -135,6 +142,8 @@ export function read(m: unknown): Heard | null {
       const out = leaving(m);
       return out && { type: "out", id, press, leaving: out };
     }
+    case "view":
+      return typeof m.at === "string" && m.at ? { type: "view", id, at: m.at.slice(0, 260) } : null;
     case "past": {
       const x = Number(m.x), y = Number(m.y);
       if (!REF.test(String(m.of)) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
