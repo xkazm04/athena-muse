@@ -291,7 +291,8 @@ day) and is the last thing in her instructions, so what stands before it is the 
   in no file under the data folder (`athena.db`, its log, the conflicts), with the sweep called
   directly, on the hourly timer then the next tick, and on waking; likewise an exchange past
   retention and an erased project, at once; a conflict for a memory still held, or in the trash,
-  stays; the pragmas, an older SQLite, the checkpoint's refusals. Before the fix the word was in the
+  stays; the pragmas, an older SQLite, the checkpoint's refusals; the copy made before an upgrade goes with the
+  words (ADR NEXT-up). Before the fix the word was in the
   log and the conflict file after the sweep, and in `athena.db` once the daemon closed.
 
 - `tests/test_peer_forget.py` over two and three real peer listeners: a delete and a forget card

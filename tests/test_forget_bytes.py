@@ -23,6 +23,7 @@ from athena.peer.replicate import CONFLICTS_DIRNAME
 from athena.routines import host
 from athena.store import FTS_SECURE_DELETE, Store
 from memory_kit import T0, Clock, holders, later, word
+from old_data_kit import old_database
 
 PEER = "dev_bbbbbbbbbbbb"
 
@@ -73,6 +74,22 @@ def test_a_deleted_memory_leaves_no_byte_after_its_undo_window_and_a_sweep(
     assert all(p.exists() for p in stays)  # a conflict for a memory still held stays for the person
     assert opened.memory.recall("", "studio code")  # the rest reads as before
     opened.store.close()
+
+
+def test_a_memory_forgotten_for_good_takes_the_copy_made_before_an_upgrade_with_it(tmp_path: Path) -> None:
+    daemon = Daemon.open(old_database(tmp_path / "data"))
+    daemon.memory._now = Clock()
+    data = tmp_path / "data"
+    words = "The tap is behind the shed"
+    (fact,) = daemon.store.query("SELECT id, space_id FROM memory WHERE text = ?", (words,))
+    daemon.memory.delete(fact["space_id"], fact["id"])
+    daemon.memory.sweep()
+    assert (data / "copies").is_dir()  # inside the undo window the words are still the person's to take back
+    later(daemon, timedelta(seconds=MEMORY_UNDO_S + 1))
+    assert daemon.memory.sweep().trash == 1
+    assert holders(data, words) == []
+    assert not (data / "copies").exists()
+    daemon.store.close()
 
 
 def test_an_exchange_past_retention_leaves_no_byte(opened: Daemon, tmp_path: Path) -> None:

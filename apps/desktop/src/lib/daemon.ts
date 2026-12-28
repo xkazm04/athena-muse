@@ -33,24 +33,39 @@ export const UNREACHABLE = "Athena's background service is not reachable";
 export type ServiceWhy = "folder" | "spawn" | "exited" | "stopped" | "stuck";
 const WHYS: readonly string[] = ["folder", "spawn", "exited", "stopped", "stuck"];
 
-/** The service is down until the person tries again. The window words `why`; `words` are the service's
- *  own last lines, shown as they are. */
+/** The service is down until the person tries again. The window words `why`, or `code` when the service said
+ *  itself why it does not open this data; `words` are its own last lines, shown as they are. */
 export class ServiceDown extends DaemonError {
   readonly why: ServiceWhy;
   readonly words: string;
 
-  constructor(why: ServiceWhy, words: string) {
-    super(0, "engine_unavailable", UNREACHABLE);
+  constructor(why: ServiceWhy, words: string, code?: Phrase) {
+    super(0, "engine_unavailable", UNREACHABLE, code);
     this.name = "ServiceDown";
     this.why = why;
     this.words = words;
   }
 }
 
+/** The line the service leaves when it does not open the data it was given (`athena.copies.REFUSED`). */
+const REFUSED = /athena-refused: (\{.*\})/;
+
+function refusedOf(words: string): Phrase | undefined {
+  try {
+    const found = JSON.parse(REFUSED.exec(words)?.[1] ?? "null") as Phrase | null;
+    return typeof found?.code === "string" ? found : undefined;
+  } catch {
+    return undefined; // cut short: the lines are shown as they are
+  }
+}
+
 function downOf(e: unknown): DaemonError {
   const said = e as { why?: unknown; words?: unknown } | null;
-  if (said && typeof said.why === "string" && WHYS.includes(said.why))
-    return new ServiceDown(said.why as ServiceWhy, typeof said.words === "string" ? said.words : "");
+  if (said && typeof said.why === "string" && WHYS.includes(said.why)) {
+    const words = typeof said.words === "string" ? said.words : "";
+    const code = refusedOf(words);
+    return new ServiceDown(said.why as ServiceWhy, code ? "" : words, code);
+  }
   return new DaemonError(0, "engine_unavailable", UNREACHABLE);
 }
 

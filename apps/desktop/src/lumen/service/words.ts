@@ -2,6 +2,7 @@
 // is away. The reason is the window's words; the service's last lines are its own.
 
 import type { ServiceDown } from "../../lib/daemon";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 
 /** The starting screen waits this long before it says the start is slow. */
@@ -9,4 +10,6 @@ export const SLOW_AFTER_MS = 20_000;
 /** Events have been gone this long before the line says so. */
 export const LINE_AFTER_MS = 3_000;
 
-export const whyOf = (down: ServiceDown): string => t(`service.why.${down.why}`);
+/** What the service said itself about the data it would not open comes first; a code this window does not know is
+ *  the general reason. */
+export const whyOf = (down: ServiceDown): string => said("", down.code) || t(`service.why.${down.why}`);
