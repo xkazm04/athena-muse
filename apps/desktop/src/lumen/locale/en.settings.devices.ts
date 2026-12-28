@@ -37,6 +37,7 @@ export const settingsDevices = {
   "settings.devices.grant.approve": "answer approvals",
   "settings.devices.grant.memory": "share memory",
   "settings.devices.grant.apps": "use the apps this computer offers",
+  "settings.devices.grant.work": "work on projects you agree to",
   "settings.devices.join.pending": "waiting for the person there to approve",
   "settings.devices.join.claimed": "let in; approve it back here",
   "settings.devices.join.declined": "declined there",

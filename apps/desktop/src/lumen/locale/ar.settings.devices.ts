@@ -61,6 +61,7 @@ export const settingsDevices = {
   "settings.devices.grant.approve": "الرد على طلبات الموافقة",
   "settings.devices.grant.memory": "مشاركة الذاكرة",
   "settings.devices.grant.apps": "استخدام التطبيقات التي يتيحها هذا الحاسوب",
+  "settings.devices.grant.work": "العمل على المشاريع التي توافق عليها",
   "settings.devices.join.pending": "بانتظار موافقة الشخص هناك",
   "settings.devices.join.claimed": "قُبل هناك؛ وتلزم موافقتك هنا",
   "settings.devices.join.declined": "رُفض هناك",

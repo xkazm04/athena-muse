@@ -43,18 +43,23 @@ from athena.peer.identity import clean_name, now_iso, write_whole
 __all__ = [
     "GRANTS",
     "KINDS",
+    "PC_ONLY",
     "PEERS_FILENAME",
     "TOUCH_EVERY_S",
     "PeerRegistry",
     "PeerRow",
     "fingerprint",
+    "grants_for",
     "mint_token",
     "ordered_grants",
 ]
 
 PEERS_FILENAME = "peers.json"
-#: The grants ladder: talk to this device's panel, answer its approval cards, replicate memory.
-GRANTS: tuple[str, ...] = ("chat", "approve", "memory", "apps")
+#: The grants ladder: talk to this device's panel, answer its approval cards, replicate memory, use the apps
+#: it offers, have its agents work on a repository both have (ADR NEXT-sw-b).
+GRANTS: tuple[str, ...] = ("chat", "approve", "memory", "apps", "work")
+#: What only a computer may hold: a phone never gets it, whatever it asked for.
+PC_ONLY = frozenset({"work"})
 KINDS: tuple[str, ...] = ("pc", "phone")
 TOUCH_EVERY_S = 60.0
 
@@ -76,6 +81,11 @@ def ordered_grants(values: Iterable[object]) -> list[str]:
     if unknown:
         raise ValueError(f"unknown grant {unknown[0]!r}; one of {', '.join(GRANTS)}")
     return [grant for grant in GRANTS if grant in asked]
+
+
+def grants_for(kind: str, values: Iterable[object]) -> list[str]:
+    """:func:`ordered_grants`, less what a device of this kind is never given."""
+    return [grant for grant in ordered_grants(values) if kind == "pc" or grant not in PC_ONLY]
 
 
 @dataclass(frozen=True)
@@ -120,7 +130,7 @@ class PeerRow:
         if not ids.is_id("device", peer_id) or len(digest) != 64 or kind not in KINDS:
             return None
         try:
-            grants = tuple(ordered_grants(data.get("grants") or []))
+            grants = tuple(grants_for(kind, data.get("grants") or []))
         except ValueError:
             return None
         expires, seen = data.get("expires"), data.get("last_seen")
@@ -208,7 +218,7 @@ class PeerRegistry:
             peer_id=peer_id,
             name=clean_name(name, peer_id),
             kind=kind,
-            grants=tuple(ordered_grants(grants)),
+            grants=tuple(grants_for(kind, grants)),
             token_sha256=fingerprint(token),
             created=now_iso(now),
             expires=expires,

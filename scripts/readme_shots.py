@@ -240,7 +240,7 @@ def seed_devices(daemon: Any, data: Path) -> tuple[Any, list[Any], tuple[str, st
     try:
         opened = peer_devices.open_pairing(a, {"kind": "pc"})[1]
         port = a.bound[1]
-        b.join("127.0.0.1", port, opened["code"], ["chat", "approve", "memory", "apps"])
+        b.join("127.0.0.1", port, opened["code"], ["chat", "approve", "memory", "apps", "work"])
         pending = peer_devices.devices(a)[1]["pending"]
         peer_devices.answer_pending(a, {"choice": "approve"}, pending[0]["pairing_id"])
         b.tick()
