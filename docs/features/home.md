@@ -92,8 +92,8 @@ that opened by itself, or a visit that never came home, passes over nothing.
 A place they have been in on this visit has nothing new any more, until something comes after they left it. On the first
 visit nothing is new.
 
-What she answered in the talk outside any project is no news either once they have read it: her reply was put away or left, or
-the talk stood on the panels.
+What she answered in the talk outside any project is no news either once they have read it: her reply was put away or left, or it
+stood whole on another page or on the panels.
 
 ### What the bar says
 
@@ -130,6 +130,7 @@ It is where friends will be managed.
 - **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
   (Escape), with what it was about, what she did and what she offers. "Everything we said" leads to the whole talk, on the
   panels. She speaks first only when check-ins are on; that line hangs there too.
+  Asked here and answered while they were on another page, it hangs here when they are back, unless it stood whole there.
 - **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
   "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
 - **When it cannot be read again** the page stays as it was and says from when it is, with Try again.

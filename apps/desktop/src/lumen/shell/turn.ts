@@ -15,7 +15,7 @@ import { t } from "../locale/t";
 import { resetTalk, talks } from "../partner/live";
 import { goesAgain, keepUnsent } from "./drafts";
 import { useSheet } from "./state";
-import { answerTurn, type TurnWords } from "./words";
+import { answerTurn, type TurnWords, useVoice } from "./words";
 
 export interface TurnState {
   /** The turn on screen, from its `start`. */
@@ -153,8 +153,9 @@ export async function runTurn(
   let turnId: string | null = null;
   let ended = false;
   // her words stay with the project the turn is in; outside any, the thread on Home has them too
-  const talk = key === CORE ? talks(text) : null;
-  const words = both(answerTurn(text, spaceId || null), talk);
+  const voice = answerTurn(text, spaceId || null);
+  const talk = key === CORE ? talks(text, useVoice.getState().seq) : null;
+  const words = both(voice, talk);
   mine.words = words;
   useTurn.setState({ ...IDLE, spaceId: key, running: true, text, exclude });
   const draw = (patch: Partial<TurnState>) => {

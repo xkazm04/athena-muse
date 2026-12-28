@@ -11,11 +11,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { getLocale, dirOf, t } from "../locale/t";
+import { talkRead } from "../home/store";
 import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
 import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
-import { finishTyping, useAway, useVoice } from "./words";
+import { finishTyping, stoodWhole, useAway, useThreadSpeaks, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
 import { ProseLines, proseText } from "../../ui/Prose";
 
@@ -55,6 +56,24 @@ function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
   );
 }
 
+/** A reply counts as read once it stood here whole, in a window that could be seen. */
+function useStood(): void {
+  const seq = useVoice((s) => s.seq);
+  const whole = useVoice((s) => !s.speaking && !s.lost && s.full !== "" && s.shown >= s.full.length);
+  const talked = useThreadSpeaks();
+  useEffect(() => {
+    if (!whole) return;
+    const saw = () => {
+      if (document.hidden) return;
+      stoodWhole(seq);
+      if (talked) talkRead();
+    };
+    saw();
+    document.addEventListener("visibilitychange", saw);
+    return () => document.removeEventListener("visibilitychange", saw);
+  }, [seq, whole, talked]);
+}
+
 /** Her seal, her name, what she is doing, and her words. */
 export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; clampRef?: Ref<HTMLParagraphElement> }) {
   const speaking = useVoice((s) => s.speaking);
@@ -62,6 +81,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
   const simulated = useVoice((s) => s.simulated);
   const typing = useVoice((s) => s.shown < s.full.length);
   const lost = useVoice((s) => s.lost);
+  useStood();
   return (
     <div className="lm-voice" data-speaking={speaking ? "" : undefined} data-compact={compact ? "" : undefined}>
       <Seal state={speaking ? "working" : "rest"} small />

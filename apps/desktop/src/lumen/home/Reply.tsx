@@ -13,7 +13,7 @@ import { saidOf, type Said } from "../partner/model";
 import { loadTalk, usePartner } from "../partner/store";
 import { Announced, Blocked, useVisits } from "../partner/Thread";
 import { VoiceSlot } from "../shell/Voice";
-import { threadShows, useAway, useVoice } from "../shell/words";
+import { hasStood, threadShows, useAway, useVoice } from "../shell/words";
 import { useReading } from "../voice/readout";
 import { useHomeKind } from "./kind";
 import { talkRead } from "./store";
@@ -27,11 +27,13 @@ interface PutAway {
 }
 const usePutAway = create<PutAway>()(() => ({ seq: 0, talk: 0, first: null }));
 
-/** What was read. One she is still writing goes on with the person, and hangs here again when they are back. */
-const leftBehind = () => {
+/** What was read: here, or on another page, where it stood whole (`read` says of which). One she is still writing goes on
+ *  with the person, and what they have not seen whole anywhere hangs here when they are back. */
+const leaveRead = (read: (voice: number) => boolean) => {
   const { talk } = useTalk.getState();
-  if (!useVoice.getState().speaking) usePutAway.setState({ seq: useVoice.getState().seq });
-  if (talk && !talk.running) usePutAway.setState({ talk: talk.n });
+  const { speaking, seq } = useVoice.getState();
+  if (!speaking && read(seq)) usePutAway.setState({ seq });
+  if (talk && !talk.running && read(talk.voice)) usePutAway.setState({ talk: talk.n });
 };
 const putAway = () => usePutAway.setState({ seq: useVoice.getState().seq, talk: useTalk.getState().talk?.n ?? 0, first: usePartner.getState().first });
 
@@ -62,8 +64,8 @@ export function useReplyHere(): Here {
   }, []);
   // what was said on another page before is not said again here
   useEffect(() => {
-    leftBehind();
-    return leftBehind;
+    leaveRead(hasStood);
+    return () => leaveRead(() => true);
   }, []);
 
   const all = useMemo(() => saidOf(turns, talk), [turns, talk]);

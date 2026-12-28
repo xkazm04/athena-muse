@@ -670,6 +670,33 @@ describe("home as it is", () => {
     expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
   });
 
+  it("shows an answer that came on her own page, there and with replies in the corner too, and says it once", async () => {
+    heldRuns();
+    act(() => useLocalPrefs.getState().set("reply", "corner"));
+    await home("day");
+    const run = await ask("Where were we?", "turn_1");
+    await go("#avatar");
+    await text(run, "turn_1", "At the flour.");
+    await done(run, "turn_1");
+    expect(document.querySelector(".lm-bubble")!.textContent).toContain("At the flour.");
+    await go("#home");
+    await waitFor(() => expect(document.querySelector(".lm-home")).toBeTruthy());
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull(); // it stood there whole
+  });
+
+  it("hangs here what stood nowhere whole while they were away", async () => {
+    heldRuns();
+    await home("day");
+    const run = await ask("Where were we?", "turn_1");
+    const away = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await go("#avatar");
+    await text(run, "turn_1", "At the flour.");
+    await done(run, "turn_1");
+    await go("#home");
+    away.mockRestore();
+    expect((await screen.findByRole("region", { name: "Athena's reply" })).textContent).toContain("At the flour.");
+  });
+
   it("drops what the person drops, and the keyboard goes on in the box", async () => {
     heldRuns();
     await home("day");

@@ -259,7 +259,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
   // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
-  const reply = home ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
+  // Her own page has no dock, and so no corner: there they float.
+  const reply = home || (stage === "avatar" && prefs.reply === "corner") ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
     () => ({ project, phase, stage, step, palette, locale, reply }),
     [project, phase, stage, step, palette, locale, reply],
