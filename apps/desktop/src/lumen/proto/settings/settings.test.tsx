@@ -111,6 +111,17 @@ describe("Ask", () => {
     expect((field() as HTMLInputElement).value).toBe(""); // first the question goes, the page stays
   });
 
+  it("shows what stands in the same part under the answer, live, and how much of what fits is where", async () => {
+    vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT);
+    await open("one");
+    await type(field(), "keep the laptop awake");
+    const near = await screen.findByRole("region", { name: "At night" });
+    expect([...near.querySelectorAll("[data-id]")].map((x) => x.getAttribute("data-id"))).toEqual(["night_from_hour", "night_until_hour", "night_max_runs"]);
+    await press(within(near).getByRole("button", { name: "More: Work at night begins at" }));
+    await waitFor(() => expect(api.setUsageSetting).toHaveBeenCalledWith("night_from_hour", 23));
+    expect(screen.getByRole("button", { name: /^What she does alone/ }).textContent).toContain("1 here");
+  });
+
   it("says a refusal beside the control, in the daemon's words, and what stands is shown again", async () => {
     vi.mocked(api.setUsageSetting).mockRejectedValue(new DaemonError(400, "bad_request", "Not while a night is running."));
     await open("one");
@@ -126,6 +137,8 @@ describe("Ask", () => {
     await type(field(), "elephants");
     expect(await screen.findByText("No setting is called that.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask Athena" })).toBeTruthy();
+    // and the whole map stays, to look in
+    expect(screen.getByRole("button", { name: /^At night/ })).toBeTruthy();
   });
 
   it("says what is missing, what changed since the last look, and puts it back", async () => {
@@ -162,6 +175,21 @@ describe("Rooms", () => {
     expect(api.setUsageSetting).toHaveBeenCalledTimes(1);
     await escape();
     expect(document.querySelector(".lm-pps-room")).toBeNull();
+  });
+
+  it("keeps every door at hand inside a room, the open one marked, and lights the part that was pressed", async () => {
+    await open("two", "#settings/lab");
+    const doors = screen.getByRole("navigation", { name: "The rooms of Settings" });
+    expect(within(doors).getAllByRole("button")).toHaveLength(6);
+    expect(within(doors).getByRole("button", { current: "page" }).textContent).toBe("What she does alone");
+    const parts = screen.getByRole("list", { name: "In this room" });
+    await press(within(parts).getByRole("button", { name: "New" }));
+    expect(within(parts).getByRole("button", { current: true }).textContent).toBe("New");
+    await press(within(doors).getByRole("button", { name: "How it looks" }));
+    expect(screen.getByRole("heading", { level: 2, name: "How it looks" })).toBeTruthy();
+    expect(window.location.hash).toBe("#settings/look");
+    await escape(); // out of the rooms, not into the one before
+    expect(window.location.hash).toBe("#settings");
   });
 
   it("finds across all rooms", async () => {

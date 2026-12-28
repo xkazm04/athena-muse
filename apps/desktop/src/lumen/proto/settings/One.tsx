@@ -12,7 +12,7 @@ import { before, dayWords, useSettings } from "./controls";
 import { find, indexOf } from "./find";
 import { type Change, useLately } from "./lately";
 import { type Control, GROUPS, needing, shelvesOf, unusual } from "./model";
-import { type Deep, groupLine, groupName, Live, OneThing, Shelves, topicName, Unread, useChange, useDeep, useSettingsPage, Usual, useWindowSize, Whole } from "./parts";
+import { type Deep, groupLine, groupName, Live, OneThing, Rows, Shelves, topicName, Unread, useChange, useDeep, useSettingsPage, Usual, useWindowSize, Whole } from "./parts";
 import { standSmall } from "./place";
 import "./settings.css";
 
@@ -24,7 +24,9 @@ const LOW = { h: 820, page: 0.295 };
 const HER_X = { page: 0.84, deep: 0.88 };
 /** So much matters now, and so many answers stand beside the best. */
 const NOW_MAX = 3;
-const BESIDE_MAX = 4;
+const BESIDE_MAX = 3;
+/** So many of the same part stand under the answer, live; fewer in a low window. */
+const NEAR_MAX = { high: 6, low: 4 };
 
 export default function One({ step }: StageProps) {
   useSeated();
@@ -71,6 +73,11 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
 
   const best = hits.find((c) => c.id === picked) ?? hits[0];
+  // what stands in the same part, what fits too before the rest; what fits elsewhere is named beside
+  const { h } = useWindowSize();
+  const part = best ? controls.filter((c) => c !== best && c.group === best.group && c.topic === best.topic) : [];
+  const near = [...hits.filter((c) => part.includes(c)), ...part.filter((c) => !hits.includes(c))].slice(0, h <= LOW.h ? NEAR_MAX.low : NEAR_MAX.high);
+  const beside = hits.filter((c) => c !== best && !near.includes(c));
   const needs = needing(controls);
   const send = () => void runTurn(t("pp.settings.ask.send", { text: question.trim() }));
   const move = (by: number) => {
@@ -150,41 +157,52 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
               <Usual c={best} />
             </div>
             <div className="lm-pps-also">
-              {hits.length > 1 ? (
+              {beside.length ? (
                 <>
                   <h3>{t("pp.settings.ask.also")}</h3>
                   <ul>
-                    {hits.slice(0, BESIDE_MAX + 1).map((c) =>
-                      c === best ? null : (
-                        <li key={c.id}>
-                          <button type="button" onClick={() => pick(c.id)}>
-                            <b dir="auto">{c.title}</b>
-                            {c.value ? <span dir="auto">{c.value}</span> : null}
-                          </button>
-                        </li>
-                      ),
-                    )}
+                    {beside.slice(0, BESIDE_MAX).map((c) => (
+                      <li key={c.id}>
+                        <button type="button" onClick={() => pick(c.id)}>
+                          <b dir="auto">{c.title}</b>
+                          {c.value ? <span dir="auto">{c.value}</span> : null}
+                        </button>
+                      </li>
+                    ))}
                   </ul>
-                  {hits.length > BESIDE_MAX + 1 ? <p>{t("pp.settings.ask.rest", { n: hits.length - BESIDE_MAX - 1 })}</p> : null}
+                  {beside.length > BESIDE_MAX ? <p>{t("pp.settings.ask.rest", { n: beside.length - BESIDE_MAX })}</p> : null}
                 </>
               ) : null}
               <button type="button" className="lm-pps-her" onClick={send}>
                 {t("pp.settings.ask.her.instead")}
               </button>
             </div>
+            {near.length ? (
+              <section key={`${best.group}.${best.topic}`} className="lm-pps-near" aria-label={topicName(best.group, best.topic)}>
+                <h3>
+                  {topicName(best.group, best.topic)}
+                  {part.length > near.length ? (
+                    <button type="button" onClick={(e) => deep.open({ group: best.group, topic: best.topic }, e.currentTarget)}>
+                      {t("pp.settings.ask.near", { n: part.length + 1 })}
+                    </button>
+                  ) : null}
+                </h3>
+                <Rows controls={near} onOpen={(c) => deep.open({ id: c.id })} />
+              </section>
+            ) : null}
           </div>
         ) : (
-          <div className="lm-pps-found">
+          <div className="lm-pps-none">
             <div className="lm-pps-best">
               <h2>{t("pp.settings.ask.her.may")}</h2>
               <p>{t("pp.settings.ask.her.why")}</p>
-              <button type="button" className="lm-pps-do" onClick={send}>
-                {t("pp.settings.ask.her")}
-              </button>
             </div>
+            <button type="button" className="lm-pps-do" onClick={send}>
+              {t("pp.settings.ask.her")}
+            </button>
           </div>
         )}
-        <Everything controls={controls} lit={asked ? hits : null} deep={deep} />
+        <Everything controls={controls} lit={hits.length ? hits : null} deep={deep} />
       </div>
     </div>
   );
@@ -237,28 +255,28 @@ function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }
   );
 }
 
-/** All of it: the groups, what stands together in them, and a tick for every setting. */
+/** All of it: the groups, what stands together in them, and a tick for every setting. Beside an answer only the groups
+ * stay, and how much of what fits is in each. */
 function Everything({ controls, lit, deep }: { controls: readonly Control[]; lit: readonly Control[] | null; deep: Deep }) {
-  const on = new Set(lit);
   return (
     <nav className="lm-pps-map" aria-label={t("pp.settings.map")} data-lit={lit ? "" : undefined}>
       {GROUPS.map((g) => {
         const shelves = shelvesOf(g, controls);
-        const line = groupLine(g, controls);
+        const fits = lit?.filter((c) => c.group === g).length;
         return (
-          <section key={g} data-group={g}>
+          <section key={g} data-group={g} data-fits={fits || undefined}>
             <button type="button" onClick={(e) => deep.open({ group: g }, e.currentTarget)}>
               <b>{groupName(g)}</b>
-              <span>{line ?? t("pp.settings.kind.unknown")}</span>
+              <span>{fits === undefined ? (groupLine(g, controls) ?? t("pp.settings.kind.unknown")) : fits ? t("pp.settings.rooms.in", { n: fits }) : null}</span>
             </button>
-            <ul>
+            <ul hidden={lit !== null}>
               {shelves.map((s) => (
-                <li key={s.topic} data-lit={s.controls.some((c) => on.has(c)) || undefined} data-own={s.controls.some((c) => c.needs || c.usual !== undefined) || undefined}>
+                <li key={s.topic} data-own={s.controls.some((c) => c.needs || c.usual !== undefined) || undefined}>
                   <button type="button" onClick={(e) => deep.open({ group: g, topic: s.topic }, e.currentTarget)}>
                     <span>{topicName(g, s.topic)}</span>
                     <i aria-hidden="true">
                       {s.controls.map((c) => (
-                        <u key={c.id} data-s={c.needs ? "needs" : c.usual !== undefined ? "own" : undefined} data-lit={on.has(c) || undefined} />
+                        <u key={c.id} data-s={c.needs ? "needs" : c.usual !== undefined ? "own" : undefined} />
                       ))}
                     </i>
                   </button>

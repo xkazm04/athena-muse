@@ -37,7 +37,7 @@ export function groupLine(g: Group, controls: readonly Control[]): string | null
       return all({ n: accounts.length ? n : null, of: accounts.length, people: v("people") }, (p) => t("pp.settings.st.reach", p));
     }
     case "work":
-      return all({ from: v("night_from_hour"), n: v("night_max_runs") }, (p) => t("pp.settings.st.work", p));
+      return all({ n: controls.find((c) => c.id === "night_max_runs")?.raw ?? null }, (p) => t("pp.settings.st.work", { n: Number(p.n) }));
     case "look":
       return all({ palette: v("palette"), locale: v("locale") }, (p) => t("pp.settings.st.look", p));
     case "keeps":
@@ -306,6 +306,17 @@ export function Row({ c, onOpen, change }: { c: Control; onOpen: (c: Control) =>
   );
 }
 
+/** Rows, one under the other, in as many columns as the page has room for: down the first, then down the second. */
+export function Rows({ controls, onOpen, lately = [] }: { controls: readonly Control[]; onOpen: (c: Control) => void; lately?: readonly Change[] }) {
+  return (
+    <ul className="lm-pps-rows" style={{ "--rows": Math.ceil(controls.length / 2) } as React.CSSProperties}>
+      {controls.map((c) => (
+        <Row key={c.id} c={c} onOpen={onOpen} change={lately.find((x) => x.id === c.id)} />
+      ))}
+    </ul>
+  );
+}
+
 /** Rows under the names of what they are about. */
 export function Shelves({ group, controls, onOpen, lately, heading = "h3" }: { group: Group; controls: readonly Control[]; onOpen: (c: Control) => void; lately: readonly Change[]; heading?: "h2" | "h3" }) {
   const H = heading;
@@ -314,11 +325,7 @@ export function Shelves({ group, controls, onOpen, lately, heading = "h3" }: { g
       {shelvesOf(group, controls).map((s) => (
         <section key={s.topic} className="lm-pps-shelf" data-topic={s.topic} aria-label={topicName(group, s.topic)}>
           <H>{topicName(group, s.topic)}</H>
-          <ul>
-            {s.controls.map((c) => (
-              <Row key={c.id} c={c} onOpen={onOpen} change={lately.find((x) => x.id === c.id)} />
-            ))}
-          </ul>
+          <Rows controls={s.controls} onOpen={onOpen} lately={lately} />
         </section>
       ))}
     </>
@@ -409,7 +416,11 @@ export function useDeep(step: string | null, { controls }: Settings): Deep {
   const open = useCallback<Deep["open"]>(
     (to, from) => {
       const el = from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-      trail.current.push({ at: now.current, from: el });
+      // from one group straight into another: the way back leads out of both
+      const last = trail.current[trail.current.length - 1];
+      const beside = now.current.group !== null && now.current.id === null && to.group && !to.id;
+      if (!beside) trail.current.push({ at: now.current, from: el });
+      else if (last) last.from = el;
       setOrigin(el?.getBoundingClientRect() ?? null);
       go({ ...NOWHERE, ...to });
     },
@@ -486,15 +497,16 @@ export const BackButton = ({ onBack, label }: { onBack: () => void; label?: stri
 );
 
 /** The part of a group that was asked for, at the head of what is seen. */
-export function scrollToPart(el: HTMLElement | null, { item, topic, part: group }: At & { part?: Group }, glide = true): void {
+export function scrollToPart(el: HTMLElement | null, { item, topic, part: group }: Partial<At> & { part?: Group }, glide = group !== undefined): void {
+  const go = (part: HTMLElement) => el?.scrollTo?.({ top: el.scrollTop + part.getBoundingClientRect().top - el.getBoundingClientRect().top, behavior: glide && !motionStilled() ? "smooth" : "auto" });
   if (el && group) {
     const at = el.querySelector<HTMLElement>(`[data-group="${group}"]`);
-    if (at) el.scrollTo({ top: el.scrollTop + at.getBoundingClientRect().top - el.getBoundingClientRect().top, behavior: glide && !motionStilled() ? "smooth" : "auto" });
+    if (at) go(at);
     return;
   }
   if (!el || (!topic && (!item || Object.values(ITEM_OF).includes(item) !== (item === "lab")))) return;
   const part = topic ? el.querySelector<HTMLElement>(`[data-topic="${topic}"]`) : el.querySelector<HTMLElement>(`[data-item="${item}"]`)?.closest<HTMLElement>("[data-topic]") ?? null;
-  if (part) el.scrollTop += part.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  if (part) go(part);
 }
 
 /** One control with the whole page to itself. */
