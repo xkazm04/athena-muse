@@ -6,9 +6,10 @@
 // app, data and browser are never touched. No model key reaches the daemon and the engine is the scripted one.
 
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, readFileSync, statSync, rmSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, mkdtempSync, statSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcp } from "node:net";
+import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENGINE_ENV } from "../apps/desktop/scripts/app.mjs";
@@ -35,6 +36,32 @@ export function endTree(pid) {
 }
 export function endAll() {
   for (const child of children.splice(0)) if (child.exitCode === null) endTree(child.pid);
+}
+
+/** Browsers of this run that are still open: one is not always under the process that started it. */
+const browsers = new Set();
+const folders = new Set();
+/** A throwaway folder of this run in the system's own place for them. It goes with the run, also when that ends halfway: by an
+ *  error, by Ctrl+C, or asked to end. Killed outright nothing can be done any more. */
+export function throwaway(prefix) {
+  if (!folders.size) {
+    process.once("exit", () => {
+      if (!folders.size) return;
+      endAll();
+      for (const pid of browsers) endTree(pid);
+      // Windows lets go of the files of what was ended a moment later
+      for (const folder of folders)
+        try {
+          rmSync(folder, { recursive: true, force: true, maxRetries: 12, retryDelay: 100 });
+        } catch (e) {
+          console.warn(`left behind: ${folder} (${e.code})`);
+        }
+    });
+    for (const s of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) if (s !== "SIGBREAK" || WIN) process.once(s, () => process.exit(130));
+  }
+  const folder = mkdtempSync(join(tmpdir(), prefix));
+  folders.add(folder);
+  return folder;
 }
 
 /** The environment without the person's keys, engine choices and addresses, on the scripted engine. */
@@ -204,6 +231,7 @@ export async function startBrowser(profile, { gpu = true, flags = [] } = {}) {
       const cdp = await Cdp.open(at);
       const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
       cdp.pid = processInfo.find((p) => p.type === "browser")?.id;
+      if (cdp.pid) browsers.add(cdp.pid);
       return cdp;
     }
     await sleep(100);
@@ -223,13 +251,15 @@ export async function closeBrowser(cdp, most = 8000) {
   };
   await Promise.race([cdp.send("Browser.close").catch(() => null), sleep(3000)]);
   for (const until = Date.now() + most; cdp.pid && alive() && Date.now() < until; ) await sleep(50);
+  if (cdp.pid && !alive()) browsers.delete(cdp.pid);
 }
 
 /** Removes a throwaway folder of this run. Windows lets go of a closed browser's files a moment later; `rmSync` alone does not wait. */
 export async function forget(folder, most = 20000) {
   for (const until = Date.now() + most; ; await sleep(250))
     try {
-      return rmSync(folder, { recursive: true, force: true });
+      rmSync(folder, { recursive: true, force: true });
+      return void folders.delete(folder);
     } catch (e) {
       if (Date.now() > until) return console.warn(`left behind: ${folder} (${e.code})`);
     }
