@@ -36,17 +36,17 @@ function Figure({ note }: { note: RecordItem }) {
   const now = textOf(note.body.figure);
   const was = textOf(note.body.figure_was);
   if (!now) return null;
-  if (!was) return <bdi className="lm-st-figure">{now}</bdi>;
+  if (!was) return <bdi className="lm-sd-figure">{now}</bdi>;
   return (
-    <span className="lm-st-figure">
-      <span className="lm-st-said">{t("standing.finds.was")}</span>
+    <span className="lm-sd-figure">
+      <span className="lm-sd-said">{t("standing.finds.was")}</span>
       <s>
         <bdi>{was}</bdi>
       </s>{" "}
-      <span aria-hidden="true" className="lm-st-to">
+      <span aria-hidden="true" className="lm-sd-to">
         →
       </span>{" "}
-      <span className="lm-st-said">{t("standing.finds.now")}</span>
+      <span className="lm-sd-said">{t("standing.finds.now")}</span>
       <b>
         <bdi>{now}</bdi>
       </b>
@@ -103,10 +103,10 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
       problem: t("standing.finds.problem"),
       retry: () => setN((x) => x + 1),
       body: list ? (
-        <div className="lm-pl-stack lm-st-body">
-          <Fit as="ul" className="lm-st-list">
+        <div className="lm-pl-stack lm-sd-body">
+          <Fit as="ul" className="lm-sd-list">
             {mine.flatMap((r) => [
-              <li key={r.id} className="lm-st-row">
+              <li key={r.id} className="lm-sd-row">
                 <b dir="auto">{r.name}</b>
                 <small>
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {r.last_run ? `${runLine(r, r.last_run)} · ` : ""}
@@ -117,13 +117,13 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
               ...found
                 .filter((note) => foundBy(r, note))
                 .map((note) => (
-                  <li key={note.id} className="lm-st-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
+                  <li key={note.id} className="lm-sd-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
                     <b dir="auto">{titleOf(note)}</b>
                     <Figure note={note} />
                     <small>{since(note.created, now)}</small>
                   </li>
                 )),
-              ...(found.some((note) => foundBy(r, note)) ? [] : [<li key={`${r.id}-none`} className="lm-st-find lm-st-find--none">{t("standing.finds.none")}</li>]),
+              ...(found.some((note) => foundBy(r, note)) ? [] : [<li key={`${r.id}-none`} className="lm-sd-find lm-sd-find--none">{t("standing.finds.none")}</li>]),
             ])}
           </Fit>
         </div>

@@ -204,7 +204,8 @@ Around the canvas, the conversation. These know the daemon:
   English typed into JSX under `src/lumen/`.
 - Style under `[data-lumen]` with logical properties only, type through `--lm-fs-*` (12 px floor),
   colours through `--lm-*` tokens (literals only in `theme/palettes.css`), `z-index` through
-  `--lm-z-*`, keyframes named `lm-*`, and a reduced-motion block per sheet. `gates/sheets.test.ts`
+  `--lm-z-*`, keyframes named `lm-*`, and a reduced-motion block per sheet. A class gets its looks in one
+  part only: every sheet is on the page at once, so take a prefix no other part has. `gates/sheets.test.ts`
   holds every sheet under `src/lumen/` to this.
 - `[data-palette]` on the frame is `lumen`, `pearl` or `dune`; the sheet keeps its own dark in all three.
 

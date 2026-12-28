@@ -36,14 +36,14 @@ export interface OfferProps {
 export function Offer({ label, words, yes, no, problem, answer }: OfferProps) {
   const { busy, refusal, give } = useAnswer(answer, problem);
   return (
-    <section className="lm-st-offer" aria-label={label}>
-      <div className="lm-st-offer__words">
+    <section className="lm-sd-offer" aria-label={label}>
+      <div className="lm-sd-offer__words">
         {words.map((w) => (
           <p key={w}>{w}</p>
         ))}
         <Refusal text={refusal} />
       </div>
-      <div className="lm-st-offer__acts">
+      <div className="lm-sd-offer__acts">
         <button type="button" className="lm-btn" data-primary="" disabled={busy} onClick={() => void give(true)}>
           {yes}
         </button>

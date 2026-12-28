@@ -278,7 +278,7 @@ describe("the schedules on a project's page", () => {
     const last = { id: "run_1", routine_id: "rtn_1", started: "2026-12-22T09:00:00Z", ended: "2026-12-22T09:00:30Z", outcome: "ran" as const, found: 3, kept: 2, cards: 0 };
     const both = { code: "common.sentences", values: { sentences: [code("routines.fetch.cut"), code("routines.fetch.capped")] } };
     await page([routine({ last_run: { ...last, note_code: both } })]);
-    expect(document.querySelector(".lm-st-detail")!.textContent).toContain("part of the page was not read");
+    expect(document.querySelector(".lm-sd-detail")!.textContent).toContain("part of the page was not read");
     expect(runLine(routine(), { ...last, note_code: code("routines.fetch.cut") })).toBe("ran: found 3, kept 2 · part of the page was not read");
     expect(runLine(routine(), last)).toBe("ran: found 3, kept 2");
     expect(toneOf(routine({ last_run: { ...last, note_code: code("routines.fetch.cut") } }))).toBe("warn");
@@ -290,10 +290,10 @@ describe("the schedules on a project's page", () => {
     const blind = { ...run, note, note_code: { code: "routines.fetch.blind", values: { n: 3 } } };
     const skipped = { ...run, id: "run_2", outcome: "skipped" as const, reason: "no_browser" as const };
     await page([routine({ last_run: skipped, last_success: blind })]);
-    expect(document.querySelector(".lm-st-detail .lm-st-blind")!.textContent).toContain("stopped working");
+    expect(document.querySelector(".lm-sd-detail .lm-sd-blind")!.textContent).toContain("stopped working");
     cleanup();
     await page([routine({ last_run: { ...run, found: 2 }, last_success: { ...run, found: 2 } })]);
-    expect(document.querySelector(".lm-st-blind")).toBeNull();
+    expect(document.querySelector(".lm-sd-blind")).toBeNull();
   });
 
   it("shows the strip above an open-ended project's own work", async () => {
@@ -371,7 +371,7 @@ describe("the schedules and their finds on a static project's own report", () =>
     await act(async () => {
       render(<Finds />);
     });
-    expect(document.querySelector(".lm-st-find b")?.textContent).toBe("Kept before");
+    expect(document.querySelector(".lm-sd-find b")?.textContent).toBe("Kept before");
   });
 
   it("shows a changed figure as was and now, each named for a screen reader", async () => {
@@ -382,7 +382,7 @@ describe("the schedules and their finds on a static project's own report", () =>
     await act(async () => {
       render(<Finds />);
     });
-    const figure = document.querySelector(".lm-st-figure")!;
+    const figure = document.querySelector(".lm-sd-figure")!;
     expect(figure.textContent!.replace(/[\u2066-\u2069]/g, "")).toBe("was9.4M EGP → now8.7M EGP");
     expect(figure.querySelector("s")!.textContent).toContain("9.4M");
   });
@@ -407,7 +407,7 @@ describe("the schedules and their finds on a static project's own report", () =>
     const box = screen.getByRole("region", { name: "What the schedules found" });
     expect(box.textContent).toContain("New listings");
     expect(box.textContent).toContain("Every 60 minutes");
-    expect([...box.querySelectorAll(".lm-st-find b")].map((b) => b.textContent)).toEqual(["Flat by the park", "Attic flat"]);
+    expect([...box.querySelectorAll(".lm-sd-find b")].map((b) => b.textContent)).toEqual(["Flat by the park", "Attic flat"]);
     expect(api.spaceRecords).toHaveBeenCalledWith("spc_a", "note");
   });
 

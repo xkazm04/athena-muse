@@ -38,7 +38,7 @@ export function BackstopLine() {
     <div className="lm-pl-stack">
       <p className="lm-pl-meta">{t("standing.tray")}</p>
       {backstop?.available && backstop.answer ? (
-        <div className="lm-st-backstop">
+        <div className="lm-sd-backstop">
           <p className="lm-pl-meta">
             {backstop.answer === "no"
               ? t("standing.backstop.off")

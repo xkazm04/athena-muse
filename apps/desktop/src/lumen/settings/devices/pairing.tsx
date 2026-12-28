@@ -349,7 +349,7 @@ function NoWindow({ model, kind, onMint }: { model: DevicesModel; kind: DeviceKi
   return (
     <div className="lm-dv-code">
       <CountdownLens window={null} now={model.now} />
-      <div className="lm-dv-words">
+      <div className="lm-dv-says">
         <p>{busy ? t("settings.devices.making") : t("settings.devices.once")}</p>
         <div className="lm-st-acts">
           <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={busy} onClick={onMint}>
@@ -394,7 +394,7 @@ function PhoneCode({ model, now, spent, onMint }: { model: DevicesModel; now: nu
       <CountdownLens window={opened} now={now} over={<NewCode busy={busy} onMint={onMint} />}>
         {over ? null : picture ? <QrSvg picture={picture} label={t("settings.devices.qr")} /> : <span className="lm-dv-lens__code">{code}</span>}
       </CountdownLens>
-      <div className="lm-dv-words">
+      <div className="lm-dv-says">
         {over ? (
           <p>{t("settings.devices.phone.over")}</p>
         ) : url === null ? (
@@ -476,7 +476,7 @@ function PcCode({ model, now, spent, onMint, onBack }: { model: DevicesModel; no
       <CountdownLens window={opened} now={now} over={<NewCode busy={busy} onMint={onMint} />}>
         {over ? null : <span className="lm-dv-lens__code">{groupCode(opened.code)}</span>}
       </CountdownLens>
-      <div className="lm-dv-words">
+      <div className="lm-dv-says">
         {over ? (
           <p>{t("settings.devices.pc.over")}</p>
         ) : (
@@ -585,12 +585,12 @@ function Done({ model, kind, answered, onClose }: { model: DevicesModel; kind: D
   const lettingIn = letIn(answered, model.state.errors);
   const beaconOff = kind === "phone" && !model.state.view?.beacon.on;
   return (
-    <div className="lm-dv-done" data-in={lettingIn ? "" : undefined}>
-      <svg className="lm-dv-done__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <div className="lm-dv-paired" data-in={lettingIn ? "" : undefined}>
+      <svg className="lm-dv-paired__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
         <circle cx="24" cy="24" r="21" />
         {lettingIn ? <path d="M15 25l6 6 12-13" /> : <path d="M17 17l14 14M31 17L17 31" />}
       </svg>
-      <div className="lm-dv-words">
+      <div className="lm-dv-says">
         <p>{lettingIn ? t("settings.devices.done.in") : t("settings.devices.done.out")}</p>
         {lettingIn && beaconOff ? <p className="lm-st-hint">{t("settings.devices.done.beacon")}</p> : null}
         <Refused reason={refused} />

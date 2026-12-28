@@ -163,7 +163,7 @@ function Strip({ spaceId, offer }: { spaceId: string; offer: boolean }) {
     <>
       {offer && scheduled ? <BackstopOffer /> : null}
       {failed ? (
-        <p className="lm-st-problem" role="alert">
+        <p className="lm-sd-problem" role="alert">
           {t("standing.since.problem")}
           <button type="button" className="lm-link" onClick={reread}>
             {t("standing.since.retry")}

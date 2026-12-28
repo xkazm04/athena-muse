@@ -5,6 +5,8 @@
 // - literal colours only in theme/palettes.css, and only as named custom properties;
 // - z-index only through a variable;
 // - every selector scoped under [data-lumen], every keyframe named lm-*;
+// - a class is given its looks by one part of the app only: every sheet is on the page at once, so the same name in
+//   two parts lays the one over the other;
 // - logical properties only, so the frame mirrors whole under a right-to-left locale.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -25,6 +27,11 @@ function walk(dir: string): string[] {
 const files = walk(lumen).map((p) => ({ name: relative(lumen, p).split(sep).join("/"), css: readFileSync(p, "utf8") }));
 const uncommented = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const PALETTES = "theme/palettes.css";
+
+/** Classes one part draws and another names on purpose. */
+const SHARED: Readonly<Record<string, string>> = {
+  "lm-stage": "motion/motion.css says how the stage moves from page to page, not what it looks like",
+};
 
 /** Every rule's selector list (at-rule preludes and keyframe steps excluded). */
 function selectors(css: string): string[] {
@@ -129,6 +136,17 @@ describe("Lumen's stylesheets", () => {
     const type = lumenType();
     expect(Object.keys(type).length).toBeGreaterThan(5);
     for (const [name, px] of Object.entries(type)) expect(px, name).toBeGreaterThanOrEqual(12);
+  });
+
+  it("give a class its looks in one part of the app only", () => {
+    const by = new Map<string, Set<string>>();
+    for (const { name, css } of files)
+      for (const sel of selectors(css)) {
+        const alone = /^\[data-lumen\] \.(lm-[\w-]+)$/.exec(sel)?.[1];
+        if (alone && !(alone in SHARED)) by.set(alone, (by.get(alone) ?? new Set()).add(name.slice(0, name.lastIndexOf("/"))));
+      }
+    expect(by.size).toBeGreaterThan(500);
+    expect([...by].filter(([, parts]) => parts.size > 1).map(([cls, parts]) => `${cls}: ${[...parts].join(", ")}`)).toEqual([]);
   });
 
   it.each(files.map((f) => [f.name, f.css] as const))("%s sizes type only through tokens", (_name, css) => {

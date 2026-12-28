@@ -71,11 +71,11 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
         <BackstopLine />
       </div>
     ) : (
-      <div className="lm-pl-stack lm-st-body">
+      <div className="lm-pl-stack lm-sd-body">
         {mine.length ? (
-          <Fit as="ul" className="lm-st-list">
+          <Fit as="ul" className="lm-sd-list">
             {mine.map((r) => (
-              <li key={r.id} className="lm-st-row">
+              <li key={r.id} className="lm-sd-row">
                 <b dir="auto">{r.name}</b>
                 <small>
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {nextLine(r, now)}
@@ -119,7 +119,7 @@ export function originOf(url: string | undefined): string {
 export function Blind({ routine }: { routine: Routine }) {
   const words = blindOf(routine);
   return words ? (
-    <small className="lm-st-blind" dir="auto">
+    <small className="lm-sd-blind" dir="auto">
       {words}
     </small>
   ) : null;
@@ -129,7 +129,7 @@ export function Blind({ routine }: { routine: Routine }) {
 function SignIt({ routine }: { routine: Routine }) {
   if (!routine.trust_card) return null;
   return (
-    <button type="button" className="lm-link lm-st-sign" onClick={() => openSheet(routine.trust_card)}>
+    <button type="button" className="lm-link lm-sd-sign" onClick={() => openSheet(routine.trust_card)}>
       {t("standing.sign")}
     </button>
   );
@@ -154,14 +154,14 @@ function ScheduleRow({ routine }: { routine: Routine }) {
     }
   };
   return (
-    <div className="lm-st-detail">
+    <div className="lm-sd-detail">
       <b dir="auto">{routine.name}</b>
       <small>
         {whenLine(routine)} · {nextLine(routine, now)}
         {cutShort(routine.last_run) ? ` · ${t("places.rt.cut")}` : null}
       </small>
       <Blind routine={routine} />
-      <small dir="ltr" className="lm-st-url">
+      <small dir="ltr" className="lm-sd-url">
         {routine.url}
       </small>
       {routine.trust === "missing" ? (
@@ -217,19 +217,19 @@ function ScheduleForm({ spaceId, origins }: { spaceId: string; origins: string[]
   };
 
   return (
-    <form className="lm-pl-stack lm-st-form" onSubmit={(e) => void submit(e)} aria-label={t("standing.add")}>
+    <form className="lm-pl-stack lm-sd-form" onSubmit={(e) => void submit(e)} aria-label={t("standing.add")}>
       <label className="lm-pl-field">
         <span className="lm-pl-label">{t("standing.form.name")}</span>
         <input className="lm-pl-input" value={name} maxLength={NAME_MAX} placeholder={t("standing.form.name.placeholder")} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className="lm-pl-field">
         <span className="lm-pl-label">{t("standing.form.url")}</span>
-        <input className="lm-pl-input" dir="ltr" type="url" list="lm-st-sites" value={url} placeholder={origins[0]} onChange={(e) => setUrl(e.target.value)} />
+        <input className="lm-pl-input" dir="ltr" type="url" list="lm-sd-sites" value={url} placeholder={origins[0]} onChange={(e) => setUrl(e.target.value)} />
         <small>
           {origins.length ? t("standing.form.url.help", { sites: origins.map(hostOf).join(comma()) }) : t("standing.form.url.first")}
         </small>
       </label>
-      <datalist id="lm-st-sites">
+      <datalist id="lm-sd-sites">
         {origins.map((o) => (
           <option key={o} value={`${o}/`} />
         ))}
@@ -238,14 +238,14 @@ function ScheduleForm({ spaceId, origins }: { spaceId: string; origins: string[]
         <span className="lm-pl-label">{t("standing.form.ask")}</span>
         <textarea className="lm-pl-input" rows={2} value={ask} maxLength={ASK_MAX} placeholder={t("standing.form.ask.placeholder")} onChange={(e) => setAsk(e.target.value)} />
       </label>
-      <fieldset className="lm-st-when">
+      <fieldset className="lm-sd-when">
         <legend className="lm-pl-label">{t("standing.form.when")}</legend>
         <label>
-          <input type="radio" name="lm-st-when" checked={!daily} onChange={() => setDaily(false)} />
+          <input type="radio" name="lm-sd-when" checked={!daily} onChange={() => setDaily(false)} />
           {t("standing.form.every")}
         </label>
         <label>
-          <input type="radio" name="lm-st-when" checked={daily} onChange={() => setDaily(true)} />
+          <input type="radio" name="lm-sd-when" checked={daily} onChange={() => setDaily(true)} />
           {t("standing.form.daily")}
         </label>
       </fieldset>

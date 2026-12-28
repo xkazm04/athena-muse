@@ -3,20 +3,20 @@
    only, type through the --lm-fs-* tokens (12 px floor), colours through the palette's tokens. */
 
 /* The stage holds the strip and then the overview, which takes the height that is left. */
-[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-st-offer, .lm-st-problem)) {
+[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-sd-offer, .lm-sd-problem)) {
   display: flex;
   flex-direction: column;
   gap: var(--lm-gap);
 }
 
-[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-st-offer, .lm-st-problem)) > .lm-canvas {
+[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-sd-offer, .lm-sd-problem)) > .lm-canvas {
   flex: 1 1 0;
   min-block-size: 0;
   block-size: auto;
 }
 
 [data-lumen] .lm-since,
-[data-lumen] .lm-st-offer {
+[data-lumen] .lm-sd-offer {
   flex: none;
   padding: 8px 14px;
   border-radius: var(--lm-r);
@@ -25,7 +25,7 @@
 }
 
 [data-lumen] .lm-since {
-  animation: lm-st-in 0.3s ease both;
+  animation: lm-sd-in 0.3s ease both;
 }
 
 [data-lumen] .lm-since header {
@@ -99,32 +99,32 @@
   white-space: nowrap;
 }
 
-[data-lumen] .lm-st-offer {
+[data-lumen] .lm-sd-offer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
 }
 
-[data-lumen] .lm-st-offer__words {
+[data-lumen] .lm-sd-offer__words {
   flex: 1 1 320px;
   min-inline-size: 0;
 }
 
-[data-lumen] .lm-st-offer__words p {
+[data-lumen] .lm-sd-offer__words p {
   margin: 0;
   font-size: var(--lm-fs-meta);
   line-height: 1.45;
   color: var(--lm-ink2);
 }
 
-[data-lumen] .lm-st-offer__acts {
+[data-lumen] .lm-sd-offer__acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-[data-lumen] .lm-st-problem {
+[data-lumen] .lm-sd-problem {
   flex: none;
   margin: 0;
   font-size: var(--lm-fs-meta);
@@ -133,7 +133,7 @@
 
 /* ---------- the schedules panel ---------- */
 
-[data-lumen] .lm-st-list {
+[data-lumen] .lm-sd-list {
   display: grid;
   gap: 4px;
   margin: 0;
@@ -141,7 +141,7 @@
   list-style: none;
 }
 
-[data-lumen] .lm-st-row {
+[data-lumen] .lm-sd-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -149,13 +149,13 @@
   min-inline-size: 0;
 }
 
-[data-lumen] .lm-st-row b {
+[data-lumen] .lm-sd-row b {
   font-size: var(--lm-fs-body);
   font-weight: 500;
 }
 
-[data-lumen] .lm-st-row small,
-[data-lumen] .lm-st-detail small {
+[data-lumen] .lm-sd-row small,
+[data-lumen] .lm-sd-detail small {
   font-size: var(--lm-fs-label);
   line-height: 1.4;
   color: var(--lm-ink3);
@@ -163,7 +163,7 @@
 }
 
 /* a schedule's finds, under it: a step in from its row */
-[data-lumen] .lm-st-find {
+[data-lumen] .lm-sd-find {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -173,7 +173,7 @@
   border-inline-start: 1px solid var(--lm-line2);
 }
 
-[data-lumen] .lm-st-find b {
+[data-lumen] .lm-sd-find b {
   overflow: hidden;
   font-size: var(--lm-fs-body);
   font-weight: 400;
@@ -181,14 +181,14 @@
   white-space: nowrap;
 }
 
-[data-lumen] .lm-st-find small,
-[data-lumen] .lm-st-find--none {
+[data-lumen] .lm-sd-find small,
+[data-lumen] .lm-sd-find--none {
   flex: none;
   font-size: var(--lm-fs-label);
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-st-figure {
+[data-lumen] .lm-sd-figure {
   flex: none;
   margin-inline-start: auto;
   font-size: var(--lm-fs-label);
@@ -196,44 +196,44 @@
   white-space: nowrap;
 }
 
-[data-lumen] .lm-st-figure :is(b, bdi, s) {
+[data-lumen] .lm-sd-figure :is(b, bdi, s) {
   font-size: inherit;
 }
 
 /* From the old figure to the new one: it turns with the line under a right-to-left locale. */
-[data-lumen] .lm-st-to {
+[data-lumen] .lm-sd-to {
   display: inline-block;
 }
 
-[data-lumen] .lm-st-to:dir(rtl) {
+[data-lumen] .lm-sd-to:dir(rtl) {
   transform: scaleX(-1);
 }
 
 /* A changed figure is two figures: they go under the title, which keeps its line. */
-[data-lumen] .lm-st-find:has(s) {
+[data-lumen] .lm-sd-find:has(s) {
   flex-wrap: wrap;
   row-gap: 0;
 }
 
-[data-lumen] .lm-st-find:has(s) > b {
+[data-lumen] .lm-sd-find:has(s) > b {
   flex: 1 1 60%;
 }
 
-[data-lumen] .lm-st-find:has(s) > .lm-st-figure {
+[data-lumen] .lm-sd-find:has(s) > .lm-sd-figure {
   order: 1;
   flex: 1 0 100%;
 }
 
-[data-lumen] .lm-st-figure s {
+[data-lumen] .lm-sd-figure s {
   color: var(--lm-ink3);
 }
 
-[data-lumen] .lm-st-figure b {
+[data-lumen] .lm-sd-figure b {
   font-weight: 600;
 }
 
 /* said to a screen reader, not drawn */
-[data-lumen] .lm-st-said {
+[data-lumen] .lm-sd-said {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -242,7 +242,7 @@
   white-space: nowrap;
 }
 
-[data-lumen] .lm-st-detail {
+[data-lumen] .lm-sd-detail {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -251,27 +251,27 @@
   border-block-end: 1px solid var(--lm-line);
 }
 
-[data-lumen] .lm-st-url {
+[data-lumen] .lm-sd-url {
   text-align: start;
 }
 
-[data-lumen] .lm-st-row small.lm-st-blind,
-[data-lumen] .lm-st-detail small.lm-st-blind {
+[data-lumen] .lm-sd-row small.lm-sd-blind,
+[data-lumen] .lm-sd-detail small.lm-sd-blind {
   flex-basis: 100%;
   color: var(--lm-warn);
 }
 
 /* The signature a schedule waits for, lined up with the words beside it. */
-[data-lumen] .lm-st-sign {
+[data-lumen] .lm-sd-sign {
   padding-inline: 0;
   font-size: var(--lm-fs-label);
 }
 
-[data-lumen] .lm-st-form {
+[data-lumen] .lm-sd-form {
   padding-block-start: 4px;
 }
 
-[data-lumen] .lm-st-when {
+[data-lumen] .lm-sd-when {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
@@ -281,21 +281,21 @@
   font-size: var(--lm-fs-body);
 }
 
-[data-lumen] .lm-st-when label {
+[data-lumen] .lm-sd-when label {
   display: flex;
   align-items: center;
   gap: 6px;
   min-block-size: 28px;
 }
 
-[data-lumen] .lm-st-backstop {
+[data-lumen] .lm-sd-backstop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-@keyframes lm-st-in {
+@keyframes lm-sd-in {
   from {
     opacity: 0;
     translate: 0 -6px;

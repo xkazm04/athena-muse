@@ -48,7 +48,7 @@ export function AwakeLine() {
   if (!awake?.available || !awake.answer) return null;
   const on = awake.answer === "yes";
   return (
-    <div className="lm-st-backstop">
+    <div className="lm-sd-backstop">
       <p className="lm-pl-meta">
         {t(on ? "standing.awake.on" : "standing.awake.off")}
         {awake.held ? ` ${t("standing.awake.now")}` : null}

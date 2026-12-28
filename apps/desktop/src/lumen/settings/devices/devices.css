@@ -296,14 +296,14 @@
 }
 
 [data-lumen] .lm-dv-code,
-[data-lumen] .lm-dv-done {
+[data-lumen] .lm-dv-paired {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 18px 22px;
 }
 
-[data-lumen] .lm-dv-words {
+[data-lumen] .lm-dv-says {
   display: flex;
   flex: 1 1 260px;
   flex-direction: column;
@@ -311,14 +311,14 @@
   min-inline-size: 0;
 }
 
-[data-lumen] .lm-dv-words > p {
+[data-lumen] .lm-dv-says > p {
   margin: 0;
   font-size: var(--lm-fs-body);
   line-height: 1.5;
   color: var(--lm-ink2);
 }
 
-[data-lumen] .lm-dv-words > p.lm-st-hint {
+[data-lumen] .lm-dv-says > p.lm-st-hint {
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
 }
@@ -500,7 +500,7 @@
   }
 }
 
-[data-lumen] .lm-dv-done__mark {
+[data-lumen] .lm-dv-paired__mark {
   flex: none;
   inline-size: 56px;
   block-size: 56px;
@@ -511,7 +511,7 @@
   stroke-linejoin: round;
 }
 
-[data-lumen] .lm-dv-done[data-in] .lm-dv-done__mark {
+[data-lumen] .lm-dv-paired[data-in] .lm-dv-paired__mark {
   stroke: var(--lm-good);
 }
 

@@ -623,7 +623,7 @@ one costs as much as a seen one. So:
   a time. `settings/reads.test.ts`: a read that brings no news tells nobody.
 - `lumen/shell/window.test.tsx`: no controls where the system draws a frame, what each does, what the strip moves.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
-  layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
+  layers, scope, reduced motion and logical properties, and no class drawn by two parts of the app; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,
   1366 × 768, 1440 × 900 and 1920 × 1080: the report's parts, L1, L2, a question that filed a card, the
   sheet and its signature, the three reply placements, the setup in all three palettes, Arabic's
