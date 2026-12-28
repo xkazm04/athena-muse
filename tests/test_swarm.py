@@ -128,6 +128,8 @@ def test_the_reviewer_sees_the_goal_and_the_change_and_nothing_the_agent_said(ma
     after(world, LOOK)
     (seen,) = world.model.told(judge.REVIEW)
     assert "+done b1" in seen and "src/b1.txt says that b1 is done" in seen and "Trust me" not in seen
+    # or it asks for the tests, which are another agent's and there
+    assert "are not in the change: " in seen and "tests/test_b1.py" in seen
 
 
 def test_the_reviewer_reads_what_the_goal_names_as_it_was_when_it_was_signed(made: World) -> None:
@@ -231,15 +233,16 @@ def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
 @pytest.mark.parametrize(
     ("kind", "before", "mended", "verdict"),
     [
-        ("yardstick", "Name the file.", True, "accept"),  # a finer wish on tests that were mended ends here
-        ("yardstick", "Name the file.", False, "again"),
-        ("yardstick", "Name the file.", "true", "again"),
-        ("yardstick", "", True, "again"),  # the first reading is never cut short
-        ("build", "Name the file.", True, "again"),  # nobody reads a build once more after this
+        ("yardstick", ["Name the file."], True, "accept"),  # a finer wish on tests that were mended ends here
+        ("yardstick", ["Name the file."], False, "again"),
+        ("yardstick", ["And the folder.", "Name the file."], False, "accept"),  # twice is enough
+        ("yardstick", ["Name the file."], "true", "again"),
+        ("yardstick", [], True, "again"),  # the first reading is never cut short
+        ("build", ["One.", "Two."], True, "again"),  # nobody reads a build once more after this
     ],
 )
 def test_tests_that_were_mended_are_not_sent_back_for_more(
-    kind: str, before: str, mended: Any, verdict: str
+    kind: str, before: list[str], mended: Any, verdict: str
 ) -> None:
     said = json.dumps({"verdict": "again", "remarks": "One more wish.", "mended": mended})
     asked: list[str] = []

@@ -518,14 +518,15 @@ def begun(kept: Kept, piece: SwarmPiece) -> tuple[str, str] | None:
     return (head, facts["base"]) if head else None
 
 
-def asked_before(piece: SwarmPiece, try_id: str) -> str:
-    """What the reader asked for when the version before this one was sent back."""
+def asked_before(piece: SwarmPiece, try_id: str) -> list[str]:
+    """What the reader asked for each time a version before this one was sent back, the last time first."""
+    out: list[str] = []
     for one in reversed([t for t in piece["tries"] if t["id"] != try_id]):
         if one["status"] == "passed":
             break
         if one.get("review", {}).get("remarks"):
-            return one["review"]["remarks"]
-    return ""
+            out.append(one["review"]["remarks"])
+    return out
 
 
 def order(kept: Kept, try_id: str) -> Order:

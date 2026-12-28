@@ -40,8 +40,8 @@ a guess.
 
 **Sent back.** The reader sends work back only for a fault that must be mended before anybody relies on it, and names
 all of them at once; a wish is said and accepted. The next version is read first for what was asked before. Tests on
-which that is done are accepted, whatever finer wish the reader has by then: such a wish is found every round, and the
-build meets a wrong test. On this computer the next agent goes on with the files that were sent back, as far as they
+which that is done are accepted, and so is their third version (`judge.SENT_BACK_MAX`), whatever finer wish the reader
+has by then: such a wish is found every round, and the build meets a wrong test. On this computer the next agent goes on with the files that were sent back, as far as they
 lie in its area; on a paired one, after another plan, or where several agents try one piece, it begins anew.
 
 **What goes in.** A piece starts when the ones it follows are in and no agent works where it may write. What comes

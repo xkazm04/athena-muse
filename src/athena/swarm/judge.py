@@ -26,6 +26,8 @@ from athena.swarm.hands import Bench
 #: What one review call reads of a change, and how many calls one change may take: a larger one is not read
 #: in part and accepted, it goes back.
 PART_CHARS, PARTS_MAX = 60_000, 4
+#: So often the reader may send tests back; what it still says of the next version is written down with them.
+SENT_BACK_MAX = 2
 #: Lines beside a change to tests: the whole file, since what they do not look at is judged too.
 WHOLE = 100_000
 #: What of each candidate is read when several passed and one is picked.
@@ -154,7 +156,8 @@ _BUILD = f"""{REVIEW}
 An agent changed a repository. Its tests pass, which Athena checked herself; what the agent said about it is
 kept from you. Read the change against what was asked. Look for: what was asked and is missing; an answer
 written for the tests alone (a value the test expects, a case that only the test has); something broken beside
-it; a secret, or a way out to somewhere, that nobody asked for.
+it; a secret, or a way out to somewhere, that nobody asked for. Other agents do the rest of the goal, and
+wrote this piece's tests: that something of theirs is not in this change is no fault.
 {_HOW}"""
 
 _TESTS = f"""{REVIEW}
@@ -216,11 +219,13 @@ def review(
     patch: str,
     build: SwarmPiece | None = None,
     wrong: str = "",
-    before: str = "",
+    before: Sequence[str] = (),
     named: Sequence[tuple[str, str]] = (),
+    there: Sequence[str] = (),
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
-    are for; `wrong`: why they are written anew; `before`: what the last one was sent back for;
+    are for; `wrong`: why they are written anew; `before`: what each one before was sent
+    back for, the last first; `there`: the tests another agent wrote for a build;
     `named`: the files the goal names, with their text."""
     told = asked(goal, piece, build)
     for path, text in named:
@@ -236,7 +241,10 @@ def review(
             "The version before this one was sent back. Look first whether what was asked for then is done; "
             "what you find beyond it sends this one back only if it is a fault by that measure. Asked for:"
         )
-        told += f"\n{about}\n{wrap_untrusted(before, 'remarks')}"
+        told += f"\n{about}\n{wrap_untrusted(before[0], 'remarks')}"
+    if there:
+        told += "\nIts tests are there, passed, and are not in the change: "
+        told += wrap_untrusted(", ".join(there), "files")
     tests = piece["kind"] == "yardstick"
     system = _TESTS if tests else _BUILD
     if before:
@@ -246,7 +254,8 @@ def review(
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
         user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
         one, raw = verdict(ask, system, user)
-        if tests and before and one["verdict"] == "again" and raw.get("mended") is True:
+        ends = raw.get("mended") is True or len(before) >= SENT_BACK_MAX
+        if tests and before and one["verdict"] == "again" and ends:
             # a finer wish finds itself in any tests, round after round; the build meets a wrong one, and she
             # has it corrected then
             one = {**one, "verdict": "accept"}
