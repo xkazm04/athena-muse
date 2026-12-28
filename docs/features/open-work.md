@@ -570,6 +570,8 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 - Setup for other ecosystems (yarn, poetry, cargo, go): none is proposed; the person can type one. A git
   dependency fetched over the network fails in setup, since git's network transports are switched off in a
   run.
+- An app that dies just as a run's working copy is made or removed can leave its folder, and git's note of it, behind.
+  Goals and cards are right; it takes disk space and stands in the person's `git worktree list`.
 - The sandbox path of a run (above).
 - macOS and Linux: the process group ends on Stop, but a daemon that is killed there leaves its agent
   running. On Windows the job object ends it.
