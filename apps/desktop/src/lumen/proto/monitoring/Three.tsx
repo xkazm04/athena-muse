@@ -7,22 +7,27 @@ import type { UsageWay } from "../../../lib/contract";
 import { nameOf } from "../../around/words";
 import { t } from "../../locale/t";
 import { leftOf, limited } from "./model";
-import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, WayMark } from "./parts";
-import { frameOf } from "../../home/poses";
+import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, WayMark } from "./parts";
 import { calledOf, figureOf, heardWord, hereName, resetWord, sayWay } from "./words";
 
 /** The line lies here, as a share of the window: over it the names of the ways, under it the computers. */
 const LINE = 0.375;
-/** The names, figures and times over it need so much, px, however low the window is. */
-const OVER = 286;
-/** Larger letters push it down: so many px for letters twice the size. */
-const PUSHED = 160;
 /** A way wants so much room, px, and takes no more than that; the rest wait behind "more". */
 const LEAST = 112;
 const MOST = 230;
-/** Between two computers, px. */
+/** A third larger letters want this part of a third more room. */
+const WIDER = 0.6;
+/** The margins, and the names of the computers: a share of the window, and px at least. */
+const EDGE = { of: 0.05, least: 28 };
+const NAMES = { of: 0.15, least: 150 };
+/** Between two computers, px. Nearer than SNUG the first of them moves up to the line. */
 const APART = 118;
-const NEAR = 50;
+const NEAR = 44;
+const SNUG = 58;
+/** The first knot is so far under the line at least, and the words under the last one reach so far down, px. */
+const FIRST = 24;
+const LAST = { knot: 14, words: 20 };
+const AIR = 10;
 /** The threads of one way, and px between two of them. */
 const THREADS = 10;
 const GAP = 4.4;
@@ -31,19 +36,22 @@ export default function Three() {
   return <Monitoring name="board" Face={Board} />;
 }
 
-function Board({ across, computers, now, w, h, grown, head, foot, mirror }: FaceProps) {
+function Board({ across, computers, now, w, h, grown, top, bottom, mirror }: FaceProps) {
   const [page, setPage] = useState(0);
   const [low, setLow] = useState(0);
   const going = useGoing();
-  const edge = Math.max(28, w * 0.05);
-  const names = Math.max(170, w * 0.15);
-  const { dock } = frameOf(h);
-  const ly = Math.round(Math.max(OVER, h * LINE) + (grown - 1) * PUSHED + head);
-  const bottom = h - dock - 52 * grown - foot;
-
   const all = across.ways;
+  const least = LEAST * (1 + (grown - 1) * WIDER);
+  // before a way has to wait behind "more" the margins and the names of the computers give what they can
+  const wide = w * (1 - 2 * EDGE.of - NAMES.of) >= all.length * least;
+  const edge = Math.max(EDGE.least, wide ? w * EDGE.of : 0);
+  const names = Math.max(NAMES.least, wide ? w * NAMES.of : 0);
+  const [heads, setHeads] = useState(0);
+  const over = useHeight(setHeads);
+  const ly = Math.round(Math.max(h * LINE, top + AIR + heads + 8));
+
   const room = w - 2 * edge - names;
-  const fits = Math.max(1, Math.floor(room / (LEAST * (0.5 + grown / 2))));
+  const fits = Math.max(1, Math.floor(room / least));
   const pages = Math.max(1, Math.ceil(all.length / fits));
   const shown = all.slice((page % pages) * fits, (page % pages) * fits + fits);
   const each = Math.min(MOST, room / Math.max(1, shown.length));
@@ -51,14 +59,20 @@ function Board({ across, computers, now, w, h, grown, head, foot, mirror }: Face
   const left = Math.max(edge, (w - names - each * shown.length) / 2);
   const mid = (i: number) => left + names + each * (i + 0.5);
 
-  const rows = Math.max(1, Math.floor((bottom - ly - 30) / (NEAR * (0.5 + grown / 2))));
+  const last = LAST.knot + LAST.words * grown;
+  const deep = bottom - AIR - ly - last;
+  const fit = (first: number) => Math.max(1, Math.floor((deep - first) / NEAR) + 1);
+  // "more computers" stands over the first of them
+  const down = computers.length > fit(FIRST) ? 18 * grown : 0;
+  const rows = fit(FIRST + down);
   const parts = Math.max(1, Math.ceil(computers.length / rows));
   const there = computers.slice((low % parts) * rows, (low % parts) * rows + rows);
-  // "more computers" stands over the first of them
-  const down = parts > 1 ? 18 * grown : 0;
-  const step = Math.min(APART, (bottom - ly - 30 - down) / Math.max(1, there.length));
-  const y = (k: number) => ly + 14 + down + step * (k + 0.5);
-  const end = y(there.length - 1) + step * 0.5;
+  const apart = Math.min(APART, (deep - down - 14) / Math.max(0.5, there.length - 0.5));
+  const snug = apart < SNUG && there.length > 1;
+  const step = snug ? (deep - down - FIRST) / (there.length - 1) : apart;
+  const first = ly + down + (snug ? FIRST : 14 + step / 2);
+  const y = (k: number) => first + step * k;
+  const end = Math.min(bottom - AIR, y(there.length - 1) + Math.max(last, step * 0.5));
   const px = (x: number) => (mirror ? w - x : x);
 
   return (
@@ -90,7 +104,8 @@ function Board({ across, computers, now, w, h, grown, head, foot, mirror }: Face
       </svg>
       <i className="lm-pp-monitoring__line" aria-hidden="true" />
 
-      <ul className="lm-pp-monitoring__heads" aria-label={t("pp.monitoring.ways")} style={{ insetInlineStart: left + names, gridTemplateColumns: `repeat(${shown.length}, ${each}px)` }}>
+      <div ref={over} className="lm-pp-monitoring__over" style={{ insetInlineStart: left + names }}>
+      <ul className="lm-pp-monitoring__heads" aria-label={t("pp.monitoring.ways")} style={{ gridTemplateColumns: `repeat(${shown.length}, ${each}px)` }}>
         {shown.map((way) => {
           const { figure, of } = figureOf(way, now);
           return (
@@ -111,6 +126,7 @@ function Board({ across, computers, now, w, h, grown, head, foot, mirror }: Face
           );
         })}
       </ul>
+      </div>
 
       <ul className="lm-pp-monitoring__wefts" aria-label={t("pp.monitoring.computers")}>
         {there.map((c, k) => {

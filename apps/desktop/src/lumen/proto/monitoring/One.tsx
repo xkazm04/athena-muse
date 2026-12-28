@@ -14,8 +14,11 @@ import { calledOf, figureOf, heardWord, hereName, resetWord, sayWay } from "./wo
 /** The line lies here, as a share of the window; between it and the computers there is room for what flows. */
 const LINE = 0.585;
 const FLOWS = 0.118;
-/** Larger letters under it push it up: so many px for letters twice the size. */
-const PUSHED = 90;
+/** A computer with its name and what it thinks with is so high, px: its light, and the two rows of words. */
+const NODE = { dot: 20, words: 42 };
+const AIR = 12;
+/** A third larger letters want this part of a third more room. */
+const WIDER = 0.2;
 /** A vessel wants so much room beside it, px; those that have none wait behind "more". */
 const LEAST = 136;
 const MOST = 212;
@@ -26,10 +29,10 @@ export default function One() {
   return <Monitoring name="vessels" Face={Vessels} />;
 }
 
-function Vessels({ across, computers, now, w, h, grown, head, foot, mirror }: FaceProps) {
+function Vessels({ across, computers, now, w, h, grown, top, bottom, mirror }: FaceProps) {
   const edge = Math.max(28, w * 0.04);
   const room = w - 2 * edge;
-  const fits = Math.max(1, Math.floor(room / (LEAST * (0.5 + grown / 2))));
+  const fits = Math.max(1, Math.floor(room / (LEAST * (1 + (grown - 1) * WIDER))));
   const [page, setPage] = useState(0);
   const ways = across.ways;
   const pages = Math.ceil(ways.length / fits);
@@ -37,8 +40,8 @@ function Vessels({ across, computers, now, w, h, grown, head, foot, mirror }: Fa
   const more = pages > 1 ? MORE * grown : 0;
   const each = Math.min(MOST, (room - more) / Math.max(1, shown.length));
   const left = (w - more - each * shown.length) / 2;
-  const ly = Math.round(h * LINE - (grown - 1) * PUSHED - foot * 0.6);
   const flows = Math.round(h * FLOWS);
+  const ly = Math.round(Math.min(h * LINE, bottom - AIR - NODE.dot - NODE.words * grown - flows));
   const mid = (i: number) => left + each * (i + 0.5);
 
   // each computer stands under the ways it uses, and one that uses none where there is most room
@@ -53,7 +56,7 @@ function Vessels({ across, computers, now, w, h, grown, head, foot, mirror }: Fa
   const px = (x: number) => (mirror ? w - x : x);
 
   return (
-    <div className="lm-pp-monitoring__vessels" style={{ "--lm-ly": `${ly}px`, "--lm-flows": `${flows}px`, "--lm-under": `${head}px` } as CSSProperties}>
+    <div className="lm-pp-monitoring__vessels" style={{ "--lm-ly": `${ly}px`, "--lm-flows": `${flows}px`, "--lm-top": `${top + AIR}px` } as CSSProperties}>
       <HeadLine across={across} now={now} />
       <i className="lm-pp-monitoring__line" aria-hidden="true" />
       <svg className="lm-pp-monitoring__flows" viewBox={`0 0 ${w} ${flows}`} aria-hidden="true">

@@ -56,7 +56,7 @@ export function stateWords(way: UsageWay, now: number): string {
   return [`${figure} ${of}`, resetWord(way, now)].filter(Boolean).join(" · ");
 }
 
-export function headWords({ kind, way, other, elsewhere }: Head, now: number): string {
+export function headWords({ kind, way, other, elsewhere, act }: Head, now: number): string {
   if (!way) return t(kind === "none" ? "pp.monitoring.head.none" : "pp.monitoring.head.idle");
   const name = nameOf(way);
   const at = againAt(way);
@@ -83,7 +83,8 @@ export function headWords({ kind, way, other, elsewhere }: Head, now: number): s
     }
   };
   const said = [first()];
-  if (other) said.push(t("pp.monitoring.head.other", { way: nameOf(other) }));
+  // the button beside it names the account there is to go on with
+  if (other && act?.do !== "switch") said.push(t("pp.monitoring.head.other", { way: nameOf(other) }));
   if (elsewhere) said.push(t(elsewhere.way.room === "out" ? "pp.monitoring.head.elsewhere" : "pp.monitoring.head.elsewhere.low", { name: elsewhere.on.name, way: nameOf(elsewhere.way) }));
   return said.join(" ");
 }

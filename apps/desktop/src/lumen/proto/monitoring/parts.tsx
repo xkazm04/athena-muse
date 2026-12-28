@@ -10,6 +10,7 @@ import { oldestOf } from "../../around/model";
 import { readAgain, useAround } from "../../around/store";
 import { agoOf, nameOf, whenWord } from "../../around/words";
 import { useNow } from "../../home/now";
+import { frameOf } from "../../home/poses";
 import { andList } from "../../locale/format";
 import { t, useLocale } from "../../locale/t";
 import { useWrites } from "../../settings/reads";
@@ -34,29 +35,35 @@ export interface FaceProps {
   h: number;
   /** How much larger the letters are than those the places were made for: 1 for the sizes of today. */
   grown: number;
-  /** How much higher than one row the sentence over it and the foot under it are, px: long words take a second. */
-  head: number;
-  foot: number;
+  /** Where the sentence over it ends and the foot under it begins, px: long words take a second row. */
+  top: number;
+  bottom: number;
   /** The page is read from the right. */
   mirror: boolean;
 }
 
-/** So high is one row of each, px, at the size of today. */
-const ROW = { head: 40, foot: 28 };
-const useSpill = create(() => ({ head: 0, foot: 0 }));
+/** So far under the bar the sentence stands, as a share of the window, and so far over the dock the foot, px
+ *  (monitoring.css). */
+const HEAD_AT = 0.022;
+const FOOT_AT = 6;
 
-function useSpilt(part: keyof typeof ROW): RefObject<HTMLDivElement> {
+/** How high they are, px, as they are drawn; what stands between them takes its place from that. */
+const useHeights = create(() => ({ head: 40, foot: 28 }));
+
+/** Tells how high an element is, before it is seen and whenever that changes. */
+export function useHeight(tell: (px: number) => void): RefObject<HTMLDivElement> {
   const ref = useRef<HTMLDivElement>(null);
+  const to = useRef(tell);
+  to.current = tell;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const seen = new ResizeObserver(() => {
-      const over = el.offsetHeight - ROW[part] * Math.max(1, parseFloat(getComputedStyle(el).fontSize) / MADE_FOR);
-      useSpill.setState({ [part]: over > ROW[part] / 3 ? Math.round(over) : 0 });
-    });
+    const read = () => to.current(el.offsetHeight);
+    read();
+    const seen = new ResizeObserver(read);
     seen.observe(el);
     return () => seen.disconnect();
-  }, [part]);
+  }, []);
   return ref;
 }
 
@@ -132,7 +139,8 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
   const { w, h } = useWindow();
   const page = useRef<HTMLDivElement>(null);
   const grown = useGrown(page, w, h, now);
-  const spill = useSpill();
+  const { head, foot } = useHeights();
+  const { bar, dock } = frameOf(h);
   useWayBack();
   const mirror = useLocale() === "ar";
   useEffect(followWatch, []);
@@ -148,7 +156,7 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
       <h1 className="lm-pp-monitoring__title">{t("pp.monitoring.title")}</h1>
       <div className="lm-pp-monitoring__face">
         {seat}
-        {some ? <Face across={ways} computers={computers} now={now} w={w} h={h} grown={grown} head={spill.head} foot={spill.foot} mirror={mirror} /> : ways ? <Nothing /> : old ? <Refused /> : <Reading />}
+        {some ? <Face across={ways} computers={computers} now={now} w={w} h={h} grown={grown} top={bar + h * HEAD_AT + head} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : ways ? <Nothing /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
         <div key={stack.length} className="lm-pp-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
@@ -210,7 +218,7 @@ export function Told({ deed }: { deed: Deed }) {
 export function HeadLine({ across, now }: { across: UsageAcross; now: number }) {
   const head = useMemo(() => headOf(across, now), [across, now]);
   const deed = useDeed();
-  const ref = useSpilt("head");
+  const ref = useHeight((head) => useHeights.setState({ head }));
   return (
     <div ref={ref} className="lm-pp-monitoring__head">
       <p className="lm-pp-monitoring__say">{headWords(head, now)}</p>
@@ -268,7 +276,7 @@ export function Foot({ across, now }: { across: UsageAcross; now: number }) {
   const { ledger, settings, failed } = useWatch();
   const month = ledger?.months?.find((m) => m.month === monthKey(now)) ?? (ledger ? { month: monthKey(now), calls: 0, cost_usd: 0, cost_estimated: false } : null);
   const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT)[0];
-  const ref = useSpilt("foot");
+  const ref = useHeight((foot) => useHeights.setState({ foot }));
   return (
     <div ref={ref} className="lm-pp-monitoring__foot">
       {month ? (

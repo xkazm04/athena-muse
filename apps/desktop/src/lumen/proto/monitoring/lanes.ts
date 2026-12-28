@@ -3,6 +3,9 @@
 
 import type { UsageWay, UsageWindow } from "../../../lib/contract";
 import { firstOf } from "../../around/model";
+import type { Stand } from "../../her/scene";
+import { frameOf, poseFor } from "../../home/poses";
+import { OVAL } from "../../meeting/stage/camera";
 import { DAY, HOUR } from "./model";
 
 export type ScaleKey = "day" | "week" | "month";
@@ -27,6 +30,26 @@ export function axisOf(scale: ScaleKey, now: number, left: number, mid: number, 
   const per = (right - mid) / AHEAD[scale];
   return { from: now - (mid - left) / per, to: now + AHEAD[scale], left, now: mid, right, per, x: (at) => Math.min(right, Math.max(left, mid + (at - now) * per)) };
 }
+
+/** In a low window with much to say she stands smaller than at Home: the line lies at `ly`, and now under her at `x`
+ *  (home/poses.ts has the same measures for its own three places). */
+export function standAt(x: number, ly: number, w: number, h: number): Stand {
+  const ry = Math.min((ly - frameOf(h).bar + 8) / TALL, w * 0.1);
+  const line = ly / h;
+  const her = {
+    ...poseFor("far", w, h).her,
+    eyeX: x / w,
+    eyeY: (ly - ry * 1.12) / h,
+    zoom: (Math.min(h, w / 1.12) * OVAL.ry) / ry,
+    near: Math.max(0.4, Math.min(1.6, (TALL * ry) / ly)),
+    cutA: line - 0.004,
+    cutB: line - 0.075,
+  };
+  return { line, her };
+}
+/** So many times half the oval around her is she high, and so many times it reaches to either side. */
+export const TALL = 2.355;
+export const BESIDE = 1.35;
 
 /** Px a mark wants to have its name under it. */
 const NAMED = 58;

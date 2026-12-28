@@ -3,6 +3,7 @@
 // soon the time without room is hatched. One axis for all of them, so a week of one can be held against another's.
 
 import { type CSSProperties, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { create } from "zustand";
 import type { UsageOn, UsageWay } from "../../../lib/contract";
 import { firstOf, hereOn, monthOf, shareOf, timeOf } from "../../around/model";
 import { limitName, nameOf, whenWord } from "../../around/words";
@@ -13,18 +14,31 @@ import { andList, dateFormat } from "../../locale/format";
 import { t } from "../../locale/t";
 import { useSeated } from "../Switch";
 import { HillShape, Patterns } from "./Chart";
-import { axisOf, limitFor, marksOf, namedOf, SCALES, type ScaleKey } from "./lanes";
+import { axisOf, BESIDE, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL } from "./lanes";
 import { lit, monthSpan, type Span, sourceOf, spansOf } from "./model";
-import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useWindow, WayMark } from "./parts";
+import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, useWindow, WayMark } from "./parts";
 import { loadReadings, reaches, readingsOf, useWatch } from "./store";
 import { useViews } from "./view";
 import { figureOf, resetWord, sayWay, shareWord, spanWord } from "./words";
 
 /** A lane is no higher than this, however few there are, and as many stand there as are not lower than that. */
 const MOST = 190;
-const LEAST = 28;
+const LEAST = 23;
 /** Lower than this it says everything in one line. */
 const TWO_LINES = 42;
+/** The line may rise to this share of the window before a lane has to wait behind "more". */
+const HIGHEST = 0.24;
+/** Under the line the calls have so much room, px, with their words and without them (those stand beside the days
+ *  where every lane is one line); under the last lane the days have so much. */
+const CALLS = { said: 32, marks: 14 };
+const DAYS = 32;
+/** What a lane has to say is never cut: its words take as much of the window as they need, up to this share. */
+const NAMES = { least: 0.28, most: 0.5 };
+/** What is to come has at least this share of it. */
+const AHEAD = 0.08;
+
+/** Where she stands: over now, and as high as the line. */
+const usePlace = create<{ x: number; ly: number } | null>(() => null);
 
 export default function Two() {
   const deep = useViews((s) => s.stack.length > 0);
@@ -35,27 +49,49 @@ export default function Two() {
 function Her() {
   useSeated();
   const { w, h } = useWindow();
-  const stand = useMemo(() => poseFor("far", w, h), [w, h]);
+  const at = usePlace();
+  const stand = useMemo(() => (at ? standAt(at.x, at.ly, w, h) : poseFor("far", w, h)), [at, w, h]);
   return <Seat id="home" stand={stand} />;
 }
 
-function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
+function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
   const [scale, setScale] = useState<ScaleKey>("week");
   const [first, setFirst] = useState(0);
   const id = useId().replace(/[^\w-]/g, "");
   const ledger = useWatch((s) => s.ledger);
-  const pose = useMemo(() => poseFor("far", w, h), [w, h]);
-  const { dock } = frameOf(h);
+  const list = useRef<HTMLUListElement>(null);
+  const [need, setNeed] = useState(0);
+  const [saying, setSaying] = useState(0);
+  const { bar } = frameOf(h);
   const edge = Math.max(28, w * 0.05);
-  const [top, bottom] = [pose.ly + 34 * grown, h - dock - 74 - (grown - 1) * 100 - foot];
-  const fits = Math.max(1, Math.floor((bottom - top) / (LEAST * grown)));
   const all = across.ways;
+  const bottom = foot - DAYS * grown;
+  // the line lies as at Home; where that leaves too little for the lanes it rises, but never into what is said over it
+  const lowest = bottom - (CALLS.marks + all.length * LEAST) * grown;
+  const ly = Math.round(Math.max(bar + saying + 26, h * HIGHEST, Math.min(poseFor("far", w, h).ly, lowest))) + 0.5;
+  const tight = Math.min(MOST, (bottom - ly - CALLS.said * grown) / all.length) < TWO_LINES * grown;
+  const top = ly + (tight ? CALLS.marks : CALLS.said) * grown;
+  const fits = Math.max(1, Math.floor((bottom - top) / (LEAST * grown) + 0.02));
   const shown = all.length > fits ? all.slice(first, first + fits) : all;
   const high = Math.min(MOST, (bottom - top) / Math.max(1, shown.length));
-  const tight = high < TWO_LINES * grown;
+  const under = top + high * shown.length + 6;
   // as at Home the names stand behind the end of their lanes, so what was used has half the window
-  const names = Math.max(300, w * (tight ? 0.32 : 0.28));
-  const axis = axisOf(scale, now, edge, w / 2, w - edge - names - 26);
+  const names = Math.max(300, w * NAMES.least, Math.min(need, w * NAMES.most));
+  const right = w - edge - names - 26;
+  const axis = axisOf(scale, now, edge, Math.min(w / 2, right - w * AHEAD), right);
+  const x = mirror ? w - axis.now : axis.now;
+  useLayoutEffect(() => usePlace.setState({ x, ly }, true), [x, ly]);
+  useLayoutEffect(() => {
+    let widest = 0;
+    for (const row of list.current?.querySelectorAll<HTMLElement>(".lm-pp-monitoring__lanename > span") ?? []) {
+      row.style.inlineSize = "max-content";
+      widest = Math.max(widest, row.offsetWidth);
+      row.style.inlineSize = "";
+    }
+    setNeed(widest + 2);
+  }, [shown, tight, scale, now, w, grown]);
+  // her hair flies to the left, whichever way the page is read: what is said stands on the other side of her
+  const beside = w - edge - x - ((ly - bar) / TALL) * BESIDE;
 
   const wanted = shown.flatMap((way) => {
     const [source, limit] = [sourceOf(way), limitFor(way, scale)];
@@ -76,12 +112,12 @@ function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
   const night = dateFormat({ weekday: "short" });
 
   return (
-    <div className="lm-pp-monitoring__lanes" data-tight={tight ? "" : undefined} style={{ "--lm-ly": `${pose.ly}px` } as CSSProperties}>
-      <Says>
+    <div className="lm-pp-monitoring__lanes" data-tight={tight ? "" : undefined} style={{ "--lm-ly": `${ly}px` } as CSSProperties}>
+      <Says wide={beside} onHigh={setSaying}>
         <HeadLine across={across} now={now} />
       </Says>
       <i className="lm-pp-monitoring__line" aria-hidden="true" />
-      <div className="lm-pp-monitoring__scale" role="group" aria-label={t("pp.monitoring.scale")} style={{ insetInlineEnd: edge - 10 }}>
+      <div className="lm-pp-monitoring__scale" role="group" aria-label={t("pp.monitoring.scale")} style={mirror ? { insetInlineEnd: edge - 10 } : { insetInlineStart: edge - 10 }}>
         {SCALES.map((s) => (
           <button key={s} type="button" className="lm-pp-monitoring__pick" aria-pressed={s === scale} onClick={() => setScale(s)}>
             {t(`pp.monitoring.scale.${s}`)}
@@ -92,23 +128,23 @@ function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
       <svg className="lm-pp-monitoring__time" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <Patterns id={id} />
         {marks.map((at) => (
-          <line key={at} className="lm-pp-monitoring__daymark" x1={px(axis.x(at))} x2={px(axis.x(at))} y1={pose.ly + 4} y2={top + high * shown.length} />
+          <line key={at} className="lm-pp-monitoring__daymark" x1={px(axis.x(at))} x2={px(axis.x(at))} y1={ly + 4} y2={top + high * shown.length} />
         ))}
         {/* what this computer did stands on the line, each call where it was */}
-        <path className="lm-pp-monitoring__called-at" d={calls.map((at) => `M${px(axis.x(at)).toFixed(1)} ${pose.ly + 2}v9`).join("")} />
-        <line className="lm-pp-monitoring__nowline" x1={px(axis.now)} x2={px(axis.now)} y1={pose.ly} y2={top + high * shown.length} />
+        <path className="lm-pp-monitoring__called-at" d={calls.map((at) => `M${px(axis.x(at)).toFixed(1)} ${ly + 2}v9`).join("")} />
+        <line className="lm-pp-monitoring__nowline" x1={px(axis.now)} x2={px(axis.now)} y1={ly} y2={top + high * shown.length} />
         {shown.map((way, i) => (
           <Lane key={way.id} way={way} scale={scale} base={top + high * (i + 1) - high * 0.12} room={high * 0.78} axis={axis} px={px} now={now} id={id} />
         ))}
       </svg>
 
       {calls.length ? (
-        <p className="lm-pp-monitoring__callsay" style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: pose.ly + 8 }}>
+        <p className="lm-pp-monitoring__callsay" style={{ insetInlineEnd: edge, inlineSize: names, insetBlockStart: tight ? under : ly + 8 }}>
           {t("pp.monitoring.lanes.calls", { n: calls.length, when: spanWord(now - Math.max(axis.from, ledger && !reaches(ledger, axis.from) ? Math.min(...calls) : axis.from)) })}
         </p>
       ) : null}
 
-      <ul className="lm-pp-monitoring__lanelist" aria-label={t("pp.monitoring.ways")}>
+      <ul ref={list} className="lm-pp-monitoring__lanelist" aria-label={t("pp.monitoring.ways")}>
         {shown.map((way, i) => {
           const limit = limitFor(way, scale);
           const share = way.kind === "plan" && way.state === "ok" && limit && limit !== firstOf(way) ? shareOf(limit) : null;
@@ -139,7 +175,7 @@ function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
         })}
       </ul>
 
-      <ol className="lm-pp-monitoring__days" aria-hidden="true" style={{ insetBlockStart: top + high * shown.length + 6 }}>
+      <ol className="lm-pp-monitoring__days" aria-hidden="true" style={{ insetBlockStart: under }}>
         {namedOf(scale, axis).map((at) => {
           const x = axis.x(at);
           return Math.abs(x - axis.now) > 52 && x > axis.left + 20 && x < axis.right - 24 ? (
@@ -153,11 +189,11 @@ function Lanes({ across, now, w, h, grown, foot, mirror }: FaceProps) {
         </li>
       </ol>
       {all.length > shown.length ? (
-        <button type="button" className="lm-pp-monitoring__link lm-pp-monitoring__turn" onClick={() => setFirst(first + fits >= all.length ? 0 : first + fits)}>
+        <button type="button" className="lm-pp-monitoring__link lm-pp-monitoring__turn" style={{ insetInlineEnd: edge, insetBlockStart: under - 4 }} onClick={() => setFirst(first + fits >= all.length ? 0 : first + fits)}>
           {t("pp.monitoring.more", { n: all.length - shown.length })}
         </button>
       ) : null}
-      <Busy at={axis.now} y={pose.ly} />
+      <Busy at={axis.now} y={ly} />
       <Foot across={across} now={now} />
     </div>
   );
@@ -188,9 +224,9 @@ function Busy({ at, y }: { at: number; y: number }) {
   ) : null;
 }
 
-/** She steps back behind what is said over her. */
-function Says({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** What is said over the line, in the room beside her. She steps back behind it, if a word still reaches her. */
+function Says({ wide, onHigh, children }: { wide: number; onHigh(px: number): void; children: React.ReactNode }) {
+  const ref = useHeight(onHigh);
   const her = useHer((s) => s.her);
   const there = useHer((s) => s.seen === "home");
   const { w, h } = useWindow();
@@ -200,9 +236,9 @@ function Says({ children }: { children: React.ReactNode }) {
     const { left, top, right, bottom } = el.getBoundingClientRect();
     if (right > left) her.words({ left, top, right, bottom });
     return () => her.words(null);
-  }, [her, there, w, h, children]);
+  }, [ref, her, there, w, h, wide, children]);
   return (
-    <div ref={ref} className="lm-pp-monitoring__lanesay">
+    <div ref={ref} className="lm-pp-monitoring__lanesay" style={{ inlineSize: wide }}>
       {children}
     </div>
   );
