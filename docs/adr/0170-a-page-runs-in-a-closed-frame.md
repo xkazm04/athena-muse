@@ -24,8 +24,9 @@ elsewhere by itself passed by every policy that was tried.
    in a report is now a button that opens the person's own browser, because a page could have sent its frame to that address
    with something written in it.
    The main window has one more, in the shell (`pages::keep_in`, Windows): a request that is not for the app, its protocols or the
-   service is refused before it is sent, and no download starts. A link pressed with Alt was fetched and saved by the browser past
-   the other three walls, also from a frame inside the page that holds no code, where the bridge sees nothing.
+   service is refused before it is sent, and the browser saves only a blob the window made itself: the export, an invitation, a
+   people bundle. A page has no origin, so its own blob is `blob:null/...`. A link pressed with Alt was fetched and saved by the
+   browser past the other three walls, also from a frame inside the page that holds no code, where the bridge sees nothing.
 4. **What the bridge takes away is a courtesy, not a wall.** An empty frame inside a page gives the browser's own functions back.
    The tries therefore leave a page all of them (`compose.KEEP_WAYS`).
 5. **The page speaks on one private line** (`MessageChannel`), taken from the first door message of its own frame. What comes over it is

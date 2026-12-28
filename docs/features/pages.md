@@ -21,8 +21,9 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
 - **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
   again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
-- **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else, and no download. A new
-  address the main window needs has to be named in `pages::ours`.
+- **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else. A new
+  address the main window needs has to be named in `pages::ours`. The browser saves a blob of the window (`pages::saves`, used by
+  `saveFile` in Settings) and nothing else.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
@@ -37,7 +38,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 ## To try it
 
-- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|drop|still|pictures`: the running app under a name and a folder of its own.
+- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|save|drop|still|pictures`: the running app under a name and a folder of its own.
   Build the shell once before (`cargo build` in `src-tauri`). What it found lies in `runs/frame/`.
 - `node --test tests/pages/bridge.test.mjs tests/pages/walls.test.mjs`: the bridge and the walls in a headless browser. The second takes a
   wall down and shows that the try hears it.

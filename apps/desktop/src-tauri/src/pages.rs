@@ -302,7 +302,15 @@ fn ours(uri: &str, window: &str, daemon: Option<&str>) -> bool {
     }
 }
 
-/// The main window asks nobody else for anything, and saves no file by itself: what leaves is written by the daemon. A
+/// Whether the browser may save this for the person: only what the window made itself (`saveFile` in
+/// `lumen/settings/parts.tsx`: the export, an invitation, a people bundle). A page of hers has no origin, so a blob of its own
+/// is a `blob:null/...`, and it cannot make one of the window's.
+fn saves(uri: &str, window: &str) -> bool {
+    let origin = |a: &str| tauri::Url::parse(a).ok().filter(|u| matches!(u.scheme(), "http" | "https")).map(|u| u.origin());
+    uri.strip_prefix("blob:").and_then(origin).is_some_and(|o| Some(o) == origin(window))
+}
+
+/// The main window asks nobody else for anything, and the browser saves only what the window made itself (`saves`). A
 /// link that is pressed with Alt held is fetched and saved by the browser, past the sandbox, the policy and the list of
 /// connections of a page, also from a frame inside the page that holds no code; here it is refused before it is sent.
 #[cfg(windows)]
@@ -336,10 +344,22 @@ mod requests {
         let env = view.environment();
         let mut token = 0;
         core.cast::<ICoreWebView2_4>()?.add_DownloadStarting(
-            &DownloadStartingEventHandler::create(Box::new(|_, args| {
+            &DownloadStartingEventHandler::create(Box::new(|core, args| {
                 let Some(args) = args else { return Ok(()) };
-                args.SetHandled(true)?; // nor does the browser show that there was one
-                args.SetCancel(true)
+                let addresses = || -> windows::core::Result<(String, String)> {
+                    let (mut uri, mut window) = (PWSTR::null(), PWSTR::null());
+                    args.DownloadOperation()?.Uri(&mut uri)?;
+                    let uri = take_pwstr(uri);
+                    core.ok_or_else(windows::core::Error::empty)?.Source(&mut window)?;
+                    Ok((uri, take_pwstr(window)))
+                };
+                // an address that cannot be read is nobody's
+                if addresses().is_ok_and(|(uri, window)| super::saves(&uri, &window)) {
+                    return Ok(());
+                }
+                eprintln!("a download was refused: it was not the window's own");
+                args.SetCancel(true)?;
+                args.SetHandled(true) // nor does the browser show that there was one
             })),
             &mut token,
         )?;
@@ -479,6 +499,21 @@ mod tests {
         // while it is developed the window comes from its own port
         assert!(ours("http://localhost:1420/src/main.tsx", "http://localhost:1420/", None));
         assert!(!ours("http://localhost:1421/", "http://localhost:1420/", None));
+    }
+
+    #[test]
+    fn the_browser_saves_what_the_window_made_and_nothing_else() {
+        let window = "http://tauri.localhost/index.html";
+        assert!(saves("blob:http://tauri.localhost/3803490f-eed5-460b-8422-54a69d2bb37c", window));
+        assert!(saves("blob:http://localhost:1551/3803490f", "http://localhost:1551/")); // while it is developed
+        for no in [
+            "blob:null/3803490f", "blob:", "blob:blob:http://tauri.localhost/1", "blob:http://localhost:1551/3803490f", "blob:http://tauri.localhost:3000/1",
+            "blob:http://tauri.localhost@example.com/1", "http://tauri.localhost/index.html", "data:application/octet-stream,x", "https://example.com/x", "http://127.0.0.1:8791/api/export", "file:///C:/x", "",
+        ] {
+            assert!(!saves(no, window), "{no}");
+        }
+        assert!(!saves("blob:null/1", "about:blank")); // two that have no origin are not one and the same
+        assert!(!saves("", ""));
     }
 
     #[test]
