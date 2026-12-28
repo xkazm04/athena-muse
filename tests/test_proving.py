@@ -16,13 +16,15 @@ from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from athena import clock
 from athena.buildup import golden
+from athena.buildup import reading as reading_of_hers
 from athena.contracts.projects import BRIEF_MAX
+from athena.engine import EngineError
 
 PROVING = Path(__file__).resolve().parents[1] / "scripts" / "proving"
 sys.path.insert(0, str(PROVING))
@@ -275,6 +277,43 @@ def test_two_days_go_on_where_they_were_ended_and_both_arms_hear_the_same_words(
     n = len(record.calls(chats))
     chat.play(here, hers, chats)
     assert len(record.calls(chats)) == n  # what stands is not asked again
+
+
+def test_words_she_cannot_take_are_said_and_the_person_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw = people.load(only=["w1-piano"])[0]
+    card = people.on(raw, DAY0)
+    fact = next(f for f in card["facts"] if f["told"] == "asked")
+    question = {
+        "id": "q",
+        "ask": f"And {fact['hear'][0]}?",
+        "kind": "choice",
+        "suggest": ["a"],
+        "options": [],
+    }
+    put: list[Any] = []
+
+    def says(why: str) -> play.Play:
+        def stream(*_: Any) -> Any:
+            raise play.EngineFailed(why)
+
+        here = play.Play(stage(tmp_path), card, tmp_path / "card.json", tmp_path / why[:3], lambda *_: [])
+        here.d = SimpleNamespace(stream=stream, ask=lambda *a: put.append(a))  # type: ignore[assignment]
+        here.one_question("/buildups/b", {"current": "q", "plan": {"questions": [question]}})
+        return here
+
+    # her own sentence, so that a change of it is noticed here
+    with pytest.raises(EngineError) as e:
+        monkeypatch.setattr(reading_of_hers, "call_model", lambda *_: '{"values": []}')
+        monkeypatch.setattr(reading_of_hers.language, "of", lambda *_: "en")
+        daemon: Any = SimpleNamespace(settings=None)
+        reading_of_hers.read_words(daemon, daemon, "", cast("Any", question), ["a"], "words")
+    here = says(e.value.reason)
+    assert put == [("PUT", "/buildups/b/answers/q", {"values": ["a"]})]
+    assert fact["say"] in here.data["said"][-1]["text"] and "refused" in here.data["acts"][-1]
+    with pytest.raises(play.EngineFailed):
+        says("Claude Code did not answer")
 
 
 def test_the_judge_is_never_given_her_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

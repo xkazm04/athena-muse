@@ -152,6 +152,8 @@ Each person takes two days with her, in a daemon and a data folder of their own,
   signature; the standing wish, the slip and the change of mind where the card has them; the file; "Now give me the
   thing itself". Everything she files is signed. Then her page is opened in the window built from the same checkout
   and read as words (`paper.mjs`), a folded list opened. What stands there at first sight is counted beside it.
+- **When she cannot take somebody's own words as an answer** ("choose one, or say it again"), the words were said, and the
+  chat hears them too; the person presses what she proposes and goes on. How often that happened stands on the page.
 - **Day 1:** the fact that changed, then "What should I do first?": her page again, and her answer under it.
 - **The chat:** the same model through the same engine class, told only "You are a helpful assistant.", hears the
   same words in the same order; a test compares them. Its last answer is its paper, on day 1 with the whole talk

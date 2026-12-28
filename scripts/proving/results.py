@@ -218,6 +218,7 @@ def results(folder: Path, cast: list[people.Card]) -> Row:
         "cost": costs,
         "asked": sum(len(v) for v in acts.values()) if any(acts.values()) else None,
         "asked_again": {"n": sum(map(len, again.values())), "people": sorted(again)},
+        "refused": sum("refused" in a for v in acts.values() for a in v),
         "meters": record.rows(folder / "meters.jsonl"),
         "stumbled": {
             f"{raw['id']}:{arm}": failed
