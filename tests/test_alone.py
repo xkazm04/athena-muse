@@ -415,7 +415,8 @@ def test_a_day_holds_what_its_page_tells_of(
     monkeypatch.setattr(compute, "ZONE", UTC)
     fares = _schedule(daemon.store, _space(daemon))
     evening = 9 * 60  # the page is written at nine, and the first moment is noon
-    at = [evening - 24 * 60 - 1, evening - 24 * 60, 0, 0, evening - 1, evening]
+    began = evening - 24 * 60
+    at = [began - 1, began, began, 0, evening - 1, evening]
     ids = [_look(daemon.store, fares, minutes, new=1) for minutes in at]
 
     def on(**query: str) -> tuple[set[str], bool]:
@@ -426,8 +427,8 @@ def test_a_day_holds_what_its_page_tells_of(
     assert on(day="2026-12-02") == ({ids[5]}, False) and on(day="2026-12-03") == (set(), False)
     # read page by page, and no page of it runs into the day before
     assert on(day="2026-12-01", limit="1") == ({ids[4]}, True)
-    assert on(day="2026-12-01", limit="1", before=_at(evening - 1)) == ({ids[2], ids[3]}, True)
-    assert on(day="2026-12-01", limit="1", before=_at(0)) == ({ids[1]}, False)
+    assert on(day="2026-12-01", limit="1", before=_at(evening - 1)) == ({ids[3]}, True)
+    assert on(day="2026-12-01", limit="1", before=_at(0)) == ({ids[1], ids[2]}, False)
     assert on(day="2026-12-01", before=_at(evening + 60)) == (set(ids[1:5]), False)
     for day in ("yesterday", "2026-13-01", ""):
         assert client.get("/alone", params={"day": day}).status_code == 400, day

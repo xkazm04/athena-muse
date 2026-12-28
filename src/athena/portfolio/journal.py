@@ -7,9 +7,9 @@ first words say too (ADR 0119, `partner/day.py`): half past midnight is of the e
 
 **What it is made of** is read by code and given to her in a fence: what she did on her own (`alone`) but for
 the looks that found nothing, what was said, what the person signed or declined, and the facts they had her
-keep or corrected. A day with none of it has no page. She is given it by project, with what waits for the person
-and what did not work marked, what repeats told once, and what has waited since before that day at the end: so
-she can weigh it, for the page tells the day from above and is no list.
+keep or corrected. A day with none of it has no page. She is given it by project, with what waits for the
+person and what did not work marked, what repeats told once, and what has waited since before that day at the
+end: so she can weigh it, for the page tells the day from above and is no list.
 
 **Whose words she may use.** A page is written on the engine of the talk outside any project, so it holds what
 that talk may hold: nothing of a project closed to it (`sight.closed`), and a personal fact as one between her
