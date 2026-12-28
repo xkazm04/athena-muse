@@ -3,7 +3,7 @@
 // a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
 // the threads, the floating reply and the trusted frame.
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent } from "react";
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -142,6 +142,9 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
+  // She is made for the first page that has a seat for her, and never twice (ADR 0116).
+  const [made, setMade] = useState(!setup);
+  if (!made && !setup) setMade(true);
   // Settings (`#settings/<item>`) is a place of its own: no project, the item as its step.
   const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
@@ -392,8 +395,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
             )}
           </div>
         </main>
-        {/* she is in every place but the setup, which has her own mark on it */}
-        {setup ? null : <Her palette={project?.character?.palette ?? palette} />}
+        {/* she is in every place but the setup, which has her own mark on it: there she has no seat, and is kept */}
+        {made ? <Her palette={project?.character?.palette ?? palette} /> : null}
         <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
           <defs>
             <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">

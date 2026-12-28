@@ -164,7 +164,8 @@ form and the light the person chose. The line of the first meeting begins there.
 - `scene.ts` puts the stage of the first meeting (`meeting/stage/`) on a clock that stops. One canvas moves from seat to seat.
   `rest.ts` decides when she moves at all. `heard.ts` takes a copy of the sound of a reply for her lips and the line.
 - `doing.ts` is the one place that says which of the five words is true. `store.ts` is where a page finds her.
-- `Her.tsx` stands in the frame and tells her what the person chose. `Seat.tsx` is the empty element a page gives her,
+- `Her.tsx` stands in the frame and tells her what the person chose. She is made once: on the setup, which has no seat for
+  her, she is kept and nothing of her is drawn. `Seat.tsx` is the empty element a page gives her,
   `Corner.tsx` the button in the dock.
 
 `apps/desktop/src/lumen/home/` is Home. `Home.tsx` is the page around the kinds, `Distance.tsx` the switch and `kind.ts` what
