@@ -697,6 +697,33 @@ describe("home as it is", () => {
     expect((await screen.findByRole("region", { name: "Athena's reply" })).textContent).toContain("At the flour.");
   });
 
+  it("keeps the keyboard where the person is when the kind of Home changes, and in the box when a reply is put away", async () => {
+    heldRuns();
+    document.documentElement.removeAttribute("data-motion"); // the page leaves a moment later than it is chosen
+    await home("day");
+    const enter = async (el: HTMLElement) => {
+      el.focus();
+      await click(el);
+    };
+    const at = () => document.activeElement?.textContent;
+    await enter(button("Panels"));
+    await waitFor(() => expect(at()).toBe("Panels"));
+    await enter(button("Today"));
+    await waitFor(() => expect([document.activeElement!.isConnected, at()]).toEqual([true, "Today"]));
+    // from the page itself, which goes
+    await enter(button("3 more"));
+    await waitFor(() => expect(at()).toBe("One thing"));
+    const run = await ask("Hello", "turn_1");
+    await text(run, "turn_1", "Good evening.");
+    await done(run, "turn_1");
+    await enter(button("Everything we said"));
+    await waitFor(() => expect(at()).toBe("Panels"));
+    await enter(button("Everything"));
+    await act(async () => say("Three things are open."));
+    await enter(button("Hide this reply"));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
+  });
+
   it("drops what the person drops, and the keyboard goes on in the box", async () => {
     heldRuns();
     await home("day");

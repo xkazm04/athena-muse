@@ -23,6 +23,17 @@ function kept(): HomeKind {
   }
 }
 
+/** Where the keyboard was when another home was chosen: it may go with the page it was on. */
+let pressed: Element | null = null;
+
+/** It went: the keyboard goes on at the home that was chosen, in the switch that stands now. `last`: nothing more of the
+ *  page goes after this. */
+export function keepPlace(last: boolean): void {
+  const gone = pressed && !pressed.isConnected;
+  if (gone || last) pressed = null;
+  if (gone && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.lm-dist [aria-pressed="true"]')?.focus();
+}
+
 interface Chosen {
   kind: HomeKind;
   /** The thing they went nearer to, by its key; null when they only went nearer. */
@@ -35,6 +46,7 @@ export const useHomeKind = create<Chosen>()((set) => ({
   kind: typeof window === "undefined" ? DEFAULT_HOME : kept(),
   thing: null,
   choose(kind, thing) {
+    pressed = document.activeElement === document.body ? null : document.activeElement;
     set({ kind, thing: thing ?? null });
     try {
       window.localStorage.setItem(localKey(KEY), kind);

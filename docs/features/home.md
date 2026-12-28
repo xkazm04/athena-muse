@@ -26,7 +26,8 @@ distances, and going from one to the next moves the camera. The fourth is the pa
 | **Panels** | 4 | in the corner | The page of [the places](lumen-places.md), to compare |
 
 They are chosen in the middle of the bar or by the keys; between the first three the wheel goes nearer and further. *Today*
-opens until another one is chosen. The choice is kept on this computer.
+opens until another one is chosen. The choice is kept on this computer. The keyboard's place goes along: to the
+kind that was pressed, and from the cross of a reply to the question box.
 
 **One thing** shows the most urgent thing that needs the person, and nothing else. What kind of thing it is rises out of the
 lines beside her: a sealed letter to send, a page to sign, a door ajar for what may have happened, a question mark, an

@@ -17,7 +17,7 @@ import { runTurn } from "../shell/turn";
 import type { Prompt } from "../shell/types";
 import { useWheel } from "./Distance";
 import { Far } from "./Far";
-import { type Living, useHomeKind } from "./kind";
+import { keepPlace, type Living, useHomeKind } from "./kind";
 import { findsOf, momentsOf, newsOf, placesOf, thingsOf } from "./model";
 import { Near } from "./Near";
 import { useNow } from "./now";
@@ -65,6 +65,7 @@ function LivingHome({ kind }: { kind: Living }) {
   const { w, h } = useWindow();
   const mirror = useLocale() === "ar";
   const shown = useShown(kind);
+  useEffect(() => (shown === kind ? keepPlace(true) : undefined), [shown, kind]);
   const stand = useMemo(() => poseFor(kind, w, h), [kind, w, h]);
   const pose = useMemo(() => poseFor(shown, w, h), [shown, w, h]);
   const wheel = useWheel(kind);
