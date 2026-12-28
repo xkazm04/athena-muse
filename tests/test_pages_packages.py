@@ -144,7 +144,6 @@ def test_a_talk_has_a_place_for_its_page_from_the_first_sentence(client: TestCli
     assert made["page_space"] not in {s["id"] for s in client.get("/spaces").json()["spaces"]}
 
 
-@waits("W1.7", "nobody is asked what the person said, nor whether they said it")
 def test_what_stands_as_said_was_said(daemon: Daemon) -> None:
     space, fake, case = project(daemon), Fake(), kept.case()
     step, talk = call(daemon, space, fake), "Pharmacology is on the 25th and I have not started law."

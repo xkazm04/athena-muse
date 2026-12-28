@@ -45,6 +45,7 @@ from athena.copies import Unopened
 from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
+from athena.fill import run as fill
 from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
@@ -230,6 +231,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.voice.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

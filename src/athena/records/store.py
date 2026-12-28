@@ -723,6 +723,7 @@ class Records:
                 forget.fields(db, space_id, origin)
             gone = db.execute(f"DELETE FROM records WHERE {where}", params).rowcount
             forget.reach(db, space_id, on_page)
+            forget.fills(db, space_id, origin)
             after = {k: self._count(db, space_id, k) for k in shared}
             for kind, key in keys if origin["kind"] != "member" else ():
                 left = db.execute(

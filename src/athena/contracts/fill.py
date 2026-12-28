@@ -1,6 +1,6 @@
 """What goes into a project's page before anybody has written in it."""
 
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase
 
@@ -14,11 +14,30 @@ class FillAsk(TypedDict):
     by: list[Literal["type", "file"]]
 
 
+#: What the person said, by the place `OwnSource.at` names ("t3.2").
+class FillSaid(TypedDict):
+    at: str
+    words: str  # as they said it
+    asked: NotRequired[str]  # what she had asked
+
+
+#: What others rely on, or what a file says otherwise than the person: it does not stand on the page before
+#: they say so themselves.
+class FillSure(TypedDict):
+    record: str  # "kind:key"
+    field: str
+    says: Any
+    origin: str  # "person", "file:fil_..."
+    at: NotRequired[str]  # the line of the talk, or the place in the file
+    why: Literal["relied", "differs"]
+
+
 class FillPart(TypedDict):
-    kind: str
+    kind: str  # `value`: what holds for the whole project
     state: FillPartState
     lines: int
-    assumed: int
+    assumed: int  # of them, how many hold a draft of hers
+    read: NotRequired[int]  # of them, how many hold something read in a file
     reason_code: NotRequired[Phrase]
 
 
@@ -27,6 +46,9 @@ class Fill(TypedDict):
     state: Literal["running", "done", "stopped", "undone"]
     parts: list[FillPart]
     asks: list[FillAsk]
+    sure: NotRequired[list[FillSure]]
+    said: NotRequired[list[FillSaid]]
+    reason_code: NotRequired[Phrase]  # why it ended early, or what was not read
     change: NotRequired[int]
     started: str
     ended: NotRequired[str]

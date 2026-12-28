@@ -220,7 +220,7 @@ export interface OwnValue {
 export interface OwnSource {
   origin: string;
   day: string;
-  /** the place in the file it was read from (`FilePart.at`) */
+  /** the place in the file it was read from (`FilePart.at`), or in the talk */
   at?: string;
 }
 /** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
@@ -477,7 +477,7 @@ export interface PageRecord {
   usual?: Record<string, string>;
   /** where it came from first */
   source: OwnSource;
-  /** field -> where that came from, when it is another place */
+  /** field -> where that came from: another place, or its `at` */
   sources?: Record<string, OwnSource>;
   /** the day of its last change; the rules read this one */
   changed: string;
@@ -8026,12 +8026,39 @@ export interface FillAsk {
   label: string;
   by: ("type" | "file")[];
 }
+/** What the person said, by the place `OwnSource.at` names ("t3.2"). */
+export interface FillSaid {
+  at: string;
+  /** as they said it */
+  words: string;
+  /** what she had asked */
+  asked?: string;
+}
+/**
+ * What others rely on, or what a file says otherwise than the person: it does not stand on the page before
+ * they say so themselves.
+ */
+export interface FillSure {
+  /** "kind:key" */
+  record: string;
+  field: string;
+  says: unknown;
+  /** "person", "file:fil_..." */
+  origin: string;
+  /** the line of the talk, or the place in the file */
+  at?: string;
+  why: "relied" | "differs";
+}
 
 export interface FillPart {
+  /** `value`: what holds for the whole project */
   kind: string;
   state: FillPartState;
   lines: number;
+  /** of them, how many hold a draft of hers */
   assumed: number;
+  /** of them, how many hold something read in a file */
+  read?: number;
   reason_code?: Phrase;
 }
 
@@ -8040,6 +8067,10 @@ export interface Fill {
   state: "running" | "done" | "stopped" | "undone";
   parts: FillPart[];
   asks: FillAsk[];
+  sure?: FillSure[];
+  said?: FillSaid[];
+  /** why it ended early, or what was not read */
+  reason_code?: Phrase;
   change?: number;
   started: string;
   ended?: string;
