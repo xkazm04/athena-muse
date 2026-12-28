@@ -1,6 +1,7 @@
 // The way from one place to another: out, over and in again, so that one sees where one goes. The shortest such way for
 // the eye, after J. J. van Wijk and W. A. A. Nuij, "Smooth and efficient zooming and panning" (2003). Pure.
 
+import { clampZ } from "./camera";
 import type { Camera, View } from "./types";
 
 const RHO = 1.42;
@@ -41,7 +42,8 @@ export function flight(from: Camera, to: Camera, view: View): Flight {
     at: (t) => {
       if (t >= 1) return to;
       const { u, w } = on(ease(Math.max(0, t)) * length);
-      return { x: from.x + u * dx, y: from.y + u * dy, z: wide / w };
+      // over a very wide ground the shortest way would go out until nothing can be seen of it
+      return { x: from.x + u * dx, y: from.y + u * dy, z: clampZ(wide / w) };
     },
   };
 }
