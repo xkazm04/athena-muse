@@ -152,8 +152,9 @@ def ahead(store: Store, share_id: str) -> list[sqlite3.Row]:
     )
 
 
-def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
-    """Keep an envelope that came ahead of a missing one, with the owner's verdict on it. False when
+def hold(store: Store, env: Envelope, *, refused: bool, until: str | None = None) -> bool:
+    """Keep an envelope that came ahead of a missing one, with the owner's verdict on it, or one that has to
+    wait ``until`` this copy knows a person (their fingerprint, kept as the item it is about). False when
     ``HELD_MAX`` of its author's wait already: it is left for the next exchange, which starts from what
     is missing, so nobody can fill this computer with envelopes for a gap that never closes."""
     share_id, fp = env["share_id"], env["author_fp"]
@@ -166,7 +167,7 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
             return False
         db.execute(
             "INSERT OR IGNORE INTO people_log (envelope_id, share_id, author_fp, seq, type, state, turn, "
-            "item, envelope, received) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)",
+            "item, envelope, received) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)",
             (
                 env["id"],
                 share_id,
@@ -174,6 +175,7 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
                 env["seq"],
                 env["type"],
                 "held_refused" if refused else "held",
+                until,
                 envelope.dump(env),
                 clock.now_iso(),
             ),
@@ -182,12 +184,13 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
 
 
 def released(store: Store, share_id: str, author_fp: str) -> tuple[Envelope, bool] | None:
-    """The first held envelope of this author with nothing missing before it any more, and whether the
-    owner refused it."""
+    """The first held envelope of this author with nothing missing before it any more and nobody to wait
+    for, and whether the owner refused it."""
     rows = store.query(
         "SELECT envelope, state FROM people_log WHERE share_id = ? AND author_fp = ? AND turn IS NULL "
-        "AND seq <= ? ORDER BY seq, envelope_id LIMIT 1",
-        (share_id, author_fp, head(store, share_id, author_fp).top + 1),
+        "AND seq <= ? AND (item IS NULL OR item IN (SELECT fp FROM people_members WHERE share_id = ?)) "
+        "ORDER BY seq, envelope_id LIMIT 1",
+        (share_id, author_fp, head(store, share_id, author_fp).top + 1, share_id),
     )
     if not rows:
         return None

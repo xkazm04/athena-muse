@@ -407,9 +407,14 @@ def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> 
     if env["author_fp"] == copy.me and env["seq"] > copy.known:
         # this side's own, waiting at the sender too: what came between was lost with this side's disk
         log.fill(store, copy.keys, copy.share_id, env["seq"])
+    until = _not_known_yet(copy, env)
     if env["seq"] > log.head(store, copy.share_id, env["author_fp"]).top + 1:
-        if log.hold(store, env, refused=env["id"] in refused):
+        if log.hold(store, env, refused=env["id"] in refused, until=until):
             done.held += 1
+        return
+    if until is not None:
+        log.hold(store, env, refused=False, until=until)
+        done.refused.append(refuse("unknown_member", "it changes a record of someone not known here yet"))
         return
     _settle(copy, env, env["id"] in refused, done)
     while (waited := log.released(store, copy.share_id, env["author_fp"])) is not None:
@@ -418,12 +423,23 @@ def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> 
 
 def _waited(copy: apply.Copy, refused: set[str], done: Received) -> None:
     """Place what waited and need not any more, though nothing of its author's came: this side's own, once
-    it wrote as far itself."""
+    it wrote as far itself, and then whatever waited for someone a welcome named."""
     store = copy.daemon.store
     authors = [str(held["author_fp"]) for held in log.ahead(store, copy.share_id)]
     for author in sorted(authors, key=lambda fp: fp != copy.me):
         if (waited := log.released(store, copy.share_id, author)) is not None:
             _alone(copy, waited[0], refused | ({waited[0]["id"]} if waited[1] else set()), done)
+
+
+def _not_known_yet(copy: apply.Copy, env: Envelope) -> str | None:
+    """Whose record this envelope changes, when the owner's copy has not heard of them. An owner put back
+    from a backup may hear the change before the welcome that names them, and a verdict is for good: so it
+    is not judged yet, like the words of someone unknown. Its author's stream waits with it, up to
+    ``HELD_MAX`` of theirs, and nobody else's. A member never asks: the owner knew when judging it."""
+    of = apply.changes(env)
+    if not copy.owns or of is None or _judge(copy, env, False) is not None:
+        return None
+    return of if roster.member(copy.daemon.store, copy.share_id, of) is None else None
 
 
 def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> None:

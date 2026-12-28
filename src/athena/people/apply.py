@@ -83,6 +83,14 @@ def _version(raw: object) -> bool:
 # --- records ------------------------------------------------------------------------------------------
 
 
+def changes(env: Envelope) -> str | None:
+    """Whose record this envelope changes, when it is another person's and one that anyone may change."""
+    body: dict[str, Any] = dict(env.get("body", {}))
+    of, kind = body.get("of"), body.get("kind")
+    other = env["type"] == "record" and of != env["author_fp"] and hex_ok(of, 64)
+    return str(of) if other and isinstance(kind, str) and items.travels(kind) in EDITED_BY_ALL else None
+
+
 def on_record(copy: Copy, env: Envelope) -> Kept:
     body: dict[str, Any] = dict(env["body"])
     store, author = copy.daemon.store, env["author_fp"]
@@ -99,7 +107,7 @@ def on_record(copy: Copy, env: Envelope) -> Kept:
     if kind is None:
         raise Refused("records of that kind are not shared")
     of = body.get("of", author)
-    if of != author and (kind not in EDITED_BY_ALL or roster.member(store, copy.share_id, of) is None):
+    if of != author and changes(env) is None:
         raise Refused("this record is its author's alone to change")
     item = items.record_item(of, kind, body["key"])
     held = items.get(store, copy.share_id, item)

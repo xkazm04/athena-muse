@@ -8,7 +8,7 @@ from collections.abc import Callable
 import pytest
 
 from athena.people import log, members, sync
-from people_kit import Side, exchange, hand, join, people, refusals, settle, share
+from people_kit import DAY, Side, exchange, hand, join, people, refusals, settle, share
 
 __all__ = ["people"]
 
@@ -204,3 +204,76 @@ def test_a_lost_one_that_turns_up_after_all_is_kept_beside_the_empty_one(people:
     settle(s, olga, ada)
     assert titles(olga, s) == titles(ada, s) == ["One", "Two"]
     assert states(s, olga, ada) == ("up_to_date", "up_to_date")
+
+
+# --- a change to a record of someone this copy does not know -----------------------------------------
+
+
+def dinner(side: Side, s: str) -> list[str]:
+    return [r["body"]["title"] for r in side.records(s, "event")]
+
+
+def owner_forgets_cy(olga: Side, s: str, cy: Side, ada: Side, *others: Side) -> None:
+    """Cy came after Olga's backup and wrote an event, Ada changed it, and Olga is put back. She has written
+    since, so what is past her last number comes to her before the welcome that names Cy."""
+    olga.back_up()
+    join(olga, cy, s)
+    cy.event(s, "Dinner")
+    settle(s, olga, cy, ada, *others)
+    held = ada.found(s, "event", "title", "Dinner")
+    ada.put(s, "event", {**held["body"], "title": "Dinner at eight", "key": held["key"]})
+    settle(s, olga, ada, cy, *others)
+    olga.put_back()
+    for n in range(3):
+        olga.note(s, f"n{n}", "written since")
+
+
+def test_a_change_heard_before_the_welcome_of_whose_record_it_is_still_stands(people: People) -> None:
+    olga, ada, cy = people("Olga", "Ada", "Cy")
+    s = share(olga)
+    join(olga, ada, s)
+    owner_forgets_cy(olga, s, cy, ada)
+    settle(s, olga, ada, cy)
+    assert dinner(olga, s) == dinner(ada, s) == dinner(cy, s) == ["Dinner at eight"]
+    assert olga.holds(s) == ada.holds(s) == cy.holds(s)
+    assert states(s, olga, ada) == states(s, olga, cy) == ("up_to_date", "up_to_date")
+
+
+def test_a_member_takes_the_owners_word_for_a_change_before_they_know_whose_record_it_is(
+    people: People,
+) -> None:
+    olga, ada, bo, cy = people("Olga", "Ada", "Bo", "Cy")
+    s = share(olga)
+    join(olga, ada, s)
+    join(olga, bo, s)
+    bo.back_up()
+    owner_forgets_cy(olga, s, cy, ada, bo)
+    bo.put_back()
+    exchange(bo, olga, s)  # both are past the number of the welcome, and neither has it
+    settle(s, olga, ada)
+    settle(s, olga, bo)
+    assert dinner(olga, s) == dinner(bo, s) == ["Dinner at eight"]
+    assert olga.holds(s) == ada.holds(s) == bo.holds(s)
+
+
+def test_a_change_to_a_record_of_nobody_stops_its_authors_words_alone(
+    people: People, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(log, "HELD_MAX", 5)
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    join(olga, ada, s)
+    join(olga, bo, s)
+    body = {"title": "Nobody's", "starts_at": DAY, "status": "planned", "key": "k"}
+    said = {"kind": "event", "key": "k", "of": "ab" * 32, "clock": 1, "by": "person", "body": body}
+    log.write(ada.store, ada.keys, s, "record", dict(said))
+    for n in range(9):
+        ada.note(s, f"n{n}", "behind it")
+    bo.note(s, "Bo's", "goes on")
+    for _ in range(3):
+        settle(s, olga, ada, bo)
+    held = olga.store.query("SELECT 1 FROM people_log WHERE turn IS NULL")
+    assert len(held) == 5  # and no more, however often she says it
+    assert titles(olga, s) == titles(bo, s) == ["Bo's"] and "Bo's" in titles(ada, s)
+    assert states(s, olga, ada) == ("waiting", "waiting")
+    assert states(s, olga, bo) == ("up_to_date", "up_to_date")
