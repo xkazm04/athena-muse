@@ -56,6 +56,8 @@ import {
   type LabList,
   type LabMoved,
   type LabNew,
+  type LabPlaces,
+  type LabPlacesBody,
   type LabRounds,
   type LabSayBody,
   type KeyProvider,
@@ -888,6 +890,10 @@ export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_thi
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;
+/** Where the person put things on the canvas; what nobody moved is not in it. */
+export const labPlaces = (id: string) => request<LabPlaces>("GET", path(ROUTES.lab_places, { id }));
+/** Answers all of them. Moving a thing is no round, so taking it back is the window's: it sends what was before. */
+export const placeInLab = (id: string, body: LabPlacesBody) => request<LabPlaces>("PUT", path(ROUTES.lab_places, { id }), body);
 
 // After delivery (ADR 0081): the outcome with its receipts, then grow, reuse or close under one signature.
 export const spaceOutcome = (id: string) => request<Outcome>("GET", path(ROUTES.space_outcome, { id }));

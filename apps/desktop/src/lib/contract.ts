@@ -7308,6 +7308,8 @@ export const LAB_AREAS_MAX = 30;
 export const LAB_PARTS_MIN = 2;
 export const LAB_PARTS_MAX = 7;
 export const LAB_POINTS_MAX = 300;
+/** px from the middle of the canvas, either way */
+export const LAB_SPOT_MAX = 200_000;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
 export type LabState = "draft" | "kept" | "out";
 /** Who a point comes from: the person's words or answer, Athena's draft or idea, or a page she read. */
@@ -7712,6 +7714,28 @@ export interface LabKeepBody {
 
 export interface LabIdeaBody {
   take: boolean;
+}
+
+/**
+ * Where the person put an area, a point or an idea, or the design's own card (`heart`): its top left
+ * corner in px at 100 %. What nobody moved has none, and the window places it.
+ */
+export interface LabSpot {
+  id: string;
+  /** from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y */
+  x: number;
+  y: number;
+}
+
+/** Where things stand on the canvas. No part of the design: no round, no revision, and no undo here. */
+export interface LabPlaces {
+  spots: LabSpot[];
+}
+
+/** `clear` first, then `set`. Clearing all of them is "Tidy up". */
+export interface LabPlacesBody {
+  set: LabSpot[];
+  clear: string[];
 }
 
 export interface LabMoved {
@@ -8227,6 +8251,7 @@ export const ROUTES = {
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  lab_places: "/labs/{id}/places",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",

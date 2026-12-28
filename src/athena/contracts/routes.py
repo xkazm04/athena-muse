@@ -209,6 +209,7 @@ ROUTES = {
     "lab_think": "/labs/{id}/think",
     "lab_stop": "/labs/{id}/stop",
     "lab_rounds": "/labs/{id}/rounds",
+    "lab_places": "/labs/{id}/places",
     # after delivery (ADR 0081)
     "space_outcome": "/spaces/{id}/outcome",
     "space_develop": "/spaces/{id}/develop",

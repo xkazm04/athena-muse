@@ -15,7 +15,7 @@ from athena import admission
 from athena.app import Daemon
 from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
-from athena.lab import session, think
+from athena.lab import places, session, think
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -152,6 +152,17 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         listed = await run_in_threadpool(session.rounds, daemon, request.path_params["id"])
         return JSONResponse({"rounds": listed})
 
+    async def stands(request: Request) -> Response:
+        """Where the person put things on the canvas. The design did not move, so nothing follows."""
+        space_id = request.path_params["id"]
+        if request.method == "GET":
+            return JSONResponse(await run_in_threadpool(places.read, daemon, space_id))
+        body = await _body(request)
+        put, clear = body.get("set"), _ids(body.get("clear"))
+        if not isinstance(put, list) or clear is None:
+            raise ApiError("bad_request", "send set as a list of places and clear as a list of ids")
+        return JSONResponse(await run_in_threadpool(places.put, daemon, space_id, put, clear))
+
     return [
         Route(ROUTES["labs"], labs, methods=["GET", "POST"]),
         Route(ROUTES["lab"], lab, methods=["GET"]),
@@ -165,4 +176,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
+        Route(ROUTES["lab_places"], stands, methods=["GET", "PUT"]),
     ]

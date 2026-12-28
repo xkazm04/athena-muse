@@ -22,6 +22,7 @@ LAB_AREAS_MAX = 30
 LAB_PARTS_MIN = 2  # of the sentence the cards stand under
 LAB_PARTS_MAX = 7
 LAB_POINTS_MAX = 300
+LAB_SPOT_MAX = 200_000  # px from the middle of the canvas, either way
 
 #: `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted.
 LabState = Literal["draft", "kept", "out"]
@@ -408,6 +409,28 @@ class LabKeepBody(TypedDict):
 
 class LabIdeaBody(TypedDict):
     take: bool
+
+
+class LabSpot(TypedDict):
+    """Where the person put an area, a point or an idea, or the design's own card (`heart`): its top left
+    corner in px at 100 %. What nobody moved has none, and the window places it."""
+
+    id: str
+    x: float  # from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y
+    y: float
+
+
+class LabPlaces(TypedDict):
+    """Where things stand on the canvas. No part of the design: no round, no revision, and no undo here."""
+
+    spots: list[LabSpot]
+
+
+class LabPlacesBody(TypedDict):
+    """`clear` first, then `set`. Clearing all of them is "Tidy up"."""
+
+    set: list[LabSpot]
+    clear: list[str]
 
 
 class LabMoved(TypedDict):

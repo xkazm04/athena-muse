@@ -25,6 +25,8 @@ change, ideas to choose from, or what they want to be asked about next. The desi
 | `POST .../undo` | takes back `last` and everything after it |
 | `POST .../think`, `.../stop` | prepares what the lab needs now, nothing when it needs nothing, and tries again what went wrong; ends what runs. Both answer the lab at once |
 | `GET .../rounds` | every round, newest first |
+| `GET .../places` | where the person put things on the canvas |
+| `PUT .../places` `{set, clear}` | puts some there and forgets others; answers all of them |
 
 `{id}` is the project's id. `answer`, `say`, `keep`, `ideas` and `undo` answer `{lab, round}`; the event
 `lab_changed` with `space_id` and `lab_rev` follows each commit, and comes with the same `lab_rev` when what
@@ -67,6 +69,12 @@ every change, and still reads.
   back, `out` is gone, `clash` is open again; a point or an idea the round had added is `out` and in no list any
   more.
 - **A question put away** is a round with `ask` and no `answer`. It is not asked again in the same words.
+- **Where things stand** (`lab/places.py`) is kept with the design and is no part of it: moving a card makes no round
+  and no revision, and Undo leaves it. Only what the person moved is kept (an area, a point, an idea, or `heart`, the
+  design's own card), as its top left corner in px at 100 %. A number that is not finite or lies beyond 200,000 either
+  way is refused. What no longer stands is left out when it is read, and is there again at its place when an undo
+  brings it back; once the last one that stands is cleared ("Tidy up") those are forgotten too. A closed project
+  takes none.
 - **Tools** (`lab/tools.py`). `tools.pictures` and `tools.search` are on, or say why not in words that name the
   setting to change: off in Settings, nothing connected, an engine that cannot, a program that is not
   installed, local-only, the design's pictures used up, the plan that draws nearly used up, or the reason the
@@ -208,7 +216,7 @@ They are read and changed with the plans' settings (`GET` and `PUT /usage/settin
 
 `src/athena/lab/`: `changes.py` (the one door), `lists.py` (lists of changes made ready for it, and an idea taken
 with what else was said), `view.py` (the wire), `session.py` (every write, the questions
-ready), `store.py` (the two tables), `routes.py`, `think.py` (what she prepares and when), `desk.py` (what runs
+ready), `store.py` (the two tables), `places.py` (where things stand), `routes.py`, `think.py` (what she prepares and when), `desk.py` (what runs
 now, and which tool failed), `calls.py` (one model call: held, asked again, noted, failed), `lookup.py`,
 `drawing.py`, `pictured.py` (which picture stands for what), `tools.py` (what is there and why not), `prompts.py`
 (what a call is told), `reading.py` (what came back), `plain.py` (its marks taken off, and a text cut at a
