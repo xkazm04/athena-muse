@@ -67,6 +67,7 @@ def money_columns() -> str:
 
     billed = among(list(METERED))
     plan = among([i for i, m in MANIFESTS.items() if m.billing == "plan"])
+    free = among([i for i, m in MANIFESTS.items() if m.billing == "none"])
     return (
         "COUNT(*) AS calls,"
         f" COALESCE(SUM(CASE WHEN {billed} THEN cost_usd END), 0.0) AS cost_usd,"
@@ -74,7 +75,8 @@ def money_columns() -> str:
         f" COALESCE(SUM({billed} AND cost_usd IS NULL AND (input_tokens IS NOT NULL"
         " OR output_tokens IS NOT NULL OR (ok = 1 AND surface != 'probe'))), 0) AS unpriced,"
         f" COALESCE(SUM({plan}), 0) AS plan_calls,"
-        f" COALESCE(SUM(CASE WHEN {plan} THEN cost_usd END), 0.0) AS plan_usd"
+        f" COALESCE(SUM(CASE WHEN {plan} THEN cost_usd END), 0.0) AS plan_usd,"
+        f" COALESCE(SUM({free}), 0) AS free_calls"
     )
 
 
@@ -86,6 +88,7 @@ def totals_of(r: sqlite3.Row) -> LedgerTotals:
         "unpriced": r["unpriced"],
         "plan_calls": r["plan_calls"],
         "plan_usd": float(r["plan_usd"]),
+        "free_calls": r["free_calls"],
     }
 
 
@@ -97,6 +100,7 @@ def _added(a: LedgerTotals, b: LedgerTotals) -> LedgerTotals:
         "unpriced": a["unpriced"] + b["unpriced"],
         "plan_calls": a["plan_calls"] + b["plan_calls"],
         "plan_usd": a["plan_usd"] + b["plan_usd"],
+        "free_calls": a["free_calls"] + b["free_calls"],
     }
 
 
@@ -107,6 +111,7 @@ NOTHING: LedgerTotals = {
     "unpriced": 0,
     "plan_calls": 0,
     "plan_usd": 0.0,
+    "free_calls": 0,
 }
 
 

@@ -2052,6 +2052,8 @@ export interface LedgerTotals {
   plan_calls?: number;
   /** what those that have a price would cost at list prices (est.) */
   plan_usd?: number;
+  /** calls no account paid for: on this computer's own model, or simulated */
+  free_calls?: number;
 }
 
 export interface LedgerPage {
@@ -2094,6 +2096,7 @@ export interface LedgerMonth {
   unpriced?: number;
   plan_calls?: number;
   plan_usd?: number;
+  free_calls?: number;
 }
 
 /** One project's calls of a month, or those of one kind of work, its figures as in `LedgerTotals`. */
@@ -2108,6 +2111,7 @@ export interface LedgerPart {
   unpriced?: number;
   plan_calls?: number;
   plan_usd?: number;
+  free_calls?: number;
 }
 
 export interface UnmeteredEngine {

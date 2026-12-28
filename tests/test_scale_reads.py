@@ -237,7 +237,7 @@ def test_a_month_in_its_parts_adds_up_to_it_and_takes_in_each_new_call(
         page = client.get(ask + by).json()
         for month in page["months"]:
             parts = [p for p in page["by"] if p["month"] == month["month"]]
-            for figure in ("calls", "cost_usd", "plan_calls", "plan_usd", "unpriced"):
+            for figure in ("calls", "cost_usd", "plan_calls", "plan_usd", "unpriced", "free_calls"):
                 assert sum(p[figure] for p in parts) == pytest.approx(month[figure])
     assert {p["month"] for p in client.get("/ledger?months=1&by=space").json()["by"]} == {"2026-12"}
     assert "by" not in client.get("/ledger?months=1").json()
@@ -254,6 +254,21 @@ def test_an_erased_projects_calls_are_told_under_no_project_also_when_summed_bef
     for ledger in (daemon.ledger, type(daemon.ledger)(daemon.store)):  # the one that had summed it, a new one
         told = {p["key"]: p["calls"] for p in ledger.page(1, months=1, by="space")["by"]}
         assert told == {"erased": 2, stays: 1}
+
+
+def test_a_call_on_the_computers_own_model_stands_apart_from_those_an_account_paid_for(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    for engine in ("local", "scripted", "claude_code", "muse"):
+        daemon.ledger.record(
+            surface="turn", space_id=space, engine=engine, model="m", latency_ms=1, ok=True, cost_usd=1.0
+        )
+    page = client.get("/ledger?limit=9&months=1&by=space").json()
+    for part in (page["totals"], page["months"][0], page["by"][0]):
+        assert (part["calls"], part["free_calls"], part["plan_calls"]) == (4, 2, 1)
+        assert (part["cost_usd"], part["plan_usd"]) == (1.0, 1.0)
+    assert [r["engine"] for r in page["rows"]] == ["muse", "claude_code", "scripted", "local"]
 
 
 @pytest.mark.parametrize("ask", ["by=space", "months=2&by=engine", "months=2&by=space&space=core"])

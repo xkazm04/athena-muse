@@ -515,6 +515,7 @@ class LedgerTotals(TypedDict):
     unpriced: NotRequired[int]  # calls billed on a key whose price is not known, never counted as $0
     plan_calls: NotRequired[int]  # calls on a plan the person pays for
     plan_usd: NotRequired[float]  # what those that have a price would cost at list prices (est.)
+    free_calls: NotRequired[int]  # calls no account paid for: on this computer's own model, or simulated
 
 
 class LedgerPage(TypedDict):
@@ -553,6 +554,7 @@ class LedgerMonth(TypedDict):
     unpriced: NotRequired[int]
     plan_calls: NotRequired[int]
     plan_usd: NotRequired[float]
+    free_calls: NotRequired[int]
 
 
 class LedgerPart(TypedDict):
@@ -567,6 +569,7 @@ class LedgerPart(TypedDict):
     unpriced: NotRequired[int]
     plan_calls: NotRequired[int]
     plan_usd: NotRequired[float]
+    free_calls: NotRequired[int]
 
 
 class UnmeteredEngine(TypedDict):
