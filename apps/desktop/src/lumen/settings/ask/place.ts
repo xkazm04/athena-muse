@@ -1,4 +1,4 @@
-// Where she stands on the pages of Settings, and where the line lies under her: the arithmetic of Home (home/poses.ts)
+// Where she stands in Settings, and where the line lies under her: the arithmetic of Home (home/poses.ts)
 // for a place that is not in the middle.
 
 import type { Stand } from "../../her/scene";
@@ -36,27 +36,6 @@ export function standSmall(w: number, h: number, line: number, x: number): Place
         near: clamp((TALL * ry) / ly, 0.4, 1.6),
         cutA: line - 0.004,
         cutB: line - 0.075,
-      },
-    },
-  };
-}
-
-/** She, large, to the left of what is said: as at Home before one thing, on a line further down. */
-export function standLarge(w: number, h: number, line: number): Place {
-  const ly = Math.round(h * line) + 0.5;
-  const ry = Math.min(ly * 0.36, w * 0.165);
-  return {
-    ly,
-    stand: {
-      line,
-      her: {
-        ...poseFor("near", w, h).her,
-        eyeX: 0.245,
-        eyeY: (ly - ry * 1.13) / h,
-        zoom: Math.min(h, w / WIDTH) / (ry / OVAL.ry),
-        near: clamp((TALL * ry) / ly, 0.4, 1.6),
-        cutA: line - 0.02,
-        cutB: line - 0.15,
       },
     },
   };

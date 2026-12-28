@@ -1,5 +1,5 @@
-// What the three versions of Settings are built of (ADR NEXT-sp): a control that is changed where it stands, a row of
-// it, a group as a page, and the whole view that lies over the page with its way back.
+// What Settings is built of (ADR NEXT-sp): a control that is changed where it stands, a row of it, and the whole view
+// that lies over the page with its way back.
 
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMain } from "../../../main/store";
@@ -7,18 +7,18 @@ import { motionStilled } from "../../../ui/look";
 import { useAppEvents } from "../../../ui";
 import type { MessageKey } from "../../locale/en";
 import { t, wordsDir } from "../../locale/t";
-import { onSettingsEvent } from "../../settings/events";
-import { reasonOf } from "../../settings/reads";
-import { isItem, type Item } from "../../settings/types";
+import { onSettingsEvent } from "../events";
+import { reasonOf } from "../reads";
+import { isItem, type Item, type ItemDef } from "../types";
 import { inLetters, onLetters } from "../../theme/letters";
 import { useBackHandler, useStageHead } from "../../shell/api";
 import { focusPanel, type HeadSpec, unfocus } from "../../shell/state";
 import { dayWords, type Settings, valueWords } from "./controls";
 import type { Change } from "./lately";
-import { type Control, type Group, GROUP_OF, isHour, isMoved, isShare, MOVED, type Option, pressed, type Shelf, shelvesOf, stepOf, type Topic, typed, type Way } from "./model";
+import { type Control, type Group, GROUP_OF, isHour, isMoved, isShare, MOVED, type Option, pressed, type Shelf, stepOf, type Topic, typed, type Way } from "./model";
 
-export const groupName = (g: Group) => t(`pp.settings.g.${g}`);
-export const topicName = (g: Group, topic: Shelf["topic"]) => t((topic === "own" ? `pp.settings.tp.own.${g}` : `pp.settings.tp.${topic}`) as MessageKey);
+export const groupName = (g: Group) => t(`settings.g.${g}`);
+export const topicName = (g: Group, topic: Shelf["topic"]) => t((topic === "own" ? `settings.tp.own.${g}` : `settings.tp.${topic}`) as MessageKey);
 
 const valueOf = (controls: readonly Control[], id: string) => controls.find((c) => c.id === id)?.value ?? null;
 
@@ -29,20 +29,20 @@ export function groupLine(g: Group, controls: readonly Control[]): string | null
     Object.values(parts).some((p) => p === null) ? null : say(parts as Record<string, string | number>);
   switch (g) {
     case "mind":
-      return all({ engine: v("engine"), keys: controls.some((c) => c.id === "keys" && c.raw?.startsWith("0 ")) ? t("pp.settings.v.keys.0") : v("keys") }, (p) => t("pp.settings.st.mind", p));
+      return all({ engine: v("engine"), keys: controls.some((c) => c.id === "keys" && c.raw?.startsWith("0 ")) ? t("settings.st.keys.0") : v("keys") }, (p) => t("settings.st.mind", p));
     case "manner":
-      return all({ style: v("style"), speak: v("speak") }, (p) => t("pp.settings.st.manner", p));
+      return all({ style: v("style"), speak: v("speak") }, (p) => t("settings.st.manner", p));
     case "reach": {
       const accounts = controls.filter((c) => c.item === "accounts");
       const n = accounts.filter((c) => c.raw === "connected").length;
-      return all({ n: accounts.length ? n : null, of: accounts.length, people: v("people") }, (p) => t("pp.settings.st.reach", p));
+      return all({ n: accounts.length ? n : null, of: accounts.length, people: v("people") }, (p) => t("settings.st.reach", p));
     }
     case "work":
-      return all({ n: controls.find((c) => c.id === "night_max_runs")?.raw ?? null }, (p) => t("pp.settings.st.work", { n: Number(p.n) }));
+      return all({ n: controls.find((c) => c.id === "night_max_runs")?.raw ?? null }, (p) => t("settings.st.work", { n: Number(p.n) }));
     case "look":
-      return all({ palette: v("palette"), locale: v("locale") }, (p) => t("pp.settings.st.look", p));
+      return all({ palette: v("palette"), locale: v("locale") }, (p) => t("settings.st.look", p));
     case "keeps":
-      return all({ projects: v("erase"), retention: v("retention") }, (p) => t("pp.settings.st.keeps", p));
+      return all({ projects: v("erase"), retention: v("retention") }, (p) => t("settings.st.keeps", p));
   }
 }
 
@@ -74,14 +74,14 @@ export function useChange() {
 
 function Refusal({ why }: { why: string | null }) {
   return why ? (
-    <p className="lm-pps-refusal" role="alert">
+    <p className="lm-set-refusal" role="alert">
       <b>{t("settings.refused.tag")}</b> <span dir={wordsDir(why)}>{why}</span>
     </p>
   ) : null;
 }
 
 /** The arrows walk a row of choices, as they do in any list of radio buttons. */
-export function walkChoices(e: KeyboardEvent<HTMLElement>) {
+function walkChoices(e: KeyboardEvent<HTMLElement>) {
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!by) return;
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]:not(:disabled)")];
@@ -96,11 +96,14 @@ export function walkChoices(e: KeyboardEvent<HTMLElement>) {
 export function Choices({ label, value, options, busy, wide = false, onChoose }: { label: string; value: string; options: readonly Option[]; busy: boolean; wide?: boolean; onChoose: (v: string) => void }) {
   const hint = wide ? undefined : options.find((o) => o.value === value)?.hint;
   return (
-    <div className="lm-pps-choices" data-wide={wide || undefined} data-bare={options.every((o) => !(o.blocked ?? o.hint)) || undefined}>
+    <div className="lm-set-choices" data-wide={wide || undefined} data-bare={options.every((o) => !(o.blocked ?? o.hint)) || undefined}>
       <div role="radiogroup" aria-label={label} aria-busy={busy || undefined} onKeyDown={walkChoices}>
         {options.map((o) => (
           <button key={o.value} type="button" role="radio" aria-checked={o.value === value} title={o.blocked ?? o.hint} disabled={o.blocked !== undefined} onClick={() => (o.value === value ? undefined : onChoose(o.value))}>
-            <span dir="auto">{o.label}</span>
+            <span dir="auto">
+              {o.mark}
+              {o.label}
+            </span>
             {wide && (o.blocked ?? o.hint) ? <small>{o.blocked ?? o.hint}</small> : null}
           </button>
         ))}
@@ -166,9 +169,9 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
   const drag = wide && s.max !== undefined && !isHour(s.unit);
   const step = stepOf(min, max);
   return (
-    <div className="lm-pps-amount" data-wide={drag || undefined}>
+    <div className="lm-set-amount" data-wide={drag || undefined}>
       <div>
-        <button type="button" aria-label={t("pp.settings.less", { name: title })} disabled={shown !== null && shown <= min && !isHour(s.unit)} onClick={() => press(-1)}>
+        <button type="button" aria-label={t("settings.less", { name: title })} disabled={shown !== null && shown <= min && !isHour(s.unit)} onClick={() => press(-1)}>
           <i data-less="" aria-hidden="true" />
         </button>
         <input
@@ -201,7 +204,7 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
             e.stopPropagation();
           }}
         />
-        <button type="button" aria-label={t("pp.settings.more", { name: title })} disabled={shown !== null && shown >= max && !isHour(s.unit)} onClick={() => press(1)}>
+        <button type="button" aria-label={t("settings.more", { name: title })} disabled={shown !== null && shown >= max && !isHour(s.unit)} onClick={() => press(1)}>
           <i aria-hidden="true" />
         </button>
       </div>
@@ -222,7 +225,7 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
         />
       ) : null}
       {misfit || drag ? (
-        <small role={misfit ? "alert" : undefined}>{t(misfit ? "pp.settings.misfit" : "pp.settings.range", { min: valueWords(s, min), max: valueWords(s, max) })}</small>
+        <small role={misfit ? "alert" : undefined}>{t(misfit ? "settings.misfit" : "settings.range", { min: valueWords(s, min), max: valueWords(s, max) })}</small>
       ) : null}
     </div>
   );
@@ -230,9 +233,9 @@ export function Amount({ way, title, wide = false, run }: { way: Extract<Way, { 
 
 export function Flag({ on, title, busy, onChange }: { on: boolean; title: string; busy: boolean; onChange: (on: boolean) => void }) {
   return (
-    <button type="button" className="lm-pps-flag" role="switch" aria-checked={on} aria-label={title} aria-busy={busy || undefined} onClick={() => onChange(!on)}>
+    <button type="button" className="lm-set-flag" role="switch" aria-checked={on} aria-label={title} aria-busy={busy || undefined} onClick={() => onChange(!on)}>
       <i aria-hidden="true" />
-      <span aria-hidden="true">{t(on ? "pp.settings.on" : "pp.settings.off")}</span>
+      <span aria-hidden="true">{t(on ? "settings.on" : "settings.off")}</span>
     </button>
   );
 }
@@ -250,14 +253,20 @@ export function Live({ c, wide = false, onOpen }: { c: Control; wide?: boolean; 
       ) : w.kind === "number" ? (
         <Amount way={w} title={c.title} wide={wide} run={run} />
       ) : w.kind === "away" ? (
-        <button type="button" className="lm-pps-go" onClick={w.go}>
-          <span dir="auto">{c.value ?? t("pp.settings.goTo")}</span>
-          <i className="lm-pps-chev" aria-hidden="true" />
+        <button type="button" className="lm-set-go" onClick={w.go}>
+          <span dir="auto">{c.value ?? t("settings.goTo")}</span>
+          <i className="lm-set-chev" aria-hidden="true" />
         </button>
+      ) : w.kind === "act" ? (
+        <button type="button" className="lm-set-go" disabled={busy} aria-busy={busy || undefined} onClick={() => void run(w.does)}>
+          {w.label}
+        </button>
+      ) : w.kind === "fact" ? (
+        <bdi className="lm-set-fact">{c.value}</bdi>
       ) : onOpen ? (
-        <button type="button" className="lm-pps-go" data-open={c.id} aria-label={t("pp.settings.show", { name: c.title })} onClick={() => onOpen(c)}>
-          <span dir="auto">{c.value ?? t("pp.settings.open")}</span>
-          <i className="lm-pps-chev" aria-hidden="true" />
+        <button type="button" className="lm-set-go" data-open={c.id} aria-label={t("settings.show", { name: c.title })} onClick={() => onOpen(c)}>
+          <span dir="auto">{c.value ?? t("settings.open")}</span>
+          <i className="lm-set-chev" aria-hidden="true" />
         </button>
       ) : (
         <Panel>{w.draw()}</Panel>
@@ -268,18 +277,18 @@ export function Live({ c, wide = false, onOpen }: { c: Control; wide?: boolean; 
 }
 
 /** An item's own control, in this page's letters and light. */
-export const Panel = ({ children }: { children: ReactNode }) => <div className="lm-pps-panel">{children}</div>;
+export const Panel = ({ children }: { children: ReactNode }) => <div className="lm-set-panel">{children}</div>;
 
 /** What stands otherwise than it comes, and the way back. */
 export function Usual({ c }: { c: Control }) {
   const { run, busy, refused } = useChange();
   if (c.usual === undefined) return null;
   return (
-    <span className="lm-pps-usual">
-      {t("pp.settings.usual", { value: c.usual })}{" "}
+    <span className="lm-set-usual">
+      {t("settings.usual", { value: c.usual })}{" "}
       {c.reset ? (
         <button type="button" disabled={busy} onClick={() => void run(c.reset!)}>
-          {t("pp.settings.reset")}
+          {t("settings.reset")}
         </button>
       ) : null}
       <Refusal why={refused} />
@@ -287,10 +296,10 @@ export function Usual({ c }: { c: Control }) {
   );
 }
 
-export function Row({ c, onOpen, change }: { c: Control; onOpen: (c: Control) => void; change?: Change }) {
+function Row({ c, onOpen, change, told }: { c: Control; onOpen: (c: Control) => void; change?: Change; told?: boolean }) {
   return (
-    <li className="lm-pps-row" data-id={c.id} data-item={c.item ?? undefined} data-needs={c.needs?.standing} data-own={c.usual !== undefined || undefined} data-way={c.way.kind}>
-      <div className="lm-pps-row__what">
+    <li className="lm-set-row" data-id={c.id} data-told={told || undefined} data-needs={c.needs?.standing} data-own={c.usual !== undefined || undefined} data-way={c.way.kind}>
+      <div className="lm-set-row__what">
         <b dir="auto">{c.title}</b>
         {c.needs ? <small data-needs="">{c.needs.why}</small> : c.hint ? <small dir="auto">{c.hint}</small> : null}
         {c.usual !== undefined ? (
@@ -298,9 +307,9 @@ export function Row({ c, onOpen, change }: { c: Control; onOpen: (c: Control) =>
             <Usual c={c} />
           </small>
         ) : null}
-        {change ? <small>{t("pp.settings.changed", { day: dayWords(change.at) })}</small> : null}
+        {change ? <small>{t("settings.changed", { day: dayWords(change.at) })}</small> : null}
       </div>
-      <div className="lm-pps-row__how">
+      <div className="lm-set-row__how">
         <Live c={c} onOpen={onOpen} />
       </div>
     </li>
@@ -308,28 +317,13 @@ export function Row({ c, onOpen, change }: { c: Control; onOpen: (c: Control) =>
 }
 
 /** Rows, one under the other, in as many columns as the page has room for: down the first, then down the second. */
-export function Rows({ controls, onOpen, lately = [] }: { controls: readonly Control[]; onOpen: (c: Control) => void; lately?: readonly Change[] }) {
+export function Rows({ controls, onOpen, lately = [], told }: { controls: readonly Control[]; onOpen: (c: Control) => void; lately?: readonly Change[]; told?: Item }) {
   return (
-    <ul className="lm-pps-rows" style={{ "--rows": Math.ceil(controls.length / 2) } as React.CSSProperties}>
+    <ul className="lm-set-rows" style={{ "--rows": Math.ceil(controls.length / 2) } as React.CSSProperties}>
       {controls.map((c) => (
-        <Row key={c.id} c={c} onOpen={onOpen} change={lately.find((x) => x.id === c.id)} />
+        <Row key={c.id} c={c} onOpen={onOpen} change={lately.find((x) => x.id === c.id)} told={told !== undefined && c.item === told} />
       ))}
     </ul>
-  );
-}
-
-/** Rows under the names of what they are about. */
-export function Shelves({ group, controls, onOpen, lately, heading = "h3" }: { group: Group; controls: readonly Control[]; onOpen: (c: Control) => void; lately: readonly Change[]; heading?: "h2" | "h3" }) {
-  const H = heading;
-  return (
-    <>
-      {shelvesOf(group, controls).map((s) => (
-        <section key={s.topic} className="lm-pps-shelf" data-topic={s.topic} aria-label={topicName(group, s.topic)}>
-          <H>{topicName(group, s.topic)}</H>
-          <Rows controls={s.controls} onOpen={onOpen} lately={lately} />
-        </section>
-      ))}
-    </>
   );
 }
 
@@ -339,14 +333,14 @@ export function Shelves({ group, controls, onOpen, lately, heading = "h3" }: { g
 export interface At {
   group: Group | null;
   id: string | null;
-  /** The part of a group that was asked for. */
+  /** The part of a group that was asked for: by the item in the address, or by its own name. */
   item?: Item;
   topic?: Topic;
 }
 const NOWHERE: At = { group: null, id: null };
 
-/** The item that stands for a group in the address, so that every version (and the page there was) opens near it. */
-export const ITEM_OF: Record<Group, Item> = { mind: "engine", manner: "manner", reach: "accounts", work: "lab", look: "look", keeps: "data" };
+/** The item that stands for a group in the address. */
+const ITEM_OF: Record<Group, Item> = { mind: "engine", manner: "manner", reach: "accounts", work: "lab", look: "look", keeps: "data" };
 
 export interface Deep {
   at: At;
@@ -359,7 +353,7 @@ export interface Deep {
 }
 
 /** Something lies over the page: Escape takes it away. */
-export function useLayer(on: boolean, back: () => void): void {
+function useLayer(on: boolean, back: () => void): void {
   useEffect(() => {
     if (!on) return;
     focusPanel("settings");
@@ -410,18 +404,16 @@ export function useDeep(step: string | null, { controls }: Settings): Deep {
     if (!isItem(step)) return setAt(NOWHERE);
     if (isMoved(step)) return navigate({ view: MOVED[step] });
     const of = all.current.filter((c) => c.item === step);
-    setAt(of.length === 1 ? { group: null, id: of[0]!.id } : { group: GROUP_OF[step], id: null, item: step });
+    // an item that is one control of its own is opened as that; of any other the part it is in, and it is shown there
+    setAt(of.length === 1 && of[0]!.way.kind === "panel" ? { group: null, id: of[0]!.id } : { group: GROUP_OF[step], id: null, item: step });
     // the controls are read, not followed: only that there are some
   }, [step, known, navigate]);
 
   const open = useCallback<Deep["open"]>(
     (to, from) => {
       const el = from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-      // from one group straight into another: the way back leads out of both
-      const last = trail.current[trail.current.length - 1];
-      const beside = now.current.group !== null && now.current.id === null && to.group && !to.id;
-      if (!beside) trail.current.push({ at: now.current, from: el });
-      else if (last) last.from = el;
+      // from one part of a group to the next: the way back still leads out of the group
+      if (!(now.current.id === null && to.group && to.group === now.current.group)) trail.current.push({ at: now.current, from: el });
       setOrigin(el?.getBoundingClientRect() ?? null);
       go({ ...NOWHERE, ...to });
     },
@@ -438,17 +430,19 @@ export function useDeep(step: string | null, { controls }: Settings): Deep {
   return { at, open, back, origin, unknown: step && !isItem(step) ? step : null };
 }
 
-/** What every version does as a page: it says its name, and what changes in Athena is read anew. */
+/** What it does as a page: it says its name, and what changes in Athena is read anew. */
 export function useSettingsPage(): void {
   useAppEvents(onSettingsEvent);
-  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("pp.settings.title")], title: t("pp.settings.title") }), []));
+  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("settings.kicker")], title: t("settings.kicker") }), []));
 }
 
+/** Px that stay over the row the address asked for. */
+const TOLD_UNDER = 60;
 const COMES_MS = 460;
 const EASE = "cubic-bezier(0.2, 0.75, 0.15, 1)";
 
 /** What was pressed goes to where it stands now. */
-export function useComesFrom<E extends HTMLElement>(origin: DOMRect | null, key: string) {
+function useComesFrom<E extends HTMLElement>(origin: DOMRect | null, key: string) {
   const ref = useRef<E>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -467,56 +461,69 @@ export function useComesFrom<E extends HTMLElement>(origin: DOMRect | null, key:
   return ref;
 }
 
-/** A whole view over the page: its name, the way back, and what it is about. */
-export function Whole({ id, title, sub, deep, children, aside }: { id: string; title: string; sub?: ReactNode; deep: Deep; children: ReactNode; aside?: ReactNode }) {
+/** A whole view over the page: its name, the way back, and what it is about. `holds` names what is on it, so that what
+ * was asked for is found once it is there. */
+export function Whole({ id, title, sub, deep, children, parts, holds }: { id: string; title: string; sub?: ReactNode; deep: Deep; children: ReactNode; parts?: ReactNode; holds?: string }) {
   const head = useComesFrom<HTMLHeadingElement>(deep.origin, id);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), [head, id]);
-  useEffect(() => scrollToPart(body.current, deep.at), [deep.at]);
+  // what was asked for is seen: a row the address named, or the part that was pressed when it is further down
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    const told = el.querySelector("[data-told]") ?? el.querySelector("[data-here]");
+    const top = told ? told.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop : 0;
+    const fits = told !== null && told.getBoundingClientRect().height + top <= el.clientHeight;
+    el.scrollTo?.({ top: fits ? 0 : Math.max(0, top - (told?.hasAttribute("data-told") ? TOLD_UNDER : 0)) });
+  }, [deep.at, holds]);
   return (
-    <section key={id} className="lm-pps-whole" aria-label={title}>
+    <section key={id} className="lm-set-whole" aria-label={title}>
       <header>
         <BackButton onBack={deep.back} />
         <h2 ref={head} tabIndex={-1} dir="auto">
           {title}
         </h2>
         {sub ? <p>{sub}</p> : null}
-        {aside}
       </header>
-      <div className="lm-pps-whole__body" ref={body}>
+      {parts}
+      <div className="lm-set-whole__body" ref={body}>
         {children}
       </div>
     </section>
   );
 }
 
-export const BackButton = ({ onBack, label }: { onBack: () => void; label?: string }) => (
-  <button type="button" className="lm-pps-back" onClick={onBack}>
-    <i className="lm-pps-chev" data-back="" aria-hidden="true" />
-    {label ?? t("pp.settings.back")}
+const BackButton = ({ onBack }: { onBack: () => void }) => (
+  <button type="button" className="lm-set-back" onClick={onBack}>
+    <i className="lm-set-chev" data-back="" aria-hidden="true" />
+    {t("settings.back")}
   </button>
 );
 
-/** The part of a group that was asked for, at the head of what is seen. */
-export function scrollToPart(el: HTMLElement | null, { item, topic, part: group }: Partial<At> & { part?: Group }, glide = group !== undefined): void {
-  const go = (part: HTMLElement) => el?.scrollTo?.({ top: el.scrollTop + part.getBoundingClientRect().top - el.getBoundingClientRect().top, behavior: glide && !motionStilled() ? "smooth" : "auto" });
-  if (el && group) {
-    const at = el.querySelector<HTMLElement>(`[data-group="${group}"]`);
-    if (at) go(at);
-    return;
-  }
-  if (!el || (!topic && (!item || Object.values(ITEM_OF).includes(item) !== (item === "lab")))) return;
-  const part = topic ? el.querySelector<HTMLElement>(`[data-topic="${topic}"]`) : el.querySelector<HTMLElement>(`[data-item="${item}"]`)?.closest<HTMLElement>("[data-topic]") ?? null;
-  if (part) go(part);
+/** What an item does, where it is kept and what follows from it: there for whoever asks. */
+export function About({ items }: { items: readonly ItemDef[] }) {
+  const [open, setOpen] = useState(false);
+  const said = items.filter((i) => i.about);
+  if (!said.length) return null;
+  return (
+    <div className="lm-set-about">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i className="lm-set-chev" data-down="" aria-hidden="true" />
+        {t("settings.about")}
+      </button>
+      {open ? said.map((i) => <div key={i.id}>{i.about!()}</div>) : null}
+    </div>
+  );
 }
 
 /** One control with the whole page to itself. */
-export function OneThing({ c, deep }: { c: Control; deep: Deep }) {
+export function OneThing({ c, deep, items }: { c: Control; deep: Deep; items: readonly ItemDef[] }) {
   return (
     <Whole id={c.id} title={c.title} sub={c.hint ?? groupName(c.group)} deep={deep}>
-      <div className="lm-pps-one">
+      <div className="lm-set-one">
         <Live c={c} wide />
         <Usual c={c} />
+        <About key={c.id} items={items.filter((i) => i.id === c.item)} />
       </div>
     </Whole>
   );
@@ -525,12 +532,12 @@ export function OneThing({ c, deep }: { c: Control; deep: Deep }) {
 /** What could not be read, in the daemon's words, with the way to read it again. */
 export function Unread({ problems }: Pick<Settings, "problems">) {
   return problems.length ? (
-    <div className="lm-pps-unread" role="status">
+    <div className="lm-set-unread" role="status">
       {problems.slice(0, 2).map((p) => (
         <p key={p.why}>
-          <span dir={wordsDir(p.why)}>{t("pp.settings.unread", { why: p.why })}</span>{" "}
+          <span dir={wordsDir(p.why)}>{t("settings.unread", { why: p.why })}</span>{" "}
           <button type="button" onClick={p.again}>
-            {t("pp.settings.again")}
+            {t("settings.again")}
           </button>
         </p>
       ))}
@@ -542,7 +549,7 @@ export function Unread({ problems }: Pick<Settings, "problems">) {
 const LOW = 820;
 const sizeNow = () => {
   const { innerWidth: w, innerHeight: h } = window;
-  return { w, h, low: h <= inLetters(LOW), grown: inLetters(1) > 1 };
+  return { w, h, low: h <= inLetters(LOW) };
 };
 
 /** The size of the window, as Home keeps it, and what it is for the letters that were chosen. */
@@ -558,25 +565,4 @@ export function useWindowSize() {
     };
   }, []);
   return size;
-}
-
-
-/** Which part of a long page is being read: the last one whose beginning has come to the upper third. */
-export function useInSight(body: React.RefObject<HTMLElement>, name: "topic" | "group", page: string | null): string | null {
-  const [here, setHere] = useState<string | null>(null);
-  useEffect(() => {
-    const el = body.current;
-    if (!el || page === null) return setHere(null);
-    const look = () => {
-      const { top, height } = el.getBoundingClientRect();
-      const all = [...el.querySelectorAll<HTMLElement>(`[data-${name}]`)];
-      const ends = el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-      const last = ends ? all[all.length - 1] : all.filter((x) => x.getBoundingClientRect().top <= top + height / 3).pop();
-      setHere((last ?? all[0])?.dataset[name] ?? null);
-    };
-    look();
-    el.addEventListener("scroll", look, { passive: true });
-    return () => el.removeEventListener("scroll", look);
-  }, [body, name, page]);
-  return here;
 }

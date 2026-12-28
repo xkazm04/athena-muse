@@ -8,7 +8,6 @@ import "./sheets"; // first: before anything here brings a sheet of its own
 import { useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { registerAvatar } from "./avatar/register";
-import { withProto } from "./proto/Switch";
 import { registerCard, registerStage, useRegistry } from "./shell/registry";
 import type { StageKey, StageOwner } from "./shell/types";
 import { registerRuns } from "./runs/register";
@@ -18,6 +17,8 @@ import { describeTwinCard } from "./twins/card";
 interface Later {
   /** The stages that come together, with what the Blueprint chip does on each. */
   stages: Partial<Record<StageKey, StageOwner["blueprint"]>>;
+  /** The window is theirs from the first moment, before they are there (`StageOwner.open`). */
+  open?: boolean;
   /** Brings them, and registers each in the place of its stand-in. */
   bring: () => Promise<unknown>;
 }
@@ -28,7 +29,7 @@ const LATER: readonly Later[] = [
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
   { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },
-  { stages: { settings: "none" }, bring: () => import("./settings/SettingsStage").then((m) => registerStage({ key: "settings", Component: withProto("settings", m.SettingsStage), blueprint: "none" })) },
+  { stages: { settings: "none" }, open: true, bring: () => import("./settings/ask/Ask").then((m) => registerStage({ key: "settings", Component: m.Ask, blueprint: "none", open: true })) },
   { stages: { build: "key" }, bring: () => import("./journey/register").then((m) => m.registerBuildStage()) },
   { stages: { develop: "none" }, bring: () => import("./develop/DevelopStage").then((m) => registerStage({ key: "develop", Component: m.DevelopStage, blueprint: "none" })) },
   { stages: { twins: "none" }, bring: () => import("./twins/register").then((m) => m.registerTwins()) },
@@ -95,7 +96,7 @@ export function registerShellStages(): void {
   for (const later of LATER) {
     const Component = () => <OnItsWay of={later} />;
     for (const [key, blueprint] of Object.entries(later.stages) as [StageKey, StageOwner["blueprint"]][])
-      if (!useRegistry.getState().stages[key]) registerStage({ key, Component, blueprint });
+      if (!useRegistry.getState().stages[key]) registerStage({ key, Component, blueprint, open: later.open });
   }
 }
 

@@ -1,44 +1,45 @@
-// Settings · Your data: the limit on projects open at once, read and changed there.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Settings: the limit on projects open at once, which the daemon keeps with its other limits, and which every page reads.
+import { act, fireEvent, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { SettingsView, SpaceSummary } from "../../lib/contract";
-import { resetMain, useMain } from "../../main/store";
-import { useDataItem } from "./data";
+import { useMain } from "../../main/store";
+import { openShell } from "../../testing/shell";
+import { tidy } from "../../testing/tidy";
+import { useLabSettings } from "./lab";
 
 vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real(), "request", "requestBlob"));
 
-const view = (projects_max: number) => ({ projects_max, memory: {}, look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } }) as unknown as SettingsView;
+const view = (projects_max: number) => ({ projects_max, memory: {}, keys: {}, engines: [], manner: { checkins: "off" }, look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } }) as unknown as SettingsView;
 const space = (id: string, phase?: "closed"): SpaceSummary => ({ id, name: id, brief: "", apps: [], hue: 1, created: "", updated: "", counts: { episodes: 0, facts: 0 }, ...(phase ? { phase } : {}) });
-
-function Detail() {
-  return <>{useDataItem().detail?.()}</>;
-}
+const limit = (value: number) => [{ key: "projects_max", label: "", kind: "number" as const, value, default: 100, min: 10, max: 500 }];
 
 beforeEach(() => {
-  vi.mocked(api.usageSettings).mockResolvedValue([{ key: "projects_max", label: "", kind: "number", value: 100, min: 10, max: 500 }]);
-  vi.mocked(api.setUsageSetting).mockResolvedValue([]);
+  useLabSettings.getState().reset();
+  vi.mocked(api.usageSettings).mockResolvedValue(limit(100));
+  vi.mocked(api.setUsageSetting).mockResolvedValue(limit(20));
+  vi.mocked(api.settings).mockResolvedValue(view(100));
+});
+tidy();
+
+it("says how many projects are open, closed ones apart, takes a new limit within its range, and the window knows it", async () => {
+  await openShell("#settings/data", { settings: view(100), spaces: [space("a"), space("b"), space("c", "closed")] });
+  const row = () => document.querySelector<HTMLElement>('[data-id="projects_max"]')!;
+  await waitFor(() => expect(row()).toBeTruthy(), { timeout: 15_000 });
+  expect(row().textContent).toContain("2 are open now.");
+  const box = within(row()).getByRole("textbox");
+  const say = async (n: string) => {
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: n } });
+    await act(async () => void fireEvent.blur(box));
+  };
+  await say("5");
+  expect(within(row()).getByRole("alert").textContent).toContain("10 to 500");
+  expect(api.setUsageSetting).not.toHaveBeenCalled();
   vi.mocked(api.settings).mockResolvedValue(view(20));
-});
-
-afterEach(() => {
-  cleanup();
-  resetMain();
-  vi.resetAllMocks();
-});
-
-describe("projects open at once", () => {
-  it("says how many are open, closed ones apart, and takes a new limit within the daemon's range", async () => {
-    useMain.setState({ settings: view(100), spaces: [space("a"), space("b"), space("c", "closed")] });
-    await act(async () => void render(<Detail />));
-    expect(screen.getByText("2 open now, 100 at most.")).toBeTruthy();
-    const box = screen.getByRole("spinbutton", { name: "Your limit (10 to 500)" });
-    const set = screen.getAllByRole("button", { name: "Set" }).at(-1) as HTMLButtonElement;
-    fireEvent.change(box, { target: { value: "5" } });
-    expect(set.disabled).toBe(true);
-    fireEvent.change(box, { target: { value: "20" } });
-    await act(async () => void fireEvent.click(set));
-    expect(api.setUsageSetting).toHaveBeenCalledWith("projects_max", 20);
-    expect(screen.getByText("2 open now, 20 at most.")).toBeTruthy();
-  });
+  await say("20");
+  expect(api.setUsageSetting).toHaveBeenCalledWith("projects_max", 20);
+  await waitFor(() => expect(useMain.getState().settings?.projects_max).toBe(20));
 });

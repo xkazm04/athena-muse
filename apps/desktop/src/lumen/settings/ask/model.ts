@@ -1,11 +1,10 @@
-// What the three versions of Settings are drawn from (ADR NEXT-sp): every single thing that can be changed, in six
-// groups, with how it stands. Items (lumen/settings) and the daemon's catalogue of limits (`usage/params.py`) are one
-// list here, so what is found, what a room holds and what the sentences say are the same things. Data only; the
-// controls themselves are made in controls.tsx.
+// What Settings is drawn from (ADR NEXT-sp): every single thing that can be changed, in six groups, with how it stands.
+// The items (settings/items.ts) and the daemon's catalogue of limits (`usage/params.py`) are one list here, so what is
+// found and what a group holds are the same things. Data only; the controls themselves are made in controls.tsx.
 
 import type { ReactNode } from "react";
 import type { UsageSetting } from "../../../lib/contract";
-import type { Item, Standing } from "../../settings/types";
+import type { Item, Standing } from "../types";
 
 /** The groups, in the order a person comes to them. */
 export const GROUPS = ["mind", "manner", "reach", "work", "look", "keeps"] as const;
@@ -92,17 +91,22 @@ export interface Option {
   value: string;
   label: string;
   hint?: string;
+  /** Drawn before its name (the colours of a light). */
+  mark?: ReactNode;
   /** Why it cannot be chosen. */
   blocked?: string;
 }
 
-/** How a thing is changed. A version draws the first three itself; a panel is an item's own control, as it is. */
+/** How a thing is changed. The page draws them itself; a panel is an item's own control, as it is. A fact is only told,
+ * and an act is done once. */
 export type Way =
   | { kind: "flag"; on: boolean; set(on: boolean): Promise<unknown> }
   | { kind: "choice"; value: string; options: readonly Option[]; set(value: string): Promise<unknown> }
   | { kind: "number"; setting: UsageSetting; set(value: number | null): Promise<unknown> }
   | { kind: "panel"; draw(): ReactNode }
-  | { kind: "away"; go(): void };
+  | { kind: "away"; go(): void }
+  | { kind: "act"; label: string; does(): Promise<unknown> }
+  | { kind: "fact" };
 
 export interface Control {
   id: string;
@@ -115,6 +119,8 @@ export interface Control {
   hint?: string;
   /** Everyday words it is found by. */
   words: string;
+  /** What the daemon calls it: it is found by that too, whatever language is read. */
+  label?: string;
   /** How it stands, in words; null while nobody knows. */
   value: string | null;
   /** The same for a program: a change is noticed by it. */
@@ -140,6 +146,27 @@ export interface Shelf {
 /** A group's controls by topic; a topic with nothing in it is not there. */
 export const shelvesOf = (group: Group, all: readonly Control[]): Shelf[] =>
   (TOPICS[group] as readonly Topic[]).map((topic) => ({ topic, controls: all.filter((c) => c.group === group && c.topic === topic) })).filter((s) => s.controls.length > 0);
+
+/** So many settings stand on a page of a group before the next page begins, unless one part alone has more. */
+const PAGE_MAX = 12;
+
+/** A group's parts as pages, in their order: small ones stand together, so that no page is all but empty and none grows
+ * with the group. */
+export function pagesOf(shelves: readonly Shelf[], most = PAGE_MAX): Shelf[][] {
+  const pages: Shelf[][] = [];
+  let room = 0;
+  for (const s of shelves) {
+    const n = s.controls.length;
+    if (!pages.length || n > room) {
+      pages.push([s]);
+      room = most - n;
+    } else {
+      pages[pages.length - 1]!.push(s);
+      room -= n;
+    }
+  }
+  return pages;
+}
 
 // ---------- a number, and the steps it goes by ----------
 

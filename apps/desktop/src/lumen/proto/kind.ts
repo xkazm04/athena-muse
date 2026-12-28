@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { localKey } from "../../lib/local";
 import type { StageKey } from "../shell/types";
 
-export type ProtoPage = "projects" | "book" | "devices" | "monitoring" | "settings";
+export type ProtoPage = "projects" | "book" | "devices" | "monitoring";
 export type New = "one" | "two" | "three";
 export type ProtoKind = New | "now";
 
@@ -15,7 +15,6 @@ export const KINDS: Record<ProtoPage, readonly ProtoKind[]> = {
   book: ["one", "two", "three", "now"],
   devices: ["one", "two", "three"],
   monitoring: ["one", "two", "three"],
-  settings: ["one", "two", "three", "now"],
 };
 export const isProtoPage = (stage: StageKey): stage is ProtoPage => stage in KINDS;
 

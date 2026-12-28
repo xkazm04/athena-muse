@@ -12,9 +12,8 @@ import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { wordsOf } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
-import { WhoElse } from "../consult/WhoElse";
 import { Brand, Glyph } from "../setup/marks";
-import { Field, Glance, Refused, Section, Switch } from "./parts";
+import { Field, Refused, Section } from "./parts";
 import { reasonOf, useWrites, type Writes } from "./reads";
 import { costWords, Sent } from "./sent";
 import type { ItemDef, Standing } from "./types";
@@ -127,57 +126,27 @@ function Mark({ id }: { id: EngineId }) {
 export function useEngineItem(): ItemDef {
   const view = useMain((s) => s.settings);
   const problem = useMain((s) => s.settingsProblem);
-  const status = useMain((s) => s.engine);
   const loadSettings = useMain((s) => s.loadSettings);
-  const fact = engineFact(view);
   const state = !view ? (problem ? "error" : "loading") : problem ? "partial" : "ready";
   return {
     id: "engine",
     title: t("settings.engine.title"),
-    sub: t("settings.engine.sub"),
-    question: t("settings.engine.question"),
-    span: 3,
     state,
     problem,
     retry: () => void loadSettings(),
-    standing: fact.standing,
-    glance: view ? (
-      <Glance
-        figure={
-          <>
-            <b>{engineName(view.engine)}</b>
-            {status?.model && status.engine === view.engine && view.engine !== "scripted" ? <small className="lm-st-mono">{status.model}</small> : null}
-          </>
-        }
-        line={fact.line}
-      />
-    ) : null,
-    detail: () => <EngineDetail />,
     about: () => <EngineAbout />,
   };
 }
 
-function EngineDetail() {
+/** The engine in use and its model, and what a block of it means. */
+export function EngineNow() {
   const view = useMain((s) => s.settings);
   if (!view) return null;
-  return (
-    <>
-      <EngineNow view={view} />
-      <EngineList />
-      <WhoElse />
-      <Keys />
-      <LocalOnly />
-    </>
-  );
-}
-
-function EngineNow({ view }: { view: SettingsView }) {
   return (
     <Section title={t("settings.engine.now")}>
       <p className="lm-st-now">
         <b>{engineName(view.engine)}</b>
         {view.model && view.engine !== "scripted" ? <bdi className="lm-st-mono">{view.model}</bdi> : null}
-        <span>{engineFact(view).line}</span>
       </p>
       {view.blocked ? <p className="lm-st-warn">{t("settings.engine.blockedNote")}</p> : null}
     </Section>
@@ -539,29 +508,6 @@ export function Keys() {
           );
         })}
       </ul>
-    </Section>
-  );
-}
-
-function LocalOnly() {
-  const view = useMain((s) => s.settings);
-  const putSettings = useMain((s) => s.putSettings);
-  const writes = useWrites();
-  if (!view) return null;
-  return (
-    <Section title={t("settings.local.title")}>
-      <Switch
-        on={view.local_only}
-        label={t("settings.local.label")}
-        hint={t("settings.local.hint")}
-        busy={writes.busy === "local"}
-        onChange={(on) =>
-          void writes.run("local", async () => {
-            putSettings(await api.setLocalOnly(on));
-          })
-        }
-      />
-      <Refused reason={writes.refused.local} what={t("settings.local.what")} />
     </Section>
   );
 }

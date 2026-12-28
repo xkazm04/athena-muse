@@ -1,5 +1,5 @@
 // ADR 0184: the bar's quiet line and Settings' Version, over what the daemon answers.
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { UpdateState, UpdateView } from "../../lib/contract";
@@ -86,8 +86,12 @@ describe("the line in the bar", () => {
 });
 
 describe("Settings, Version", () => {
-  const open = () => openShell("#settings/version");
-  const panel = () => screen.findByRole("region", { name: "Version" });
+  const open = async () => {
+    await openShell("#settings/version");
+    // the page is loaded when it is first shown
+    await waitFor(() => expect(row("version")).toBeTruthy(), { timeout: 15_000 });
+  };
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
 
   it.each([
     ["development", "This copy runs from its source, so nobody is asked about newer versions.", false],
@@ -99,8 +103,8 @@ describe("Settings, Version", () => {
   ] as const)("says where it stands at %s", async (state, words, asks) => {
     answers(at(state));
     await open();
-    expect((await panel()).textContent).toContain("0.1.0");
-    expect(await screen.findByText(words)).toBeTruthy();
+    expect(row("version").textContent).toContain("0.1.0");
+    expect(row("version").textContent).toContain(words);
     expect(screen.queryByRole("button", { name: "Look now" }) !== null).toBe(asks);
   });
 
@@ -109,9 +113,9 @@ describe("Settings, Version", () => {
     vi.mocked(api.checkUpdates).mockResolvedValue(newer);
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "Look now" }));
-    await waitFor(() => expect(screen.getAllByText("Athena 0.2.0 is out")).toHaveLength(2)); // here and in the bar
-    expect(screen.getByText(/^Last looked/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open its page in your browser" }));
+    await waitFor(() => expect(row("version").textContent).toMatch(/Athena 0\.2\.0 is out.*Last looked/));
+    expect(line()).toBeTruthy(); // in the bar too
+    fireEvent.click(within(row("version")).getByRole("button", { name: "Open its page in your browser" }));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith(URL);
   });
 
@@ -130,12 +134,12 @@ describe("Settings, Version", () => {
       return [{ key, label: "", kind: "flag", value: value as boolean }];
     });
     await open();
-    const flip = await screen.findByRole("switch", { name: /^Look for newer versions/ });
+    const flip = await screen.findByRole("switch", { name: /newer version/ });
     expect(flip.getAttribute("aria-checked")).toBe("true");
     await act(async () => fireEvent.click(flip));
     expect(api.setUsageSetting).toHaveBeenCalledExactlyOnceWith("update_check", false);
     expect(flip.getAttribute("aria-checked")).toBe("false");
-    expect(await screen.findByText("Athena does not look for newer versions.")).toBeTruthy();
+    await waitFor(() => expect(row("version").textContent).toContain("Athena does not look for newer versions."));
     await act(async () => onSettingsEvent({ type: "usage" }));
     expect(flip.getAttribute("aria-checked")).toBe("true");
   });

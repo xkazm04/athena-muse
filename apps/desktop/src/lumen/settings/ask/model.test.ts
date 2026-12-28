@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { protoSettings as ar } from "../../locale/ar.proto.settings";
-import { protoSettings as en } from "../../locale/en.proto.settings";
+import { settingsAsk as ar } from "../../locale/ar.settings.ask";
+import { settingsAsk as en } from "../../locale/en.settings.ask";
 import { find, indexOf, meant, nearly, plain } from "./find";
 import { LATELY_MAX, LATELY_MS, noticed, type Kept } from "./lately";
 import { type Control, GROUPS, needing, PLACE, placeOf, pressed, shelvesOf, stepOf, TOPICS, typed, unusual } from "./model";
@@ -35,9 +35,9 @@ describe("the place of a setting", () => {
 
   it("has words in both languages, and every topic and group has a name", () => {
     const wanted = [...[...PLACE.keys()].map((k) => `s.${k}`), ...GROUPS.flatMap((g) => [`g.${g}`, ...TOPICS[g].map((x) => (x === "own" ? `tp.own.${g}` : `tp.${x}`))])];
-    for (const words of [en, ar]) expect(wanted.filter((k) => !(`pp.settings.${k}` in words))).toEqual([]);
-    const known = new Set([...PLACE.keys()].map((k) => `pp.settings.s.${k}`));
-    expect(Object.keys(en).filter((k) => k.startsWith("pp.settings.s.") && !known.has(k))).toEqual([]);
+    for (const words of [en, ar]) expect(wanted.filter((k) => !(`settings.${k}` in words))).toEqual([]);
+    const known = new Set([...PLACE.keys()].map((k) => `settings.s.${k}`));
+    expect(Object.keys(en).filter((k) => k.startsWith("settings.s.") && !known.has(k))).toEqual([]);
   });
 
   it("gives one the window does not know a place of its own", () => {
@@ -80,10 +80,10 @@ describe("a number", () => {
 describe("finding by everyday words", () => {
   const extra = ["engine", "keys", "others", "style", "checkins", "speak", "hear", "people", "reply", "form", "retention"];
   const own = (words: Record<string, unknown>): Control[] => [
-    ...extra.map((id) => control(id, { title: String(words[`pp.settings.t.${id}`]), words: String(words[`pp.settings.f.${id}`]) })),
-    ...["name", "local", "type_scale", "palette", "theme", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`pp.settings.f.${id}`]) })),
-    ...["gmail", "outlook", "notion", "slack"].map((id) => control(`account.${id}`, { title: id, words: String(words[`pp.settings.f.account.${id}`]) })),
-    ...[...PLACE.keys()].map((id) => control(id, { title: String(words[`pp.settings.s.${id}`]), words: String(words[`pp.settings.f.${id}`] ?? "") })),
+    ...extra.map((id) => control(id, { title: String(words[`settings.t.${id}`]), words: String(words[`settings.f.${id}`]) })),
+    ...["name", "local", "type_scale", "palette", "theme", "locale", "motion", "effects", "links", "export", "erase", "devices", "spend", "costs"].map((id) => control(id, { words: String(words[`settings.f.${id}`]) })),
+    ...["gmail", "outlook", "notion", "slack"].map((id) => control(`account.${id}`, { title: id, words: String(words[`settings.f.account.${id}`]) })),
+    ...[...PLACE.keys()].map((id) => control(id, { title: String(words[`settings.s.${id}`]), words: String(words[`settings.f.${id}`] ?? "") })),
   ];
   const first = (words: Record<string, unknown>, question: string) => find(question, indexOf(own(words), () => ""))[0]?.control.id;
 

@@ -59,7 +59,7 @@ async function choose(file: File) {
 /** The row of the list whose words include `text`. */
 const rowOf = (text: string) => screen.getByText(text).closest("li")!;
 
-function Harness({ level }: { level: "glance" | "detail" }) {
+function Harness({ whole }: { whole: boolean }) {
   const def = usePeopleItem();
   return (
     <div data-lumen="">
@@ -73,15 +73,15 @@ function Harness({ level }: { level: "glance" | "detail" }) {
           </button>
         </p>
       ) : null}
-      {def.state === "empty" ? <p>{def.empty}</p> : null}
-      {level === "glance" ? def.glance : def.detail()}
+      {whole ? def.detail!() : null}
     </div>
   );
 }
 
-async function show(level: "glance" | "detail" = "detail") {
+/** With all of its controls, or only what is read to say how it stands. */
+async function show(whole = true) {
   await act(async () => {
-    render(<Harness level={level} />);
+    render(<Harness whole={whole} />);
   });
 }
 
@@ -105,25 +105,24 @@ afterEach(() => {
 });
 
 describe("the people item", () => {
-  it("reads the offers and the shares on the overview, never this computer's code", async () => {
-    await show("glance");
+  it("reads the offers and the shares to say how it stands, never this computer's code", async () => {
+    await show(false);
     await waitFor(() => expect(state()).toBe("empty"));
     expect(api.peopleOffers).toHaveBeenCalled();
     expect(api.peopleProjects).toHaveBeenCalled();
     expect(api.peopleSelf).not.toHaveBeenCalled();
     expect(api.peopleInvites).not.toHaveBeenCalled();
-    expect(screen.getByText(/Nothing is shared yet/)).toBeTruthy();
   });
 
   it("is reading until the daemon answers", async () => {
     vi.mocked(api.peopleOffers).mockReturnValue(new Promise(() => undefined));
-    await show("glance");
+    await show(false);
     expect(state()).toBe("loading");
   });
 
   it("says why it could not be read, and reads again", async () => {
     vi.mocked(api.peopleOffers).mockRejectedValueOnce(new DaemonError(503, "space_busy", "Athena could not read the people."));
-    await show("glance");
+    await show(false);
     await waitFor(() => expect(state()).toBe("error"));
     expect(screen.getByText("Athena could not read the people.")).toBeTruthy();
     await act(async () => void fireEvent.click(screen.getByText("retry")));
@@ -132,16 +131,14 @@ describe("the people item", () => {
 
   it("asks for an answer while an invitation waits", async () => {
     vi.mocked(api.peopleOffers).mockResolvedValue([offer]);
-    await show("glance");
+    await show(false);
     await waitFor(() => expect(screen.getByTestId("word").textContent).toBe("1 invitation"));
-    expect(screen.getByText("1 invitation waits for your answer.")).toBeTruthy();
   });
 
-  it("counts the shares the daemon lists, not the ones this computer is out of", async () => {
+  it("says that something is shared", async () => {
     vi.mocked(api.peopleProjects).mockResolvedValue([share(), share({ share_id: "shr_2", name: "Choir", owner: false, state: "left" })]);
-    await show("glance");
-    await waitFor(() => expect(screen.getByText("1 shared project")).toBeTruthy());
-    expect(screen.getByTestId("word").textContent).toBe("Shared");
+    await show(false);
+    await waitFor(() => expect(screen.getByTestId("word").textContent).toBe("Shared"));
   });
 
   it("shows this person's code and fingerprint on the page, and the empty parts", async () => {

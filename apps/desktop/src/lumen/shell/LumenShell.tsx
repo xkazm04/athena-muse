@@ -345,7 +345,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // a talk that begins a project has the window for itself (interview/here.ts)
   const talking = useTalking((s) => s.on > 0) && stage === "build";
   const paged = usePaged((s) => s.on > 0) && stage === "use";
-  const whole = (design || paged || !!owner?.whole || !!home || talking || fresh) && showStage;
+  const whole = (design || paged || !!owner?.whole || !!home || talking || fresh || !!owner?.open) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -356,7 +356,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {...(project ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
-        data-home={home ?? (fresh ? "proto" : undefined)}
+        data-home={home ?? (fresh || owner?.open ? "proto" : undefined)}
         data-proto={fresh ? version : undefined}
         data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype

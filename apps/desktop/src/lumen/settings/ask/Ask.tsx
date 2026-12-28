@@ -1,5 +1,5 @@
-// "Ask": one line to say what should change, and the control itself for an answer. Under it what matters now, and the
-// whole of Settings as a map in which everything that fits is lit.
+// Settings (ADR NEXT-sp): one line to say what should change, and the control itself for an answer. Under it what matters
+// now, and everything there is by name. `#settings/<item>` opens the part an item is in.
 
 import { type CSSProperties, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useHer } from "../../her/store";
@@ -7,14 +7,16 @@ import { Seat } from "../../her/Seat";
 import { t, useLocale } from "../../locale/t";
 import type { StageProps } from "../../shell/types";
 import { runTurn } from "../../shell/turn";
-import { useSeated } from "../Switch";
+import { useSeated } from "../../proto/Switch";
 import { before, dayWords, useSettings } from "./controls";
 import { find, indexOf } from "./find";
 import { type Change, useLately } from "./lately";
-import { type Control, GROUPS, needing, shelvesOf, unusual } from "./model";
-import { type Deep, groupLine, groupName, Live, OneThing, Rows, Shelves, topicName, Unread, useChange, useDeep, useSettingsPage, Usual, useWindowSize, Whole } from "./parts";
+import { Everything } from "./Everything";
+import { type Control, needing, unusual } from "./model";
+import { Part } from "./Part";
+import { type Deep, groupName, Live, OneThing, Rows, topicName, Unread, useChange, useDeep, useSettingsPage, Usual, useWindowSize } from "./parts";
 import { standSmall } from "./place";
-import "./settings.css";
+import "./ask.css";
 
 /** The line, as a share of the window's height: over the page, over it in a low window, and under the name of what was opened. */
 const LINE = { page: 0.335, low: 0.295, deep: 0.2 };
@@ -26,7 +28,7 @@ const BESIDE_MAX = 3;
 /** So many of the same part stand under the answer, live; fewer in a low window. */
 const NEAR_MAX = { high: 6, low: 4 };
 
-export default function One({ step }: StageProps) {
+export function Ask({ step }: StageProps) {
   useSeated();
   useSettingsPage();
   const s = useSettings();
@@ -43,15 +45,13 @@ export default function One({ step }: StageProps) {
   const one = s.controls.find((c) => c.id === deep.at.id);
 
   return (
-    <div className="lm-pp lm-pps" data-v="ask" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
+    <div className="lm-set" data-there={there || undefined} data-deep={over ? "" : undefined} data-low={low || undefined} style={{ "--ly": `${place.ly}px` } as CSSProperties}>
       <Seat id="home" stand={place.stand} />
-      <i className="lm-pps-line" aria-hidden="true" />
+      <i className="lm-set-line" aria-hidden="true" />
       {one ? (
-        <OneThing c={one} deep={deep} />
+        <OneThing c={one} deep={deep} items={s.items} />
       ) : deep.at.group ? (
-        <Whole id={deep.at.group} title={groupName(deep.at.group)} sub={groupLine(deep.at.group, s.controls)} deep={deep}>
-          <Shelves group={deep.at.group} controls={s.controls} lately={lately} onOpen={(c) => deep.open({ id: c.id })} />
-        </Whole>
+        <Part group={deep.at.group} controls={s.controls} items={s.items} lately={lately} deep={deep} />
       ) : (
         <Page s={s} lately={lately} deep={deep} question={question} ask={setQuestion} />
       )}
@@ -77,14 +77,14 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
   const near = [...hits.filter((c) => part.includes(c)), ...part.filter((c) => !hits.includes(c))].slice(0, low ? NEAR_MAX.low : NEAR_MAX.high);
   const beside = hits.filter((c) => c !== best && !near.includes(c));
   const needs = needing(controls);
-  const send = () => void runTurn(t("pp.settings.ask.send", { text: question.trim() }));
+  const send = () => void runTurn(t("settings.ask.send", { text: question.trim() }));
   const move = (by: number) => {
     if (hits.length) pick(hits[(hits.indexOf(best!) + by + hits.length) % hits.length]!.id);
   };
 
-  const state = s.reading ? t("pp.settings.reading") : deep.unknown ? t("pp.settings.none", { name: deep.unknown }) : needs.length ? t("pp.settings.ask.need", { n: needs.length }) : t("pp.settings.ask.calm", { n: controls.length });
+  const state = s.reading ? t("settings.readingAll") : deep.unknown ? t("settings.unnamed", { name: deep.unknown }) : needs.length ? t("settings.ask.need", { n: needs.length }) : t("settings.ask.calm", { n: controls.length });
   return (
-    <div className="lm-pps-ask" data-asking={asked ? "" : undefined}>
+    <div className="lm-set-ask" data-asking={asked ? "" : undefined}>
       <form
         role="search"
         onSubmit={(e) => {
@@ -93,14 +93,14 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
           else if (question.trim()) send();
         }}
       >
-        <p aria-live="polite">{asked ? (hits.length ? t("pp.settings.ask.found", { n: hits.length }) : t("pp.settings.ask.nothing")) : state}</p>
+        <p aria-live="polite">{asked ? (hits.length ? t("settings.ask.found", { n: hits.length }) : t("settings.ask.nothing")) : state}</p>
         <input
           ref={field}
           type="text"
           autoComplete="off"
           spellCheck={false}
-          aria-label={t("pp.settings.ask")}
-          placeholder={t("pp.settings.ask")}
+          aria-label={t("settings.ask")}
+          placeholder={t("settings.ask")}
           value={question}
           onChange={(e) => ask(e.target.value)}
           onKeyDown={(e) => {
@@ -120,26 +120,25 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
               field.current?.focus();
             }}
           >
-            {t("pp.settings.ask.clear")}
+            {t("settings.ask.clear")}
           </button>
         ) : null}
       </form>
 
-      <div className="lm-pps-ask__under">
+      <div className="lm-set-ask__under">
         {!asked ? (
           <>
-            <p className="lm-pps-say">
-              {t("pp.settings.ask.lead")}
+            <p className="lm-set-say">
               {(["eg1", "eg2", "eg3"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => {
-                    ask(t(`pp.settings.ask.${k}`));
+                    ask(t(`settings.ask.${k}`));
                     field.current?.focus();
                   }}
                 >
-                  {t(`pp.settings.ask.${k}`)}
+                  {t(`settings.ask.${k}`)}
                 </button>
               ))}
             </p>
@@ -147,17 +146,17 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
             <Now controls={controls} lately={lately} deep={deep} />
           </>
         ) : best ? (
-          <div className="lm-pps-found">
-            <div key={best.id} className="lm-pps-best" ref={answer}>
+          <div className="lm-set-found">
+            <div key={best.id} className="lm-set-best" ref={answer}>
               <h2 dir="auto">{best.title}</h2>
               <p>{best.needs?.why ?? best.hint ?? groupName(best.group)}</p>
               <Live c={best} wide />
               <Usual c={best} />
             </div>
-            <div className="lm-pps-also">
+            <div className="lm-set-also">
               {beside.length ? (
                 <>
-                  <h3>{t("pp.settings.ask.also")}</h3>
+                  <h3>{t("settings.ask.also")}</h3>
                   <ul>
                     {beside.slice(0, BESIDE_MAX).map((c) => (
                       <li key={c.id}>
@@ -168,20 +167,20 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
                       </li>
                     ))}
                   </ul>
-                  {beside.length > BESIDE_MAX ? <p>{t("pp.settings.ask.rest", { n: beside.length - BESIDE_MAX })}</p> : null}
+                  {beside.length > BESIDE_MAX ? <p>{t("settings.ask.rest", { n: beside.length - BESIDE_MAX })}</p> : null}
                 </>
               ) : null}
-              <button type="button" className="lm-pps-her" onClick={send}>
-                {t("pp.settings.ask.her.instead")}
+              <button type="button" className="lm-set-her" onClick={send}>
+                {t("settings.ask.her.instead")}
               </button>
             </div>
             {near.length ? (
-              <section key={`${best.group}.${best.topic}`} className="lm-pps-near" aria-label={topicName(best.group, best.topic)}>
+              <section key={`${best.group}.${best.topic}`} className="lm-set-near" aria-label={topicName(best.group, best.topic)}>
                 <h3>
                   {topicName(best.group, best.topic)}
                   {part.length > near.length ? (
                     <button type="button" onClick={(e) => deep.open({ group: best.group, topic: best.topic }, e.currentTarget)}>
-                      {t("pp.settings.ask.near", { n: part.length + 1 })}
+                      {t("settings.ask.near", { n: part.length + 1 })}
                     </button>
                   ) : null}
                 </h3>
@@ -190,13 +189,13 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
             ) : null}
           </div>
         ) : (
-          <div className="lm-pps-none">
-            <div className="lm-pps-best">
-              <h2>{t("pp.settings.ask.her.may")}</h2>
-              <p>{t("pp.settings.ask.her.why")}</p>
+          <div className="lm-set-none">
+            <div className="lm-set-best">
+              <h2>{t("settings.ask.her.may")}</h2>
+              <p>{t("settings.ask.her.why")}</p>
             </div>
-            <button type="button" className="lm-pps-do" onClick={send}>
-              {t("pp.settings.ask.her")}
+            <button type="button" className="lm-set-do" onClick={send}>
+              {t("settings.ask.her")}
             </button>
           </div>
         )}
@@ -221,7 +220,7 @@ function Now({ controls, lately, deep }: { controls: readonly Control[]; lately:
   ].slice(0, NOW_MAX);
   if (!all.length) return null;
   return (
-    <ul className="lm-pps-now">
+    <ul className="lm-set-now">
       {all.map(({ c, x }) => (
         <NowOne key={c.id} c={c} change={x} deep={deep} />
       ))}
@@ -233,10 +232,10 @@ function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }
   const { run, busy, refused } = useChange();
   const was = change ? before(c, change.from) : null;
   const kind = c.needs ? c.needs.standing : change ? "changed" : "unusual";
-  const why = c.needs ? c.needs.why : change ? (was ? t("pp.settings.changed.from", { day: dayWords(change.at), from: was.words }) : t("pp.settings.changed", { day: dayWords(change.at) })) : t("pp.settings.usual", { value: c.usual ?? "" });
+  const why = c.needs ? c.needs.why : change ? (was ? t("settings.changed.from", { day: dayWords(change.at), from: was.words }) : t("settings.changed", { day: dayWords(change.at) })) : t("settings.usual", { value: c.usual ?? "" });
   return (
     <li data-kind={kind}>
-      <small>{t(`pp.settings.kind.${kind}`)}</small>
+      <small>{t(`settings.kind.${kind}`)}</small>
       <button type="button" onClick={(e) => deep.open({ id: c.id }, e.currentTarget)}>
         <b dir="auto">{c.title}</b>
         {c.value ? <span dir="auto">{c.value}</span> : null}
@@ -245,45 +244,10 @@ function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }
         {refused ?? why}{" "}
         {was || (!c.needs && c.reset) ? (
           <button type="button" disabled={busy} onClick={() => void run(was ? was.undo : c.reset!)}>
-            {t("pp.settings.reset")}
+            {t("settings.reset")}
           </button>
         ) : null}
       </p>
     </li>
-  );
-}
-
-/** All of it: the groups, what stands together in them, and a tick for every setting. Beside an answer only the groups
- * stay, and how much of what fits is in each. */
-function Everything({ controls, lit, deep }: { controls: readonly Control[]; lit: readonly Control[] | null; deep: Deep }) {
-  return (
-    <nav className="lm-pps-map" aria-label={t("pp.settings.map")} data-lit={lit ? "" : undefined}>
-      {GROUPS.map((g) => {
-        const shelves = shelvesOf(g, controls);
-        const fits = lit?.filter((c) => c.group === g).length;
-        return (
-          <section key={g} data-group={g} data-fits={fits || undefined}>
-            <button type="button" onClick={(e) => deep.open({ group: g }, e.currentTarget)}>
-              <b>{groupName(g)}</b>
-              <span>{fits === undefined ? (groupLine(g, controls) ?? t("pp.settings.kind.unknown")) : fits ? t("pp.settings.rooms.in", { n: fits }) : null}</span>
-            </button>
-            <ul hidden={lit !== null}>
-              {shelves.map((s) => (
-                <li key={s.topic} data-own={s.controls.some((c) => c.needs || c.usual !== undefined) || undefined}>
-                  <button type="button" onClick={(e) => deep.open({ group: g, topic: s.topic }, e.currentTarget)}>
-                    <span>{topicName(g, s.topic)}</span>
-                    <i aria-hidden="true">
-                      {s.controls.map((c) => (
-                        <u key={c.id} data-s={c.needs ? "needs" : c.usual !== undefined ? "own" : undefined} />
-                      ))}
-                    </i>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </nav>
   );
 }

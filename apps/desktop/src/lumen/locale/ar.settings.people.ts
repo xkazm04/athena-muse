@@ -7,35 +7,6 @@ import type { ArEntry } from "./entry";
 export const settingsPeople = {
   // the item
   "settings.people.title": "الأشخاص",
-  "settings.people.sub": "مشاركة مشروع مع شخص آخر",
-  "settings.people.question": "من يشاركك مشاريعك؟",
-  "settings.people.emptyShort": "لا شيء مُشارَك بعد.",
-  "settings.people.glance.shares": {
-    zero: "لا مشاريع مُشارَكة",
-    one: "مشروع مُشارَك واحد",
-    two: "مشروعان مُشارَكان",
-    few: "{n} مشاريع مُشارَكة",
-    many: "{n} مشروعًا مُشارَكًا",
-    other: "{n} مشروع مُشارَك",
-  },
-  "settings.people.glance.none": "لا شيء مُشارَك",
-  "settings.people.glance.offers": {
-    zero: "لا دعوات تنتظر إجابتك.",
-    one: "دعوة واحدة تنتظر إجابتك.",
-    two: "دعوتان تنتظران إجابتك.",
-    few: "{n} دعوات تنتظر إجابتك.",
-    many: "{n} دعوة تنتظر إجابتك.",
-    other: "{n} دعوة تنتظر إجابتك.",
-  },
-  "settings.people.glance.admit": {
-    zero: "لا أحد ينتظر إذنك بالدخول.",
-    one: "شخص واحد ينتظر إذنك بالدخول.",
-    two: "شخصان ينتظران إذنك بالدخول.",
-    few: "{n} أشخاص ينتظرون إذنك بالدخول.",
-    many: "{n} شخصًا ينتظرون إذنك بالدخول.",
-    other: "{n} شخص ينتظرون إذنك بالدخول.",
-  },
-  "settings.people.glance.quiet": "لا دعوة تنتظرك.",
   "settings.people.standing.offers": { zero: "لا دعوات", one: "دعوة واحدة", two: "دعوتان", few: "{n} دعوات", many: "{n} دعوة", other: "{n} دعوة" },
   "settings.people.standing.admit": {
     zero: "لا أحد ينتظر",

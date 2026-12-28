@@ -14,7 +14,4 @@ export const proto = {
   "proto.monitoring.one": "Vessels",
   "proto.monitoring.two": "Lanes",
   "proto.monitoring.three": "Board",
-  "proto.settings.one": "Ask",
-  "proto.settings.two": "Rooms",
-  "proto.settings.three": "In words",
 } as const;

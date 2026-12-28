@@ -1,5 +1,5 @@
-// The three versions in the whole window, over a mocked daemon: the same settings in each, changed where they stand,
-// found by everyday words, refused in the daemon's own words, and reached by their address.
+// Settings in the whole window, over a mocked daemon: found by everyday words, changed where it stands, refused in the
+// daemon's own words, and reached by its address. What each control does in its own view: ../settings.test.tsx.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
@@ -11,15 +11,15 @@ import { resetMain, useMain } from "../../../main/store";
 import { herIn } from "../../her/testing/quiet";
 import { setLocale } from "../../locale/t";
 import { useLocalPrefs } from "../../prefs";
-import { useConnections } from "../../settings/accounts";
-import { useLabSettings } from "../../settings/lab";
-import { useLinks } from "../../settings/links";
-import { option } from "../../settings/testing/option";
+import { useConnections } from "../accounts";
+import { useLabSettings } from "../lab";
+import { useLinks } from "../links";
+import { option } from "../testing/option";
+import { type Item, ITEMS } from "../types";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import { resetVoiceStatus } from "../../voice/status";
-import { type New, useProto } from "../kind";
 import { useKeptSettings } from "./lately";
 
 vi.mock("../../../lib/api");
@@ -51,15 +51,17 @@ const NIGHT: UsageSetting[] = [
   { key: "brand_new", label: "Something this window has no words for", kind: "flag", value: false, default: false },
 ];
 
-async function open(kind: New, hash = "#settings", settings = view()) {
+async function openAt(hash: string, settings = view()) {
   window.location.hash = hash;
   resetMain();
-  act(() => useProto.getState().choose("settings", kind));
   vi.mocked(api.settings).mockResolvedValue(settings);
   useMain.setState({ spaces: [], spacesLoad: "ready", settings, active: undefined, waiting: [], engine: { engine: "claude_code", model: "", key: "absent", simulated: false } });
   await act(async () => void render(<Shell />));
+}
+async function open(hash = "#settings", settings = view()) {
+  await openAt(hash, settings);
   // the page itself is loaded when it is first shown
-  await waitFor(() => expect(document.querySelector(".lm-pps")).toBeTruthy(), { timeout: 15_000 });
+  await waitFor(() => expect(document.querySelector(".lm-set")).toBeTruthy(), { timeout: 15_000 });
   await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 }
 const press = (el: HTMLElement) => act(async () => void fireEvent.click(el));
@@ -92,15 +94,15 @@ afterEach(() => {
   cleanup();
   vi.resetAllMocks();
   setLocale("en");
-  act(() => useProto.getState().choose("settings", "now"));
 });
 
-describe("Ask", () => {
-  const field = () => screen.getByRole("textbox", { name: "What do you want to change?" });
+const field = () => screen.getByRole("textbox", { name: "What do you want to change?" });
+const map = () => screen.getByRole("navigation", { name: "Every setting" });
 
+describe("the question", () => {
   it("answers with the control itself, and changes it there", async () => {
     vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT.map((s) => (s.key === "keep_awake" ? { ...s, value: "yes" } : s)));
-    await open("one");
+    await open();
     await type(field(), "keep the laptop awake");
     const choice = await screen.findByRole("radiogroup", { name: "Keep the computer awake while she works" });
     await press(within(choice).getByRole("radio", { name: /Yes/ }));
@@ -113,9 +115,9 @@ describe("Ask", () => {
 
   it("shows what stands in the same part under the answer, live, and how much of what fits is where", async () => {
     vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT);
-    await open("one");
+    await open();
     await type(field(), "keep the laptop awake");
-    const near = await screen.findByRole("region", { name: "At night" });
+    const near = await screen.findByRole("region", { name: "Nights" });
     expect([...near.querySelectorAll("[data-id]")].map((x) => x.getAttribute("data-id"))).toEqual(["night_from_hour", "night_until_hour", "night_max_runs"]);
     await press(within(near).getByRole("button", { name: "More: Work at night begins at" }));
     await waitFor(() => expect(api.setUsageSetting).toHaveBeenCalledWith("night_from_hour", 23));
@@ -124,7 +126,7 @@ describe("Ask", () => {
 
   it("says a refusal beside the control, in the daemon's words, and what stands is shown again", async () => {
     vi.mocked(api.setUsageSetting).mockRejectedValue(new DaemonError(400, "bad_request", "Not while a night is running."));
-    await open("one");
+    await open();
     await type(field(), "limits and budgets");
     const flag = await screen.findByRole("switch", { name: "Tell you about limits and budgets" });
     await press(flag);
@@ -133,129 +135,125 @@ describe("Ask", () => {
   });
 
   it("offers to ask her when nothing is called that", async () => {
-    await open("one");
+    await open();
     await type(field(), "elephants");
     expect(await screen.findByText("No setting is called that.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ask Athena" })).toBeTruthy();
     // and the whole map stays, to look in
-    expect(screen.getByRole("button", { name: /^At night/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Nights/ })).toBeTruthy();
   });
 
   it("says what is missing, what changed since the last look, and puts it back", async () => {
     useKeptSettings.setState({ seen: { notices: "false" }, changes: [] });
     vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT);
-    await open("one");
+    await open();
     expect(await screen.findByText("1 thing is missing.")).toBeTruthy(); // her engine is chosen; the name is not told
     const told = (await screen.findByText(/it was Off/)).closest("li")!;
     await press(within(told).getByRole("button", { name: "Put it back" }));
     expect(api.setUsageSetting).toHaveBeenCalledWith("notices", false);
   });
+});
 
-  it("opens a group over the page, and Escape takes it away", async () => {
-    await open("one");
-    await press(screen.getByRole("button", { name: /^What she does alone/ }));
+describe("everything there is", () => {
+  it("names every group and its parts, and tells how one stands only when it is pointed at", async () => {
+    await open();
+    expect(document.querySelectorAll(".lm-set-map section")).toHaveLength(6);
+    expect(document.querySelector(".lm-set-map > p")!.textContent).toBe("");
+    fireEvent.pointerEnter(screen.getByRole("button", { name: /^What she does alone/ }));
+    await waitFor(() => expect(document.querySelector(".lm-set-map > p")!.textContent).toContain("3 runs a night"));
+  });
+
+  it("opens the part that was pressed, walks the others with the arrows, and Escape leads out", async () => {
+    await open();
+    await press(screen.getByRole("button", { name: /^Nights/ }));
     expect(screen.getByRole("heading", { level: 2, name: "What she does alone" })).toBeTruthy();
     expect(window.location.hash).toBe("#settings/lab");
+    const tab = () => screen.getByRole("tab", { selected: true });
+    expect(tab().textContent).toBe("Nights");
+    act(() => tab().focus());
+    await act(async () => void fireEvent.keyDown(tab(), { key: "ArrowRight" }));
+    expect(tab().textContent).toBe("New"); // a setting this window has no words for is there all the same
     expect(row("brand_new").textContent).toContain("Something this window has no words for");
-    await escape();
+    await escape(); // out of the group, not into the part before
     expect(window.location.hash).toBe("#settings");
     expect(field()).toBeTruthy();
   });
-});
 
-describe("Rooms", () => {
-  it("goes in by a door, keeps the press of a number together, and comes out again", async () => {
+  it("keeps the presses of a number together", async () => {
     vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT.map((s) => (s.key === "night_max_runs" ? { ...s, value: 5 } : s)));
-    await open("two");
-    await press(screen.getByRole("button", { name: /^What she does alone/ }));
+    await open("#settings/lab");
     const more = screen.getByRole("button", { name: "More: Runs of agents in one night, at most" });
     await press(more);
     await press(more);
     await waitFor(() => expect(api.setUsageSetting).toHaveBeenCalledWith("night_max_runs", 5));
     expect(api.setUsageSetting).toHaveBeenCalledTimes(1);
-    await escape();
-    expect(document.querySelector(".lm-pps-room")).toBeNull();
-  });
-
-  it("keeps every door at hand inside a room, the open one marked, and lights the part that was pressed", async () => {
-    await open("two", "#settings/lab");
-    const doors = screen.getByRole("navigation", { name: "The rooms of Settings" });
-    expect(within(doors).getAllByRole("button")).toHaveLength(6);
-    expect(within(doors).getByRole("button", { current: "page" }).textContent).toBe("What she does alone");
-    const parts = screen.getByRole("list", { name: "In this room" });
-    await press(within(parts).getByRole("button", { name: "New" }));
-    expect(within(parts).getByRole("button", { current: true }).textContent).toBe("New");
-    await press(within(doors).getByRole("button", { name: "How it looks" }));
-    expect(screen.getByRole("heading", { level: 2, name: "How it looks" })).toBeTruthy();
-    expect(window.location.hash).toBe("#settings/look");
-    await escape(); // out of the rooms, not into the one before
-    expect(window.location.hash).toBe("#settings");
-  });
-
-  it("finds across all rooms", async () => {
-    await open("two");
-    await type(screen.getByRole("searchbox", { name: "Find a setting" }), "night");
-    expect(await screen.findByRole("heading", { name: /settings for “night”/ })).toBeTruthy();
-    expect(row("night_from_hour").textContent).toContain("Work at night begins at");
   });
 
   it("refuses a number out of its range before it is sent", async () => {
-    await open("two", "#settings/lab");
-    const field = within(row("night_max_runs")).getByRole("textbox");
-    fireEvent.focus(field);
-    await type(field, "99");
-    await act(async () => void fireEvent.blur(field));
+    await open("#settings/lab");
+    const amount = within(row("night_max_runs")).getByRole("textbox");
+    fireEvent.focus(amount);
+    await type(amount, "99");
+    await act(async () => void fireEvent.blur(amount));
     expect(screen.getByText("It takes 1 to 20.")).toBeTruthy();
     expect(api.setUsageSetting).not.toHaveBeenCalled();
   });
 
-  it("opens an item of one control as the whole page, from its address", async () => {
-    await open("two", "#settings/links");
-    expect(await screen.findByRole("heading", { level: 2, name: "Connected apps" })).toBeTruthy();
+  it("tells how a thing works when it is asked", async () => {
+    await open("#settings/manner");
+    const how = screen.getAllByRole("button", { name: "How this works" })[0]!;
+    expect(how.getAttribute("aria-expanded")).toBe("false");
+    expect(document.body.textContent).not.toContain("Four dials set how she writes");
+    await press(how);
+    expect(document.body.textContent).toContain("Four dials set how she writes");
   });
 });
 
-describe("In words", () => {
-  it("says how she works, and changes a word in its sentence", async () => {
-    vi.mocked(api.setLocalOnly).mockResolvedValue(view({ local_only: true }));
-    await open("three");
-    const word = await screen.findByRole("button", { name: /^Keep everything on this computer/ });
-    expect(word.closest(".lm-pps-line3")!.textContent).toBe("What you tell her may leave this computer.");
-    await press(word);
-    await press(screen.getByRole("radio", { name: "stays on this computer" }));
-    expect(api.setLocalOnly).toHaveBeenCalledWith(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Keep everything on this computer/ }).closest(".lm-pps-line3")!.textContent).toBe("What you tell her stays on this computer."));
-  });
-
-  it("gives what is not as she comes a sentence of its own, and leaves out what this Athena does not have", async () => {
-    vi.mocked(api.usageSettings).mockResolvedValue([...NIGHT, { key: "run_tail_lines", label: "", kind: "number", value: 80, default: 40, min: 10, max: 400 }]);
-    await open("three");
-    expect((await screen.findByRole("button", { name: /^Lines kept of a check that failed/ })).closest(".lm-pps-line3")!.textContent).toBe("Lines kept of a check that failed: 80.");
-    expect(document.body.textContent).not.toContain("On the web she");
-  });
-
-  it("reads in Arabic with every word in its place", async () => {
-    setLocale("ar");
-    await open("three", "#settings", view({ locale: { locale: "ar", dir: "rtl" } } as Partial<SettingsView>));
-    const said = [...document.querySelectorAll(".lm-pps-line3")].map((p) => p.textContent);
-    expect(said).toContain("ما تقوله لها قد يغادر هذا الحاسوب.");
-    expect(said.join()).not.toMatch(/[{}]/);
-  });
-
-  it("opens its finer things over the page and comes back", async () => {
-    await open("three");
-    await press((await screen.findAllByRole("button", { name: /finer thing/ }))[0]!);
-    expect(screen.getByRole("heading", { level: 2, name: "What she thinks with" })).toBeTruthy();
+describe("the address", () => {
+  // from everywhere in the app: each name opens the thing itself, or the page it has moved to
+  const OPENS: Record<Item, string> = {
+    engine: "engine",
+    manner: "style",
+    voice: "speak",
+    accounts: "account.gmail",
+    lab: "lab_ahead",
+    look: "type_scale",
+    data: "retention",
+    version: "version",
+    links: "Connected apps",
+    people: "Projects you share",
+    devices: "#devices",
+    spend: "#monitoring",
+    costs: "#monitoring",
+  };
+  it.each(ITEMS)("#settings/%s", async (item) => {
+    vi.mocked(api.usageSettings).mockResolvedValue([...NIGHT, { key: "lab_ahead", label: "Draft ahead", kind: "flag", value: true, default: true }]);
+    vi.mocked(api.updates).mockResolvedValue({ version: "0.1.0", state: "development" });
+    const to = OPENS[item];
+    if (to.startsWith("#")) {
+      await openAt(`#settings/${item}`);
+      return waitFor(() => expect(window.location.hash).toBe(to));
+    }
+    await open(`#settings/${item}`);
+    if (item === "links" || item === "people") expect(await screen.findByRole("heading", { level: 2, name: to })).toBeTruthy();
+    else await waitFor(() => expect(row(to)).toBeTruthy());
+    expect(window.location.hash).toBe(`#settings/${item}`);
     await escape();
-    expect(screen.getByRole("heading", { level: 2, name: "How Athena works here" })).toBeTruthy();
+    expect(window.location.hash).toBe("#settings");
+  });
+
+  it("says a name that no setting has, and shows everything", async () => {
+    await open("#settings/nope");
+    expect(screen.getByText(/nope/)).toBeTruthy();
+    expect(map()).toBeTruthy();
   });
 });
 
 describe("while nothing can be read", () => {
-  it.each(["one", "two", "three"] as const)("%s says why and offers to try again, and never shows a zero", async (kind) => {
+  it("says why and offers to try again, and never shows a zero", async () => {
     vi.mocked(api.usageSettings).mockRejectedValue(new DaemonError(500, "bad_request", "The settings are locked."));
     vi.mocked(api.connections).mockRejectedValue(new DaemonError(500, "bad_request", "The accounts are locked."));
-    await open(kind);
+    await open();
     expect(await screen.findByText(/The settings are locked\./)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/0 of 0/);
     expect(screen.getAllByRole("button", { name: "Try again" }).length).toBeGreaterThan(0);
