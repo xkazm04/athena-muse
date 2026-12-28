@@ -381,6 +381,12 @@
           "markdownDescription": "Enables the tray_words command without any pre-configured scope."
         },
         {
+          "description": "Enables the window_closing command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-window-closing",
+          "markdownDescription": "Enables the window_closing command without any pre-configured scope."
+        },
+        {
           "description": "Denies the browser_reply command without any pre-configured scope.",
           "type": "string",
           "const": "deny-browser-reply",
@@ -415,6 +421,12 @@
           "type": "string",
           "const": "deny-tray-words",
           "markdownDescription": "Denies the tray_words command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the window_closing command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-window-closing",
+          "markdownDescription": "Denies the window_closing command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",
