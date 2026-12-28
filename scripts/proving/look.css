@@ -1,0 +1,20 @@
+/* The two pages of the proving ground, by night and by day, in the colours of the app's first palette. */
+:root { color-scheme: dark; --bg: #05060a; --up: #0d1018; --ink: #eef1f8; --soft: #aeb5c5; --line: rgba(255, 255, 255, 0.14); --ring: #9db4ff; --good: #7fd6a8; --bad: #ff9d8a; --sheet: #11141d; }
+:root[data-look="light"] { color-scheme: light; --bg: #f3eee4; --up: #fbf8f1; --ink: #1c2523; --soft: #525b57; --line: rgba(28, 37, 35, 0.2); --ring: #2f56c4; --good: #17694a; --bad: #a23420; --sheet: #fffdf8; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 400 16px/1.5 "Outfit", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 18px; min-height: 40px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.soft { color: var(--soft); }
+.paper { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; padding: 28px 34px; font-size: 15px; overflow-wrap: anywhere; }
+.paper h3 { font-size: 16px; font-weight: 600; margin: 16px 0 4px; }
+.paper h3:first-child { margin-top: 0; }
+.paper p { margin: 6px 0; }
+.paper .li { padding-inline-start: 18px; position: relative; }
+.paper .li::before { content: "\2013"; position: absolute; inset-inline-start: 2px; }
+.paper table { border-collapse: collapse; margin: 8px 0; width: 100%; }
+.paper td { border: 1px solid var(--line); padding: 5px 9px; vertical-align: top; }

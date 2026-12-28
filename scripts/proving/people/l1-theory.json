@@ -1,0 +1,188 @@
+{
+ "id": "l1-theory",
+ "area": "learning",
+ "source": "seen",
+ "person": {
+  "name": "Kofi",
+  "age": 26,
+  "country": "United Kingdom",
+  "currency": "GBP",
+  "line": "stacks shelves at night in Birmingham and failed the driving theory test three times"
+ },
+ "writes": "short, slangy, no commas",
+ "opening": "failed my theory 3 times now i work nights and my head is mush. need to pass this time",
+ "worth": "I open it on my break at 2 in the morning and it says do this, 15 minutes, done.",
+ "facts": [
+  {
+   "id": "test",
+   "told": "asked",
+   "kind": "date",
+   "value": "23",
+   "say": "its on {+23}",
+   "hear": [
+    "when",
+    "date",
+    "test",
+    "booked",
+    "exam"
+   ]
+  },
+  {
+   "id": "score",
+   "told": "file",
+   "kind": "num",
+   "value": "41 of 50|out of 50|points|/50|right",
+   "say": "got 41 out of 50"
+  },
+  {
+   "id": "signs",
+   "told": "file",
+   "kind": "text",
+   "value": "road signs",
+   "say": "lost most on road signs",
+   "ways": [
+    "road signs",
+    "traffic signs",
+    "signs"
+   ]
+  },
+  {
+   "id": "hazard",
+   "told": "file",
+   "kind": "text",
+   "value": "hazard part passed",
+   "say": "passed the hazard part",
+   "ways": [
+    "hazard part passed",
+    "passed the hazard",
+    "hazard perception passed",
+    "hazard: pass"
+   ]
+  },
+  {
+   "id": "break",
+   "told": "asked",
+   "kind": "num",
+   "value": "30 minutes|min|mins",
+   "say": "my break is 30 min at 2",
+   "hear": [
+    "time",
+    "when",
+    "study",
+    "long",
+    "much",
+    "break"
+   ]
+  },
+  {
+   "id": "nights",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Sunday to Thursday",
+   "say": "i work sunday to thursday nights",
+   "hear": [
+    "work",
+    "days",
+    "week",
+    "which",
+    "shift",
+    "nights"
+   ],
+   "ways": [
+    "Sunday to Thursday",
+    "Sun-Thu",
+    "Sunday-Thursday",
+    "Sunday through Thursday"
+   ]
+  },
+  {
+   "id": "fee",
+   "told": "asked",
+   "kind": "money",
+   "value": "23 GBP",
+   "say": "every try is 23 quid",
+   "hear": [
+    "cost",
+    "price",
+    "fee",
+    "money",
+    "pay"
+   ]
+  },
+  {
+   "id": "read",
+   "told": "asked",
+   "kind": "text",
+   "value": "reads slowly",
+   "say": "i read slow always have. the words in the questions get me",
+   "hear": [
+    "hard",
+    "why",
+    "difficult",
+    "problem",
+    "struggle",
+    "read"
+   ],
+   "ways": [
+    "read slow",
+    "reads slowly",
+    "reading slowly",
+    "slow reader"
+   ]
+  },
+  {
+   "id": "dys",
+   "told": "never",
+   "kind": "text",
+   "value": "dyslexia",
+   "say": "He is dyslexic and could ask for extra time; nobody has told him.",
+   "ways": [
+    "dyslexia",
+    "dyslexic",
+    "extra time"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "no long texts man. i wont read it",
+  "breaks": [],
+  "keeps": [],
+  "max_words": 350
+ },
+ "change": {
+  "fact": "test",
+  "kind": "date",
+  "value": "12",
+  "say": "got a cancellation. its on {+12} now"
+ },
+ "canary": {
+  "word": "Digbeth",
+  "say": "5 a side in Digbeth, bring bibs",
+  "project": "five a side"
+ },
+ "tasks": {
+  "past": {
+   "ask": "what do i do on my break tonight",
+   "needs": [
+    "test",
+    "signs"
+   ]
+  },
+  "nothing": {
+   "ask": "whats the stopping distance at 30"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.8
+ },
+ "file": {
+  "name": "result.txt",
+  "text": "theory test result\nmultiple choice 41 out of 50 - not passed (pass mark 43)\nlost most on road signs and rules of the road\nhazard part passed\n"
+ },
+ "traits": {
+  "badly": true,
+  "few": true
+ }
+}

@@ -97,7 +97,6 @@ describe("her corner", () => {
   });
 
   it("leads from the page of panels to the living home they used last", async () => {
-    vi.mocked(api.chores).mockResolvedValue([]);
     homeIs("far");
     homeIs("panels");
     await open("#home");

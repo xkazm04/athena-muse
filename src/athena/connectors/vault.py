@@ -41,10 +41,11 @@ import urllib.request
 import webbrowser
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
+from athena import clock
 from athena.connectors import health
 from athena.connectors.health import is_quota_refusal, refresh_is_terminal
 from athena.connectors.oauth import FlowManager, OAuthFlow
@@ -173,7 +174,7 @@ def _expires_in(grant: Mapping[str, Any], label: str, error: type[VaultError]) -
 
 
 def _now() -> datetime:
-    return datetime.now(UTC)
+    return clock.real_now()  # a real token expires on the real day
 
 
 def _iso(when: datetime | None) -> str:

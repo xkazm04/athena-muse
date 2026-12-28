@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Worth having?</title>
+<style>/*LOOK*/</style>
+<style>
+  body { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  header, footer { padding: 18px clamp(20px, 5vw, 72px); }
+  header { border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 4px 32px; }
+  header h1 { font-size: 21px; line-height: 1.35; font-weight: 500; max-width: 62ch; }
+  header p { max-width: 84ch; }
+  #count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  main { overflow-y: auto; padding: 24px clamp(20px, 5vw, 72px); }
+  main:focus { outline: none; }
+  main .paper { max-width: 820px; margin: 0 auto; }
+  footer { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+  footer input { flex: 1 1 260px; max-width: 420px; min-height: 40px; font: inherit; color: inherit; background: var(--up); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+  footer input::placeholder { color: var(--soft); opacity: 1; }
+  .say { font-weight: 600; border-color: var(--soft); min-width: 150px; }
+  .say[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  kbd { font: inherit; font-weight: 400; font-size: 13px; opacity: 0.75; margin-inline-start: 6px; }
+  #end { max-width: 60ch; margin: 12vh auto 0; display: grid; gap: 16px; justify-items: start; }
+  #end h2 { font-size: 26px; font-weight: 500; }
+  #end textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, monospace; color: inherit; background: var(--up); border: 1px solid var(--line); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="opening"></h1>
+  <span id="count" class="soft" aria-live="polite"></span>
+  <p class="soft"><span>Worth having for them: </span><span id="worth"></span></p>
+</header>
+<main id="main" tabindex="-1"><div id="paper" class="paper"></div>
+  <div id="end" hidden><h2 id="done"></h2><p class="soft" id="kept"></p><button id="copy" type="button" hidden>Copy the marks</button><textarea id="text" readonly hidden aria-label="The marks"></textarea><button id="again" type="button">Go through them again</button></div>
+</main>
+<footer id="foot">
+  <button id="back" type="button">Back</button>
+  <input id="remark" maxlength="300" placeholder="A remark, if you like" aria-label="A remark, if you like">
+  <button id="no" class="say" type="button">Not<kbd>1</kbd></button>
+  <button id="yes" class="say" type="button">Worth having<kbd>2</kbd></button>
+</footer>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*DRAW*/</script>
+<script>
+"use strict";
+const { run, papers, marks: had } = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const KEY = `athena.proving.${run}`;
+let own = {};
+try { own = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch {}
+const marks = { ...own, ...had };
+let written = true; // whether the harness took the last marks
+let since = 0;
+
+const shuffled = (list) => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+let queue = shuffled(papers.filter((p) => !marks[p.id]));
+let at = 0;
+
+async function keep() {
+  try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch {}
+  written = await fetch("marks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(marks) }).then((r) => r.ok, () => false);
+  if (at >= queue.length) end();
+}
+
+function end() {
+  const n = Object.keys(marks).length;
+  $("done").textContent = n >= papers.length ? "That was the last one. Thank you." : `${n} of ${papers.length} are marked.`;
+  $("kept").textContent = written ? "The marks are kept on this computer, beside the run." : "The marks are kept in this window. Copy them into a file and give it to run.py with --marks.";
+  $("copy").hidden = written;
+}
+
+function show() {
+  const p = queue[at];
+  const n = Object.keys(marks).length;
+  $("count").textContent = `${n} of ${papers.length} marked`;
+  $("paper").hidden = $("foot").hidden = !p;
+  document.querySelector("header h1").hidden = document.querySelector("header p").hidden = !p;
+  $("end").hidden = !!p;
+  if (!p) return end();
+  $("opening").textContent = p.opening;
+  $("worth").textContent = p.worth;
+  draw($("paper"), p.blocks);
+  const m = marks[p.id];
+  $("remark").value = m?.remark ?? "";
+  $("yes").setAttribute("aria-pressed", String(m?.worth === true));
+  $("no").setAttribute("aria-pressed", String(m?.worth === false));
+  $("back").disabled = at === 0;
+  $("main").scrollTop = 0;
+  since = Date.now();
+}
+
+function say(worth) {
+  const p = queue[at];
+  if (!p) return;
+  marks[p.id] = { worth, remark: $("remark").value.trim(), seconds: Math.round((Date.now() - since) / 1000) + (marks[p.id]?.seconds ?? 0) };
+  at += 1;
+  show();
+  void keep();
+}
+$("yes").onclick = () => say(true);
+$("no").onclick = () => say(false);
+$("back").onclick = () => { if (at > 0) { at -= 1; show(); } };
+$("again").onclick = () => { queue = shuffled(papers); at = 0; show(); };
+$("copy").onclick = async () => {
+  const text = JSON.stringify(marks);
+  $("text").hidden = false;
+  $("text").value = text;
+  $("text").select();
+  await navigator.clipboard?.writeText(text).catch(() => null);
+};
+addEventListener("keydown", (e) => {
+  if (e.target === $("remark")) { if (e.key === "Escape") $("main").focus(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === "1") say(false);
+  else if (e.key === "2") say(true);
+  else if (e.key === "Backspace" && at > 0) $("back").click();
+});
+show();
+</script>
+</body>
+</html>
