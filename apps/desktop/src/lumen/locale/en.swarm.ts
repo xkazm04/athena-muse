@@ -96,6 +96,7 @@ export const swarm = {
   // the signature
   "swarm.sign.review": "Review and sign",
   "swarm.alone": "One agent would do here, for far fewer tokens. {why} To use one, drop this plan and press Run now on the goal.",
+  "swarm.red_before": { one: "This check failed before the swarm began, so it says nothing about its work:", other: "These checks failed before the swarm began, so they say nothing about its work:" },
   "swarm.sign.title": "Let a swarm work on: {title}",
   "swarm.sign.meta": { one: "A plan of {n} piece for several agents", other: "A plan of {n} pieces for several agents" },
   "swarm.sign.project": "Project",

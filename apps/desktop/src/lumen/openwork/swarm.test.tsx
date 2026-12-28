@@ -252,6 +252,12 @@ describe("the plan", () => {
     expect((await openSwarm([PLAN])).queryByText(/One agent would do here/)).toBeNull();
   });
 
+  it("names the checks that failed before it began", async () => {
+    const swarm = await openSwarm([{ ...PLAN, status: "working", signed: "2026-12-28T20:00:00Z", red_before: ["npm run lint"] }]);
+    expect(swarm.getByText(/^This check failed before the swarm began/)).toBeTruthy();
+    expect(swarm.getByText("npm run lint")).toBeTruthy();
+  });
+
   it("rewords a piece and takes one out", async () => {
     const swarm = await openSwarm([PLAN]);
     await press(swarm.getByRole("button", { name: "Change the piece Keep the basket on disk" }));

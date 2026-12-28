@@ -901,6 +901,9 @@ class Conductor:
                 self._goes(now)
                 row.finish(now, None)
             return True
+        if way is self and "ground" not in kept.place:
+            self._look_first(kept, stop)
+            return True
         return False
 
     def opened(self, kept: Kept) -> None:
@@ -1127,15 +1130,31 @@ class Conductor:
                 return
             now.place["checked"][chapter] = result
 
+    def _look_first(self, kept: Kept, stop: threading.Event) -> None:
+        """The project's checks where the swarm begins, while its first agents work: one that is red there can
+        say nothing of what they do, and the person hears it now and not at the end."""
+        named = self._named(kept)
+        before, unset = self._sight(kept, stop).run(kept.place["base"], named)
+        red = [c["command"] for c in before if not c["ok"] and c["command"] in named] if unset is None else []
+        with self._change(kept.id) as now:
+            self._goes(now)
+            now.place["ground"] = red
+            if red:
+                now.body["red_before"] = red
+
+    def _named(self, kept: Kept) -> list[str]:
+        """The checks the roadmap names, or the project's own tests where it says so."""
+        daemon = self._need()
+        road = openwork.roadmap(daemon, kept.space_id)
+        folder = openwork.folder_of(daemon, kept.space_id)
+        return list(road["checks"]) or (own_tests(folder) if road.get("own_tests") and folder else [])
+
     def _whole(
         self, kept: Kept, sight: judge.Sight, state: str, chapters: Collection[str]
     ) -> tuple[list[RunCheck], list[str]]:
         """What the tests of what is in, and the roadmap's checks, come to; and those that fail and did not
         before the swarm."""
-        daemon = self._need()
-        road = openwork.roadmap(daemon, kept.space_id)
-        folder = openwork.folder_of(daemon, kept.space_id)
-        named = list(road["checks"]) or (own_tests(folder) if road.get("own_tests") and folder else [])
+        named = self._named(kept)
         built = [
             pid
             for pid, p in row.builders(kept).items()
@@ -1145,7 +1164,10 @@ class Conductor:
         if setup is not None:
             return checks, [checks[0]["command"]]
         failed = [c for c in checks if not c["ok"]]
-        if ask := [c["command"] for c in failed if c["command"] in named]:
+        for check in failed:
+            if check["command"] in kept.place.get("ground", ()):
+                check["already"] = True
+        if ask := [c["command"] for c in failed if c["command"] in named and not c.get("already")]:
             before, unset = sight.run(kept.place["base"], ask)
             for check in failed:
                 was = next((b for b in before if b["command"] == check["command"]), None)

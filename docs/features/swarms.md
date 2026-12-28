@@ -58,6 +58,10 @@ tests as they were written, do they pass on the joined tree, and what does a rea
 change. Tests of a piece must load and fail first. Of several good attempts a reader picks one, shown in an order
 by chance.
 
+**Red before it began.** While the first agents work, she runs the project's checks on the commit the swarm starts from. The window
+names those that fail there (`red_before`): in the sandbox that can be a test that makes a link or talks to another program.
+Such a check says nothing about the swarm's work, so it holds nothing up; leave those tests out of the command, and it says something again.
+
 **Her freedom.** After `swarm_tries` tries she may split a piece, leave it out, add one, or have its tests written
 anew by another try; each is a decision in the report, with before and after for tests. Otherwise she asks, with
 three answers: try again, leave it out, hand over what is in. She thinks once about a piece, then she asks.

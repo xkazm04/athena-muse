@@ -427,6 +427,7 @@ def test_a_check_that_failed_before_the_swarm_holds_nothing_up(made: World) -> N
     assert world.swarm().status == "handed_over" and decided(world) == []
     checks = world.runs()[0].body["checks"]
     assert [c.get("already") for c in checks if not c["ok"]] == [True]
+    assert world.swarm().wire()["red_before"] == ["check"]
 
 
 def test_a_chapter_that_cannot_stand_alone_is_one_with_the_next(made: World) -> None:

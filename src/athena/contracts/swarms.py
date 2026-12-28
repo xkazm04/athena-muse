@@ -148,6 +148,8 @@ class Swarm(TypedDict):
     reason_code: NotRequired[Phrase]
     #: Why one agent would do the whole goal as well, in the planner's words; omitted when several are of use.
     alone: NotRequired[str]
+    #: The checks that failed before the swarm did anything: what they come to says nothing of its work.
+    red_before: NotRequired[list[str]]
 
 
 class Swarms(TypedDict):

@@ -394,6 +394,16 @@ function Beside({
   return (
     <div className="ow-stack ow-beside">
       <Refusal why={refused} />
+      {s.red_before?.length ? (
+        <div>
+          <p className="ow-warn">{t("swarm.red_before", { n: s.red_before.length })}</p>
+          {s.red_before.map((command) => (
+            <p key={command} className="ow-meta" dir="ltr">
+              <code>{command}</code>
+            </p>
+          ))}
+        </div>
+      ) : null}
       {s.status === "to_sign" ? (
         <>
           {s.alone ? <p className="ow-warn">{t("swarm.alone", { why: isolated(s.alone) })}</p> : null}

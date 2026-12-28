@@ -9844,6 +9844,8 @@ export interface Swarm {
   reason_code?: Phrase;
   /** Why one agent would do the whole goal as well, in the planner's words; omitted when several are of use. */
   alone?: string;
+  /** The checks that failed before the swarm did anything: what they come to says nothing of its work. */
+  red_before?: string[];
 }
 
 /** GET /spaces/{id}/swarms, newest first. */
