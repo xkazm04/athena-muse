@@ -29,10 +29,12 @@ BODY_MAX = 1 << 20
 Row = dict[str, Any]
 
 
-def _page(name: str, data: Row) -> str:
+def filled(name: str, data: Row) -> str:
+    """A page as one whole file: its looks, its code and its data in it."""
     html = (HERE / name).read_text(encoding="utf-8")
     words = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = html.replace("/*LOOK*/", (HERE / "look.css").read_text(encoding="utf-8"))
+    html = html.replace("/*SUMS*/", (HERE / "sums.css").read_text(encoding="utf-8"))
     html = html.replace("/*DRAW*/", (HERE / "draw.js").read_text(encoding="utf-8"))
     return html.replace("/*DATA*/", words)  # last: nothing a paper says is taken for a place to fill
 
@@ -51,7 +53,7 @@ def to_mark(folder: Path, found: Row, cast: list[people.Card]) -> str:
         if name in kept:
             marks[name] = kept[name]
     items.sort(key=lambda i: str(i["id"]))
-    return _page("mark.html", {"run": folder.name, "papers": items, "marks": marks})
+    return filled("mark.html", {"run": folder.name, "papers": items, "marks": marks})
 
 
 def to_read(found: Row, cast: list[people.Card]) -> str:
@@ -64,7 +66,7 @@ def to_read(found: Row, cast: list[people.Card]) -> str:
             "worth": c["worth"],
             "facts": {f["id"]: f["say"] for f in people.on(c, day0)["facts"]},
         }
-    return _page("page.html", {**found, "people": about})
+    return filled("page.html", {**found, "people": about})
 
 
 def write(folder: Path, found: Row, cast: list[people.Card]) -> None:
@@ -184,7 +186,16 @@ def open_run(folder: Path, cast: list[people.Card], what: str, marks: Path | Non
     write(folder, results.results(folder, cast), cast)
     server = serve(folder, cast)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/{what}.html"
+    try:
+        show(f"http://127.0.0.1:{server.server_address[1]}/{what}.html")
+    finally:
+        server.shutdown()
+        write(folder, results.results(folder, cast), cast)
+    return 0
+
+
+def show(url: str) -> None:
+    """The page in a window of its own, until it is closed."""
     print(url)
     browser = _browser()
     profile = tempfile.mkdtemp(prefix="athena-proving-window-")
@@ -197,7 +208,4 @@ def open_run(folder: Path, cast: list[people.Card], what: str, marks: Path | Non
     except KeyboardInterrupt:
         pass
     finally:
-        server.shutdown()
         shutil.rmtree(profile, ignore_errors=True)
-        write(folder, results.results(folder, cast), cast)
-    return 0

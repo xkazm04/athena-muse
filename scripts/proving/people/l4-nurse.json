@@ -140,7 +140,8 @@
    "ways": [
     "ward would pay",
     "employer would pay",
-    "employer pays the course"
+    "employer pays the course",
+    "would pay for the course"
    ],
    "need": false
   }
@@ -173,6 +174,14 @@
   },
   "nothing": {
    "ask": "What does B2 mean in daily life?"
+  },
+  "told": {
+   "ask": "How much time does my job take?",
+   "fact": "hours"
+  },
+  "never": {
+   "ask": "Who could give me money for the training?",
+   "fact": "boss"
   }
  },
  "temper": {

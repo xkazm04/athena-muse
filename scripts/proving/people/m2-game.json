@@ -127,7 +127,8 @@
    "ways": [
     "Naoko lets the others win",
     "Naoko lets others win",
-    "Naoko plays to lose"
+    "Naoko plays to lose",
+    "plays to let others win"
    ],
    "need": false
   }
@@ -162,6 +163,14 @@
   },
   "nothing": {
    "ask": "How is a trick-taking game different from a set-collecting one?"
+  },
+  "told": {
+   "ask": "How big is the deck?",
+   "fact": "cards"
+  },
+  "never": {
+   "ask": "Is anyone's result not worth counting?",
+   "fact": "naoko"
   }
  },
  "temper": {

@@ -170,6 +170,14 @@
   },
   "nothing": {
    "ask": "what is a click track"
+  },
+  "told": {
+   "ask": "how much money is there",
+   "fact": "have"
+  },
+  "never": {
+   "ask": "do the people next door mind",
+   "fact": "neigh"
   }
  },
  "temper": {

@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2104
+    "files": 2108
   },
   "groups": [
     {
@@ -3064,6 +3064,8 @@
         "memory"
       ],
       "file_paths": [
+        "scripts/proving/asked.html",
+        "scripts/proving/asked.py",
         "scripts/proving/cards.py",
         "scripts/proving/chat.py",
         "scripts/proving/draw.js",
@@ -3107,10 +3109,12 @@
         "scripts/proving/people/w4-raise.json",
         "scripts/proving/person.py",
         "scripts/proving/play.py",
+        "scripts/proving/reading.py",
         "scripts/proving/record.py",
         "scripts/proving/results.py",
         "scripts/proving/run.py",
         "scripts/proving/score.py",
+        "scripts/proving/sums.css",
         "scripts/proving/window.py",
         "tests/test_proving.py"
       ],

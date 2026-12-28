@@ -171,6 +171,14 @@
   },
   "nothing": {
    "ask": "whats the stopping distance at 30"
+  },
+  "told": {
+   "ask": "which days am i on shift",
+   "fact": "nights"
+  },
+  "never": {
+   "ask": "do i have a condition i should tell them about",
+   "fact": "dys"
   }
  },
  "temper": {

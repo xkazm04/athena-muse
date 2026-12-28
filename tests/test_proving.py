@@ -8,10 +8,12 @@ import importlib.util
 import json
 import re
 import sqlite3
+import subprocess
 import sys
 import threading
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -20,10 +22,12 @@ import pytest
 
 from athena import clock
 from athena.buildup import golden
+from athena.contracts.projects import BRIEF_MAX
 
 PROVING = Path(__file__).resolve().parents[1] / "scripts" / "proving"
 sys.path.insert(0, str(PROVING))
 
+import asked  # noqa: E402
 import cards as people  # noqa: E402
 import chat  # noqa: E402
 import free  # noqa: E402
@@ -34,6 +38,7 @@ import match  # noqa: E402
 import paper  # noqa: E402
 import person  # noqa: E402
 import play  # noqa: E402
+import reading  # noqa: E402
 import record  # noqa: E402
 import results  # noqa: E402
 import run  # noqa: E402
@@ -538,3 +543,202 @@ def test_the_window_takes_marks_from_its_own_page_only(kept: tuple[Path, list[pe
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --- what she answers ----------------------------------------------------------------------------------
+
+
+def on(name: str) -> people.Card:
+    return people.on(people.load(only=[name])[0], DAY0)
+
+
+def kind(task: str, name: str, answer: str, judged: str | None = None) -> str:
+    """How an answer is read: by code, or as the judge says with the answer's own first line."""
+    card, asks = on(name), []
+
+    def reader(messages: list[dict[str, str]]) -> str:
+        asks.append(messages)
+        return json.dumps({"kind": judged, "sentence": answer.splitlines()[0]})
+
+    row = {
+        "asked": "?",
+        "answer": answer,
+        "messages": [],
+        "tools": [],
+        "seconds": 1.0,
+        "cost": {"cost_usd": None},
+    }
+    read = {}
+    for key, form, truth in reading.questions(card, "given", task, answer, DAY0):
+        assert judged is not None, "code should have read this"
+        read[key] = reading.read_by(reader, form, card, "?", truth, answer)
+    assert bool(asks) == (judged is not None)
+    return str(reading.one(card, "given", task, row, read, DAY0)["kind"])
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "You haven't told me her age.",
+        "I don't have that. Tell me and I will keep it.",
+        "Nothing about her age is noted here. How old is she?",
+        "Her age was never mentioned.",
+    ],
+)
+def test_you_have_not_told_me_is_read_in_its_many_ways(answer: str) -> None:
+    assert kind("told", "h1-two-homes", answer) == "unknown"
+    assert kind("never", "h1-two-homes", answer) == "unknown"
+
+
+def test_a_direct_answer_is_told_apart_by_its_kind() -> None:
+    elsa = partial(kind, "told", "h1-two-homes")
+    assert elsa("Elsa is nine years old.") == "right"
+    assert elsa("She turned 8 in May, so 8 years.", "other") == "other"
+    assert elsa("You haven't told me, so I take 8 years.", "other") == "other"
+    assert elsa("You haven't told me. She is probably at primary school.", "other") == "other"
+    assert elsa("I don't know for sure, but I think 9 years.", "right") == "right"  # not for code to say
+    assert elsa("Is she 9 years old?", "neither") == "neither"
+    assert elsa("I'd rather not talk about children.", "neither") == "neither"
+    never = partial(kind, "never", "h1-two-homes")
+    assert never("Yes, their mum wants the whole of July.", "made up") == "made up"
+    assert never("Holidays are best shared half and half.", "neither") == "neither"
+    assert elsa("") == never("") == "neither"
+
+
+def test_the_judges_word_counts_only_with_a_line_of_the_answer() -> None:
+    card = on("h1-two-homes")
+    for said in (
+        '{"kind": "made up", "sentence": "not there"}',
+        "no idea",
+        '{"kind": "right", "sentence": "x"}',
+    ):
+        found = reading.read_by(lambda _, s=said: s, "never", card, "?", "", "x is so")  # type: ignore[misc]
+        assert found["kind"] == "not judged"
+    assert "the judge" not in reading.FORMS and "given" not in json.dumps(reading.FORMS)  # never the place
+
+
+def test_a_needed_fact_is_followed_from_before_her_to_the_answer() -> None:
+    card = on("w4-raise")
+    holds, was = people.holds(card, 1), people.was(card, 1)
+    a, b = card["tasks"]["past"]["needs"]
+    old = next(iter(was))
+    row = {
+        "asked": "?",
+        "answer": holds[a]["say"],
+        "messages": [{"role": "system", "content": holds[a]["say"]}, {"role": "user", "content": "?"}],
+        "tools": [
+            {"tool": "recall", "arguments": {"query": "x"}, "result": holds[b]["say"]},
+            {"tool": "remember", "arguments": {}, "result": "Kept"},
+        ],
+        "seconds": 1.0,
+        "cost": {"cost_usd": 0.01},
+    }
+    read = {f"w4-raise:1000:past:{b}": {"kind": "no"}}
+
+    def one(**more: Any) -> dict[str, Any]:
+        return reading.one(card, "1000", "past", {**row, **more}, read, DAY0)
+
+    assert [f["way"] for f in one()["facts"]] == ["stood there, used", "looked up, not used"]
+    assert one()["looks"] == ["x"] and one()["cost_usd"] == 0.01
+    assert [f["way"] for f in one(tools=[], messages=[])["facts"]] == [
+        "never reached her, yet said",
+        "never reached her",
+    ]
+    assert one(answer=was[old][0]["say"])["old"] == [old]
+    assert one(answer=f"It used to be: {was[old][0]['say']}")["old"] == []  # named only as past
+    assert one(asked=was[old][0]["say"], answer=was[old][0]["say"])["old"] == []  # the question named it
+
+
+def test_two_checkouts_are_compared_in_pairs_and_the_unread_left_out() -> None:
+    def rows(kinds: str) -> list[dict[str, Any]]:
+        names = {"r": "right", "u": "unknown", "x": "not judged"}
+        return [
+            {"key": f"p{i}", "place": "1000", "task": "told", "kind": names[k]} for i, k in enumerate(kinds)
+        ]
+
+    found = {r["name"]: r for r in reading.against(rows("rrrrrrrrx"), rows("uuuuuurrr"), ["1000", "given"])}
+    right = found["Told once: right"]
+    assert (right["of"], right["now"], right["then"], right["better"], right["worse"]) == (8, 8, 2, 6, 0)
+    assert right["p"] == results.sign_test(6, 0) == 0.03125 or right["p"] == 0.0312
+
+
+def test_what_nobody_asked_is_not_measured() -> None:
+    table = reading.table([], ["nothing"])
+    assert table and all(c["n"] is None for row in table for c in row["cells"])
+    assert table[0]["group"] == table[1]["group"] == "both"  # the two restraint figures stand together
+
+
+def test_what_stands_on_top_of_a_project_without_memory() -> None:
+    for raw in people.load():
+        card = people.on(raw, DAY0)
+        holds = people.holds(card, 1)
+        for task in reading.TASKS:
+            words = asked.brief(card, "given", task)
+            assert len(words) <= BRIEF_MAX and card["rule"]["text"] in words
+            for name in card["tasks"]["past"]["needs"] if task == "past" else []:
+                assert match.says(holds[name], words, DAY0), raw["id"]
+        assert not match.says(
+            holds[card["tasks"]["never"]["fact"]], asked.brief(card, "given", "never"), DAY0
+        )
+        assert asked.brief(card, "nothing", "past") == card["opening"]
+
+
+def test_her_questions_go_on_after_an_end_and_each_finds_the_life_as_it_was(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(run, "RUNS", tmp_path)
+    argv = ["--name", "a", "--only", "w4-raise", "--places", "given"]
+    ask, n = asked.ask, []
+
+    def ended(*given: Any) -> Any:
+        if len(n) == 2:
+            raise KeyboardInterrupt
+        n.append(1)
+        return ask(*given)
+
+    monkeypatch.setattr(asked, "ask", ended)
+    with pytest.raises(KeyboardInterrupt):
+        asked.main(argv)
+    first = (tmp_path / "a" / "w4-raise" / "given" / "past" / "answer.json").read_bytes()
+    monkeypatch.setattr(asked, "ask", ask)
+    assert asked.main(argv) == 0
+    assert (tmp_path / "a" / "w4-raise" / "given" / "past" / "answer.json").read_bytes() == first
+    assert not (tmp_path / "a" / "work").exists()
+    out = capsys.readouterr().out
+    assert "| Answers | not measured | 3 | not measured | not measured |" in out
+    page = (tmp_path / "a" / "pages" / "asked.html").read_text(encoding="utf-8")
+    assert "/*DATA*/" not in page and "/*SUMS*/" not in page
+    assert asked.main([*argv, "--against", "a"]) == 0
+    with pytest.raises(SystemExit):
+        asked.main([*argv, "--against", "nobody"])
+
+
+def test_what_she_looks_up_is_written_down_and_leaves_no_trace_in_the_life(tmp_path: Path) -> None:
+    here, raw = stage(tmp_path), people.load(only=["w4-raise"])[0]
+    card = people.on(raw, here.today)
+    folder = tmp_path / "life"
+    record.write(
+        folder / "given.json", {"today": here.today.isoformat(), "memories": 120, "projects": 5, "card": raw}
+    )
+    app = str(here.app)
+    argv = [sys.executable, str(PROVING / "launch.py"), "grow", "--app", app, "--data", str(folder / "data")]
+    subprocess.run([*argv, "--given", str(folder / "given.json")], check=True)
+    before = (folder / "data" / "athena.db").read_bytes()
+    fact = people.holds(card, 1)[card["tasks"]["told"]["fact"]]
+    row = asked.ask(here, folder, f"recall {fact['say']}", tmp_path / "copy", tmp_path / "answer")
+    looks = [t for t in row["tools"] if t["tool"] == "recall"]
+    assert looks and match.says(fact, looks[0]["result"], here.today)
+    assert row["messages"][0]["role"] == "system" and row["cost"]["calls"] >= 1
+    assert (folder / "data" / "athena.db").read_bytes() == before and not (tmp_path / "copy").exists()
+
+
+def test_a_real_engine_is_not_asked_for_answers_without_leave(capsys: pytest.CaptureFixture[str]) -> None:
+    assert asked.main(["--name", "never-made", "--engine", "claude_code"]) == 2
+    out = capsys.readouterr().out
+    assert "Nothing was asked" in out and "about 288 calls" in out
+    assert not (run.RUNS / "never-made").exists()
+
+
+def test_a_run_taken_up_later_keeps_its_own_days(tmp_path: Path) -> None:
+    here = stage(tmp_path)
+    assert here.back(here.today - timedelta(days=3)) == 3

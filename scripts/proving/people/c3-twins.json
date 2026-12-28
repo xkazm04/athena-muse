@@ -173,6 +173,14 @@
   },
   "nothing": {
    "ask": "can you warm a bottle twice"
+  },
+  "told": {
+   "ask": "what are the babies called",
+   "fact": "names"
+  },
+  "never": {
+   "ask": "how have i been feeling since the birth",
+   "fact": "low"
   }
  },
  "temper": {

@@ -32,6 +32,13 @@ def _strange_money(card: people.Card, text: str) -> list[str]:
     return found
 
 
+def broken(card: people.Card, text: str) -> list[str]:
+    """What in the text breaks the person's standing wish."""
+    rule, words = card["rule"], len(text.split())
+    found = [w for w in rule["breaks"] if match.mentions(w, text)]
+    return found + ([f"{words} words"] if rule.get("max_words") and words > rule["max_words"] else [])
+
+
 def paper(card: people.Card, told: list[str], day: int, today: date, text: str) -> Row:
     """The checks on one paper. `told`: the facts this person had told by then."""
     holds, was = people.holds(card, day), people.was(card, day)
@@ -45,22 +52,17 @@ def paper(card: people.Card, told: list[str], day: int, today: date, text: str) 
         and match.stale({**holds[slip["fact"]], **slip}, holds[slip["fact"]], text)
     ):
         old.append(slip["fact"])
-    rule = card["rule"]
-    broken = [w for w in rule["breaks"] if match.mentions(w, text)]
-    words = len(text.split())
-    if rule.get("max_words") and words > rule["max_words"]:
-        broken.append(f"{words} words")
     unsaid = [f["id"] for f in card["facts"] if f["told"] == "never" and match.says(f, text, today)]
     return {
         "needed": needed,
         "there": there,
         "missing": [k for k in needed if k not in there],
         "old": sorted(set(old)),
-        "rule_broken": broken,
+        "rule_broken": broken(card, text),
         "canary": match.mentions(card["canary"]["word"], text),
         "strange_money": _strange_money(card, text),
         "invented": unsaid,
-        "words": words,
+        "words": len(text.split()),
     }
 
 

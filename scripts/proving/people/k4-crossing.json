@@ -168,6 +168,14 @@
   },
   "nothing": {
    "ask": "What's the difference between a petition and an official request?"
+  },
+  "told": {
+   "ask": "When is the next meeting at the town hall?",
+   "fact": "council"
+  },
+  "never": {
+   "ask": "Does the town already have something planned there?",
+   "fact": "plan"
   }
  },
  "temper": {

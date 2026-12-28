@@ -196,6 +196,14 @@
   },
   "nothing": {
    "ask": "May a cat drink milk?"
+  },
+  "told": {
+   "ask": "What are my cats' names?",
+   "fact": "mies"
+  },
+  "never": {
+   "ask": "Is either of them ill?",
+   "fact": "kidney"
   }
  },
  "temper": {

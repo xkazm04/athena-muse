@@ -67,6 +67,10 @@ class Stage:
     def simulated(self) -> bool:
         return self.engine == "scripted"
 
+    def back(self, day: date) -> int:
+        """How far her clock goes back for `day`. A run taken up on a later day keeps its own days."""
+        return (date.today() - day).days
+
 
 def python(app: Path) -> str:
     return str(app / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
@@ -194,7 +198,8 @@ class Play:
                 continue
             card = self.raw if day == 0 and "sentence" not in self.data["done"] else None
             self.work.mkdir(parents=True, exist_ok=True)
-            self.d = Daemon(self.stage, self.work, self.folder / "calls.jsonl", 1 - day, card)
+            back = self.stage.back(self.stage.today) + 1 - day
+            self.d = Daemon(self.stage, self.work, self.folder / "calls.jsonl", back, card)
             try:
                 record.write(paper, self.day0() if day == 0 else self.day1())
             finally:

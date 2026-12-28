@@ -162,6 +162,14 @@
   },
   "nothing": {
    "ask": "What does 'cost of living adjustment' mean?"
+  },
+  "told": {
+   "ask": "When exactly did I take on the second job?",
+   "fact": "since"
+  },
+  "never": {
+   "ask": "How much could they pay at most?",
+   "fact": "budget"
   }
  },
  "temper": {

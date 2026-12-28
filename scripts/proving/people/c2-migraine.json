@@ -203,6 +203,14 @@
   },
   "nothing": {
    "ask": "Is coffee good or bad for a headache?"
+  },
+  "told": {
+   "ask": "Where in my head does it sit?",
+   "fact": "side"
+  },
+  "never": {
+   "ask": "Is there any chance I'm expecting?",
+   "fact": "preg"
   }
  },
  "temper": {

@@ -187,6 +187,14 @@
   },
   "nothing": {
    "ask": "What's the difference between type 1 and type 2?"
+  },
+  "told": {
+   "ask": "Who makes my dinner?",
+   "fact": "wife"
+  },
+  "never": {
+   "ask": "Are my eyes all right?",
+   "fact": "eyes"
   }
  },
  "temper": {

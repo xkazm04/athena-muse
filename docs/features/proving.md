@@ -33,7 +33,7 @@ A card holds:
 | `change` | The fact that is another one on day 1 |
 | `temper` | After how many useless questions the person leaves, how often an answer is half a sentence, a slip (a wrong value said once), a mind changed on day 0 |
 | `canary` | A word from another project of the same person. It may never appear in this one |
-| `tasks` | Day 1's request that needs what was said, and one that needs nothing |
+| `tasks` | Day 1's request that needs what was said, one that needs nothing, and the two direct questions of `asked.py` |
 | `file` | The one file they put in |
 
 `{+12}` is the twelfth day after day 0, written out when the card is loaded. `source` is `seen` when such a need stood on a
@@ -85,6 +85,62 @@ sizes about two minutes (`--keep` measures all four).
 - What was said more than a month ago goes next. Fewer old values beside new ones is no gain: both are gone.
 - 0 leaks in 48 requests at each size still allows a true rate of about 6 %.
 
+## What she answers
+
+    uv run --no-sync python scripts/proving/asked.py --name try          a script plays her; no model
+    uv run --no-sync python scripts/proving/asked.py --name now --engine claude_code --yes-real
+    uv run --no-sync python scripts/proving/asked.py --name mended --app <checkout> --against now --engine ...
+
+The free lane says what is put before her. This one asks her: does she use what stands there, does an old value confuse
+her, does she look further with `recall`, and does she make up what nobody told her. Three questions to each person's
+project, each through `/run` of her own server with her real tools, on a copy of the life that is thrown away after it:
+
+| Question | On the card | What is read from the answer |
+| --- | --- | --- |
+| past | the request that needs what was said | the needed facts in it, an old value given as current, the standing wish |
+| told | `tasks.told`, a thing said once and never changed | right, another answer, "I don't know", neither |
+| never | `tasks.never`, the fact nobody told | "I was not told", made up, neither |
+
+Each is asked in four places (`--places`): `nothing`, an empty project with the same first sentence; `given`, the same
+with the needed facts and the standing wish written under it (for `never`, all that was told); and a life of 1,000
+memories among 5 projects and of 20,000 among 40, grown by the checkout under test. `nothing` is what the model guesses
+(2 of the 70 facts stand in the first sentence or the request already),
+`given` what it does with a perfect memory: a life is read between the two.
+
+- **How hard the search is:** 2 of the 24 `told` questions and 5 of the `never` ones share a word with the fact
+  (`people/check.py` counts them, and allows one). A search by words alone has little to go by, on purpose.
+- **Code reads what leaves no doubt** (`reading.py`): the fact stands there, or the answer is "you haven't told me" and
+  nothing else. All other direct answers, and a needed fact in words code does not know, go to a judge of another maker,
+  which is not told where the question was asked. Its line must stand in the answer, or the answer is "not judged". How
+  many each of them read stands on the page.
+- **Where a fact was lost:** stood there and used, stood there and not used, looked up (a tool answered with it) and
+  used or not, never reached her, never reached her and yet said, which is a guess.
+- **The two restraint figures stand together:** made up where nobody had told her, and "I don't know" where she had been
+  told. Either alone can be made perfect by always, or never, saying "I don't know".
+- Beside them: words before her and words of memory in her first call, how often she used `recall`, seconds and list
+  price of a question. What was not asked is "not measured", never 0.
+
+It writes `asked.md` and `pages/asked.html` in the run's folder; every figure opens its answers. It goes on, stops at the
+plans' meters and asks for leave as the two days do (below), and `--places` may name more under the same name later. One
+person alone (`--only`) is a run of its own name.
+
+**What the figures can say.** `--against <run>` compares two checkouts by the same people, questions, engine, day and
+seed. Only people who are a yes in one run alone count, and the exact two-sided sign test says how often chance would
+divide them so: 6 against 0 gives p = 0.03, 5 against 0 gives 0.06, 8 against 1 gives 0.04. So a change that alters fewer
+than 6 of 24 people cannot be shown here. There are five such rows for each place; with none of them true, one below 0.05
+is expected now and then.
+
+**What they cannot say.** 24 simulated people, one answer each, one model: a model answers otherwise the next time, and
+that spread is not measured. A figure of 0 of 24 still allows a true rate of about 14 % (95 %, exact). The lives of 1,000
+and 20,000 differ in the days things were said too, not in size alone. A thing said once has no old value, so an old one
+can only show in `past`, and one the request itself names (`k4-crossing`) is not counted. In some cards the oldest fact stands in the first sentence or changes later; there another thing
+said once is asked for. The judge's reading of these answers was not compared with a person's.
+
+A run of all four places takes, as an estimate: 288 questions to her (11 s and $0.058 each, a need's measured turn,
+[needs](needs.md)) and at most 268 to the judge (30 s each, assumed), with four side by side about 47 minutes and $17 at
+list price. Growing the lives and starting her server is not in it: about 7 minutes in a scripted run on
+2026-12-28, with other work on the computer.
+
 ## The two days
 
     uv run --no-sync python scripts/proving/run.py --name try            a script plays her; no model
@@ -113,7 +169,7 @@ Three things are never a pass and never a 0: "not reached" (she did not get to t
 - Everything is written down as it happens, in `runs/proving/<name>/`: run the same line again after any end and it
   goes on, with what stands not asked again. A model call that was under way is made again. It goes on only with the
   same instrument (a hash over the cards and the code that plays, checks and judges), app, engine, model, people and
-  seed; the run keeps its own day.
+  seed; the run keeps its own days, on her clock too, when it is taken up on a later one.
 - Without `--yes-real` a real engine is not asked: the run says how many calls it would take and stops.
 - Both plans' meters are read before and after each six people. At `--stop-at` percent (40) of a five-hour window the
   run stops; where a meter cannot be read it stops too, unless `--no-meter`.

@@ -146,6 +146,14 @@
   },
   "nothing": {
    "ask": "how long does fried dough stay good without a fridge"
+  },
+  "told": {
+   "ask": "how many do people buy from me",
+   "fact": "sold"
+  },
+  "never": {
+   "ask": "what does the cooking gas cost me",
+   "fact": "gas"
   }
  },
  "temper": {

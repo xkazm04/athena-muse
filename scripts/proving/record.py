@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 ARMS = ("athena", "chat")
 REPLACE_TRIES = 60
 DAYS = (0, 1)
+#: What a run of the two days hangs on; asked.py names its own.
 INSTRUMENT = (
     "cards.py",
     "match.py",
@@ -46,9 +47,9 @@ INSTRUMENT = (
 Row = dict[str, Any]
 
 
-def instrument(folder: Path = people.PEOPLE) -> str:
+def instrument(folder: Path = people.PEOPLE, files: tuple[str, ...] = INSTRUMENT) -> str:
     h = hashlib.sha256(people.digest(folder).encode())
-    for name in INSTRUMENT:
+    for name in files:
         h.update(name.encode() + b"\0" + (HERE / name).read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return h.hexdigest()
 

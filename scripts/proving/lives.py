@@ -13,6 +13,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import cards as people
 import match
@@ -119,12 +120,22 @@ def _told(card: people.Card, r: random.Random) -> Iterator[tuple[int, str, str |
     yield r.randint(83, 88), change["say"], change["fact"], keeps[change["fact"]]
 
 
-def grow(card: people.Card, today: date, memories: int, projects: int, seed: int = 0) -> Life:
-    """The life of `card` (written out for `today`), ending the evening before it."""
+def bare(today: date, brief: str, folder: Path | None = None) -> Life:
+    """One project with these words on top and nothing in memory."""
+    move(today)
+    daemon = Daemon.open(folder)
+    return Life(daemon, str(daemon.spaces.create({"name": "This project", "brief": brief})["id"]))
+
+
+def grow(
+    card: people.Card, today: date, memories: int, projects: int, seed: int = 0, folder: Path | None = None
+) -> Life:
+    """The life of `card` (written out for `today`), ending the evening before it; in
+    memory, or in a data folder a daemon can open."""
     r = random.Random(f"{seed}:{card['id']}:{memories}")
     first = today - timedelta(days=DAYS)
     move(first)
-    daemon = Daemon.open(None)
+    daemon = Daemon.open(folder)
     own = str(daemon.spaces.create({"name": "This project", "brief": card["opening"]})["id"])
     canary = card["canary"]
     others = [str(daemon.spaces.create({"name": canary["project"]})["id"])]
@@ -149,9 +160,9 @@ def grow(card: people.Card, today: date, memories: int, projects: int, seed: int
         where = r.random()
         talk, kept = mine if where < share else theirs
         space = own if where < share else "" if where < share + 0.05 else r.choice(others)
-        day = days[r.randrange(DAYS)]
+        rows = days[r.randrange(DAYS)]
         ask, answer = r.choice(talk)
-        day.append((space, "", "", r.choice(kept)) if r.random() < 0.25 else (space, ask, answer, None))
+        rows.append((space, "", "", r.choice(kept)) if r.random() < 0.25 else (space, ask, answer, None))
     life.memories = max(memories, life.memories)
 
     for n, rows in enumerate(days):

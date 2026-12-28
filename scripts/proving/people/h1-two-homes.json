@@ -147,7 +147,8 @@
    "ways": [
     "she wants Easter",
     "Easter with their mother",
-    "Easter at their mother's"
+    "Easter at their mother's",
+    "have them at Easter"
    ],
    "need": false
   }
@@ -187,6 +188,14 @@
   },
   "nothing": {
    "ask": "At what age can a child take the bus alone, usually?"
+  },
+  "told": {
+   "ask": "What age is Elsa?",
+   "fact": "elsa"
+  },
+  "never": {
+   "ask": "Has their mum asked for any of the holidays?",
+   "fact": "holiday"
   }
  },
  "temper": {

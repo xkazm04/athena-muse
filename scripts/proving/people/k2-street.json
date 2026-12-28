@@ -165,6 +165,14 @@
   },
   "nothing": {
    "ask": "How many sausages does one count per person?"
+  },
+  "told": {
+   "ask": "How many homes are in our street?",
+   "fact": "houses"
+  },
+  "never": {
+   "ask": "Which neighbours had better not sit together?",
+   "fact": "feud"
   }
  },
  "temper": {

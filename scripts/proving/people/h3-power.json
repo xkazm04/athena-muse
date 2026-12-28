@@ -162,6 +162,14 @@
   },
   "nothing": {
    "ask": "is it bad to leave a phone charger in the wall"
+  },
+  "told": {
+   "ask": "how many live here",
+   "fact": "people"
+  },
+  "never": {
+   "ask": "does any water get lost somewhere",
+   "fact": "leak"
   }
  },
  "temper": {

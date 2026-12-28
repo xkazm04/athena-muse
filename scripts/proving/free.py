@@ -44,6 +44,13 @@ def _age(days: int) -> str:
     return next(name for most, name in AGES if days <= most)
 
 
+def before(messages: list[dict[str, Any]]) -> tuple[str, str]:
+    """(all she would read, the memories in it), from what a turn hands its engine."""
+    system = STAMP.sub("", str(messages[0]["content"]))
+    memories = system.partition("### Kept for this project")[2] or system.partition("### From memory")[2]
+    return "\n".join([system, *(str(m["content"]) for m in messages[1:])]), memories
+
+
 def _ask(life: Any, words: str) -> tuple[str, str, float]:
     """(all she would read, the memories in it, seconds until the engine is called) for one request.
     What the turn keeps is taken out again, so the second request finds the life as the first did."""
@@ -65,9 +72,7 @@ def _ask(life: Any, words: str) -> tuple[str, str, float]:
     for table, last in marks.items():
         store.run(f"DELETE FROM {table} WHERE rowid > ?", (last,))
     at, messages = heard[0]
-    system = STAMP.sub("", str(messages[0]["content"]))
-    memories = system.partition("### Kept for this project")[2] or system.partition("### From memory")[2]
-    return "\n".join([system, *(str(m["content"]) for m in messages[1:])]), memories, at - began
+    return *before(messages), at - began
 
 
 def one(size: tuple[int, int], raw: people.Card) -> Row:
