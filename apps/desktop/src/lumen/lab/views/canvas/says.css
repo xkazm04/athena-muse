@@ -210,6 +210,7 @@
   color: var(--lm-ink);
 }
 [data-lumen] .lm-say-edge {
+  padding-block: 2px;
   box-sizing: border-box;
   inline-size: max-content;
   pointer-events: none;
