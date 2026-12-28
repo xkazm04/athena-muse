@@ -4,7 +4,7 @@
 import { memo, type CSSProperties, type ReactNode } from "react";
 import { t } from "../../../locale/t";
 import { Pinned, inSight, standsAt, type Seen } from "../../../canvas/Canvas";
-import { grow, mid } from "../../../canvas/camera";
+import { boxToScreen, grow, mid } from "../../../canvas/camera";
 import type { Lab } from "../../../../lib/contract";
 import type { Box, Size, Spot } from "../../../canvas/types";
 import { marksAt } from "../../map/edge";
@@ -16,6 +16,7 @@ import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
 import type { Ghosts } from "./ghosts";
 import { CORNER, partAt, pathOf, wayTo } from "./lines";
+import { CHIP, chipAt } from "./outside";
 import "./says.css";
 
 /** The world has no reading direction: what is drawn over all of it begins at its zero in every language. */
@@ -154,16 +155,26 @@ export function Stems({ words, names }: { words: readonly Put[]; names: readonly
 
 const LEAN = { left: "0, -50%", right: "-100%, -50%", up: "-50%, 0", down: "-50%, -100%" } as const;
 /** What lies outside the window is said at its edge: by the name of the nearest, and how many more. */
-export function Outside({ see, boxes, name }: { see: Seen; boxes: ReadonlyMap<string, Box>; name: (id: string) => string }) {
+export function Outside({ see, boxes, name, names, things, letters }: { see: Seen; boxes: ReadonlyMap<string, Box>; name: (id: string) => string; names: readonly Box[]; things: readonly Box[]; letters: number }) {
+  const marks = marksAt(boxes, see.camera, see.view);
+  if (!marks.length) return null;
+  const [under, all] = [names, things].map((row) => row.map((b) => boxToScreen(see.camera, see.view, b)));
   return (
     <>
-      {marksAt(boxes, see.camera, see.view).map(({ side, at, ids }) => (
-        <div key={side} className="lm-say-edge" data-side={side} style={{ left: 0, transform: `translate(${at.x}px, ${at.y}px) translate(${LEAN[side]})` }} aria-hidden>
-          <Chevron to={side} />
-          <span dir="auto">{name(ids[0]!)}</span>
-          {ids.length > 1 && <b>{t("lab.says.more", { n: ids.length - 1 })}</b>}
-        </div>
-      ))}
+      {marks.map((m) => {
+        const [first, ...more] = m.ids;
+        const size = { w: CHIP.w * letters, h: ((CHIP.lines + (more.length ? 1 : 0)) * CHIP.line + 2 * CHIP.pad) * letters };
+        const at = chipAt(m.side, m.at, size, see.view, under!, all!);
+        return (
+          <div key={m.side} className="lm-say-edge" data-side={m.side} style={{ left: 0, maxInlineSize: size.w, transform: `translate(${at.x}px, ${at.y}px) translate(${LEAN[m.side]})` }} aria-hidden>
+            <Chevron to={m.side} />
+            <span>
+              <span dir="auto">{name(first!)}</span>
+              {more.length > 0 && <b>{t("lab.says.more", { n: more.length })}</b>}
+            </span>
+          </div>
+        );
+      })}
     </>
   );
 }

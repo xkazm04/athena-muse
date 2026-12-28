@@ -330,7 +330,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         return h(Fragment, null, h(Stems, { words, names: [...bars, ...(words.length ? read() : []), ...(asked ? [asked.room] : []), ...(signed && !asksAt(see.camera.z) ? [signed] : [])] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts, lit: litIds, least: readable(letters) }), h(Grows, { on: grows, at }), walked.over(at, scene, see.camera.z));
       },
       pins: (see, at, scene) => {
-        const { signed, ghosts, parts, words, hint } = all(see, at, scene);
+        const { signed, ghosts, parts, words, hint, bars } = all(see, at, scene);
         const one = parts.length ? lab.offer?.parts.find((p) => p.id === lit) : undefined;
         return h(
           Fragment,
@@ -342,7 +342,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
           ghosts?.areas.map(({ area, place }) => h(AreaName, { key: area.id, look, area, place, see })),
           h(Words, { words: words.filter((w) => w.how !== "part"), see }),
           parts.length > 0 && h(PartCards, { see, parts, words: words.filter((w) => w.how === "part") }),
-          ghosts && h(Outside, { see, boxes: one ? new Map(idsOf(one).flatMap((id) => (ghosts.boxes.has(id) ? [[id, ghosts.boxes.get(id)!] as const] : []))) : ghosts.boxes, name }),
+          ghosts && h(Outside, { see, boxes: one ? new Map(idsOf(one).flatMap((id) => (ghosts.boxes.has(id) ? [[id, ghosts.boxes.get(id)!] as const] : []))) : ghosts.boxes, name, letters, names: [...bars, ...words.map((w) => w.box), ...(signed ? [signed] : []), freeOf(see).corner, ...(from || hint ? [freeOf(see).below] : [])], things: [...at.boxes.values(), ...ghosts.cards.map((c) => c.box)] }),
           h(Bottom, { see, bar: walked.bar(see, at), said: walked.said, back: from ? back : null, hint }),
           walked.pins(see, at),
         );

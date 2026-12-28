@@ -210,16 +210,19 @@
   color: var(--lm-ink);
 }
 [data-lumen] .lm-say-edge {
-  max-inline-size: 280px;
-  white-space: nowrap;
+  box-sizing: border-box;
+  inline-size: max-content;
   pointer-events: none;
 }
-[data-lumen] .lm-say-edge > span {
+[data-lumen] .lm-say-edge > span > span {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
-[data-lumen] .lm-say-edge > b {
-  flex: none;
+[data-lumen] .lm-say-edge b {
+  display: block;
   font-weight: inherit;
   color: var(--lm-ink2);
 }

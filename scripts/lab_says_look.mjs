@@ -23,8 +23,8 @@ export const COUNT = `(() => {
   const free = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, of: (e.dataset.thing ?? e.dataset.ghostOf ?? e.textContent).slice(0, 40) }; };
   const all = (sel) => [...document.querySelectorAll(sel)].map(free);
   const hit = (a, b, by = 1) => a.l < b.r - by && b.l < a.r - by && a.t < b.b - by && b.t < a.b - by;
-  const things = all(".lm-lm-thing"), names = [...all(".lm-lm-head > *"), ...all(".lm-lm-name > *")];
-  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-below:has([data-hint])"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
+  const things = all(".lm-lm-thing"), names = [...all(".lm-lm-head .lm-lm-turned > *"), ...all(".lm-lm-name > *")];
+  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-edge"), ...all(".lm-say-below:has([data-hint])"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head .lm-lm-turned > *")];
   const over = (list) => hers.flatMap((h) => list.filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of));
   // an area's name on the pages has some empty px under it that reach its first card from far away, as on every page
   const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x, 3)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
