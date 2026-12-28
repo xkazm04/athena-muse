@@ -189,8 +189,8 @@ def test_without_a_certificate_nothing_is_signed_and_it_says_so(tmp_path: Path) 
 
 @WINDOWS
 def test_every_file_is_signed_and_windows_is_asked_whether_it_is(tmp_path: Path) -> None:
-    # stands in for a certificate: a library of Windows' own is put in its place. Not the one beside Python: some
-    # copies of Python bring it unsigned.
+    # stands in for a certificate: a library of Windows' own is put in its place. Not the one beside Python:
+    # some copies of Python bring it unsigned.
     signed = Path(os.environ["SYSTEMROOT"]) / "System32" / "version.dll"
     assert call("sign.mjs", "signatures", f"signatures([{js(signed)}])") == ["Valid"]
     put(tmp_path, {"a b.exe": program(X64), "c.dll": program(X64)})
