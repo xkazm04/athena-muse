@@ -76,7 +76,10 @@ export function placesFor(kept: readonly Place[], kinds: readonly string[]): Pla
   const asked = new Map<string, FigureName>();
   for (const name of new_) {
     const figure = name ? meant(name) : null;
-    if (figure && !drawn.has(figure)) drawn.add(figure), asked.set(name, figure);
+    if (figure && !drawn.has(figure)) {
+      drawn.add(figure);
+      asked.set(name, figure);
+    }
   }
   for (const name of new_) {
     const figure = name ? (asked.get(name) ?? freeFigure(name, drawn)) : null;
@@ -187,7 +190,7 @@ export function cellsFor(n: number, w: number, h: number, mirror = false): Box[]
       }
     }
     if (all.length < n && columns < 11) continue;
-    return all.sort((a, b) => a.far - b.far || a.x - b.x).map(({ far: _, ...box }) => (mirror ? { ...box, x: w - box.x - box.w } : box));
+    return all.sort((a, b) => a.far - b.far || a.x - b.x).map(({ x, y, w: wide, h: high }) => ({ x: mirror ? w - x - wide : x, y, w: wide, h: high }));
   }
   return [];
 }
