@@ -38,7 +38,7 @@ const GAP: Record<TwigKind, number> = { heart: 0, area: 30, one: 20, sub: 18, as
 const FORK = 14;
 /** From the end of its words to where the next ones begin; more where its number stands. */
 const STEP: Record<TwigKind, number> = { heart: 0, area: 58, one: 62, sub: 58, ask: 60 };
-export const BADGE = 34;
+export const BADGE = 38;
 /** From the name to its line, and what a branch keeps free under its words. */
 export const LINE = 4;
 const FOOT = 8;
