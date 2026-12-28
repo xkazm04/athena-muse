@@ -160,6 +160,7 @@ export const swarm = {
   "swarm.use.tokens": "الرموز",
   "swarm.use.tokens.said": "استُهلك {used}، وحُجز {held} للمحاولات الجارية الآن، والمسموح {max}",
   "swarm.use.tokens.over": "استُهلك {used}، والمسموح {max}",
+  "swarm.use.tokens.assumed": "ويُحسب {tokens} أيضًا من الحد المسموح، لمحاولات انتهت قبل أن تذكر ما استهلكته.",
   "swarm.use.time": "الوقت",
   "swarm.use.tries": "المحاولات",
   "swarm.use.of": "{used} من {max}",

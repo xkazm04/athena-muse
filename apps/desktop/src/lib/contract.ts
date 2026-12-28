@@ -9731,8 +9731,13 @@ export interface SwarmLimits {
 }
 
 export interface SwarmUsed {
-  /** as the agents' programs and Athena's own calls said */
+  /** as the agents' programs and Athena's own calls said, and `assumed` */
   tokens: number;
+  /**
+   * Of `tokens`: what was set aside for tries that ended without saying what they used, counted in full so
+   * that the limit holds; omitted when every one said.
+   */
+  assumed?: number;
   /** set aside for the tries that work now */
   held: number;
   /** while the computer was awake */

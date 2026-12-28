@@ -72,12 +72,16 @@ class Kept:
         """Reckoned from the tries each time, so that a share set aside cannot outlive its try."""
         running = {t["id"] for t in self.running()}
         spent = sum(int(one.get("spent", 0)) for one in self.held.values())
-        return {
+        assumed = sum(int(one.get("spent", 0)) for one in self.held.values() if not one.get("counted"))
+        used: SwarmUsed = {
             "tokens": spent + int(self.place.get("own_tokens", 0)),
             "held": sum(int(one["share"]) for tid, one in self.held.items() if tid in running),
             "minutes": int(self.place.get("awake_s", 0.0) // 60),
             "tries": sum(len(p["tries"]) for p in self.pieces),
         }
+        if assumed:
+            used["assumed"] = assumed
+        return used
 
     def wire(self) -> Swarm:
         return cast(

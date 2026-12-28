@@ -453,7 +453,8 @@ function Use({ swarm: s }: { swarm: Swarm }) {
   const number = (n: number) => numberFormat().format(n);
   const live = going(s);
   const took = accepted(s).length;
-  const words = { used: tokenWords(used.tokens), max: tokenWords(limits.tokens_max) };
+  const spent = used.tokens - (used.assumed ?? 0);
+  const words = { used: tokenWords(spent), max: tokenWords(limits.tokens_max) };
   return (
     <section className="ow-stack">
       <h5>{t("swarm.use")}</h5>
@@ -464,6 +465,7 @@ function Use({ swarm: s }: { swarm: Swarm }) {
           {live && used.held ? <i data-held="" style={{ inlineSize: share(Math.min(used.held, limits.tokens_max - used.tokens), limits.tokens_max) }} /> : null}
         </i>
         <small>{live ? t("swarm.use.tokens.said", { ...words, held: tokenWords(used.held) }) : t("swarm.use.tokens.over", words)}</small>
+        {used.assumed ? <small>{t("swarm.use.tokens.assumed", { tokens: tokenWords(used.assumed) })}</small> : null}
       </div>
       <dl className="ow-how">
         <dt>{t("swarm.use.time")}</dt>
@@ -484,7 +486,7 @@ function Use({ swarm: s }: { swarm: Swarm }) {
         ) : (
           <>
             <dt>{t("swarm.use.each")}</dt>
-            <dd>{took ? t("swarm.use.each.said", { n: took, tokens: tokenWords(used.tokens / took) }) : t("swarm.use.each.none")}</dd>
+            <dd>{took ? t("swarm.use.each.said", { n: took, tokens: tokenWords(spent / took) }) : t("swarm.use.each.none")}</dd>
           </>
         )}
       </dl>

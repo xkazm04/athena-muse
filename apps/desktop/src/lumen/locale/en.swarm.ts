@@ -127,6 +127,7 @@ export const swarm = {
   "swarm.use.tokens": "Tokens",
   "swarm.use.tokens.said": "{used} used, {held} held for the tries that work now, {max} allowed",
   "swarm.use.tokens.over": "{used} used, {max} allowed",
+  "swarm.use.tokens.assumed": "{tokens} more count towards the limit, for tries that ended before they said what they used.",
   "swarm.use.time": "Time",
   "swarm.use.tries": "Tries",
   "swarm.use.of": "{used} of {max}",

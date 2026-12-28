@@ -336,6 +336,12 @@ describe("the signature", () => {
 });
 
 describe("while it works", () => {
+  it("tells what was used from what only counts, since a try never said what it used", async () => {
+    const swarm = await openSwarm([{ ...WORKING, used: { ...WORKING.used, tokens: 4_300_000, assumed: 4_000_000 } }]);
+    expect(swarm.getByText(/^300K used, /)).toBeTruthy();
+    expect(swarm.getByText("4M more count towards the limit, for tries that ended before they said what they used.")).toBeTruthy();
+  });
+
   it("says where it stands, what it used and what is held, and what she decided, in order", async () => {
     const swarm = await openSwarm([WORKING]);
     expect(swarm.getByRole("status").textContent).toBe("2 pieces are being worked on. 2 of 5 are in.");

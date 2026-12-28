@@ -79,7 +79,10 @@ class SwarmLimits(TypedDict):
 
 
 class SwarmUsed(TypedDict):
-    tokens: int  # as the agents' programs and Athena's own calls said
+    tokens: int  # as the agents' programs and Athena's own calls said, and `assumed`
+    #: Of `tokens`: what was set aside for tries that ended without saying what they used, counted in full so
+    #: that the limit holds; omitted when every one said.
+    assumed: NotRequired[int]
     held: int  # set aside for the tries that work now
     minutes: int  # while the computer was awake
     tries: int

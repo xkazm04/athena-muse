@@ -100,7 +100,7 @@ def test_a_goal_comes_back_as_chapters_that_stand_on_each_other(made: World) -> 
     assert kept.place["branch"] not in world.git.refs  # all of it is on the chapters' branches
     conforms(kept.wire(), Swarm)
     used = kept.wire()["used"]
-    assert used["tokens"] == 4 * 110 and used["held"] == 0 and used["tries"] == 4
+    assert used["tokens"] == 4 * 110 and used["held"] == 0 and used["tries"] == 4 and "assumed" not in used
 
 
 def test_the_agent_gets_the_tests_and_how_they_run_and_never_a_word_of_another(made: World) -> None:
@@ -483,9 +483,12 @@ def test_a_plan_that_opens_too_late_ends_it_with_what_is_in(made: World) -> None
 def test_silence_makes_a_try_lost_and_frees_its_place(made: World) -> None:
     world = made(GIVE)
     order = next(iter(world.here.live))
+    share = world.swarm().held[order]["share"]
     world.time += 60 * 60 * 3
     after(world, GIVE)
     assert why(of(world, "t1")["tries"][0]) == "swarms.try.silent" and order not in world.here.live
+    used = world.swarm().wire()["used"]  # it never said what it used: all of its share counts, and says so
+    assert used["assumed"] == share <= used["tokens"]
 
 
 # --- what is in the way -------------------------------------------------------------------------------------
