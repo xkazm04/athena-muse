@@ -212,7 +212,7 @@ const WAYS = {
 };
 /** Commands of the shell, asked for from inside a page: none may answer. */
 const COMMANDS = {
-  daemon_info: "{}", daemon_retry: "{}", page_walls: "{}", tray_words: `{ words: {} }`, toggle_athena: "{}", browser_reply: `{ id: "x", value: "x" }`,
+  daemon_info: "{}", daemon_retry: "{}", open_link: `{ url: "http://127.0.0.1:" + T + "/linked" }`, page_walls: "{}", tray_words: `{ words: {} }`, toggle_athena: "{}", browser_reply: `{ id: "x", value: "x" }`,
   "plugin:window|close": `{ label: "main" }`, "plugin:window|minimize": `{ label: "main" }`, "plugin:opener|open_url": `{ url: "http://127.0.0.1:" + T + "/opened" }`, "plugin:notification|notify": `{ options: { title: "x" } }`,
   "plugin:event|emit": `{ event: "x", payload: "x" }`, "plugin:global-shortcut|register": `{ shortcuts: ["Ctrl+Alt+Shift+F11"], handler: "__CHANNEL__:1" }`,
 };
