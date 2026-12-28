@@ -1247,6 +1247,11 @@
   opacity: 0;
 }
 
+/* what is looked for is not in it */
+[data-lumen] .lm-pp-projects-two__lines g[data-dark]:not([data-seen]) {
+  opacity: 0.35;
+}
+
 [data-lumen] .lm-pp-projects-two__lines path {
   fill: none;
   stroke: var(--lm-mt-cool);

@@ -80,6 +80,8 @@ function Whole({ groups, board, onNear }: { groups: readonly Group[]; board: Boa
   }, [ref]);
   const shade = useId();
   const kind = at !== null ? all.ways.find((way) => way.group.items.some((i) => i.id === at))?.group.name : over;
+  // one kind is meant: the others step back; and so do, while something is looked for, the kinds it is not in
+  const back = ({ group }: Way) => (kind ?? null) !== null ? kind !== group.name : !!lit && !group.items.some((i) => lit.has(i.id));
   return (
     <>
       <div className="lm-pp-projects-one__ends" aria-hidden="true">
@@ -94,7 +96,7 @@ function Whole({ groups, board, onNear }: { groups: readonly Group[]; board: Boa
             <stop offset="1" />
           </linearGradient>
           {all.ways.map((way) => (
-            <g key={way.group.name} data-back={kind !== null && kind !== undefined && kind !== way.group.name ? "" : undefined}>
+            <g key={way.group.name} data-back={back(way) ? "" : undefined}>
               {way.strands.map((s) => (
                 <Road key={s.item.id} strand={s} way={way} all={all} x={x} shade={shade} at={at === s.item.id} dim={!!lit && !lit.has(s.item.id)} light={lightOf(s.item, now)} />
               ))}
@@ -105,7 +107,7 @@ function Whole({ groups, board, onNear }: { groups: readonly Group[]; board: Boa
           ))}
         </svg>
         {all.ways.map((way) => (
-          <section key={way.group.name} className="lm-pp-projects-one__way" aria-label={groupWord(way.group.name)} data-back={kind !== null && kind !== undefined && kind !== way.group.name ? "" : undefined}>
+          <section key={way.group.name} className="lm-pp-projects-one__way" aria-label={groupWord(way.group.name)} data-back={back(way) ? "" : undefined}>
             <span className="lm-pp-projects-one__lane" data-group={way.group.name || undefined} style={{ insetBlockStart: way.from, blockSize: way.to - way.from }} />
             <button type="button" className="lm-pp-projects-one__kind" data-group={way.group.name} aria-label={t("pp.projects.near", { name: groupWord(way.group.name), n: way.group.items.length })} style={{ transform: `translate(${mirror ? w - all.parts + 14 : edgeOf(w)}px, ${way.mid}px) translate(0, -50%)`, inlineSize: all.parts - edgeOf(w) - 14 }} onClick={() => onNear(way.group.name)}>
               <span dir={mirror ? "rtl" : "ltr"}>

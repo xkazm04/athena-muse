@@ -111,6 +111,8 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
     if (at !== null && close) return board.open(at, document.querySelector(`[data-project="${CSS.escape(at)}"]`));
     if (!close && over !== null) onNear(over);
   });
+  /** Something is looked for, and it is not in this one. */
+  const dark = (group: Group) => !!lit && !group.items.some((i) => lit.has(i.id));
   const her = useHer((s) => s.her);
   // the ground leans with the hand, the nearer the further: it is the only thing that moves by itself here
   const ground = useRef<HTMLDivElement>(null);
@@ -127,7 +129,6 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
       // all of it stands by the window's own left; the words in it are read their own way
       dir="ltr"
       data-near={close ? "" : undefined}
-      data-lit={lit ? "" : undefined}
       data-means={at !== null || (over !== null && !close) ? "" : undefined}
       onWheel={wheel}
       onPointerMove={look}
@@ -142,7 +143,7 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
       </div>
       <svg className="lm-pp-projects-two__lines" aria-hidden="true">
         {parts.map((part) => (
-          <Lines key={part.name} part={part} box={part === far && close ? close.box : middle ? away(part.box, middle) : part.box} near={part === far} gone={!!close && part !== far} seen={over === part.name || part === far} />
+          <Lines key={part.name} part={part} box={part === far && close ? close.box : middle ? away(part.box, middle) : part.box} near={part === far} gone={!!close && part !== far} dark={!close && dark(groups.find((g) => g.name === part.name)!)} seen={over === part.name || part === far} />
         ))}
       </svg>
       {groups.map((group) => {
@@ -150,7 +151,7 @@ function Sky({ board, near, onNear }: { board: Board; near: string | null; onNea
         if (!part) return null;
         const is = part === far && close ? close : part;
         const gone = !!close && part !== far;
-        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && over !== null && over !== group.name} hushed={(id) => !lit && over !== group.name && (order.get(id) ?? 0) >= SAID_MOST} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
+        return <Constellation key={group.name} group={group} part={is} board={board} at={at} gone={gone} back={!close && (over !== null ? over !== group.name : dark(group))} hushed={(id) => !lit && over !== group.name && (order.get(id) ?? 0) >= SAID_MOST} from={gone ? middle : undefined} onNear={() => onNear(near === group.name ? null : group.name)} />;
       })}
       {close ? <Leaders part={close} group={open!} at={at} /> : null}
       {close ? <Ways board={board} places={places} near={near!} onNear={onNear} /> : null}
@@ -179,12 +180,12 @@ const Ground = memo(function Ground({ w, h, near }: { w: number; h: number; near
 });
 
 /** The lines of a constellation, the small stars at the joints nobody has a project in, and the breath of the thing. */
-function Lines({ part, box, near, gone, seen }: { part: Part; box: Box; near: boolean; gone: boolean; seen: boolean }) {
+function Lines({ part, box, near, gone, dark, seen }: { part: Part; box: Box; near: boolean; gone: boolean; dark: boolean; seen: boolean }) {
   if (!part.figure) return null;
   const { path, breath, joints } = figureOf(part.figure);
   const free = joints.slice(part.stars.length).map(([x, y]) => `M${x * FIELD.w} ${y * FIELD.h}h0`).join("");
   return (
-    <g data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-seen={seen ? "" : undefined} style={{ transform: `translate(${box.x + box.w / 2}px, ${box.y + box.h / 2}px) rotate(${near ? 0 : part.tilt}deg) scale(${box.w / FIELD.w}, ${box.h / FIELD.h}) translate(${-FIELD.w / 2}px, ${-FIELD.h / 2}px)` }}>
+    <g data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-dark={dark ? "" : undefined} data-seen={seen ? "" : undefined} style={{ transform: `translate(${box.x + box.w / 2}px, ${box.y + box.h / 2}px) rotate(${near ? 0 : part.tilt}deg) scale(${box.w / FIELD.w}, ${box.h / FIELD.h}) translate(${-FIELD.w / 2}px, ${-FIELD.h / 2}px)` }}>
       <path data-is="breath" d={breath} />
       <path data-is="line" d={path} />
       <path data-is="joint" d={free} />
