@@ -165,6 +165,8 @@
 /* A project's own colour, from its hue (SpaceSummary.hue): its dot in the bar and the places. */
 [data-lumen] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 200) 85% 70%);
+  /* where ten of them stand side by side: all equally light, so that none shines louder than the others */
+  --lm-area: oklch(from var(--lm-project) 0.76 0.105 h);
 }
 
 /* A project's tint, from the same hue: on its own stages the accents are the project's, as the prototype
@@ -290,6 +292,7 @@
 
 [data-lumen][data-palette="pearl"] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 200) 55% 36%);
+  --lm-area: oklch(from var(--lm-project) 0.5 0.115 h);
 }
 
 /* Pearl on a project's page comes only with a look that carries it (ADR NEXT-n: projects otherwise keep
@@ -398,6 +401,7 @@
 
 [data-lumen][data-palette="dune"] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 40) 70% 72%);
+  --lm-area: oklch(from var(--lm-project) 0.77 0.095 h);
 }
 
 [data-lumen][data-palette="dune"][data-tint] {
@@ -492,6 +496,10 @@
  * grounds are the ones her eleven forms were drawn on. A light that is about to come glows on the line first
  * (--lm-mt-to-*): bright on a dark page, like ink on paper. */
 [data-lumen] {
+  /* what is hers on the map, and the light behind its middle: without a form of hers Home's own cool one, and none */
+  --lm-mt-her: var(--lm-mt-cool);
+  --lm-mt-her-1: transparent;
+  --lm-mt-her-2: transparent;
   --lm-mt-bg: #04060c;
   --lm-mt-ink: #eff4ff;
   --lm-mt-dim: rgba(212, 225, 255, 0.7);
@@ -525,6 +533,18 @@
   --lm-mt-day-bg: #f4f0e8;
   --lm-mt-day-ink: #0b2227;
   --lm-mt-day-line: #0d5d64;
+}
+
+/* An area of a design on the map: its line, the light along it, its name. From the area's own hue. */
+[data-lumen] [data-area-hue] {
+  --lm-mt-area: oklch(0.74 0.11 var(--lm-hue));
+  --lm-mt-area-hot: oklch(0.86 0.08 var(--lm-hue));
+  --lm-mt-area-name: color-mix(in oklab, var(--lm-mt-hot) 38%, oklch(0.78 0.13 var(--lm-hue)));
+}
+[data-lumen][data-palette="pearl"] [data-area-hue] {
+  --lm-mt-area: oklch(0.5 0.1 var(--lm-hue));
+  --lm-mt-area-hot: oklch(0.4 0.1 var(--lm-hue));
+  --lm-mt-area-name: oklch(0.4 0.1 var(--lm-hue));
 }
 
 [data-lumen][data-palette="dune"] {
@@ -633,8 +653,9 @@
   --lm-hue-now: oklch(0.84 0.1 var(--lm-hue-at, 210));
 }
 
-/* Her form is the light behind everything: the aurora, the dots, the scrollbars and the ring she stands in,
- * and nothing else (gates/worn.test.ts holds the list). The three hues and how strongly they are coloured come
+/* Her form is the light behind everything: the aurora, the dots, the scrollbars and the ring she stands in; on the map of a
+ * design a dim light behind its middle, the two lines at its title and what is hers on it (ADR 0175); and nothing else
+ * (gates/worn.test.ts holds the list). The three hues and how strongly they are coloured come
  * from her (avatar/tones.ts); lightness and strength are the palette's own three lights. */
 [data-lumen][data-her] {
   --lm-aurora-1: oklch(0.31 calc(0.115 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.85);
@@ -643,6 +664,9 @@
   --lm-dots: oklch(0.96 calc(0.04 * var(--lm-her-c, 1)) var(--lm-her-3, 212) / 0.075);
   --lm-scroll: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.22);
   --lm-scroll-hover: oklch(0.81 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.42);
+  --lm-mt-her: oklch(0.85 calc(0.1 * var(--lm-her-sign-c, 1)) var(--lm-her-sign, 212));
+  --lm-mt-her-1: oklch(0.44 calc(0.15 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.36);
+  --lm-mt-her-2: oklch(0.46 calc(0.15 * var(--lm-her-c, 1)) var(--lm-her-2, 286) / 0.17);
 }
 
 [data-lumen][data-palette="pearl"][data-her] {
@@ -652,6 +676,9 @@
   --lm-dots: oklch(0.3 calc(0.05 * var(--lm-her-c, 1)) var(--lm-her-3, 70) / 0.09);
   --lm-scroll: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.25);
   --lm-scroll-hover: oklch(0.5 calc(0.07 * var(--lm-her-c, 1)) var(--lm-her-1, 88) / 0.45);
+  --lm-mt-her: oklch(0.46 calc(0.1 * var(--lm-her-sign-c, 1)) var(--lm-her-sign, 212));
+  --lm-mt-her-1: oklch(0.84 calc(0.09 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.5);
+  --lm-mt-her-2: oklch(0.86 calc(0.08 * var(--lm-her-c, 1)) var(--lm-her-2, 286) / 0.3);
 }
 
 [data-lumen][data-palette="dune"][data-her] {
@@ -661,6 +688,9 @@
   --lm-dots: oklch(0.88 calc(0.06 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.07);
   --lm-scroll: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.22);
   --lm-scroll-hover: oklch(0.83 calc(0.1 * var(--lm-her-c, 1)) var(--lm-her-3, 82) / 0.42);
+  --lm-mt-her: oklch(0.87 calc(0.09 * var(--lm-her-sign-c, 1)) var(--lm-her-sign, 212));
+  --lm-mt-her-1: oklch(0.44 calc(0.11 * var(--lm-her-c, 1)) var(--lm-her-1, 270) / 0.36);
+  --lm-mt-her-2: oklch(0.46 calc(0.11 * var(--lm-her-c, 1)) var(--lm-her-2, 286) / 0.17);
 }
 
 /* When another of her stands there, she comes first, and her light goes over the page behind her once she is there:

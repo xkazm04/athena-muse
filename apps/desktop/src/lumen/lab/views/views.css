@@ -1,0 +1,33 @@
+/* The choice between the views of a design, at the start of the line under it. */
+
+[data-lumen] .lm-lab-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-lab-switch > button {
+  padding: 2px 10px;
+  border-radius: 7px;
+  font: 500 var(--lm-fs-meta) / 1.4 var(--lm-sans);
+  color: var(--lm-ink3);
+  transition: background-color 160ms var(--lm-ease);
+}
+
+[data-lumen] .lm-lab-switch > button:hover {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-lab-switch > button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--lm-a1) 24%, transparent);
+  color: var(--lm-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lab-switch > button {
+    transition: none;
+  }
+}

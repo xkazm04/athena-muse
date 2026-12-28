@@ -3,8 +3,8 @@
 // keeps where the person stands and nothing else: every act is a callback, and every change comes back as a
 // new lab. Escape steps back through the shell's own layers, so it closes a sheet or a popover first.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type WheelEvent } from "react";
-import type { Lab, LabAsk, LabOption, LabRound } from "../../lib/contract";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type WheelEvent } from "react";
+import type { Lab, LabAsk, LabChange, LabOption, LabRound } from "../../lib/contract";
 import { t, useLocale } from "../locale/t";
 import { useBackHandler } from "../shell/api";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
@@ -12,21 +12,36 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
+import { walk } from "./mind/walk";
 import { LooksPage } from "./LooksPage";
-import { ALL, OUT, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
+import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
 import { IdeaPage, OutPage, PointPage } from "./PointPage";
-import { doingWords, roundWords } from "./words";
+import { useAgain } from "./views/again";
+import { Beginning } from "./views/Beginning";
+import { Guard } from "./views/Guard";
+import { hold } from "./views/hand";
+import type { ListOf } from "./views/names";
+import { NamesPage } from "./views/NamesPage";
+import { reachOf } from "./views/reach";
+import { show, Switch, useView } from "./views/Switch";
+import { wouldOf } from "./views/would";
+import { roundWords } from "./words";
 import "./lab.css";
 
 /** Ms the pointer rests on the line about drafts before those that gave way come back: passing over it moves nothing. */
 const DWELL = 200;
 const NOTHING: readonly string[] = [];
 const NOBODY = () => undefined;
+const REFUSED = async () => null;
+/** Read when they are first shown: the cards need neither. */
+const CanvasView = lazy(() => import("./views/CanvasView").then((m) => ({ default: m.CanvasView })));
 /** The shell's layer an open page stands on. */
 const LAYER = "lab";
 /** Px of the question's panel: a need's own (needs.css `--lm-dc-dock`), so a question looks the same in both. */
 export const DOCK = 372;
+/** The page beside its card on the canvas: its part of what is free, and the least and most px of it. */
+const PAGE = { part: 0.5, least: 470, most: 640 };
 /** Px of a wheel's turn that make one step in or out, and ms before the next: one flick is one step. */
 const WHEEL_STEP = 60;
 const WHEEL_REST = 420;
@@ -49,6 +64,8 @@ export interface LabStageProps {
   before?: Lab;
   /** The points the option pointed at would change; null while none is. */
   offer?: readonly string[] | null;
+  /** The person is answering part by part: the panel does not make itself small for the cards' names meanwhile. */
+  stays?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
   onOver?: (option: string | null) => void;
@@ -66,12 +83,22 @@ export interface LabStageProps {
   onIdea?: (id: string, take: boolean) => void;
   /** Puts a point or an idea into the question box. */
   onAbout?: (id: string) => void;
+  /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
+  onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
+  /** Her question, answered in the person's own words in the panel, or put away for now. */
+  onOwn?: () => void;
+  onLater?: () => void;
+  onPart?: (part: string, take: boolean) => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
   /** Asks for something back that was taken out. */
   onBack?: (id: string) => void;
   /** Before anything is drawn: what she is on, in place of its bare words. */
   begin?: ReactNode;
   /** Under the canvas: what the panel says while it is open, and what it does not say at all. */
   brief?: (panel: boolean) => ReactNode;
+  /** Her answer in writing, over that line and under the map, while the panel that has it is small. */
+  answer?: ReactNode;
 }
 
 /** The size of the stage, of the line under the canvas and of the app's letters, as they change. */
@@ -102,7 +129,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -110,7 +137,11 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   // ---------- the question's panel ----------
   const [open, setOpen] = useState<boolean | null>(start);
   const [besideFits, setBesideFits] = useState(true);
-  const docked = !!panel && (open ?? besideFits);
+  // the cards need the whole width for their names; on the map her question has its own branch, and the map the width.
+  // Before anything is drawn there is no such branch, and she asks in her panel
+  const view = useView((s) => s.view);
+  const cards = view === "cards";
+  const docked = !!panel && (open ?? (lab.areas.length ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);
@@ -120,9 +151,12 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   // the pictures go with their question
   const at = level.at === "looks" && level.id !== ask?.id ? ALL : standing(lab, level);
   const back = useRef<string | null>(null);
+  // the pages stepped through since the canvas: each one goes back to the one it was opened from
+  const [trail, setTrail] = useState<readonly Level[]>([]);
   // the last round is lit until the next thing the person does
   const [seen, setSeen] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
+  const [picks, setPicks] = useState<string | null>(null);
   // every draft: lit while the line that counts them is pointed at, and shown for as long as it is pressed
   const [drafts, setDrafts] = useState(false);
   const [held, setHeld] = useState(false);
@@ -143,16 +177,33 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
     },
     [last],
   );
+  const onward = useCallback(
+    (to: Level) => {
+      // from one point's page to another's is a step aside: the way back stays where the reading began
+      if (!(at.at === "point" && to.at === "point")) setTrail((t) => (at.at === "all" ? [] : [...t.slice(-20), at]));
+      go(to);
+    },
+    [at, go],
+  );
+  useEffect(() => {
+    if (level.at === "all") setTrail((t) => (t.length ? [] : t));
+  }, [level.at]);
   const into = useCallback(
     (id: string) => {
       const to = intoFrom(lab, at, id.replace(/^more:/, ""));
       if (levelKey(to) === levelKey(at)) return;
       back.current = id;
-      go(to);
+      onward(to);
     },
-    [lab, at, go],
+    [lab, at, onward],
   );
-  const out = useCallback(() => go(outOf(lab, at)), [lab, at, go]);
+  // from the cards a page steps out to its card; from the other views, and from a list, to where it was opened
+  const from_ = cards && !trail.some((l) => l.at === "list") ? outOf(lab, at) : standing(lab, trail[trail.length - 1] ?? ALL);
+  const out = useCallback(() => {
+    setTrail((t) => t.slice(0, -1));
+    go(from_);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a level is what its key says
+  }, [levelKey(from_), go]);
 
   // ---------- the pictures of a question about looks ----------
   // where the keyboard goes back to: null when the page opened by itself
@@ -194,7 +245,7 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   }, [large, root]);
   // Escape comes through the shell's layers: a page to its card here, a card to the canvas as the layer closes
   useBackHandler((id) => {
-    if (id !== LAYER || outOf(lab, at).at === "all") return false;
+    if (id !== LAYER || from_.at === "all") return false;
     out();
     return true;
   });
@@ -237,6 +288,7 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   const wheel = useRef({ turned: 0, until: 0, at: 0 });
   const onWheel = (e: WheelEvent<HTMLElement>) => {
     if (e.ctrlKey || e.metaKey || !e.deltaY || (e.target as HTMLElement).closest(".lm-lab-dock")) return;
+    if (!cards && !under) return; // the other views have their own use for it
     // a page too long for its place scrolls first
     if ((e.target as HTMLElement).closest("[data-scroll]")) return;
     const w = wheel.current;
@@ -260,10 +312,29 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   // ---------- what is marked ----------
   // an idea pointed at, or read, underlines what it would change as an option does
   const idea = at.at === "idea" ? ideaOf(lab, at.id) : pointed ? ideaOf(lab, pointed) : undefined;
-  const would = idea?.touches ?? (docked ? offer : null);
-  const asking = docked ? (ask?.touches ?? null) : null;
+  const would = idea?.touches ?? (docked || !cards ? offer : null);
+  const asking = docked || !cards ? (ask?.touches ?? null) : null;
   const fresh = made && last !== seen ? made.changed : null;
   const marks = useMemo(() => marksOf(lab, { asking, offer: would, fresh }), [lab, asking, would, fresh]);
+
+  // ---------- for the other views: the links followed all the way, and what a choice would do ----------
+  const reach = useMemo(() => reachOf(lab), [lab]);
+  const { again, was } = useAgain(lab, reach, !cards);
+  const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
+  const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
+  const changes = idea?.changes ?? (docked || !cards ? ask?.options.find((o) => o.id === over)?.changes : undefined);
+  // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
+  const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
+  const chosen = picks && (lab.points.some((p) => p.id === picks) || lab.areas.some((a) => a.id === picks) || lab.ideas.some((i) => i.id === picks)) ? picks : null;
+  const opened = useCallback(
+    (id: string) => {
+      back.current = id;
+      const point = lab.points.some((p) => p.id === id);
+      onward(point ? { at: "point", id } : ideaOf(lab, id) ? { at: "idea", id } : { at: "area", id });
+    },
+    [lab, onward],
+  );
+  const outWords = from_.at === "all" ? (cards ? undefined : t("lab.out.view")) : from_.at === "list" ? t("lab.out.list") : from_.at === "area" ? t("lab.out.area", { area: areaOf(lab, from_.id)?.name ?? "" }) : t("lab.out.view");
 
   // one line after each round, heard and not seen: what changed, with names
   const [heard, setHeard] = useState("");
@@ -282,16 +353,72 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   }, [waiting]);
 
   const empty = !lab.areas.length;
+  // on the canvas a page about one thing stands beside it; the others have all of what is free
+  const free = docked ? beside : roomOf(size.width);
+  const about = !cards && (at.at === "point" || at.at === "area" || at.at === "idea") ? at.id : null;
+  const [side, setSide] = useState<"left" | "right">("right");
+  const pageWide = free ? Math.round(Math.min(free.width, PAGE.most, Math.max(PAGE.least, free.width * PAGE.part))) : 0;
+  const paged = about && free ? { width: pageWide, height: free.height } : room;
   const place = docked ? size.width - DOCK - size.gap : size.width;
   return (
-    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-empty={empty ? "" : undefined} style={{ "--lm-lab-dock": `${DOCK}px` } as CSSProperties} onWheel={onWheel}>
+    <div ref={root} className="lm-lab" data-docked={docked ? "" : undefined} data-canvas={cards ? undefined : ""} data-empty={empty ? "" : undefined} data-page={about ? side : undefined} style={{ "--lm-lab-dock": `${DOCK}px`, "--lm-lab-page": `${pageWide}px`, "--lm-lab-free": `${free?.width ?? 0}px`, "--lm-lab-high": `${size.height}px` } as CSSProperties} onWheel={onWheel}>
       <i ref={em} className="lm-lab-em" aria-hidden="true" />
       <i ref={face} className="lm-lab-face" aria-hidden="true">
         0123456789
       </i>
       <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
         {empty ? (
-          <Beginning lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
+          <Beginning on={view} lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
+        ) : !cards ? (
+          <Guard key={view} onBroken={() => show("cards")}>
+            <Suspense fallback={null}>
+              <CanvasView
+                lab={lab}
+                reach={reach}
+                marks={marks}
+                ask={ask}
+                answering={picked}
+                over={over ?? null}
+                onOver={onOver ?? NOBODY}
+                onAnswer={onPick ?? NOBODY}
+                onOwn={() => {
+                  onOwn?.();
+                  if (!docked) unfold();
+                }}
+                onLater={onLater ?? NOBODY}
+                onPart={onPart ?? NOBODY}
+                would={does}
+                fresh={fresh}
+                before={before}
+                again={again}
+                was={was}
+                room={room}
+                floor={size.floor}
+                turn={turn}
+                docked={docked}
+                under={under}
+                page={about}
+                pageWide={pageWide}
+                onSide={setSide}
+                waits={waits}
+                drafts={waiting && (drafts || held)}
+                back={back}
+                pointed={pointed}
+                onPoint={setPointed}
+                picked={chosen}
+                onPick={setPicks}
+                onOpen={opened}
+                onChange={onChange ?? REFUSED}
+                onUndo={onUndo ?? NOBODY}
+                onRedo={onRedo ?? NOBODY}
+                onKeep={onKeep ?? NOBODY}
+                onIdea={onIdea ?? NOBODY}
+                onAbout={onAbout ?? NOBODY}
+                onHolds={holds}
+                onList={list}
+              />
+            </Suspense>
+          </Guard>
         ) : (
           <Canvas
             lab={lab}
@@ -314,11 +441,13 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
           />
         )}
         {at.at === "area" ? (
-          <AreaPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} focus={back.current ?? undefined} onInto={into} onOut={out} onKeep={onKeep} picture={picture} />
+          <AreaPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={paged} turn={turn} focus={back.current ?? undefined} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} picture={picture} />
+        ) : at.at === "list" ? (
+          <NamesPage key={levelKey(at)} lab={lab} reach={reach} again={again} was={was} of={at.of} room={room} turn={turn} waits={waits} focus={back.current ?? undefined} onInto={opened} onOut={out} outWords={outWords} onHolds={holds} onKeep={onKeep} onIdea={onIdea} onChange={onChange} />
         ) : at.at === "point" ? (
-          <PointPage key={levelKey(at)} lab={lab} id={at.id} marks={marks} room={room} turn={turn} onInto={into} onOut={out} onKeep={onKeep} onAbout={onAbout} />
+          <PointPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} marks={marks} room={paged} turn={turn} onInto={into} onOut={out} outWords={outWords} onKeep={onKeep} onAbout={onAbout} />
         ) : at.at === "idea" ? (
-          <IdeaPage key={levelKey(at)} lab={lab} id={at.id} room={room} turn={turn} onOut={out} onIdea={onIdea} onAbout={onAbout} />
+          <IdeaPage key={levelKey(at)} lab={lab} floor={size.floor} id={at.id} room={paged} turn={turn} onOut={out} outWords={outWords} onIdea={onIdea} onAbout={onAbout} />
         ) : at.at === "out" ? (
           <OutPage key={levelKey(at)} lab={lab} room={room} turn={turn} onOut={out} onBack={onBack} />
         ) : at.at === "looks" && picture ? (
@@ -326,6 +455,7 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
         ) : null}
       </div>
       <div ref={foot} className="lm-lab-under">
+        {docked ? null : answer}
         <Foot
           lab={lab}
           marks={marks}
@@ -333,8 +463,12 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
           pointed={pointed}
           empty={empty}
           quiet={under}
+          view={<Switch />}
+          plain={!cards}
           onDrafts={setDrafts}
           held={held}
+          again={again.size}
+          onList={cards ? undefined : (of) => walk(of) === false && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);
@@ -349,24 +483,6 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
       <p className="lm-lab-sr" role="status">
         {heard}
       </p>
-    </div>
-  );
-}
-
-/** Nothing is drawn yet: what the person wrote stands where the design will, and what happens next is said.
- *  Before the first question it is already as wide as beside it, so nothing moves as that one comes. */
-function Beginning({ lab, width, now, asked }: { lab: Lab; width?: number; now?: ReactNode; asked: boolean }) {
-  const waits = lab.doing.length > 0 && !asked;
-  return (
-    <div className="lm-lab-begin" data-waits={waits ? "" : undefined} style={width && width > 0 ? { inlineSize: `${width}px` } : undefined}>
-      <h2 className="lm-lab-begin__said" dir="auto">
-        {lab.sentence}
-      </h2>
-      <i className="lm-lab-begin__rule" aria-hidden="true" />
-      <div className="lm-lab-begin__under">
-        {asked ? null : now !== undefined ? now : waits ? <p className="lm-lab-begin__now">{doingWords(lab, lab.doing[0]!)}</p> : null}
-        <p className="lm-lab-begin__next">{t(waits ? "lab.begin.wait" : "lab.empty")}</p>
-      </div>
     </div>
   );
 }
