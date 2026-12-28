@@ -36,7 +36,7 @@ MODULES: tuple[QuestionModule, ...] = typing.get_args(QuestionModule)
 INTAKES: tuple[IntakeMode, ...] = typing.get_args(IntakeMode)
 ARCHETYPES: tuple[Archetype, ...] = typing.get_args(Archetype)
 #: The engine's own kinds; the others are registered by an intake and draw `material`.
-OWN_KINDS = ("choice", "multi", "scale", "assume")
+OWN_KINDS = ("choice", "multi", "scale", "assume", "words")
 
 
 def many(kind: str, material: object = None) -> bool:

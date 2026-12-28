@@ -1,0 +1,212 @@
+// What the frame is made of, piece by piece: who may speak on the private line and what is taken off it, which press
+// counts, when a page hangs, whose the keyboard is, and the files that leave.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { slotsOf } from "../../locale/check";
+import { frame as ar } from "../../locale/ar.frame";
+import { frame as en } from "../../locale/en.frame";
+import { hangs, pulse, SILENT_MS } from "./alive";
+import { MARKS } from "./door";
+import { calendarFile, tableFile } from "./files";
+import { keepKeyboard, keepWindow, typeInto } from "./guard";
+import { lineTo, Presses, read, type Heard } from "./line";
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe("what a page may say", () => {
+  const act = { id: 1, type: "act", press: 3, put: [{ kind: "exam", key: "law", fields: { done: 8 }, more: 1 }] };
+  it("is read by its shape and nothing beside it comes along", () => {
+    expect(read(act)).toEqual({ type: "act", id: 1, press: 3, put: [{ kind: "exam", key: "law", fields: { done: 8 } }], keep: [], remove: [], asks: [] });
+    expect(read({ ...act, put: [{ kind: "exam:law", key: "x\ny" }] })).toBeNull();
+    for (const no of [null, "act", [], {}, { type: "act" }, { id: 1, type: "daemon_info" }, { id: "1", type: "alive" }, { id: 1, type: "act", put: [] }, { id: 1, type: "stray", key: "F5" }, { id: 1, type: "past", of: "x", x: 1, y: 1 }]) expect(read(no)).toBeNull();
+  });
+  it("a calendar holds days and no other words where a day stands", () => {
+    const m = read({ id: 1, type: "out", press: 1, as: "calendar", name: "Rounds", days: [{ title: "Eva", day: "2027-01-12", time: "08:30", minutes: 20 }, { title: "x", day: "tomorrow" }, { title: "y", day: "2027-99-99" }, { title: "z", day: "2027-01-13", time: "99:00" }] });
+    expect(m).toMatchObject({ leaving: { days: [{ title: "Eva", day: "2027-01-12", time: "08:30", minutes: 20 }, { title: "z", day: "2027-01-13" }] } });
+  });
+});
+
+describe("a press", () => {
+  const live = (active: boolean) => new Presses(() => active, () => performance.now());
+  it("is good once for an act and once for a wish", async () => {
+    const p = live(true);
+    p.heard(1);
+    expect([await p.take(1, "act"), await p.take(1, "act"), await p.take(1, "wish"), await p.take(1, "wish")]).toEqual([true, false, true, false]);
+  });
+  it("counts only when the browser vouches for it, and no number counts twice", async () => {
+    const no = live(false);
+    no.heard(1);
+    expect(await no.take(1, "act")).toBe(false);
+    const p = live(true);
+    p.heard(5);
+    p.heard(4);
+    p.heard(5);
+    expect([await p.take(4, "act"), await p.take(5, "act"), await p.take(5, "act"), await p.take(6, "act")]).toEqual([false, true, false, false]);
+  });
+  it("is over after a minute", async () => {
+    let now = 0;
+    const p = new Presses(() => true, () => now);
+    p.heard(1);
+    now = 61_000;
+    expect(await p.take(1, "act")).toBe(false);
+  });
+});
+
+describe("the private line", () => {
+  const door = (frame: HTMLIFrameElement, over: Partial<MessageEventInit> = {}) => {
+    const c = new MessageChannel();
+    const e = new MessageEvent("message", { data: { athena: 1, type: "door", bridge: 1 }, origin: "null", source: frame.contentWindow, ...over });
+    Object.defineProperty(e, "ports", { value: [c.port2] });
+    window.dispatchEvent(e);
+    return c.port1;
+  };
+  it("belongs to the first door of its own frame, from a page that has no origin", async () => {
+    const [mine, other] = [document.createElement("iframe"), document.createElement("iframe")];
+    document.body.append(mine, other);
+    const heard: Heard[] = [];
+    const line = lineTo(mine, (m) => heard.push(m));
+    const stranger = door(other), open = door(mine, { origin: "http://localhost" }), port = door(mine), second = door(mine);
+    for (const [n, p] of [stranger, open, port, second].entries()) p.postMessage({ id: n, type: "alive" });
+    port.postMessage({ id: 9, type: "nothing we know" });
+    await vi.waitFor(() => expect(heard).toEqual([{ type: "alive", id: 2 }]));
+    line.end();
+    for (const p of [stranger, open, port, second]) p.close();
+  });
+});
+
+describe("a page that hangs", () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] }));
+  it("is noticed within three seconds of its last sign, once", () => {
+    const said = vi.fn();
+    const p = pulse(said);
+    for (let i = 0; i < 10; i++) {
+      vi.advanceTimersByTime(500);
+      p.beat();
+    }
+    expect(said).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SILENT_MS + 500);
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(SILENT_MS + 500).toBeLessThan(3000);
+    vi.advanceTimersByTime(10_000);
+    expect(said).toHaveBeenCalledTimes(1);
+  });
+  it("is not said to hang while the window is hidden", () => {
+    const said = vi.fn(), hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    pulse(said);
+    vi.advanceTimersByTime(60_000);
+    expect(said).not.toHaveBeenCalled();
+    hidden.mockRestore();
+  });
+  it("is opened again the first time, and given up the second time within ten minutes", () => {
+    expect([hangs("a:1", 0), hangs("b:1", 0), hangs("a:1", 60_000), hangs("a:1", 120_000)]).toEqual([false, false, true, false]);
+    expect(hangs("b:1", 11 * 60_000)).toBe(false);
+  });
+});
+
+describe("whose the keyboard is", () => {
+  const setUp = () => {
+    const box = document.createElement("input"), frame = document.createElement("iframe");
+    document.body.append(box, frame);
+    const yours = vi.fn(), k = keepKeyboard(frame, yours);
+    const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")));
+    return { box, frame, yours, k, taken };
+  };
+  it("goes back to where it was when the page takes it, and a letter that went astray with it", () => {
+    const { box, k, taken } = setUp();
+    box.value = "wher";
+    box.focus();
+    const typed = vi.fn();
+    box.addEventListener("input", typed);
+    taken();
+    expect(document.activeElement).toBe(box);
+    k.stray("e");
+    expect([box.value, typed.mock.calls.length]).toEqual(["where", 1]);
+    k.stray("Backspace");
+    expect(box.value).toBe("wher");
+    k.stray("Enter"); // nothing is ever sent by a letter that went astray
+    expect(box.value).toBe("wher");
+    k.end();
+  });
+  it("is the page's after Tab and after a press on it", () => {
+    const { box, frame, yours, k, taken } = setUp();
+    box.focus();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    taken();
+    expect(document.activeElement).toBe(frame);
+    expect(yours).toHaveBeenLastCalledWith(true);
+    k.end();
+    document.body.replaceChildren();
+    const next = setUp();
+    next.box.focus();
+    next.frame.dispatchEvent(new Event("pointerenter"));
+    next.taken();
+    expect(document.activeElement).toBe(next.frame);
+    next.k.end();
+  });
+  it("types where the cursor stands, and not into what cannot be typed in", () => {
+    const f = document.createElement("textarea");
+    document.body.append(f);
+    f.value = "ac";
+    f.setSelectionRange(1, 1);
+    expect([typeInto(f, "b"), f.value, typeInto(document.body, "b"), typeInto(null, "b")]).toEqual([true, "abc", false, false]);
+  });
+});
+
+describe("a file let go in the wrong place", () => {
+  const drop = (type: string, types: string[]) => {
+    const e = new Event(type, { cancelable: true, bubbles: true });
+    Object.defineProperty(e, "dataTransfer", { value: { types, dropEffect: "copy" } });
+    document.body.dispatchEvent(e);
+    return e;
+  };
+  it("opens nothing, and leaves what the window's own parts take and what is dragged within", () => {
+    const end = keepWindow();
+    expect([drop("dragover", ["Files"]).defaultPrevented, drop("drop", ["Files"]).defaultPrevented, drop("drop", ["text/plain"]).defaultPrevented]).toEqual([true, true, false]);
+    const takes = (e: Event) => e.preventDefault();
+    document.body.addEventListener("dragover", takes);
+    const e = drop("dragover", ["Files"]) as Event & { dataTransfer: { dropEffect: string } };
+    expect(e.dataTransfer.dropEffect).toBe("copy");
+    document.body.removeEventListener("dragover", takes);
+    end();
+    expect(drop("drop", ["Files"]).defaultPrevented).toBe(false);
+  });
+});
+
+describe("the files that leave", () => {
+  it("a calendar opens everywhere: whole days end the day after, long lines are folded, nothing ends a line early", () => {
+    let n = 0;
+    const ics = calendarFile([{ title: "Eva, at home; 2nd floor\nBEGIN:VEVENT", day: "2027-01-31" }, { title: "ž".repeat(60), day: "2027-01-12", time: "23:30", minutes: 60 }], new Date("2027-01-11T08:00:00Z"), () => String(++n));
+    const lines = ics.split("\r\n");
+    expect(lines).toContain("DTSTART;VALUE=DATE:20270131");
+    expect(lines).toContain("DTEND;VALUE=DATE:20270201");
+    expect(lines).toContain("DTSTART:20270112T233000");
+    expect(lines).toContain("DTEND:20270113T003000");
+    expect(lines).toContain("SUMMARY:Eva\\, at home\\; 2nd floor\\nBEGIN:VEVENT");
+    expect(lines.filter((l) => l === "BEGIN:VEVENT").length).toBe(2);
+    expect(Math.max(...lines.map((l) => new TextEncoder().encode(l).length))).toBeLessThanOrEqual(75);
+    expect(ics.replaceAll("\r\n ", "")).toContain("ž".repeat(60));
+  });
+  it("a table keeps words as words: no formula, no broken row, and numbers the way they are written there", () => {
+    const csv = tableFile(["name", "owes"], [["=1+1", 1.5], ['Ann "A"\nLee', -3], ["+420 777 123 456", 2], ["@x", 0], ["-5", 1]], ",");
+    expect(csv).toBe('\ufeffname;owes\r\n\'=1+1;1,5\r\n"Ann ""A""\nLee";-3\r\n+420 777 123 456;2\r\n\'@x;0\r\n-5;1\r\n');
+    expect(tableFile(["a"], [["1,5"]])).toBe('\ufeffa\r\n"1,5"\r\n');
+  });
+});
+
+describe("the words inside a page", () => {
+  const bridge = readFileSync(resolve("../../src/athena/pages/frame/bridge.js"), "utf8");
+  const [, body] = /const MARKS = (\{[\s\S]*?\});\n/.exec(bridge)!;
+  const theirs = Object.fromEntries([...body!.matchAll(/(\w+): "([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  it("are the same in the catalog and in the bridge, and each has its Arabic", () => {
+    expect(Object.keys(theirs).sort()).toEqual([...MARKS].sort());
+    for (const name of MARKS) {
+      const key = `frame.page.${name}` as keyof typeof en;
+      expect(en[key], name).toBe(theirs[name]);
+      expect(slotsOf(ar[key as keyof typeof ar] as string), name).toEqual(slotsOf(theirs[name]!));
+    }
+  });
+});

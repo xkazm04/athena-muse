@@ -1,11 +1,16 @@
 """What somebody who does this for a living would ask first: one call of the reader behind the talk (surface
-`trade`). W1.6 builds it from the study's `before.md`."""
+`trade`), told by `trade.md`."""
 
 from __future__ import annotations
 
-from typing import Literal, NotRequired, TypedDict
+from functools import cache
+from importlib import resources
+from typing import Any, Literal, NotRequired, TypedDict
 
-from athena.calls import Call
+from athena.calls import Call, json_values
+
+MOST = 5  # things one reading may name
+WORDS_MAX = 240  # of each line it writes
 
 
 class Missing(TypedDict):
@@ -22,7 +27,39 @@ class Missing(TypedDict):
     usual: NotRequired[str]
 
 
+@cache
+def told() -> str:
+    """The instructions of the call."""
+    return resources.files("athena").joinpath("buildup", "trade.md").read_text(encoding="utf-8")
+
+
 def missing(call: Call, talk: str, day: str) -> list[Missing]:
     """At most five things, the one that changes most first; never a guess about health, rights or a number of
-    the law (W1.6)."""
-    return []
+    the law. The engine that asks nobody misses nothing. EngineError when the call fails."""
+    if call.engine.simulated:
+        return []
+    said = call.ask("reader", told(), f"Today is {day}.\n\n{talk.strip()}", "trade").text
+    found = next((v for v in json_values(said, "missing") if isinstance(v, dict) and "missing" in v), {})
+    raw = found.get("missing")
+    return [m for x in (raw if isinstance(raw, list) else []) if (m := _one(x)) is not None][:MOST]
+
+
+def _one(raw: Any) -> Missing | None:
+    """One of them as it can be used: a question without its words, or a guess without where it is usual,
+    becomes something the page says it does not count."""
+    if not isinstance(raw, dict):
+        return None
+    what, changes, ask, guess, usual = (
+        " ".join(str(raw.get(k) or "").split())[:WORDS_MAX]
+        for k in ("what", "changes", "ask", "guess", "usual")
+    )
+    if not what or not changes:
+        return None
+    out: Missing = {"what": what, "changes": changes, "then": "say"}
+    if raw.get("then") == "ask" and ask:
+        given = raw.get("options")
+        likely = [str(o) for o in given] if isinstance(given, list) else []
+        out = {**out, "then": "ask", "ask": ask, "options": likely}
+    elif raw.get("then") == "guess" and guess and usual:
+        out = {**out, "then": "guess", "guess": guess, "usual": usual}
+    return out

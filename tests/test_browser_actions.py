@@ -102,6 +102,37 @@ def test_a_refusal_from_the_page_leaves_the_card_waiting(disk: Daemon) -> None:
         assert disk.gate.get(card["id"])["state"] == "waiting"
 
 
+@pytest.mark.parametrize("hand", ["page_click", "page_submit", "page_fill", "page_select"])
+def test_an_act_the_page_took_and_never_answered_may_have_happened(disk: Daemon, hand: str) -> None:
+    space = _space(disk, [ORIGIN])
+    more = {"value": "2"} if hand in ("page_fill", "page_select") else {}
+    with FakeShell(disk.relay) as shell:
+        call(disk, space, "page_open", url=f"{ORIGIN}/order")
+        card = call(disk, space, hand, tab=1, ref="ref_a_1", expect="Place order", **more).card
+        assert card
+        shell.refuse[hand] = {"ok": False, "reason": "timeout", "output": "the page did not answer"}
+        with pytest.raises(ApiError, match="it may have happened"):
+            disk.gate.resolve(card["id"], "approve")
+    held = disk.gate.get(card["id"])
+    assert held["state"] == "waiting" and "may have happened" in held["args"]["interrupted"]["why"]
+    receipts = disk.store.query("SELECT outcome FROM receipts WHERE card_id = ?", (card["id"],))
+    assert [r["outcome"] for r in receipts] == ["unknown"]
+
+
+def test_an_act_her_browser_never_took_did_not_happen(disk: Daemon) -> None:
+    space = _space(disk, [ORIGIN])
+    with FakeShell(disk.relay) as shell:
+        call(disk, space, "page_open", url=f"{ORIGIN}/order")
+        card = call(disk, space, "page_click", tab=1, ref="ref_a_1", expect="Place order").card
+        assert card
+        shell.refuse["page_click"] = {"ok": False, "reason": "timeout", "output": "late", "taken": False}
+        with pytest.raises(ApiError, match="late"):
+            disk.gate.resolve(card["id"], "approve")
+    assert "interrupted" not in disk.gate.get(card["id"])["args"]
+    receipts = disk.store.query("SELECT outcome FROM receipts WHERE card_id = ?", (card["id"],))
+    assert [r["outcome"] for r in receipts] == ["failed"]
+
+
 def test_a_signed_download_lands_in_the_projects_files_and_uploads_by_id(
     disk: Daemon, tmp_path: Path
 ) -> None:

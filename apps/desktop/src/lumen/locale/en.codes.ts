@@ -609,6 +609,7 @@ export const codes = {
   "codes.openwork.idea.unmade": "The folder could not be made: {reason}. Nothing was left there.",
   "codes.openwork.idea.left": "The folder could not be made: {reason}. Something of it is still at {folder}. Delete it yourself, or pick another place.",
   "codes.openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+  "codes.openwork.onboard.no_option": "Those words choose none of the options here. Choose one, or say it again.",
   "codes.openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
   "codes.openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
   "codes.openwork.roadmap.review": "A finished piece for that goal waits for your signature. Put it in or leave it out first.",
@@ -808,6 +809,12 @@ export const codes = {
   "codes.own.why.divided": "It would be divided by nothing.",
   "codes.own.why.rule": "It cannot be worked out as it is written.",
   "codes.own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
+  // fill
+  "codes.fill.part.none": "Nothing was said about this yet.",
+  "codes.fill.stopped.closed": "Athena was closed before this was done. What is in stays.",
+  "codes.fill.stopped.engine": "It stopped here: {reason} What is in stays.",
+  "codes.fill.stopped.failed": "Something went wrong on the way. What is in stays.",
+  "codes.fill.cut": { one: "{n} file is long, and only its first part was read into the page.", other: "{n} files are long, and only their first part was read into the page." },
   // consult
   "codes.consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
   "codes.consult.local_project": "This runs on a model on this computer, so its questions stay here.",

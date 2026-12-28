@@ -54,8 +54,6 @@ export function youtubeId(url: string): string | null {
   return id && YT_ID.test(id) ? id : null;
 }
 
-export const embedUrl = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
-
 /** A creator's channel address as a name: its handle ("@lumen-tide"), else its host and path. */
 export function creatorName(key: string | undefined): string {
   if (!key) return "-";

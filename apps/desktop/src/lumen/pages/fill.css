@@ -1,0 +1,235 @@
+/* A page being filled, and where one of its lines comes from: one calm column in the size words are read in. */
+
+[data-lumen] .lm-fi {
+  display: grid;
+  gap: 28px;
+  inline-size: min(680px, 100%);
+  margin-inline: auto;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-fi > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+[data-lumen] .lm-fi h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 500 var(--lm-fs-stat) / 1.25 var(--lm-sans);
+  color: var(--lm-ink);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-fi p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-fi > header p {
+  margin-block-start: 8px;
+}
+
+[data-lumen] .lm-fi .lm-btn {
+  flex: none;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 38px;
+  padding-block: 7px;
+  font-size: var(--lm-fs-read);
+  white-space: normal;
+}
+
+[data-lumen] .lm-fi .lm-link {
+  min-block-size: 28px;
+  padding-inline: 0;
+  margin-inline: 0;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-fi-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-md);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-fi-card h4 {
+  margin: 0;
+  font: 500 var(--lm-fs-read) / 1.4 var(--lm-sans);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-fi-card form {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+[data-lumen] .lm-fi-card > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .lm-fi-what {
+  display: grid;
+  gap: 2px;
+}
+
+[data-lumen] .lm-fi-what b {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: var(--lm-fs-brand);
+  line-height: 1.35;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-quote {
+  margin: 0;
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-fi-quote figcaption {
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .lm-fi-quote blockquote {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-fi-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-fi-field input {
+  inline-size: 220px;
+  min-inline-size: 0;
+  block-size: 38px;
+  padding-inline: 12px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-field);
+  font: 400 var(--lm-fs-lead) / 1 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-field input:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 1px;
+}
+
+[data-lumen] .lm-fi-why {
+  color: color-mix(in oklab, var(--lm-warn) 55%, var(--lm-ink));
+}
+
+[data-lumen] .lm-fi-parts,
+[data-lumen] .lm-fi-whence {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-fi-parts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3ch minmax(0, 1.3fr);
+  align-items: baseline;
+  gap: 16px;
+  padding-block: 12px;
+}
+
+[data-lumen] .lm-fi-parts li + li,
+[data-lumen] .lm-fi-whence li + li {
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-fi-parts b {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-parts b::first-letter,
+[data-lumen] .lm-fi-whence dt::first-letter,
+[data-lumen] .lm-fi-what b::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-fi-parts strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-parts li > span:nth-child(2) {
+  grid-column: 3;
+}
+
+[data-lumen] .lm-fi-parts span,
+[data-lumen] .lm-fi-note {
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .lm-fi-whence li {
+  display: grid;
+  gap: 12px;
+  padding-block: 22px;
+}
+
+[data-lumen] .lm-fi-whence li:first-child {
+  padding-block-start: 0;
+}
+
+[data-lumen] .lm-fi-whence dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+[data-lumen] .lm-fi-whence dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+[data-lumen] .lm-fi-whence dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-fi-whence li[data-draft] dd {
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-fi * {
+    transition: none;
+  }
+}

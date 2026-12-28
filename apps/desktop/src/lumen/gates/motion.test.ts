@@ -28,6 +28,7 @@ const AMBIENT: Record<string, string[]> = {
 const WHILE: Record<string, string[]> = {
   "lumen/consult/consult.css": ["lm-cs-turn"], // another maker's model thinks about a question
   "lumen/her/her.css": ["lm-her-round"], // she works: a light goes round her window in the corner
+  "lumen/interview/interview.css": ["lm-iv-writes"], // she writes down how it counts
   "lumen/journey/archetypes/pipeline.css": ["lm-pp-flow"], // work passing from one stage to the next
   "lumen/journey/journey.css": ["lm-jr-breathe"], // she is thinking about the next step
   "lumen/journey/kinds/calibrate.css": ["lm-cb-pulse"], // the line a question is about

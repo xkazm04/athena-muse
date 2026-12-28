@@ -1,6 +1,5 @@
-// Tracks waiting for the person's verdict. Each has a player (YouTube only, loaded one at a time on a
-// click so the page never opens a row of players at once; any other address is a link out), its title
-// and creator, Keep / Pass / Later, a genre with suggestions from the project's own tracks, and a note.
+// Tracks waiting for the person's verdict. Each has a way to hear it, which opens in the person's own browser: nothing
+// in this window goes to the internet, or a page of hers could go with it (ADR 0170). Then its title and creator, Keep / Pass / Later, a genre with suggestions from the project's own tracks, and a note.
 // A verdict takes the track out in place: the list keeps its height until the report is read again,
 // so nothing else on the page moves.
 
@@ -8,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RecordItem, TrackVerdict, TrackVerdictBody } from "../../lib/contract";
 import { openExternal } from "../../lib/windows";
 import { reasonOf } from "../store";
-import { VERDICT_ACT, creatorName, embedUrl, rel, str, youtubeId } from "./format";
+import { VERDICT_ACT, creatorName, rel, str, youtubeId } from "./format";
 
 const VERDICTS: TrackVerdict[] = ["keep", "pass", "later"];
 
@@ -22,7 +21,6 @@ export interface QueueProps {
 
 export function Queue({ blockId, items, genres, now, onVerdict }: QueueProps) {
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const [playing, setPlaying] = useState<string | null>(null);
   const [lock, setLock] = useState<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const listId = `rp-genres-${blockId}`;
@@ -37,7 +35,6 @@ export function Queue({ blockId, items, genres, now, onVerdict }: QueueProps) {
   const done = (id: string) => {
     if (lock === null && list.current) setLock(list.current.offsetHeight);
     setGone((g) => new Set(g).add(id));
-    if (playing === id) setPlaying(null);
   };
 
   const left = items.filter((t) => !gone.has(t.id));
@@ -56,8 +53,6 @@ export function Queue({ blockId, items, genres, now, onVerdict }: QueueProps) {
               track={t}
               now={now}
               listId={listId}
-              playing={playing === t.id}
-              onPlay={() => setPlaying(t.id)}
               onVerdict={onVerdict}
               onDone={() => done(t.id)}
             />
@@ -74,16 +69,12 @@ function QueueItem({
   track,
   now,
   listId,
-  playing,
-  onPlay,
   onVerdict,
   onDone,
 }: {
   track: RecordItem;
   now: Date;
   listId: string;
-  playing: boolean;
-  onPlay: () => void;
   onVerdict: QueueProps["onVerdict"];
   onDone: () => void;
 }) {
@@ -118,28 +109,18 @@ function QueueItem({
     }
   };
 
+  const play = () => void openExternal(url);
   const gid = `rp-g-${track.id}`;
   const nid = `rp-n-${track.id}`;
   return (
     <li className="rp-track" data-role="queue-item" data-id={track.id}>
       <div className="rp-track__media">
         {vid ? (
-          playing ? (
-            <iframe
-              className="rp-track__player"
-              src={embedUrl(vid)}
-              title={`Player: ${title}`}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-          ) : (
-            <button type="button" className="rp-track__play" aria-label={`Play ${title}`} onClick={onPlay}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 5.5v13l10.5-6.5z" />
-              </svg>
-            </button>
-          )
+          <button type="button" className="rp-track__play" aria-label={`Play ${title} in your browser`} title="Opens in your browser" onClick={play}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+          </button>
         ) : (
           <a
             className="rp-track__out"
@@ -155,8 +136,8 @@ function QueueItem({
       </div>
       <div className="rp-track__body">
         <p className="rp-track__head">
-          {vid && !playing ? (
-            <button type="button" className="rp-track__title rp-track__title--btn" onClick={onPlay}>
+          {vid ? (
+            <button type="button" className="rp-track__title rp-track__title--btn" title="Opens in your browser" onClick={play}>
               {title}
             </button>
           ) : (

@@ -171,7 +171,7 @@ def _export(client: httpx.Client, args: argparse.Namespace) -> None:
 STANDING = {
     "never": "nothing exchanged yet",
     "up_to_date": "up to date",
-    "waiting": "waiting to be sent",
+    "waiting": "something still waits",
     "handed_over": "handed over, not confirmed yet",
     "unreachable": "could not be reached",
     "refused": "their computer said no",

@@ -45,6 +45,7 @@ from athena.copies import Unopened
 from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
+from athena.fill import run as fill
 from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
@@ -231,6 +232,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
+                await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
+            with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did
             if daemon.peers is not None:
@@ -275,7 +278,7 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         daemon = Daemon.open(args.data, peers=not args.no_peer, peer_port=args.peer_port)
-    except Unopened as e:  # ADR 0134: the window words it on its starting screen
+    except Unopened as e:  # ADR 0174: the window words it on its starting screen
         print(e.line(), file=sys.stderr, flush=True)
         raise SystemExit(3) from None
     serve(daemon, args.data, args.port)

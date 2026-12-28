@@ -166,6 +166,7 @@ describe("build-ups not finished", () => {
 
 describe("a project's Build-up phase", () => {
   it("shows the build-up the project was signed from and offers to grow it", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     const made = signed(read());
     await open(`#p/${made.id}/build`, [made]);
     expect(await screen.findByText("Allowed")).toBeTruthy();
@@ -175,7 +176,7 @@ describe("a project's Build-up phase", () => {
     expect(screen.queryByText(/Change any answer/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
     await click(screen.getByRole("button", { name: "Grow it with a new build-up" }));
-    expect(screen.getByRole("textbox", { name: "What should this project do next? One sentence." })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "A talk about your project" })).toBeTruthy();
   });
 
   it("never says a project just signed has none", async () => {

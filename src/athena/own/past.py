@@ -176,7 +176,7 @@ def record(ref: Ref, kept: Kept, told: Iterable[int]) -> PageRecord:
     elsewhere = {
         f: s
         for f, s in body.get("sources", {}).items()
-        if s["origin"] != first["origin"] and f in body["fields"]
+        if (s["origin"] != first["origin"] or "at" in s) and f in body["fields"]
     }
     if elsewhere:
         out["sources"] = elsewhere

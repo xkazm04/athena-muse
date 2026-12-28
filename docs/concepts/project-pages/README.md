@@ -1,0 +1,56 @@
+# Project pages: the open question
+
+State of 28 December 2026. A project's page is the largest gap in the app: what is under it is built, how it looks and
+what it is good for is not solved. This page holds what is settled, what was tried and turned down, and what the next
+design has to answer, so that somebody can think about it without the history.
+
+## What a project is
+Code Athena writes herself, which runs inside the one Athena window and replaces the app a person would have bought. No git,
+no second window, no fixed kit of parts. Each project looks different because each use is different; what is taught to
+her is a way of designing, with examples. A project can be a person's household, a small business, a study or a game.
+
+## Settled
+- **How it begins:** a talk beside the page ([ADR 0138](../../adr/0138-a-project-begins-with-a-talk-and-no-words-are-refused.md));
+  what the person has already told fills the first records, with one Undo
+  ([ADR 0172](../../adr/0172-what-others-rely-on-is-quoted-or-asked.md)).
+- **What lies under a page:** the project's own kinds, records, figures and rules
+  ([ADR 0136](../../adr/0136-a-project-keeps-kinds-of-its-own-as-data.md)). A page adds nothing up itself; it shows signed figures.
+- **Where it runs:** a closed frame ([ADR 0170](../../adr/0170-a-page-runs-in-a-closed-frame.md)). It is not mounted anywhere yet, and nothing
+  of hers may run in it before the open points at the end of this page are mended.
+- **Pressing a thing opens it as a full view of its own**, with a way back. This felt right. No sidebar, no box over the page.
+- **After a press nothing keeps a coloured ring**; the ring is for the keyboard.
+
+## Tried and turned down
+| Round | What it was | Why it failed |
+|---|---|---|
+| 1 | Everything on one view | type too small, a sidebar for detail, decorated titles, nowhere to look first, papers without care |
+| 2 | One sentence, one picture, one next step ([ADR 0160](../../adr/0160-a-page-is-walked-drawn-in-levels-and-looked-at.md)) | simplified too far: no overview of a long project, no daily use, far below the app's own Home |
+
+What went wrong in how we worked: every sample project was a few days old, so an empty page looked calm; a model that
+judged its own kind of work gave round 2 seven and eight of ten; three rounds were made before the owner saw one.
+The texts in `src/athena/pages/` (`DESIGNING.md`, `USING.md`, `EXAMPLES.md`, `LOOKING.md`) still teach round 2.
+
+## What the next design has to answer
+1. **Coming back after nine days:** what does the person see before pressing anything? What moved, what is late, what waits
+   for them, what is next?
+2. **Every day, every week, once a month:** which act is quicker here than in a notes app or a table? If none, there is no page.
+3. **Day 1, day 40, day 200 of the same project**, with 150 to 400 records, several strands at once, two people and a history. A
+   design that only works on day 1 is out.
+4. **Beside Home:** does it belong to the same app? Home has one cool light on near black, a fine ruled ground, shade made of
+   thin lines, words standing on lit lines, amber only for what waits for the person, and large quiet type.
+5. **Kinds of acts:** what may be moved, what is fixed, what belongs to somebody else: to be seen without a legend.
+6. **A calm frame and an overview.** Not a choice between the two.
+
+Good cases to draw, because most people know one of them: a flat being renovated, a thesis, a parent who needs care, a wedding, a
+small shop, a season of a sports club.
+
+## Where to look in the code
+- `src/athena/pages/`: the texts she designs by, `CALLS.md` (what a page may ask of the window), `example/`.
+- `apps/desktop/src/lumen/pages/`: the interview's paper, the filling, `frame/`.
+- `apps/desktop/src/lumen/home/`: the standard. Its colours are `--lm-mt-*` in `lumen/theme/palettes.css`.
+- `node scripts/look.mjs home` takes a picture of Home on invented data; `node scripts/frame.mjs` drives the closed frame.
+
+## Open before a page of hers may run
+A second reader broke the frame in three places on 28 December 2026: a page can take hold of the private line and forge a press,
+it can freeze the window with a very large or very frequent message, and Alt+click on a link it draws downloads a file. The trial's
+checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.

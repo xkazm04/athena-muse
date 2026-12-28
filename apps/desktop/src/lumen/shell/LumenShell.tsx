@@ -33,6 +33,7 @@ import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
+import { useTalking } from "../interview/here";
 import { Bubble } from "./Voice";
 import { Files, FilesChip } from "../pages/Files";
 import { LookChip } from "./Look";
@@ -331,7 +332,9 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
   const showStage = setup || inSettings || building || twins || !!place || !!project;
-  const whole = (design || !!owner?.whole || !!home) && showStage;
+  // a talk that begins a project has the window for itself (interview/here.ts)
+  const talking = useTalking((s) => s.on > 0) && stage === "build";
+  const whole = (design || !!owner?.whole || !!home || talking) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -343,6 +346,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         data-reply={reply}
         data-stage={stage}
         data-home={home}
+        data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
         // and the light of her form instead (ADR 0127).
@@ -411,11 +415,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <i className="lm-lens__core" />
           <span ref={captionRef} className="lm-caption" />
         </div>
-        {reply === "float" ? <Bubble slotted={!!home} /> : null}
+        {reply === "float" && !talking ? <Bubble slotted={!!home} /> : null}
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
+        {stage === "avatar" || talking ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
         <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />

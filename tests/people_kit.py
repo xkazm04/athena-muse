@@ -7,6 +7,7 @@ Nothing here reaches into the protocol: a side says and hears only what ``sync``
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ class Side:
     def __init__(self, name: str, root: Path) -> None:
         self.name = name
         self.root = root / name
+        self.kept = root / f"backup-{name}"
         self.open()
 
     def open(self) -> None:
@@ -40,6 +42,19 @@ class Side:
 
     def close(self) -> None:
         self.daemon.store.close()
+
+    def back_up(self) -> None:
+        """Keep this computer's data folder as it is now, over the last one kept."""
+        self.store.checkpoint()
+        shutil.rmtree(self.kept, ignore_errors=True)
+        shutil.copytree(self.root, self.kept)
+
+    def put_back(self) -> None:
+        """This computer from its last backup: whatever it did since, it does not know."""
+        self.close()
+        shutil.rmtree(self.root)
+        shutil.copytree(self.kept, self.root)
+        self.open()
 
     @property
     def store(self) -> Any:

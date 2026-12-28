@@ -24,13 +24,15 @@ import { ideaItem, IdeaReady, ideaSaid, isPath, PlaceCard } from "../openwork/id
 import { adoptItem, AdoptReady, reachWords, useFolder } from "../openwork/onboard";
 import { wordedBuildUp } from "../openwork/words";
 import { line } from "../voice/lines";
+import { Begin, Interview, Opening } from "../interview/Interview";
+import { talks } from "../interview/steps";
 import { Answers, answerWords } from "./Answers";
 import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
 import { Blueprint, BP_PANEL } from "./Blueprint";
 import { Discard } from "./Discard";
 import { QuestionCard } from "./Card";
 import { stopAnswered } from "../consult/store";
-import { Planned, Problem, SentenceForm } from "./SentenceForm";
+import { Planned, Problem } from "./SentenceForm";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
 import { answersOf, counted, currentQuestion, onboards, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
@@ -71,7 +73,7 @@ function Start({ grows }: { grows?: SpaceSummary }) {
   );
   useStageHead(head);
   usePrompts(useMemo<Prompt[]>(() => [], []));
-  return <SentenceForm hello={grows ? t("journey.start.growHello") : t("journey.start.hello")} grows={grows?.id} />;
+  return <Begin grows={grows} />;
 }
 
 // ---------- #p/<id>/build: the build-up a project came from ----------
@@ -201,7 +203,20 @@ function Session({ id, project, onGrow, onDiscarded }: { id: string } & InProjec
       </div>
     );
   }
-  if (!b) return <Waiting words={t("journey.reading")} head={head} />;
+  if (!b)
+    return (
+      <>
+        <Head spec={head} />
+        <Opening />
+      </>
+    );
+  if (talks(b))
+    return (
+      <>
+        <Head spec={head} />
+        <Interview key={b.id} b={b} onGone={onDiscarded} />
+      </>
+    );
   // a folder's fixed lines, in the reader's words
   return <Journey b={wordedBuildUp(b)} project={project} onGrow={onGrow} onDiscarded={onDiscarded} />;
 }

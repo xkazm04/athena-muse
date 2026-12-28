@@ -183,6 +183,15 @@ running. With other work on the computer it took 336 s.
   for: `daemon` in memory, `disk` on a folder, `client`.
 - **A test file imports no other test file**, and `conftest.py` imports no kit (`tests/test_kits.py`). Otherwise a change to
   one test would run every file that borrows from it, or a change to a kit would miss one.
+- **Every order of events** (`tests/orders_kit.py`): `explore` walks a world, breadth first, from every state through
+  every event that can happen there, and looks at the world's rules after each. Its verdict says how far it went: `whole`
+  when nothing was left, `cut` at the depth it was given, and a cut walk is no proof. `planted` asks of each rule that a
+  bug put in on purpose breaks it. The first world is the runs' service (`tests/runs_orders_kit.py`, walked by
+  `tests/test_runs_orders.py`); `ATHENA_ORDERS_DEPTH=1` makes each of its orders one event longer, which takes minutes.
+- **Git in memory** (`tests/git_stand_kit.py`): `StandGit` answers in the place of the runs' `Git`, so that a walk starts
+  no program. It refuses by name what it was not taught. `tests/test_git_stand.py` plays seeded scripts on it and on real
+  git and compares the answers; `ATHENA_GIT_STAND_SEEDS=100-200` plays others. What a walk finds is a bug of the
+  stand-in until the same order breaks on real git.
 - **The desktop's** shared test code is in `testing/` folders, `apps/desktop/src/testing/` for every part: `openShell`
   opens the window at an address, `tidy` clears up after each test, `quietDaemon` stands in for the daemon, `aProject` and
   `engine` are what tests start from, and `hands` what a person does. Each `vi.mock` stays in its test file, since Vitest

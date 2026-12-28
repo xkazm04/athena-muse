@@ -9,7 +9,7 @@ A project's **Apps** section (the project page) lists its apps in four kinds, ea
 - **A website** - a public address her browser opens. It grants no trust (ADR 0014): her browser trusts a site once the person signs a schedule that reads it ([standing](standing.md)).
 - **A page on this computer** - a localhost address her browser opens. Adding it here is its onboarding: the project's site is written at once, so her page hands run at their own class (a click is still a card).
 - **An app on this computer** - an app whose tools answer at a localhost address (Gravitone's agent door). An access key, if it needs one, is pasted once, sealed, and never shown again.
-- **A tool she starts** - a command she runs as a child process when she needs it, stopped after ten minutes unused and when the daemon ends.
+- **A tool she starts** - a command she runs as a child process when she needs it, stopped after ten minutes unused and when the daemon ends. It starts with the computer's environment less Athena's own variables, the model providers' keys and what signs in to a model plan, so an app that needs one of those keys has to be given it in its own settings. This keeps the keys from being handed over; the app still runs with the person's own rights.
 
 **Add app** asks for the kind first, then that kind's short form; a check runs at once and shows what it found: the tools, each marked "on its own" or "asks you first", or the reason it could not reach it. An app found unreachable keeps its tools; a later call tries again.
 
@@ -46,5 +46,5 @@ ADR NEXT-O: an app's action ends approved only when the app answered it without 
 
 - **The two-computer run, owner present.** The same walk on two real PCs over the private network (the seam admits loopback, as the peer tests do): pair them with the `apps` permission, run Gravitone on both, wire and offer it on the second, attach it, and have her split one job between them. Not yet run; Tailscale has never been exercised by any test.
 - **Gravitone's music-video family** (business Phase 3.0, in gravitone-gcloud) is unbuilt, so a real render split waits on it; reads and job status work today.
-- A key for a tool she starts is not passed to the child; a stdio app that needs one takes it from its own environment.
+- A key pasted for a tool she starts is not passed to the child; a stdio app that needs one takes it from the computer's environment.
 - Not yet seen in a running Tauri window.

@@ -176,7 +176,10 @@ def kept(folder: Path, cast: list[people.Card]) -> list[tuple[people.Card, str, 
 def read_answers(stage: Stage, folder: Path, cast: list[people.Card], reader: str, model: str) -> None:
     """The judge over every answer that code leaves open and that it has not read yet."""
     log, calls = folder / "judge.jsonl", folder / "judge" / "calls.jsonl"
-    done = {(r["key"], r["sha"]) for r in record.rows(log)}
+    # a "never told" that was read without what she knew before 28 December 2026 is read again
+    done = {
+        (r["key"], r["sha"]) for r in record.rows(log) if r.get("knew") or not r["key"].endswith(":never")
+    }
     lock = threading.Lock()
 
     def put(messages: list[dict[str, str]]) -> str:
@@ -185,9 +188,10 @@ def read_answers(stage: Stage, folder: Path, cast: list[people.Card], reader: st
         return str(chat.ask(stage, reader, model, messages, calls)["text"])
 
     def read(key: str, form: str, card: people.Card, truth: str, row: Row) -> None:
-        found = reading.read_by(put, form, card, row["asked"], truth, row["answer"])
+        before = reading.knew(row) if form == "never" else ""
+        found = reading.read_by(put, form, card, row["asked"], truth, row["answer"], before)
         with lock:
-            record.add(log, {"key": key, "sha": results.mark(row["answer"]), **found})
+            record.add(log, {"key": key, "sha": results.mark(row["answer"]), "knew": bool(before), **found})
 
     with ThreadPoolExecutor(run.SIDE) as pool:
         jobs = [

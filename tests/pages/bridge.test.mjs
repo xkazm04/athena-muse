@@ -1,0 +1,358 @@
+// The bridge (src/athena/pages/frame/bridge.js) in a real browser, in the frame and behind the headers it has in the app,
+// with real presses and keys. Also: node --test tests/pages/bridge.test.mjs. Needs Edge or Chrome (scripts/stage.mjs).
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { Page, endAll, sleep, startBrowser } from "../../scripts/stage.mjs";
+import { example, openHost, serveHost, startPage, throwaway } from "../../scripts/frame_stage.mjs";
+
+const DAY = "2027-01-11"; // a Monday
+const person = { origin: "person", day: DAY }, model = { origin: "model:athena", day: DAY };
+const row = (kind, key, fields, more = {}) => ({ kind, key, fields, source: person, changed: DAY, turn: 1, ...more });
+/** A small project with one of everything the bridge has to do with. */
+const CASE = {
+  sentence: "", day: DAY, began: `${DAY}T08:00:00Z`,
+  own: {
+    rev: 1, language: "en", region: "CZ",
+    kinds: [
+      { key: "patient", name: "patient", plural: "patients", title: "name", fields: [
+        { key: "name", label: "name", type: "words" }, { key: "often", label: "how often", type: "rhythm", last: "seen", next: "fixed" }, { key: "seen", label: "last visit", type: "day" }, { key: "fixed", label: "next, by hand", type: "day" },
+        { key: "weight", label: "weight", type: "number", unit: "kg" }, { key: "allergy", label: "allergies", type: "words", careful: true }, { key: "street", label: "street", type: "link", kind: "street" }] },
+      { key: "street", name: "street", plural: "streets", title: "name", fields: [{ key: "name", label: "name", type: "words" }] },
+      { key: "bill", name: "bill", plural: "bills", title: "name", fields: [{ key: "name", label: "name", type: "words" }, { key: "due", label: "due", type: "day" }, { key: "paid", label: "paid", type: "yes_no" }], passed: { day: "due", asks: "Was it paid?", field: "paid" } },
+    ],
+    values: [{ key: "seats", label: "seats", type: "number" }],
+    figures: [
+      { key: "room", label: "room", says: "Seats less patients.", states: { known: "{n} seats free", zero: "full", under: "{n} short" }, rule: { minus: [{ value: "seats" }, { count: "patient" }] } },
+      { key: "kilos", label: "weight in all", says: "All weights.", rule: { sum: "patient", of: ["weight"] } },
+    ],
+    lists: [{ key: "today", label: "today", kind: "patient", where: [{ field: "often", falls_on: "today" }] }],
+  },
+  records: [
+    row("patient", "eva", { name: "Eva", often: "every day", seen: "2027-01-10", weight: 60, allergy: "penicillin", street: "long-lane" }, { guessed: ["weight"], sources: { weight: model } }),
+    row("patient", "jan", { name: "Jan", often: "every day", seen: "2027-01-10", weight: 80 }), row("patient", "ida", { name: "Ida", often: "every 14 days", seen: "2027-01-04", weight: 70 }),
+    row("street", "long-lane", { name: "Long Lane" }), row("bill", "gas", { name: "Gas", due: "2027-01-08" }), row("value", "seats", { value: 2 }),
+  ],
+  figures: [], lists: [], passed: [],
+  promise: { bridge: 1, question: "Who is next?", answer: "today", reads: { patient: ["name", "often", "seen", "weight", "allergy", "street"], street: ["name"], bill: ["name", "due", "paid"] }, figures: ["room", "kilos"], lists: ["today"], changes: { patient: ["name", "seen", "fixed", "weight", "allergy", "street", "+", "-"], street: ["name", "+"], bill: ["paid"], value: ["seats"] }, leaves: [], open: [] },
+  says: { day: DAY, turn: 1, words: [{ text: "{room} seats are left.", about: [] }] },
+};
+const PAGE = `<style>body{padding:12px}button{min-width:90px;min-height:30px}#list>div{display:flex;gap:8px;padding:4px;height:44px}#far{margin-top:2000px}</style>
+<div data-says="today"></div><b id="room" data-figure="room"></b> <b id="kilos" data-figure="kilos"></b>
+<div id="list"></div><button id="go">Go</button> <button id="two">Two</button> <input id="line" value=""> <input id="full" value="penicillin"><textarea id="long"></textarea>
+<div id="day"></div><div id="drops"><p class="drop" id="a">Monday</p><p class="drop" id="b">Tuesday</p></div><button id="held">Hold me</button><p id="far">far</p>
+<script>
+const A = athena, $ = (x) => document.getElementById(x);
+window.go = () => {}; window.two = () => {}; window.log = [];
+$("go").onclick = () => { try { log.push(window.go()); } catch (e) { log.push(String(e.message)); } };
+$("two").onclick = () => { try { log.push(window.two()); } catch (e) { log.push(String(e.message)); } };
+const paint = () => { $("room").textContent = A.figure("room").in_words; $("kilos").textContent = A.figure("kilos").value;
+  A.draw($("list"), A.shown("today").map((r) => A.el("div", { "data-record": "patient:" + r.key }, A.el("span", r.name), A.el("input", { value: r.weight ?? "", onchange: (e) => A.put("patient", r.key, { weight: e.target.value }) }), A.el("button", { onclick: () => A.put("patient", r.key, { seen: A.today }) }, "Seen")))); };
+A.on(paint); paint();
+$("day").append(A.field("day", { label: "When", onchange: (d) => { A.put("patient", "jan", { fixed: d }); } }));
+A.drag($("held"), { what: "Jan", onto: ".drop", would: (p) => p.id === "b" ? "Jan on Tuesday" : "Jan on Monday", done: (p) => A.put("patient", "jan", { fixed: p.id === "b" ? "2027-01-12" : A.today }) });
+</script>`;
+
+let browser, host, d, w;
+before(async () => {
+  host = await serveHost(() => d);
+  d = await startPage({ origin: host.origin });
+  browser = await startBrowser(throwaway("edge"));
+  w = await openHost(browser, Page, host);
+});
+after(async () => {
+  await w?.close();
+  host?.close();
+  endAll();
+});
+const show = async (body = {}, page = { case: CASE, html: PAGE }) => {
+  d.lay(page);
+  assert.equal(await w.page.eval(`show(${JSON.stringify(host.at(await d.ticket(body)))})`), "ready");
+  await sleep(120);
+};
+const last = async (type) => (await w.heard(type)).at(-1);
+
+test("a page stands, knows its day and is drawn from what it may read", async () => {
+  await show();
+  assert.deepEqual(await w.inside(`[A.today, A.language, A.bridge, A.list("patient").length, A.get("patient", "eva").allergy, A.value("seats"), A.figure("room").value, document.getElementById("room").textContent]`), [DAY, "en", 1, 3, "penicillin", 2, -1, "1 short"]);
+  assert.deepEqual(await w.inside(`A.shown("today").map((r) => r.key)`), ["eva", "jan"]);
+  assert.deepEqual(await w.inside(`A.passed().map((r) => r.key)`), ["gas"]);
+  assert.equal(await w.inside(`document.querySelector("[data-says]").textContent`), "-1 seats are left.");
+  assert.equal((await w.heard("error")).length, 0);
+});
+
+test("an unknown name throws, and says which there are", async () => {
+  await show();
+  for (const [code, says] of [[`A.list("patients")`, "patient, street, bill"], [`A.figure("rooms")`, "room, kilos"], [`A.value("seat")`, "seats"], [`A.shown("day")`, "today"]])
+    assert.match(await w.inside(`(() => { try { ${code}; return ""; } catch (e) { return e.message; } })()`), new RegExp(says));
+});
+
+test("nothing is written without a press, and a press writes one act", async () => {
+  await show();
+  assert.match(await w.inside(`(() => { try { A.put("patient", "jan", { weight: 1 }); return "written"; } catch (e) { return e.message; } })()`), /only when the person presses/);
+  assert.match(await w.inside(`(() => { document.getElementById("go").click(); return log.join(); })()`), /^$/);
+  await w.inside(`window.go = () => A.put("patient", "jan", { weight: 81 }); document.getElementById("go").click(); 1`);
+  assert.match(await w.inside(`log.join()`), /only when the person presses/);
+  assert.equal((await w.heard("act")).length, 0);
+  await w.inside(`window.go = () => { A.put("patient", "jan", { weight: 81 }); setTimeout(() => { try { A.put("patient", "ida", { weight: 1 }); log.push("a second act"); } catch (e) { log.push("refused"); } }, 300); }; 1`);
+  await w.pressOn("#go", 500);
+  const acts = await w.heard("act");
+  assert.equal(acts.length, 1);
+  assert.deepEqual(acts[0].put, [{ kind: "patient", key: "jan", fields: { weight: 81 } }]);
+  assert.equal(await w.inside(`log.at(-1)`), "refused");
+});
+
+test("what is put, kept and removed at one press is one act, with the words it was given", async () => {
+  await show();
+  await w.inside(`window.go = () => A.act("A new street for Jan", () => { const key = A.put("street", null, { name: "Mill Road" }); A.put("patient", "jan", { street: key }); A.put("patient", "jan", { weight: 82 }); A.keep("patient", "eva"); A.remove("patient", "ida"); return key; }); 1`);
+  await w.pressOn("#go", 200);
+  const act = await last("act");
+  assert.equal(act.says, "A new street for Jan");
+  assert.deepEqual(act.put, [{ kind: "street", key: "mill-road", fields: { name: "Mill Road" } }, { kind: "patient", key: "jan", fields: { street: "mill-road", weight: 82 } }]);
+  assert.deepEqual([act.keep.map((r) => [r.key, r.fields]), act.remove], [[["eva", { weight: 60 }]], ["patient:ida"]]);
+});
+
+test("a press takes only its own fields out of what is assumed", async () => {
+  const two = structuredClone(CASE);
+  two.records[0].guessed = ["weight", "seen"];
+  await show({}, { case: two, html: PAGE });
+  assert.deepEqual(await w.inside(`A.get("patient", "eva").assumed`), ["weight", "seen"]);
+  await w.pressOn(`[data-record="patient:eva"] button`, 200);
+  assert.deepEqual(await w.inside(`A.get("patient", "eva").assumed`), ["weight"]);
+});
+
+test("what is not kept goes back, and what is kept stands as the window says", async () => {
+  await show();
+  await w.inside(`window.go = () => A.put("patient", "jan", { weight: 99 }); 1`);
+  await w.pressOn("#go", 150);
+  assert.equal(await w.inside(`A.figure("kilos").value`), 229);
+  await w.tell({ type: "answer", id: (await last("act")).id, what: "not_sent" });
+  await sleep(60);
+  assert.equal(await w.inside(`A.figure("kilos").value`), 210);
+  await sleep(800);
+  await w.pressOn("#go", 150);
+  await w.tell({ type: "answer", id: (await last("act")).id, what: "kept", rows: [row("patient", "jan", { name: "Jan", weight: 90 })], removed: [] });
+  await sleep(60);
+  assert.equal(await w.inside(`A.figure("kilos").value`), 220);
+});
+
+test("a careful field says what it held, so that the window can ask", async () => {
+  await show();
+  await w.inside(`window.go = () => A.put("patient", "eva", { allergy: "" }); 1`);
+  await w.pressOn("#go", 150);
+  const act = await last("act");
+  assert.deepEqual(act.asks, [{ of: "patient:eva", title: "Eva", field: "allergy", held: "penicillin" }]);
+  assert.deepEqual(act.put, [{ kind: "patient", key: "eva", empty: ["allergy"] }]);
+});
+
+test("a second press on the same spot, after a change moved another record there, is not taken", async () => {
+  await show();
+  const [x, y] = await w.where(`[data-record="patient:eva"] button`);
+  await w.press(x, y, 60);
+  assert.equal(await w.inside(`document.querySelector("[data-record]").dataset.record`), "patient:jan"); // he moved up under the pointer
+  await w.press(x, y, 200);
+  assert.deepEqual((await w.heard("act")).flatMap((a) => a.put.map((r) => r.key)), ["eva"]);
+  await sleep(700);
+  await w.press(x, y, 200);
+  assert.deepEqual((await w.heard("act")).flatMap((a) => a.put.map((r) => r.key)), ["eva", "jan"]);
+});
+
+test("a quick second press does not take the button that came in the place of the first, though nothing was changed yet", async () => {
+  await show();
+  await w.inside(`window.go = () => { const b = $("go"); b.textContent = "Try 3 seats"; b.onclick = () => { b.textContent = "Change it to 3 seats"; b.onclick = () => A.set("seats", 3); }; }; 1`);
+  await w.pressOn("#go", 800);
+  const [x, y] = await w.where("#go");
+  await w.press(x, y, 60);
+  await w.press(x, y, 200);
+  assert.equal((await w.heard("act")).length, 0);
+  await sleep(700);
+  await w.press(x, y, 200);
+  assert.deepEqual((await last("act")).put, [{ kind: "value", key: "seats", fields: { value: 3 } }]);
+});
+
+test("a new record may say all of what it is, and one that stands only what the page was signed for", async () => {
+  const two = structuredClone(CASE);
+  two.promise.changes.street = ["+"];
+  await show({}, { case: two, html: PAGE });
+  await w.inside(`window.go = () => A.put("street", null, { name: "Mill Road" }); 1`);
+  await w.pressOn("#go", 200);
+  assert.deepEqual((await last("act")).put[0].fields, { name: "Mill Road" });
+  await sleep(700);
+  await w.inside(`window.go = () => A.put("street", "long-lane", { name: "Other" }); 1`);
+  await w.pressOn("#go", 200);
+  assert.match(await w.inside(`log.at(-1)`), /does not say that it changes "street.name"/);
+  assert.equal((await w.heard("act")).length, 1);
+});
+
+test("drawing again keeps the keyboard, the line that is being typed and the cursor in it", async () => {
+  await show();
+  await w.pressOn(`[data-record="patient:jan"] input`);
+  await w.inside(`document.activeElement.setSelectionRange(1, 1); 1`);
+  await w.type("5");
+  await w.tell({ type: "records", rows: [row("patient", "ida", { name: "Ida", often: "every day", weight: 70 })], removed: ["patient:eva"] });
+  await sleep(80);
+  assert.deepEqual(await w.inside(`[document.activeElement.value, document.activeElement.selectionStart, document.activeElement.closest("[data-record]").dataset.record]`), ["850", 2, "patient:jan"]);
+  await w.pressOn("#go", 200);
+  assert.deepEqual((await last("act")).put, [{ kind: "patient", key: "jan", fields: { weight: 850 } }]);
+});
+
+test("what Athena carries on waits while somebody types", async () => {
+  await show();
+  await w.pressOn("#line");
+  await w.tell({ type: "carried", rows: [row("patient", "jan", { name: "Jan", often: "every day", weight: 10 })], removed: [] });
+  await sleep(80);
+  assert.equal(await w.inside(`A.get("patient", "jan").weight`), 80);
+  await w.press(700, 700, 200);
+  assert.equal(await w.inside(`A.get("patient", "jan").weight`), 10);
+  assert.equal(await w.inside(`document.querySelector('[data-record="patient:jan"]').hasAttribute("data-carried")`), true);
+});
+
+test("what is assumed is marked, whatever the page does", async () => {
+  await show();
+  assert.deepEqual(await w.inside(`(() => { const e = document.querySelector('[data-record="patient:eva"]'), k = document.getElementById("kilos"); return [e.hasAttribute("data-assumed"), e.title, k.hasAttribute("data-assumed"), k.title]; })()`), [true, "Drafted by Athena", true, "Rests on 1 drafted by Athena"]);
+  await w.inside(`document.querySelector('[data-record="patient:eva"]').removeAttribute("data-assumed"); 1`);
+  await sleep(120);
+  assert.equal(await w.inside(`document.querySelector('[data-record="patient:eva"]').hasAttribute("data-assumed")`), true);
+});
+
+test("days, numbers and times are read as people write them, and asked about when they mean two things", async () => {
+  await show();
+  const read = (what, words) => w.inside(`(() => { const r = A.read(${JSON.stringify(what)}, ${JSON.stringify(words)}); return r.value ?? (r.ask ? "?" : "nothing"); })()`);
+  for (const [words, value] of [["2027-01-25", "2027-01-25"], ["25.1.", "2027-01-25"], ["3/2", "2027-02-03"], ["25 January", "2027-01-25"], ["Jan 25, 2028", "2028-01-25"], ["today", DAY], ["tomorrow", "2027-01-12"], ["friday", "2027-01-15"], ["mon 25 jan", "2027-01-25"], ["next friday", "?"], ["about ten", "?"], ["", "?"], ["31.2.", "?"], ["tue 25 jan", "?"]])
+    assert.equal(await read("day", words), value, words);
+  for (const [words, value] of [["1250", 1250], ["1 250", 1250], ["1,5", 1.5], ["1.5", 1.5], ["1,250", "?"], ["1.250.000", 1250000], ["-3", -3], ["12 kg", 12], ["€ 40", 40], ["about ten", "?"], ["", "?"], ["ten", "?"]])
+    assert.equal(await read("number", words), value, words);
+  for (const [words, value] of [["8:30", "08:30"], ["8.30", "08:30"], ["8pm", "20:00"], ["12 am", "00:00"], ["8", "?"], ["25:00", "?"]]) assert.equal(await read("time", words), value, words);
+});
+
+test("the field for a day is typed as people write days or picked from a month", async () => {
+  await show();
+  await w.pressOn(".athena-day-line");
+  await w.type("next friday");
+  await w.key("Enter");
+  await sleep(60);
+  assert.deepEqual([await w.inside(`document.querySelector(".athena-day-ask").textContent`), (await w.heard("act")).length], ["Which day is meant?", 0]);
+  await w.pressOn(".athena-day-pick");
+  await w.key("ArrowRight");
+  await w.key("Enter");
+  await sleep(150);
+  assert.deepEqual((await last("act")).put, [{ kind: "patient", key: "jan", fields: { fixed: "2027-01-12" } }]);
+  assert.match(await w.inside(`document.querySelector(".athena-day-line").value`), /12/);
+});
+
+test("something is dragged with the hand, slowly, and with the keyboard", async () => {
+  await show();
+  const [x, y] = await w.where("#held"), to = await w.where("#b");
+  await w.mouse("mouseMoved", x, y);
+  await w.mouse("mousePressed", x, y, { buttons: 1 });
+  for (let i = 1; i <= 12; i++) {
+    await w.mouse("mouseMoved", x + ((to[0] - x) * i) / 12, y + ((to[1] - y) * i) / 12, { buttons: 1 });
+    await sleep(60);
+  }
+  assert.equal(await w.inside(`document.querySelector(".athena-voice").textContent`), "Jan: Jan on Tuesday");
+  await w.mouse("mouseReleased", ...to);
+  await sleep(150);
+  assert.deepEqual((await last("act")).put, [{ kind: "patient", key: "jan", fields: { fixed: "2027-01-12" } }]);
+  await w.inside(`document.getElementById("held").focus(); 1`);
+  await w.key(" ");
+  await w.key("ArrowDown");
+  await w.key("ArrowDown");
+  await w.key(" ");
+  await sleep(150);
+  assert.equal((await w.heard("act")).length, 2);
+  assert.equal((await last("act")).put[0].fields.fixed, DAY);
+});
+
+test("ask, propose and out wait for a press, and the page learns what became of them", async () => {
+  await show();
+  assert.match(await w.inside(`(() => { try { A.ask("?"); } catch (e) { return e.message; } })()`), /waits for a press/);
+  await w.inside(`window.go = () => { window.mail = A.propose({ what: "Ask Jan", to: "Jan", words: "On 2027-01-12, at long-lane?", checks: ["He is free"], done: ["patient", "jan", { fixed: "2027-01-12" }] }); mail.then((x) => { window.became = x; }); return mail.what; }; 1`);
+  await w.pressOn("#go", 150);
+  const asked = await last("propose");
+  assert.equal(await w.inside(`log.at(-1)`), "waiting");
+  assert.equal(asked.words, "On Tue 12 Jan, at Long Lane?");
+  await w.tell({ type: "answer", id: asked.id, what: "copied" });
+  await sleep(60);
+  assert.deepEqual(await w.inside(`[mail.what, became]`), ["copied", "copied"]);
+  await w.inside(`window.two = () => A.out({ name: "Visits 2027-01-11/1", as: "calendar", days: [{ title: "long-lane", day: "2027-01-12" }] }).what; 1`);
+  await w.pressOn("#two", 150);
+  const out = await last("out");
+  assert.deepEqual([out.name, out.days], ["Visits Mon 11 Jan", [{ title: "Long Lane", day: "2027-01-12" }]]);
+});
+
+test("Ctrl and Z is Undo on the page, and belongs to a field while one is typed in", async () => {
+  await show();
+  await w.press(700, 700);
+  await w.key("z", 2);
+  await sleep(60);
+  assert.equal((await w.heard("undo")).length, 1);
+  await w.pressOn("#line");
+  await w.type("abc");
+  await w.key("z", 2);
+  await sleep(60);
+  assert.equal((await w.heard("undo")).length, 1);
+  assert.match(await w.inside(`(() => { try { A.undo(); return "undone"; } catch (e) { return e.message; } })()`), /undone|press/);
+});
+
+test("the cursor never starts in a line that holds something", async () => {
+  await show({}, { case: CASE, html: `${PAGE}<script>setTimeout(() => $("full").focus(), 60)</script>` });
+  await w.page.eval(`document.querySelector("iframe").focus()`);
+  await sleep(200);
+  assert.notEqual(await w.inside(`document.activeElement.id`), "full");
+  await w.pressOn("#full");
+  assert.equal(await w.inside(`document.activeElement.id`), "full");
+});
+
+test("a record shows its past when it is pressed long, by its menu and by the menu key", async () => {
+  await show();
+  const [x, y] = await w.where(`[data-record="patient:eva"] span`);
+  await w.mouse("mouseMoved", x, y);
+  await w.mouse("mousePressed", x, y, { buttons: 1 });
+  await sleep(800);
+  await w.mouse("mouseReleased", x, y);
+  assert.deepEqual([(await last("past")).of, (await last("past")).title, (await last("past")).last], ["patient:eva", "Eva", { field: "seen", day: "2027-01-10" }]);
+  await w.mouse("mousePressed", x, y, { button: "right", buttons: 2 });
+  await w.mouse("mouseReleased", x, y, { button: "right" });
+  await sleep(60);
+  assert.equal((await w.heard("past")).length, 2);
+});
+
+test("the day turns, the light turns, and her words come with today's numbers", async () => {
+  await show();
+  await w.inside(`window.lights = []; A.onLook((l) => lights.push(l)); 1`);
+  await w.tell({ type: "day", day: "2027-01-12" });
+  await w.tell({ type: "look", look: "light", dress: { ground: "rgb(1, 2, 3)" } });
+  await w.tell({ type: "says", words: [{ text: "Now {room} and {nothing}.", about: ["patient:eva"] }, { text: "Weight {kilos}.", about: [] }] });
+  await sleep(80);
+  assert.deepEqual(await w.inside(`[A.today, A.look, lights, getComputedStyle(document.body).backgroundColor, document.querySelector("[data-says]").textContent]`), ["2027-01-12", "light", ["light"], "rgb(1, 2, 3)", "Weight 210."]);
+});
+
+test("on a trial everything is tried on a copy, Undo included, and nothing is told as done", async () => {
+  await show({ trial: "one" });
+  assert.equal(await w.inside(`typeof window.__athenaIn`), "undefined"); // the frame's own checks took it before her code
+  await w.pressOn(`[data-record] button`, 150);
+  const seen = await w.inside(`A.list("patient")[0].seen`);
+  assert.equal(seen, DAY);
+  await sleep(100);
+  await w.press(700, 700);
+  await w.key("z", 2);
+  await sleep(60);
+  assert.equal(await w.inside(`A.list("patient")[0].seen`), "2027-01-10");
+});
+
+test("no page can speak on the private line, or take the marks and the walls down", async () => {
+  await show();
+  const tried = await w.inside(`(() => { const out = []; const t = (n, f) => { try { out.push([n, f()]); } catch (e) { out.push([n, e.name]); } };
+    t("athena", () => { window.athena = {}; return typeof athena.put; }); t("frozen", () => { "use strict"; athena.put = 1; return typeof athena.put; });
+    t("port", () => { let got = 0; const p = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (...a) { got++; return p.apply(this, a); }; A.today; return got; });
+    t("boot", () => String(document.getElementById("athena-boot"))); t("parse", () => { JSON.stringify = () => "{}"; Array.prototype.map = Array.prototype.map; return "tried"; });
+    t("clipboard", () => document.execCommand("copy")); t("fetch", () => typeof fetch); t("rtc", () => typeof RTCPeerConnection); t("storage", () => localStorage.length); t("eval", () => (0, eval)("1")); return out; })()`);
+  assert.deepEqual(Object.fromEntries(tried), { athena: "function", frozen: "TypeError", port: 0, boot: "null", parse: "tried", clipboard: false, fetch: "undefined", rtc: "undefined", storage: "SecurityError", eval: "EvalError" });
+  assert.equal(await w.inside(`(() => { const s = document.createElement("script"); s.textContent = "window.late = 1"; document.body.append(s); document.body.insertAdjacentHTML("beforeend", "<img src=x onerror='window.late = 2'>"); return new Promise((d) => setTimeout(() => d(String(window.late)), 200)); })()`), "undefined");
+});
+
+test("the kept example stands without an error, by night and by day", async () => {
+  for (const look of ["dark", "light"]) {
+    await show({ look }, example());
+    assert.deepEqual([(await w.heard("error")), await w.inside(`document.documentElement.dataset.look`)], [[], look]);
+  }
+});

@@ -6,9 +6,10 @@
   The token rides in the ``Authorization`` header only and is redacted from every sentence.
 - mcp_stdio: a child process this module spawns from argv (never a shell) on first use, owns, and
   reaps: after :data:`~athena.contracts.APP_IDLE_S` unused and at :meth:`AppClients.shutdown` (its
-  process tree ended). Stdout is the protocol, one JSON-RPC message per line; stderr is drained on a
-  thread and its last lines kept for a reason. A child that died is started again on the next call,
-  once; when that one fails too the app answers unreachable until it is checked again.
+  process tree ended). It gets the computer's environment less Athena's own variables and the keys of
+  model providers (:func:`_app_env`). Stdout is the protocol, one JSON-RPC message per line; stderr is
+  drained on a thread and its last lines kept for a reason. A child that died is started again on the
+  next call, once; when that one fails too the app answers unreachable until it is checked again.
 - A call ends one of three ways (:data:`Reach`): the app answered (its own error included); it was
   not reached, so nothing ran; or the call left and no usable answer came, so nobody knows. A failure
   before the request is written is the second; one after it, or one that cannot be told, the third.
@@ -52,6 +53,11 @@ from athena.contracts import (
     AppStatus,
     AppTool,
 )
+from athena.engine.cli import child_env
+
+#: What signs a program in to a person's model plan, beside the keys no child gets
+#: (`athena.engine.cli.STRIPPED_KEYS`): the engines need these, an app never does.
+PLAN_TOKENS = ("ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")
 
 #: The protocol versions this client speaks, newest first; the first is the one it asks for.
 PROTOCOL_VERSIONS: tuple[str, ...] = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -422,6 +428,17 @@ def _drain(stream: IO[bytes], tail: deque[str]) -> None:
         pass
 
 
+def _app_env() -> dict[str, str]:
+    """What an app starts with: the computer's environment, so one that reads a key of its own there finds
+    it, less what is Athena's and what pays for a model. It keeps those from being handed over; it is no
+    wall, for the app runs with the person's own rights."""
+    return {
+        name: value
+        for name, value in child_env().items()
+        if not name.upper().startswith("ATHENA_") and name.upper() not in PLAN_TOKENS
+    }
+
+
 def _spawn(argv: list[str]) -> _Child:
     kwargs: dict[str, Any] = {}
     if sys.platform == "win32":
@@ -431,6 +448,7 @@ def _spawn(argv: list[str]) -> _Child:
     try:
         proc = subprocess.Popen(  # argv, never a shell: the owner signed this exact command
             argv,
+            env=_app_env(),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

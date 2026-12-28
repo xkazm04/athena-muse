@@ -93,7 +93,7 @@ def clear(
     did not go through) is left alone and its order dropped. `keep_work` leaves a project's `work`
     folder for the call that follows the end of its runs."""
     if data_dir is not None and owner == copies.OWED.name:
-        return not copies.drop(data_dir)  # ADR 0134: they hold what was erased
+        return not copies.drop(data_dir)  # ADR 0174: they hold what was erased
     if data_dir is None or _kind(owner) is None:
         return False
     order = _inside(data_dir, ORDERS, owner)

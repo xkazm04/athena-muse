@@ -826,7 +826,7 @@ class Store:
 
     def gone_for_good(self) -> None:
         """Words were deleted for good and the delete is committed: takes the copies made before an
-        upgrade (ADR 0134) and the log (ADR 0058), which held them too. Inside a transaction it does
+        upgrade (ADR 0174) and the log (ADR 0058), which held them too. Inside a transaction it does
         nothing: a delete that could still be undone costs no copy, and whoever commits calls it."""
         with self._lock:
             if not self._depth:

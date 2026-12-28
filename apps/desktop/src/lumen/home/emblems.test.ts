@@ -22,7 +22,7 @@ function pointsOf(of: Emblem): { x: number; y: number; at: ReliefPoint }[] {
 
 describe("the pictures of what waits", () => {
   it("has one for every kind and one for nothing", () => {
-    expect([...EMBLEMS].sort()).toEqual(["ask", "blocked", "calm", "card", "draft", "failing", "found", "overdue", "unknown"]);
+    expect([...EMBLEMS].sort()).toEqual(["ask", "blocked", "calm", "card", "draft", "failing", "found", "overdue", "paper", "unknown"]);
     expect(new Set(EMBLEMS.map((e) => emblemSheet(e).key)).size).toBe(EMBLEMS.length);
   });
 

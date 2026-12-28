@@ -124,6 +124,7 @@ def compose(
                 own = keys.fingerprint if part == "leaving" else None
                 left = _fill(store, share_id, peer, left, straight, own, envelopes, refused, going)
             if part == "all" and not going.more:
+                left = _ahead(store, row, peer, left, envelopes)
                 pieces = _pieces(daemon, share_id, space_id, peer, left, envelopes, going)
     going.envelopes, going.files = len(envelopes), len({sha for sha, _, _ in pieces})
     going.said = bool(envelopes or pieces or going.accept or news)
@@ -213,6 +214,21 @@ def _fill(
             turn = int(row["turn"])
         if len(rows) < ROWS:
             return left
+
+
+def _ahead(store: Store, row: sqlite3.Row, peer: str, left: int, envelopes: list[Envelope]) -> int:
+    """What waits here for a missing one and ``peer`` does not have. Its author learns from it that a backup
+    cost them the missing one, and closes the gap (``log.fill``). The owner shows it to its author alone:
+    nobody else hears an envelope before the owner placed it. A member shows it to the owner."""
+    known = links.seen(store, str(row["share_id"]), peer)
+    for held in log.ahead(store, str(row["share_id"])):
+        author, size = str(held["author_fp"]), len(held["envelope"].encode("utf-8")) + 1
+        if roster.owns(row) and author != peer:
+            continue
+        if known.get(author, (0, 0))[0] < held["seq"] and (size <= left or not envelopes):
+            envelopes.append(cast(Envelope, json.loads(held["envelope"])))
+            left -= size
+    return left
 
 
 def _pieces(
@@ -373,6 +389,11 @@ def standing(store: Store, share_id: str, peer: str) -> tuple[SyncState, int, in
     waiting = links.waiting(store, share_id, peer, unsent=False)
     unsent = links.waiting(store, share_id, peer, unsent=True)
     files = len(links.due(store, share_id, peer))
+    row = roster.project(store, share_id)
+    # something waits here for an envelope of theirs that has not come, so this copy lacks it too
+    ahead = [str(held["author_fp"]) for held in log.ahead(store, share_id)]
+    if row is not None and roster.owns(row):
+        ahead = [author for author in ahead if author in (peer, row["owner_fp"])]
     state: SyncState = "up_to_date"
     if link.refused:
         state = "refused"
@@ -380,7 +401,7 @@ def standing(store: Store, share_id: str, peer: str) -> tuple[SyncState, int, in
         state = "unreachable"
     elif link.heard is None and link.tried is None and unsent == waiting:
         state = "never"
-    elif unsent or files:
+    elif unsent or files or ahead:
         state = "waiting"
     elif waiting:
         state = "handed_over"

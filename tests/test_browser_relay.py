@@ -51,8 +51,17 @@ def test_a_call_past_its_deadline_is_timeout_and_a_late_answer_is_dropped() -> N
     relay.next(0)
     result = relay.call("page_wait", timeout=0.05)
     assert result["reason"] == "timeout"
+    assert result["taken"] is False  # nobody had it, so nothing ran
     assert relay.next(0) is None  # the expired call was taken back from the queue
     assert not relay.done("hand_000000000000", {"ok": True, "output": "late"})
+
+
+def test_a_call_the_shell_took_and_never_answered_says_that_it_was_taken() -> None:
+    relay = Relay()
+    relay.next(0)
+    threading.Thread(target=relay.next, args=(5,), daemon=True).start()
+    result = relay.call("page_click", timeout=0.3)
+    assert (result["reason"], result["taken"]) == ("timeout", True)
 
 
 def test_a_shell_that_stopped_polling_is_gone() -> None:

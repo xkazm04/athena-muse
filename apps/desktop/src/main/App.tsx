@@ -13,6 +13,8 @@ import { Waking } from "../lumen/service/Waking";
 import { isLumenRoute, LumenShell, placeOf } from "../lumen/shell/LumenShell";
 import type { StageKey } from "../lumen/shell/types";
 import { takeFrame } from "../lumen/shell/window";
+import { keepWindow } from "../lumen/pages/frame/guard";
+import { tryWallsSoon } from "../lumen/pages/frame/walls";
 import { bringRest, bringStage, useOnItsWay } from "../lumen/stages";
 import { isRedirected, isTwinRoute, toHash, type Route } from "./route";
 import { useMain } from "./store";
@@ -66,6 +68,7 @@ export function App() {
     void bringStage(stageOf(useMain.getState().route)).catch(() => undefined);
   }, [wake]);
   useEffect(() => takeFrame(), []);
+  useEffect(() => keepWindow(), []);
 
   // The other pages come once this one stands, when the window has nothing else to do.
   const stands = boot.phase === "up" && !coming;
@@ -77,6 +80,8 @@ export function App() {
   }, [stands]);
 
   const up = boot.phase === "up";
+  // Whether a page can get out of its frame is tried at every start, once nobody waits for anything.
+  useEffect(() => (up ? tryWallsSoon() : undefined), [up]);
   return (
     <>
       {up ? <Shell /> : null}

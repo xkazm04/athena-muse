@@ -110,7 +110,7 @@ class PageRecord(TypedDict):
     guessed: NotRequired[list[str]]
     usual: NotRequired[dict[str, str]]
     source: OwnSource  # where it came from first
-    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from, when it is another place
+    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from: another place, or its `at`
     changed: str  # the day of its last change; the rules read this one
     asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
     turn: int  # that change's place among all of the project: a day holds many, a told total counts by it
@@ -227,6 +227,12 @@ class PageShowBody(TypedDict):
     look: Literal["dark", "light"]
     trial: NotRequired[PageTrial | PageDay]
     later: NotRequired[int]  # so many days from today; with `trial` or alone, always on a copy
+    #: What the page wears from its first moment: the colours the person chose, by the names of
+    #: `frame/look.css` ("ground", "accent"), and "calm" where nothing is to move.
+    dress: NotRequired[dict[str, str]]
+    words: NotRequired[
+        dict[str, str]
+    ]  # the frame's own sentences inside the page, out of the window's catalog
 
 
 #: What the page says on one of its five days; only the reader reads it.

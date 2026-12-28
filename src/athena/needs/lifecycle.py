@@ -4,7 +4,10 @@ and files; or made a project, with its page as it stands.
 
 A need is a space with `life` `once`: parts, records, files and cards work in it as in a project. It is not
 listed with the projects, not counted to their cap, runs no routine, is not shared, and writes nothing to
-memory."""
+memory.
+
+The page of a build-up has such a space from the first sentence on (ADR 0138), without an `expires`: it is
+in no list, no day takes it, and it lives and goes with its build-up."""
 
 from __future__ import annotations
 
@@ -59,13 +62,14 @@ def _until(daemon: Daemon, talked: datetime) -> str:
 
 
 def require(daemon: Daemon, space_id: str) -> None:
-    if not daemon.spaces.is_need(space_id):
+    if not daemon.spaces.is_need(space_id) or daemon.spaces.is_talk(space_id):
         raise ApiError("unknown_ref", said("needs.not_one"))
 
 
-def start(daemon: Daemon, text: Any, title: Any = None) -> SpaceSummary:
+def start(daemon: Daemon, text: Any, title: Any = None, *, talk: bool = False) -> SpaceSummary:
     """A need from the person's first words, headed by `title` when those words hold more than what it is
-    about (ADR 0113). Nothing is asked and nothing is signed."""
+    about (ADR 0113). Nothing is asked and nothing is signed. `talk`: the place of the page a build-up is
+    still talked about, which no day takes."""
     for words in (text,) if title is None else (text, title):
         if not isinstance(words, str) or not 1 <= len(words.strip()) <= TEXT_MAX:
             raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
@@ -82,7 +86,7 @@ def start(daemon: Daemon, text: Any, title: Any = None) -> SpaceSummary:
             int(space_id[len(SPACE_PREFIX) :], 16) % (HUE_MAX + 1),
             clock.iso(now),
             clock.iso(now),
-            _until(daemon, now),
+            None if talk else _until(daemon, now),
         ),
     )
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
@@ -93,7 +97,7 @@ def touch(daemon: Daemon, space_id: str) -> None:
     """A turn in a need pushes its expiry out again, and puts it at the head of the quiet list."""
     now = clock.now()
     daemon.store.run(
-        "UPDATE spaces SET expires = ?, updated = ? WHERE id = ? AND life = 'once'",
+        "UPDATE spaces SET expires = ?, updated = ? WHERE id = ? AND life = 'once' AND expires IS NOT NULL",
         (_until(daemon, now), clock.iso(now), space_id),
     )
 
@@ -105,7 +109,7 @@ def expiries(daemon: Daemon) -> dict[str, datetime]:
         "SELECT s.id, MAX(s.created,"
         " COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), ''),"
         " COALESCE((SELECT MAX(r.created) FROM records r WHERE r.space_id = s.id), '')) AS used"
-        " FROM spaces s WHERE s.life = 'once'"
+        " FROM spaces s WHERE s.life = 'once' AND s.expires IS NOT NULL"
     )
     days = timedelta(days=_days(daemon))
     return {r["id"]: used + days for r in rows if (used := clock.parse_iso(r["used"])) is not None}
@@ -114,10 +118,8 @@ def expiries(daemon: Daemon) -> dict[str, datetime]:
 def _restamp(daemon: Daemon) -> None:
     """Each need's expiry as it is now (`expiries`), so a change of the setting reaches the needs already
     there."""
-    kept = {
-        r["id"]: r["expires"]
-        for r in daemon.store.query("SELECT id, expires FROM spaces WHERE life = 'once'")
-    }
+    rows = daemon.store.query("SELECT id, expires FROM spaces WHERE life = 'once' AND expires IS NOT NULL")
+    kept = {r["id"]: r["expires"] for r in rows}
     days = str(timedelta(days=_days(daemon)).total_seconds())
     moved = [
         (due, space_id)

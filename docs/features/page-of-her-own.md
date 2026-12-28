@@ -32,8 +32,9 @@ handed over, and changed by words.
 - `pages/run.py` alone calls the steps, in the order its head gives. A step is handed a `calls.Call`: the engine, the
   run's limit, its clock and Stop. One model writes (`calls.WRITER`), another reads and mends (`calls.READER`).
 - A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
-- The window's parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version
+- The window's other parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version
   is shown, `PageView.records` carries the records for the plain view; a page of hers is given them by its frame.
+- The frame stands ([Pages](pages.md)): door, bridge, what it draws itself. No place shows it yet.
 - `pages/CAN.md` is the one text of what a page can do today. The interview, the writer and the box under a page are told
   it (`pages/can.py`), and it changes in the commit that changes what a page can do.
 - `tests/test_pages_packages.py` holds, for each part still to be built, the sentence it is built for, as a test that
@@ -43,3 +44,11 @@ handed over, and changed by words.
   have a field called `day`.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.
+
+## How she designs it
+
+Texts only so far; no code loads them yet (W1.3). `pages/DESIGNING.md` is the entry and names its companions: `USING.md` (she walks
+a few of the person's days first, and names the sorts of things and what each may do), `CALLS.md` (what a page's code can call, with
+views that open and papers that leave), `EXAMPLES.md` (three small pages that run) and `LOOKING.md` (how pictures of the page are
+judged) and `MENDING.md` (how she puts right what was found, as changes to the page). Why: [ADR 0160](../adr/0160-a-page-is-walked-drawn-in-levels-and-looked-at.md). `tests/test_pages_designing.py` holds the
+examples to the texts.

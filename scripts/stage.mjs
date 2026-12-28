@@ -92,21 +92,32 @@ export async function startDaemon(data, window, { scale = 0 } = {}) {
 }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
-/** The built window at `port`. */
-export function serve(dist, port) {
+/** The built window at `port`. `door`: the daemon it brings the tickets of her pages to, as the shell does
+ *  (src-tauri/src/pages.rs): a page stands at `design.<ticket>.localhost` of the same port. */
+export function serve(dist, port, door = null) {
   const server = createServer((req, res) => {
+    const ticket = /^design\.([0-9a-f]{48})\.localhost(:|$)/.exec(req.headers.host ?? "")?.[1];
+    if (ticket) {
+      const shut = () => res.writeHead(404, { "content-security-policy": "default-src 'none'; sandbox" }).end();
+      if (!door || req.url !== "/") return void shut();
+      return void fetch(`${door.url}/pages/show/${ticket}`, { headers: { Authorization: `Bearer ${door.token}` } }).then(async (r) => {
+        if (!r.ok) return shut();
+        const head = Object.fromEntries([...r.headers].filter(([k]) => !["content-length", "server", "date", "connection"].includes(k)));
+        res.writeHead(200, head).end(Buffer.from(await r.arrayBuffer()));
+      }, shut);
+    }
     const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
     const file = join(dist, path === "/" ? "index.html" : path);
     if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
     const head = { "content-type": TYPES[extname(file)] ?? "application/octet-stream" };
-    if (extname(file) === ".html") head["content-security-policy"] = builtPolicy(readFileSync(file, "utf8")); // as Tauri sends it
+    if (extname(file) === ".html") head["content-security-policy"] = builtPolicy(readFileSync(file, "utf8")).replace("http://*.localhost", `http://*.localhost:${port}`); // as Tauri sends it, whose pages stand at port 80
     res.writeHead(200, head);
     createReadStream(file).pipe(res);
   });
   return new Promise((done, failed) => server.once("error", failed).listen(port, "localhost", () => done(server)));
 }
 
-function browserPath() {
+export function browserPath() {
   if (process.env.ATHENA_PERF_BROWSER) return process.env.ATHENA_PERF_BROWSER;
   const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
   const names = ["Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe"];

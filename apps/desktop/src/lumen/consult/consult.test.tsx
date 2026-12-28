@@ -56,11 +56,8 @@ const maker = (m: KeyProvider, over: Partial<ConsultMaker> = {}): ConsultMaker =
 async function asked(v: Consults, makers: ConsultMakers = { makers: [maker("openai"), maker("anthropic"), maker("meta")] }) {
   vi.mocked(api.consults).mockImplementation(async (_, ref) => (ref === ABOUT ? v : view()));
   vi.mocked(api.consultMakers).mockResolvedValue(makers);
-  wireEngine();
-  await openShell("#start", { spaces: [aProject()], active: "spc_a" });
-  const box = await screen.findByRole("textbox", { name: "Tell me in one sentence what you need." });
-  fireEvent.change(box, { target: { value: SENTENCES[0]! } });
-  await act(async () => void fireEvent.keyDown(box, { key: "Enter" }));
+  const { id } = wireEngine().start({ sentence: SENTENCES[0]! });
+  await openShell(`#build/${id}`, { spaces: [aProject()], active: "spc_a" });
   await screen.findByRole("heading", { level: 3 });
   await waitFor(() => expect(useConsult.getState().view).toBeTruthy());
 }

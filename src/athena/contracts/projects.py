@@ -531,7 +531,7 @@ class RunAnswer(TypedDict):
     run: AgentRun
 
 
-#: What gets a finished piece on when something of the person's stands in its way (ADR 0133). `keep_both`:
+#: What gets a finished piece on when something of the person's stands in its way (ADR 0173). `keep_both`:
 #: their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
 #: stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
 #: out waits for the signature again.

@@ -7,7 +7,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { builtPolicy, devPolicy, written } from "../../../scripts/policy.mjs";
-import { embedUrl } from "../../main/report/format";
 
 const at = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");
@@ -20,12 +19,19 @@ describe("what the policy lets in", () => {
     for (const name of ["object-src", "base-uri", "form-action", "frame-ancestors"]) expect(policy[name], name).toEqual(["'none'"]);
   });
 
-  it("reaches this computer's own service, the shell, and one site: the player in a report", () => {
+  it("reaches this computer's own service and the shell, and no site", () => {
     expect(policy["connect-src"]).toEqual(["'self'", "ipc:", "http://ipc.localhost", "http://127.0.0.1:*"]);
     expect(read("src-tauri/src/daemon.rs")).toContain('format!("http://127.0.0.1:{}"');
-    expect(policy["frame-src"]).toEqual([new URL(embedUrl("x")).origin]);
-    const outside = Object.values(policy).flat().filter((s) => /^https?:|^\*|^wss?:/.test(s) && !/\/\/(127\.0\.0\.1|ipc\.localhost)\b/.test(s));
-    expect(outside).toEqual(policy["frame-src"]);
+    const outside = Object.values(policy).flat().filter((s) => /^https?:|^\*|^wss?:/.test(s) && !/\/\/(127\.0\.0\.1|ipc\.localhost|\*\.localhost)(?=[:/]|$)/.test(s));
+    expect(outside).toEqual([]);
+  });
+
+  // ADR 0170: a page she wrote for a project, each at an address of its own that a ticket opens once. The name of the
+  // host cannot be narrower: a policy takes a star only as the whole first name, and Windows' protocol is an http address.
+  it("holds one kind of frame: a page of hers, at an address of this computer that the shell answers", () => {
+    expect(policy["frame-src"]).toEqual(["http://*.localhost", "design:"]);
+    expect(read("src-tauri/src/pages.rs")).toContain('pub const SCHEME: &str = "design"');
+    expect(read("src/lumen/pages/frame/Frame.tsx")).toContain('sandbox="allow-scripts"\n'); // one word more and it has the shell's commands
   });
 
   it("is sent with the hash of the script that stands in the page, however its lines end", () => {

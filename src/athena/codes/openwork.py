@@ -45,6 +45,7 @@ CODES: dict[str, Entry] = {
     ),
     # the onboarding
     "openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+    "openwork.onboard.no_option": "Those words choose none of the options here. Choose one, or say it again.",
     "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
     # GET and POST /spaces/{id}/roadmap
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
@@ -54,7 +55,7 @@ CODES: dict[str, Entry] = {
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.no_work": "There is no earlier work of that goal to go on from.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
-    # GET and POST /spaces/{id}/versions (ADR 0133)
+    # GET and POST /spaces/{id}/versions (ADR 0173)
     "openwork.versions.kept": "What you changed is kept.",
     "openwork.versions.kept_as": "What you changed is kept, as version {version}.",
     "openwork.versions.nothing": "There was nothing of yours to keep.",

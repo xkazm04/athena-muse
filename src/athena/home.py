@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, Any
 from weakref import WeakKeyDictionary
 
 from athena import clock, pending, spoken
+from athena.buildup import behind
+from athena.buildup.store import BuildUps, Kept
 from athena.busy import Chat
 from athena.contracts import (
     HOME_BACK_DAYS,
@@ -60,7 +62,7 @@ if TYPE_CHECKING:
 _URGENCY: tuple[tuple[HomeWaitKind, ...], ...] = (
     ("overdue",),
     ("unknown",),
-    ("draft", "card"),
+    ("draft", "card", "paper"),
     ("ask",),
     ("blocked", "failing"),
 )
@@ -186,6 +188,7 @@ def _waits(look: _Look) -> list[HomeWait]:
     """Everything that waits on the person, the most urgent first. What waits, and from when, is `pending`'s
     to say; her open questions join it."""
     out: list[HomeWait] = readable("a waiting card", look.stand.cards, _card)
+    out += readable("a build-up", BuildUps(look.daemon.store).ready(), lambda kept: _paper(look, kept))
     out += readable("a receipt", look.stand.unknown, _unknown)
     out += readable("a need's questions", need_turn.panels(look.daemon.store), lambda p: _ask(look, p))
     out += readable("a late record", look.stand.records, lambda record: _overdue(look, record))
@@ -220,6 +223,15 @@ def _card(card: Card) -> HomeWait:
     if pending.tried(card["args"]):
         wait["tried"] = True
     return wait
+
+
+def _paper(look: _Look, kept: Kept) -> HomeWait | None:
+    """A talk that is over, once its paper is written. A folder's onboarding stands in its own project."""
+    if kept["state"] != "ready" or kept.get("adopts") or kept.get("makes"):
+        return None
+    if behind.writing(look.daemon, kept):
+        return None
+    return _wait("paper", kept.get("grows") or "", kept["id"], kept["plan"]["title"], kept["updated"])
 
 
 def _unknown(receipt: Receipt) -> HomeWait:

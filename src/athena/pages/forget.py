@@ -120,3 +120,13 @@ def fields(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> None:
             continue
         changed = {**body, "fields": held, "sources": sources}
         db.execute("UPDATE records SET body = ? WHERE id = ?", (json.dumps(changed, ensure_ascii=False), row))
+
+
+def fills(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> None:
+    """What a file said and only the person may settle waits beside the page; it goes with the file."""
+    row = db.execute("SELECT body FROM fills WHERE space_id = ?", (space_id,)).fetchone()
+    body = json.loads(row[0]) if row else {}
+    left = [s for s in body.get("sure", []) if s["origin"] != _name(origin)]
+    if len(left) < len(body.get("sure", [])):
+        text = json.dumps({**body, "sure": left}, ensure_ascii=False)
+        db.execute("UPDATE fills SET body = ? WHERE space_id = ?", (text, space_id))

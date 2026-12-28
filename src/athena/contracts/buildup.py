@@ -50,8 +50,10 @@ QuestionModule = Literal[
 ]
 #: The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
 #: resolves to the question's options (their effects are the blueprint's); its stage is `material` and
-#: what the person did there is the answer's `payload`.
-QuestionKind = Literal["choice", "multi", "scale", "assume", "pick", "calibrate", "sort", "place"]
+#: what the person did there is the answer's `payload`. `words` asks for what only the person knows (days,
+#: amounts, how many in all): it changes what is counted and not the blueprint, its options are quick
+#: answers and may be none, nothing is suggested, and an answer without a value has its `note`.
+QuestionKind = Literal["choice", "multi", "scale", "assume", "words", "pick", "calibrate", "sort", "place"]
 PartRole = Literal["source", "tile", "output"]  # what Athena reads, a panel of the workspace, what you get
 PartSourceKind = Literal["app", "file", "mail", "web", "device", "you"]
 #: A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
@@ -213,9 +215,16 @@ class QuestionHeard(TypedDict):
     value: str
 
 
+class BuildUpHeard(QuestionHeard):
+    """A fact the person told in the talk, by its name, whether or not it answered what was asked."""
+
+    question: str  # the question it was said at; "" for the first sentence
+    words: str  # what they said it in
+
+
 class Question(TypedDict):
     """One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
-    the blueprint."""
+    the blueprint, or if it asks for facts (`words`)."""
 
     id: str
     module: QuestionModule
@@ -410,6 +419,10 @@ class AccessSignature(TypedDict):
     #: (`OwnFigure.says`); omitted together when it has none.
     keeps: NotRequired[list[str]]
     counts: NotRequired[list[str]]
+    worked: NotRequired[list[str]]  # some of them with the person's own records: "Turns: 45 = 18 + 12 + 15"
+    readings: NotRequired[list[str]]  # how a word that can mean two things was read
+    usual: NotRequired[list[str]]  # what she filled in as it is usual in the trade, to be put right later
+    uncounted: NotRequired[list[str]]  # what nobody can know yet, so that nothing counts it
     page_cost_usd: NotRequired[float]  # what writing the page will take, est.; omitted when nobody can say
 
 
@@ -460,6 +473,8 @@ class BuildUp(TypedDict):
     #: signed. The same computation as the blueprint's, so a hover shows what an answer will do.
     previews: NotRequired[dict[str, dict[str, BuildUpChange]]]
     carry: list[CarryLine]
+    heard: NotRequired[list[BuildUpHeard]]  # what the person told, in the order they told it
+    says: NotRequired[str]  # what she says before the next question, in the person's language
     grows: NotRequired[str]  # the project it grows, asking only what changed
     reuses: NotRequired[str]  # the Reuse playbook it started from (ADR 0081)
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
@@ -472,7 +487,8 @@ class BuildUp(TypedDict):
     page_space: NotRequired[str]
     #: An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding.
     makes: NotRequired[FolderMade]
-    #: An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet.
+    #: Something is still being drafted from the answers, so there is no signature yet: an adopted folder's
+    #: goals (openwork/first.py), or what the page keeps and how it counts (buildup/behind.py).
     drafting: NotRequired[bool]
     #: Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
     #: by rule (the scripted engine, or a draft that did not come).
@@ -508,10 +524,11 @@ class NewBuildUpBody(TypedDict):
 
 class BuildUpSayBody(TypedDict):
     """POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
-    the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
-    the answer to that question (source `note`); with `profile`, the person's correction of how she read
-    the request ("How I read your request"), she writes the plan again under it, keeping the answers
-    that still fit (ADR 0091)."""
+    the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words at that
+    question (source `note`): what they tell is kept in `heard`, also when it is no answer, and she then goes
+    on with what she proposes (source `assumed`, their words in `note`); with `profile`, the person's
+    correction of how she read the request ("How I read your request"), she writes the plan again under it,
+    keeping the answers that still fit (ADR 0091)."""
 
     question: NotRequired[str]
     text: NotRequired[str]
