@@ -19,7 +19,7 @@ the memories and exchanges whose words it was given, since forgetting one hides 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
@@ -93,13 +93,18 @@ def write_one(daemon: Daemon, day: str, engine: Engine | None = None) -> Journal
 
 def span(daemon: Daemon, day: str) -> tuple[str, str]:
     """From when to when the page of that day tells."""
-    params = Params(daemon.settings)
-    hours, hour = days.hours(params), int(params.number("journal_hour"))
+    ends = evenings(daemon)
     try:
-        eve = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
-        return clock.iso(hours.at(eve, hour)), clock.iso(hours.at(day, hour))
+        return ends((date.fromisoformat(day) - timedelta(days=1)).isoformat()), ends(day)
     except (ValueError, OverflowError):
         raise ApiError("bad_request", "a day is YYYY-MM-DD") from None
+
+
+def evenings(daemon: Daemon) -> Callable[[str], str]:
+    """When the page of a day is written, by the hours the person has now."""
+    params = Params(daemon.settings)
+    hours, hour = days.hours(params), int(params.number("journal_hour"))
+    return lambda day: clock.iso(hours.at(day, hour))
 
 
 def latest(daemon: Daemon) -> str:
