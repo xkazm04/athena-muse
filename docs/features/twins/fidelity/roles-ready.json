@@ -1,3 +1,0 @@
-{ "roles": {
-  "exit":         { "winner": ".ath__side .ath__exit",                "port": "[data-twins-view=\"passport\"] .ath__side [data-role=\"exit\"]" }
-} }

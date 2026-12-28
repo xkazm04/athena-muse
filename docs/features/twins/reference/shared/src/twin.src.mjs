@@ -1,5 +1,5 @@
 // Source of the invented Twin example. build.mjs computes every derived field (pieces after each
-// frame, coverage, ready, readiness, stats) from this file; never hand-edit twin-data.js.
+// frame, coverage, ready, readiness, stats) from this file; never hand-edit twin-data.json.
 
 export const invented =
   "Every name, address, track, amount and conversation here is invented for a design prototype. None of it is a real person, account or service.";

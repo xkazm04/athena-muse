@@ -1,4 +1,4 @@
-"""Muse Code on the person's plan: the pre-submission check of Athena on Muse, one `muse exec` per call.
+"""Muse Code on the person's plan: one `muse exec` per call.
 
 Measured on Muse Code 1.4.13, 2026-10-27: the prompt comes from `--prompt-file` (nothing is read on
 stdin); stdout is MSP JSON lines; every call carries about 15k input tokens of Muse Code's own

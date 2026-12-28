@@ -1481,7 +1481,6 @@
       ],
       "file_paths": [
         "scripts/twin_fixture.py",
-        "scripts/twin_seam.py",
         "src/athena/contracts/twins.py",
         "src/athena/twins/__init__.py",
         "src/athena/twins/catalogue.py",

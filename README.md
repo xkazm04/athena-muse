@@ -1,4 +1,4 @@
-# Athena on Muse
+# Athena, a personal AI agent as a desktop app
 
 **An AI assistant that does your work for you, instead of only talking about it.** Athena runs on
 Meta's Muse and lives on your own computer. She does three things a chatbot can't:
@@ -13,16 +13,13 @@ Meta's Muse and lives on your own computer. She does three things a chatbot can'
 Nothing that costs money or can't be undone happens without your approval, and every cost is on
 record.
 
-Built for the Meta Global AI Developer Hackathon, Startup track (2026-10-26 to 2026-11-04). Apache-2.0.
-
 ![Her book: the pages of a conversation on the left, one page open on the right with what you asked, what she did, her answer and what it cost](docs/readme/shots/15-book.png)
 
 *Screenshots show the real app on example data (a small music channel).*
 
 | You are | Go to |
 |---|---|
-| Watching the demo | [the demo scenario](docs/hackathon/demo-scenario.md) |
-| Evaluating in depth | [the features](docs/features/README.md), [the architecture](docs/adr/0002-two-windows-over-one-loopback-daemon.md), [26 decision records](docs/adr/0001-repo-posture.md) |
+| Evaluating in depth | [the features](docs/features/README.md), [the architecture](docs/adr/0002-two-windows-over-one-loopback-daemon.md), [the decision records](docs/adr/0001-repo-posture.md) |
 | Contributing | [AGENTS.md](AGENTS.md) |
 
 ## Why it matters
@@ -92,11 +89,11 @@ as your desktop.
 
 Muse Spark is the mind behind Athena: it holds the conversation that turns a plain request into a
 working task, writes the task, predicts what it will do, and runs the practice that grades it. We
-tested Muse against a leading frontier model on ten real setups, graded blind: Muse completed all ten
-within our pass mark, and its slowest answer came almost four times sooner (21 s against 79 s;
-[details](docs/features/chore-onboarding.md)). Athena can also run on other models, and the rules stay
+tested Muse against a leading frontier model on ten real setups, graded blind: both completed all ten,
+the other model was graded higher (4.62 against 3.90 of 5), and Muse's slowest answer came almost four
+times sooner (21 s against 79 s; [details](docs/features/chore-onboarding.md)). Athena can also run on other models, and the rules stay
 the same whichever one is thinking. The live Muse runs so far go through Muse Code; the direct Muse API
-connection is built and waits for a key ([facts](docs/hackathon/meta-api-facts.md)).
+connection is built and waits for a key ([facts](docs/features/meta-api-facts.md)).
 
 ## Under the hood
 
