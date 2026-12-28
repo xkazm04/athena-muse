@@ -18,7 +18,7 @@ from athena.connectors.seal import MemorySeal
 from athena.peer.client import call
 from athena.peer.listener import PeerHost, PeerRequest
 from athena.peer.overlay import Overlay
-from athena.people import cli, delivery, envelope, inbound, members, parcel, roster, streams, sync
+from athena.people import cli, delivery, envelope, inbound, links, members, parcel, roster, streams, sync
 from athena.people.keys import Keys, b64, seal_for, unb64
 from athena.server import create_app, write_handshake
 from people_net_kit import (
@@ -190,6 +190,35 @@ def test_the_same_flow_by_bundle_files_only_across_two_data_folders(
     for raw, words in ((b"zip", "not a bundle"), (parcel.bundle([b"x" * 80]), "Nothing in this bundle")):
         answer = ada.client.post("/people/bundles/import", json={"bundle_b64": b64(raw)})
         assert answer.status_code == 400 and words in answer.text
+
+
+def test_a_file_has_nothing_to_carry_once_the_overlay_brought_it(people: Callable[..., Person]) -> None:
+    olga, ada = people("olga"), people("ada")
+    _, share = shared(olga)
+    made = olga.post("/people/invites", {"share_id": share, "role": "contributor"})
+    ada.post("/people/offers/import", {"envelope": made["envelope"]})
+    ada.post(f"/people/offers/{made['invite_id']}/accept", {"name": "Ada"})
+    [card] = until(olga.cards)
+    until(lambda: links.link(ada.store, share, olga.fp).accept_out)
+    late = typed("BundleAnswer", ada.post("/people/bundles/export"))
+    assert "bundle_b64" not in late and late["envelopes"] == 0  # "Nothing waits to be sent.", and it is so
+    olga.post(f"/decisions/{card['id']}", {"verdict": "approve"})
+    until(lambda: roster.my_state(ada.store, share, ada.fp) == "active")
+
+
+def test_a_join_by_files_goes_by_files_on_a_slow_computer(
+    people: Callable[..., Person], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    olga, ada = people("olga"), people("ada")
+    real = sync.export
+
+    def slow(*args: Any, **kw: Any) -> sync.Bundle:
+        time.sleep(0.5)  # time enough for a deliverer to bring it first
+        return real(*args, **kw)
+
+    monkeypatch.setattr(sync, "export", slow)
+    _, share = shared(olga)
+    join_by_bundles(olga, ada, share)
 
 
 # --- 3: the inbox -------------------------------------------------------------------------------------
