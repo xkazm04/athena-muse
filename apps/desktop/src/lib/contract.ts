@@ -377,6 +377,13 @@ export interface PageOpen {
   changes: string;
 }
 
+/** A view of the page: its first one, or one that opens over the whole window (never a sidebar). */
+export interface PageViewName {
+  name: string;
+  /** the kind whose record opens it; without one a place or a day may, or nothing */
+  of?: string;
+}
+
 export interface PagePromise {
   bridge: number;
   question: string;
@@ -391,6 +398,10 @@ export interface PagePromise {
   changes: Record<string, string[]>;
   leaves: PageLeaves[];
   open: PageOpen[];
+  /** the first is what the page opens with; none: it has one view */
+  views?: PageViewName[];
+  /** the sheets and messages the frame shows whole, to print or to copy */
+  papers?: string[];
 }
 /** What she is doing. What is SHOWN is `version`, and without one the plain view. */
 export type PageState = "none" | "plain" | "writing" | "checking" | "reading" | "in_use";
