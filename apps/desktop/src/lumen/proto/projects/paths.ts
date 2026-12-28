@@ -62,7 +62,8 @@ const byFar = (a: Item, b: Item) => (farOf(b) ?? -1) - (farOf(a) ?? -1) || b.use
 
 const highOf = (says: Speaks, s: Sizes) => (says === 2 ? s.step : says === 1 ? s.name : s.quiet);
 
-/** Who speaks, from the most to the least: everybody, those that move too, and only what waits. */
+/** Who speaks, from the most to the least: everybody, those that move too, only what waits; and where even these names
+ *  would lie on each other, the first of each kind that waits (`waysOf`). */
 const PLANS: readonly ((item: Item) => Speaks)[] = [
   () => 2,
   (i) => (i.life === "waits" || i.life === "moves" ? 2 : 1),
@@ -81,7 +82,8 @@ export function waysOf(groups: readonly Group[], w: number, h: number, edge: num
   const [begin, end] = [parts + bend, meets - bend];
 
   const lanes = groups.map((group) => ({ group, items: group.items.filter((i) => !isOver(i)).sort(byFar) }));
-  const plans = lit ? [(i: Item): Speaks => (lit.has(i.id) ? 1 : 0)] : PLANS;
+  const firsts = new Set(groups.flatMap((g) => g.items.find((i) => i.life === "waits")?.id ?? []));
+  const plans = lit ? [(i: Item): Speaks => (lit.has(i.id) ? 1 : 0)] : [...PLANS, (i: Item): Speaks => (firsts.has(i.id) ? 1 : 0)];
   const letters = inLetters(1);
   const at = (t: number): Sizes => Object.fromEntries((Object.keys(TIGHT) as (keyof Sizes)[]).map((k) => [k, (TIGHT[k] + (ROOMY[k] - TIGHT[k]) * t) * (k === "quiet" || k === "gap" ? 1 : letters)])) as unknown as Sizes;
   const laneHigh = (items: readonly Item[], says: (i: Item) => Speaks, s: Sizes) => Math.max(s.kind, items.reduce((all, i) => all + highOf(says(i), s), 0));
