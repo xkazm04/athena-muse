@@ -77,7 +77,6 @@ export const settingsAsk = {
   // the version "Ask"
   "settings.ask": "What do you want to change?",
   "settings.ask.clear": "Clear",
-  "settings.ask.lead": "Say it as you would:",
   "settings.ask.eg1": "louder",
   "settings.ask.eg2": "too small",
   "settings.ask.eg3": "stop reading my mail",

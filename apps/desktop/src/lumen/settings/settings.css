@@ -1,75 +1,7 @@
-/* Settings inside Lumen: the glance of each item (L0) and its controls (L1). Lumen's tokens only, type
+/* The controls of Settings, as an item draws them, and the glance of the cap and the ledger. Lumen's tokens only, type
  * through --lm-fs-* (12 px floor), logical properties only, a reduced-motion block at the end. */
 
-/* ---------- L0: a glance ---------- */
-
-[data-lumen] .lm-st-standing {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-block-end: 8px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--lm-line);
-  background: var(--lm-wash);
-  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  color: var(--lm-ink2);
-  white-space: nowrap;
-}
-
-[data-lumen] .lm-st-standing i {
-  flex: none;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--lm-ink4);
-}
-
-[data-lumen] .lm-st-standing[data-s="done"] i {
-  background: var(--lm-good);
-}
-
-[data-lumen] .lm-st-standing[data-s="missing"] {
-  color: var(--lm-warn);
-  border-color: color-mix(in oklab, var(--lm-warn) 35%, transparent);
-}
-
-[data-lumen] .lm-st-standing[data-s="missing"] i {
-  background: var(--lm-warn);
-}
-
-[data-lumen] .lm-st-standing[data-s="unknown"] i {
-  background: var(--lm-a1);
-}
-
-/* L0: the glance's figure and where the setting stands share the first row; the rest runs under both */
-[data-lumen] .lm-st-l0 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 6px 10px;
-  min-inline-size: 0;
-}
-
-[data-lumen] .lm-st-l0 > .lm-st-glance {
-  display: contents;
-}
-
-[data-lumen] .lm-st-l0 > .lm-st-glance > * {
-  grid-column: 1 / -1;
-}
-
-[data-lumen] .lm-st-l0 > .lm-st-glance > .lm-st-figure {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-[data-lumen] .lm-st-l0 > .lm-st-standing {
-  grid-column: 2;
-  grid-row: 1;
-  margin: 0;
-}
+/* ---------- a glance (costs.tsx, spend.tsx, devices/item.tsx) ---------- */
 
 [data-lumen] .lm-st-glance {
   display: flex;
@@ -163,15 +95,7 @@
   background: var(--lm-a1);
 }
 
-/* ---------- L1: the controls ---------- */
-
-[data-lumen] .lm-st-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  max-inline-size: 860px;
-  padding-block-end: 8px;
-}
+/* ---------- the controls ---------- */
 
 [data-lumen] .lm-st-sec {
   display: flex;
@@ -224,27 +148,6 @@
 }
 
 /* a choice of several */
-/* her forms hang from the section's upper edge, as they hang from the line in the first meeting */
-[data-lumen] .lm-st-forms {
-  position: relative;
-  /* as high as the row needs for its width (meeting/seats/row.ts), so that nothing empty stays under it */
-  block-size: var(--lm-st-forms);
-  border-block-start: 1px solid var(--lm-line2);
-}
-
-/* eleven of them need the panel's whole width: a section is as narrow as its words otherwise */
-[data-lumen] .lm-st-sec:has(> .lm-st-forms) {
-  container-type: inline-size;
-  align-self: stretch;
-}
-
-[data-lumen] .lm-st-hers {
-  align-self: flex-start;
-  inline-size: fit-content;
-  margin-block-start: 8px;
-  text-decoration: none;
-}
-
 [data-lumen] .lm-st-opts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -494,15 +397,6 @@
   block-size: 30px;
   padding-inline: 11px;
   font-size: var(--lm-fs-meta);
-}
-
-[data-lumen] .lm-st-hop {
-  display: inline-flex;
-  gap: 6px;
-}
-
-[data-lumen] .lm-st-back::before {
-  content: "‹";
 }
 
 /* a row in a list (an engine, an account, a link, a ledger line) */

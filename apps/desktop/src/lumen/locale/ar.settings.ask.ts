@@ -77,7 +77,6 @@ export const settingsAsk = {
 
   "settings.ask": "ماذا تريد أن تغيّر؟",
   "settings.ask.clear": "مسح",
-  "settings.ask.lead": "قلها كما تقولها عادة:",
   "settings.ask.eg1": "أعلى صوتًا",
   "settings.ask.eg2": "الخط صغير",
   "settings.ask.eg3": "لا تقرئي بريدي",

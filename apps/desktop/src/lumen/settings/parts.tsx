@@ -1,30 +1,11 @@
-// The small pieces every Settings item is drawn with: the standing chip and the glance (L0); a section,
-// a choice of several, a switch, a field, a meter, a refusal and a copy button (L1). Lumen's own words
-// and tokens, in settings.css.
+// The small pieces every Settings item is drawn with: a section, a choice of several, a switch, a field, a meter, a
+// refusal and a copy button; and the glance of the cap and the ledger. Lumen's own words and tokens, in settings.css.
 
 import { useId, useState, type ReactNode } from "react";
 import { dateFormat, usdOf } from "../locale/format";
 import { t, wordsDir } from "../locale/t";
-import type { Standing } from "./types";
 
-const STANDING_WORD = {
-  done: "settings.standing.done",
-  todo: "settings.standing.todo",
-  missing: "settings.standing.missing",
-  unknown: "settings.standing.unknown",
-} as const;
-
-/** Where an item stands, as a chip with a dot; `word` replaces the standing's own word. */
-export function StandingChip({ standing, word }: { standing: Standing; word?: string }) {
-  return (
-    <span className="lm-st-standing" data-s={standing}>
-      <i aria-hidden="true" />
-      {word ?? t(STANDING_WORD[standing])}
-    </span>
-  );
-}
-
-/** L0: one figure (or a drawing) and a line of words; anything else waits for L1. */
+/** One figure (or a drawing) and a line of words. */
 export function Glance({ figure, line, extra }: { figure: ReactNode; line?: ReactNode; extra?: ReactNode }) {
   return (
     <div className="lm-st-glance">
@@ -35,7 +16,7 @@ export function Glance({ figure, line, extra }: { figure: ReactNode; line?: Reac
   );
 }
 
-/** One part of an item's controls (L1), under a mono label. */
+/** One part of an item's controls under a mono label. */
 export function Section({ title, hint, children, id }: { title: string; hint?: ReactNode; children: ReactNode; id?: string }) {
   const auto = useId();
   const hid = id ?? auto;
