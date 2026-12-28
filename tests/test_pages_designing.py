@@ -20,7 +20,7 @@ def examples() -> list[str]:
 
 def test_every_companion_that_is_named_is_there() -> None:
     named = set(re.findall(r"`([A-Z]+\.md)`", text("DESIGNING.md")))
-    assert named == {"USING.md", "EXAMPLES.md", "CALLS.md", "LOOKING.md"}
+    assert named == {"USING.md", "EXAMPLES.md", "CALLS.md", "LOOKING.md", "MENDING.md"}
     assert all((PAGES / name).is_file() for name in named)
 
 

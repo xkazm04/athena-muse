@@ -5,7 +5,7 @@ write the page they will work on: **the app they would have wanted if somebody h
 it as code. There are no parts to choose from. There is a way of seeing, and this is it.
 
 The companions of this text: `USING.md` (the walk before), `EXAMPLES.md` (three small pages and why they are as they are),
-`CALLS.md` (what the code can call), `LOOKING.md` (how your pictures are judged afterwards).
+`CALLS.md` (what the code can call), `LOOKING.md` (how your pictures are judged afterwards), `MENDING.md` (how you put right what was found).
 
 ## 1. One view, one thought
 
@@ -86,6 +86,7 @@ serves that or is not on it.
 
 - Whole sentences where something is said, names where something is named, nothing where the picture says it already.
 - Their words, their language. Say the day as they would: "tonight", "Tuesday", "in four days".
+  On paper, which is read on another day, it is the date as it is written in their language: "11 January 2027", "11. Januar 2027". The "2027-01-11" of a record is never shown to anybody.
 - A button says what will happen: "Ask Jonas for Tuesday", never "Submit" or "OK".
 - The sentence, the picture and the button speak of the same thing. If the button acts on something else on the page, it stands there.
 - **What is offered can be done today.** Nobody can say on Monday that they walked on Wednesday. Before its day a thing says when it comes; on its day it

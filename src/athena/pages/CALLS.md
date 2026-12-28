@@ -36,6 +36,7 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   a new field may be written, a new kind not. A kind can have no records at all: the page still stands and says what comes first.
 - **A number that is shown comes from `athena.figure`** or is a field of a record. A `.length`, a `reduce`, a `+` or a `-` whose result is read by somebody is a fault, and so is "in 9 days" that
   you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.
+- A day in a record is "2027-01-11". Show it with `new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(day + "T00:00Z"))`, with `year` on paper.
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is
   typed and not yet given is kept by the frame, also through another view.

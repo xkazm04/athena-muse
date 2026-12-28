@@ -90,6 +90,8 @@ drawn there, the thing pressed should simply do its one act where it stands.
 
 - **Eleven questions, nine drafts, sixteen people: one at a time.** The one that comes first stands large with its answers beside it; a small row
   below shows how many follow, and the next one comes when this one is settled. The whole list is for paper, or for a view whose one question is "which of them?".
+- **A thing one can touch is drawn, not named.** Mum's piano is a piano in a few plain lines, large, with its name under it. A ring or a dot in its place, or its name set
+  large, is nobody's piano. What cannot be touched (a deadline, a rule) has its words, or its place in the whole.
 - **What is changed once a year has no button.** The thing itself is pressed: the "20" in "at €20 an hour" becomes a field.
 - **Draw it for as much as there is today.** With one visit in the day, the visit is large and the hours are small. A picture made for forty, holding one, looks forgotten.
 
