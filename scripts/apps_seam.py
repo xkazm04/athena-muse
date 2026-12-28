@@ -60,6 +60,9 @@ class MemorySeal:
     def unseal(self, name: str) -> str | None:
         return self.held.get(name)
 
+    def holds(self, name: str) -> bool:
+        return name in self.held
+
     def destroy(self, name: str) -> None:
         self.held.pop(name, None)
 

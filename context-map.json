@@ -116,6 +116,7 @@
       "file_paths": [
         "scripts/partner_focus.py",
         "src/athena/codes/partner.py",
+        "src/athena/codes/people.py",
         "src/athena/contracts/partner.py",
         "src/athena/partner/__init__.py",
         "src/athena/partner/balance.py",
@@ -2075,6 +2076,7 @@
         "tests/test_people_simulator.py",
         "tests/test_people_streams.py",
         "tests/test_people_sync.py",
+        "tests/test_people_unopened.py",
         "tests/test_vitals_gate.py",
         "tests/test_vitals_probe.py",
         "tests/test_vitals_service.py"
@@ -2196,7 +2198,8 @@
         "tests/test_settings.py",
         "tests/test_settings_look_locale_tone.py",
         "tests/test_settings_person.py",
-        "tests/test_settings_tone.py"
+        "tests/test_settings_tone.py",
+        "tests/test_updates.py"
       ],
       "entry_points": [
         "src/athena/settings.py",
@@ -2266,6 +2269,7 @@
         "apps/desktop/src/lumen/settings/testing/look.ts",
         "apps/desktop/src/lumen/settings/testing/option.ts",
         "apps/desktop/src/lumen/settings/types.ts",
+        "apps/desktop/src/lumen/settings/version.tsx",
         "apps/desktop/src/lumen/settings/voice.tsx"
       ],
       "entry_points": [
@@ -2783,6 +2787,9 @@
         "apps/desktop/src/lumen/prefs.ts",
         "apps/desktop/src/lumen/sheets.ts",
         "apps/desktop/src/lumen/shell/Bar.tsx",
+        "apps/desktop/src/lumen/shell/UpdateLine.tsx",
+        "apps/desktop/src/lumen/shell/updates.test.tsx",
+        "apps/desktop/src/lumen/shell/updates.ts",
         "apps/desktop/src/lumen/shell/Dock.tsx",
         "apps/desktop/src/lumen/shell/Head.tsx",
         "apps/desktop/src/lumen/shell/Look.tsx",

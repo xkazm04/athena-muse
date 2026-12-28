@@ -19,6 +19,9 @@ The seal is chosen once at start:
 
 Names are opaque handles the vault mints (`<connector>.<kind>`). A seal that cannot do its work
 raises `SealUnavailable`, never an untyped error, and the vault turns that into a sentence.
+
+`unseal` answers None both for a value that is not there and for a file that does not open (another
+account or another computer sealed it). Whoever would mint a new value in its place asks `holds` first.
 """
 
 from __future__ import annotations
@@ -57,6 +60,10 @@ class SealPort(Protocol):
     def seal(self, name: str, value: str) -> None: ...
 
     def unseal(self, name: str) -> str | None: ...
+
+    def holds(self, name: str) -> bool:
+        """Whether something is kept under the name, whether or not it opens here."""
+        ...
 
     def destroy(self, name: str) -> None: ...
 
@@ -115,6 +122,15 @@ class FileSeal:
             return self._decode(path.read_bytes())
         except (OSError, ValueError):
             return None
+
+    def holds(self, name: str) -> bool:
+        try:
+            _path_for(self.root, name).lstat()
+        except FileNotFoundError:
+            return False
+        except OSError:  # it cannot be looked at, which does not say that it is gone
+            return True
+        return True
 
     def destroy(self, name: str) -> None:
         with suppress(OSError):
@@ -195,6 +211,9 @@ class KeyringSeal:
             raise SealUnavailable(f"the keystore could not be read ({type(exc).__name__})") from None
         return str(found) if found is not None else None
 
+    def holds(self, name: str) -> bool:
+        return self.unseal(name) is not None  # a keystore that cannot be read raises
+
     def destroy(self, name: str) -> None:
         with suppress(Exception):
             self._keyring.delete_password(self.service, name)
@@ -213,6 +232,9 @@ class MemorySeal:
 
     def unseal(self, name: str) -> str | None:
         return self._kept.get(name)
+
+    def holds(self, name: str) -> bool:
+        return name in self._kept
 
     def destroy(self, name: str) -> None:
         self._kept.pop(name, None)

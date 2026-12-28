@@ -356,6 +356,23 @@ def on_declined(daemon: Daemon, card: Card) -> None:
         links.nudge(daemon.store)
 
 
+def declined_meanwhile(daemon: Daemon, keys: Keys, share_id: str) -> None:
+    """Tell whoever the owner said no to on a card while this install's key did not open. Someone who has
+    another card waiting said yes again since: that card decides."""
+    store = daemon.store
+    asked: dict[str, set[str]] = {}
+    for row in store.query(
+        "SELECT state, args FROM cards WHERE action = 'people_admit' AND state IN ('declined', 'waiting')"
+    ):
+        args = json.loads(row["args"])
+        if args.get("share_id") == share_id:
+            asked.setdefault(str(args.get("fp")), set()).add(str(row["state"]))
+    for fp, states in asked.items():
+        found = roster.member(store, share_id, fp)
+        if states == {"declined"} and found is not None and found["state"] == "pending":
+            _end(store, keys, share_id, fp, "declined")
+
+
 def _end(store: Store, keys: Keys, share_id: str, fp: str, why: str) -> None:
     """The owner's stream says someone is no longer in, and they are told it ahead of its turn. Someone who
     left is told too: the leave may be older than their coming back, or lost to their own backup since."""
