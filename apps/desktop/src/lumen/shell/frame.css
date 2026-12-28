@@ -544,7 +544,12 @@
   inline-size: max-content;
   min-inline-size: 260px;
   max-inline-size: 360px;
+  max-block-size: calc(100vh - var(--lm-bar) - 24px); /* the last row stays in reach of the wheel */
   padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-line2) transparent;
   border-radius: var(--lm-r-md);
   background: var(--lm-pop);
   border: 1px solid var(--lm-line2);
