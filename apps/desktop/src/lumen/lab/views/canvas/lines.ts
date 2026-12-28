@@ -141,6 +141,10 @@ export function standing(look: Look, scene: Scene, at: Arrangement, own: Readonl
   return groundOf([...at.boxes.values(), at.heart, ...others, ...names, ...more], [...linesOn(look, scene, at), ...coasts]);
 }
 
+/** Only what may never be covered: cards, the middle and names. A word on its own plate may lie on a line where there is no
+ *  other room left. */
+export const covered = (look: Look, scene: Scene, at: Arrangement, z: number, more: readonly Box[]): Ground => groundOf([...at.boxes.values(), at.heart, ...namesOn(look, scene, at, z), ...more]);
+
 /** A way from one box to another that runs over no name: the side it leaves from and how far it bends are tried, and where
  *  a name still lies in it, it stops before it and goes on behind it. */
 export function wayTo(a: Box, b: Box, names: readonly Box[]): Spot[][] {

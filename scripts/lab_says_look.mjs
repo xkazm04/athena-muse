@@ -26,9 +26,12 @@ export const COUNT = `(() => {
   const things = all(".lm-lm-thing"), names = [...all(".lm-lm-head > *"), ...all(".lm-lm-name > *")];
   const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-below:has([data-hint])"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
   const over = (list) => hers.flatMap((h) => list.filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of));
-  const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
+  // an area's name on the pages has some empty px under it that reach its first card from far away, as on every page
+  const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x, 3)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
   const sign = all("[data-ask-sign], [data-ask-card]")[0], ground = document.querySelector(".lm-lab-panel")?.getBoundingClientRect();
   const away = !sign || sign.r > (ground?.left > innerWidth / 2 ? ground.left : innerWidth) || sign.l < 0 || sign.t < 0 || sign.b > innerHeight;
+  const edge = ground?.left > innerWidth / 2 ? ground.left : innerWidth, begins = ground && ground.left < innerWidth / 2 ? ground.right : 0;
+  const cut = [...all(".lm-say-word"), ...all(".lm-say-part")].filter((w) => w.r > edge + 1 || w.l < begins - 1 || w.t < -1 || w.b > innerHeight).map((w) => w.of);
   const z = +/scale\\(([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
   const small = [];
   for (const e of document.querySelectorAll("[class^=lm-say] span, [class^=lm-say] b, [class^=lm-say] del, [class^=lm-say] button, .lm-say-word")) {
@@ -37,7 +40,7 @@ export const COUNT = `(() => {
     const px = parseFloat(getComputedStyle(e).fontSize) * (e.closest(".lm-cv__world") ? z : m ? +m[1] : 1);
     if (px < 11.95) small.push([+px.toFixed(1), e.textContent.slice(0, 30)]);
   }
-  return { z, away, hers: hers.length, overThings: over(things), overNames: over(names), overEachOther: own, small, at: Object.fromEntries([...document.querySelectorAll(".lm-lm-thing, .lm-lm-head")].map((e) => [e.dataset.thing ?? e.dataset.area, e.style.transform])) };
+  return { z, away, cut, hers: hers.length, overThings: over(things), overNames: over(names), overEachOther: own, small, at: Object.fromEntries([...document.querySelectorAll(".lm-lm-thing, .lm-lm-head")].map((e) => [e.dataset.thing ?? e.dataset.area, e.style.transform])) };
 })()`;
 
 let bad = 0;
@@ -59,7 +62,7 @@ for (const size of v.size ?? ["1440x900", "1280x720"]) {
             const parts = await page.eval(`document.querySelectorAll(".lm-say-part").length`);
             const low = await page.eval(`[...document.querySelectorAll(".lm-say-part button")].filter((e) => e.getBoundingClientRect().height < 31.5).length`);
             seen++;
-            if (now.overThings.length + now.overNames.length + now.overEachOther.length + now.small.length + low) (bad++, console.log(name, "offer", low, JSON.stringify({ ...now, at: undefined })));
+            if (now.overThings.length + now.overNames.length + now.cut.length + now.overEachOther.length + now.small.length + low) (bad++, console.log(name, "offer", low, JSON.stringify({ ...now, at: undefined })));
             console.log(`${name}: ${parts} parts on the ground`);
             if (v.shots) await page.shot(join(out, `${name}-offer.png`));
             continue;
@@ -103,7 +106,7 @@ for (const size of v.size ?? ["1440x900", "1280x720"]) {
             if ((await page.eval(`document.querySelector(".lm-cv__world").style.transform`)) !== was) (bad++, console.log(name, a, "Escape did not bring the view back"));
             for (const [what, r] of lines) {
               seen++;
-              const wrong = r.overThings.length + r.overNames.length + r.overEachOther.length + r.small.length + (r.moved ?? 0);
+              const wrong = r.overThings.length + r.overNames.length + r.cut.length + r.overEachOther.length + r.small.length + (r.moved ?? 0);
               if (wrong) (bad++, console.log(name, what, JSON.stringify({ ...r, at: undefined })));
             }
           }

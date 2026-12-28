@@ -10,7 +10,7 @@ import type { Scene } from "../../map/scene";
 import { linesOf, piecesOf, type Measure } from "../../text";
 import { free, freeFirst, isFree } from "./free";
 import { cutTo } from "./ghosts";
-import { cornerOf, farthest, inFront, standing } from "./lines";
+import { cornerOf, covered, farthest, inFront, standing } from "./lines";
 
 /** Her question as a card of the world: its letters are read from 40 % on. */
 export const ASK = { wide: 640, pad: 34, head: 30, headLine: 40, size: 36, line: 44, weight: 600, gap: 10 };
@@ -86,8 +86,8 @@ export interface Put extends Word {
 
 /** Each word on free ground of its own at this zoom, as near as there is room to what it says, and in the part of the
  *  window one sees when what it says is there too. `was`: where they stood; those that still stand well stay. What
- *  has a size of its own is there to be pressed: without room in the window it is not put anywhere. */
-export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scene; at: Arrangement; own: ReadonlySet<string>; more: readonly Box[] }, z: number, measure: Measure, seen?: Box, was: readonly Put[] = []): Put[] {
+ *  finds no room in the window is not put anywhere; `homeless` gets the sentences of these. */
+export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scene; at: Arrangement; own: ReadonlySet<string>; more: readonly Box[] }, z: number, measure: Measure, seen?: Box, was: readonly Put[] = [], homeless: Word[] = []): Put[] {
   const { look, scene, at, own, more } = taken;
   const put: Put[] = [];
   const air = 5 / z;
@@ -110,9 +110,15 @@ export function wordsAt(words: readonly Word[], taken: { look: Look; scene: Scen
       if (box) put.push({ ...w, box, small: !full });
       continue;
     }
-    const box = stays ? stood : freeFirst(ground, w.near, size, sees, air);
+    const all = [...more, ...put.map((p) => p.box)];
+    const box = stays ? stood : sees ? (free(ground, w.near, size, { air, within: sees }) ?? free(covered(look, scene, at, z, all), w.near, size, { air: 2 / z, within: sees })) : free(ground, w.near, size, { air });
+    // half a word at the edge says nothing: the sentence counts it, and its answer has the words
+    if (!box) {
+      if (w.how === "sum") homeless.push(w);
+      continue;
+    }
     put.push({ ...w, words: said, box });
   }
   return put;
 }
-export const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+const inside = (a: Box, b: Box): boolean => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;

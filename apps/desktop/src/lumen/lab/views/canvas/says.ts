@@ -20,7 +20,7 @@ import type { ViewProps } from "../types";
 import { andList } from "../../../locale/format";
 import { isolated, t } from "../../../locale/t";
 import { apart as apartIn, wouldOf } from "../would";
-import { askedAt, asksAt, inside, signAt, wordsAt, type Asked, type Put, type Word } from "./asked";
+import { askedAt, asksAt, signAt, wordsAt, type Asked, type Put, type Word } from "./asked";
 import { becomes, ghostsOf, keptAs, type Ghosts } from "./ghosts";
 import { AreaName, AskCard, AskSign, BACK, BELOW, Bottom, Cards, Outside, Stems, Thinks, Ways, Words } from "./Ghostly";
 import { useAttention } from "./attention";
@@ -177,17 +177,17 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         const on = { look, scene, at, own };
         const unread = wordsOf(ghosts, look, scene, at, z);
         const wants: Word[] = [...(asked && !offers ? [{ id: "sum", how: "sum" as const, words: wouldSay(would), near: signed && !asksAt(z) ? signed : asked.room }] : []), ...(parts.length ? [...parts, ...unread.filter((w) => w.how === "clash")] : unread)];
-        const all = wordsAt(wants, { ...on, more: taken }, z, measure, seen, last.current);
+        const homeless: Word[] = [];
+        const all = wordsAt(wants, { ...on, more: taken }, z, measure, seen, last.current, homeless);
         const ground = all.filter((p) => p.how === "part").length;
         // what found no room at its ghost, or has no place there at all, is said and stands in the list
         const lost = offers ? parts.filter((p) => meet(p.near, seen)).length - ground + lab.offer!.parts.length - parts.length : 0;
-        const says = lost && asked ? wordsAt([{ id: "lost", how: "sum", words: t(ground ? "lab.says.lost" : "lab.says.list", { n: lost }), near: signed && !asksAt(z) ? signed : asked.room }], { ...on, more: [...taken, ...all.map((p) => p.box)] }, z, measure, seen, last.current) : [];
-        const words = [...all, ...says].filter((p) => p.how !== "sum" || inside(p.box, seen));
+        const says = lost && asked ? wordsAt([{ id: "lost", how: "sum", words: t(ground ? "lab.says.lost" : "lab.says.list", { n: lost }), near: signed && !asksAt(z) ? signed : asked.room }], { ...on, more: [...taken, ...all.map((p) => p.box)] }, z, measure, seen, last.current, homeless) : [];
+        const words = [...all, ...says];
         // a sentence without room beside her question stands at the bottom, unless it would lie on something there too: the
         // answers and the list beside the ground say the same
-        const homeless = [...all, ...says].find((p) => !words.includes(p));
-        const full = homeless && [...at.boxes.values(), ...taken, ...words.map((p) => p.box), ...namesOn(look, scene, at, z), at.heart].some((b) => b !== corner && b !== back && meet(b, below));
-        const out = { words, hint: homeless && !full ? homeless.words : "" };
+        const full = homeless.length > 0 && [...at.boxes.values(), ...taken, ...words.map((p) => p.box), ...namesOn(look, scene, at, z), at.heart].some((b) => b !== corner && b !== back && meet(b, below));
+        const out = { words, hint: full ? "" : (homeless[0]?.words ?? "") };
         last.current = out.words;
         return out;
       }),
