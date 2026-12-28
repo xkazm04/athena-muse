@@ -241,6 +241,55 @@
   white-space: nowrap;
 }
 
+/* ---- from nothing: on the canvas the person's sentence stands in the middle of the empty ground. */
+
+[data-lumen] .lm-lab-begin[data-on="canvas"] {
+  justify-items: center;
+  max-inline-size: none;
+  /* the free part beside her panel, also before that comes: there the design will have its middle, and nothing moves */
+  padding-inline-end: calc(var(--lm-lab-dock) + 20px + clamp(12px, 4vw, 84px));
+  text-align: center;
+  background: radial-gradient(circle at 1px 1px, var(--lm-dots) 1px, transparent 1.5px) center / 48px 48px;
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__said {
+  max-inline-size: 22em;
+  text-wrap: balance;
+}
+/* a line across, as in the first meeting */
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__rule {
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--lm-ink) 62%, transparent) 30% 70%, transparent);
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__under {
+  justify-items: center;
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"][data-long] .lm-lab-begin__said {
+  --lm-begin: 1.05;
+  max-inline-size: 28em;
+  line-height: 1.24;
+}
+/* the sentence the design began with, on its way into the middle */
+[data-lumen] .lm-say-was {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 22em;
+  max-inline-size: 70vw;
+  margin: 0;
+  font: var(--lm-heading-weight) calc(var(--lm-fs-title) * 1.5) / 1.16 var(--lm-heading);
+  letter-spacing: var(--lm-heading-tracking);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--lm-ink);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-say-was > span {
+  display: block;
+}
+[data-lumen] .lm-say-was[data-long] {
+  inline-size: 28em;
+  font: var(--lm-heading-weight) calc(var(--lm-fs-title) * 1.05) / 1.24 var(--lm-heading);
+}
+
 @keyframes lm-say-come {
   from {
     opacity: 0;

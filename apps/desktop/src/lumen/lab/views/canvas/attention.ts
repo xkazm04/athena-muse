@@ -11,5 +11,7 @@ export interface Ground {
   from: Camera | null;
   /** The part of what she would change that is pointed at, in the list or on the ground: both are lit. */
   part: string | null;
+  /** The design whose sentence stood alone on the ground last: what comes first there grows out of it. */
+  begun: string | null;
 }
-export const useAttention = create<Ground>()(() => ({ where: null, from: null, part: null }));
+export const useAttention = create<Ground>()(() => ({ where: null, from: null, part: null, begun: null }));

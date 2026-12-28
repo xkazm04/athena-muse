@@ -24,6 +24,7 @@ import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./ask
 import { becomes, ghostsOf, keptAs, type Ghosts } from "./ghosts";
 import { AreaName, AskCard, AskSign, Bottom, Cards, Outside, Stems, Thinks, Ways, Words } from "./Ghostly";
 import { useAttention } from "./attention";
+import { Grows, Was } from "./grow";
 import { flightTo, useNews } from "./news";
 import { CORNER, namesOn } from "./lines";
 import { PartCards } from "./PartCards";
@@ -239,6 +240,11 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
   const walks = walked.which;
   useEffect(() => void (walks && useAttention.setState({ from: null })), [walks]);
 
+  // ---------- from nothing ----------
+  const grows = useRef(useAttention.getState().begun === lab.space_id);
+  const [grew] = useState(grows.current);
+  useEffect(() => useAttention.setState({ begun: null }), []);
+
   const outs = useMemo(() => new Map<string, Ghost>([...(would?.outs ?? [])].map((id) => [id, "out"])), [would]);
   const name = useCallback((id: string) => would?.changes.get(id) ?? [...(would?.adds ?? []), ...(would?.areas ?? []), ...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? "", [lab, would]);
   const lit = useAttention((s) => s.part);
@@ -253,7 +259,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
       over: (see, at, scene) => {
         const { asked, ghosts, words } = all(see, at, scene);
         beside.current = [...(asked ? [asked.card] : []), ...(ghosts?.cards.map((c) => c.box) ?? [])];
-        return h(Fragment, null, h(Stems, { words, names: words.length ? [...namesOn(look, scene, at, see.camera.z), at.heart, ...(asked ? [asked.room] : [])] : [] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts, lit: litIds }), walked.over(at, scene, see.camera.z));
+        return h(Fragment, null, h(Stems, { words, names: words.length ? [...namesOn(look, scene, at, see.camera.z), at.heart, ...(asked ? [asked.room] : [])] : [] }), asked && ask && h(AskCard, { see, asked, words: ask.ask }), ghosts && h(Cards, { see, look, scene, at, ghosts, lit: litIds }), h(Grows, { on: grows, at }), walked.over(at, scene, see.camera.z));
       },
       pins: (see, at, scene) => {
         const { asked, ghosts, parts, words } = all(see, at, scene);
@@ -261,6 +267,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         return h(
           Fragment,
           null,
+          grew && h(Was, { words: lab.sentence, see, heart: mid(at.heart) }),
           asked && h(AskSign, { see, asked }),
           ghosts?.areas.map(({ area, place }) => h(AreaName, { key: area.id, look, area, place, see })),
           h(Words, { words: words.filter((w) => w.how !== "part"), z: see.camera.z }),
@@ -271,7 +278,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         );
       },
     }),
-    [all, ask, lab, look, name, from, back, lit, litIds, walked],
+    [all, ask, lab, look, name, from, back, lit, litIds, walked, grew],
   );
   return { lab, ghosts: outs, slots, marks: lights };
 }

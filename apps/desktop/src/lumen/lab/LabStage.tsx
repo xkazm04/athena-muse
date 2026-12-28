@@ -17,6 +17,7 @@ import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured,
 import type { PictureLoader } from "./Picture";
 import { IdeaPage, OutPage, PointPage } from "./PointPage";
 import { useAgain } from "./views/again";
+import { Beginning } from "./views/Beginning";
 import { Guard } from "./views/Guard";
 import { hold } from "./views/hand";
 import { walk } from "./views/canvas/walk";
@@ -25,7 +26,7 @@ import { NamesPage } from "./views/NamesPage";
 import { reachOf } from "./views/reach";
 import { show, Switch, useView } from "./views/Switch";
 import { wouldOf } from "./views/would";
-import { doingWords, roundWords } from "./words";
+import { roundWords } from "./words";
 import "./lab.css";
 
 /** Ms the pointer rests on the line about drafts before those that gave way come back: passing over it moves nothing. */
@@ -355,8 +356,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         0123456789
       </i>
       <div className="lm-lab-place" data-under={under ? "" : undefined} style={{ inlineSize: place > 0 ? `${place}px` : undefined }}>
-        {empty && view === "cards" ? (
-          <Beginning lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
+        {empty && view !== "map" ? (
+          <Beginning on={view} lab={lab} width={panel ? undefined : beside?.width} now={begin} asked={!!ask} />
         ) : View ? (
           <Guard key={view} onBroken={() => show("cards")}>
             <Suspense fallback={null}>
@@ -457,24 +458,6 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
       <p className="lm-lab-sr" role="status">
         {heard}
       </p>
-    </div>
-  );
-}
-
-/** Nothing is drawn yet: what the person wrote stands where the design will, and what happens next is said.
- *  Before the first question it is already as wide as beside it, so nothing moves as that one comes. */
-function Beginning({ lab, width, now, asked }: { lab: Lab; width?: number; now?: ReactNode; asked: boolean }) {
-  const waits = lab.doing.length > 0 && !asked;
-  return (
-    <div className="lm-lab-begin" data-waits={waits ? "" : undefined} style={width && width > 0 ? { inlineSize: `${width}px` } : undefined}>
-      <h2 className="lm-lab-begin__said" dir="auto">
-        {lab.sentence}
-      </h2>
-      <i className="lm-lab-begin__rule" aria-hidden="true" />
-      <div className="lm-lab-begin__under">
-        {asked ? null : now !== undefined ? now : waits ? <p className="lm-lab-begin__now">{doingWords(lab, lab.doing[0]!)}</p> : null}
-        <p className="lm-lab-begin__next">{t(waits ? "lab.begin.wait" : "lab.empty")}</p>
-      </div>
     </div>
   );
 }

@@ -41,8 +41,10 @@ function partsOf(changes: readonly LabChange[]): LabOfferPart[] {
   for (const c of changes) {
     const own = c.do === "link" ? of(c.point) : undefined;
     const needs = [c.do === "point_add" ? of(c.area)?.id : undefined, c.do === "link" ? of(c.on)?.id : undefined].filter((x): x is string => !!x);
-    if (own) (own.changes.push(c), (own.needs = [...new Set([...(own.needs ?? []), ...needs])].filter((n) => n !== own.id)));
-    else parts.push({ id: `t${parts.length}`, changes: [c], changed: [], needs });
+    if (own) {
+      own.changes.push(c);
+      own.needs = [...new Set([...(own.needs ?? []), ...needs])].filter((n) => n !== own.id);
+    } else parts.push({ id: `t${parts.length}`, changes: [c], changed: [], needs });
   }
   return parts;
 }
