@@ -124,15 +124,6 @@ export const PLACE_OF: Record<AthenaForm, PlaceOf> = {
     // dark cloth, folded, and a gold leaf on it; a touch, and air gets under the folds
     sleep: { lies: [561, 1270], cutA: 0.66, cutB: 0.54, stir: 0.15, pause: 1300 },
   },
-  stitches: {
-    ...eyes([465, 470], [666, 470]),
-    // the veil falls to one side of her face
-    middle: [530, 480],
-    size: 34,
-    gain: 0.92,
-    // loose threads and one needle; a touch, and the needle lifts and draws its thread out of the heap
-    sleep: { lies: [575, 1162], cutA: 0.66, cutB: 0.54, stir: 0.17, pause: 1300 },
-  },
   first: {
     ...eyes([489, 349], [651, 349]),
     size: 30,

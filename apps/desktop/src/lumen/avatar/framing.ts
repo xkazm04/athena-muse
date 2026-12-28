@@ -14,6 +14,5 @@ export const FACE: Record<AthenaForm, readonly [x: number, y: number, half: numb
   frost: [430, 560, 400],
   ink: [600, 640, 480],
   battoulah: [590, 500, 400],
-  stitches: [560, 520, 400],
   first: [570, 360, 330],
 };

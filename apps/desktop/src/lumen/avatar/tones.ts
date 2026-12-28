@@ -20,7 +20,6 @@ export const TONES: Record<AthenaForm, Record<Light, Tone>> = {
   frost: { night: [286, 62, 252, 0.25], dusk: [66, 288, 60, 0.3], day: [286, 66, 252, 0.2] },
   ink: { night: [20, 8, 28, 0.85], dusk: [22, 10, 30, 0.9], day: [18, 8, 26, 0.75] },
   battoulah: { night: [290, 82, 298, 1], dusk: [302, 70, 312, 0.9], day: [286, 78, 300, 0.75] },
-  stitches: { night: [282, 300, 86, 0.9], dusk: [318, 82, 296, 0.85], day: [290, 84, 280, 0.65] },
   first: { night: [216, 200, 226, 1], dusk: [192, 206, 72, 0.9], day: [206, 194, 214, 0.9] },
 };
 

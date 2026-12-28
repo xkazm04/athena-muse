@@ -1,7 +1,7 @@
 // The bench: plays every state at exact times, and measures. For people: keys, see the bottom line. For tools: window.BENCH.
 (function () {
   'use strict';
-  const q = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), $ = s => document.querySelector(s), capture = 'capture' in q, NAMES = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'stitches', 'first'];
+  const q = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), $ = s => document.querySelector(s), capture = 'capture' in q, NAMES = ['flock', 'breath', 'narrator', 'stone', 'sky', 'glass', 'eclipse', 'frost', 'ink', 'battoulah', 'first'];
   const cv = $('#gl'), host = window.makeHost(cv, { capture }), gl = host.gl, sig = window.makeSignal(7), T = window.TRACKS, F = 1 / 60;
   let cur = null, pic = null, ink = null, looks = 'night';
 

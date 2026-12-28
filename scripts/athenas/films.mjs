@@ -40,7 +40,6 @@ const SEATS = {
   battoulah: { x: 600, eyes: 470, chin: 775, from: 0.7, rest: 3.8 },
   frost: { x: 480, eyes: 560, chin: 918, from: 0.75, rest: 3.7 },
   ink: { x: 610, eyes: 655, chin: 935, size: 0.84, foot: 148, gain: 1.5, from: 0.9, rest: 3.8 },
-  stitches: { x: 522, eyes: 469, chin: 775, from: 0.6, rest: 3.8 },
   first: { x: 572, eyes: 350, chin: 580, size: 0.96, from: 1.2, rest: 3.7 },
 };
 

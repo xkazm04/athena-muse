@@ -1,5 +1,7 @@
 # Stitches
 
+Taken out of the app on 28 December 2026 ([why, and where she is](../README.md#stitches)). These are her builder's notes.
+
 **How she works.** No picture is used while she lives. The drawing was taken apart into rows, and each row into its stitches: 2,549 by night in 196 rows, 2,242 by day in 140. A stitch knows its place, angle, length, thickness, slant, bend, two colours, its row and its place along the row. It is drawn from a formula as a piece of thread between two holes, so she gets sharper when she gets larger, and its fine lines fade out before they are smaller than a pixel. Everything that moves her moves the holes, and the thread follows. The rows are the skeleton: breath, light and voice run along them. Veil, hem, eyes, mask and ridge lie at different depths, so a few degrees of the head part them.
 
 - *Asleep*: six loose threads lie there, violet, indigo, gold and silver, and one needle rests on them; its point glows softly. *Waking*: the needle lifts, pulls its thread behind it and begins the first row. Then a needle runs ahead of every row: shoulders, veil from below to the crown, hem, brow band, the mask row by row from the ridge outward, the ridge, last the eyes, first as one line, then open. Every stitch comes in long and loose, is pulled tight, and cools from white to its colour. The loose threads are used up on the way. *Falling asleep* is the same scene backwards: the threads are drawn out again.
@@ -31,7 +33,7 @@ With `calm` the waves, the glints and the loose ends stand still; a faint breath
 
 **With more time.** Turns of the hem that differ more from each other, twisted thread in the eyes by day, threads that lie over and under each other in the patterns.
 
-**Remake.** The scripts are in `prep/` of the workshop, in this order: `ridge`, `trace`, `hem`, `hemline`, `rows` (by day also `body` and `dayrows`), `split`, `hand` or `handday` (rows read off by hand), `cuts` (where one stitch ends), `hemcuts` (middle line of the hem), `unroll` and `turns` (the hem laid out straight, and its seams), `fit` (moves every stitch until it lies on the drawing), `pack` (writes `data/`; it calls `hands`, the last corrections by hand, and keeps the colours to gold, violet and a warm violet between them, never red). No further drawing was ordered.
+**Remake.** The scripts ([what each does](../README.md#stitches)) ran in this order: `ridge`, `trace`, `hem`, `hemline`, `rows` (by day also `body` and `dayrows`), `split`, `hand` or `handday` (rows read off by hand), `cuts` (where one stitch ends), `hemcuts` (middle line of the hem), `unroll` and `turns` (the hem laid out straight, and its seams), `fit` (moves every stitch until it lies on the drawing), `pack` (writes `data/`; it calls `hands`, the last corrections by hand, and keeps the colours to gold, violet and a warm violet between them, never red). No further drawing was ordered.
 
 ## By day
 

@@ -129,7 +129,7 @@ export const LOOKS: Table = {
     show frost 0.7: frost would be fine | the ice, because I like winter | what does ice look like? | I think I like the ice | I like the ice best | I love the ice one
     show frost 0.7: the ice is beautiful | the ice is my favourite | the ice looks great
     show glass: the second from the left | the second
-    show stitches: the second from the right | second to last | the one made of thread | the embroidered one | stitches
+    show ink: the second from the right | second to last
     show battoulah: the one with the mask | Battoulah | the golden mask | number eight
     show narrator: no. 3 | number three | the third form | the one with the hood | who's the one with the hood? | third
     show sky: I'd like to look at the sky | do you have something with stars? | something with stars
