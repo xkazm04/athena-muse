@@ -386,12 +386,13 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
           )}
         </div>
         <div className="lm-su-cc">
-          <div className="lm-su-later">
-            <b>{t("setup.later.head")}</b>
-            {tested && !tested.ok ? <span data-test="">{tested.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone")}</span> : null}
-            <span>{t("setup.later.private")}</span>
-            {notSure.length ? <span>{t("setup.later.unsure", { list: notSure.map(([p, id]) => `${t(`setup.${p}` as const)}: ${stepShort(p, id)}`).join(comma()) })}</span> : null}
-          </div>
+          {(tested && !tested.ok) || notSure.length ? (
+            <div className="lm-su-later">
+              <b>{t("setup.later.head")}</b>
+              {tested && !tested.ok ? <span data-test="">{tested.ran ? t("setup.later.testBad", { why: tested.error ?? "" }) : t("setup.later.testNone")}</span> : null}
+              {notSure.length ? <span>{t("setup.later.unsure", { list: notSure.map(([p, id]) => `${t(`setup.${p}` as const)}: ${stepShort(p, id)}`).join(comma()) })}</span> : null}
+            </div>
+          ) : null}
           <div className="lm-su-row">
             <button type="button" className="lm-su-btn" data-primary="" data-enter="" data-big="" disabled={!ok} onClick={onStart}>
               {t("setup.ready.start")}

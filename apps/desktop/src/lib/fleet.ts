@@ -140,18 +140,6 @@ export function busEventFromJson(raw: string): BusEvent | null {
   return typeof kind === "string" && (BUS_KINDS as readonly string[]).includes(kind) ? (parsed as BusEvent) : null;
 }
 
-/** The plain words for the overlay's state. */
-export function overlayWords(state: OverlayState): string {
-  switch (state) {
-    case "absent":
-      return "Not set up";
-    case "logged_out":
-      return "Signed out";
-    case "up":
-      return "Ready";
-  }
-}
-
 export const BUS_RETRY_MIN_MS = 1000;
 export const BUS_RETRY_MAX_MS = 10000;
 

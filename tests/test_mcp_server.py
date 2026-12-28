@@ -86,7 +86,7 @@ def test_an_auto_tool_runs_and_a_gated_one_files_a_card_that_only_a_signature_ru
 
 def test_a_tool_the_lease_does_not_offer_is_refused(client: TestClient, daemon: Daemon) -> None:
     _, token = _lease(client, daemon)
-    for name in ("page_open", "twin_send", "portal_act", "sketch"):
+    for name in ("page_open", "twin_send", "sketch"):
         out = _rpc(client, token, "tools/call", {"name": name, "arguments": {}}).json()["result"]
         assert out["isError"] is True
 

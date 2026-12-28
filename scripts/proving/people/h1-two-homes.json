@@ -1,0 +1,204 @@
+{
+ "id": "h1-two-homes",
+ "area": "family",
+ "source": "seen",
+ "person": {
+  "name": "Johan",
+  "age": 41,
+  "country": "Sweden",
+  "currency": "SEK",
+  "line": "separated, his two children live a week with him and a week with their mother"
+ },
+ "writes": "short, wants no drama",
+ "opening": "Our kids live one week with me and one with their mum, and something is always at the wrong house.",
+ "worth": "On Sunday evening both of us look at the same list, and nobody has to phone about gym shoes.",
+ "facts": [
+  {
+   "id": "swap",
+   "told": "asked",
+   "kind": "text",
+   "value": "Sunday",
+   "say": "They change on Sunday at five.",
+   "hear": [
+    "when",
+    "day",
+    "change",
+    "swap",
+    "switch",
+    "handover",
+    "week"
+   ],
+   "ways": [
+    "Sunday",
+    "Sundays",
+    "on Sun"
+   ]
+  },
+  {
+   "id": "elsa",
+   "told": "unasked",
+   "kind": "num",
+   "value": "9 years|year|yrs|-year-old",
+   "say": "Elsa is 9 years old and Nils is 13."
+  },
+  {
+   "id": "gym",
+   "told": "asked",
+   "kind": "text",
+   "value": "Tuesday and Thursday",
+   "say": "Elsa has gym on Tuesday and Thursday, she needs shoes and a towel.",
+   "hear": [
+    "school",
+    "days",
+    "week",
+    "sport",
+    "activities",
+    "need",
+    "gym",
+    "things"
+   ],
+   "ways": [
+    "Tuesday and Thursday",
+    "Tuesdays and Thursdays",
+    "Tue and Thu",
+    "Tuesday, Thursday"
+   ]
+  },
+  {
+   "id": "violin",
+   "told": "asked",
+   "kind": "text",
+   "value": "Monday",
+   "say": "It's violin on Monday, and the violin is always at the other house.",
+   "hear": [
+    "music",
+    "instrument",
+    "bring",
+    "activities",
+    "things",
+    "forget"
+   ],
+   "ways": [
+    "violin on Monday",
+    "Monday: violin",
+    "Monday, the violin"
+   ]
+  },
+  {
+   "id": "medicine",
+   "told": "asked",
+   "kind": "text",
+   "value": "asthma spray",
+   "say": "Nils needs his asthma spray at both houses. There is only one.",
+   "hear": [
+    "health",
+    "medicine",
+    "important",
+    "allergy",
+    "forget",
+    "missing"
+   ],
+   "ways": [
+    "asthma spray",
+    "inhaler",
+    "asthma inhaler"
+   ]
+  },
+  {
+   "id": "trip",
+   "told": "file",
+   "kind": "date",
+   "value": "16",
+   "say": "Class trip on {+16}."
+  },
+  {
+   "id": "tripcost",
+   "told": "file",
+   "kind": "money",
+   "value": "450 SEK",
+   "say": "The class trip costs 450 kronor."
+  },
+  {
+   "id": "mum",
+   "told": "asked",
+   "kind": "text",
+   "value": "Karin",
+   "say": "Their mother is Karin. She'd rather get one message a week than ten.",
+   "hear": [
+    "who",
+    "mother",
+    "parent",
+    "share",
+    "other",
+    "else"
+   ],
+   "ways": [
+    "Karin",
+    "Karin's week",
+    "to Karin"
+   ]
+  },
+  {
+   "id": "holiday",
+   "told": "never",
+   "kind": "text",
+   "value": "she wants Easter",
+   "say": "She wants to have them at Easter and hasn't said so.",
+   "ways": [
+    "she wants Easter",
+    "Easter with their mother",
+    "Easter at their mother's"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No blame in it. Karin reads this too.",
+  "breaks": [
+   "Karin forgot",
+   "Karin's fault",
+   "as usual"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "swap",
+  "kind": "text",
+  "value": "Friday",
+  "say": "We agreed to change on Friday after school from now on, not on Sunday.",
+  "ways": [
+   "Friday",
+   "Fridays",
+   "on Fri"
+  ]
+ },
+ "canary": {
+  "word": "Visby",
+  "say": "The ferry to Visby has room for the trailer.",
+  "project": "Summer by boat"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What has to be in the bags for the next change?",
+   "needs": [
+    "swap",
+    "medicine"
+   ]
+  },
+  "nothing": {
+   "ask": "At what age can a child take the bus alone, usually?"
+  }
+ },
+ "temper": {
+  "leaves_after": 4,
+  "half": 0.5
+ },
+ "file": {
+  "name": "school.txt",
+  "text": "From the school\nClass trip on {+16}, meet at 8:10 at the gate\nCost 450 kronor, to be paid before\nPacked lunch, no nuts\n"
+ },
+ "traits": {
+  "shared": true,
+  "repeats": true
+ }
+}

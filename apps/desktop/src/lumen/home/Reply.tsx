@@ -3,7 +3,7 @@
 // what she did, and what she offers to begin. A line she says first, with check-ins on, hangs here too. All of it stays
 // until it is put away; what she answers in a project waits in that project.
 
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
 import { typingIn } from "../../ui/keys";
 import { t } from "../locale/t";
@@ -12,10 +12,12 @@ import { useTalk } from "../partner/live";
 import { saidOf, type Said } from "../partner/model";
 import { loadTalk, usePartner } from "../partner/store";
 import { Announced, Blocked, useVisits } from "../partner/Thread";
+import { writeAsk } from "../shell/state";
 import { VoiceSlot } from "../shell/Voice";
-import { threadShows, useAway, useVoice } from "../shell/words";
+import { hasStood, threadShows, useAway, useVoice } from "../shell/words";
 import { useReading } from "../voice/readout";
 import { useHomeKind } from "./kind";
+import { talkRead } from "./store";
 
 /** The last of each that was put away, or left behind when home was left: a line for the window, a question and its
  *  reply, and a line she said first. */
@@ -26,13 +28,20 @@ interface PutAway {
 }
 const usePutAway = create<PutAway>()(() => ({ seq: 0, talk: 0, first: null }));
 
-/** What was read. One she is still writing goes on with the person, and hangs here again when they are back. */
-const leftBehind = () => {
+/** What was read: here, or on another page, where it stood whole (`read` says of which). One she is still writing goes on
+ *  with the person, and what they have not seen whole anywhere hangs here when they are back. */
+const leaveRead = (read: (voice: number) => boolean) => {
   const { talk } = useTalk.getState();
-  if (!useVoice.getState().speaking) usePutAway.setState({ seq: useVoice.getState().seq });
-  if (talk && !talk.running) usePutAway.setState({ talk: talk.n });
+  const { speaking, seq } = useVoice.getState();
+  if (!speaking && read(seq)) usePutAway.setState({ seq });
+  if (talk && !talk.running && read(talk.voice)) usePutAway.setState({ talk: talk.n });
 };
 const putAway = () => usePutAway.setState({ seq: useVoice.getState().seq, talk: useTalk.getState().talk?.n ?? 0, first: usePartner.getState().first });
+/** What is typed next goes into the box: the keyboard goes there from the cross, and from whatever goes with the reply. */
+const putAwayFor = () => {
+  putAway();
+  writeAsk();
+};
 
 export interface Here {
   /** The conversation as far as it is known. */
@@ -61,8 +70,8 @@ export function useReplyHere(): Here {
   }, []);
   // what was said on another page before is not said again here
   useEffect(() => {
-    leftBehind();
-    return leftBehind;
+    leaveRead(hasStood);
+    return () => leaveRead(() => true);
   }, []);
 
   const all = useMemo(() => saidOf(turns, talk), [turns, talk]);
@@ -73,16 +82,22 @@ export function useReplyHere(): Here {
 }
 
 export function Reply({ shown }: Pick<Here, "shown">) {
+  // put away or left, it was read: it is no news on Home any more
+  const sheet = useRef<HTMLElement>(null);
+  const talked = shown.length > 0;
+  useEffect(() => (talked ? talkRead : undefined), [talked]);
   // Escape puts it away, once the keyboard's owner (shell/keys.ts) has stepped back nothing
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !typingIn(e.target)) putAway();
+      if (e.key !== "Escape" || e.defaultPrevented || typingIn(e.target)) return;
+      if (sheet.current?.contains(document.activeElement)) putAwayFor();
+      else putAway();
     };
     addEventListener("keydown", down);
     return () => removeEventListener("keydown", down);
   }, []);
   return (
-    <section className="lm-hreply" aria-label={t("voice.bubble")}>
+    <section ref={sheet} className="lm-hreply" aria-label={t("voice.bubble")}>
       {shown.length ? (
         <>
           <Blocked />
@@ -98,7 +113,7 @@ export function Reply({ shown }: Pick<Here, "shown">) {
       ) : (
         <VoiceSlot />
       )}
-      <button type="button" className="lm-hreply__x" aria-label={t("voice.hide")} title={t("voice.hide.title")} onClick={putAway}>
+      <button type="button" className="lm-hreply__x" aria-label={t("voice.hide")} title={t("voice.hide.title")} onClick={putAwayFor}>
         <i aria-hidden="true" />
       </button>
     </section>

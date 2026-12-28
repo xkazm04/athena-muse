@@ -157,6 +157,8 @@ a subject holds and how much of the talk she keeps in full. `partner_projects_sh
 - What is read of a project here goes to the engine this conversation runs on, also when the project has another.
 - A paired phone with the grant `chat` runs this conversation too, so it reaches the projects open here.
 - Only this turn's reading taints a hand-over: a task worded from what an earlier exchange read says nothing of it.
+- A sentence that never reached her is kept by the window ([the dock](lumen.md)), not by the daemon: closing the window loses it.
+  A question whose place the next one took before she began counts as heard when the conversation has it.
 - That something was begun is remembered while the window is open; after a restart the button can be pressed again, and an
   older offer of the same thing stays pressable beside it.
 - No page draws the `partner_*` numbers yet; she reads and changes them when asked (`usage/params.py`).

@@ -292,7 +292,7 @@ export const placesOf = (d) => {
     ["project", `#projects/${relay}`],
     ["memory", `#projects/${relay}/memory`],
     ["book", "#athena"],
-    ["chores", "#chores"],
+    ["projects", "#projects"],
     ["lab", "#lab"],
     ["twins", "#twins"],
     ["settings", "#settings"],

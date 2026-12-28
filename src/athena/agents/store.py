@@ -54,10 +54,6 @@ AGENT_NAMES = ("card_status", "note_add", "note_list")
 ENDED_KEPT = timedelta(hours=1)
 
 
-def _iso(moment: datetime) -> str:
-    return moment.isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
 def _when(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 

@@ -1,5 +1,5 @@
 // The finished piece's rows that are read live, and what the sheet offers when something of the person's
-// stands in its way (ADR NEXT-vs): each refusal comes with what they can press, and the hold stays the only
+// stands in its way (ADR 0133): each refusal comes with what they can press, and the hold stays the only
 // signature.
 
 import { useContext, useRef, useState } from "react";

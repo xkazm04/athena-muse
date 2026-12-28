@@ -65,7 +65,7 @@ describe("the calibrate kind: samples", () => {
     expect(within(ask).getByText("What is it, then?")).toBeTruthy();
     fireEvent.change(within(ask).getByRole("textbox", { name: "Type the right Issuer" }), { target: { value: "Orbital Coffee" } });
     fireEvent.click(within(ask).getByRole("button", { name: "Use" }));
-    expect(say).toHaveBeenCalledWith("I was 0.98 sure of that and still wrong, so I'll ask you below 0.97 from now on.");
+    expect(say).toHaveBeenCalledWith("I was 0.98 sure of that and still wrong, so the bar goes up to 0.97.");
   });
 
   it("walks the scans by keyboard, then answers with the corrections", () => {
@@ -75,7 +75,7 @@ describe("the calibrate kind: samples", () => {
     key("Enter");
     key("2"); // the taxi: the likely date
     key("Enter");
-    expect(say).toHaveBeenLastCalledWith("That's 3 scans: 24 fields read, 2 corrected. I'll ask you about anything below 0.90.");
+    expect(say).toHaveBeenLastCalledWith("That's 3 scans: 24 fields read, 2 corrected. The bar stands at 0.90.");
     expect(screen.getByText("What I learned from 3 scans")).toBeTruthy();
     key("2");
     expect(answer).toHaveBeenCalledWith(["s60"], { corrections: { s3: { total: "−108.00" }, s4: { date: "23 Nov 26" } }, extra: { bar: 0.9 } });

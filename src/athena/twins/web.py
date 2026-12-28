@@ -28,11 +28,11 @@ lets one go alone (reason `web_channel`).
 from __future__ import annotations
 
 import re
-from datetime import date
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.browser import sites
 from athena.browser.sites import origin_of
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
 from athena.codes import Said, clipped, said
@@ -53,7 +53,6 @@ from athena.contracts import (
     TwinDetail,
     TwinMessageKind,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.twins.decide import DraftFacts, decide
@@ -116,10 +115,6 @@ class NoChannel(Unreachable):
 
 
 # --- the channels -----------------------------------------------------------------------------------
-
-
-def is_web(kind: str) -> bool:
-    return kind in WEB_CHANNELS
 
 
 def mailbox(daemon: Daemon, space_id: str, row: dict[str, Any]) -> Site | None:
@@ -240,7 +235,7 @@ def paste(daemon: Daemon, twin_id: str, body: PasteBody) -> TwinDetail:
     sample = {
         "pasted": True,
         "text": text,
-        "date": date.today().isoformat(),
+        "date": clock_now().astimezone().date().isoformat(),
         "words": len(text.split()),
         "picked": True,
         **({"channel": channel} if channel else {}),

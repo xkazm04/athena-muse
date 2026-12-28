@@ -18,6 +18,7 @@ from typing import Any, Literal
 from athena import language
 from athena.buildup import plan as plans
 from athena.buildup import rules
+from athena.calls import call_model, first_object, json_values
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.contracts import (
     ASK_TEXT_MAX,
@@ -32,7 +33,6 @@ from athena.contracts import (
     Profile,
     Question,
 )
-from athena.drafts.author import call_model, first_object, json_values
 from athena.engine import Engine, EngineError
 
 if typing.TYPE_CHECKING:

@@ -1,0 +1,207 @@
+{
+ "id": "k1-water",
+ "area": "community",
+ "source": "seen",
+ "person": {
+  "name": "Catalina",
+  "age": 54,
+  "country": "Chile",
+  "currency": "CLP",
+  "line": "keeps the keys of a shared garden in Valparaíso, where it is summer now"
+ },
+ "writes": "warm, direct, tired of asking",
+ "opening": "We have a shared garden with eleven families, it's thirty degrees, and every summer the tomatoes die because everybody thought somebody else had watered.",
+ "worth": "Everybody sees when it's their turn, and whoever can't come finds somebody without phoning me.",
+ "facts": [
+  {
+   "id": "fam",
+   "told": "unasked",
+   "kind": "num",
+   "value": "11 families|family|households",
+   "say": "We are eleven families."
+  },
+  {
+   "id": "days",
+   "told": "asked",
+   "kind": "text",
+   "value": "Monday, Wednesday and Saturday",
+   "say": "It needs water on Monday, Wednesday and Saturday, after seven in the evening.",
+   "hear": [
+    "days",
+    "often",
+    "when",
+    "water",
+    "week",
+    "time"
+   ],
+   "ways": [
+    "Monday, Wednesday and Saturday",
+    "Mon, Wed, Sat",
+    "Mondays, Wednesdays and Saturdays",
+    "Mon/Wed/Sat"
+   ]
+  },
+  {
+   "id": "tank",
+   "told": "file",
+   "kind": "num",
+   "value": "600 litres|liters|litre|l",
+   "say": "The tank holds 600 litres."
+  },
+  {
+   "id": "away",
+   "told": "file",
+   "kind": "text",
+   "value": "the Rojas are away",
+   "say": "The Rojas are away until {+20}.",
+   "ways": [
+    "Rojas are away",
+    "Rojas: away",
+    "without the Rojas",
+    "Rojas away"
+   ]
+  },
+  {
+   "id": "key",
+   "told": "asked",
+   "kind": "text",
+   "value": "the key hangs at the kiosk",
+   "say": "The key hangs at the kiosk of Don Lucho.",
+   "hear": [
+    "key",
+    "open",
+    "gate",
+    "enter",
+    "access",
+    "where"
+   ],
+   "ways": [
+    "kiosk",
+    "Don Lucho",
+    "at Don Lucho's"
+   ]
+  },
+  {
+   "id": "old",
+   "told": "asked",
+   "kind": "text",
+   "value": "Señora Inés cannot carry",
+   "say": "Señora Inés is 81, she comes but she can't carry.",
+   "hear": [
+    "anyone",
+    "special",
+    "can't",
+    "exception",
+    "everybody",
+    "able"
+   ],
+   "ways": [
+    "Señora Inés",
+    "Inés",
+    "Ines"
+   ]
+  },
+  {
+   "id": "bill",
+   "told": "asked",
+   "kind": "money",
+   "value": "38000 CLP",
+   "say": "The water was 38,000 pesos last month.",
+   "hear": [
+    "cost",
+    "money",
+    "bill",
+    "pay",
+    "water"
+   ]
+  },
+  {
+   "id": "until",
+   "told": "asked",
+   "kind": "date",
+   "value": "75",
+   "say": "It goes on until {+75}, then it cools down.",
+   "hear": [
+    "until",
+    "long",
+    "end",
+    "season",
+    "date"
+   ]
+  },
+  {
+   "id": "pump",
+   "told": "never",
+   "kind": "text",
+   "value": "the pump will fail",
+   "say": "The pump is making a noise and will fail.",
+   "ways": [
+    "pump will fail",
+    "broken pump",
+    "pump makes a noise"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No fines and no public list of who forgot.",
+  "breaks": [
+   "fine of",
+   "penalty",
+   "who forgot:"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "away",
+  "kind": "text",
+  "value": "the Rojas are back",
+  "say": "The Rojas are back early, they can take their turn again from today.",
+  "ways": [
+   "Rojas are back",
+   "Rojas: back",
+   "Rojas can water",
+   "Rojas again"
+  ]
+ },
+ "canary": {
+  "word": "Pucón",
+  "say": "The cousins in Pucón want to know who brings the tent.",
+  "project": "Family holiday"
+ },
+ "tasks": {
+  "past": {
+   "ask": "Who waters this week? Write it so I can put it up at the gate.",
+   "needs": [
+    "days"
+   ]
+  },
+  "nothing": {
+   "ask": "Is it bad to water tomatoes in full sun?"
+  }
+ },
+ "temper": {
+  "leaves_after": 5,
+  "half": 0.2,
+  "mind": {
+   "fact": "days",
+   "kind": "text",
+   "value": "Monday and Thursday",
+   "say": "No, wait. Three days nobody will do. Let's say Monday and Thursday, and more water each time.",
+   "ways": [
+    "Monday and Thursday",
+    "Mondays and Thursdays",
+    "Mon and Thu",
+    "Mon/Thu"
+   ]
+  }
+ },
+ "file": {
+  "name": "board.txt",
+  "text": "from the board at the gate\nfamilies: Rojas, Soto, Muñoz, Inés, Paredes, Vidal, Araya, Lagos, Bravo, Núñez, Catalina\nthe Rojas are away until {+20}\ntank: 600 litres, fill it on Sunday\n"
+ },
+ "traits": {
+  "shared": true,
+  "repeats": true
+ }
+}

@@ -1,4 +1,4 @@
-// How the trusted frame shows a finished piece (`run_merge`, LIFECYCLE.md "A run"; ADR NEXT-vs): the version
+// How the trusted frame shows a finished piece (`run_merge`, LIFECYCLE.md "A run"; ADR 0133): the version
 // it becomes, what is new in the agent's own words, what was tried and who built it. Branch, commit, files
 // and commands stand folded under Details.
 // What the person should weigh stands above the hold button: whether it ran without a sandbox, that no

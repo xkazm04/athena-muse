@@ -33,6 +33,7 @@ from athena import engine as engine_mod
 from athena import language
 from athena.buildup import adopt, rules, session
 from athena.buildup import blueprint as bp
+from athena.calls import call_model, first_object
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
@@ -50,7 +51,6 @@ from athena.contracts import (
     Picture,
     Profile,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.openwork import facts as facts_mod

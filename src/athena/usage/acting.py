@@ -11,7 +11,6 @@ What was told is kept in `usage_notices`, written before it is answered, so a re
 
 from __future__ import annotations
 
-import logging
 import math
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -38,8 +37,6 @@ from athena.usage.plans import Plans
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.store import Store
-
-log = logging.getLogger(__name__)
 
 #: The windows every model of a plan counts against. A switch looks at these alone; `week:<model>` is one
 #: model's own limit inside the week.

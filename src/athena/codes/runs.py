@@ -141,7 +141,7 @@ CODES: dict[str, Entry] = {
     "runs.merged_broke": "Nothing was put in: the two could not be tried together.",
     "runs.merged_already": "It is in. {command} does not pass on your version without this piece either.",
     "runs.merged_before": "It is in already.",
-    # How a piece goes on that something of the person's stood in the way of (ADR NEXT-vs).
+    # How a piece goes on that something of the person's stood in the way of (ADR 0133).
     "runs.way_checking": "It is being tried with your version now. Stop that first, or wait for it.",
     "runs.way_clear": "Nothing of yours is in its way any more. Sign again.",
     "runs.kept_both": "Both stay: yours is called {files} now.",

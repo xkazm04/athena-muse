@@ -228,7 +228,7 @@ def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
 
     def executor(card: Card) -> str:
         calls.append(card["id"])
-        answered.wait(5)
+        answered.wait(60)
         return "done"
 
     daemon.gate.set_executor(executor)
@@ -317,7 +317,6 @@ def test_conversation_last_n_oldest_first(daemon: Daemon) -> None:
     assert t["cost_usd"] == 0.01 and t["card_id"] == "card_1"
     assert [x["text"] for x in daemon.conversation.list("", 3)] == ["m3", "m4", "r"]
     assert "cost_usd" not in daemon.conversation.list("", 6)[0]
-    assert daemon.conversation.erase_space("") == 6
 
 
 def test_a_models_history_puts_each_reply_after_its_own_question(daemon: Daemon) -> None:

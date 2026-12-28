@@ -105,7 +105,8 @@ def _projects_list(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, A
 
 
 def _kind(card: Card) -> str:
-    return SIGNED[card["action"]][0]
+    known = SIGNED.get(card["action"])  # an older version filed kinds this one does not know
+    return known[0] if known else "Something she asked for"
 
 
 def _cards_waiting(desk: Desk, link: Held, _args: dict[str, str]) -> dict[str, Any]:

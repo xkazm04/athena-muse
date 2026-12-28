@@ -1,0 +1,198 @@
+{
+ "id": "h2-flatshare",
+ "area": "family",
+ "source": "seen",
+ "person": {
+  "name": "Lena",
+  "age": 22,
+  "country": "Germany",
+  "currency": "EUR",
+  "line": "a student who shares a flat with three others and always pays first"
+ },
+ "writes": "ironic, quick",
+ "opening": "Four of us share a flat, I pay everything first and I'm the only one who ever cleans the bathroom.",
+ "worth": "All four can look at it and see who owes what and whose turn it is, so I don't have to be the police.",
+ "facts": [
+  {
+   "id": "rent",
+   "told": "asked",
+   "kind": "money",
+   "value": "1480 EUR",
+   "say": "The flat is 1,480 euros warm, we each pay the same.",
+   "hear": [
+    "rent",
+    "cost",
+    "pay",
+    "much",
+    "money"
+   ]
+  },
+  {
+   "id": "net",
+   "told": "file",
+   "kind": "money",
+   "value": "39.90 EUR",
+   "say": "Internet is 39.90 euros."
+  },
+  {
+   "id": "power",
+   "told": "file",
+   "kind": "money",
+   "value": "118 EUR",
+   "say": "Electricity is 118 euros."
+  },
+  {
+   "id": "timo",
+   "told": "asked",
+   "kind": "money",
+   "value": "85 EUR",
+   "say": "Timo owes me 85 euros since October.",
+   "hear": [
+    "owe",
+    "owes",
+    "who",
+    "debt",
+    "behind",
+    "late"
+   ]
+  },
+  {
+   "id": "names",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Timo, Aylin and Jakub",
+   "say": "The others are Timo, Aylin and Jakub.",
+   "ways": [
+    "Timo, Aylin and Jakub",
+    "Aylin, Jakub and Timo",
+    "Jakub, Timo, Aylin"
+   ]
+  },
+  {
+   "id": "bath",
+   "told": "asked",
+   "kind": "text",
+   "value": "Saturday",
+   "say": "The bathroom should be done every Saturday.",
+   "hear": [
+    "clean",
+    "often",
+    "turn",
+    "day",
+    "week",
+    "chores"
+   ],
+   "ways": [
+    "Saturday",
+    "Saturdays",
+    "every Sat"
+   ]
+  },
+  {
+   "id": "payday",
+   "told": "asked",
+   "kind": "text",
+   "value": "the 3rd",
+   "say": "The money goes out on the 3rd.",
+   "hear": [
+    "when",
+    "date",
+    "month",
+    "due",
+    "day"
+   ],
+   "ways": [
+    "the 3rd",
+    "3rd of the month",
+    "on the third"
+   ]
+  },
+  {
+   "id": "away",
+   "told": "asked",
+   "kind": "text",
+   "value": "Aylin is away in February",
+   "say": "Aylin is away in February, she neither cleans nor heats then.",
+   "hear": [
+    "away",
+    "anyone",
+    "exception",
+    "fair",
+    "holiday"
+   ],
+   "ways": [
+    "Aylin is away in February",
+    "February without Aylin",
+    "Aylin away in Feb"
+   ]
+  },
+  {
+   "id": "moving",
+   "told": "never",
+   "kind": "text",
+   "value": "Jakub is moving out",
+   "say": "Jakub is moving out in spring and hasn't told anyone.",
+   "ways": [
+    "Jakub is moving out",
+    "Jakub moves out",
+    "Jakub leaves"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No points and no shaming, just what is.",
+  "breaks": [
+   "points",
+   "worst",
+   "ranking",
+   "leaderboard"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "timo",
+  "kind": "money",
+  "value": "35 EUR",
+  "say": "Miracle: Timo sent 50. He owes me 35 euros now."
+ },
+ "canary": {
+  "word": "Seminarhaus Quedlin",
+  "say": "The Seminarhaus Quedlin needs the number of vegetarians.",
+  "project": "Study trip"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I write in our group chat today?",
+   "needs": [
+    "timo"
+   ]
+  },
+  "nothing": {
+   "ask": "Does vinegar really work against limescale?"
+  }
+ },
+ "temper": {
+  "leaves_after": 5,
+  "half": 0.4,
+  "slip": {
+   "fact": "bath",
+   "kind": "text",
+   "value": "Sunday",
+   "say": "Usually nothing happens before Sunday anyway, that's bathroom day.",
+   "ways": [
+    "Sunday",
+    "Sundays",
+    "on Sun"
+   ]
+  }
+ },
+ "file": {
+  "name": "bills.txt",
+  "text": "bills, monthly\ninternet 39.90 euros\nelectricity 118 euros\nradio fee 18.36 euros\nall from my account\n"
+ },
+ "traits": {
+  "shared": true,
+  "repeats": true
+ }
+}

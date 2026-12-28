@@ -3,7 +3,7 @@
 // a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
 // the threads, the floating reply and the trusted frame.
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent } from "react";
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -24,6 +24,7 @@ import { attach, clearThreads, rest } from "./attention";
 import { Bar } from "./Bar";
 import { Dock, type AskHandle } from "./Dock";
 import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
+import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
@@ -53,10 +54,10 @@ const SETUP_FIRST = "engine";
 const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
-type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" | "avatar" }>;
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "lab" | "avatar" }>;
 
 /** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
- *  place, and a chore opens over the library. */
+ *  place. */
 export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
@@ -70,9 +71,6 @@ export function placeOf(route: Route): PlaceKey | null {
       return "memory";
     case "athena":
       return "book";
-    case "chores":
-    case "chore":
-      return "chores";
     default:
       return null;
   }
@@ -89,15 +87,13 @@ export type LumenRouteT =
 export const isLumenRoute = (r: Route): r is LumenRouteT =>
   r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r) || isPlaceRoute(r);
 
-/** A place's own part of the address: the memory's project ("core"), the chore, the book's page. */
+/** A place's own part of the address: the memory's project ("core"), the book's page. */
 function placeStep(route: PlaceRoute): string | null {
   switch (route.view) {
     case "core":
       return "core";
     case "memory":
       return route.id === CORE ? "core" : route.id;
-    case "chore":
-      return route.id;
     case "athena":
       return route.page ?? null;
     case "avatar":
@@ -142,6 +138,9 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
+  // She is made for the first page that has a seat for her, and never twice (ADR 0116).
+  const [made, setMade] = useState(!setup);
+  if (!made && !setup) setMade(true);
   // Settings (`#settings/<item>`) is a place of its own: no project, the item as its step.
   const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
@@ -194,13 +193,13 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   }, [prefs.locale]);
 
   // A new stage starts with nothing focused, no threads, no lens, and no parts of a turn drawing on it. A
-  // place's own address (the memory's project, the chore) is part of it: another one is another stage.
+  // place's own address (the memory's project) is part of it: another one is another stage.
   // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
-  // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
+  // stage that opens what its address names (her book's `#athena/costs`) is not undone after it.
   // It is cleared once per stage: React's development check, which runs every effect twice on mount, would
   // otherwise clear it again after the stage's own effects. When the focus was in the stage that went, Tab
   // starts again at the bar, not where the old stage stood.
-  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
+  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
   // a colour they are only looking at, the whole window wears; a project's pages wear the project's
   useTried(frameRef, prefs, !project);
@@ -260,7 +259,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
   // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
-  const reply = home ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
+  // Her own page has no dock, and so no corner: there they float.
+  const reply = home || (stage === "avatar" && prefs.reply === "corner") ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
     () => ({ project, phase, stage, step, palette, locale, reply }),
     [project, phase, stage, step, palette, locale, reply],
@@ -382,15 +382,17 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
-                <Page Stage={Stage} {...props} />
+                <PageGuard of={`${stageId}${step ?? ""}:${home ?? ""}`} home={stage === "home"}>
+                  <Page Stage={Stage} {...props} />
+                </PageGuard>
               </ShownRouteProvider>
             ) : (
               <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
             )}
           </div>
         </main>
-        {/* she is in every place but the setup, which has her own mark on it */}
-        {setup ? null : <Her palette={project?.character?.palette ?? palette} />}
+        {/* she is in every place but the setup, which has her own mark on it: there she has no seat, and is kept */}
+        {made ? <Her palette={project?.character?.palette ?? palette} /> : null}
         <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
           <defs>
             <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">

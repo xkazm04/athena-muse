@@ -16,17 +16,17 @@ import { setLocale } from "../locale/t";
 import { resetNeeds } from "../needs/store";
 import { resetPartner } from "../partner/store";
 import { useLocalPrefs } from "../prefs";
+import { keepUnsent, setDraft } from "../shell/drafts";
 import { resetShell, useSheet } from "../shell/state";
-import { ask, done, heldRuns, send, text } from "../shell/testing/runs";
+import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { type HomeKind, useHomeKind } from "./kind";
-import { resetHome } from "./store";
+import { resetHome, useHome } from "./store";
 import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const draft = wait();
@@ -80,7 +80,6 @@ beforeEach(() => {
   her = herIn("home");
   vi.mocked(api.needs).mockResolvedValue({ needs: [oven] });
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([cafe, flat, shed]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
@@ -215,6 +214,15 @@ describe("today", () => {
     expect(said()).toBe("Good evening, Magda. Nothing waits for you.");
     expect(document.querySelector("[data-fresh]")).toBeNull();
     expect(screen.queryByRole("list", { name: "What waits for you" })).toBeNull();
+  });
+
+  it("tells her answers in their talk apart from what else lies outside any project, each with its door", async () => {
+    await home("day", { done: [mark({ kind: "answered", space_id: "", at: at(18), came: "At the flour." }), mark({ space_id: "", at: at(12), title: "Fairs nearby" })] });
+    await click(screen.getByRole("button", { name: /^.*Outside any project.*Fairs nearby/ }));
+    expect(route()).toEqual({ view: "athena" });
+    await go("#home");
+    await click(await screen.findByRole("button", { name: /You and Athena.*At the flour/ }));
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
   });
 
   it("lets what she is made of step back behind the words", async () => {
@@ -410,11 +418,27 @@ describe("everything", () => {
 
   it("has a row for what belongs to no project, once there is any, and it leads to her own book", async () => {
     await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
-    const core = rows().find((li) => li.querySelector("b")?.textContent === "Core")!;
+    const core = rows().find((li) => li.querySelector("b")?.textContent === "Outside any project")!;
     expect(core.textContent).toContain("Quiet since Friday");
     expect(said()).toBe("1 project and 1 need. Nothing waits for you.");
     await click(within(core).getByRole("button"));
     expect(route()).toEqual({ view: "athena" });
+  });
+
+  it("calls that row their talk only where all it tells is what she answered there", async () => {
+    const answer = mark({ kind: "answered", space_id: "", at: at(18), came: "At the flour." });
+    const names = () => rows().map((li) => li.querySelector("b")?.textContent);
+    await home("far", { done: [answer], waits: [wait({ kind: "card", space_id: "" })] }, { spaces: [shed] });
+    expect(names()).toContain("Outside any project"); // something waits there as well
+    cleanup();
+    await home("far", { done: [answer, mark({ space_id: "", at: at(12), title: "Fairs nearby" })] }, { spaces: [shed] });
+    expect(names()).toContain("Outside any project"); // a schedule ran there as well
+    cleanup();
+    await home("far", { done: [answer] }, { spaces: [shed] });
+    expect(names()).not.toContain("Outside any project");
+    await click(screen.getByRole("button", { name: /You and Athena/ }));
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
+    expect(screen.getByRole("region", { name: "What you two said, the newest last" })).toBeTruthy();
   });
 
   it("lets those asleep lie at the horizon, with a way to all of them", async () => {
@@ -577,6 +601,161 @@ describe("home as it is", () => {
     expect(document.querySelector(".lm-home")!.hasAttribute("data-says")).toBe(true);
     await press("Escape");
     expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
+  });
+
+  it("keeps what was typed and not sent, for each place its own, on a page without the box too", async () => {
+    await home("day");
+    const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
+    await type("What about the terrace");
+    await go("#avatar");
+    expect(screen.queryByRole("textbox", { name: "Ask Athena" })).toBeNull();
+    await go(`#lumen/${cafe.id}/use`);
+    await waitFor(() => expect(box().value).toBe(""));
+    await type("Which machine");
+    await go("#home");
+    await waitFor(() => expect(box().value).toBe("What about the terrace"));
+    await go(`#lumen/${cafe.id}/use`);
+    await waitFor(() => expect(box().value).toBe("Which machine"));
+  });
+
+  it("keeps every sentence that never reached her: in the box, or over it, to be sent again or dropped", async () => {
+    heldRuns();
+    await home("day");
+    const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
+    const put = async (value: string) => {
+      await type(value);
+      await act(async () => void fireEvent.submit(box().closest("form")!));
+      return runs[runs.length - 1]!;
+    };
+    const gone = () => act(async () => runs[runs.length - 1]!.cut(new Error("Athena's background service is not reachable")));
+    // the first comes back into the box, and leaving Home does not take it away
+    await put("Order the flour");
+    await gone();
+    expect(box().value).toBe("Order the flour");
+    expect(screen.getByRole("region", { name: "Athena's reply" }).textContent).toContain("not reachable");
+    await go(`#lumen/${cafe.id}/use`);
+    await go("#home");
+    await waitFor(() => expect(box().value).toBe("Order the flour"));
+    // something else was written meanwhile: it waits over the box
+    await put("Order the flour");
+    await type("Call the roaster");
+    await gone();
+    expect(box().value).toBe("Call the roaster");
+    expect(list("Not sent").getByText("Order the flour")).toBeTruthy();
+    // the next one fails too: neither is lost
+    await put("Call the roaster");
+    await gone();
+    expect(box().value).toBe("Call the roaster");
+    await click(list("Not sent").getByRole("button", { name: "Send again: Order the flour" }));
+    expect(runs[runs.length - 1]!.body).toEqual({ text: "Order the flour" });
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+    // one that hangs without a sign from her gives way to the next and is kept as well
+    await put("Call the roaster");
+    await waitFor(() => expect(box().value).toBe("Order the flour"));
+    await send(runs[runs.length - 1]!, { type: "start", turn_id: "turn_9", engine: "scripted", simulated: true });
+    await done(runs[runs.length - 1]!, "turn_9");
+    expect(box().value).toBe("Order the flour"); // hers came, so only the other is still here
+  });
+
+  it("does not call unsent what she had already heard when the next question came", async () => {
+    heldRuns();
+    await home("day");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_1p", space_id: "", role: "person", text: "Order the flour", created: new Date(NOW).toISOString() }]);
+    for (const value of ["Order the flour", "Call the roaster"]) {
+      fireEvent.change(box, { target: { value } });
+      await act(async () => void fireEvent.submit(box.closest("form")!));
+    }
+    await act(async () => {});
+    expect(box.value).toBe("");
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+  });
+
+  it("tells nobody that an answer is new which they have just read here", async () => {
+    heldRuns();
+    await home("day", { news: {} });
+    const run = await ask("Where were we?", "turn_1");
+    await text(run, "turn_1", "At the flour.");
+    vi.setSystemTime(NOW + 60_000);
+    vi.mocked(api.home).mockResolvedValue(aHome({ done: [mark({ kind: "answered", space_id: "", at: new Date(NOW + 60_000).toISOString(), title: "Where were we?", came: "At the flour.", n: 1 })], news: { "": 1 } }));
+    await done(run, "turn_1");
+    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
+    await waitFor(() => expect(useHome.getState().view!.news).toEqual({ "": 1 }));
+    vi.setSystemTime(NOW + 90_000);
+    await click(button("Hide this reply"));
+    expect(said()).not.toContain("new");
+    expect(document.querySelector("[data-fresh]")).toBeNull();
+    // it stands on the dial as what it was, and leads to the talk
+    await click(screen.getByRole("button", { name: /You and Athena/ }));
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
+  });
+
+  it("shows an answer that came on her own page, there and with replies in the corner too, and says it once", async () => {
+    heldRuns();
+    act(() => useLocalPrefs.getState().set("reply", "corner"));
+    await home("day");
+    const run = await ask("Where were we?", "turn_1");
+    await go("#avatar");
+    await text(run, "turn_1", "At the flour.");
+    await done(run, "turn_1");
+    expect(document.querySelector(".lm-bubble")!.textContent).toContain("At the flour.");
+    await go("#home");
+    await waitFor(() => expect(document.querySelector(".lm-home")).toBeTruthy());
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull(); // it stood there whole
+  });
+
+  it("hangs here what stood nowhere whole while they were away", async () => {
+    heldRuns();
+    await home("day");
+    const run = await ask("Where were we?", "turn_1");
+    const away = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await go("#avatar");
+    await text(run, "turn_1", "At the flour.");
+    await done(run, "turn_1");
+    await go("#home");
+    away.mockRestore();
+    expect((await screen.findByRole("region", { name: "Athena's reply" })).textContent).toContain("At the flour.");
+  });
+
+  it("keeps the keyboard where the person is when the kind of Home changes, and in the box when a reply is put away", async () => {
+    heldRuns();
+    document.documentElement.removeAttribute("data-motion"); // the page leaves a moment later than it is chosen
+    await home("day");
+    const enter = async (el: HTMLElement) => {
+      el.focus();
+      await click(el);
+    };
+    const at = () => document.activeElement?.textContent;
+    await enter(button("Panels"));
+    await waitFor(() => expect(at()).toBe("Panels"));
+    await enter(button("Today"));
+    await waitFor(() => expect([document.activeElement!.isConnected, at()]).toEqual([true, "Today"]));
+    // from the page itself, which goes
+    await enter(button("3 more"));
+    await waitFor(() => expect(at()).toBe("One thing"));
+    const run = await ask("Hello", "turn_1");
+    await text(run, "turn_1", "Good evening.");
+    await done(run, "turn_1");
+    await enter(button("Everything we said"));
+    await waitFor(() => expect(at()).toBe("Panels"));
+    await enter(button("Everything"));
+    await act(async () => say("Three things are open."));
+    await enter(button("Hide this reply"));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
+  });
+
+  it("drops what the person drops, and the keyboard goes on in the box", async () => {
+    heldRuns();
+    await home("day");
+    act(() => {
+      setDraft("", "Something else");
+      keepUnsent("", "Order the flour");
+    });
+    await click(list("Not sent").getByRole("button", { name: "Drop: Order the flour" }));
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
   });
 
   it("says that nothing could be read, and reads it again", async () => {

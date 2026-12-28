@@ -1,6 +1,7 @@
 # 0010 - One shaping conversation, two rubrics
 
 Status: accepted
+The chores' rubric is gone ([NEXT-ch](NEXT-ch-chores-are-gone.md)); the machinery stands, in `src/athena/sketching/`.
 Date: 2026-10-29
 
 ## Context

@@ -1,10 +1,10 @@
-# Athena on Muse
+# Athena, a personal AI agent as a desktop app
 
 **An AI assistant that does your work for you, instead of only talking about it.** Athena runs on
 Meta's Muse and lives on your own computer. She does three things a chatbot can't:
 
-1. **Automates any task you do in a browser or an app.** Describe it in plain words; she learns it,
-   practises it safely, and then runs it for you.
+1. **Takes on work you do in a browser or an app.** Describe it in plain words; she draws the plan with
+   you, you sign it, and then she works through it.
 2. **Answers your messages for you.** Your **Twin** learns how you write and keeps your conversations
    moving in your own voice, handing anything sensitive back to you.
 3. **Runs one project across all your computers.** Connect a second PC or your phone; heavy work goes
@@ -13,16 +13,13 @@ Meta's Muse and lives on your own computer. She does three things a chatbot can'
 Nothing that costs money or can't be undone happens without your approval, and every cost is on
 record.
 
-Built for the Meta Global AI Developer Hackathon, Startup track (2026-10-26 to 2026-11-04). Apache-2.0.
-
 ![Her book: the pages of a conversation on the left, one page open on the right with what you asked, what she did, her answer and what it cost](docs/readme/shots/15-book.png)
 
 *Screenshots show the real app on example data (a small music channel).*
 
 | You are | Go to |
 |---|---|
-| Watching the demo | [the demo scenario](docs/hackathon/demo-scenario.md) |
-| Evaluating in depth | [the features](docs/features/README.md), [the architecture](docs/adr/0002-two-windows-over-one-loopback-daemon.md), [26 decision records](docs/adr/0001-repo-posture.md) |
+| Evaluating in depth | [the features](docs/features/README.md), [the architecture](docs/adr/0002-two-windows-over-one-loopback-daemon.md), [the decision records](docs/adr/0001-repo-posture.md) |
 | Contributing | [AGENTS.md](AGENTS.md) |
 
 ## Why it matters
@@ -35,21 +32,17 @@ computers you have. You decide; she does.
 
 ## What she does
 
-### Automate any task
+### Hand her a piece of work
 
 Tell Athena what you want done, the way you'd tell a person. She asks a few questions and draws the
 plan as you talk: the sites and apps involved, the steps, and what you get back. You confirm what's
-right. Before anything goes live she shows exactly what she would do, you say yes or no to each step,
-and she practises on a safe copy, graded against your own answers. Then the task is yours, ready to
-run whenever you need it.
+right and sign once, and it becomes a project. Whatever changes something outside it waits for your
+yes, and what she does on her own, in any project, is on one page with when it runs next and what it may
+spend.
 
 | <img src="docs/readme/shots/08-build-up.png" alt="Athena asking her first question about a new project while she draws its blueprint beside it"> | <img src="docs/readme/shots/20-business-routines.png" alt="What Athena does on her own in a project: each routine, its last run and its spending limit"> |
 |---|---|
 | She draws the plan as you talk | What she does on her own, within a spending limit |
-
-| <img src="docs/readme/shots/06-chores.png" alt="A shelf of learned tasks from many areas of life"> | <img src="docs/readme/shots/07-chore.png" alt="One task from the library, and where it stands"> |
-|---|---|
-| Tasks from any area of life: health, home, money, family | One task, and where it stands |
 
 ### Keep your work in projects
 
@@ -91,19 +84,18 @@ as your desktop.
 ## Built on Meta's Muse
 
 Muse Spark is the mind behind Athena: it holds the conversation that turns a plain request into a
-working task, writes the task, predicts what it will do, and runs the practice that grades it. We
-tested Muse against a leading frontier model on ten real setups, graded blind: Muse completed all ten
-within our pass mark, and its slowest answer came almost four times sooner (21 s against 79 s;
-[details](docs/features/chore-onboarding.md)). Athena can also run on other models, and the rules stay
+project and works through it. We tested Muse against a leading frontier model on ten setups of an earlier
+kind of task, since taken out, graded blind: both completed all ten, the other model was graded higher
+(4.62 against 3.90 of 5), and Muse's slowest answer came almost four times sooner (21 s against 79 s; the
+details as they stood then: `git show ff2050ee:docs/features/chore-onboarding.md`). Athena can also run on other models, and the rules stay
 the same whichever one is thinking. The live Muse runs so far go through Muse Code; the direct Muse API
-connection is built and waits for a key ([facts](docs/hackathon/meta-api-facts.md)).
+connection is built and waits for a key ([facts](docs/features/meta-api-facts.md)).
 
 ## Under the hood
 
 For developers. A Tauri + React desktop app over a local Python service, with one wire contract,
 written in Python and generated for the desktop ([ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md)). Safety rules live
-in code, not in the model: models propose, code decides. Tasks are stored as data and rehearsed
-headless against invented sites ([ADR 0005](docs/adr/0005-chores-are-data-rehearsed-on-a-bench.md)).
+in code, not in the model: models propose, code decides.
 Every feature ships with its tests and a decision record.
 
 ```bash

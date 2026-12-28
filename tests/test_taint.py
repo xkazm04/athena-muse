@@ -1,11 +1,10 @@
 """ADR 0064: a `remember` in a turn that read something from outside (a page, an app's answer, the
-project's records, a chore's page) files a card instead of writing; the signed card keeps the fact
+project's records) files a card instead of writing; the signed card keeps the fact
 with what the turn read as its origin. A turn that read nothing from outside keeps it at once."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,12 +16,9 @@ from apps_fake import HttpApp
 from apps_kit import row, wire
 from athena import mcp, taint, turn
 from athena.app import Daemon
-from athena.chores.portal import Portal
-from athena.chores.spec import PLAYBOOKS_ENV, load_chore
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from browser_kit import ORIGIN, FakeShell, trust
-from chores_kit import make_chore
 from records_kit import creator, project
 from taint_kit import FACT, facts, live, remember, signing, waiting
 
@@ -273,18 +269,6 @@ def test_the_turns_mcp_lease_reads_and_raises_the_same_taint(daemon: Daemon) -> 
         # and her own rounds in the same turn see what the lease read
         assert remember(daemon, space, source, "the EP has six songs").card is not None
     assert facts(daemon, space) == [] and len(waiting(daemon)) == 2
-
-
-def test_a_portal_turn_is_tainted_from_its_frame(
-    daemon: Daemon, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A chore's page is in her instructions from the start (its view, and the pages read before)."""
-    monkeypatch.setenv(PLAYBOOKS_ENV, str(tmp_path))
-    portal = Portal(load_chore(make_chore(tmp_path)), "desk")
-    list(turn.run_turn(daemon, Keeps(), "go through the bills", "", portal=portal))  # type: ignore[arg-type]
-    assert facts(daemon, "") == []
-    (card,) = waiting(daemon)
-    assert card["label"].endswith("It came from a turn that read the page of Front Desk.")
 
 
 # --- the signed card ------------------------------------------------------------------------------

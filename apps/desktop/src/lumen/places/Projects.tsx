@@ -13,6 +13,7 @@ import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
+import { useEverywhere } from "./Everywhere";
 import { HOME_PROJECTS } from "./Home";
 import { ago, firstLine, stamp } from "./load";
 import { UnfinishedRow, useUnfinished, type Unfinished } from "./unfinished";
@@ -26,6 +27,7 @@ export function ProjectsPlace() {
   const active = useMain((s) => s.active);
   const coreCounts = useMain((s) => s.coreCounts);
   const unfinished = useUnfinished();
+  const everywhere = useEverywhere();
 
   const head = useMemo<HeadSpec>(
     () => ({
@@ -135,6 +137,7 @@ export function ProjectsPlace() {
             </div>
           ),
         },
+        everywhere,
       ];
   return <PanelGrid panels={panels} label={t("places.projects.panels")} />;
 }
@@ -177,7 +180,7 @@ function projectPanel(project: SpaceSummary, active: boolean): PanelDef {
   return {
     id: `project:${project.id}`,
     title: project.name,
-    tag: project.draft ? t("places.projects.draft") : active ? t("places.active") : undefined,
+    tag: active ? t("places.active") : undefined,
     span: 4,
     state: "ready",
     pointAs: project.name,

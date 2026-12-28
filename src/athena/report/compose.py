@@ -26,11 +26,12 @@ import threading
 import time
 import weakref
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from athena import language, regions
+from athena import clock, language, regions
 from athena.buildup import decided as decisions
+from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
 from athena.codes import phrase
 from athena.contracts import (
@@ -52,7 +53,6 @@ from athena.contracts import (
     ReportVersionList,
     ReportView,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.records.store import ReadOnce
@@ -588,7 +588,7 @@ def _age_s(iso: str) -> float:
         then = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     except ValueError:
         return float("inf")
-    return (datetime.now(UTC) - then).total_seconds()
+    return (clock.now() - then).total_seconds()
 
 
 def _settled(daemon: Daemon, space_id: str) -> None:

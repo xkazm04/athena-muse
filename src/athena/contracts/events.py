@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
-from athena.contracts.base import Phrase, RecordKind, Region
-from athena.contracts.chores import DraftJob
+from athena.contracts.base import Phrase, Region, StoredKind
 from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
+from athena.contracts.pages import PageState
 from athena.contracts.partner import NudgePart
 from athena.contracts.reach import Site, WheelNote
 from athena.contracts.routines import AsleepSpan, Routine
@@ -25,7 +25,6 @@ AppEventType = Literal[
     "site",
     "report",
     "routine",
-    "draft_job",
     "app",
     "records_changed",
     "woke",
@@ -45,6 +44,10 @@ AppEventType = Literal[
     "buildup_changed",  # ADR 0104
     "standing_changed",  # ADR 0103
     "partner",  # ADR 0119: she said something outside a turn
+    # a page of her own (wave 1)
+    "page_changed",
+    "fill_changed",
+    "consult_changed",
 ]
 
 
@@ -66,7 +69,6 @@ class AppEvent(TypedDict):
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
     something to tell the person;
-    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
     checked again; each routine that missed runs is sent again as `routine`);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
@@ -91,6 +93,10 @@ class AppEvent(TypedDict):
     answered whether it may be: read `/standing` again).
     partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
     something first, or a task handed over to a project ended.
+    page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
+    the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
+    fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
+    consult_changed: `consult_id`, `consult_state` (one of those asked answered, or it ended: read it again).
     """
 
     type: AppEventType
@@ -109,9 +115,7 @@ class AppEvent(TypedDict):
     #: routine: what that run found, when there is something to tell the person
     finds: NotRequired[FindsNotice]
     site: NotRequired[Site]
-    draft_id: NotRequired[str]
-    job: NotRequired[DraftJob]
-    kinds: NotRequired[list[RecordKind]]  # records_changed: the kinds written
+    kinds: NotRequired[list[StoredKind]]  # records_changed: the kinds written
     #: records_changed: how many revisions were appended, or how many a forgotten source's removal took
     #: (ADR 0045)
     revisions: NotRequired[int]
@@ -125,3 +129,8 @@ class AppEvent(TypedDict):
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
     lab_rev: NotRequired[int]  # lab_changed
     buildup_id: NotRequired[str]  # buildup_changed
+    page_state: NotRequired[PageState]  # page_changed
+    page_n: NotRequired[int]  # page_changed: the version now in use
+    fill_state: NotRequired[Literal["running", "done", "stopped", "undone"]]  # fill_changed
+    consult_id: NotRequired[str]  # consult_changed
+    consult_state: NotRequired[Literal["asking", "done", "stopped"]]  # consult_changed

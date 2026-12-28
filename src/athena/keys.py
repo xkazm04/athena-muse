@@ -38,7 +38,6 @@ ENV_NAMES: dict[KeyProvider, str] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",  # ADR 0083: kept and read like the others before its engine is built
 }
-ENV_NAME = ENV_NAMES["meta"]
 FILE_NAME = "meta-key.json"  # the Meta key's plaintext file of before the seal; read only to move it in
 SEAL_DIR = "keys"
 SEAL_NAMES: dict[KeyProvider, str] = {p: f"model-key.{p}" for p in PROVIDERS}

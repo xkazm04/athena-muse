@@ -1207,3 +1207,9 @@
     transition: none;
   }
 }
+
+/* a page that broke where the stage is the whole window: what is said of it stands under the bar and over the dock */
+[data-lumen] .lm-stage[data-whole] .lm-notshown {
+  block-size: 100%;
+  padding-block: calc(var(--lm-bar) + 16px) calc(var(--lm-dock) + 16px);
+}

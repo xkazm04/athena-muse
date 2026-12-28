@@ -50,12 +50,14 @@ from athena.contracts import (
     RecordItem,
     RecordKind,
     RecordOrigin,
+    StoredKind,
     TickBody,
     TrackVerdict,
     TrackVerdictBody,
 )
 from athena.errors import ApiError
 from athena.events import Events
+from athena.pages import forget
 from athena.records.kinds import (
     AS_OF,
     KINDS,
@@ -628,16 +630,20 @@ class Records:
         where = "space_id = ? AND origin_kind = ? AND origin_ref = ?"
         params = (space_id, origin["kind"], origin["ref"])
         with self._store.tx() as db:
-            kinds: list[RecordKind] = [
+            kinds: list[StoredKind] = [
                 r[0] for r in db.execute(f"SELECT DISTINCT kind FROM records WHERE {where}", params)
             ]
-            before = {k: self._count(db, space_id, k) for k in kinds}
+            shared = [k for k in kinds if k != "own"]  # nobody counts or shares a project's own kind
+            before = {k: self._count(db, space_id, k) for k in shared}
             keys = [
                 (cast(RecordKind, r[0]), str(r[1]))
                 for r in db.execute(f"SELECT DISTINCT kind, key FROM records WHERE {where}", params)
+                if r[0] != "own"
             ]
+            on_page = forget.words_of(db, space_id, origin) if "own" in kinds else frozenset()
             gone = db.execute(f"DELETE FROM records WHERE {where}", params).rowcount
-            after = {k: self._count(db, space_id, k) for k in kinds}
+            forget.reach(db, space_id, on_page)
+            after = {k: self._count(db, space_id, k) for k in shared}
             for kind, key in keys if origin["kind"] != "member" else ():
                 left = db.execute(
                     "UPDATE records SET shared = NULL WHERE rowid = (SELECT rowid FROM records WHERE "
@@ -661,7 +667,7 @@ class Records:
                         "region_rev": rev,
                     }
                 )
-        for kind in kinds:
+        for kind in shared:
             if after[kind] != before[kind]:
                 self._changed(space_id, kind, before[kind], after[kind])
         return gone
@@ -671,6 +677,8 @@ class Records:
         In a shared project it goes from everyone's copy (ADR 0070): that is written in the same
         transaction."""
         item = self.get(record_id)
+        if item["kind"] == "own":  # taken out on its page, where Undo brings it back
+            raise ApiError("bad_request", "take it out on the project's page")
         self.drop(item["space_id"], item["kind"], item["key"], tell=True)
         return item
 

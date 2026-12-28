@@ -1,14 +1,14 @@
 /* Loop Tide - tokens.
  *
- * Meta's mark is a loop with no start or end. Here it is never drawn as a shape: it is the way the
- * water moves (Backdrop) and one arc of light that runs the rim of her window (coat.css).
+ * Meta's mark is a loop with no start or end. Here it is never drawn as a shape: it is one
+ * arc of light that runs the rim of her window (coat.css).
  *
  * Dark is the default. [data-theme="light"] forces light, [data-theme="dark"] forces dark, and with
  * neither set the page follows the system. The light block therefore appears twice (explicit, and
  * under the media query); keep the two equal.
  *
  * Contrast notes (measured against --background / the named rung):
- *   dark   --muted 5.35:1 on the canvas; white on --btn-primary 5.39:1; --primary-fg on --primary 5.7:1
+ *   dark   --muted 5.35:1 on the canvas; white on --btn-primary 5.39:1
  *   light  --accent-text 5.46:1 on the weakest rung (--recessed); --primary 5.29:1 on --recessed
  * The person's colour is pink (--role-human). Green, amber and red mean status and nothing else.
  */
@@ -25,7 +25,6 @@
   --card-raised: #111d42;
   --recessed: #03060f;
   --primary: #2b8cff;
-  --primary-fg: #020f2b;
   --accent: #4aa3ff;
   --accent-text: var(--accent);
   --btn-primary: #0064e0;
@@ -38,16 +37,12 @@
   --role-human: #f472b6;
   --on-human: #2a0618; /* ink on pink, 6.97:1 */
   --role-agent: #a78bfa;
-  --role-external: #9ccfff;
   --status-info: #5cb4ff;
-  --status-pending: #a78bfa;
   --status-success: #34d399;
   --status-warning: #fbbf24;
   --status-error: #f87171;
 
   --focus: #8cc4ff;
-  --glow: rgba(0, 128, 251, 0.26);
-  --scrim: rgba(2, 5, 14, 0.58);
   --shadow-1: 0 1px 2px rgba(0, 4, 20, 0.45);
 
   /* the loop's light */
@@ -55,8 +50,6 @@
   --lt-arc-hot: #e6f2ff;
   --lt-arc-dim: rgba(0, 100, 224, 0.55);
   --lt-rim: rgba(255, 255, 255, 0.07);
-  --lt-current: #4aa3ff;
-  --lt-light: 0;
 
   /* her window: cobalt glass */
   --faint: #93acd8;
@@ -77,12 +70,8 @@
   --seal-orb-core: #66b6ff;
   --seal-orb-edge: #0064e0;
 
-  /* the water's depth: lit from the surface, darker below (Backdrop's tone) */
+  /* the light at the top of the book's right page */
   --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-  --depth-1: color-mix(in srgb, var(--primary) 9%, var(--background));
-  --depth-2: var(--background);
-  --depth-3: color-mix(in srgb, black 35%, var(--background));
-  --vignette: color-mix(in srgb, black 45%, transparent);
   /* the book's gutter (ADR 0024): the shade where its two pages meet */
   --gutter-shade: color-mix(in srgb, black 34%, transparent);
 }
@@ -98,7 +87,6 @@
   --card-raised: #ffffff;
   --recessed: #e1e7f2;
   --primary: #0057c8;
-  --primary-fg: #ffffff;
   --accent: #1a73e8;
   --accent-text: #0055c4;
   --btn-primary: #0064e0;
@@ -111,24 +99,18 @@
   --role-human: #be185d;
   --on-human: #ffffff; /* 6.04:1 on the light pink */
   --role-agent: #6d28d9;
-  --role-external: #0b4f9c;
   --status-info: #1d4ed8;
-  --status-pending: #6d28d9;
   --status-success: #047857;
   --status-warning: #b45309;
   --status-error: #b91c1c;
 
   --focus: #0064e0;
-  --glow: rgba(0, 100, 224, 0.18);
-  --scrim: rgba(237, 241, 248, 0.62);
   --shadow-1: 0 1px 2px rgba(10, 30, 80, 0.12);
 
   --lt-arc: #0a7cff;
   --lt-arc-hot: #7fc0ff;
   --lt-arc-dim: rgba(0, 100, 224, 0.35);
   --lt-rim: rgba(255, 255, 255, 0.9);
-  --lt-current: #0064e0;
-  --lt-light: 1;
 
   --faint: #4a5d82;
   --glass: radial-gradient(130% 90% at 15% 0%, #ffffff 0%, #eef4fd 44%, #dde8f9 100%);
@@ -143,12 +125,8 @@
   --seal-dome-b: #0a3f9e;
   --seal-glow: rgba(0, 100, 224, 0.26);
 
-  /* the water's depth: lit from the surface, darker below */
+  /* the light at the top of the book's right page */
   --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-  --depth-1: color-mix(in srgb, var(--primary) 10%, var(--background));
-  --depth-2: color-mix(in srgb, var(--primary) 5%, var(--background));
-  --depth-3: var(--background);
-  --vignette: color-mix(in srgb, var(--foreground) 7%, transparent);
   --gutter-shade: color-mix(in srgb, #0a1e50 16%, transparent);
 }
 
@@ -164,7 +142,6 @@
     --card-raised: #ffffff;
     --recessed: #e1e7f2;
     --primary: #0057c8;
-    --primary-fg: #ffffff;
     --accent: #1a73e8;
     --accent-text: #0055c4;
     --btn-primary: #0064e0;
@@ -177,24 +154,18 @@
     --role-human: #be185d;
   --on-human: #ffffff; /* 6.04:1 on the light pink */
     --role-agent: #6d28d9;
-    --role-external: #0b4f9c;
     --status-info: #1d4ed8;
-    --status-pending: #6d28d9;
     --status-success: #047857;
     --status-warning: #b45309;
     --status-error: #b91c1c;
 
     --focus: #0064e0;
-    --glow: rgba(0, 100, 224, 0.18);
-    --scrim: rgba(237, 241, 248, 0.62);
     --shadow-1: 0 1px 2px rgba(10, 30, 80, 0.12);
 
     --lt-arc: #0a7cff;
     --lt-arc-hot: #7fc0ff;
     --lt-arc-dim: rgba(0, 100, 224, 0.35);
     --lt-rim: rgba(255, 255, 255, 0.9);
-    --lt-current: #0064e0;
-    --lt-light: 1;
 
     --faint: #4a5d82;
     --glass: radial-gradient(130% 90% at 15% 0%, #ffffff 0%, #eef4fd 44%, #dde8f9 100%);
@@ -209,12 +180,8 @@
     --seal-dome-b: #0a3f9e;
     --seal-glow: rgba(0, 100, 224, 0.26);
 
-    /* the water's depth: lit from the surface, darker below */
+    /* the light at the top of the book's right page */
     --depth-0: color-mix(in srgb, var(--primary) 16%, var(--background));
-    --depth-1: color-mix(in srgb, var(--primary) 10%, var(--background));
-    --depth-2: color-mix(in srgb, var(--primary) 5%, var(--background));
-    --depth-3: var(--background);
-    --vignette: color-mix(in srgb, var(--foreground) 7%, transparent);
     --gutter-shade: color-mix(in srgb, #0a1e50 16%, transparent);
   }
 }
@@ -235,12 +202,8 @@
   --fs-2xl: 32px;
   /* the marquee: one line of large, light words (her state, the first act) */
   --fs-display: 48px;
-  --fw-display: 300;
-  /* the surface's marquee grows with the window, like the variant's */
-  --fs-surface: clamp(40px, 6vw, 76px);
   /* a depth's title: heavy, beside its one-line summary */
   --fs-title: 40px;
-  --tracking-display: -0.025em;
   /* eyebrows: small uppercase words in the interface blue above a title */
   --tracking-eyebrow: 0.14em;
   --lh-tight: 1.25;
@@ -252,8 +215,6 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
-  --sp-7: 48px;
-  --sp-8: 64px;
 
   --r-sm: 6px;
   --r-md: 10px;
@@ -280,8 +241,6 @@
   --fs-read-head: 22px;
   /* a short answer, set large */
   --fs-answer: clamp(22px, 2.2vw, 30px);
-  /* her one sentence on the report's page */
-  --fs-callout: 20px;
   /* at her window's width the two grow no further */
   --fs-ask-folded: 24px;
   --fs-answer-folded: 21px;

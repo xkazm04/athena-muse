@@ -17,6 +17,7 @@ from starlette.testclient import TestClient
 from athena import leftovers
 from athena.app import Daemon
 from athena.server import create_app
+from old_data_kit import old_draft
 
 WORDS = "the album is for Ada"
 
@@ -70,7 +71,7 @@ def write(path: Path, text: str = WORDS) -> Path:
 def project(daemon: Daemon, data: Path) -> tuple[str, str, list[Path]]:
     """A project with a file, a roadmap copy, a run's folder and a draft's folder."""
     space = daemon.spaces.create({"name": "Album"})["id"]
-    draft = daemon.drafts.create(space, "Send the invoices")["id"]
+    draft = old_draft(daemon, space)
     home = data / "spaces" / space
     files = [
         write(home / "files" / "brief.txt"),
@@ -198,17 +199,6 @@ def test_a_link_inside_an_erased_folder_is_not_followed(daemon: Daemon, data: Pa
     daemon.spaces.settle(space)
 
     assert theirs.exists() and not (data / "spaces" / space).exists()
-
-
-def test_an_abandoned_drafts_held_folder_is_owed_too(daemon: Daemon, data: Path) -> None:
-    space, draft, files = project(daemon, data)
-
-    with held(files[3]):
-        daemon.drafts.delete(draft)
-        assert files[3].exists()
-
-    assert leftovers.sweep(data, daemon.store) == 0
-    assert not (data / "drafts" / draft).exists() and (data / "spaces" / space).exists()
 
 
 def test_an_order_that_cannot_be_written_still_removes_the_folders_now(daemon: Daemon, data: Path) -> None:

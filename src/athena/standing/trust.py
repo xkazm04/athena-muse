@@ -138,7 +138,7 @@ def unmoved(daemon: Daemon, routine: Routine) -> None:
 
 def revoke(daemon: Daemon, space_id: str, origin: str) -> None:
     """Takes back the trust a schedule was given, once no routine of the project reads its site. A site
-    trusted in onboarding is never touched."""
+    trusted for good is never touched."""
     if not any(sites.origin_of(r.get("url", "")) == origin for r in daemon.routines.of_space(space_id)):
         daemon.sites.release(space_id, origin)
 

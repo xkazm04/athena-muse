@@ -25,7 +25,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const turn = (id: string, role: Turn["role"], text: string, created: string, over: Partial<Turn> = {}): Turn => ({ id, space_id: "", role, text, created, ...over });

@@ -4,6 +4,10 @@ Each answers 501 `not_built` in the daemon's one error shape, naming the track t
 window can draw its control as planned with that reason rather than guess. A track that builds a route
 takes its line out of PLANNED and serves it from its own module; tests/test_routes_planned.py fails
 while a route is both planned and served, or named in neither place.
+
+A line with `kept` is served already: its module reads the body and refuses what does not belong there, and
+answers from a kept project of an invented person until its track lands. The line stays until then, so that
+what is not real yet can be listed.
 """
 
 from __future__ import annotations
@@ -22,9 +26,34 @@ class Planned(NamedTuple):
     methods: tuple[str, ...]
     track: str  # the port track that builds it (docs/concepts/next-gen-ui/PORT.md, "Waves")
     what: str  # what it will do, in plain words, after "builds"
+    kept: bool = False  # served from its own module, which answers from a kept project until then
 
 
-PLANNED: dict[str, Planned] = {}
+def _kept(track: str, what: str, *methods: str) -> Planned:
+    return Planned(methods or ("POST",), track, what, kept=True)
+
+
+PLANNED: dict[str, Planned] = {
+    # a page of her own (wave 1)
+    "space_page": _kept("W1.3", "the page as it stands", "GET"),
+    "space_page_write": _kept("W1.3", "writing the page"),
+    "space_page_stop": _kept("W1.3", "stopping the writing"),
+    "space_page_act": _kept("W1.3", "a press on the page"),
+    "space_page_says": _kept("W1.3", "what she says on it today"),
+    "space_page_changes": _kept("W1.3", "the list of what was done", "GET"),
+    "space_page_undo": _kept("W1.3", "taking a line of it back"),
+    "space_page_versions": _kept("W1.3", "the versions of the page", "GET"),
+    "space_page_use": _kept("W1.3", "going back to a version"),
+    "space_page_checked": _kept("W1.3", "going on with what the window found"),
+    "space_page_show": _kept("W1.4", "the ticket a page is shown with"),
+    "page_shown": _kept("W1.4", "the page in its frame", "GET"),
+    "space_page_say": _kept("W1.9", "a sentence typed under the page"),
+    "space_page_carry": _kept("W1.9", "carrying an entry on to what else it changes"),
+    "space_page_take": _kept("W1.9", "taking something away as a file"),
+    "space_fill": _kept("W1.7", "filling the page", "GET", "POST"),
+    "space_fill_stop": _kept("W1.7", "stopping the filling"),
+    "space_files": _kept("W1.8", "reading a file the person brought", "POST"),
+}
 
 
 def reason(key: str) -> str:
@@ -47,4 +76,4 @@ def routes() -> list[BaseRoute]:
 
         return Route(ROUTES[key], planned, methods=list(PLANNED[key].methods))
 
-    return [stub(key) for key in PLANNED]
+    return [stub(key) for key, planned in PLANNED.items() if not planned.kept]

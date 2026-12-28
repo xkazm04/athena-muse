@@ -37,11 +37,9 @@ from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
-from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
 from athena.contracts import VERSION
 from athena.develop import routes as routes_develop
-from athena.drafts import routes as routes_drafts
 from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -53,6 +51,7 @@ from athena.needs import lifecycle as needs
 from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
+from athena.pages import routes as routes_pages
 from athena.partner import routes as routes_partner
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
@@ -123,8 +122,6 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         Route("/health", health),
         *routes_state.routes(daemon),
         *routes_turn.routes(daemon),
-        *routes_chores.routes(daemon),
-        *routes_drafts.routes(daemon),
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),
@@ -153,6 +150,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *pictures.routes(daemon),  # detail: a picture's bytes
         *need_overview.routes(daemon),  # overview: the overview of a need's page
         *peer_wiring.install(daemon),
+        *routes_pages.routes(daemon),  # a page of her own: the page, a press, filling it, a file brought
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
 

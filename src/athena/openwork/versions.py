@@ -1,4 +1,4 @@
-"""The versions of a project's folder, for somebody who has never heard of git (ADR NEXT-vs).
+"""The versions of a project's folder, for somebody who has never heard of git (ADR 0133).
 
 A version is a commit on the line the folder shows: the first one, a piece that was put in, what the person
 changed by hand and kept, going back to an earlier one, or whatever another program committed. Numbers only

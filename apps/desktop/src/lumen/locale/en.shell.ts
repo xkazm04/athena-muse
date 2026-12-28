@@ -121,6 +121,12 @@ export const shell = {
   "bp.source": "Source",
   "bp.none": "None",
 
+  // a page that broke
+  "page.failed.title": "Something went wrong here",
+  "page.failed": "This page could not be shown just now.",
+  "page.failed.again": "Show it again",
+  "page.failed.home": "Go to Home",
+
   // the dock
   "ask.label": "Ask Athena",
   "ask.input": "Ask Athena",
@@ -133,6 +139,10 @@ export const shell = {
   "ask.stopping": "Stopping…",
   "ask.stopped": "You stopped it here.",
   "ask.unreachable": "Athena's background service is not reachable",
+  "ask.unsent": "Not sent",
+  "ask.unsent.why": "Not sent, because she could not be reached",
+  "ask.unsent.again": "Send again",
+  "ask.unsent.drop": "Drop",
   "ask.lost": "The connection was lost before her reply finished. If she finishes it, it shows here.",
   "ask.lost.retry": "Fetch her reply",
   "ask.lost.unread": "Her reply is not in the conversation yet.",
@@ -227,7 +237,6 @@ export const shell = {
   "sheet.does.forget": "Takes this out of her memory.",
   "sheet.does.remember": "Keeps this as something she knows.",
   "sheet.does.remember.replace": "Keeps this and takes away the fact it replaces.",
-  "sheet.does.portal_act": "Acts in a chore's practice app.",
   "sheet.does.run_merge": "Puts a finished piece into your project, as a new version.",
   "sheet.does.twin_send": "Sends this message in your name.",
   "sheet.does.twin_copy": "Sends nothing: you copy the words and send them yourself.",

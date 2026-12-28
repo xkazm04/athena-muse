@@ -29,6 +29,7 @@ from athena import language
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
 from athena.buildup import reading, rules, session
+from athena.calls import call_model, first_object
 from athena.clock import now_iso
 from athena.codes import said
 from athena.connectors._fence import wrap_untrusted
@@ -49,7 +50,6 @@ from athena.contracts import (
     SignedPriority,
     WorkspaceSpec,
 )
-from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore

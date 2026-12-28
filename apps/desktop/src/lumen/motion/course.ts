@@ -12,7 +12,7 @@ export type Course = "deeper" | "back" | "onward" | "before" | "across";
 const PHASES = ["build", "use", "develop", "page"];
 
 /** The pages one lies in, from the outside in. Pages with the same path are one page: what changes in it is
- *  its own to show (Settings' items, her book, a chore, the setup's questions). */
+ *  its own to show (Settings' items, her book, the setup's questions). */
 export function pathOf(route: Route): string[] {
   switch (route.view) {
     case "home":
@@ -25,9 +25,6 @@ export function pathOf(route: Route): string[] {
       return ["avatar"];
     case "athena":
       return ["book"];
-    case "chores":
-    case "chore":
-      return ["chores"];
     case "core":
       return ["memory"];
     case "memory":

@@ -178,7 +178,7 @@ def test_a_table_entry_that_matches_nothing_is_refused(monkeypatch: pytest.Monke
 
 #: What the desktop reads otherwise, on purpose (the tables of scripts/contract_ts.py say why).
 READ_OTHERWISE = {"TurnStamp": {"turn_id": True, "seq": True}}
-AS_RECORDS = {"Coverage": "Slot", "PlaceCoverage": "Place"}
+AS_RECORDS = {"PlaceCoverage": "Place"}
 DAEMON_ONLY = {"MEMORY_LIMIT_DEFAULT", "MEMORY_LIMIT_MAX", "LEDGER_LIMIT_DEFAULT", "TOOL_ROUNDS_MAX"}
 
 
@@ -252,7 +252,7 @@ def test_list_envelopes_match() -> None:
     twins = (("ConnectionList", "connections"), ("ThreadList", "threads"), ("GoalList", "goals"))
     envelopes += (("FileList", "files"), ("SiteList", "sites"))
     envelopes += (("AgentList", "agents"), ("AgentNoteList", "notes"))
-    for name, key in (*envelopes, ("ChoreList", "chores"), ("ExpectedList", "expected"), *twins):
+    for name, key in (*envelopes, *twins):
         assert list(getattr(contracts, name).__annotations__) == [key], name
         assert re.search(rf"export interface {name} \{{\s*{key}: \w+\[\];\s*\}}", TS), name
 
@@ -270,7 +270,6 @@ def _ts_event_types(name: str) -> set[str]:
 def test_stream_event_types_match() -> None:
     c = contracts
     turn = (c.StartEvent, c.TextEvent, c.ToolEvent, c.CardEvent, c.DoneEvent, c.ErrorEvent)
-    stage = (c.SketchEvent, c.AskEvent, c.CoverageEvent)
     # A chat turn may also show report parts (ADR 0022); the setup conversation's stream does not.
     # A chat turn also says what her instructions recalled before her reply (ADR 0048), and while speaking
     # is on, her spoken line (voicelines).
@@ -280,11 +279,7 @@ def test_stream_event_types_match() -> None:
     chat += (c.OutlineEvent, c.SlotEvent)
     # Outside any project: what the exchange is about, and something new she offers to begin (ADR 0119).
     chat += (c.FocusEvent, c.BeginEvent)
-    assert _ts_event_types("TurnEvent") == _py_event_types(*turn, *chat, *stage)
-    author = (c.AuthorWriting, c.AuthorRepair, c.AuthorWritten, c.AuthorFailed, c.ErrorEvent)
-    assert _ts_event_types("AuthorEvent") == _py_event_types(*author)
-    rehearsal = (c.RehearsalPhase, c.RehearsalCard, c.RehearsalScored, c.ErrorEvent)
-    assert _ts_event_types("RehearsalEvent") == _py_event_types(*rehearsal)
+    assert _ts_event_types("TurnEvent") == _py_event_types(*turn, *chat)
     setup = (c.TwinSketchEvent, c.TwinAskEvent, c.TwinCoverageEvent)
     assert _ts_event_types("TwinSetupEvent") == _py_event_types(*turn, *setup)
     twin_rehearsal = (c.TwinTurnEvent, c.TwinOutcomeEvent, c.ErrorEvent)

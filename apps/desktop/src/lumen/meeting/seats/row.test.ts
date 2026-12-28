@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { gapOf, heightOf, lettersOf, nearWidth, type Place, placesOf, type Room, restWidth, type Special, widthsFor } from "./row";
+import { fitting, gapOf, heightOf, lettersOf, nearWidth, type Place, placesOf, type Room, restWidth, type Special, widthsFor } from "./row";
 
 /** From the line to the strip at the foot, in the windows the meeting is made for. */
 const ROOMS: readonly Room[] = [
@@ -99,6 +99,20 @@ describe("the row of her forms", () => {
     const [there, back] = [placesOf(widths, room), placesOf(widths, room, true)];
     expect(back[0]!.x).toBeGreaterThan(back[10]!.x);
     back.forEach((p, i) => expect(p.x).toBeCloseTo(room.width - there[i]!.x, 6));
+  });
+
+  it("asks for just the height it needs where the room has none of its own", () => {
+    for (const count of [5, 11, 12])
+      for (const width of [520, 580, 740, 1000]) {
+        const [, share, px] = /^calc\(([\d.]+)cqi \+ (\d+)px\)$/.exec(fitting(count))!;
+        const room = { width, height: (Number(share) * width) / 100 + Number(px) };
+        const across = (width * 0.94) / (count + (count - 1) * 0.055);
+        const rest = restWidth(count, room);
+        // the seats go across the whole width, the one under the hand grows by the least, and then the room is full
+        expect(rest / across).toBeCloseTo(1, 3);
+        expect(nearWidth(rest, room) / rest).toBeCloseTo(1.4, 3);
+        expect(heightOf(nearWidth(rest, room), lettersOf(room))).toBeCloseTo(room.height, 1);
+      }
   });
 
   it("is still a row in a window that is far too low", () => {

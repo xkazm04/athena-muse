@@ -2,7 +2,8 @@
 // project. How the two questions themselves are answered stands in the tables (testing/table.start.ts).
 
 import { describe, expect, it } from "vitest";
-import { asks, cap, facts, nameOf, pictureOf, read, shorten, type Facts, type Project } from ".";
+import { cap, nameOf, pictureOf, read, shorten } from ".";
+import { sentence } from "./sentence";
 import { QUESTIONS } from "./testing/asked";
 
 describe("a name", () => {
@@ -79,47 +80,10 @@ describe("what they want off their mind", () => {
   });
 });
 
-describe("what a sentence tells about the project", () => {
-  const TOLD: readonly (readonly [Project, string, Facts])[] = [
-    ["japan", "in april, for the blossom", { when: "April" }],
-    ["japan", "in the spring", { when: "Spring" }],
-    ["japan", "in October", { when: "October" }],
-    ["japan", "in April, me and my partner, and we'd rather skip Tokyo", { when: "April", who: "You and your partner", out: "Tokyo" }],
-    ["japan", "Me and my partner, and we hate big crowds.", { who: "You and your partner" }],
-    ["japan", "About five thousand euros.", { money: "About five thousand euros" }],
-    ["japan", "We could happily leave out Tokyo.", { out: "Tokyo" }],
-    ["japan", "ten days, maybe twelve", { length: "Ten days" }],
-    ["japan", "I'd like to see Kyoto and Osaka", { where: "Kyoto and Osaka", place: "Kyoto and Osaka" }],
-    ["wedding", "about eighty guests", { guests: "About eighty guests" }],
-    ["wedding", "around eighty", { guests: "Around eighty" }],
-    ["wedding", "My sister helps, and it is done when everybody has a seat.", { guests: "Your sister", done: "Everybody has a seat" }],
-    ["wedding", "in my parents' garden", { place: "Your parents' garden", where: "Your parents' garden" }],
-    ["flat", "at least 300 thousand euros", { money: "At least 300 thousand euros", price: "At least 300 thousand euros" }],
-    ["flat", "I have to paint the kitchen first", { fix: "The kitchen" }],
-    ["flat", "I already have photos", { photos: "there" }],
-    ["flat", "I have no photos yet", { photos: "missing" }],
-    ["own", "my brother helps, and it is done when the parents can take a bath", { who: "Your brother", done: "The parents can take a bath" }],
-    ["own", "start with the tiles", { first: "The tiles" }],
-    ["own", "by the end of March", { when: "By the end of March" }],
-    // nothing is guessed: "march" and "may" are other words, too
-    ["own", "march on", {}],
-    ["own", "I may do it", {}],
-    ["own", "I hate Mondays", {}],
-    ["own", "I don't know yet", {}],
-  ];
-  it.each(TOLD)("%s: %s", (project, text, found) => expect(facts(text, project)).toEqual(found));
-
-  it("is not held up by a pasted page", () => {
-    const from = performance.now();
-    facts("in April with my partner and about eighty guests, ".repeat(2000));
-    expect(performance.now() - from).toBeLessThan(250);
-  });
-});
-
 describe("the small helpers", () => {
   it("hears a question without its mark", () => {
-    for (const text of ["is it safe", "could you go back", "what does it cost", "Radek?", "هل هذا آمن"]) expect(asks(text), text).toBe(true);
-    for (const text of ["it is safe", "what a lovely bird", "do it", "have a nice day"]) expect(asks(text), text).toBe(false);
+    for (const text of ["is it safe", "could you go back", "what does it cost", "Radek?", "هل هذا آمن"]) expect(sentence(text).asks, text).toBe(true);
+    for (const text of ["it is safe", "what a lovely bird", "do it", "have a nice day"]) expect(sentence(text).asks, text).toBe(false);
   });
   it("begins with a large letter", () => expect([cap("a card"), cap("éclair"), cap("")]).toEqual(["A card", "Éclair", ""]));
 });

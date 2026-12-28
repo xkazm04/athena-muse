@@ -34,9 +34,18 @@ import { service } from "./en.service";
 import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
+// a page of her own (wave 1)
+import { frame } from "./en.frame";
+import { bring } from "./en.bring";
+import { pages } from "./en.pages";
+import { say } from "./en.say";
+import { interview } from "./en.interview";
+import { fill } from "./en.fill";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
+  // a page of her own (wave 1)
+  frame, bring, pages, say, interview, fill };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

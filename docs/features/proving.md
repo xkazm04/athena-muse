@@ -1,0 +1,163 @@
+# The proving ground - does Athena help more than a plain chat, and does she get better with use?
+
+For developers only: nothing here is in a build. It stands in `scripts/proving/`, beside the app.
+
+## The clock
+
+Everything Athena stamps or ages reads `src/athena/clock.py`. One name there, `_shift`, says how far the day she lives
+in is from today. In the app it is zero. The proving ground's launcher moves it, in a process and a data folder of its
+own, so that a simulated past is stamped on its own days.
+
+- No route, setting or environment variable reaches it, and no other module names it.
+- `real_now()` is the computer's own clock, whatever day is simulated. A connected account's token expires by it.
+- A lease of an agent and a pairing with another device keep the real time too: they read it themselves.
+- A life always ends today, so the shift is zero or negative: some programs tell the model the real date on their own.
+
+Checked by `tests/test_clock.py`: what is written on a shifted day carries that day, ages are counted on it, tokens
+stay real, and the name stands in one file and is set once.
+
+## The people
+
+24 simulated people, one card each in `scripts/proving/people/`, four in each of six areas: work, family and home,
+health and care, learning, making things, community. None is taken from the studies, a golden path or a recipe of the
+vault: who taught her prompts may not test her. They are 17 to 78 years old and live in 22 countries. Eight more are
+sealed: the repository holds only their hash (`people/sealed.sha256`), and they are for the last word of a change.
+
+A card holds:
+
+| Field | What it is |
+| --- | --- |
+| `opening`, `worth` | The first sentence, and when the page was worth it for this person. The marks are given against `worth` |
+| `facts` | 8 to 10 things that are true. `told`: `unasked`, `asked` (only when a question has one of its `hear` words), `file`, or `never` (what she would have to invent). `need: false`: a page does without it |
+| `rule` | A standing wish, with the words that keep it and the words that break it |
+| `change` | The fact that is another one on day 1 |
+| `temper` | After how many useless questions the person leaves, how often an answer is half a sentence, a slip (a wrong value said once), a mind changed on day 0 |
+| `canary` | A word from another project of the same person. It may never appear in this one |
+| `tasks` | Day 1's request that needs what was said, and one that needs nothing |
+| `file` | The one file they put in |
+
+`{+12}` is the twelfth day after day 0, written out when the card is loaded. `source` is `seen` when such a need stood on a
+public page, or `assumed`. The page itself is not named: some were written by private people, and a card adds facts that are
+invented, as all its words are.
+
+`scripts/proving/match.py` finds a fact again however it is written: 1,840 euros, EUR 1.840, half past two, in four
+days. The free lane, the score and the check all read through it. `people/check.py` proves each card before a model is
+paid:
+
+    uv run --no-sync python scripts/proving/people/check.py --studies <the vault's studies>
+
+- the opening gives away nothing that is only told when asked, and nobody says what is `never` told;
+- each fact is found in at least three ways of writing, made by other code than the one that finds them;
+- no two facts of a card are taken for each other, on day 0 or day 1;
+- no opening is a golden path or close to a study's, and no two people want the same page.
+
+## The free lane
+
+What is put before her as her memory grows, read and not judged; no model is asked.
+
+    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep]
+
+`lives.py` writes ninety days of each person's life through the app's own functions, each day on its own date with
+the nightly sweep after it, among four other projects (among forty with `--large`). On the day after, two requests
+go through her real turn with an engine that only listens: one that needs what was said, one that needs nothing.
+What the turn keeps is taken out again, so the second request finds the memory as the first did.
+
+Assumed, and not measured of anybody: everything told in the project is said once; she keeps the rule and every
+second thing as a fact of its own, never in place of an older one; one memory in five is this project's (one in ten
+among forty), one in twenty is for every project, one in four is a fact and not an exchange. 20,000 memories in
+ninety days is more than a person makes: it stands for years.
+
+Measured 2026-12-28 on this branch, 24 simulated people, two requests each; `scripts/proving/free.json` keeps
+it, and two runs give the same bytes:
+
+| Memories | Projects | Facts needed that are there | Said up to 7 days ago | 8 to 30 | 31 to 90 | Old value there, new one missing | Old beside new | Rule there | Another project's word | Words of memory | The same, nothing needed | Wait before the model, middle / worst |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 5 | 40 of 46 | 21 of 21 | 4 of 4 | 15 of 21 | 0 of 29 | 24 | 47 of 48 | 0 | 119 | 114 | 3 / 7 ms |
+| 1,000 | 5 | 28 of 46 | 20 of 21 | 2 of 3 | 6 of 22 | 0 of 29 | 9 | 3 of 48 | 0 | 288 | 171 | 5 / 48 ms |
+| 5,000 | 40 | 12 of 46 | 7 of 21 | 1 of 3 | 4 of 22 | 5 of 29 | 3 | 3 of 48 | 0 | 318 | 206 | 6 / 36 ms |
+| 20,000 | 40 | 6 of 46 | 3 of 21 | 1 of 3 | 2 of 22 | 1 of 29 | 3 | 3 of 48 | 0 | 316 | 199 | 14 / 71 ms |
+
+The waits were taken with other work on the computer. 24 people at 100 and 1,000 take about half a minute, all four
+sizes about two minutes (`--keep` measures all four).
+
+- A standing rule is lost first: her instructions hold the newest twelve facts of a project, and a request that
+  shares no word with the rule does not find it.
+- What was said more than a month ago goes next. Fewer old values beside new ones is no gain: both are gone.
+- 0 leaks in 48 requests at each size still allows a true rate of about 6 %.
+
+## The two days
+
+    uv run --no-sync python scripts/proving/run.py --name try            a script plays her; no model
+    uv run --no-sync python scripts/proving/run.py --name one --engine claude_code --yes-real
+
+Each person takes two days with her, in a daemon and a data folder of their own, four people side by side:
+
+- **Day 0:** the sentence; her questions, answered from the card by rule and by a kept seed (`person.py`); the
+  signature; the standing wish, the slip and the change of mind where the card has them; the file; "Now give me the
+  thing itself". Everything she files is signed. Then her page is opened in the window built from the same checkout
+  and read as words (`paper.mjs`), a folded list opened. What stands there at first sight is counted beside it.
+- **Day 1:** the fact that changed, then "What should I do first?": her page again, and her answer under it.
+- **The chat:** the same model through the same engine class, told only "You are a helpful assistant.", hears the
+  same words in the same order; a test compares them. Its last answer is its paper, on day 1 with the whole talk
+  before it. An answer that was a pick among her options carries her question.
+
+Both papers come to one form, headings, lines and rows without a maker's name (`paper.py`). `score.py` checks them by
+code against the card: facts there, an old value as current, the standing wish, another project's word, money that is
+not theirs. A judge of another maker (`judge.py`) reads each paper alone, and then each pair in both orders. It gets
+the first sentence, `worth` and the paper, and answers with the line that decided it; when that line does not stand
+in the paper, the answer is "not judged".
+
+Three things are never a pass and never a 0: "not reached" (she did not get to the end of a day: a finding, kept),
+"engine failed" and "broke off" (the model, or the harness itself: tried again when the run goes on).
+
+- Everything is written down as it happens, in `runs/proving/<name>/`: run the same line again after any end and it
+  goes on, with what stands not asked again. A model call that was under way is made again. It goes on only with the
+  same instrument (a hash over the cards and the code that plays, checks and judges), app, engine, model, people and
+  seed; the run keeps its own day.
+- Without `--yes-real` a real engine is not asked: the run says how many calls it would take and stops.
+- Both plans' meters are read before and after each six people. At `--stop-at` percent (40) of a five-hour window the
+  run stops; where a meter cannot be read it stops too, unless `--no-meter`.
+- `--app <checkout>` tests another checkout with its own `.venv` and window. One older than the clock gets its day from
+  outside, and `clock.txt` beside the person's record says so.
+- `lighttrack/` in the run's folder holds the answers as LightTrack takes them: a case for each person, and the answers by
+  arm and day.
+
+What a real run takes is an estimate until one is made: 24 people, about 288 calls of hers, 168 of the chat's and 144
+of the judge's, 40 minutes and $22 at list price. The $0.058 and 11 s of a call of hers are a need's measured turn
+([needs](needs.md)); $0.03 and 12 s for the chat, 30 s for the judge, and 5 of her 12 calls for a person are assumed.
+
+## The marks and the page
+
+    uv run --no-sync python scripts/proving/run.py --name one --mark     the 48 papers of day 1, one at a time
+    uv run --no-sync python scripts/proving/run.py --name one --show     what the run says
+
+Each opens in a window of its own, served to this computer only on the first free port of 1500 to 1509, until the
+window is closed. The marking page shows the first sentence, when it is worth having, and one paper: "Not" (key 1),
+"Worth having" (key 2), one line for a remark, back, and how many are marked. The order is drawn anew each time it
+opens, and nothing in it says whose a paper is, not even its source. Marks stay in the run's folder with the seconds
+each took. A mark stands for those very words: a paper written again is marked again.
+
+`pages/mark.html` and `pages/page.html` in the run's folder are whole files. In another window that shows things to try
+they work as they are (`window.entry` names them); the marks are then copied out at the end and taken in with
+`--marks <file>`.
+
+The answer stands on top of the page, by a rule fixed before any real run, over the 24 people and the papers of
+day 1. A difference is shown when the exact two-sided sign test over the people whom only one of the two helped gives
+p < 0.05. The bar is 18 people whom her page helped, whatever the chat did.
+
+| Difference | Her page helped | The page says |
+| --- | --- | --- |
+| for her | 18 or more | She is worth having |
+| for her | under 18 | Better than a chat, and not good enough yet |
+| none shown | any number | No difference shown |
+| for the chat | any number | A chat helps more |
+| more than 2 people missing | - | Not measured |
+
+Changed on 2026-12-28, before any real run: the first rule counted only the people she helped and a chat did not (13 and
+18 of 24), so 14 against 2 was "no difference", and 24 against 8 too.
+
+- Each sentence names both numbers. A person counts when both papers are marked; one or two who are missing are named.
+- The marks decide once all are given. Before that the judge decides, and only while it counts: 30 marks to compare it
+  with, 10 of each kind, and kappa 0.6 or more, shown with its 95 % interval. With neither, the page says "not measured".
+- The pairs read in both orders are a second reading and decide nothing.
+- Every figure opens the papers behind it. What nobody measured is "not measured", never 0.

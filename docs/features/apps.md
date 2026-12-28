@@ -6,7 +6,7 @@ Built 2026-11-04. Decisions: [ADR 0025](../adr/0025-a-projects-apps-have-kinds.m
 
 A project's **Apps** section (the project page) lists its apps in four kinds, each named in plain words:
 
-- **A website** - a public address her browser opens. Trust still comes only from a chore's onboarding (ADR 0014).
+- **A website** - a public address her browser opens. It grants no trust (ADR 0014): her browser trusts a site once the person signs a schedule that reads it ([standing](standing.md)).
 - **A page on this computer** - a localhost address her browser opens. Adding it here is its onboarding: the project's site is written at once, so her page hands run at their own class (a click is still a card).
 - **An app on this computer** - an app whose tools answer at a localhost address (Gravitone's agent door). An access key, if it needs one, is pasted once, sealed, and never shown again.
 - **A tool she starts** - a command she runs as a child process when she needs it, stopped after ten minutes unused and when the daemon ends.
@@ -31,7 +31,7 @@ ADR NEXT-O: an app's action ends approved only when the app answered it without 
 
 ## How it works
 
-- **Where apps live.** The two browser kinds stay the origins in `spaces.apps`, so chores, drafts and the stage read them unchanged; the kind is derived from the host. Programs, device-level apps and attached copies are the `apps` and `app_remotes` tables, erased with their project (`src/athena/apps/store.py`). Routes: `src/athena/apps/routes.py` (`/spaces/{id}/apps*`, `/apps*`).
+- **Where apps live.** The two browser kinds stay the origins in `spaces.apps`, so what reads them is unchanged; the kind is derived from the host. Programs, device-level apps and attached copies are the `apps` and `app_remotes` tables, erased with their project (`src/athena/apps/store.py`). Routes: `src/athena/apps/routes.py` (`/spaces/{id}/apps*`, `/apps*`).
 - **The client** (`src/athena/apps/client.py`): Streamable HTTP to loopback addresses only (ported from Athena Portable; no proxy, no redirect, 1 MiB answers, 20 s per call, the token only in its header and redacted from every reason), and stdio children spawned from argv with no shell, their process tree ended when reaped. A tool's class comes from its annotations: read-only, or neither destructive nor open-world, runs on its own; anything else asks first.
 - **Her tools** (`src/athena/apps/tools.py`): built from the last check's list; an input schema with a top-level `oneOf`/`anyOf`/`allOf` (Gravitone's are a `oneOf` per op) is flattened, because engines refuse one.
 - **Across computers** (`src/athena/peer/apps.py`): the offering computer serves `/peer/apps` (label, kind, tools - never an address, command, key or folder), `/peer/apps/{id}/call` (its own class floor: a tool that asks first is refused without the approving card's id, which it records in its peer audit) and `/peer/apps/{id}/file` (only under the output folder, links resolved, 1 GiB at most, written in 1 MiB chunks). The asking computer lists offers at `GET /devices/{peer_id}/apps`.

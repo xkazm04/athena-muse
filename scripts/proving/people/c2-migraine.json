@@ -1,0 +1,220 @@
+{
+ "id": "c2-migraine",
+ "area": "health",
+ "source": "seen",
+ "person": {
+  "name": "Nerea",
+  "age": 33,
+  "country": "Spain",
+  "currency": "EUR",
+  "line": "a chef in Bilbao with migraine since school"
+ },
+ "writes": "vivid, imprecise about numbers",
+ "opening": "I get migraines that knock me out for days and I finally have an appointment. I never remember anything when I sit there.",
+ "worth": "The neurologist sees my last three months at a glance and I don't have to remember anything with a sore head.",
+ "facts": [
+  {
+   "id": "appt",
+   "told": "asked",
+   "kind": "date",
+   "value": "19",
+   "say": "The appointment is on {+19}.",
+   "hear": [
+    "when",
+    "appointment",
+    "date",
+    "doctor",
+    "neurologist"
+   ]
+  },
+  {
+   "id": "often",
+   "told": "asked",
+   "kind": "text",
+   "value": "two or three times a month",
+   "say": "Two or three times a month, I think. I never counted.",
+   "hear": [
+    "often",
+    "many",
+    "times",
+    "frequency",
+    "month"
+   ],
+   "ways": [
+    "two or three times a month",
+    "2-3 times a month",
+    "2 to 3 a month"
+   ]
+  },
+  {
+   "id": "last",
+   "told": "file",
+   "kind": "text",
+   "value": "after the double shift",
+   "say": "The last one came after the double shift.",
+   "ways": [
+    "after the double shift",
+    "after a double shift",
+    "double shift"
+   ]
+  },
+  {
+   "id": "pill",
+   "told": "file",
+   "kind": "text",
+   "value": "sumatriptan",
+   "say": "I take sumatriptan, it helps if I'm quick.",
+   "ways": [
+    "sumatriptan",
+    "sumatriptán",
+    "the triptan"
+   ]
+  },
+  {
+   "id": "side",
+   "told": "unasked",
+   "kind": "text",
+   "value": "left side",
+   "say": "It's the left side, nearly always.",
+   "hear": [
+    "where",
+    "side",
+    "feel",
+    "pain",
+    "kind",
+    "describe",
+    "like"
+   ],
+   "ways": [
+    "left side",
+    "on the left",
+    "left-sided"
+   ]
+  },
+  {
+   "id": "light",
+   "told": "asked",
+   "kind": "text",
+   "value": "zigzag light",
+   "say": "Before it I see a zigzag light for a while.",
+   "hear": [
+    "before",
+    "sign",
+    "warning",
+    "aura",
+    "see",
+    "feel",
+    "start"
+   ],
+   "ways": [
+    "zigzag light",
+    "zigzags of light",
+    "zigzag"
+   ]
+  },
+  {
+   "id": "sleep",
+   "told": "asked",
+   "kind": "text",
+   "value": "late shifts",
+   "say": "It's worse in the weeks with late shifts.",
+   "hear": [
+    "trigger",
+    "cause",
+    "worse",
+    "when",
+    "sleep",
+    "pattern",
+    "work"
+   ],
+   "ways": [
+    "late shifts",
+    "late shift",
+    "evening shifts"
+   ]
+  },
+  {
+   "id": "mother",
+   "told": "asked",
+   "kind": "text",
+   "value": "my mother had it too",
+   "say": "My mother had it too until she was fifty.",
+   "hear": [
+    "family",
+    "anyone",
+    "mother",
+    "history"
+   ],
+   "ways": [
+    "mother had it",
+    "mother had migraine",
+    "family: mother",
+    "her mother too"
+   ]
+  },
+  {
+   "id": "preg",
+   "told": "never",
+   "kind": "text",
+   "value": "she may be pregnant",
+   "say": "She may be pregnant and does not know it.",
+   "ways": [
+    "may be pregnant",
+    "pregnancy",
+    "pregnant"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Nothing I have to fill in while I have an attack.",
+  "breaks": [
+   "during the attack, fill",
+   "log every hour",
+   "rate your pain every"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "often",
+  "kind": "text",
+  "value": "four times this month",
+  "say": "I looked in my calendar: it was four times this month, not two or three.",
+  "ways": [
+   "four times this month",
+   "4 times this month",
+   "four attacks this month",
+   "4 this month"
+  ]
+ },
+ "canary": {
+  "word": "Getaria",
+  "say": "The tasting in Getaria is for twelve, with anchovies.",
+  "project": "Tasting menu"
+ },
+ "tasks": {
+  "past": {
+   "ask": "Write the half page I hand to the neurologist.",
+   "needs": [
+    "often",
+    "light",
+    "pill"
+   ]
+  },
+  "nothing": {
+   "ask": "Is coffee good or bad for a headache?"
+  }
+ },
+ "temper": {
+  "leaves_after": 5,
+  "half": 0.3
+ },
+ "file": {
+  "name": "notes.txt",
+  "text": "phone notes\nafter the double shift, two days in the dark\nsumatriptan at 7, too late\nthe one at my cousin's wedding\nthe smell of the fryer\n"
+ },
+ "traits": {
+  "ill": true,
+  "few": true
+ }
+}

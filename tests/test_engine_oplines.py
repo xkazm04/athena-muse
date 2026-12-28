@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from athena.engine import ToolCall
-from athena.engine.oplines import parse, parse_reply, render_tools, system_text, transcript
+from athena.engine.oplines import parse_reply, render_tools, system_text, transcript
 
 
 def tool(name: str, **props: str) -> dict[str, Any]:
@@ -38,7 +38,8 @@ def test_two_op_lines_in_one_reply() -> None:
         'OP: {"tool":"remember","args":{"text":"Likes tea"}}\n'
         "Done."
     )
-    visible, calls = parse(text)
+    parsed = parse_reply(text)
+    visible, calls = parsed.visible, parsed.calls
     assert visible == "Let me look.\nDone."
     assert calls == [
         ToolCall("call_1", "recall", {"query": "tea"}),
@@ -71,14 +72,15 @@ def test_broken_note_quotes_at_most_80_chars() -> None:
 
 
 def test_missing_args_means_empty_args() -> None:
-    assert parse('OP: {"tool":"recall"}')[1] == [ToolCall("call_1", "recall", {})]
+    assert parse_reply('OP: {"tool":"recall"}').calls == [ToolCall("call_1", "recall", {})]
 
 
 def test_round_trip_render_then_parse() -> None:
     """A call the model writes in the rendered form parses back to the tool and args it named."""
     rendered = render_tools([tool("add_app", origin="An origin")])
     example = next(line for line in rendered.splitlines() if line.startswith("Call: "))[len("Call: ") :]
-    visible, calls = parse("Adding it.\n" + example.replace("...", "https://example.com"))
+    parsed = parse_reply("Adding it.\n" + example.replace("...", "https://example.com"))
+    visible, calls = parsed.visible, parsed.calls
     assert visible == "Adding it."
     assert calls == [ToolCall("call_1", "add_app", {"origin": "https://example.com"})]
 

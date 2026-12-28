@@ -289,7 +289,7 @@ class RunContext:
         `key`. Adds its cost to `spent_usd`; raises CeilingReached before a call when the spend so far
         leaves no room (a call with no price counts as a tenth of the ceiling). `bare_list`: an answer
         that is the list itself, not wrapped under `key`, is taken as it is."""
-        from athena.drafts.author import first_object
+        from athena.calls import first_object
 
         self.check_ceiling()
         engine = self.engine()

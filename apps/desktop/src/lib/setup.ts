@@ -5,9 +5,8 @@
 // its own, not a project's: no page or browser context, and its tools exist nowhere else. Nothing
 // here decides what is gated; the daemon files a card for every step that changes this computer.
 
-import { DaemonError, request, streamNdjson } from "./daemon";
+import { request, streamNdjson } from "./daemon";
 import type { Turn, TurnEvent } from "./contract";
-import { startSetupInAthena } from "./windows";
 
 /** The conversation's own space id, as `athena.peer.setup.SETUP_SPACE` spells it. */
 export const SETUP_SPACE = "setup";
@@ -39,25 +38,4 @@ export function streamSetup(
   signal?: AbortSignal,
 ): Promise<void> {
   return streamNdjson<TurnEvent>("POST", "/devices/setup/run", body, onEvent, signal);
-}
-
-export interface BeginSetupDeps {
-  open?: () => Promise<SetupOpened>;
-  /** Show her window and have it send the opening turn; `false` when there is no window to show. */
-  hand?: () => Promise<boolean>;
-}
-
-/**
- * "Set up with Athena", end to end: open the conversation, then hand it to her window, where she
- * speaks first. Rejects with a sentence a person can read.
- */
-export async function beginSetup({ open = openSetup, hand = startSetupInAthena }: BeginSetupDeps = {}): Promise<SetupOpened> {
-  let opened: SetupOpened;
-  try {
-    opened = await open();
-  } catch (e) {
-    throw new Error(e instanceof DaemonError ? e.reason : "Athena could not open the setup conversation.");
-  }
-  if (!(await hand())) throw new Error("Her window opens in the Athena app; this page is not running in it.");
-  return opened;
 }

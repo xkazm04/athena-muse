@@ -74,7 +74,7 @@ export function BookPlace({ step }: StageProps) {
   // an ask here goes to the book's project
   useAskHandler((words, refs) => {
     const q = withRefs(words, refs.map((r) => r.label));
-    if (q) void runTurn(q, project?.id);
+    if (q) void runTurn(q, project?.id, { typed: true });
     return true;
   });
 

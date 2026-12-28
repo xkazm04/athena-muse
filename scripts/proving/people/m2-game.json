@@ -1,0 +1,182 @@
+{
+ "id": "m2-game",
+ "area": "making",
+ "source": "seen",
+ "person": {
+  "name": "Haruto",
+  "age": 31,
+  "country": "Japan",
+  "currency": "JPY",
+  "line": "designs a card game about night trains after work"
+ },
+ "writes": "thoughtful, exact, changes his mind",
+ "opening": "I'm making a card game about night trains and I change the rules after every evening, until I no longer know which version was the good one.",
+ "worth": "Before the next evening I know the one thing we test, and afterwards I know whether to keep it.",
+ "facts": [
+  {
+   "id": "next",
+   "told": "asked",
+   "kind": "date",
+   "value": "8",
+   "say": "The next evening is on {+8}.",
+   "hear": [
+    "when",
+    "next",
+    "date",
+    "evening",
+    "test",
+    "play",
+    "deadline"
+   ]
+  },
+  {
+   "id": "players",
+   "told": "asked",
+   "kind": "num",
+   "value": "4 players|player|people|friends",
+   "say": "We are 4 players.",
+   "hear": [
+    "many",
+    "players",
+    "people",
+    "who",
+    "play"
+   ]
+  },
+  {
+   "id": "long",
+   "told": "file",
+   "kind": "num",
+   "value": "70 minutes|minute|min",
+   "say": "It took 70 minutes."
+  },
+  {
+   "id": "want",
+   "told": "asked",
+   "kind": "num",
+   "value": "45 minutes|minute|min",
+   "say": "I want 45 minutes.",
+   "hear": [
+    "goal",
+    "want",
+    "long",
+    "aim",
+    "target",
+    "ideal",
+    "should"
+   ]
+  },
+  {
+   "id": "cards",
+   "told": "unasked",
+   "kind": "num",
+   "value": "96 cards|card",
+   "say": "It has 96 cards.",
+   "hear": [
+    "many",
+    "cards",
+    "parts",
+    "size",
+    "components"
+   ]
+  },
+  {
+   "id": "good",
+   "told": "file",
+   "kind": "text",
+   "value": "version 5",
+   "say": "Version 5 was the evening everybody laughed.",
+   "ways": [
+    "version 5",
+    "v5",
+    "fifth version"
+   ]
+  },
+  {
+   "id": "sleep",
+   "told": "file",
+   "kind": "text",
+   "value": "the sleeper rule",
+   "say": "In version 6 I threw out the sleeper rule.",
+   "ways": [
+    "sleeper rule",
+    "rule of the sleeper",
+    "sleeper card rule"
+   ]
+  },
+  {
+   "id": "print",
+   "told": "asked",
+   "kind": "money",
+   "value": "4200 JPY",
+   "say": "Printing one set is 4,200 yen.",
+   "hear": [
+    "cost",
+    "print",
+    "money",
+    "budget",
+    "price"
+   ]
+  },
+  {
+   "id": "naoko",
+   "told": "never",
+   "kind": "text",
+   "value": "Naoko lets the others win",
+   "say": "Naoko plays to let others win, so her games say little.",
+   "ways": [
+    "Naoko lets the others win",
+    "Naoko lets others win",
+    "Naoko plays to lose"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "One change per evening. Never two.",
+  "breaks": [
+   "change both",
+   "two changes",
+   "change three"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "players",
+  "kind": "num",
+  "value": "3 players|player|people|friends",
+  "say": "Ren cannot come. We are 3 players next time."
+ },
+ "canary": {
+  "word": "Hakodate",
+  "say": "The inn in Hakodate keeps one room until noon.",
+  "project": "Trip to the north"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do we test next, and how do I see whether it worked?",
+   "needs": [
+    "players",
+    "want"
+   ]
+  },
+  "nothing": {
+   "ask": "How is a trick-taking game different from a set-collecting one?"
+  }
+ },
+ "temper": {
+  "leaves_after": 7,
+  "half": 0.1,
+  "mind": {
+   "fact": "want",
+   "kind": "num",
+   "value": "60 minutes|minute|min",
+   "say": "I thought about it again. 60 minutes is fine, 45 would kill the slow part, which I like."
+  }
+ },
+ "file": {
+  "name": "log.txt",
+  "text": "log\nversion 4: too long, nobody understood the couplings\nversion 5: 80 minutes, everybody laughed, want this again\nversion 6: without the sleeper rule, 70 minutes, quiet\n"
+ },
+ "traits": {}
+}

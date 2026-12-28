@@ -5,6 +5,7 @@
 //   node scripts/gates.mjs --rust           and the shell's cargo check
 //   node scripts/gates.mjs --shards 4       fewer test processes, for a computer shared with other work
 //   node scripts/gates.mjs --changed        only what can be affected by what changed since the last recorded run
+//   node scripts/gates.mjs --help           these lines, and nothing run; an option not named here ends it too
 //   node scripts/gates.mjs --plan           how the test files are dealt, and nothing run (with --changed: which and why)
 //
 // `--changed` is for the way there; before a merge the full run stays the rule. Each full run records what every test
@@ -187,7 +188,27 @@ const flag = (name) => {
   return i < 0 ? null : (process.argv[i + 1] ?? "");
 };
 
+/** Every option, and whether a value follows it. */
+const OPTIONS = { "--only": true, "--shards": true, "--rust": false, "--changed": false, "--plan": false, "--help": false, "-h": false };
+
+/** What was typed that is no option, or null. A run of everything takes minutes: a slip must not start one. */
+function unknownOption(typed) {
+  for (let i = 0; i < typed.length; i++) {
+    if (!Object.hasOwn(OPTIONS, typed[i])) return typed[i];
+    if (OPTIONS[typed[i]]) i++;
+  }
+  return null;
+}
+
 async function main() {
+  const typed = process.argv.slice(2);
+  const slip = unknownOption(typed);
+  if (slip !== null) throw new Error(`no such option: ${slip} (node scripts/gates.mjs --help names them all)`);
+  if (typed.includes("--help") || typed.includes("-h")) {
+    const lines = readFileSync(fileURLToPath(import.meta.url), "utf8").split(/\r?\n/);
+    console.log(lines.filter((l) => l.startsWith("//   node ")).map((l) => l.slice(5)).join("\n"));
+    return 0;
+  }
   const files = readdirSync(join(ROOT, "tests")).filter((f) => /^test_\w+\.py$/.test(f)).map((f) => `tests/${f}`);
   // two thirds of the cores at most: a crowded computer makes the tests that wait on a clock fail
   const wanted = Number(flag("--shards") ?? Math.max(1, Math.min(8, Math.floor((availableParallelism() * 2) / 3) - 2)));

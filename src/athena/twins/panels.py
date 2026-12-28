@@ -35,6 +35,7 @@ from datetime import date
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.calls import call_model, first_object
 from athena.clock import now as clock_now
 from athena.connectors.service import fenced
 from athena.contracts import (
@@ -52,11 +53,10 @@ from athena.contracts import (
     SetupPanel,
     SketchNode,
 )
-from athena.drafts import sketch as sketches
-from athena.drafts.author import call_model, first_object
-from athena.drafts.sketch import SketchError
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
+from athena.sketching import sketch as sketches
+from athena.sketching.sketch import SketchError
 from athena.twins import catalogue, grants, reach, shown, style
 from athena.twins.reach import Unreachable
 from athena.twins.rubric import TWIN_RUBRIC

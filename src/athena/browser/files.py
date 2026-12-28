@@ -171,8 +171,3 @@ class Files:
                 self.on_removed(space_id, sha)
         root = space_dir(self.data_dir, space_id)
         return root / sha if gone and root is not None else None
-
-    def remove_folder(self, space_id: str) -> None:
-        root = space_dir(self.data_dir, space_id)
-        if root is not None and root.is_dir():
-            shutil.rmtree(root)

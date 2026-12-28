@@ -1,14 +1,14 @@
-"""A project's sites (ADR 0014): the real web apps its chores need, the browser's trust list, and the
+"""A project's sites (ADR 0014): the real web apps it works on, the browser's trust list, and the
 look that says whether the person is still signed in to each.
 
-A site is written by a chore's onboarding (the access step, `drafts/access.py`) and by a signed
-`site_trust` card for a schedule's site (`standing/trust.py`): no other path grants her browser trust.
+A site is written by a signed `site_trust` card for a schedule's site (`standing/trust.py`) and by wiring a
+page on this computer (`apps/store.py`): no other path grants her browser trust.
 Trust that only a schedule asked for is taken back with the last schedule that needed it.
 A look changes only what it found (`access`, `checked_at`, `reason`), and a change is published
 as the `site` app event, so the overview follows it live. Erasing a project
 erases its sites (the `sites` table is in `spaces.erase`).
 
-The look (`check`) is one function used by onboarding, the overview and her hands: it opens the
+The look (`check`) is one function used by the routines, the overview and her hands: it opens the
 site's probe address in a hidden tab and decides with `decide`, a pure table:
 
 - her browser is not open: no verdict (nothing stored changes);
@@ -30,10 +30,11 @@ import re
 import threading
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
+from athena import clock
 from athena.clock import now_iso
 from athena.contracts import LABEL_MAX, SITE_FRESH_S, SITES_MAX, Site, SiteAccess
 from athena.errors import ApiError
@@ -123,8 +124,8 @@ def sign_in_host(url: str) -> bool:
 
 def moved_to(origin: str, seen: Seen) -> str:
     """The address on another site a look ended on when that page is not a sign-in (another
-    address of the same company, such as `www.` to `studio.`); empty otherwise. Onboarding offers it
-    as the site to use instead, so the move is caught while the chore is set up (ADR 0014)."""
+    address of the same company, such as `www.` to `studio.`); empty otherwise. A routine names it
+    as the address to use instead (ADR 0014)."""
     if not seen.reached or seen.password or sign_in_path(seen.url) or sign_in_host(seen.url):
         return ""
     landed = origin_of(seen.url)
@@ -173,7 +174,7 @@ def _age_s(checked_at: str | None) -> float | None:
         then = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (datetime.now(UTC) - then).total_seconds()
+    return (clock.now() - then).total_seconds()
 
 
 def stale(site: Site) -> bool:
@@ -213,16 +214,16 @@ class Sites:
         origin: str,
         label: str,
         probe_url: str,
-        chore: str,
+        needs: str,
         *,
         for_schedule: bool = False,
     ) -> Site:
-        """The onboarding's access step, or a signed `site_trust` (`for_schedule`): keeps the site, and the
-        chore or schedule that needs it. A site the project already has keeps what the last look found.
-        One only a schedule asked for goes with the last schedule (`release`); once onboarding adds it
+        """A signed `site_trust` (`for_schedule`), or a site trusted for good: keeps the site, and what
+        `needs` it. A site the project already has keeps what the last look found.
+        One only a schedule asked for goes with the last schedule (`release`); once it is added for good
         too, it stays."""
         label = " ".join(label.split())[:LABEL_MAX] or host_of(origin)
-        chore = " ".join(chore.split())[:LABEL_MAX]
+        needs = " ".join(needs.split())[:LABEL_MAX]
         with self._store.tx() as db:
             found = db.execute(
                 "SELECT blocks FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin)
@@ -242,15 +243,15 @@ class Sites:
                         label,
                         probe_url,
                         "unknown",
-                        json.dumps([chore] if chore else []),
+                        json.dumps([needs] if needs else []),
                         now_iso(),
                         int(for_schedule),
                     ),
                 )
             else:
                 blocks = json.loads(found["blocks"])
-                if chore and chore not in blocks:
-                    blocks.append(chore)
+                if needs and needs not in blocks:
+                    blocks.append(needs)
                 db.execute(
                     "UPDATE sites SET label = ?, probe_url = ?, blocks = ? WHERE space_id = ? AND origin = ?",
                     (label, probe_url, json.dumps(blocks), space_id, origin),
@@ -262,12 +263,8 @@ class Sites:
                     )
         return self.get(space_id, origin)
 
-    def remove(self, space_id: str, origin: str) -> None:
-        """Onboarding only: a site replaced by the one its look moved to (`use_moved`)."""
-        self._store.run("DELETE FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin))
-
     def release(self, space_id: str, origin: str) -> None:
-        """Takes back trust that only a schedule asked for; a site of onboarding's stays."""
+        """Takes back trust that only a schedule asked for; one trusted for good stays."""
         self._store.run(
             "DELETE FROM sites WHERE space_id = ? AND origin = ? AND for_schedule = 1", (space_id, origin)
         )
@@ -330,7 +327,7 @@ def check(daemon: Daemon, space_id: str, origin: str, *, force: bool = False) ->
 def check_seen(
     daemon: Daemon, space_id: str, origin: str, *, force: bool = False
 ) -> tuple[Site, Seen | None]:
-    """`check`, and what the look saw (None when no look ran): onboarding reads a move from it."""
+    """`check`, and what the look saw (None when no look ran): a routine reads a move from it."""
     site = daemon.sites.get(space_id, origin)
     with _lock(space_id, origin):
         site = daemon.sites.get(space_id, origin)

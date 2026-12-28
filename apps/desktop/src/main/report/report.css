@@ -1,51 +1,6 @@
-/* A project's report (business Phase 1), in the variant's idiom (ADR 0016): the depth head (a heavy
- * title, its line beside it, the one action at the right), parts as figure cards with eyebrow heads on
- * a 12-column grid, lists in the table idiom. The report never grows the page past the body between
- * the bar and the dock: its grid scrolls inside its own region. Type sizes come only from the --fs-*
+/* A project's report (business Phase 1), in the variant's idiom (ADR 0016): parts as figure cards with
+ * eyebrow heads, lists in the table idiom. Her window draws them. Type sizes come only from the --fs-*
  * tokens (main.css.test checks this sheet); colours only from theme tokens, so light and dark both hold. */
-
-.m-level--report {
-  max-width: 1180px;
-}
-
-.rp {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  min-height: 0;
-  /* the body's height less the crumb above and the level's own air */
-  max-height: calc(100vh - var(--bar-h, 44px) - var(--dock-h, 76px) - 120px);
-}
-
-/* ---- the title row ---- */
-.rp-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-1) 20px;
-}
-.rp-title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.rp-when {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: var(--fs-md);
-}
-.rp-head__act {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-left: auto;
-  align-self: center;
-}
-.rp-line {
-  margin: 0;
-}
 
 /* ---- her sentence, and what could not be shown ---- */
 .rp-callout {
@@ -69,18 +24,6 @@
 .rp-dropped ul {
   margin: var(--sp-1) 0 0;
   padding-left: var(--sp-5);
-}
-
-/* ---- the grid: twelve columns, scrolling inside its own region ---- */
-.rp-grid {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  align-content: start;
-  gap: 10px;
-  padding: 2px;
 }
 
 /* ---- a part: a figure card with an eyebrow head ---- */
@@ -525,61 +468,8 @@ a.rp-thread__subject:hover {
   gap: var(--sp-2);
 }
 
-/* ---- reading, and could not read ---- */
-.rp-block--wait {
-  min-height: 96px;
-  justify-content: center;
-  gap: var(--sp-3);
-}
-.rp-sk {
-  display: block;
-  width: 70%;
-  height: 12px;
-  border-radius: var(--r-sm);
-  background: var(--recessed);
-  animation: rp-breathe 1.6s ease-in-out infinite;
-}
-.rp-sk--l {
-  width: 40%;
-}
-.rp-sk--s {
-  width: 30%;
-}
-.rp-sk--title {
-  width: 280px;
-  height: 30px;
-}
-@keyframes rp-breathe {
-  50% {
-    opacity: 0.55;
-  }
-}
-.rp-problem {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border: 1px solid color-mix(in srgb, var(--status-error) 45%, transparent);
-  border-radius: var(--r-card);
-  font-size: var(--fs-sm);
-}
-.rp-problem p {
-  margin: 0;
-}
-
 /* ---- 1024 wide, 700 tall: the parts give up some air ---- */
 @media (max-height: 760px), (max-width: 1100px) {
-  .rp {
-    gap: var(--sp-2);
-    max-height: calc(100vh - var(--bar-h, 44px) - var(--dock-h, 64px) - 104px);
-  }
-  .rp-title {
-    font-size: var(--fs-xl);
-  }
-  .rp-when {
-    font-size: var(--fs-sm);
-  }
   .rp-block {
     padding: var(--sp-2) var(--sp-3);
     gap: 6px;
@@ -596,9 +486,6 @@ a.rp-thread__subject:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-sk {
-    animation: none;
-  }
   .rp-pin {
     transition: none;
   }

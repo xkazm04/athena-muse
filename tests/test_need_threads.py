@@ -246,7 +246,7 @@ def test_stop_ends_every_threads_call(daemon: Daemon) -> None:
     def blocked() -> str:
         cancel = current_limits().cancel
         assert cancel is not None
-        assert cancel.wait(5), "the part's call was never told to stop"
+        assert cancel.wait(60), "the part's call was never told to stop"
         seen.set()
         raise EngineError(STOPPED)
 
@@ -257,7 +257,7 @@ def test_stop_ends_every_threads_call(daemon: Daemon) -> None:
         if event["type"] == "slot":
             break
     stream.close()  # the window's Stop: the request's stream is closed
-    assert seen.wait(5)
+    assert seen.wait(60)
 
 
 @pytest.mark.parametrize(

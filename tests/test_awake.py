@@ -750,7 +750,7 @@ def test_after_the_end_nobody_is_waited_for(
 def test_only_the_service_that_runs_hears_of_the_screen(
     mains: Mains, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # a chore's test run opens one like this for itself: Windows would call into it when it is long gone
+    # a test run opens one like this for itself: Windows would call into it when it is long gone
     assert mains.hears == {}
     monkeypatch.setenv("ATHENA_TWIN_POLL", "3600")
     with TestClient(create_app(daemon, token="t")):

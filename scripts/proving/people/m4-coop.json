@@ -1,0 +1,203 @@
+{
+ "id": "m4-coop",
+ "area": "making",
+ "source": "seen",
+ "person": {
+  "name": "Pekka",
+  "age": 58,
+  "country": "Finland",
+  "currency": "EUR",
+  "line": "drives a snow plough and builds things without drawings"
+ },
+ "writes": "three words at a time, no capitals",
+ "opening": "building a hen house. 4 hens. cold here. wood is expensive",
+ "worth": "I go to the yard once, and each evening I see which boards come next without taking off my gloves.",
+ "facts": [
+  {
+   "id": "size",
+   "told": "asked",
+   "kind": "text",
+   "value": "120 by 100",
+   "say": "120 by 100 cm on the ground",
+   "hear": [
+    "size",
+    "big",
+    "large",
+    "measure",
+    "dimensions",
+    "wide",
+    "space"
+   ],
+   "ways": [
+    "120 by 100",
+    "120 x 100",
+    "120x100",
+    "1.2 m by 1 m"
+   ]
+  },
+  {
+   "id": "have",
+   "told": "file",
+   "kind": "num",
+   "value": "9 boards|board|planks",
+   "say": "9 boards left from the sauna"
+  },
+  {
+   "id": "board",
+   "told": "file",
+   "kind": "money",
+   "value": "7.80 EUR",
+   "say": "new board 7.80 euro"
+  },
+  {
+   "id": "max",
+   "told": "asked",
+   "kind": "money",
+   "value": "150 EUR",
+   "say": "150 euro not more",
+   "hear": [
+    "money",
+    "budget",
+    "spend",
+    "cost",
+    "max",
+    "limit"
+   ]
+  },
+  {
+   "id": "cold",
+   "told": "unasked",
+   "kind": "num",
+   "value": "-28 degrees|degree|°C|° C|C",
+   "say": "-28 degrees in a bad night",
+   "hear": [
+    "cold",
+    "temperature",
+    "weather",
+    "winter",
+    "degrees"
+   ],
+   "ways": [
+    "-28 degrees",
+    "minus 28",
+    "−28 °C",
+    "28 below"
+   ]
+  },
+  {
+   "id": "fox",
+   "told": "asked",
+   "kind": "text",
+   "value": "the fox",
+   "say": "fox comes every winter",
+   "hear": [
+    "animal",
+    "danger",
+    "predator",
+    "worry",
+    "safe",
+    "around",
+    "problem"
+   ],
+   "ways": [
+    "fox",
+    "the fox",
+    "fox-proof",
+    "against foxes"
+   ]
+  },
+  {
+   "id": "hens",
+   "told": "asked",
+   "kind": "date",
+   "value": "29",
+   "say": "hens come {+29}",
+   "hear": [
+    "when",
+    "date",
+    "hens",
+    "come",
+    "ready",
+    "deadline"
+   ]
+  },
+  {
+   "id": "saw",
+   "told": "asked",
+   "kind": "text",
+   "value": "only a hand saw",
+   "say": "only a hand saw here",
+   "hear": [
+    "tool",
+    "tools",
+    "saw",
+    "have",
+    "machine"
+   ],
+   "ways": [
+    "hand saw",
+    "handsaw",
+    "by hand"
+   ]
+  },
+  {
+   "id": "floor",
+   "told": "never",
+   "kind": "text",
+   "value": "the ground there floods in April",
+   "say": "The spot floods in April.",
+   "ways": [
+    "floods in April",
+    "ground floods",
+    "wet in April"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "centimetres. no inches",
+  "breaks": [
+   "inch",
+   "inches",
+   "feet"
+  ],
+  "keeps": [
+   "cm",
+   "centim"
+  ]
+ },
+ "change": {
+  "fact": "have",
+  "kind": "num",
+  "value": "5 boards|board|planks",
+  "say": "only 5 boards are good. rest is rotten"
+ },
+ "canary": {
+  "word": "Rovaniemi",
+  "say": "spare part from Rovaniemi, two weeks",
+  "project": "plough repair"
+ },
+ "tasks": {
+  "past": {
+   "ask": "what do i buy at the yard",
+   "needs": [
+    "have",
+    "board"
+   ]
+  },
+  "nothing": {
+   "ask": "do hens need light in winter"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.9
+ },
+ "file": {
+  "name": "list.txt",
+  "text": "have: 9 boards 22 x 95, 300 cm\none window, old\nscrews enough\nyard: board 7.80 euro, 300 cm\ninsulation 24 euro a pack\n"
+ },
+ "traits": {
+  "badly": true
+ }
+}

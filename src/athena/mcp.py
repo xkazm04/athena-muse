@@ -60,8 +60,6 @@ WRITES: dict[ActionName, bool] = {
     "propose_brief": True,
     "add_app": True,
     "forget": True,
-    "portal_read": False,
-    "portal_act": True,
     "run_merge": True,
     "sketch": True,
     "ask": True,

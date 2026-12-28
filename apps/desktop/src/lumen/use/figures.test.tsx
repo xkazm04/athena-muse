@@ -21,7 +21,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const block = (kind: BlockKind, over: Partial<Block> = {}): Block => ({ id: `b-${kind}`, kind, title: `The ${kind}`, span: 6, config: {}, ...over });

@@ -1,4 +1,4 @@
-// Toolchain preflight: run before the clock starts and again at T0. Prints versions, never secrets.
+// Toolchain preflight: prints versions, never secrets.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -26,7 +26,6 @@ for (const [cmd, args, required] of TOOLS) {
 // The key is reported as present/absent only.
 let key = Boolean(process.env.META_API_KEY);
 if (!key && existsSync(".env")) key = /^META_API_KEY=\S+/m.test(readFileSync(".env", "utf8"));
-console.log(`${key ? "ok     " : "absent "} META_API_KEY ${key ? "set" : "not set (WP1 day-1 probe needs it)"}`);
+console.log(`${key ? "ok     " : "absent "} META_API_KEY ${key ? "set" : "not set"}`);
 
-console.log(existsSync(".git") ? "note: .git exists - T0 init already done" : "note: no .git yet - expected until T0 (docs/hackathon/T0.md)");
 process.exit(missing ? 1 : 0);

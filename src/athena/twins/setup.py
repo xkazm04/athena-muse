@@ -38,11 +38,11 @@ from athena.contracts import (
     Surface,
     TwinAsk,
 )
-from athena.drafts import sketch as sketches
-from athena.drafts.shape import SketchDesign
-from athena.drafts.sketch import SketchError
 from athena.engine import Engine, ToolCall
 from athena.errors import ApiError
+from athena.sketching import sketch as sketches
+from athena.sketching.design import SketchDesign
+from athena.sketching.sketch import SketchError
 from athena.turn import run_turn
 from athena.twins import style
 from athena.twins.rubric import KINDS, PLACES, TWIN_RUBRIC, coverage, piece, readiness, ready
@@ -59,7 +59,6 @@ LABELS: dict[ConnectorKind, str] = {
 SPEAKING: tuple[ConnectorKind, ...] = ("gmail", "outlook", "slack")
 #: The web channels (business Phase 2): no account to connect, it speaks through her browser and
 #: every message waits for the person's signature. Inked when the person confirms the piece.
-WEB_KINDS: tuple[ChannelKind, ...] = ("mail_web", "bio", "comment")
 WEB_LABELS: dict[ChannelKind, str] = {"mail_web": "Business mail", "bio": "Bio links", "comment": "Comments"}
 #: The channels the person sends every message on themselves (ADR 0097): no account to connect, the
 #: twin learns from a chat they exported. Inked when a chat is dropped in.
