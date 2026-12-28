@@ -438,7 +438,9 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
-            if stage != "build":
+            if stage == "athena":
+                pg.wait_for_function("() => !document.querySelector('[aria-busy=\"true\"]')", timeout=30000)
+            elif stage != "build":
                 pg.wait_for_selector("[data-lm-panel]", timeout=30000)
                 settled(pg)
             if before:
@@ -453,15 +455,6 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
                 if pg.locator(f'[data-lm-panel="{panel}"][data-focus]').count():
                     return
                 pg.locator(f'[data-lm-panel="{panel}"] button[aria-label^="Open "]').first.click()
-                pg.wait_for_selector(f'[data-lm-panel="{panel}"][data-focus]', timeout=10000)
-                settled(pg)
-
-            return go
-
-        def opened(panel: str) -> Any:
-            """Waits for the panel the address names to stand at its first layer (L1), as the address asks."""
-
-            def go(pg: Any) -> None:
                 pg.wait_for_selector(f'[data-lm-panel="{panel}"][data-focus]', timeout=10000)
                 settled(pg)
 
@@ -508,8 +501,8 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
         attempt("12-twin-draft", lambda n: lumen("twins", "twins", n, twin_draft))
         attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
         attempt("14-device", lambda n: lumen("settings/devices", "settings", n, device))
-        attempt("15-book", lambda n: lumen("athena/p2", "book", n))
-        attempt("16-book-costs", lambda n: lumen("athena/costs", "book", n, opened("costs")))
+        attempt("15-book", lambda n: lumen("athena/days", "athena", n))
+        attempt("16-book-costs", lambda n: lumen("settings/costs", "settings", n))
         attempt("17-her-window", her_window)
         attempt("19-business-report", lambda n: lumen(f"p/{space}/use", "use", n, settle_ms=2000))
         attempt(

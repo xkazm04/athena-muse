@@ -1,6 +1,6 @@
 // Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
-// renderers, develop, settings, the twins, and the places: home, projects, a project's page, memory, her
-// book, and the page where she is chosen). See shell/README.md. A stage comes when it is first shown, and the others while
+// renderers, develop, settings, the twins, and the places: home, projects, a project's page,
+// Athena's, and the page where she is chosen). See shell/README.md. A stage comes when it is first shown, and the others while
 // the window has nothing else to do; how a card reads on the sheet comes with the window, since a card can be opened
 // anywhere.
 
@@ -24,7 +24,7 @@ interface Later {
 
 const LATER: readonly Later[] = [
   {
-    stages: { home: "none", projects: "none", project: "none", memory: "none", book: "none", lab: "none", devices: "none", monitoring: "none" },
+    stages: { home: "none", projects: "none", project: "none", athena: "none", lab: "none", devices: "none", monitoring: "none" },
     bring: () => import("./places/register").then((m) => m.registerPlaces()),
   },
   { stages: { use: "panels" }, bring: () => import("./use/register").then((m) => m.registerUse()) },

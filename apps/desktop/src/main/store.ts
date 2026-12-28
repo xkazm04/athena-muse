@@ -87,7 +87,7 @@ interface Data {
   memoryRevs: Record<string, number>;
   /** Counts what may have changed the needs, which are no projects: their list is read again. */
   needsRev: number;
-  /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
+  /** The last finished turn, numbered so a repeat is new: her page reads its days again. */
   turnDone: { space: string; turn?: string; n: number };
   /** Counts the lines added to the conversation outside any project between turns: the thread on Home reads it
    *  again (`lumen/partner/store.ts`). */

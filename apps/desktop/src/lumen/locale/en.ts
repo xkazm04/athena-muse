@@ -14,6 +14,7 @@ import { settings } from "./en.settings";
 import { settingsDevices } from "./en.settings.devices";
 import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
+import { athena } from "./en.athena";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
 import { consult } from "./en.consult";
@@ -46,15 +47,14 @@ import { fill } from "./en.fill";
 // the prototypes of the pages (lumen/proto)
 import { proto } from "./en.proto";
 import { protoProjects } from "./en.proto.projects";
-import { protoBook } from "./en.proto.book";
 import { protoDevices } from "./en.proto.devices";
 import { protoMonitoring } from "./en.proto.monitoring";
 import { protoSettings } from "./en.proto.settings";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...athena, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk,
   // the prototypes of the pages
-  ...proto, ...protoProjects, ...protoBook, ...protoDevices, ...protoMonitoring, ...protoSettings } as const;
+  ...proto, ...protoProjects, ...protoDevices, ...protoMonitoring, ...protoSettings } as const;
 
 export type MessageKey = keyof typeof en;

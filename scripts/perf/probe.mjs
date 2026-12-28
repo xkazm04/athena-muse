@@ -379,7 +379,7 @@ async function main() {
         out.hands = {
           home: await hands(browser, d, "#home", css, ".lm-dock textarea, .lm-dock input", ".lm-canvas"),
           projects: await hands(browser, d, "#projects", css, ".lm-pl-input[type=search]", ".lm-canvas"),
-          book: await hands(browser, d, "#athena", css, null, ".lm-canvas"),
+          book: await hands(browser, d, "#athena/days", css, null, ".lm-ath-scroll"),
         };
       }
       if (wanted.includes("soak")) {

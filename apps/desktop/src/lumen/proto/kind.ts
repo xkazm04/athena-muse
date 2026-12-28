@@ -5,14 +5,13 @@ import { create } from "zustand";
 import { localKey } from "../../lib/local";
 import type { StageKey } from "../shell/types";
 
-export type ProtoPage = "projects" | "book" | "devices" | "monitoring" | "settings";
+export type ProtoPage = "projects" | "devices" | "monitoring" | "settings";
 export type New = "one" | "two" | "three";
 export type ProtoKind = New | "now";
 
 /** Devices and Monitoring had no page of their own before. */
 export const KINDS: Record<ProtoPage, readonly ProtoKind[]> = {
   projects: ["one", "two", "three", "now"],
-  book: ["one", "two", "three", "now"],
   devices: ["one", "two", "three"],
   monitoring: ["one", "two", "three"],
   settings: ["one", "two", "three", "now"],

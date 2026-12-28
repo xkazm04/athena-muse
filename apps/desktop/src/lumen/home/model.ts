@@ -138,10 +138,10 @@ export const allNews = (news: News): number => [...news.values()].reduce((a, b) 
 /** What it is called. `talk`: she answered it in their talk; everything else of no project only lies outside of them. */
 export const placeName = (where: Where | null, talk = false): string => where?.name ?? t(talk ? "partner.title" : "home.outside");
 
-/** The place itself; outside any project the talk, whole, for what she answered there, and her book for the rest. */
+/** The place itself; outside any project the talk, whole, for what she answered there, and her days for the rest. */
 export function openPlace(where: Where | null, talk = false): void {
   const { navigate } = useMain.getState();
-  if (!where && !talk) return navigate({ view: "athena" });
+  if (!where && !talk) return navigate({ view: "athena", in: "days" });
   if (!where) {
     useHomeKind.getState().choose("panels");
     return navigate({ view: "home" });

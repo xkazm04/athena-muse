@@ -1,0 +1,1412 @@
+/* Athena's own page (ADR NEXT-sp): her portrait with the four places on it, each of them whole, and the river of days.
+ * What is hers is cool, what is the person's is amber, as at Home. */
+
+[data-lumen] .lm-ath {
+  /* a page of hers is read at arm's length, and grows with the window */
+  --lm-fs-ath-page: clamp(calc(var(--fs-lg) + 1px), calc(2.7vh + 0.5 * var(--fs-grow)), calc(var(--fs-xl) + 4px));
+  --lm-fs-ath-row: clamp(var(--fs-md), calc(1.95vh + var(--fs-grow)), calc(var(--fs-lg) + 1px));
+
+  line-height: 1.45;
+  user-select: text;
+}
+
+[data-lumen] .lm-ath :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-ath :is(h2, h3, p:not(.lm-home__say), figure, blockquote) {
+  margin: 0;
+}
+
+[data-lumen] .lm-ath h2 {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 470;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath h3 {
+  font-size: var(--lm-fs-ath-row);
+  font-weight: 540;
+  line-height: 1.3;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath :is([data-yours], [data-agreed]) > h3 {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-quiet {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- something to press: a word, underlined by light ---------- */
+
+[data-lumen] .lm-ath-do {
+  position: relative;
+  max-inline-size: 100%;
+  padding-block: 5px;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: start;
+  color: var(--lm-mt-you);
+  transition:
+    color 0.2s,
+    opacity 0.2s;
+}
+
+[data-lumen] .lm-ath-do::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  block-size: 1px;
+  background: currentcolor;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-ath-do:hover:not(:disabled)::after {
+  opacity: 1;
+}
+
+[data-lumen] .lm-ath-do[data-hers] {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-do:disabled {
+  color: var(--lm-mt-dim);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-ath-do[aria-pressed="true"] {
+  font-weight: 620;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-do[aria-pressed="true"]::after {
+  block-size: 2px;
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-ath-do[data-first]:not(:disabled) {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-ath-do[data-first]::after {
+  display: none;
+}
+
+[data-lumen] .lm-ath-do[data-away] {
+  margin-inline-start: auto;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-do[data-away]:hover {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-ath-deeds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
+
+[data-lumen] .lm-ath-deeds .lm-pl-refusal {
+  flex-basis: 100%;
+  font-size: var(--lm-fs-home-text);
+}
+
+/* the button that is held is the app's own; here it is as quiet as the words beside it */
+[data-lumen] .lm-ath-deeds .lm-hold {
+  padding: 5px 10px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- her words ---------- */
+
+[data-lumen] .lm-ath-words {
+  display: grid;
+  gap: 0.75em;
+  max-inline-size: 33em;
+  font-size: var(--lm-fs-ath-page);
+  font-weight: 420;
+  line-height: 1.52;
+  letter-spacing: -0.006em;
+  color: var(--lm-mt-ink);
+  text-wrap: pretty;
+}
+
+/* the first of them is the day in one sentence */
+[data-lumen] .lm-ath-words > p:first-child {
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.34;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-words[data-none] > p {
+  font-size: var(--lm-fs-ath-page);
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- one thing she did ---------- */
+
+[data-lumen] .lm-ath-did {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 8px;
+}
+
+[data-lumen] .lm-ath-did__what {
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-did__why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-did__why .lm-ath-do {
+  padding-block: 2px;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-ath-did__why .lm-ath-do::after {
+  inset-block-end: 1px;
+}
+
+[data-lumen] .lm-ath-did time {
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-did time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-ath-did em {
+  font-style: normal;
+  font-weight: 560;
+}
+
+[data-lumen] .lm-ath-did:is([data-outcome="waiting"], [data-outcome="unknown"]) em {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-did[data-outcome="failed"] em {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-ath-did[data-outcome="nothing"] .lm-ath-did__what {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-shape {
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 0.12em;
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-ath-shape[data-kind="action"]:dir(rtl) {
+  scale: -1 1;
+}
+
+[data-lumen] [data-outcome="failed"] > .lm-ath-shape {
+  stroke: var(--lm-mt-bad);
+}
+
+[data-lumen] :is([data-outcome="waiting"], [data-outcome="unknown"]) > .lm-ath-shape {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-day {
+  display: grid;
+  gap: 2px;
+  margin-block-end: 18px;
+}
+
+/* ---------- one thing she knows ---------- */
+
+[data-lumen] .lm-ath-fact {
+  position: relative;
+  padding-block: 8px;
+  padding-inline-start: 34px;
+}
+
+/* a drop of light: what holds always is a stone */
+[data-lumen] .lm-ath-fact::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(8px + 0.68 * var(--lm-fs-ath-row) - 4px);
+  inset-inline-start: 6px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-fact:is([data-always], [data-how="agreed"])::before {
+  inset-inline-start: 2px;
+  inline-size: 17px;
+  block-size: 11px;
+  border-radius: 50% / 64% 64% 36% 36%;
+}
+
+[data-lumen] .lm-ath-fact__line {
+  inline-size: 100%;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  text-align: start;
+  color: var(--lm-mt-ink);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-ath-fact__line:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-ath-fact__was, .lm-ath-fact__from) {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-fact__was del {
+  text-decoration-thickness: 1px;
+}
+
+[data-lumen] [data-large] .lm-ath-fact__line {
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.28;
+}
+
+[data-lumen] [data-large] .lm-ath-fact::before {
+  inset-block-start: calc(8px + 0.64 * var(--lm-fs-home-say) - 4px);
+}
+
+/* put right where it stands: its own words open, and the line under them is the person's */
+[data-lumen] .lm-ath-fact[data-open] > .lm-ath-fact__line {
+  display: none;
+}
+
+[data-lumen] .lm-ath-right {
+  display: grid;
+  gap: 8px;
+}
+
+[data-lumen] .lm-ath-right textarea {
+  inline-size: 100%;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+  font: inherit;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  color: var(--lm-mt-ink);
+  resize: none;
+  field-sizing: content;
+}
+
+[data-lumen] .lm-ath-gone {
+  display: grid;
+  gap: 4px;
+  margin-block: 18px 8px;
+}
+
+[data-lumen] .lm-ath-gone li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-block: 3px;
+  font-size: var(--lm-fs-ath-row);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-gone .lm-ath-do {
+  flex: none;
+}
+
+[data-lumen] .lm-ath-find {
+  inline-size: 100%;
+  margin-block-end: 8px;
+  padding: 6px 0 8px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font-size: var(--lm-fs-ath-row);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-find:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-find::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- how she is with the person ---------- */
+
+[data-lumen] .lm-ath-manner {
+  display: grid;
+  gap: 16px;
+}
+
+[data-lumen] .lm-ath .lm-ath-manner h3 {
+  font-size: var(--lm-fs-home-say);
+  font-weight: 470;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-manner figcaption {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-manner blockquote {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-ath-page);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-ath-dials {
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .lm-ath-dials label {
+  display: grid;
+  grid-template-columns: minmax(6.2em, auto) minmax(90px, 1fr) minmax(9.6em, auto);
+  align-items: center;
+  gap: 18px;
+  font-size: var(--lm-fs-ath-row);
+}
+
+[data-lumen] .lm-ath-dials em {
+  font-style: normal;
+  color: var(--lm-mt-you);
+}
+
+/* a dial is a piece of the line, with a bead on it */
+[data-lumen] .lm-ath-dials input {
+  inline-size: 100%;
+  block-size: 30px;
+  margin: 0;
+  appearance: none;
+
+  /* its five places, each where the middle of the bead comes to lie */
+  background:
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) 6px 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(25% + 3px) 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) 50% 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(75% - 3px) 50% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--lm-mt-dim) 1.8px, transparent 2.4px) calc(100% - 6px) 50% / 5px 5px no-repeat,
+    linear-gradient(var(--lm-mt-faint) 0 0) center / 100% 1px no-repeat;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-ath-dials input::-webkit-slider-thumb {
+  inline-size: 17px;
+  block-size: 17px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 0 4px var(--lm-mt-bg), 0 0 16px 4px color-mix(in srgb, var(--lm-mt-you) 45%, transparent);
+}
+
+[data-lumen] .lm-ath-ways {
+  display: grid;
+  gap: 4px;
+  font-size: var(--lm-fs-ath-row);
+}
+
+[data-lumen] .lm-ath-ways :is(form, form label, [role="group"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+[data-lumen] .lm-ath-ways .lm-ath-do {
+  font-size: inherit;
+}
+
+[data-lumen] .lm-ath-ways input {
+  inline-size: 9em;
+  padding: 4px 0 5px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font: inherit;
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-ways input:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-ways input::placeholder {
+  font-weight: 400;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-rules {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-block-start: 22px;
+}
+
+[data-lumen] .lm-ath-pair .lm-ath-rules:first-child {
+  margin-block-start: 0;
+}
+
+[data-lumen] .lm-ath-rules li {
+  padding-block: 3px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-rules small {
+  margin-inline-start: 8px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- teaching her: beginnings of a sentence, for the box below ---------- */
+
+[data-lumen] .lm-ath-teach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-ath-teach > p {
+  flex-basis: 100%;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-teach__one {
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  color: var(--lm-mt-you);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+[data-lumen] .lm-ath-teach__one:hover {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+/* what was just done, and the way back */
+[data-lumen] .lm-ath-said {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 16px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-said[data-problem] {
+  color: var(--lm-mt-bad);
+}
+
+/* ---------- her portrait ---------- */
+
+/* until she is there the line is the page's own, as at Home */
+[data-lumen] .lm-ath-ground {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-home-ly);
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  opacity: 0.8;
+  translate: 0 -50%;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-ath[data-there] > .lm-ath-ground {
+  opacity: 0;
+}
+
+[data-lumen] .lm-ath-wires {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ath-wires g {
+  --lm-bk-of: var(--lm-mt-cool);
+
+  animation: lm-home-comes 0.5s var(--lm-home-ease) 0.5s backwards;
+}
+
+[data-lumen] .lm-ath-wires g[data-yours] {
+  --lm-bk-of: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-wires path {
+  stroke: var(--lm-bk-of);
+  opacity: 0.5;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-ath-wires g[data-near] path {
+  opacity: 1;
+}
+
+[data-lumen] .lm-ath-wires circle {
+  fill: var(--lm-bk-of);
+  stroke: var(--lm-mt-bg);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+[data-lumen] .lm-ath-wires circle:first-of-type {
+  fill: none;
+  stroke: var(--lm-bk-of);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-ath-wires g[data-near] circle:first-of-type {
+  opacity: 0.8;
+}
+
+/* one of the four: its name, a sentence of now, and what lies behind it */
+[data-lumen] .lm-ath-theme {
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  padding-block-end: 12px;
+  text-align: start;
+  animation: lm-home-comes 0.5s var(--lm-home-ease) 0.3s backwards;
+}
+
+[data-lumen] .lm-ath-theme::before {
+  content: "";
+  position: absolute;
+  inset: -16px -44px 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-bg) 88%, transparent) 40px calc(100% - 40px), transparent);
+  mask-image: linear-gradient(transparent, var(--lm-mask) 18px calc(100% - 4px), transparent);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ath-theme > * {
+  position: relative;
+}
+
+[data-lumen] .lm-ath-theme b {
+  font-size: var(--lm-fs-ath-row);
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-theme[data-yours] b {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-theme > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: var(--lm-fs-ath-page);
+  font-weight: 440;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--lm-mt-ink);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-ath-theme small {
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-theme em {
+  display: block;
+  font-style: normal;
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-theme:hover > span {
+  color: var(--lm-mt-hot);
+}
+
+/* what can be done here, on the person's side of the line */
+[data-lumen] .lm-ath-below {
+  position: absolute;
+  inset-block: calc(var(--lm-home-ly) + 1px) var(--lm-bk-foot);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-ath-below .lm-ath-teach {
+  justify-content: center;
+  text-align: center;
+}
+
+/* near to one of them: she fills the side, and it is there whole */
+[data-lumen] .lm-ath-whole {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 6px) calc(var(--lm-bk-foot) + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  outline: none;
+  animation: lm-home-comes 0.6s var(--lm-home-ease) 0.22s backwards;
+}
+
+[data-lumen] .lm-ath-whole > header {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+[data-lumen] .lm-ath-whole > header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-ath-whole > header nav > :first-child {
+  margin-inline-end: auto;
+}
+
+[data-lumen] .lm-ath-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
+  gap: 26px 54px;
+}
+
+[data-lumen] .lm-ath-whole .lm-ath-words + * {
+  margin-block-start: 8px;
+}
+
+/* ---------- what is long goes by, and fades where it does ---------- */
+
+[data-lumen] .lm-ath-scroll {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-block-size: 0;
+  margin-inline-end: -18px;
+  padding-block: 6px 26px;
+  padding-inline-end: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mask) 8px calc(100% - 26px), transparent);
+}
+
+[data-lumen] .lm-ath-part {
+  display: grid;
+  gap: 6px;
+}
+
+/* what is found or told */
+[data-lumen] .lm-ath-tell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+[data-lumen] .lm-ath-tell > .lm-ath-find {
+  flex: 1 1 16em;
+}
+
+/* a line that leads somewhere: its words, and when */
+[data-lumen] .lm-ath-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 22px;
+  inline-size: 100%;
+  padding-block: 7px;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  text-align: start;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-line > :first-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] button.lm-ath-line:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-line small {
+  flex: none;
+  max-inline-size: 50%;
+  font-size: var(--lm-fs-body);
+  text-align: end;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-room {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-pick {
+  font-size: var(--lm-fs-home-text);
+}
+
+/* ---------- the projects: each its name and as many marks as it has facts ---------- */
+
+[data-lumen] .lm-ath-newest {
+  display: -webkit-box;
+  overflow: hidden;
+  min-block-size: calc(2 * 1.36 * var(--lm-fs-ath-row));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-newest [dir] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-newest small {
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-ath-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 34px;
+}
+
+[data-lumen] .lm-ath-projects li {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+[data-lumen] .lm-ath-projects button {
+  display: grid;
+  gap: 5px;
+  max-inline-size: 100%;
+  padding-block: 9px;
+  text-align: start;
+  font-size: var(--lm-fs-ath-page);
+  line-height: 1.25;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-projects bdi {
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-ath-projects button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-projects [data-bare] {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-seeds {
+  display: flex;
+  gap: 5px;
+  min-block-size: 6px;
+}
+
+[data-lumen] .lm-ath-seeds i {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  opacity: 0.75;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-ath-projects button:is(:hover, :focus-visible) i {
+  opacity: 1;
+}
+
+/* more than are drawn: the last ones go out */
+[data-lumen] .lm-ath-seeds[data-many] {
+  mask-image: linear-gradient(90deg, var(--lm-mask) 60%, transparent);
+}
+
+[data-lumen] .lm-ath-seeds[data-many]:dir(rtl) {
+  mask-image: linear-gradient(270deg, var(--lm-mask) 60%, transparent);
+}
+
+/* ---------- one day ---------- */
+
+[data-lumen] .lm-ath-day {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 8px) calc(var(--lm-bk-foot) + var(--lm-bk-low) + 6px);
+  inset-inline: var(--lm-bk-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline: none;
+  animation: lm-home-comes 0.45s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-ath-day > header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 860px) 1fr;
+  align-items: baseline;
+}
+
+[data-lumen] .lm-ath-day > header > :first-child {
+  justify-self: start;
+}
+
+[data-lumen] .lm-ath-day > header > nav {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+}
+
+[data-lumen] .lm-ath-day > header > h2 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+[data-lumen] .lm-ath-day > .lm-ath-scroll {
+  margin-inline: 0;
+  padding-inline: max(0px, (100% - 860px) / 2);
+}
+
+/* a project's day: its name, and in few words what was done */
+[data-lumen] .lm-ath-groups {
+  display: grid;
+}
+
+[data-lumen] .lm-ath-group__line {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 24px;
+  inline-size: 100%;
+  padding-block: 7px;
+  font-size: var(--lm-fs-ath-row);
+  line-height: 1.36;
+  text-align: start;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-group__line > b {
+  font-weight: 540;
+  overflow-wrap: anywhere;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-ath-group[data-space="us"] > .lm-ath-group__line > b {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-group__line > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+[data-lumen] .lm-ath-group__line em {
+  font-style: normal;
+  font-weight: 560;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-group__line:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-ath-group[data-open] {
+  padding-block-end: 20px;
+}
+
+[data-lumen] .lm-ath-group__all {
+  display: grid;
+  gap: 10px;
+  padding-inline-start: 26px;
+  animation: lm-home-comes 0.35s var(--lm-home-ease) backwards;
+}
+
+/* what was said, and what she answered */
+[data-lumen] .lm-ath-talk {
+  display: grid;
+  gap: 16px;
+}
+
+[data-lumen] .lm-ath-talk__asked {
+  max-inline-size: 33em;
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.34;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-talk__steps {
+  display: grid;
+  gap: 4px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath-talk__answer {
+  max-inline-size: 38em;
+  font-size: var(--lm-fs-ath-page);
+  line-height: 1.52;
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- over the weeks ---------- */
+
+[data-lumen] .lm-ath-top {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-block-start: calc(var(--lm-bk-top) + 8px);
+  inset-inline-start: var(--lm-bk-edge);
+}
+
+[data-lumen] .lm-ath-over {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-block-start: calc(var(--lm-bk-top) + 8px);
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 24em);
+  align-items: baseline;
+  gap: 0 40px;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ath-over > * {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-ath-over > p {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 22px;
+  font-size: var(--lm-fs-ath-page);
+  color: var(--lm-mt-hot);
+}
+
+/* what is found lies over the river, on a ground of its own */
+[data-lumen] .lm-ath-over > .lm-ath-hits {
+  grid-column: 1 / -1;
+  justify-self: end;
+  inline-size: min(100%, 44em);
+  max-block-size: calc(100vh - var(--lm-bk-top) - var(--lm-bk-foot) - 80px);
+  margin: 0;
+  padding-inline: 26px;
+  background: var(--lm-mt-bg);
+}
+
+/* ---------- the river of days ---------- */
+
+[data-lumen] .lm-ath-field {
+  position: absolute;
+  inset-inline: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  mask-image: linear-gradient(90deg, transparent, var(--lm-mask) 5% 97%, transparent);
+}
+
+[data-lumen] .lm-ath-field:active {
+  cursor: grabbing;
+}
+
+[data-lumen] .lm-ath-days {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  will-change: transform;
+}
+
+/* the line: it is drawn up to today, and what comes is not drawn yet */
+[data-lumen] .lm-ath-river {
+  position: absolute;
+  inset-block-start: var(--lm-bk-line);
+  inset-inline: 0;
+  block-size: 1.5px;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--lm-mt-cool) 40%, transparent);
+  opacity: 0.85;
+  translate: 0 -50%;
+  mask-image: linear-gradient(90deg, var(--lm-mask) 82%, color-mix(in srgb, var(--lm-mask) 25%, transparent));
+}
+
+[data-lumen] .lm-ath-river:dir(rtl) {
+  mask-image: linear-gradient(270deg, var(--lm-mask) 82%, color-mix(in srgb, var(--lm-mask) 25%, transparent));
+}
+
+[data-lumen] .lm-ath-crest {
+  position: absolute;
+  overflow: visible;
+  mask-image: linear-gradient(var(--lm-mask), color-mix(in srgb, var(--lm-mask) 40%, transparent));
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ath-crest path {
+  fill: color-mix(in srgb, var(--lm-mt-cool) 24%, transparent);
+  stroke: none;
+}
+
+/* a day: a column that is pressed anywhere */
+[data-lumen] .lm-ath-col {
+  position: absolute;
+  inset-block: 0;
+  outline: none;
+}
+
+[data-lumen] .lm-ath-col::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 50% auto;
+  inline-size: 1px;
+  background: linear-gradient(transparent, var(--lm-mt-hot) 30% 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+[data-lumen] .lm-ath-col:is(:hover, :focus-visible) {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-ath-col:is(:hover, :focus-visible)::before {
+  opacity: 0.6;
+}
+
+/* the keyboard is on a day: its light has the ring, not the whole column */
+[data-lumen] .lm-ath .lm-ath-col:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-ath-col:focus-visible > .lm-ath-light {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 5px;
+}
+
+[data-lumen] .lm-ath-stack {
+  position: absolute;
+  inset-block: 0 calc(100% - var(--lm-bk-line));
+  inset-inline: 0;
+}
+
+[data-lumen] .lm-ath-stack > i {
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-ath-stack > i:dir(rtl) {
+  translate: 50% 0;
+}
+
+/* marks by shape: what did not work is a ring, what waits for the person a full dot, what may still go on a broken ring, a
+   page the light it is on the line, and what she learned of the person a thread that hangs from it */
+[data-lumen] .lm-ath-mark {
+  flex: none;
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-ath-mark[data-mark="failed"] {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-ath-mark[data-mark="unknown"] {
+  border: 1.5px dotted var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-mark[data-mark="waiting"] {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-mark[data-mark="page"] {
+  inline-size: 11px;
+  block-size: 11px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-ath-mark[data-mark="learned"] {
+  inline-size: 2px;
+  block-size: 13px;
+  border-radius: 1px;
+  background: var(--lm-mt-you);
+}
+
+/* a page is a light on the line */
+[data-lumen] .lm-ath-light {
+  position: absolute;
+  inset-block-start: var(--lm-bk-line);
+  inset-inline-start: 50%;
+  inline-size: 5px;
+  block-size: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  opacity: 0.55;
+  transition: scale 0.25s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-ath-col[data-page] > .lm-ath-light {
+  inline-size: 9px;
+  block-size: 9px;
+  margin: -4.5px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg), 0 0 18px 5px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+  opacity: 1;
+}
+
+[data-lumen] .lm-ath-col:is(:hover, :focus-visible) > .lm-ath-light {
+  scale: 1.35;
+}
+
+[data-lumen] .lm-ath-date {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-block-start: calc(var(--lm-bk-line) + 9px);
+  inset-inline-start: 50%;
+  padding-inline: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+  opacity: 0;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-ath-date:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-ath-date[data-always] {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+/* a day that is pointed at is said in the row of the names, which make room for it */
+[data-lumen] .lm-ath-field[data-said] .lm-ath-date {
+  opacity: 0;
+}
+
+[data-lumen] .lm-ath-days > .lm-ath-over-day {
+  inset-block-start: calc(var(--lm-bk-line) + 9px);
+  inline-size: max-content;
+  padding-inline: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-ink);
+  translate: var(--lm-bk-lean) 0;
+}
+
+[data-lumen] .lm-ath-days > .lm-ath-over-day:dir(rtl) {
+  translate: calc(-1 * var(--lm-bk-lean)) 0;
+}
+
+[data-lumen] .lm-ath-days > .lm-ath-over-day::before {
+  content: none;
+}
+
+[data-lumen] .lm-ath-over-day > b {
+  font-weight: 500;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] :is(.lm-ath-over-day, .lm-ath-marks) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  line-height: 1.4;
+}
+
+[data-lumen] :is(.lm-ath-over-day, .lm-ath-marks) > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* the marks that are in the window, named once and quietly */
+[data-lumen] .lm-ath-marks {
+  position: absolute;
+  inset-block-end: calc(var(--lm-bk-foot) + 4px);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* words beside a day hang on a thread from it */
+[data-lumen] .lm-ath-days > p {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  padding-inline-start: 9px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.32;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-ath-days > p[data-out],
+[data-lumen] .lm-ath-date[data-out] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-ath-days > p::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: currentcolor;
+  opacity: 0.38;
+}
+
+[data-lumen] .lm-ath-days > p > [dir] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* words of the other direction end at the thread, and what says that they are cut hangs beyond their end: it has room there */
+[data-lumen]:dir(rtl) .lm-ath-days > p > [dir]:dir(ltr),
+[data-lumen]:dir(ltr) .lm-ath-days > p > [dir]:dir(rtl) {
+  margin-inline-end: -5px;
+  padding-inline-end: 0.85em;
+}
+
+[data-lumen] .lm-ath-told {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath-told[data-outcome="waiting"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-told::before {
+  inset-block-start: 4px;
+  block-size: calc(var(--lm-bk-stem) - 4px);
+}
+
+[data-lumen] .lm-ath-lies {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-ath-lies::before {
+  inset-block-end: 4px;
+  block-size: calc(var(--lm-bk-stem) + 32px);
+}
+
+[data-lumen] .lm-ath-days > .lm-ath-mark {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-line) + 2px);
+  margin-inline-end: -1px;
+}
+
+/* the day that is open, on the strip under it */
+[data-lumen] .lm-ath-col[data-open] > .lm-ath-light {
+  background: var(--lm-mt-you);
+  opacity: 1;
+  scale: 1.35;
+}
+
+[data-lumen] .lm-ath-col[data-open] > .lm-ath-date {
+  z-index: var(--lm-z-in);
+  color: var(--lm-mt-you);
+}
+
+/* what was just done is said over the box that asks */
+[data-lumen] .lm-ath[data-in="days"] > .lm-ath-said {
+  position: absolute;
+  inset-block-end: calc(var(--lm-bk-foot) + var(--lm-bk-low));
+  inset-inline: var(--lm-bk-edge);
+  z-index: var(--lm-z-in);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-ath-wires g, .lm-ath-theme, .lm-ath-whole, .lm-ath-day, .lm-ath-group__all) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-ath-do, .lm-ath-light, .lm-ath-seeds i) {
+    transition: none;
+  }
+}
