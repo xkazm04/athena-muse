@@ -48,7 +48,7 @@ export function ofStudy(told, html) {
   // one kept page (tenants) names a kind without its key
   const { stand } = told, kinds = stand.kinds.map((k) => (k.key ? k : { ...k, key: k.name, title: k.fields[0].key }));
   const origin = (from = "") => (/you|by hand/i.test(from) ? "person" : /draft|Athena/i.test(from) ? "model:athena" : /file|photo|bill/i.test(from) ? "file:one" : "person");
-  const own = { rev: 1, language: stand.language ?? "en", kinds, values: stand.values ?? [], figures: stand.figures ?? [], lists: stand.lists ?? [] };
+  const own = { rev: 1, language: stand.language ?? "en", kinds, values: stand.values ?? [], figures: stand.figures ?? [], lists: (stand.lists ?? []).map((l) => (l.order ? { ...l, order: l.order.map((o) => (typeof o === "string" ? { by: o } : o)) } : l)) };
   const records = told.records.map(({ kind, key, assumed, source, changed, was, turn, sources, ...fields }) => ({
     kind, key, fields,
     source: { origin: origin(source?.from), day: source?.day ?? told.today },
@@ -75,7 +75,7 @@ window.show = (src, w = 1440, h = 768) => new Promise((done) => {
     if (e.source !== f.contentWindow || e.data?.type !== "door") return;
     removeEventListener("message", door);
     window.port = e.ports[0];
-    port.onmessage = (m) => { heard.push(m.data); if (m.data.type === "ready") done("ready"); };
+    port.onmessage = (e) => { const m = JSON.parse(e.data); heard.push(m); Object.defineProperty(m, "raw", { value: typeof e.data }); if (m.type === "ready") done("ready"); };
   };
   addEventListener("message", door);
   setTimeout(() => done("no answer"), 15000);
@@ -93,10 +93,10 @@ const checks = () => (built ??= (async () => {
   return done.outputFiles[0].text;
 })());
 /** What the checks find on the page that is laid there: `word` is look or use. */
-export const check = (w, word, seconds) => w.page.eval(`(async () => {
+export const check = (w, word, seconds, patience = 1) => w.page.eval(`(async () => {
   if (!window.checks) await new Promise((done) => { const s = document.createElement("script"); s.src = "/checks.js"; s.onload = done; document.head.append(s); });
   const at = document.createElement("div"); at.style.cssText = "position:fixed;inset:0;overflow:clip"; document.body.append(at);
-  try { return await checks.${word}({ at, show: { look: "dark" }, ticket: (body) => fetch("/ticket", { method: "POST", body: JSON.stringify(body) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error("no ticket")))), address: (t) => "http://design." + t + ".localhost:" + location.port + "/" }${seconds ? `, ${seconds}` : ""}); } finally { at.remove(); }
+  try { return await checks.${word}({ at, patience: ${JSON.stringify([patience].flat())}, show: { look: "dark" }, ticket: (body) => fetch("/ticket", { method: "POST", body: JSON.stringify(body) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error("no ticket")))), address: (t) => "http://design." + t + ".localhost:" + location.port + "/" }${seconds ? `, ${seconds}` : ""}); } finally { at.remove(); }
 })()`);
 
 /** A server for that window and for the pages in it, at one port. `change`: the headers a page is sent with, for a test

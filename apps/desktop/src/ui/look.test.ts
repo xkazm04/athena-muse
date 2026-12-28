@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { applyLook, DEFAULT_LOOK, motionStilled } from "./look";
+import { applyLook, DEFAULT_LOOK, motionStilled, TYPE_SCALES } from "./look";
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 const sizes = (css: string) =>
@@ -33,12 +33,22 @@ describe("the look", () => {
     expect(document.documentElement.getAttribute("data-palette")).toBe("lumen");
   });
 
-  it("large text is the theme's sizes under the headings, each 2px up, and never below 12", () => {
+  it.each([
+    ["large", [14, 15, 17, 20, 26, 34, 42, 50]],
+    ["largest", [16, 17, 19, 22, 29, 38, 46, 54]],
+  ])("%s raises every step of the theme's sizes, headings too", (step, px) => {
     const base = sizes(read("../theme/tokens.css"));
-    const large = sizes(read("./look.css"));
-    expect(Object.keys(large).sort()).toEqual(["md", "sm", "xs"]);
-    for (const [step, px] of Object.entries(large)) expect(px).toBe(base[step]! + 2);
-    expect(Math.min(...Object.values(large))).toBeGreaterThanOrEqual(12);
+    const css = read("./look.css");
+    const raised = sizes(css.slice(css.indexOf(`[data-type-scale="${step}"]`)).split("}")[0]!);
+    expect(Object.keys(raised)).toEqual(["xs", "sm", "md", "lg", "xl", "2xl", "title", "display"]);
+    expect(Object.values(raised)).toEqual(px);
+    for (const [name, value] of Object.entries(raised)) expect(value).toBeGreaterThan(base[name]!);
+  });
+
+  it("paints the third text size", () => {
+    applyLook({ ...DEFAULT_LOOK, type_scale: "largest" });
+    expect(document.documentElement.getAttribute("data-type-scale")).toBe("largest");
+    expect(TYPE_SCALES).toEqual(["standard", "large", "largest"]);
   });
 
   it("calm stills every animation and transition, as reduced motion does", () => {

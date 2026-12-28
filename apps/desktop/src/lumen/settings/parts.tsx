@@ -208,7 +208,8 @@ export function when(stamp: string | undefined | null, withTime = true): string 
   return dateFormat(withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
-/** Saves text as a file the person keeps (an export, an invitation, a bundle). */
+/** Saves text as a file the person keeps (an export, an invitation, a bundle). The shell lets the browser save a blob of this
+ *  window and nothing else (`saves` in `src-tauri/src/pages.rs`): any other address would be refused without a word here. */
 export function saveFile(name: string, data: BlobPart, type = "application/json"): void {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");

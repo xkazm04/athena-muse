@@ -154,6 +154,9 @@ pub fn run() {
             app.manage(hands.clone());
             browser::start(app.handle().clone(), hands, shared.clone());
             pages::watch(app.handle().clone());
+            if let Some(main) = app.get_webview_window("main") {
+                pages::keep_in(&main, shared.clone());
+            }
             // Another app may own the chord; Athena still works from the button.
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");

@@ -105,7 +105,7 @@
 [data-lumen] .lm-why {
   margin: 4px 0 0;
   font-size: var(--lm-fs-meta);
-  line-height: 18px;
+  line-height: calc(18px + var(--fs-grow));
   color: var(--lm-ink2);
   white-space: pre-line;
 }
@@ -298,9 +298,9 @@
 }
 
 [data-lumen] .lm-bubble[data-folded] .lm-line {
-  max-block-size: calc(var(--lm-rest-h, 96px) - 18px);
+  max-block-size: calc(var(--lm-rest-h, 96px) - 18px - var(--fs-grow));
   font-size: var(--lm-fs-ui);
-  line-height: 18px;
+  line-height: calc(18px + var(--fs-grow));
   color: var(--lm-ink2);
 }
 
