@@ -21,7 +21,12 @@ def example() -> str:
 
 
 def test_everything_that_is_named_is_there() -> None:
-    for home, name in ((PAGES, "DESIGNING.md"), (LOOK, "LOOK.md"), (LOOK, "DRAWING.md"), (PAGES, "MENDING.md")):
+    for home, name in (
+        (PAGES, "DESIGNING.md"),
+        (LOOK, "LOOK.md"),
+        (LOOK, "DRAWING.md"),
+        (PAGES, "MENDING.md"),
+    ):
         for file in set(re.findall(r"`([\w/]+\.(?:md|css|html|json|js))`", text(home / name))):
             assert (home / file).is_file() or (PAGES / file).is_file(), f"{name} names {file}"
 
