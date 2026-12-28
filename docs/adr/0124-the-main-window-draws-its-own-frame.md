@@ -1,4 +1,4 @@
-# 0117 - The main window draws its own frame
+# 0124 - The main window draws its own frame
 
 Status: accepted
 Date: 2026-12-27

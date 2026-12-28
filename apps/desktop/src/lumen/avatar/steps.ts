@@ -1,4 +1,4 @@
-// The three questions of her page (ADR 0116), in the order they are asked. Each has its address, `#avatar/<step>`.
+// The three questions of her page (ADR 0123), in the order they are asked. Each has its address, `#avatar/<step>`.
 
 import type { MessageKey } from "../locale/t";
 import type { PlaceId } from "../meeting/talk/places";

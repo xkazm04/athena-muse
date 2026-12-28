@@ -13,13 +13,13 @@ project's own page, memory, her book and the chores are its places ([the places]
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). On home she
-  stands there herself in the form the person chose, and leads to [her page](#her-page) (ADR 0116).
+  stands there herself in the form the person chose, and leads to [her page](#her-page) (ADR 0123).
   The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: the twins, devices and Settings; beside Setup, her own page.
-- **The window's frame (ADR 0117).** The main window has no title bar of the system's. Minimise, fill the screen and close
+- **The window's frame (ADR 0124).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
   moves the window and a double click on it fills the screen. macOS keeps its own frame.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
@@ -104,7 +104,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 
 ## Her page
 
-`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0116). The
+`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0123). The
 meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her.
 
 | Address | Asks | Kept as |
@@ -151,7 +151,7 @@ What did not get faster: three forms chosen within half a second (777 and 841 ms
 colours everything there is, so one picture is late before it starts to move (about 0.12 s on her page and 0.2 s in
 Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
-**What decides which colour (ADR 0115).** The palette alone sets the ground, the ink and every colour that means
+**What decides which colour (ADR 0122).** The palette alone sets the ground, the ink and every colour that means
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
 behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
 instead of both.
@@ -461,7 +461,7 @@ was kept with).
 ### How pages change
 
 Everything on the stage comes and goes as it does in [the first meeting](first-meeting.md): on one ease, in a short
-row, gone in half the time it took to come, and nothing blinks (ADR 0118, `lumen/motion/`).
+row, gone in half the time it took to come, and nothing blinks (ADR 0125, `lumen/motion/`).
 
 **From page to page.** The old page is a picture that fades while the new one comes in under it: the words over it
 first, then its panels in reading order, each about 70 ms after the one before, all of them on their way within

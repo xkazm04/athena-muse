@@ -40,6 +40,6 @@ The palette (Lumen, Pearl, Dune) was one choice for all hours.
 - **After the meeting she is the mark on the line, and nobody sees the form they chose** except in Settings and when the
   meeting is opened again. The owner decided on the same day that she shall live at home, and on every other page in the
   bottom left corner. That is work of its own and not part of this.
-- Her form does not colour the app. Whether it should is open, too. (Answered by ADR 0115: only the light behind the page.)
+- Her form does not colour the app. Whether it should is open, too. (Answered by ADR 0122: only the light behind the page.)
 - Rejected: three forms in the meeting and the rest in Settings (the owner wants all of them seen first); a still picture
   in each seat (nobody can tell from it how she moves, and that is what they choose).

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The main window alone: its own controls in place of the system's frame (ADR 0117), starting a stopped background service again, and the tray's words in the person's language.",
+  "description": "The main window alone: its own controls in place of the system's frame (ADR 0124), starting a stopped background service again, and the tray's words in the person's language.",
   "windows": ["main"],
   "permissions": [
     "core:window:allow-minimize",

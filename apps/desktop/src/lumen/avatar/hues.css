@@ -1,4 +1,4 @@
-/* The colours that have a name (Hues.tsx, ADR 0115). In Settings they stand in a row; on her page each hangs from
+/* The colours that have a name (Hues.tsx, ADR 0122). In Settings they stand in a row; on her page each hangs from
  * the line, at its own place on the wheel (page.css). The colour of each comes from theme/palettes.css. */
 
 [data-lumen] .lm-hues {

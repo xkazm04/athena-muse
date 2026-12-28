@@ -1,4 +1,4 @@
-# 0115 - The palette keeps ground and ink, the accent is the person's, and her form is the light behind
+# 0122 - The palette keeps ground and ink, the accent is the person's, and her form is the light behind
 
 Status: accepted
 Date: 2026-12-27

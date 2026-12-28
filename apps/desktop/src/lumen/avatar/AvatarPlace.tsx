@@ -1,4 +1,4 @@
-// Her page in the app (ADR 0116): who she is on the screen, in which light, and the person's own colour, asked one
+// Her page in the app (ADR 0123): who she is on the screen, in which light, and the person's own colour, asked one
 // at a time under her line, exactly as the first meeting asks (docs/features/first-meeting.md). Everything is kept the
 // moment it is chosen and the whole window wears it at once, so there is nothing to save here and nothing to lose.
 // The page fills the window behind the bar; only the dock makes room for what hangs from the line.

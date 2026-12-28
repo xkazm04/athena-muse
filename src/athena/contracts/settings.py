@@ -55,7 +55,7 @@ class Look(TypedDict):
     palette: Palette  # ADR 0082
     light_by: LightBy  # ADR 0109
     form: AthenaForm  # ADR 0109
-    accent: NotRequired[int]  # ADR 0115: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own
+    accent: NotRequired[int]  # ADR 0122: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own
 
 
 class LookBody(TypedDict):

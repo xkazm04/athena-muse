@@ -1,6 +1,6 @@
 // Nine forms for people in the Emirates, each still a drawing. `light`: her three hues and their strength by night, read off
 // the drawing, exactly what a row of apps/desktop/src/lumen/avatar/tones.ts holds. `goes`: the person's colour that suits
-// her best, one of the eight that have a name. She only suggests it: that colour stays the person's (ADR 0115).
+// her best, one of the eight that have a name. She only suggests it: that colour stays the person's (ADR 0122).
 window.EMIRATES = [
   { id: 'dune', name: 'Dune', ar: 'كثيب', what: 'Desert sand at night. The crest of a dune is her brow, and the wind is her veil.', root: 'The Empty Quarter, and the hum a dune gives when it moves.', alive: 'Her voice runs through the ripples as it does through singing sand. Asleep she is a flat dune.', light: [48, 62, 36, 0.9], goes: ['Jade', 172] },
   { id: 'pearl', name: 'Pearl', ar: 'لؤلؤة', what: 'Mother-of-pearl, grown layer by layer, under a veil of seed pearls.', root: 'The pearl divers, who made the coast rich before oil.', alive: 'The strands sway as if under water, and the sheen travels over her while she speaks. The gold pearl at her throat listens.', light: [196, 12, 172, 0.4], goes: ['Rose', 12] },

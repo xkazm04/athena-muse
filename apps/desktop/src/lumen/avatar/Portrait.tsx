@@ -1,4 +1,4 @@
-// Her portrait where the seal used to stand (ADR 0116): on home, as the mark of the app. She is alive in it; the
+// Her portrait where the seal used to stand (ADR 0123): on home, as the mark of the app. She is alive in it; the
 // ring around her says what the seal's rings said (she works, something waits on the person). Until she is there,
 // and wherever she cannot be drawn, it is the seal itself.
 

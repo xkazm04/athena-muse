@@ -1,4 +1,4 @@
-// Her at home (ADR 0116): she stands where the seal does elsewhere, and leads to the page where she is chosen. What
+// Her at home (ADR 0123): she stands where the seal does elsewhere, and leads to the page where she is chosen. What
 // she is made of asks for a graphics card; without one (here), and until she is there, she is the seal.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

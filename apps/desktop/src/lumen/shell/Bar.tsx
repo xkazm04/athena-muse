@@ -1,4 +1,4 @@
-// The bar: the brand and her seal, which lead home (on home itself she stands there instead, ADR 0116); the person's projects, the open one named, the rest
+// The bar: the brand and her seal, which lead home (on home itself she stands there instead, ADR 0123); the person's projects, the open one named, the rest
 // under "N more" with every project at its foot; her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
 // is on the stage, as in the prototype), her page beside Setup, and Pages: the twins, devices and Settings, each a place of its own.

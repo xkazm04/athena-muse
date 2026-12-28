@@ -189,7 +189,7 @@ window had there too.
   native speaker has read the Arabic.
 - **The app's own window**, and the installed app: not opened. Nor a weaker graphics card, a computer on its battery, or
   another browser.
-- **Where she is on every other page.** She stands at home (ADR 0116), and her form can be changed on her own page
+- **Where she is on every other page.** She stands at home (ADR 0123), and her form can be changed on her own page
   ([Lumen](lumen.md#her-page)) and in Settings. Decided on 2026-12-27 and not built yet: in the bottom left corner of every
   other page she is there too.
 - **Which forms stay.** All twelve are offered until the owner cuts some.

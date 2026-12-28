@@ -1,4 +1,4 @@
-// Her, small and alive, on whatever the page has behind her (ADR 0116): the same beings the first meeting draws
+// Her, small and alive, on whatever the page has behind her (ADR 0123): the same beings the first meeting draws
 // (meeting/stage), without its ground and its line. One canvas, as large as the portrait, clear where she is not.
 // She follows the pointer with her eyes, thinks while Athena works, and speaks while Athena speaks.
 //

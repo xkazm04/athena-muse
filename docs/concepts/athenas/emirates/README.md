@@ -58,7 +58,7 @@ Names, light and colour are those of the first drawing. The words for them, and 
 - **Light from inside, on true black.** The edges of all nine are black to within 15 of 255, so by night her picture is only the
   light in it, and the app can carry it as it carries the others.
 - **The same size**, 1122 x 1402 points, with the face free, the lips closed and the eyes open.
-- **Her colour is the light behind the app and nothing else** ([ADR 0115](../../../adr/0115-the-palette-keeps-ground-and-ink-the-accent-is-the-persons-and-her-form-is-the-light-behind.md)).
+- **Her colour is the light behind the app and nothing else** ([ADR 0122](../../../adr/0122-the-palette-keeps-ground-and-ink-the-accent-is-the-persons-and-her-form-is-the-light-behind.md)).
   The three hues are read off each drawing and are what a row of `apps/desktop/src/lumen/avatar/tones.ts` holds. The colour
   she goes with is a suggestion: it stays the person's.
 

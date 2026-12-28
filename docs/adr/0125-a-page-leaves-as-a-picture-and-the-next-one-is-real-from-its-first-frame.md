@@ -1,4 +1,4 @@
-# 0118 - A page leaves as a picture, and the next one is real from its first frame
+# 0125 - A page leaves as a picture, and the next one is real from its first frame
 
 Status: accepted
 Date: 2026-12-27

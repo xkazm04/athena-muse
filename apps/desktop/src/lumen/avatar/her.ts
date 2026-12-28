@@ -1,4 +1,4 @@
-// Her on her own page (ADR 0116): the stage of the first meeting, with its line, its places and its daybreak
+// Her on her own page (ADR 0123): the stage of the first meeting, with its line, its places and its daybreak
 // (meeting/stage, meeting/talk/places.ts), and none of its conversation. Her words are written, word by word, and
 // her lips go with them; nothing is heard here.
 

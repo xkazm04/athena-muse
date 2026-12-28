@@ -1,4 +1,4 @@
-// A colour that is only looked at (ADR 0115): a hand that passes shows nothing, one that stays colours the window, and
+// A colour that is only looked at (ADR 0122): a hand that passes shows nothing, one that stays colours the window, and
 // React has no part in it.
 import { act, render } from "@testing-library/react";
 import { Profiler, useRef } from "react";

@@ -26,7 +26,7 @@ export async function startDrag(): Promise<void> {
   await getCurrentWindow().startDragging();
 }
 
-/** What the main window's own controls do (ADR 0117). */
+/** What the main window's own controls do (ADR 0124). */
 export interface WindowFrame {
   minimize(): Promise<void>;
   /** The whole screen, or back to where it was. */

@@ -575,7 +575,7 @@
   --lm-primary-bg: var(--lm-tint);
 }
 
-/* ---------- the person's own colour, and her light (ADR 0115) ----------
+/* ---------- the person's own colour, and her light (ADR 0122) ----------
  * Two layers over a palette, on every page that is not a project's. Neither says how dark the app is or what
  * its words look like: ground, ink, lines, what is good or bad and the trusted frame stay the palette's.
  *

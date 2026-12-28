@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The three layers of colour (ADR 0115, theme/palettes.css). The palette alone decides ground, ink and what a colour
+// The three layers of colour (ADR 0122, theme/palettes.css). The palette alone decides ground, ink and what a colour
 // means; the person's colour is the accent, her form is the light behind everything. So the two layers may name the
 // properties listed here and no others, the accent reads on every ground at every hue, and no form's light takes a word
 // away from the page. Contrast is WCAG 2's.

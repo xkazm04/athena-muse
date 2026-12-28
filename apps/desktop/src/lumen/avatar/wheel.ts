@@ -1,4 +1,4 @@
-// The person's own colour, as it is offered (ADR 0115): a hue on the OKLCH wheel. How light and how strong it is
+// The person's own colour, as it is offered (ADR 0122): a hue on the OKLCH wheel. How light and how strong it is
 // belongs to the palette (theme/palettes.css), so every hue can be read on every ground, and none is ever loud.
 
 import type { MessageKey } from "../locale/t";

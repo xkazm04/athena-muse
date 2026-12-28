@@ -43,7 +43,7 @@ and the stored choice is shown again.
   has (`flock` by default; one this version does not know reads as `flock` and stays in its row), and `light_by`, `hand`
   or `clock`. By the clock the windows paint Pearl from 7, Dune from 17 and Lumen from 21 (`lumen/theme/clock.ts`), and
   `palette` stays what the person chose, so going back to the hand brings it back.
-- **The person's own colour (ADR 0115).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
+- **The person's own colour (ADR 0122).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
   decides how light and strong it is. The field is left out until somebody chooses, and `accent: "own"` in
   `POST /settings/look` leaves it out again. A stored value that is no hue reads as none.
 - **What she calls the person (ADR 0110).** `GET POST /settings/person` keeps one name, at most 40 characters, for every
