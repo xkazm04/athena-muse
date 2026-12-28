@@ -134,13 +134,15 @@ function Drawn({ spans, now, mirror, label, top, out }: ChartProps) {
   // what is said at now: beside its point; near the end over it, and where there is no room for that, in one line
   // over the top
   const point = last ? start(scale.x(last.at)) : 0;
-  const tall = without === null && !ahead ? SAID * 0.6 : SAID;
+  // in a low picture both lines of it stand in one
+  const low = h < TOP + SAID * 2;
+  const tall = low || (without === null && !ahead) ? SAID * 0.6 : SAID;
   const near = last ? usedAt(spans, Math.min(running!.to, last.at + (HALF / w) * (to - from)))?.used ?? last.used : 0;
   const side = !last || point < w * 0.72 ? "start" : scale.y(near) - tall - OFF > TOP + 26 ? "over" : "top";
-  const said = side === "start" ? point + OFF + 6 : side === "over" ? Math.min(w - HALF, point) : Math.min(w - CORNER, point);
+  const said = side === "start" ? point + OFF + 6 : side === "over" ? Math.min(w - HALF, point) : Math.min(w - CORNER, point - OFF);
   // beside its point it stands over what lies ahead of it, as far as it reaches
   const beyond = last && side === "start" && ahead ? usedAt(spans, Math.min(running!.to, last.at + (REACH / w) * (to - from))) : null;
-  const high = !last || side === "top" ? 0 : Math.max(TOP + 6, scale.y(beyond?.used ?? (side === "over" ? near : last.used)) - (side === "start" ? (beyond ? tall + 8 : tall / 2) : tall + OFF));
+  const high = !last || side === "top" ? 0 : Math.max(low ? TOP - 4 : TOP + 6, scale.y(beyond?.used ?? (side === "over" ? near : last.used)) - (side === "start" ? (beyond ? tall + 8 : tall / 2) : tall + OFF));
   return (
     <div ref={box} className="lm-pp-monitoring__plot" role="img" aria-label={label} onPointerMove={move} onPointerLeave={() => setOver(null)}>
       {w && h ? (
@@ -178,7 +180,7 @@ function Drawn({ spans, now, mirror, label, top, out }: ChartProps) {
             );
           })}
           {last ? (
-            <span className="lm-pp-monitoring__nowlabel" data-side={side} style={{ insetInlineStart: said, insetBlockStart: high }}>
+            <span className="lm-pp-monitoring__nowlabel" data-side={side} data-low={low ? "" : undefined} style={{ insetInlineStart: said, insetBlockStart: high }}>
               <b>{t("pp.monitoring.chart.used", { share: shareWord(last.used) })}</b>
               {running && without !== null ? <em>{!out ? t("pp.monitoring.chart.full", { when: whenWord(without, now) }) : t("pp.monitoring.chart.waits", { time: spanWord(running.to - without) })}</em> : null}
               {running && without === null && ahead ? <small>{t("pp.monitoring.chart.over", { share: shareWord(1 - ahead.used) })}</small> : null}

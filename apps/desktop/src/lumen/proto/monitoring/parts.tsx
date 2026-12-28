@@ -17,6 +17,7 @@ import { useWrites } from "../../settings/reads";
 import { Mark } from "../../setup/marks";
 import { usePrompts, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
+import { onLetters } from "../../theme/letters";
 import { type Computer, computersOf, type Head, headOf, monthKey, numberOf, unusedOf } from "./model";
 import { followWatch, readParts, useWatch } from "./store";
 import { Turned } from "./Vessel";
@@ -84,13 +85,17 @@ export function useWindow(): { w: number; h: number } {
   return size;
 }
 
-/** The letters as they are, held against MADE_FOR. Asked again with the window and with every minute. */
-function useGrown(ref: RefObject<HTMLElement>, w: number, h: number, now: number): number {
+/** The letters as they are, held against MADE_FOR. Asked again with the window and when another size is chosen. */
+function useGrown(ref: RefObject<HTMLElement>, w: number, h: number): number {
   const [grown, setGrown] = useState(1);
   useLayoutEffect(() => {
-    const px = ref.current ? parseFloat(getComputedStyle(ref.current).fontSize) : 0;
-    setGrown(px > 0 ? Math.max(1, px / MADE_FOR) : 1);
-  }, [ref, w, h, now]);
+    const read = () => {
+      const px = ref.current ? parseFloat(getComputedStyle(ref.current).fontSize) : 0;
+      setGrown(px > 0 ? Math.max(1, px / MADE_FOR) : 1);
+    };
+    read();
+    return onLetters(read);
+  }, [ref, w, h]);
   return grown;
 }
 
@@ -138,7 +143,7 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
   const now = useNow();
   const { w, h } = useWindow();
   const page = useRef<HTMLDivElement>(null);
-  const grown = useGrown(page, w, h, now);
+  const grown = useGrown(page, w, h);
   const { head, foot } = useHeights();
   const { bar, dock } = frameOf(h);
   useWayBack();

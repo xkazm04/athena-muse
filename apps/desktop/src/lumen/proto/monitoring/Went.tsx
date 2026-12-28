@@ -2,10 +2,11 @@
 // kind of work. What was billed, what plan use would cost at list prices and how many calls there were are three
 // measures and never one sum. What only the newest calls tell says so.
 
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LedgerMonth } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { t } from "../../locale/t";
+import { onLetters } from "../../theme/letters";
 import { amount, type Measure, monthsOf, tally } from "./model";
 import { Cap } from "./sets";
 import { loadPlaces, MONTHS, reaches, useWatch } from "./store";
@@ -63,11 +64,37 @@ export function Went({ now }: { now: number; mirror: boolean }) {
   );
 }
 
+/** Between two names of months at least, px. */
+const APART = 6;
+
+/** Whether every month has room for its name, by how wide the names are drawn. */
+function useNames(months: LedgerMonth[]) {
+  const ref = useRef<HTMLOListElement>(null);
+  const [all, setAll] = useState(true);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => setAll([...el.querySelectorAll<HTMLElement>("time > span")].every((n) => n.offsetWidth + APART <= el.clientWidth / months.length));
+    const seen = new ResizeObserver(read);
+    seen.observe(el);
+    const undo = onLetters(read);
+    return () => {
+      seen.disconnect();
+      undo();
+    };
+  }, [months]);
+  return { ref, all };
+}
+
 function Months({ months, of, chosen, onPick }: { months: LedgerMonth[]; of: Measure; chosen: string; onPick(month: string): void }) {
   const most = Math.max(...months.map((m) => amount(m, of)), 1e-9);
   const top = months.find((m) => amount(m, of) === most);
+  const open = months.findIndex((m) => m.month === chosen);
+  const { ref, all } = useNames(months);
+  // without room for all of them the quarters are named, and the month that is open in place of one beside it
+  const named = (i: number) => all || i === open || (Math.abs(i - open) > 1 && Number(months[i]!.month.slice(5)) % 3 === 1);
   return (
-    <ol className="lm-pp-monitoring__months" style={{ "--lm-n": months.length } as CSSProperties}>
+    <ol ref={ref} className="lm-pp-monitoring__months" style={{ "--lm-n": months.length } as CSSProperties}>
       {months.map((m, i) => {
         const n = amount(m, of);
         return (
@@ -75,11 +102,11 @@ function Months({ months, of, chosen, onPick }: { months: LedgerMonth[]; of: Mea
             <button type="button" aria-pressed={m.month === chosen} aria-label={monthWords(m, of)} title={monthWords(m, of)} onClick={() => onPick(m.month)}>
               {/* the month that is open and the highest say their figure */}
               <span className="lm-pp-monitoring__bar" style={{ blockSize: `${n ? Math.max(1.5, (n / most) * 100) : 0}%` }}>
-                {n && (m.month === chosen || m === top) ? <b>{measured(n, of)}</b> : null}
+                {n && (m.month === chosen || m === top) ? <b data-beside={m === top && Math.abs(i - open) === 1 ? (i < open ? "before" : "after") : undefined}>{measured(n, of)}</b> : null}
               </span>
             </button>
             <time aria-hidden="true">
-              {monthShort(m.month)}
+              <span data-named={named(i) ? "" : undefined}>{monthShort(m.month)}</span>
               {i === 0 || m.month.endsWith("-01") ? <small>{yearOf(m.month)}</small> : null}
             </time>
           </li>
