@@ -97,7 +97,8 @@ held file; the Task Scheduler entry of another program left alone; uninstalled; 
    and leaves a **draft** release with both installers, `SHA256SUMS.txt` and the text of `scripts/release/NOTES.md`. Only those who
    may write to the repository see it. A person reads it and publishes it; from then on installed copies say that a newer version is out.
    A branch `release-trial/<anything>` does the same for a draft named after its commit, which is thrown away.
-5. `ai.athena.desktop` is fixed for good by the first public release: another identifier would leave the person's data behind.
+5. `ai.athena.desktop` is the final name (the owner, 2026-12-28): after the first public release another identifier would leave the
+   person's data behind.
 
 A new CPython: both addresses and hashes in `pins.json`. The build says what is new in it that no licence names.
 
@@ -128,6 +129,8 @@ up for it, ARM64 only (n=2, 80 and 106 s): there is no older release.
 
 ## Open
 
+- No public release is planned yet (the owner, 2026-12-28). The installers and the version number are looked at again closer to one:
+  climb the ladder on both computers anew then, because what was measured here is of that day.
 - Windows 11 on an x64 computer, a real certificate, and Windows' own warning page have not been seen.
 - WebView2 comes with Windows and is another version on every computer. Version 158 ended Athena where 159 did not (2026-12-28,
   `holds_pages` in `pages.rs`): the ladder on one computer says nothing about another version.

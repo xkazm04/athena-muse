@@ -29,9 +29,14 @@ _AROUND = (
 _BEGINS = re.compile(r"(?:#{1,6}\s+(?=[^\sa-z])|[-*•]\s+(?=[^\s\d]))?(?:\d{1,2}\)\s+(?=\S))?")
 _NUMBER = re.compile(r"(\d{1,2})\.\s+(?=\S)")
 _ENDED = re.compile("[.!?:;,\u2026\u3002\uff1f\uff01\u061f\u061b\u060c][\"'”\u2019»)]*$")
+#: What is short for a word and stands before a name: "Dr. Hallam" is one sentence with what follows.
+_SHORT = "".join(
+    rf"(?<!\b{w})"
+    for w in ("Dr", "MUDr", "Mr", "Mrs", "Ms", "Prof", "Ing", "Mgr", "St", "Nr", "vs", r"e\.g", r"i\.e")
+)
 #: Where a whole sentence ends: not after a number ("on 24. December") or before a small letter ("e.g. a").
 _SENTENCE = re.compile(
-    "(?:(?<![\\d.])\\.|[!?\u2026])+[\"'”\u2019»)]*(?=\\s+[^\\sa-z]|\\s*$)|[\u3002\uff1f\uff01\u061f]"
+    f"(?:(?<![\\d.]){_SHORT}\\.|[!?\u2026])+[\"'”\u2019»)]*(?=\\s+[^\\sa-z]|\\s*$)|[\u3002\uff1f\uff01\u061f]"
 )
 
 
