@@ -5,6 +5,7 @@
 //   node scripts/look.mjs use-relay                 one place (any of the names below); several give several
 //   node scripts/look.mjs use-relay --size 1280x800 --theme dark --locale ar
 //   node scripts/look.mjs use-relay --palette pearl --tier light   Lumen's palette, and how much is drawn (full, light, plain)
+//   node scripts/look.mjs use-relay --letters largest              the text size (standard, large, largest)
 //   node scripts/look.mjs her                       her small window
 //   node scripts/look.mjs '#projects/{relay}/memory'  any address; {relay} is that project's id
 //   node scripts/look.mjs home --css '.lm-bar { opacity: .5 }'   a rule, or a file of them, tried on the page
@@ -112,9 +113,9 @@ async function kept() {
 }
 
 /** The theme, the palette, how much is drawn and the language are the daemon's settings: each look sets all, so none inherits the last one's. */
-async function dress(d, { theme, locale, palette, tier }) {
+async function dress(d, { theme, locale, palette, tier, letters }) {
   await drawn(d, tier);
-  for (const [path, body] of [["/settings/look", { theme, palette, light_by: "hand" }], ["/settings/locale", { locale }]]) {
+  for (const [path, body] of [["/settings/look", { theme, palette, type_scale: letters, light_by: "hand" }], ["/settings/locale", { locale }]]) {
     const answer = await fetch(d.url + path, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path} said ${answer.status}: ${await answer.text()}`);
   }
@@ -165,7 +166,7 @@ async function look(browser, d, [name, hash], { css, size, theme, locale, out, p
 async function main() {
   const { values: v, positionals: places } = parseArgs({
     allowPositionals: true,
-    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, css: { type: "string" }, life: { type: "string" }, proto: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
+    options: { size: { type: "string", default: "1440x900" }, theme: { type: "string", default: "auto" }, locale: { type: "string", default: "en" }, palette: { type: "string", default: "lumen" }, tier: { type: "string", default: "full" }, letters: { type: "string", default: "standard" }, css: { type: "string" }, life: { type: "string" }, proto: { type: "string" }, press: { type: "string", multiple: true }, name: { type: "string" }, out: { type: "string" }, keep: { type: "boolean" }, stop: { type: "boolean" } },
   });
   mkdirSync(OUT, { recursive: true });
   const standing = await kept();
