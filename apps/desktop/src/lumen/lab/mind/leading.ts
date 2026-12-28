@@ -2,14 +2,14 @@
 // person's hand always wins: once it is on the map she leads no more in this answer, and nothing is moved back.
 
 import { create } from "zustand";
-import type { LabRound, LabStep } from "../../../lib/contract";
+import type { Lab, LabRound, LabStep } from "../../../lib/contract";
 import { motionStilled } from "../../../ui/look";
 import { t } from "../../locale/t";
 import { canRead, readSentences, stopReading, useReading, wholeSentences } from "../../voice/readout";
 import { nameOf } from "../model";
 import { useLab } from "../store";
 import { namesOf } from "../words";
-import { useLead } from "./lead";
+import { useLead, type Lead } from "./lead";
 
 /** Ms a sentence takes to be read in silence: for each of its characters, and the least. */
 const READS = { char: 55, least: 2500 } as const;
@@ -48,6 +48,12 @@ export function endAnswer(): void {
 
 /** The person has read it. */
 export const closeWords = (): void => useLeading.setState({ words: null });
+
+/** All of the map from afar, with no light on it. The areas are named until the map takes "whole" without a name. */
+export function fromAfar(map: Lead, lab: Lab): void {
+  map.show(lab.areas.map((a) => a.id), "whole");
+  map.show([], "whole");
+}
 
 const shows = (s: LabStep | undefined): boolean => !!s && (s.ids.length > 0 || s.near === "whole");
 
@@ -91,7 +97,8 @@ function follow(round: LabRound, steps: readonly LabStep[], seq: number | null):
     if (!ids.length && step.near !== "whole") return map.show([], "near");
     if (!ids.length && step.ids.length) return;
     moved = true;
-    map.show(ids, step.near);
+    if (ids.length) map.show(ids, step.near);
+    else fromAfar(map, lab);
     useLeading.setState({ said: ids.length ? t("lab.wish.show", { names: namesOf(ids.map((id) => nameOf(lab, id)!)) }) : t("lab.wish.whole") });
   };
   /** Without sound all of it is there at once: the map goes to the first and the last of them only. */

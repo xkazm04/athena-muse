@@ -105,7 +105,7 @@ describe("read out", () => {
     expect(map.taken()).toEqual(["show near p_hand_basin"]);
     expect(line()).toBe("Here: No place without a hand basin.");
     await next();
-    expect(map.taken()).toEqual(["show whole"]);
+    expect(map.taken()).toEqual([expect.stringMatching(/^show whole a_/), "show whole"]);
     expect(line()).toBe("The whole map.");
     await next();
     expect(useReading.getState().phase).toBe("done");
@@ -210,7 +210,7 @@ describe("in silence", () => {
     await wait(1000);
     expect(map.taken()).toEqual([]);
     await wait(5000);
-    expect(map.taken()).toEqual(["show whole"]);
+    expect(map.taken()).toEqual([expect.stringMatching(/^show whole a_/), "show whole"]);
     expect(line()).toBe("The whole map.");
   });
   it("the hand wins here too", async () => {

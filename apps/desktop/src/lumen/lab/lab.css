@@ -985,7 +985,8 @@
   gap: 10px;
   inline-size: max-content;
   max-inline-size: min(34em, 60vw);
-  padding: 12px 10px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 16px 10px;
   border: 1px solid var(--lm-line2);
   border-radius: 14px;
   background: var(--lm-mt-bg, var(--lm-bg));
@@ -998,7 +999,7 @@
   inline-size: 28px;
   block-size: 28px;
   border-radius: 8px;
-  font-size: 1.2em;
+  font-size: var(--lm-fs-lead);
   color: var(--lm-ink2);
 }
 

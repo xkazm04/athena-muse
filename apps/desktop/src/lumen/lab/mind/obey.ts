@@ -7,7 +7,7 @@ import { nameOf } from "../model";
 import { stepBack, useLab } from "../store";
 import { namesOf } from "../words";
 import { useLead } from "./lead";
-import { stopLeading } from "./leading";
+import { fromAfar, stopLeading } from "./leading";
 import { wishOf, type Around, type Wish } from "./wish";
 
 interface Line {
@@ -66,9 +66,7 @@ export function obey(text: string): boolean {
         return line(t(w.by > 0 ? "lab.wish.in" : "lab.wish.out"), {}, null);
       case "whole":
         lead.begin("theirs");
-        // the far view has no call of its own: all areas from afar, and then no light on any of them
-        lead.show(lab.areas.map((a) => a.id), "whole");
-        lead.show([], "whole");
+        fromAfar(lead, lab);
         return line(t("lab.wish.whole"), {}, null);
       case "back":
         lead.begin("theirs");
