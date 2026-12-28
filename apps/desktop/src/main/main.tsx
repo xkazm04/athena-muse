@@ -6,13 +6,16 @@ import { DEFAULT_LOCALE } from "../lumen/locale/t";
 import { readLocalPrefs } from "../lumen/prefs";
 import { ShellWords } from "../lumen/standing/ShellWords";
 import { applyTheme, watchAway } from "../theme";
+import { watchRing } from "../ui/ring";
 import { watchTier } from "../ui/tier";
+import "../ui/ring.css";
 import { App } from "./App";
 import "./main.css";
 
 applyTheme();
 watchAway();
 watchTier();
+watchRing();
 startDevModes();
 const root = createRoot(document.getElementById("root")!);
 const draw = () =>
