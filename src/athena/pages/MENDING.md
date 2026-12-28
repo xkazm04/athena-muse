@@ -2,8 +2,8 @@
 
 These are pictures of your page, and what the trial found. Look at the overview first, as the person who comes home after nine days, and beside the best page you know. Ask in this order:
 1. Is anything broken, cut off, lying over something else, or empty where something should stand?
-2. Is it calm? Too many words, a line that wraps into a third row, two parts that begin or end at different heights, a hole in one column beside a full one, more than four warm things, a drawing that is not clear at its size?
-3. Is it theirs? Would they say it so? Is what waits for them plain at once, with its day? Does every part earn its place, is something missing that would hurt?
+2. Is it calm? Too many words, a line that wraps into a third row, two parts that begin or end at different heights, a hole in one column beside a full one, more than four warm things, a drawing that is not clear at its size? Two large facts of which one takes two lines, so that left and right no longer stand level (say it shorter)? The same words twice within a hand's breadth, as the large fact and again under the way?
+3. Is it theirs? Would they say it so? Is what waits for them plain at once, with its day? Does every part earn its place, is something missing that would hurt? Can they see why each line stands where it does? One without a day between two that have one looks like a slip: it says in a word why it comes now, or stands after them.
 4. Are the views behind it good for finding and doing? A view that is only a long list of equal rows, a heading over nothing, a form nobody finds, an empty right half.
 5. In nine days and in two months, with nothing noted in between (two of the pictures): is every sentence still true, also those the trial did not name?
 6. Is a figure or a sentence wrong against the records? Work out two of them again.
