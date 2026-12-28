@@ -138,6 +138,8 @@ describe("the doors", () => {
     expect(route()).toEqual({ view: "project", id: "spc_flat" });
     openThing(thing({ kind: "ask", ref: "turn_1", space_id: "spc_oven" }));
     expect(route()).toEqual({ view: "lumen", id: "spc_oven", phase: null });
+    openThing(thing({ kind: "paper", ref: "bld_1", space_id: "" }));
+    expect(route()).toEqual({ view: "buildup", id: "bld_1" });
     openThing(findsOf(aHome({ finds: [find()] }), places)[0]!);
     expect(route()).toEqual({ view: "lumen", id: "spc_flat", phase: "use" });
   });

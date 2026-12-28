@@ -4341,9 +4341,20 @@ export type QuestionModule =
 /**
  * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
  * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
- * what the person did there is the answer's `payload`.
+ * what the person did there is the answer's `payload`. `words` asks for what only the person knows (days,
+ * amounts, how many in all): it changes what is counted and not the blueprint, its options are quick
+ * answers and may be none, nothing is suggested, and an answer without a value has its `note`.
  */
-export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
+export type QuestionKind =
+  | "choice"
+  | "multi"
+  | "scale"
+  | "assume"
+  | "words"
+  | "pick"
+  | "calibrate"
+  | "sort"
+  | "place";
 /** what Athena reads, a panel of the workspace, what you get */
 export type PartRole = "source" | "tile" | "output";
 export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
@@ -4564,9 +4575,17 @@ export interface QuestionHeard {
   value: string;
 }
 
+/** A fact the person told in the talk, by its name, whether or not it answered what was asked. */
+export interface BuildUpHeard extends QuestionHeard {
+  /** the question it was said at; "" for the first sentence */
+  question: string;
+  /** what they said it in */
+  words: string;
+}
+
 /**
  * One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
- * the blueprint.
+ * the blueprint, or if it asks for facts (`words`).
  */
 export interface Question {
   id: string;
@@ -4805,6 +4824,14 @@ export interface AccessSignature {
    */
   keeps?: string[];
   counts?: string[];
+  /** some of them with the person's own records: "Turns: 45 = 18 + 12 + 15" */
+  worked?: string[];
+  /** how a word that can mean two things was read */
+  readings?: string[];
+  /** what she filled in as it is usual in the trade, to be put right later */
+  usual?: string[];
+  /** what nobody can know yet, so that nothing counts it */
+  uncounted?: string[];
   /** what writing the page will take, est.; omitted when nobody can say */
   page_cost_usd?: number;
 }
@@ -4873,6 +4900,10 @@ export interface BuildUp {
    */
   previews?: Record<string, Record<string, BuildUpChange>>;
   carry: CarryLine[];
+  /** what the person told, in the order they told it */
+  heard?: BuildUpHeard[];
+  /** what she says before the next question, in the person's language */
+  says?: string;
   /** the project it grows, asking only what changed */
   grows?: string;
   /** the Reuse playbook it started from (ADR 0081) */
@@ -4890,7 +4921,10 @@ export interface BuildUp {
   page_space?: string;
   /** An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding. */
   makes?: FolderMade;
-  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
+  /**
+   * Something is still being drafted from the answers, so there is no signature yet: an adopted folder's
+   * goals (openwork/first.py), or what the page keeps and how it counts (buildup/behind.py).
+   */
   drafting?: boolean;
   /**
    * Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
@@ -4934,10 +4968,11 @@ export interface NewBuildUpBody {
 
 /**
  * POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
- * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
- * the answer to that question (source `note`); with `profile`, the person's correction of how she read
- * the request ("How I read your request"), she writes the plan again under it, keeping the answers
- * that still fit (ADR 0091).
+ * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words at that
+ * question (source `note`): what they tell is kept in `heard`, also when it is no answer, and she then goes
+ * on with what she proposes (source `assumed`, their words in `note`); with `profile`, the person's
+ * correction of how she read the request ("How I read your request"), she writes the plan again under it,
+ * keeping the answers that still fit (ADR 0091).
  */
 export interface BuildUpSayBody {
   question?: string;
@@ -8026,7 +8061,8 @@ export interface FindsNotice {
  * friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
- * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
+ * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again);
+ * `waits` when its paper is written and waits for the signature.
  * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
  * answered whether it may be: read `/standing` again).
  * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
@@ -8082,6 +8118,8 @@ export interface AppEvent {
   lab_rev?: number;
   /** buildup_changed */
   buildup_id?: string;
+  /** buildup_changed */
+  waits?: boolean;
   /** page_changed */
   page_state?: PageState;
   /** page_changed: the version now in use */
@@ -8195,6 +8233,8 @@ export type HomeWaitKind =
   | "draft"
   /** anything else that waits for a signature */
   | "card"
+  /** a talk about a new project is over, and its paper waits for the signature */
+  | "paper"
   /** a question of hers that is open, in a need or a project */
   | "ask"
   /** a routine that goes on only when the person does something (`reason`) */
@@ -8253,7 +8293,7 @@ export interface HomeOwed {
 export interface HomeWait {
   kind: HomeWaitKind;
   space_id: string;
-  /** the card, receipt, turn, record or routine it is about */
+  /** the card, receipt, build-up, turn, record or routine it is about */
   ref: string;
   /**
    * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or

@@ -136,7 +136,6 @@ def test_a_page_runs_in_its_frame_and_a_ticket_opens_it_once(client: TestClient,
     assert [client.get(f"/pages/show/{ticket}").status_code for _ in range(2)] == [200, 404]
 
 
-@waits("W1.6", "the page has no place while they talk")
 def test_a_talk_has_a_place_for_its_page_from_the_first_sentence(client: TestClient, daemon: Daemon) -> None:
     made = client.post("/buildups", json={"sentence": "Five exams in four weeks"}).json()
     assert "page_space" in made
@@ -178,7 +177,6 @@ def test_what_is_taken_away_is_a_file_of_theirs(disk: Daemon) -> None:
 # --- one text says what a page can do, and three places are told it ---------------------------------
 
 
-@waits("W1.6", "the interview is not told yet")
 def test_the_interview_is_told_what_a_page_can_do() -> None:
     told = reading.plan_messages("A list for four people on four phones", connected=[])
     assert can.text() in told[0]["content"]

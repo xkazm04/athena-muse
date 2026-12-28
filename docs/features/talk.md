@@ -2,8 +2,8 @@
 
 Built 2026-12-28. The first meeting's way of talking (her sentence over a line, what can be chosen hanging from it, the
 person's own words by voice or by hand, what was understood said back) for every place in the app. The code is
-`apps/desktop/src/lumen/talk/`. Decisions it follows: ADRs 0108 to 0114. No place in the app shows this talk yet except
-the first meeting, which runs on the same parts; the interview is the next one.
+`apps/desktop/src/lumen/talk/`. Decisions it follows: ADRs 0108 to 0114. [The interview](interview.md)
+runs on it, and the first meeting on the same parts.
 
 ## What a person can do in it
 

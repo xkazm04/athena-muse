@@ -4,6 +4,7 @@
 // page, tests) it does nothing.
 
 import { said } from "../lumen/locale/said";
+import { t } from "../lumen/locale/t";
 import type { AppEvent } from "./contract";
 import { isTauri } from "./windows";
 
@@ -67,4 +68,10 @@ export async function notifyFinds(e: AppEvent): Promise<void> {
 export async function notifyNudge(e: AppEvent): Promise<void> {
   if (e.type !== "partner" || !e.nudge || focused()) return;
   await toast(said(e.nudge.line, e.nudge.line_code));
+}
+
+/** The paper of a talk they went away from is written and waits for the signature. `seen`: it is open before them. */
+export async function notifyPaper(e: AppEvent, seen: boolean): Promise<void> {
+  if (e.type !== "buildup_changed" || !e.waits || (seen && focused())) return;
+  await toast(t("interview.ready"));
 }

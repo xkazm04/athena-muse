@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import json
 import os
 import signal
@@ -80,6 +81,11 @@ class Recorded:
     @property  # type: ignore[misc]
     def __class__(self) -> Any:
         return type(self.__dict__["_proving"][0])
+
+    def __copy__(self) -> Recorded:
+        """A part of the work runs on a model of its own, on a copy (`calls.on_part`): recorded as well."""
+        inner, calls = self.__dict__["_proving"]
+        return Recorded(copy.copy(inner), calls)
 
     def __setattr__(self, name: str, value: Any) -> None:
         setattr(self.__dict__["_proving"][0], name, value)

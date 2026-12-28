@@ -20,7 +20,11 @@ from athena.contracts import BUILDUP_TITLE_MAX
 
 _OPTION = re.compile(r"^- ([a-z][a-z0-9_-]*): (.+?)( \[locked: .*\])?$", re.M)
 _MANY = re.compile(r"^Kind: \w+ \(one or more values\)", re.M)  # reading.words_messages
-_SUGGESTED = re.compile(r"^Suggested: (.*)$", re.M)
+#: Words that say nothing about which option is meant.
+_EMPTY = frozenset(
+    ["the", "and", "for", "you", "your", "that", "this", "with", "not", "are", "was", "have", "has"]
+)
+_TELLS = re.compile(r"(.{2,60}?) (?:(?:is|are|was|were)(?: on)?|on|have|has|costs?|do|does) (.+)", re.I)
 _WORD = re.compile(r"[a-z0-9]+")
 #: A wish for software, by its words: "I want a small app", "build me a website", "change our app".
 _SOFTWARE = re.compile(
@@ -32,7 +36,7 @@ _SOFTWARE = re.compile(
 
 
 def _words(text: str) -> set[str]:
-    return {w for w in _WORD.findall(text.casefold()) if len(w) > 2}
+    return {w for w in _WORD.findall(text.casefold()) if len(w) > 2 and w not in _EMPTY}
 
 
 def plan(system: str, sentence: str) -> dict[str, Any]:
@@ -67,11 +71,24 @@ def plan(system: str, sentence: str) -> dict[str, Any]:
     return out
 
 
+def facts(said: str) -> list[dict[str, str]]:
+    """Each sentence as one fact, named by what stands before its verb: "The concert is on 5 February"."""
+    out = []
+    for sentence in (x.strip(" .!?") for x in re.split(r"(?<=[.!?])\s+", said)):
+        found = _TELLS.match(sentence)
+        if found is not None:
+            what, value = found.group(1), found.group(2)
+        else:
+            what, value = " ".join(sentence.split()[:4]), sentence
+        if value.strip():
+            out.append({"what": what, "value": value})
+    return out
+
+
 def words(system: str, said: str) -> dict[str, Any]:
     """The option whose label shares most words with what the person said (several, for a question of
-    several values), else the suggestion."""
+    several values), or none; and what they told, sentence by sentence."""
     many = _MANY.search(system) is not None
-    suggest = [v.strip() for v in m.group(1).split(",")] if (m := _SUGGESTED.search(system)) else []
     heard = _words(said)
     scored = [
         (len(heard & _words(label)), value, label)
@@ -79,15 +96,11 @@ def words(system: str, said: str) -> dict[str, Any]:
         if not locked
     ]
     hits = [s for s in scored if s[0] > 0]
-    if not hits:
-        values = suggest
-    elif many:
-        values = [v for _, v, _ in hits]
-    else:
-        values = [max(hits, key=lambda s: s[0])[1]]
+    values = [v for _, v, _ in hits] if many else [max(hits, key=lambda s: s[0])[1]] if hits else []
     labels = {v: label for _, v, label in scored}
-    shown = ", ".join(labels.get(v, v) for v in values)
-    return {"values": values, "line": f"(Simulated) I read that as: {shown}."}
+    shown = ", ".join(labels[v] for v in values)
+    line = f"(Simulated) I read that as: {shown}." if shown else "(Simulated) I kept what you told me."
+    return {"values": values, "line": line, "heard": facts(said), "open": not values}
 
 
 def answer(system: str, user: str) -> str | None:

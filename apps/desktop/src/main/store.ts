@@ -24,7 +24,7 @@ import { gathered, joined, resetJoined } from "../lib/joined";
 import { kept } from "../lib/kept";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
-import { notifyFinds, notifyNudge, notifyUsage } from "../lib/notify";
+import { notifyFinds, notifyNudge, notifyPaper, notifyUsage } from "../lib/notify";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -92,6 +92,8 @@ interface Data {
   /** Counts the lines added to the conversation outside any project between turns: the thread on Home reads it
    *  again (`lumen/partner/store.ts`). */
   partnerRev: number;
+  /** Moves when what she does behind a build-up came to something. */
+  buildupsRev: number;
   /** Counts `resync`: events were missed, so whatever waits for one reads again. */
   resynced: number;
   /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
@@ -184,6 +186,7 @@ const initial = (): Data => ({
   needsRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
   partnerRev: 0,
+  buildupsRev: 0,
   resynced: 0,
   waysRev: 0,
   friendsRev: 0,
@@ -440,6 +443,12 @@ export const useMain = create<MainState>()((set, get) => ({
         set({ turnDone: { space: e.space_id ?? "", turn: e.turn_id ?? "", n: s.turnDone.n + 1 } });
         moveMemory(e.space_id ?? CORE);
         break;
+      case "buildup_changed": {
+        const { route } = s;
+        set({ buildupsRev: s.buildupsRev + 1 });
+        void notifyPaper(e, route.view === "buildup" && route.id === e.buildup_id);
+        break;
+      }
       case "partner":
         // She said something first, or a task handed over came to an end; with a nudge, told while away.
         set({ partnerRev: s.partnerRev + 1 });

@@ -121,6 +121,7 @@ export const home = {
 
   "home.wait.draft": "كتبت هذا. هل أرسله؟",
   "home.wait.card": "هل أفعل هذا؟",
+  "home.wait.paper": "هذا جاهز، وينتظر توقيعك.",
   "home.wait.unknown": "لا أستطيع أن أعرف إن كان هذا قد تم.",
   "home.wait.tried": "ربما تم هذا من قبل. هل أحاول مجددًا؟",
   "home.wait.ask": {
@@ -141,6 +142,7 @@ export const home = {
   "home.wait.found": "وجدت شيئًا.",
   "home.kind.draft": "هل أرسل هذا؟",
   "home.kind.card": "هل أفعل هذا؟",
+  "home.kind.paper": "جاهز للتوقيع",
   "home.kind.unknown": "هل تم هذا؟",
   "home.kind.ask": "سؤال",
   "home.kind.overdue": "فات موعده",

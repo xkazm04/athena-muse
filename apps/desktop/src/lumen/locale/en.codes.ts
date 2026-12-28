@@ -609,6 +609,7 @@ export const codes = {
   "codes.openwork.idea.unmade": "The folder could not be made: {reason}. Nothing was left there.",
   "codes.openwork.idea.left": "The folder could not be made: {reason}. Something of it is still at {folder}. Delete it yourself, or pick another place.",
   "codes.openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+  "codes.openwork.onboard.no_option": "Those words choose none of the options here. Choose one, or say it again.",
   "codes.openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
   "codes.openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
   "codes.openwork.roadmap.review": "A finished piece for that goal waits for your signature. Put it in or leave it out first.",

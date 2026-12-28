@@ -3,10 +3,12 @@
 // whole of it, one half beside a page, or a panel. Load it through lumen/talk (index.ts), which is lazy.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { motionStilled } from "../../../ui/look";
+import { follow, joined, written } from "../../her/written";
 import { t } from "../../locale/t";
 import { createLine, type DrawnLine } from "../../meeting/stage/line";
-import type { EarsNow, Light } from "../../meeting/types";
+import type { Box, EarsNow, Light } from "../../meeting/types";
 import "../../theme/palette";
 import { onKey } from "../keys";
 import { createTalk, type Course, type Talk as Playing, type Voice } from "../play";
@@ -27,13 +29,20 @@ export interface TalkProps extends Course {
   voice?: Voice | null;
   /** What the talk is called for somebody who cannot see it. */
   label?: string;
+  /** Where its line lies now, as a share of its height: she may stand there. */
+  onLine?(share: number): void;
+  /** Where her words and yours stand now, in points of the window, and how high her sentence is: what is drawn behind
+   *  them makes room. */
+  onWords?(box: Box | null, high: number): void;
+  /** Where it is said what she understood, when the place has a better one than over her. */
+  understood?: HTMLElement | null;
 }
 
 /** The line is drawn for so long after the last thing that could move it. */
 const AWAKE_MS = 2600;
 const NO_EARS: EarsNow = { on: false, level: 0, wave: null };
 
-export default function Talk({ turns = [], light, voice = null, label, ...course }: TalkProps) {
+export default function Talk({ turns = [], light, voice = null, label, onLine, onWords, understood, ...course }: TalkProps) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -154,6 +163,28 @@ export default function Talk({ turns = [], light, voice = null, label, ...course
   const view = talk?.view ?? idle;
   const room = useTalk(view, (v) => v.room);
   const at = useTalk(view, (v) => v.at);
+  const drawnAt = useRef(onLine);
+  drawnAt.current = onLine;
+  const share = room.h ? room.line / room.h : 0;
+  useEffect(() => {
+    if (talk && share) drawnAt.current?.(share);
+  }, [talk, share]);
+  const wordsAt = useRef(onWords);
+  wordsAt.current = onWords;
+  const told = !!onWords;
+  useEffect(() => {
+    if (!talk || !told) return;
+    const el = root.current!;
+    const say = () => el.querySelector<HTMLElement>(".lm-tl-say:not([data-off])");
+    const end = follow(
+      () => joined(written(say()), written(el.querySelector<HTMLElement>(".lm-tl-you[data-on]"))),
+      (box) => wordsAt.current?.(box, say()?.offsetHeight ?? 0),
+    );
+    return () => {
+      end();
+      wordsAt.current?.(null, 0);
+    };
+  }, [talk, told]);
   const byKeys = useTalk(view, (v) => v.keys);
   const n = useTalk(view, (v) => v.hanging?.n ?? 0);
 
@@ -198,7 +229,7 @@ export default function Talk({ turns = [], light, voice = null, label, ...course
       }}
     >
       <canvas ref={canvas} className="lm-tl-line" aria-hidden="true" />
-      <Understood view={view} talk={talk} />
+      {understood === undefined ? <Understood view={view} talk={talk} /> : understood && createPortal(<Understood view={view} talk={talk} />, understood)}
       <Said view={view} />
       <Yours view={view} />
       <Deck view={view} talk={talk} />

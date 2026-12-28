@@ -4,11 +4,12 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 `docs/concepts/next-gen-ui/` ("key to master"). Decisions: ADR 0080 (the build-up and its schema), ADR
 0092 (how Lumen draws it).
 
+A new project, and a growth, begin as [a talk](interview.md) since 28 Dec 2026. This stage asks for software in a
+folder and wherever a question has something to touch, and it shows a build-up that is signed.
+
 ## What it does
 
-- **Start.** `#start` asks "Tell me in one sentence what you need." Enter reads it: Athena says what she
-  understood and how many questions decide what she builds, and a first sketch of the blueprint appears
-  with question marks where the answers go. `#build/<id>` resumes; `#p/<id>/build` goes on with a growth
+- **Start.** `#build/<id>` resumes; `#p/<id>/build` goes on with a growth
   still open, else shows the build-up the project was signed from (the one its workspace spec names)
   with a way to grow it, else offers to grow the project with one. A signed one's answers are read,
   not changed. An unsigned one is discarded there with a hold, with what goes said beside it.

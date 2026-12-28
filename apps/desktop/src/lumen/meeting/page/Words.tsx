@@ -3,8 +3,9 @@
 // The stage is told where the words are, so that whatever is behind them steps back.
 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { follow, joined, written } from "../../her/written";
 import { dirOf, getLocale, useLocale } from "../../locale/t";
-import type { Box, Scene } from "../types";
+import type { Scene } from "../types";
 import { sentencesOf, type Heard } from "../view";
 import { dirFor, type Part, useView } from "./part";
 
@@ -14,8 +15,6 @@ const LONG = 130;
 const MANY = 9;
 /** Your words stay this long after you have finished. */
 const YOURS_MS = 2600;
-/** So often the stage hears where the words are. */
-const TELL_MS = 90;
 
 /** Where a text of several sentences breaks best: between two of them, into the two shortest lines. 0: it
  *  fits on one line, or there is only one sentence. */
@@ -42,38 +41,20 @@ function breakAt(p: HTMLElement, sentences: readonly number[]): number {
   return at;
 }
 
-const joined = (a: Box | null, b: Box | null): Box | null =>
-  a && b
-    ? { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }
-    : (a ?? b);
-
-/** What of an element is really written on. */
-function written(el: HTMLElement | null): Box | null {
-  if (!el?.textContent) return null;
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const { left, top, right, bottom } = range.getBoundingClientRect();
-  return right > left ? { left, top, right, bottom } : null;
-}
-
 export function Words({ view, scene, root }: Part & { scene: Pick<Scene, "stage" | "line"> | null; root: RefObject<HTMLElement> }) {
   const say = useRef<HTMLParagraphElement>(null);
   const you = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (!scene) return;
-    let told = "";
-    const tell = () => {
-      const { caption, heard } = view.getState();
-      const hers = caption && !caption.off ? written(say.current) : null;
-      const box = joined(joined(hers, heard ? written(you.current) : null), scene.line.spelled());
-      const now = box ? [box.left, box.top, box.right, box.bottom].map(Math.round).join() : "";
-      if (now === told) return;
-      told = now;
-      scene.stage.words(box);
-    };
-    const timer = setInterval(tell, TELL_MS);
-    return () => clearInterval(timer);
+    return follow(
+      () => {
+        const { caption, heard } = view.getState();
+        const hers = caption && !caption.off ? written(say.current) : null;
+        return joined(joined(hers, heard ? written(you.current) : null), scene.line.spelled());
+      },
+      (box) => scene.stage.words(box),
+    );
   }, [scene, view]);
 
   return (

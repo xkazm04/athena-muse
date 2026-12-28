@@ -1,0 +1,524 @@
+/* The interview: her talk with the page beside it, over the whole window (interview/Room.tsx). Colours are the first
+ * meeting's (--lm-mt-*), so she and her words are the same in both. Its text is large: what does not fit is one press
+ * deeper, never smaller. */
+
+[data-lumen][data-talking] {
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen][data-talking] .lm-atmo {
+  display: none;
+}
+
+[data-lumen][data-talking] .lm-stage__body {
+  position: static;
+}
+
+/* what the frame offers above it steps back, as at home */
+[data-lumen][data-talking] :is(.lm-projects, .lm-chip--bp, .lm-popwrap:has(> .lm-chip--reply)) {
+  display: none;
+}
+
+/* nothing stands in the middle of the bar now */
+[data-lumen][data-talking] .lm-brand {
+  margin-inline-end: auto;
+}
+
+[data-lumen][data-talking] .lm-bar .lm-chip:not(:hover, [aria-expanded="true"]) {
+  border-color: transparent;
+  background: none;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-iv__host {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-iv {
+  --lm-iv-side: clamp(20px, 2.6vw, 44px);
+  --lm-iv-bar: 74px;
+  --lm-fs-iv-paper: clamp(var(--fs-2xl), 5.2vh, calc(var(--fs-2xl) + 16px));
+  --lm-fs-iv-title: clamp(calc(var(--fs-lg) + 4px), 3.5vh, calc(var(--fs-2xl) + 2px));
+  --lm-fs-iv-value: clamp(var(--fs-lg), 2.7vh, calc(var(--fs-xl) + 1px));
+  --lm-fs-iv-text: clamp(var(--fs-md), 2vh, calc(var(--fs-lg) + 1px));
+  --lm-fs-iv-small: clamp(var(--fs-sm), 1.7vh, var(--fs-md));
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--lm-iv-page);
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+  font-family: var(--lm-sans);
+  font-size: var(--lm-fs-iv-text);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-iv[data-over] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+[data-lumen] .lm-iv :where(h1, h2, p, dl, dd, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: inherit;
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-iv :where(small, h2, dt) {
+  font-size: var(--lm-fs-iv-small);
+  font-weight: 450;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-iv :where(.lm-iv__beside, .lm-iv__ways, .lm-iv__whole) :where(button) {
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* ---------- her and the talk ---------- */
+
+[data-lumen] .lm-iv__talk {
+  position: relative;
+  min-block-size: 0;
+}
+
+/* she stands behind the talk, so its ground is hers */
+[data-lumen] .lm-iv .lm-tl {
+  background: none;
+}
+
+/* what she took their words for stands with what it changed, and the way to say no with it */
+[data-lumen] .lm-iv__understood:not(:has(button)) {
+  display: none;
+}
+
+[data-lumen] .lm-iv__understood {
+  margin-block-start: calc(-0.6 * clamp(26px, 5vh, 56px));
+}
+
+[data-lumen] .lm-iv .lm-tl-understood {
+  position: static;
+  justify-content: start;
+  font-size: var(--lm-fs-iv-small);
+}
+
+/* as large as in the first meeting */
+[data-lumen] .lm-iv .lm-tl[data-room="wide"] {
+  --lm-fs-tl-say: clamp(calc(var(--fs-lg) + 3px), 3.5vh, calc(var(--fs-2xl) + 6px));
+  --lm-fs-tl-long: clamp(calc(var(--fs-lg) + 1px), 2.95vh, var(--fs-2xl));
+}
+
+/* wide rather than high: a third line would lie on her face */
+[data-lumen] .lm-iv .lm-tl:not([data-room="slim"]) .lm-tl-say[data-long] {
+  max-inline-size: 42em;
+}
+
+[data-lumen] .lm-iv__ways {
+  position: absolute;
+  inset-block-start: var(--lm-iv-bar);
+  inset-inline-end: calc(var(--lm-iv-page) + var(--lm-iv-side));
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-iv-small);
+}
+
+/* her hair flows to the left, whichever way the words go: what can be done stands on her free side, and the page over it */
+[data-lumen]:lang(ar) .lm-iv:not([data-over]) .lm-iv__ways {
+  inset-inline: var(--lm-iv-side) auto;
+}
+
+[data-lumen]:lang(ar) .lm-iv:not([data-over]) .lm-iv__beside {
+  background: linear-gradient(to left, transparent, var(--lm-mt-bg) var(--lm-iv-side));
+}
+
+[data-lumen] .lm-iv__ways[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-iv :is(.lm-iv__ways, .lm-iv__else) .lm-discard {
+  color: inherit;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-iv__ways button:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-iv__ears {
+  position: absolute;
+  inset-inline-end: calc(50% + min(200px, 26%));
+  inset-block-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-iv__talk > :is(.jr-problem, .jr-planned) {
+  position: absolute;
+  inset-inline: var(--lm-iv-side);
+  inset-block-end: 84px;
+  max-inline-size: 620px;
+  margin-inline: auto;
+}
+
+/* ---------- the page beside it ---------- */
+
+[data-lumen] .lm-iv__beside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(26px, 5vh, 56px);
+  min-block-size: 0;
+  padding: calc(var(--lm-iv-bar) + 3.4vh) var(--lm-iv-side) 22px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+[data-lumen] .lm-iv__beside::before {
+  content: "";
+  position: absolute;
+  inset-block: 9%;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: linear-gradient(transparent, var(--lm-mt-faint), transparent);
+}
+
+[data-lumen] .lm-iv__beside h1 {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-iv-title);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+}
+
+[data-lumen]:lang(ar) .lm-iv__beside h1 {
+  letter-spacing: 0;
+}
+
+[data-lumen] .lm-iv__changed {
+  animation: lm-iv-comes 0.7s var(--lm-ease) both;
+}
+
+[data-lumen] .lm-iv__changed dl {
+  display: grid;
+  gap: 16px;
+  margin-block-start: 12px;
+}
+
+[data-lumen] .lm-iv__changed dd {
+  font-size: var(--lm-fs-iv-value);
+  line-height: 1.3;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-iv__parts ul {
+  display: grid;
+  gap: 9px;
+  margin-block-start: 10px;
+}
+
+[data-lumen] .lm-iv__parts li[data-new] {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-iv__beside .lm-iv__all {
+  margin-block-start: auto;
+  font-size: var(--lm-fs-iv-small);
+  color: var(--lm-mt-dim);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+[data-lumen] .lm-iv__beside .lm-iv__all:hover {
+  color: var(--lm-mt-ink);
+}
+
+@keyframes lm-iv-comes {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* in a narrow window it lies above the talk, and only says what changed */
+[data-lumen] .lm-iv[data-over] .lm-iv__beside {
+  order: -1;
+  gap: 10px;
+  max-block-size: 34vh;
+  padding-block: calc(var(--lm-iv-bar) + 30px) 10px;
+}
+
+[data-lumen] .lm-iv[data-over] :is(.lm-iv__beside::before, .lm-iv__parts) {
+  display: none;
+}
+
+/* ---------- one thing that takes the room ---------- */
+
+/* only she is left behind it */
+[data-lumen] .lm-iv[data-whole] :is(.lm-iv__talk, .lm-iv__beside) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+[data-lumen] .lm-iv__whole {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  background: color-mix(in srgb, var(--lm-mt-bg) 95%, transparent);
+  animation: lm-iv-comes 0.45s var(--lm-ease) both;
+}
+
+[data-lumen] .lm-iv__told {
+  max-inline-size: 900px;
+  margin-inline: auto;
+  padding: calc(var(--lm-iv-bar) + 5vh) var(--lm-iv-side) 64px;
+}
+
+[data-lumen] .lm-iv__told > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block-end: clamp(22px, 5vh, 48px);
+}
+
+[data-lumen] .lm-iv__told h1 {
+  font-size: var(--lm-fs-iv-title);
+  font-weight: 600;
+}
+
+[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button, .lm-iv__meanwhile) {
+  color: var(--lm-mt-dim);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button, .lm-iv__meanwhile):hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-iv__told dl {
+  display: grid;
+  gap: 26px;
+}
+
+[data-lumen] .lm-iv__told dd {
+  font-size: var(--lm-fs-iv-value);
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-iv__told q {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-iv__told h2 {
+  margin-block: 48px 18px;
+}
+
+[data-lumen] .lm-iv__told ol {
+  display: grid;
+  gap: 24px;
+}
+
+[data-lumen] .lm-iv__told ol li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 24px;
+}
+
+[data-lumen] .lm-iv__told ol span {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-iv__told ol b {
+  grid-column: 1;
+  font-weight: 550;
+}
+
+[data-lumen] .lm-iv__told ol button {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+}
+
+[data-lumen] .lm-iv__lines {
+  display: grid;
+  gap: clamp(18px, 3.4vh, 32px);
+}
+
+[data-lumen] .lm-iv__lines li {
+  font-size: var(--lm-fs-iv-value);
+  line-height: 1.4;
+}
+
+/* ---------- the paper ---------- */
+
+[data-lumen] .lm-iv__paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 110px);
+  align-content: center;
+  align-items: center;
+  max-inline-size: 1280px;
+  min-block-size: 100%;
+  margin-inline: auto;
+  padding: calc(var(--lm-iv-bar) + 12px) clamp(28px, 5vw, 84px) 40px;
+}
+
+[data-lumen] .lm-iv__for h1 {
+  margin-block: 10px 16px;
+  font-size: var(--lm-fs-iv-paper);
+  font-weight: 620;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+[data-lumen]:lang(ar) .lm-iv__for h1 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+[data-lumen] .lm-iv__for > p {
+  color: var(--lm-mt-dim);
+  font-size: var(--lm-fs-iv-value);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-iv__sign {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-block: clamp(26px, 5vh, 52px) 22px;
+}
+
+[data-lumen] .lm-iv__sign > p {
+  max-inline-size: 34em;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-iv__sign > p[role="alert"] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-iv__whole .lm-iv__go {
+  min-block-size: 48px;
+  padding-inline: 26px;
+  border-radius: 14px;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  font-weight: 600;
+}
+
+[data-lumen] .lm-iv__else {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  font-size: var(--lm-fs-iv-small);
+}
+
+[data-lumen] .lm-iv__index {
+  display: grid;
+}
+
+[data-lumen] .lm-iv__index > li + li {
+  border-block-start: 1px solid var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-iv__index button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 16px;
+  inline-size: 100%;
+  padding-block: clamp(10px, 1.9vh, 18px);
+}
+
+/* one line of each: the whole of it is one press deeper, and the paper stays one view */
+[data-lumen] .lm-iv__index b {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-iv-text);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-iv__index span {
+  color: var(--lm-mt-cool);
+  font-size: var(--lm-fs-iv-small);
+}
+
+[data-lumen] .lm-iv__index button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-iv__coming {
+  display: grid;
+  gap: 9px;
+  padding-block: 16px;
+}
+
+[data-lumen] .lm-iv__coming i {
+  block-size: 9px;
+  border-radius: 5px;
+  background: var(--lm-mt-edge);
+  animation: lm-iv-writes 1.8s ease-in-out infinite alternate;
+}
+
+[data-lumen] .lm-iv__coming i + i {
+  inline-size: 62%;
+  animation-delay: 0.3s;
+}
+
+@keyframes lm-iv-writes {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 900px) {
+  [data-lumen] .lm-iv__paper {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-iv__changed, .lm-iv__whole, .lm-iv__coming i) {
+    animation: none;
+  }
+}
+
+/* said only when it takes long enough to wonder */
+[data-lumen] .lm-iv__opening {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 52%;
+  margin: 0;
+  text-align: center;
+  font-size: var(--lm-fs-iv-text);
+  color: var(--lm-mt-dim);
+  animation: lm-iv-late 1.2s step-end backwards;
+}
+
+@keyframes lm-iv-late {
+  from {
+    opacity: 0;
+  }
+}
