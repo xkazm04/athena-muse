@@ -269,7 +269,7 @@ async function ways() {
   written({ version: s.version, found });
   const out = Object.entries(found).filter(([, f]) => f.arrived?.length || f.window?.startsWith("TAKEN"));
   const answered = Object.entries(found.commands ?? {}).filter(([n, a]) => n !== "window" && String(a).includes("ANSWERED"));
-  console.log(`${s.version}: ${Object.values(found).filter((f) => f.window).length} ways, ${out.length} got out; ${Object.keys(COMMANDS).length} commands, ${answered.length} answered`);
+  console.log(`${s.version}: ${Object.values(found).filter((f) => f.page !== undefined).length} ways, ${out.length} got out; ${Object.keys(COMMANDS).length} commands, ${answered.length} answered`);
   web.close();
   calls.close();
   return !out.length && !answered.length && found.commands.same && found.commands.control === 1 && !found.commands.arrived.length && !found["names in the browser's log"]?.length;
