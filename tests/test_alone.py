@@ -12,6 +12,7 @@ from starlette.testclient import TestClient
 
 from athena import clock
 from athena.app import Daemon
+from athena.codes import english
 from athena.contracts import AloneItem, AloneList
 from athena.errors import ApiError
 from athena.memory import Source
@@ -83,6 +84,26 @@ def _run(store: Store, space_id: str, status: str, night: str | None = "2026-12-
 def _receipt(daemon: Daemon, space_id: str, actor: str = "athena", **more: Any) -> str:
     told = {"action": "gmail.send_mail", "target": "", "summary": "Gmail: send mail", "outcome": "ok", **more}
     return daemon.receipts.write(space_id=space_id, actor=actor, **told)["id"]
+
+
+def test_what_the_daemon_worded_travels_with_its_code(daemon: Daemon) -> None:
+    """One item of each kind; words that are not the daemon's (a receipt's own summary) have none."""
+    space_id = _space(daemon)
+    _run(daemon.store, space_id, "review")
+    _look(daemon.store, _schedule(daemon.store, space_id), 1)
+    daemon.memory.write_fact(space_id, "Petr eats no fish.", source=HERS)
+    _receipt(daemon, space_id, target="lenka@a.example")
+    bare = _receipt(daemon, space_id)
+    items = {i["id"]: i for i in _all(daemon)}
+    assert "what_code" not in items.pop(bare)
+    assert {i["kind"]: i["what_code"]["code"] for i in items.values()} == {
+        "run": "alone.run.review",
+        "schedule": "alone.look.nothing",
+        "memory": "alone.memory.kept",
+        "action": "alone.act.to",
+    }
+    for item in items.values():
+        assert english(item["what_code"]) == item["what"]
 
 
 # --- the night's work -------------------------------------------------------------------------------
