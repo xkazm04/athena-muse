@@ -59,7 +59,7 @@ export const plain: Look = {
     </svg>
   ),
   Card: ({ thing, measured, says, lit, picked }) => (
-    <div style={{ boxSizing: "border-box", width: "100%", height: "100%", padding: "16px 18px", borderRadius: 14, background: "color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 16%, var(--lm-bg2))", border: `1px ${thing.state === "draft" ? "dashed" : "solid"} color-mix(in oklab, var(--lm-project, var(--lm-ink3)) ${picked ? 90 : 34}%, transparent)`, opacity: lit === "dim" ? 0.35 : 1, color: "var(--lm-ink)", overflow: "hidden" }}>
+    <div style={{ boxSizing: "border-box", width: "100%", height: "100%", padding: "15px 17px" /* with its border the 16 and 18 that were measured */, borderRadius: 14, background: "color-mix(in oklab, var(--lm-project, var(--lm-ink3)) 16%, var(--lm-bg2))", border: `1px ${thing.state === "draft" ? "dashed" : "solid"} color-mix(in oklab, var(--lm-project, var(--lm-ink3)) ${picked ? 90 : 34}%, transparent)`, opacity: lit === "dim" ? 0.35 : 1, color: "var(--lm-ink)", overflow: "hidden" }}>
       {says === "nothing" ? null : says === "name" ? (
         <b style={{ font: `600 ${measured.alone.size}px/1.16 var(--lm-heading)` }}>{thing.name}</b>
       ) : (

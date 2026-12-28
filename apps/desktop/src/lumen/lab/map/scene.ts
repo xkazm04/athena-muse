@@ -68,7 +68,10 @@ const FEW = 0.12;
 
 export function sceneOf(lab: Lab, reach: Reach): Scene {
   const weight = (id: string) => reach.weight.get(id) ?? 0;
-  const points = lab.points.filter((p) => p.state !== "out");
+  const areas = lab.areas.filter((a) => a.state !== "out");
+  // what stood in an area that was taken out has no ground any more
+  const standing = new Set(areas.map((a) => a.id));
+  const points = lab.points.filter((p) => p.state !== "out" && standing.has(p.area));
   const most = Math.max(3, Math.ceil(points.length * FEW));
   const heavy = new Set(points.filter((p) => weight(p.id) >= MUCH).sort((a, b) => weight(b.id) - weight(a.id)).slice(0, most).map((p) => p.id));
   const areaOf = new Map(points.map((p) => [p.id, p.area]));
@@ -117,13 +120,15 @@ export function sceneOf(lab: Lab, reach: Reach): Scene {
   }
   for (const [at, row] of hangs) hangs.set(at, [...row].sort((a, b) => Number(things.get(a)!.kind === "idea") - Number(things.get(b)!.kind === "idea") || weight(b) - weight(a) || size(b) - size(a) || (nth.get(a) ?? 0) - (nth.get(b) ?? 0)));
   const walk = (at: string): string[] => (hangs.get(at) ?? []).flatMap((id) => [id, ...walk(id)]);
-  const ties = lab.links
+  // a tie that was written twice is one line
+  const once = new Map(lab.links.map((l) => [`${l.point}>${l.on}`, l]));
+  const ties = [...once.values()]
     .filter((l) => things.has(l.point) && things.has(l.on) && l.point !== l.on)
     .map((l) => ({ id: `${l.point}>${l.on}`, from: l.point, to: l.on, why: l.why, branch: things.get(l.point)!.under === l.on, cross: things.get(l.point)!.area !== things.get(l.on)!.area }));
   return {
     name: lab.name,
     sentence: lab.sentence,
-    areas: lab.areas.filter((a) => a.state !== "out").map((a) => ({ id: a.id, name: a.name, about: a.about, hue: a.hue, things: walk(a.id) })),
+    areas: areas.map((a) => ({ id: a.id, name: a.name, about: a.about, hue: a.hue, things: walk(a.id) })),
     things,
     ties,
     hangs,

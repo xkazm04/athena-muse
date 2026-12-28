@@ -1,12 +1,277 @@
 /* A design on the canvas: what every look shares. Colours come from palettes.css; an area's from its hue. */
 
+[data-lumen] .lm-lm-all {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
 [data-lumen] .lm-lm-thing {
   outline: none;
   cursor: pointer;
 }
 
+/* where the keyboard is */
+[data-lumen] .lm-lm-thing:focus-visible {
+  outline: calc(3px / var(--lm-zoom, 1)) solid var(--lm-a1);
+  outline-offset: calc(4px / var(--lm-zoom, 1));
+  border-radius: var(--lm-r-sm);
+}
+
 [data-lumen] .lm-lm-name,
 [data-lumen] .lm-lm-head {
-  pointer-events: none;
   white-space: nowrap;
+}
+[data-lumen] .lm-lm-name {
+  pointer-events: none;
+}
+[data-lumen] .lm-lm-head {
+  cursor: grab;
+}
+
+/* what was put somewhere lies over what was arranged there, and what is carried over all */
+[data-lumen] .lm-lm-thing[data-put] {
+  z-index: var(--lm-z-in);
+}
+[data-lumen] .lm-lm-thing[data-carried] {
+  z-index: var(--lm-z-scan);
+}
+
+/* in line with a neighbour: one fine line through both */
+[data-lumen] .lm-lm-guide {
+  position: absolute;
+  inset-block-start: 0;
+  pointer-events: none;
+  background: var(--lm-a1);
+}
+
+/* ---- over the canvas, in its own size ---- */
+[data-lumen] .lm-lm-frame {
+  position: absolute;
+  inset-block-start: 0;
+  pointer-events: none;
+  border: 1px solid var(--lm-a1);
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
+}
+/* one of several picked, or about to be: ringed by the map, however faint a look draws it */
+[data-lumen] .lm-lm-thing:is([data-caught], [data-among]) {
+  outline: calc(2px / var(--lm-zoom, 1)) solid var(--lm-a1);
+  outline-offset: calc(3px / var(--lm-zoom, 1));
+}
+
+[data-lumen] .lm-lm-bar {
+  position: absolute;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink);
+  white-space: nowrap;
+}
+[data-lumen] .lm-lm-bar > span {
+  padding-inline: 8px 6px;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lm-bar button {
+  display: inline-grid;
+  place-content: center;
+  min-inline-size: 30px;
+  block-size: 30px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--lm-r-xs);
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+[data-lumen] .lm-lm-bar button:hover {
+  background: var(--lm-raised);
+}
+[data-lumen] .lm-lm-sign {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-lumen] .lm-lm-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* what fits what one looks for, and the one of them one stands at */
+[data-lumen] .lm-lm-thing[data-hit] {
+  outline: calc(2px / var(--lm-zoom, 1)) solid var(--lm-warn);
+  outline-offset: calc(3px / var(--lm-zoom, 1));
+}
+[data-lumen] .lm-lm-thing[data-hit="now"] {
+  outline-width: calc(4px / var(--lm-zoom, 1));
+}
+[data-lumen] .lm-lm-find {
+  transform: translateX(-50%);
+}
+[data-lumen] .lm-lm-find button {
+  padding-inline: 0;
+}
+[data-lumen] .lm-lm-find input {
+  inline-size: 220px;
+  block-size: 30px;
+  padding-inline: 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+[data-lumen] .lm-lm-find input::placeholder {
+  color: var(--lm-ink3);
+}
+[data-lumen] .lm-lm-find > span {
+  min-inline-size: 84px;
+  text-align: end;
+}
+
+[data-lumen] .lm-lm-corner {
+  inset-block-start: auto;
+}
+[data-lumen] .lm-lm-corner button {
+  padding-inline: 6px;
+}
+[data-lumen] .lm-lm-corner .lm-lm-percent {
+  min-inline-size: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the way back, and to what was changed behind an edge */
+[data-lumen] :is(.lm-lm-back, .lm-lm-edge) {
+  position: absolute;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-lumen] .lm-lm-edge {
+  max-inline-size: 280px;
+  border-color: var(--lm-project, var(--lm-a1));
+}
+[data-lumen] .lm-lm-edge > .lm-lm-sign {
+  flex: none;
+}
+[data-lumen] .lm-lm-edge > b {
+  flex: none;
+  font-weight: inherit;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lm-edge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* heard, not seen */
+[data-lumen] .lm-lm-twin {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  contain: strict;
+  white-space: nowrap;
+}
+
+/* the area a new thought goes to */
+[data-lumen] .lm-lm-goes {
+  pointer-events: none;
+  border-radius: var(--lm-r);
+  outline: calc(2px / var(--lm-zoom, 1)) solid var(--lm-project, var(--lm-a1));
+  outline-offset: calc(10px / var(--lm-zoom, 1));
+  background: color-mix(in oklab, var(--lm-project, var(--lm-a1)) 9%, transparent);
+}
+
+/* the field one writes in: over everything on the ground */
+[data-lumen] .lm-lm-write {
+  z-index: var(--lm-z-bp);
+}
+[data-lumen] .lm-lm-field {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid var(--lm-a1);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-lm-field textarea {
+  field-sizing: content;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  resize: none;
+  user-select: text;
+}
+[data-lumen] .lm-lm-field textarea::placeholder {
+  color: var(--lm-ink3);
+}
+[data-lumen] .lm-lm-field__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lm-field__foot > span {
+  flex: 1 1 auto;
+}
+[data-lumen] .lm-lm-field__foot button {
+  min-block-size: 28px;
+  padding-inline: 10px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-xs);
+  background: transparent;
+  font: inherit;
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+[data-lumen] .lm-lm-field__foot button:hover {
+  background: var(--lm-raised);
+}
+
+/* while something is carried or drawn, nothing stands in its way */
+[data-lumen] .lm-cv[data-hand] .lm-lm-bar {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lm-all * {
+    transition: none;
+    animation: none;
+  }
 }
