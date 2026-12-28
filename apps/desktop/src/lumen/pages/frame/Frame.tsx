@@ -1,9 +1,22 @@
-// The closed frame a page of hers runs in, and the only way it talks to the window. It asks the shell for the
-// page with a ticket; the records, the page's authority and Undo stay out here. W1.4 builds it; nothing shows
-// it yet.
+// The closed frame a page of hers runs in, and the only way it talks to the window (docs/features/pages.md, "What holds
+// a page"). It asks for a ticket, the shell opens the page with it once, and from then on they talk over the private line.
+// The page is read as a stranger's: the records, what it may change and Undo stay out here, an entry counts once for a
+// press the browser vouches for, and what would leave is shown on a card of the window's own (Over.tsx).
 
-import type { FC } from "react";
-import type { PageActBody, PageActed, PageRecord, PageShowBody, PageTakeBody, PageVersion } from "../../../lib/contract";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
+import * as api from "../../../lib/api";
+import { DaemonError } from "../../../lib/daemon";
+import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
+import { semicolon } from "../../locale/format";
+import { t, useLocale } from "../../locale/t";
+import { refusal } from "../../locale/said";
+import { hangs, pulse, type Pulse } from "./alive";
+import { addressOf, dressOf, scaleNow, showBody } from "./door";
+import { keepKeyboard, type Keyboard } from "./guard";
+import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type What } from "./line";
+import { Careful, Leaves, PastOf, Propose } from "./Over";
+import { tryWalls, useWalls } from "./walls";
+import "./frame.css";
 
 /** What a page would like to send somebody: she shows it, and nothing leaves by itself. */
 export interface Proposal {
@@ -18,18 +31,308 @@ export interface Proposal {
 export interface FrameProps {
   space: string;
   version: PageVersion;
+  /** What the project keeps: the frame names its fields and knows which keep somebody safe. */
+  own: OwnSet;
   /** The light, and on a trial which copy and which day. */
   show: PageShowBody;
-  /** What changed out here since it was shown (a sentence, what she carried on, an Undo): laid in at once. */
+  /** What changed out here since it was shown (a sentence, what she carried on, an Undo): laid in at once, or as soon as
+   *  nobody types on the page. A new object each time. */
   fresh?: { rows: PageRecord[]; removed: string[] };
+  /** Her words of the day, when they changed since it was shown. */
+  says?: PageWord[];
+  /** Today, when it changed since it was shown. */
+  day?: string;
   /** One press on the page; rejects with the reason when it was not kept. */
   onAct: (act: PageActBody) => Promise<PageActed>;
   onUndo: () => void;
   onAsk: (words: string, about: string[]) => void;
+  /** Keeps the words, as the person left them, in "To take away". The card itself, Copy and `done` are the frame's. */
   onPropose: (proposal: Proposal) => Promise<"kept" | "copied" | "not_sent">;
   onOut: (file: PageTakeBody) => Promise<void>;
-  /** It has not answered for a while: the version before is shown. */
+  /** Takes one line of a record's past back; without it the frame asks the service itself. */
+  onBack?: (change: number) => Promise<PageActed>;
+  /** It has not answered twice: the version before is shown. */
   onStuck: () => void;
 }
 
-export const Frame: FC<FrameProps> = () => null;
+/** How long a page may take to open: the service puts it together and the shell brings it. */
+const DOOR_MS = 15_000;
+/** How long a line about what happened stands. */
+const NOTE_MS = 9000;
+
+type Card =
+  | { is: "careful"; body: PageActBody; asks: Asked[]; done: (yes: boolean) => void }
+  | { is: "propose"; id: number; proposal: Proposal; press: number }
+  | { is: "out"; id: number; leaving: Leaving }
+  | { is: "past"; of: string; title: string; x: number; y: number; last?: { field: string; day: string }; changes: PageChange[] | null };
+
+export const Frame: FC<FrameProps> = (props) => {
+  const { space, version, own, show, fresh, says, day } = props;
+  const locale = useLocale();
+  const box = useRef<HTMLDivElement>(null), at = useRef<HTMLIFrameElement>(null);
+  const line = useRef<Line | null>(null), keyboard = useRef<Keyboard | null>(null);
+  const [round, setRound] = useState(0);
+  const [state, setState] = useState<"opening" | "open" | "closed">("opening");
+  const [why, setWhy] = useState("");
+  const [note, setNote] = useState("");
+  const [cards, setCards] = useState<Card[]>([]);
+  const walls = useWalls();
+  const strange = version.by === "file", mayOpen = !strange || walls.state === "hold";
+  const trial = show.trial !== undefined || show.later !== undefined;
+  const latest = useRef(props);
+  latest.current = props;
+
+  const put = useCallback((card: Card) => setCards((all) => [...all.filter((c) => c.is !== "past"), card]), []);
+  const drop = useCallback((card: Card) => {
+    keyboard.current?.allow();
+    setCards((all) => all.filter((c) => c !== card));
+  }, []);
+  const answer = useCallback((id: number, what: What, acted?: PageActed) => line.current?.send({ type: "answer", id, what, ...(acted ? { rows: acted.rows, removed: acted.removed } : {}) }), []);
+  const refused = useCallback((e: unknown) => setNote(t("frame.not_kept", { reason: refusal(e, t("frame.not_kept.other")) })), []);
+
+  useEffect(() => {
+    if (!note) return;
+    const gone = setTimeout(() => setNote(""), NOTE_MS);
+    return () => clearTimeout(gone);
+  }, [note]);
+
+  useEffect(() => {
+    if (strange) void tryWalls();
+  }, [strange]);
+
+  /** One act after the other, in the order of the presses; what keeps somebody safe is asked about first. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const act = useCallback((body: PageActBody, asks: Asked[]): Promise<PageActed | null> => {
+    const ask = (about: Asked[]) => new Promise<boolean>((done) => put({ is: "careful", body, asks: about, done }));
+    const write = async (): Promise<PageActed | null> => {
+      let sure = false;
+      if (asks.length) {
+        if (!(await ask(asks))) return null;
+        sure = true;
+      }
+      try {
+        return await latest.current.onAct(sure ? { ...body, sure: true } : body);
+      } catch (e) {
+        // the service knows of a careful field the page did not name
+        const left = carefulIn(latest.current.own, body);
+        if (sure || !(e instanceof DaemonError) || e.status !== 409 || !left.length || !(await ask(left))) throw e;
+        return latest.current.onAct({ ...body, sure: true });
+      }
+    };
+    const next = queue.current.then(write);
+    queue.current = next.catch(() => {});
+    return next;
+  }, [put]);
+
+  // ---- one look at the page: a ticket, a frame, a line -------------------------------------------------------------
+  const { n } = version;
+  useEffect(() => {
+    const frame = at.current, holder = box.current;
+    if (!frame || !holder || !mayOpen) return;
+    let over = false, alive: Pulse | null = null, door = 0;
+    const presses = new Presses();
+    const closed = (reason: string) => {
+      if (over) return;
+      setWhy(reason);
+      setState("closed");
+    };
+    const stuck = () => {
+      if (over) return;
+      if (hangs(`${space}:${n}:${trial}`)) {
+        setNote(t("frame.stopped"));
+        latest.current.onStuck();
+      } else setNote(t("frame.again"));
+      setRound((r) => r + 1); // a frame and an address of its own: the process that loops goes with the old one
+    };
+    const wish = async (m: Heard & { press: number }, go: () => void) => {
+      if (await presses.take(m.press, "wish")) go();
+      else {
+        answer(m.id, "not_sent");
+        setNote(t("frame.not_kept", { reason: t("frame.not_kept.press") }));
+      }
+    };
+    const hear = (m: Heard) => {
+      if (over) return;
+      alive?.beat();
+      if (m.type === "stray") return keyboard.current?.stray(m.key);
+      if (trial) return; // nothing that is done on a trial goes anywhere
+      switch (m.type) {
+        case "press":
+          return presses.heard(m.n);
+        case "act":
+          return void (async () => {
+            try {
+              if (!(await presses.take(m.press, "act"))) {
+                answer(m.id, "not_sent");
+                return setNote(t("frame.not_kept", { reason: t("frame.not_kept.press") }));
+              }
+              const { put: rows, keep, remove } = m;
+              const acted = await act({ n, ...(m.says ? { says: m.says } : {}), ...(rows.length ? { put: rows } : {}), ...(keep.length ? { keep } : {}), ...(remove.length ? { remove } : {}) }, m.asks);
+              answer(m.id, acted ? "kept" : "not_sent", acted ?? undefined);
+            } catch (e) {
+              answer(m.id, "not_sent");
+              refused(e);
+            }
+          })();
+        case "undo":
+          return void wish(m, () => latest.current.onUndo());
+        case "ask":
+          return void wish(m, () => {
+            latest.current.onAsk(m.words, m.about);
+            answer(m.id, "sent");
+          });
+        case "propose":
+          return void wish(m, () => put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } }));
+        case "out":
+          return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
+        case "past": {
+          const card: Card = { is: "past", of: m.of, title: m.title, x: m.x, y: m.y, ...(m.last ? { last: m.last } : {}), changes: null };
+          put(card);
+          api.pageChanges(space, m.of).then(
+            (changes) => !over && setCards((all) => all.map((c) => (c === card ? { ...card, changes } : c))),
+            (e: unknown) => !over && (drop(card), refused(e)),
+          );
+        }
+      }
+    };
+    setState("opening");
+    setCards([]);
+    const mine = lineTo(frame, hear, () => {
+      clearTimeout(door);
+      alive = pulse(stuck);
+      setState("open");
+      for (const f of waiting.current.splice(0)) mine.send({ type: "carried", ...f });
+    });
+    line.current = mine;
+    const keys = keepKeyboard(frame, (yours) => mine.send({ type: "yours", yours }));
+    keyboard.current = keys;
+    const wanted = latest.current;
+    waiting.current = [];
+    void api.showPage(space, showBody(holder, wanted.show, n, wanted.own.language)).then(
+      (ticket) => {
+        if (over) return;
+        door = window.setTimeout(() => closed(t("frame.unopened.later")), DOOR_MS);
+        frame.src = addressOf(ticket);
+      },
+      (e: unknown) => closed(refusal(e, t("frame.not_kept.other"))),
+    );
+    return () => {
+      over = true;
+      clearTimeout(door);
+      alive?.end();
+      keys.end();
+      mine.end();
+      line.current = keyboard.current = null;
+    };
+    // a new light, new words or a new day are laid in without opening the page again
+  }, [space, n, trial, show.trial, show.later, round, mayOpen, act, answer, drop, put, refused]);
+
+  // ---- what changes out here while it is open ------------------------------------------------------------------------
+  const waiting = useRef<{ rows: PageRecord[]; removed: string[] }[]>([]);
+  useEffect(() => {
+    if (!fresh) return;
+    if (state === "open") line.current?.send({ type: "carried", rows: fresh.rows, removed: fresh.removed });
+    else waiting.current.push(fresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each change
+  }, [fresh]);
+  useEffect(() => {
+    if (says) line.current?.send({ type: "says", words: says });
+  }, [says]);
+  useEffect(() => {
+    if (day) line.current?.send({ type: "day", day });
+  }, [day]);
+  const [scale, setScale] = useState(scaleNow);
+  useLayoutEffect(() => {
+    const paint = () => {
+      setScale(scaleNow());
+      if (box.current) line.current?.send({ type: "look", look: show.look, dress: dressOf(box.current) });
+    };
+    paint();
+    const seen = new MutationObserver(paint);
+    seen.observe(document.documentElement, { attributes: true, attributeFilter: ["data-palette", "data-type-scale", "data-motion", "data-theme", "style"] });
+    return () => seen.disconnect();
+  }, [show.look]);
+
+  // ---- the cards of the window's own ------------------------------------------------------------------------------------
+  const [card] = cards;
+  const kept = async (c: Extract<Card, { is: "propose" }>, what: "kept" | "copied") => {
+    answer(c.id, what);
+    const { done, what: named } = c.proposal;
+    if (!done) return;
+    const [kind, key, fields] = done;
+    try {
+      const acted = await act({ n, says: named, put: [{ kind, key, fields }] }, []);
+      if (acted) line.current?.send({ type: "records", rows: acted.rows, removed: acted.removed });
+    } catch (e) {
+      refused(e);
+    }
+  };
+  const back = async (change: number) => {
+    const acted = await (props.onBack ? props.onBack(change) : api.undoOnPage(space, change));
+    line.current?.send({ type: "records", rows: acted.rows, removed: acted.removed });
+  };
+
+  const covered = !!card && card.is !== "past";
+  useLayoutEffect(() => {
+    if (at.current) at.current.inert = covered;
+  }, [covered, round]);
+
+  const turned = document.documentElement.dir === "rtl";
+  return (
+    <div ref={box} className="lm-page" data-state={mayOpen ? state : "closed"} data-locale={locale}>
+      {mayOpen ? (
+        <iframe
+          key={`${space}:${n}:${show.trial ?? ""}:${show.later ?? ""}:${round}`}
+          ref={at}
+          className="lm-page__in"
+          title={version.promise.question}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          style={scale === 1 ? undefined : { inlineSize: `${100 / scale}%`, blockSize: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: turned ? "100% 0" : "0 0" }}
+        />
+      ) : (
+        <p className="lm-page__shut" role="status">
+          {walls.state === "open"
+            ? t("frame.walls.open", { ways: walls.ways.map((w) => t(w === "net" ? "frame.walls.way.net" : "frame.walls.way.key")).join(semicolon()) })
+            : walls.state === "unsure"
+              ? t("frame.walls.unsure")
+              : t("frame.walls.trying")}
+        </p>
+      )}
+      {mayOpen && state === "opening" ? <p className="lm-page__opening" role="status">{t("frame.opening")}</p> : null}
+      {mayOpen && state === "closed" ? (
+        <div className="lm-page__shut" role="alert">
+          <p>{t("frame.unopened", { reason: why })}</p>
+          <button type="button" className="lm-btn" onClick={() => setRound((r) => r + 1)}>
+            {t("frame.retry")}
+          </button>
+        </div>
+      ) : null}
+      {card?.is === "careful" ? <Careful key="c" own={own} body={card.body} asks={card.asks} onAnswer={(yes) => (drop(card), card.done(yes))} /> : null}
+      {card?.is === "propose" ? (
+        <Propose key={card.id} proposal={card.proposal} onKeep={props.onPropose} onDone={(what) => void kept(card, what)} onClose={(told) => (told || answer(card.id, "not_sent"), drop(card))} />
+      ) : null}
+      {card?.is === "out" ? (
+        <Leaves key={card.id} leaving={card.leaving} region={own.region} onKeep={async (file) => (await props.onOut(file), answer(card.id, "kept"), setNote(t("frame.out.kept", { name: file.name })), drop(card))} onClose={() => (answer(card.id, "not_sent"), drop(card))} />
+      ) : null}
+      {card?.is === "past" ? (
+        <PastOf key={`${card.of}:${card.x}`} card={card} at={{ x: card.x * scale, y: card.y * scale }} own={own} onBack={back} onMove={async (says_, field, to) => {
+          const [kind, ...key] = card.of.split(":");
+          const acted = await act({ n, says: says_, put: [{ kind: kind!, key: key.join(":"), fields: { [field]: to } }] }, []);
+          if (acted) line.current?.send({ type: "records", rows: acted.rows, removed: acted.removed });
+        }} onClose={() => drop(card)} />
+      ) : null}
+      <p className="lm-page__note" role="status" hidden={!note}>{note}</p>
+    </div>
+  );
+};
+
+/** The careful fields an act touches, for when the service asks about one the page did not name. */
+function carefulIn(own: OwnSet, body: PageActBody): Asked[] {
+  const careful = (kind: string) => own.kinds.find((k) => k.key === kind)?.fields.filter((f) => f.careful) ?? [];
+  const named = (of: string) => of.split(":").slice(1).join(":");
+  return [
+    ...(body.put ?? []).flatMap((r) => careful(r.kind).filter((f) => (r.fields && f.key in r.fields) || r.empty?.includes(f.key)).map((f) => ({ of: `${r.kind}:${r.key}`, title: "", field: f.key, held: undefined }))),
+    ...(body.remove ?? []).flatMap((of) => careful(of.split(":")[0]!).slice(0, 1).map((f) => ({ of, title: "", field: f.key, held: undefined }))),
+  ].map((a) => ({ ...a, title: a.title || (own.kinds.find((k) => a.of.startsWith(`${k.key}:`))?.name ?? named(a.of)) }));
+}

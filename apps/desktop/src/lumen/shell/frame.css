@@ -8,7 +8,7 @@
   inset: 0;
   display: grid;
   grid-template-rows: var(--lm-bar) minmax(0, 1fr) var(--lm-dock);
-  overflow: hidden;
+  overflow: clip; /* `hidden` could still be scrolled, by a page that scrolls to something inside itself */
   isolation: isolate;
   background: var(--lm-bg);
   color: var(--lm-ink);

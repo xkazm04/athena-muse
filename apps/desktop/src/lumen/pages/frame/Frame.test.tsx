@@ -1,0 +1,214 @@
+// The frame in the window: what it does with what a page says, and the cards it lays over it. The page itself is a line
+// held by the test; a real one stands in tests/pages/bridge.test.mjs and in the running app (scripts/frame.mjs).
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../../lib/api";
+import { DaemonError } from "../../../lib/daemon";
+import type { OwnSet, PageActed, PageVersion } from "../../../lib/contract";
+import { Frame, type FrameProps } from "./Frame";
+import type { Told } from "./line";
+
+const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"] };
+const own: OwnSet = { ...kept.own, kinds: kept.own.kinds.map((k) => (k.key === "exam" ? { ...k, fields: k.fields.map((f) => (f.key === "move_by" ? { ...f, careful: true as const } : f)) } : k)) };
+const version: PageVersion = { n: 4, day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
+const acted: PageActed = { change: 7, rows: [], removed: [], figures: [], lists: [], passed: [] };
+
+let active = true;
+beforeEach(() => {
+  active = true;
+  Object.defineProperty(navigator, "userActivation", { value: { get isActive() { return active; } }, configurable: true });
+  vi.spyOn(api, "showPage").mockResolvedValue("a".repeat(48));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+async function open(more: Partial<FrameProps> = {}) {
+  const props: FrameProps = {
+    space: "sp_1", version, own, show: { look: "dark" },
+    onAct: vi.fn(async () => acted), onUndo: vi.fn(), onAsk: vi.fn(), onPropose: vi.fn(async () => "kept" as const), onOut: vi.fn(async () => {}), onStuck: vi.fn(), ...more,
+  };
+  const view = render(<Frame {...props} />);
+  const frame = await waitFor(() => {
+    const f = view.container.querySelector("iframe")!;
+    expect(f.getAttribute("src")).toContain("design.");
+    return f;
+  });
+  const c = new MessageChannel(), told: Told[] = [];
+  c.port1.onmessage = (m) => void told.push(m.data as Told);
+  const door = new MessageEvent("message", { data: { athena: 1, type: "door", bridge: 1 }, origin: "null", source: frame.contentWindow });
+  Object.defineProperty(door, "ports", { value: [c.port2] });
+  act(() => void window.dispatchEvent(door));
+  let id = 0, n = 0;
+  const say = async (m: object) => {
+    await act(async () => {
+      c.port1.postMessage({ id: ++id, ...m });
+      await new Promise((done) => setTimeout(done, 30));
+    });
+    return id;
+  };
+  const press = async (m: object) => (await say({ type: "press", n: ++n }), say({ ...m, press: n }));
+  const answers = () => told.filter((t) => t.type === "answer");
+  return { props, view, frame, say, press, told, answers };
+}
+const put = { type: "act", put: [{ kind: "exam", key: "law", fields: { done: 8 } }] };
+
+describe("the frame", () => {
+  it("holds a page without an origin, at the address of its ticket, and sends what it wears", async () => {
+    const { frame } = await open();
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
+    expect(frame.getAttribute("src")).toBe(`http://design.${"a".repeat(48)}.localhost:${window.location.port}/`);
+    expect(frame.title).toBe(kept.promise.question);
+    const [space, body] = vi.mocked(api.showPage).mock.calls[0]!;
+    expect([space, body.n, body.look]).toEqual(["sp_1", 4, "dark"]);
+  });
+  it("says why it did not open, and tries again when asked", async () => {
+    vi.mocked(api.showPage).mockRejectedValue(new DaemonError(400, "bad_request", "that version is gone"));
+    render(<Frame {...{ space: "s", version, own, show: { look: "dark" }, onAct: vi.fn(), onUndo: vi.fn(), onAsk: vi.fn(), onPropose: vi.fn(), onOut: vi.fn(), onStuck: vi.fn() }} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("that version is gone");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(api.showPage).toHaveBeenCalledTimes(2));
+  });
+  it("keeps one act for one press, with the version it was pressed on, and tells the page", async () => {
+    const { props, press, say, answers } = await open();
+    const id = await press({ ...put, says: "Read 8 pages" });
+    expect(props.onAct).toHaveBeenCalledWith({ n: 4, says: "Read 8 pages", put: put.put });
+    expect(answers()).toEqual([{ type: "answer", id, what: "kept", rows: [], removed: [] }]);
+    await say({ ...put, press: 1 });
+    expect(props.onAct).toHaveBeenCalledTimes(1);
+    expect(answers().at(-1)).toMatchObject({ what: "not_sent" });
+    expect(screen.getByText(/nobody pressed for it/)).toBeTruthy();
+  });
+  it("keeps nothing when the browser does not vouch for the press", async () => {
+    const { props, press } = await open();
+    active = false;
+    await press(put);
+    await act(() => new Promise((done) => setTimeout(done, 300)));
+    expect(props.onAct).not.toHaveBeenCalled();
+  });
+  it("says why something was not kept, and the page takes it back", async () => {
+    const { press, answers } = await open({ onAct: vi.fn().mockRejectedValue(new DaemonError(409, "conflict" as never, "a later entry changed the same")) });
+    await press(put);
+    expect(answers().at(-1)).toMatchObject({ what: "not_sent" });
+    expect(screen.getByText(/a later entry changed the same/)).toBeTruthy();
+  });
+  it("does nothing with what is done on a trial", async () => {
+    const { props, press } = await open({ show: { look: "dark", trial: "one" } });
+    for (const m of [put, { type: "undo" }, { type: "ask", words: "x" }, { type: "propose", what: "x", to: "y", words: "z", checks: [] }]) await press(m);
+    expect([props.onAct, props.onUndo, props.onAsk].map((f) => vi.mocked(f).mock.calls.length)).toEqual([0, 0, 0]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("lays in what changed outside, a new day and a new light, without opening the page again", async () => {
+    const { props, view, told } = await open();
+    view.rerender(<Frame {...props} fresh={{ rows: [], removed: ["exam:law"] }} day="2027-01-12" show={{ look: "light" }} />);
+    await waitFor(() => expect(told.map((t) => t.type)).toEqual(expect.arrayContaining(["carried", "day", "look"])));
+    expect(api.showPage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("before something that keeps somebody safe changes", () => {
+  const careful = { type: "act", put: [{ kind: "exam", key: "law", fields: { move_by: "2027-01-20" } }], asks: [{ of: "exam:law", title: "Law", field: "move_by", held: "2027-01-13" }] };
+  it("asks in the window's own words, and keeps it only after a yes", async () => {
+    const { props, press, answers } = await open();
+    await press(careful);
+    const card = screen.getByRole("alertdialog");
+    expect(within(card).getByRole("listitem").textContent).toMatch(/Law.*last day to withdraw.*13 Jan.*20 Jan|Law.*January 13.*January 20/s);
+    expect(props.onAct).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Yes, change it" })));
+    expect(props.onAct).toHaveBeenCalledWith(expect.objectContaining({ sure: true }));
+    await waitFor(() => expect(answers().at(-1)).toMatchObject({ what: "kept" }));
+  });
+  it("leaves it on Escape", async () => {
+    const { props, press, answers } = await open();
+    await press(careful);
+    await act(async () => void fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" }));
+    await waitFor(() => expect(answers().at(-1)).toMatchObject({ what: "not_sent" }));
+    expect(props.onAct).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+  it("asks also when only the service knows, and never twice", async () => {
+    const onAct = vi.fn().mockRejectedValueOnce(new DaemonError(409, "conflict" as never, "asked first")).mockResolvedValue(acted);
+    const { press } = await open({ onAct });
+    await press({ ...careful, asks: [] });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Yes, change it" })));
+    expect(onAct.mock.calls.map(([a]) => (a as { sure?: true }).sure)).toEqual([undefined, true]);
+  });
+});
+
+describe("what would leave", () => {
+  const mail = { type: "propose", what: "Ask to move the exam", to: "the exam office", words: "Dear all", checks: ["The last day is 13 January"], done: ["exam", "law", { move: "asked" }] };
+  it("a message is hers to write and the person's to send: words, checks, Copy, and nothing was sent", async () => {
+    const copy = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: copy }, configurable: true });
+    const { props, press, answers } = await open();
+    const id = await press(mail);
+    const card = screen.getByRole("dialog", { name: "Ask to move the exam" });
+    for (const words of ["the exam office", "The last day is 13 January", /Nothing was sent/]) expect(within(card).getByText(words)).toBeTruthy();
+    fireEvent.change(within(card).getByRole("textbox"), { target: { value: "Dear office" } });
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Copy" })));
+    expect(copy).toHaveBeenCalledWith("Dear office");
+    expect(within(card).getByRole("status").textContent).toMatch(/Copied. Nothing was sent/);
+    expect(props.onAct).toHaveBeenCalledWith({ n: 4, says: "Ask to move the exam", put: [{ kind: "exam", key: "law", fields: { move: "asked" } }] });
+    await waitFor(() => expect(answers()[0]).toEqual({ type: "answer", id, what: "copied" }));
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Keep in To take away" })));
+    expect(props.onPropose).toHaveBeenCalledWith(expect.objectContaining({ words: "Dear office" }));
+    expect(props.onAct).toHaveBeenCalledTimes(1); // noted once
+  });
+  it("closed without either, nothing is noted", async () => {
+    const { props, press, answers } = await open();
+    await press(mail);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    await waitFor(() => expect(answers().at(-1)).toMatchObject({ what: "not_sent" }));
+    expect(props.onAct).not.toHaveBeenCalled();
+  });
+  it("a calendar is shown as days before it is kept", async () => {
+    const { props, press } = await open();
+    await press({ type: "out", as: "calendar", name: "Study plan", days: [{ title: "Law", day: "2027-01-12", time: "08:00" }, { title: "Rest", day: "2027-01-13" }] });
+    const card = screen.getByRole("dialog");
+    expect(within(card).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringMatching(/12.*08:00Law/), expect.stringMatching(/13.*all dayRest/)]);
+    expect(props.onOut).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Keep the file" })));
+    expect(props.onOut).toHaveBeenCalledWith(expect.objectContaining({ name: "Study plan", kind: "calendar", body: expect.stringContaining("DTSTART:20270112T080000") }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("an empty one says so and cannot be kept", async () => {
+    const { press } = await open();
+    await press({ type: "out", as: "table", name: "Nobody", head: ["a"], rows: [] });
+    expect(screen.getByText("There is nothing in it.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Keep the file" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("the past of a record", () => {
+  const changes = [{ n: 9, day: "2027-01-11", by: "person" as const, words: "Law: seen", touched: ["exam:law"] }, { n: 3, day: "2027-01-10", by: "athena" as const, words: "Law was drafted", touched: ["exam:law"] }];
+  it("says what was done, when and by whom, and takes the last thing back", async () => {
+    vi.spyOn(api, "pageChanges").mockResolvedValue(changes);
+    const undo = vi.spyOn(api, "undoOnPage").mockResolvedValue(acted);
+    const { say } = await open();
+    await say({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50 });
+    const card = await screen.findByRole("dialog", { name: /What was done with Law/ });
+    await waitFor(() => expect(within(card).getAllByRole("listitem").map((l) => l.querySelector("small")!.textContent)).toEqual([expect.stringMatching(/11.*you$/), expect.stringMatching(/10.*Athena$/)]));
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Not after all" })));
+    expect(undo).toHaveBeenCalledWith("sp_1", 9);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("moves a tick of today to yesterday", async () => {
+    vi.spyOn(api, "pageChanges").mockResolvedValue(changes);
+    const { say, props } = await open();
+    await say({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50, last: { field: "date", day: "2027-01-11" } });
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: "It was yesterday" })));
+    expect(props.onAct).toHaveBeenCalledWith({ n: 4, says: "Law: it was yesterday", put: [{ kind: "exam", key: "law", fields: { date: "2027-01-10" } }] });
+  });
+});
+
+describe("a page from somebody else", () => {
+  it("stays closed where it was not tried whether it is held in", async () => {
+    render(<Frame {...{ space: "s", version: { ...version, by: "file" as const }, own, show: { look: "dark" }, onAct: vi.fn(), onUndo: vi.fn(), onAsk: vi.fn(), onPropose: vi.fn(), onOut: vi.fn(), onStuck: vi.fn() }} />);
+    expect((await screen.findByText(/came from somebody else and stays closed/)).textContent).toMatch(/could not try/);
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(api.showPage).not.toHaveBeenCalled();
+  });
+});
