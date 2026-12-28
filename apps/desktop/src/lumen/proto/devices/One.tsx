@@ -115,7 +115,7 @@ export default function One() {
               if (x.add ? !on : at) return null;
               const px = on ? w * COMES_AT : mirror ? w - edge - p.x : edge + p.x;
               const top = ly - (on ? nearH(x.form, h, COMES) : p.h);
-              return <Thread key={x.key} of={on ? "coming" : x.look} far={on ? (way?.far ?? 0) : 1} from={[hx, hy]} to={[px, top]} />;
+              return <Thread key={x.key} of={on ? "coming" : x.look} far={on ? (way?.far ?? 0) : 1} from={[hx, hy]} to={[px, top]} under={at ? 0 : said + CLEAR / 4} />;
             })}
           </svg>
           <ul className="lm-ppd-row" aria-label={t("pp.devices.list")} {...(at ? { inert: "" } : {})}>
@@ -206,9 +206,10 @@ function poseOf(w: number, h: number, bar: number, ly: number, at: "device" | "a
 }
 
 /** From her to one of them. It ends short of what has not been let in. */
-function Thread({ of, far, from: [x1, y1], to: [x2, y2] }: { of: Look; far: number; from: [number, number]; to: [number, number] }) {
+/** From her to one of them; it never rises above `under`, where the words and the answer are. */
+function Thread({ of, far, from: [x1, y1], to: [x2, y2], under }: { of: Look; far: number; from: [number, number]; to: [number, number]; under: number }) {
   const wide = Math.abs(x2 - x1);
-  const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}C${(x1 + (x2 - x1) * 0.3).toFixed(1)} ${(y1 - wide * 0.05).toFixed(1)} ${x2.toFixed(1)} ${(y2 - 30 - wide * 0.14).toFixed(1)} ${x2.toFixed(1)} ${(y2 - 5).toFixed(1)}`;
+  const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}C${(x1 + (x2 - x1) * 0.3).toFixed(1)} ${Math.max(under, y1 - wide * 0.05).toFixed(1)} ${x2.toFixed(1)} ${Math.max(under, y2 - 30 - wide * 0.14).toFixed(1)} ${x2.toFixed(1)} ${(y2 - 5).toFixed(1)}`;
   return (
     <g data-look={of}>
       {of === "coming" ? <path d={d} className="lm-ppd-ahead" /> : null}
