@@ -43,6 +43,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
+- **A page that breaks** takes only itself away: the bar, the dock and she stay. In its place one sentence says so, with
+  "Show it again" and "Go to Home"; what went wrong goes to the window's console (`shell/PageGuard.tsx`).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id, on
   Home with none: there it goes into the talk that stands on the page, and the box says so;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.

@@ -121,6 +121,11 @@ export const shell = {
   "bp.source": "Source",
   "bp.none": "None",
 
+  // a page that broke
+  "page.failed": "This page could not be shown just now.",
+  "page.failed.again": "Show it again",
+  "page.failed.home": "Go to Home",
+
   // the dock
   "ask.label": "Ask Athena",
   "ask.input": "Ask Athena",
