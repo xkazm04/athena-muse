@@ -26,6 +26,10 @@ afterwards what was decided without the person. The design is in `docs/concepts/
 4. **The reader is the project's own engine.** A second maker's model would read better, but it would get the
    person's code without a yes that names it (ADR 0032, 0135). So it is of another family than the worker where
    the project's engine is one. A scripted engine drafts a plan that says Simulated, and cannot sign one.
+   It gets what the planner and the agents get: the files the goal names, what the tests are for, and that a
+   build's tests are another agent's. It sends work back only for a fault, all of them at once. **Tests go back
+   twice at most:** a reader finds a finer wish every round, and a wrong test is found by the build anyway,
+   after which she has it written anew. The first real swarms on this repository showed all of this.
 5. **Athena alone writes the swarm's branch.** A piece starts from what is joined, and its tests and those of all
    joined pieces pass on the joined tree before it goes in.
 6. **Chapters are ordinary finished runs**, written in the transaction that ends the swarm, stacked as ADR 0102
