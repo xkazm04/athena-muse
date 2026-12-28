@@ -13,7 +13,7 @@ import { t } from "../locale/t";
 import { useKeyHandler } from "../shell/api";
 import { distanceKey } from "./Distance";
 import { landAt, landSheet } from "./land";
-import { isWrong, type Moment, openPlace, rankOf, type Where } from "./model";
+import { isWrong, type Moment, openPlace, placeName, rankOf, type Where } from "./model";
 import { frameOf } from "./poses";
 import { ASLEEP, busiestOf, type Chain, crestsOf, dayAt, type Field, FRONT, heightsOf, mostIn, rowsIn, spanOf } from "./ridge";
 import { Say } from "./Say";
@@ -55,7 +55,7 @@ export function rowsOf({ view, places, finds, moments, news, now }: Pick<HomePro
     return {
       id,
       where,
-      name: where?.name ?? t("places.core"),
+      name: placeName(where),
       days,
       began: Date.parse(space?.created ?? view.first ?? view.at),
       used: lastOf(days, space ? Date.parse(space.used ?? space.updated ?? space.created) : Math.max(0, ...was.map((m) => m.at)), now),

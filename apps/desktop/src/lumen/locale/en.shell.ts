@@ -121,6 +121,12 @@ export const shell = {
   "bp.source": "Source",
   "bp.none": "None",
 
+  // a page that broke
+  "page.failed.title": "Something went wrong here",
+  "page.failed": "This page could not be shown just now.",
+  "page.failed.again": "Show it again",
+  "page.failed.home": "Go to Home",
+
   // the dock
   "ask.label": "Ask Athena",
   "ask.input": "Ask Athena",
@@ -133,6 +139,10 @@ export const shell = {
   "ask.stopping": "Stopping…",
   "ask.stopped": "You stopped it here.",
   "ask.unreachable": "Athena's background service is not reachable",
+  "ask.unsent": "Not sent",
+  "ask.unsent.why": "Not sent, because she could not be reached",
+  "ask.unsent.again": "Send again",
+  "ask.unsent.drop": "Drop",
   "ask.lost": "The connection was lost before her reply finished. If she finishes it, it shows here.",
   "ask.lost.retry": "Fetch her reply",
   "ask.lost.unread": "Her reply is not in the conversation yet.",

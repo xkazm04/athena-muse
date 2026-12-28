@@ -8,6 +8,7 @@ import { go } from "../../testing/hands";
 import { engine } from "../../testing/made";
 import { openShell, type MainState } from "../../testing/shell";
 import { tidy } from "../../testing/tidy";
+import { useHomeKind } from "../home/kind";
 import { resetHome, useHome } from "../home/store";
 import { aHome, cafe, flat, homeIs, wait } from "../home/testing/homes";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
@@ -93,6 +94,17 @@ describe("her corner", () => {
     await go("#setup/tone");
     expect(corner()).toBeNull();
     expect(document.querySelector(".lm-her")).toBeNull();
+  });
+
+  it("leads from the page of panels to the living home they used last", async () => {
+    vi.mocked(api.chores).mockResolvedValue([]);
+    homeIs("far");
+    homeIs("panels");
+    await open("#home");
+    await act(async () => void fireEvent.click(her()));
+    expect(useHomeKind.getState().kind).toBe("far");
+    await waitFor(() => expect(document.querySelector('.lm-home[data-kind="far"]')).toBeTruthy());
+    expect(corner()).toBeNull();
   });
 
   it("is still a way home where she cannot be drawn", async () => {

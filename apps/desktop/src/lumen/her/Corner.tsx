@@ -6,6 +6,7 @@ import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNod
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { t } from "../locale/t";
+import { toHer } from "../home/kind";
 import { followHome, loadHome, useHome } from "../home/store";
 import { usePending } from "../shell/Dock";
 import { useComing } from "../shell/turn";
@@ -73,7 +74,10 @@ export function Corner({ children }: { children?: ReactNode }) {
   const click = () => {
     const talked = held.current?.talks;
     held.current = null;
-    if (!talked) navigate({ view: "home" });
+    if (talked) return;
+    // the page of panels is home already, and she is not on it
+    if (useMain.getState().route.view === "home") toHer();
+    else navigate({ view: "home" });
   };
 
   const how = [said || t("her.resting"), count ? t("her.waits", { n: count }) : ""].filter(Boolean).join(". ");

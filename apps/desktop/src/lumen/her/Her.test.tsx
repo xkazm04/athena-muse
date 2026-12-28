@@ -3,6 +3,11 @@ import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMain, useMain } from "../../main/store";
 import { tidy } from "../../testing/tidy";
+import * as api from "../../lib/api";
+import { go } from "../../testing/hands";
+import { openShell } from "../../testing/shell";
+import { homeIs } from "../home/testing/homes";
+import { resetShell } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
 import { Her } from "./Her";
 import type { HerHow } from "./scene";
@@ -14,6 +19,7 @@ const made = vi.hoisted(() => ({ all: [] as { how: HerHow; quiet: unknown }[], n
 vi.mock("./scene", () => ({ createHer: (how: HerHow) => made.next(how) }));
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 type Quiet = ReturnType<typeof quietHer>;
@@ -98,6 +104,31 @@ describe("she", () => {
     await comes();
     expect(all()).toHaveLength(0);
     expect(useHer.getState().her).toBeNull();
+  });
+});
+
+describe("she in the whole window", () => {
+  it("is kept while the setup stands, without a seat there, and never made twice; a window that opens in it waits with her", async () => {
+    vi.mocked(api.home).mockRejectedValue(new Error("not read here"));
+    vi.mocked(api.needs).mockResolvedValue({ needs: [] });
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.conversation).mockResolvedValue([]);
+    vi.mocked(api.chores).mockResolvedValue([]);
+    vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
+    resetShell();
+    homeIs("day");
+    await openShell("#setup");
+    await comes();
+    expect(all()).toHaveLength(0);
+    await go("#home");
+    await comes();
+    expect(last().quiet.her.seat).toBe("home");
+    await go("#setup");
+    await comes();
+    expect(last().quiet.her.seat).toBeNull();
+    await go("#home");
+    await comes();
+    expect(all().map(({ quiet }) => [quiet.told.gone, quiet.her.seat])).toEqual([[false, "home"]]);
   });
 });
 

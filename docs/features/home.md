@@ -26,7 +26,8 @@ distances, and going from one to the next moves the camera. The fourth is the pa
 | **Panels** | 4 | in the corner | The page of [the places](lumen-places.md), to compare |
 
 They are chosen in the middle of the bar or by the keys; between the first three the wheel goes nearer and further. *Today*
-opens until another one is chosen. The choice is kept on this computer.
+opens until another one is chosen. The choice is kept on this computer. The keyboard's place goes along: to the
+kind that was pressed, and from the cross of a reply to the question box.
 
 **One thing** shows the most urgent thing that needs the person, and nothing else. What kind of thing it is rises out of the
 lines beside her: a sealed letter to send, a page to sign, a door ajar for what may have happened, a question mark, an
@@ -64,7 +65,8 @@ stands outside. The twelve hours that were are drawn, the twelve that come are d
 - The one used last stands in front. Where a chain arrives at today stands its name, with a bead for each thing that waits,
   how much is new, and what she does there now, did last, found or does next. Of one where nothing goes on, since when it is
   quiet: the last day its hills show. Of a need, until when it is kept.
-- What belongs to no project ("Core") has a chain too, once there is any of it. A closed project has one only while
+- What belongs to no project has a chain too, once there is any of it. It is called "You and Athena" and opens the whole
+  [talk](partner.md). A closed project has one only while
   something waits there. So all the beads together are the number she says.
 - A project nobody has touched for 28 days, in which nothing waits and nothing comes, is asleep. It lies flat at the
   horizon, and "19 asleep" leads to all of them.
@@ -90,6 +92,9 @@ that opened by itself, or a visit that never came home, passes over nothing.
 
 A place they have been in on this visit has nothing new any more, until something comes after they left it. On the first
 visit nothing is new.
+
+What she answered in the talk outside any project is no news either once they have read it: her reply was put away or left, or it
+stood whole on another page or on the panels.
 
 ### What the bar says
 
@@ -126,6 +131,7 @@ It is where friends will be managed.
 - **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
   (Escape), with what it was about, what she did and what she offers. "Everything we said" leads to the whole talk, on the
   panels. She speaks first only when check-ins are on; that line hangs there too.
+  Asked here and answered while they were on another page, it hangs here when they are back, unless it stood whole there.
 - **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
   "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
 - **When it cannot be read again** the page stays as it was and says from when it is, with Try again.
@@ -142,7 +148,7 @@ form and the light the person chose. The line of the first meeting begins there.
 
 - **She shows how she is, in light and in a word:** resting, listening, working, speaking, stuck. The number on her is how
   much waits, the same as at Home. A screen reader hears all of it as the button's name.
-- **A click leads home. Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
+- **A click leads home,** from the panels to the kind of Home the person used last. **Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
   the field. Nothing is sent by it.
 - **Her replies come from her.** A floating one stands above her, and at rest on her line. With replies in the header or in
   the corner they stand there, as chosen.
@@ -158,7 +164,8 @@ form and the light the person chose. The line of the first meeting begins there.
 - `scene.ts` puts the stage of the first meeting (`meeting/stage/`) on a clock that stops. One canvas moves from seat to seat.
   `rest.ts` decides when she moves at all. `heard.ts` takes a copy of the sound of a reply for her lips and the line.
 - `doing.ts` is the one place that says which of the five words is true. `store.ts` is where a page finds her.
-- `Her.tsx` stands in the frame and tells her what the person chose. `Seat.tsx` is the empty element a page gives her,
+- `Her.tsx` stands in the frame and tells her what the person chose. She is made once: on the setup, which has no seat for
+  her, she is kept and nothing of her is drawn. `Seat.tsx` is the empty element a page gives her,
   `Corner.tsx` the button in the dock.
 
 `apps/desktop/src/lumen/home/` is Home. `Home.tsx` is the page around the kinds, `Distance.tsx` the switch and `kind.ts` what

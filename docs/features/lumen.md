@@ -43,9 +43,14 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
+- **A page that breaks** takes only itself away: the bar, the dock and she stay. In its place one sentence says so, with
+  "Show it again" and "Go to Home"; what went wrong goes to the window's console (`shell/PageGuard.tsx`).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id, on
   Home with none: there it goes into the talk that stands on the page, and the box says so;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+  What is typed and not sent stays, for each project and for the talk outside any, until the window closes.
+  A sentence that never reached her goes back into the box; where something else is written there already, it
+  waits over the box with Send again and Drop.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person
   stopped it.
@@ -65,7 +70,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
   line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
-  with the whole reply as a tooltip. She stands at the start of the dock herself
+  with the whole reply as a tooltip (her own page has no dock: there they float). She stands at the start of the dock herself
   ([her corner](home.md#her-corner-on-every-other-page)): a floating reply that looks at nothing stands above her, and
   replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
@@ -134,6 +139,7 @@ its turn, and what a hand is on goes first:
   quarter of a second has her made ready before she is called.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.
+- Where this computer cannot draw her she says so, once, and that what is chosen here is kept.
 - A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
   shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
 - Her films are unpacked in a worker, three at a time, the one under the hand first (`meeting/seats/unpack.ts`), and what she is
@@ -158,7 +164,7 @@ Settings at that speed). In Settings what follows is now one fade and not 223 sm
 **What decides which colour (ADR 0122).** The palette alone sets the ground, the ink and every colour that means
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
 wears what her form brings (ADR 0126: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
-own. Her form is the light behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear
+own. Her form is the light behind the page: the three lights, the dots and the scrollbars. A project's pages wear
 the project's colour instead of both.
 
 ## One look, worn per situation
