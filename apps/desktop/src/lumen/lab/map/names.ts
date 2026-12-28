@@ -103,7 +103,10 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
   const known = (id: string) => at.boxes.has(id) && sizes.has(id) && scene.things.has(id);
   const lands = scene.areas.flatMap((a) => (at.areas.has(a.id) ? [{ id: a.id, box: boxToScreen(camera, view, at.areas.get(a.id)!.box) }] : []));
   // a name over another area's things would be read as one of them
-  const label = (id: string, rank: number, away?: number): Label => ({ id, shuns: lands.filter((l) => l.id !== scene.things.get(id)!.area).map((l) => l.box), of: at.boxes.get(id)!, ...names.get(id)!, rank, ...(away === undefined ? {} : { away }) });
+  const label = (id: string, rank: number, away?: number): Label => {
+    const area = scene.things.get(id)!.area;
+    return { id, home: lands.find((l) => l.id === area)?.box, shuns: lands.filter((l) => l.id !== area).map((l) => l.box), of: at.boxes.get(id)!, ...names.get(id)!, rank, ...(away === undefined ? {} : { away }) };
+  };
   const heads = headsAt({ see, scene, at, marked, look, letters });
   const taken: Box[] = [...heads.values()];
   taken.push(grow(boxToScreen(camera, view, at.heart), -0.1 * Math.min(at.heart.w, at.heart.h) * camera.z));

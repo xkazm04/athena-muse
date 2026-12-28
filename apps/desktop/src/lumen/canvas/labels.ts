@@ -15,6 +15,8 @@ export interface Label extends Size {
   or?: Size;
   /** Boxes on the screen it stays out of with its middle while there is room elsewhere: what is not its own. */
   shuns?: readonly Box[];
+  /** Where it is at home though one of those lies there too: areas may overlap. */
+  home?: Box;
   /** Px between it and what it names at most; no number: as far as it takes. */
   away?: number;
 }
@@ -35,11 +37,13 @@ export function within(b: Box, { size, insets: i }: View): Box {
   return { ...b, x: b.x + by(b.x, b.w, i.left + EDGE, size.w - i.right - EDGE), y: b.y + by(b.y, b.h, i.top + EDGE, size.h - i.bottom - EDGE) };
 }
 
-/** The nearest place to its thing where it touches nothing, in the first of its shapes that finds one. */
+/** The nearest place to its thing where it touches nothing, in the first of its shapes that finds one. When each would lie
+ *  over what is not its own, the shape that stays nearest: farther away it would be read as the name of something else. */
 function nearest(l: Label, own: Box, v: View, boxes: readonly Box[]): Box | null {
   const shapes = l.or ? [l, l.or] : [l];
   const inside = (p: Spot, b: Box) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
-  for (const { w, h, shuns } of l.shuns?.length ? [...shapes.map((s) => ({ ...s, shuns: l.shuns! })), ...shapes.map((s) => ({ ...s, shuns: [] }))] : shapes.map((s) => ({ ...s, shuns: [] as readonly Box[] }))) {
+  const astray = (p: Spot, shuns: readonly Box[]) => !(l.home && inside(p, l.home)) && shuns.some((b) => inside(p, b));
+  const look = ({ w, h }: Size, shuns: readonly Box[]): { box: Box; far: number } | null => {
     let best: Box | null = null;
     let least = Infinity;
     const [x, y] = [own.x + (own.w - w) / 2, own.y + (own.h - h) / 2];
@@ -48,13 +52,20 @@ function nearest(l: Label, own: Box, v: View, boxes: readonly Box[]): Box | null
       for (let j = -TRIES; j <= TRIES; j++) {
         const box = within({ x: x + i * sx, y: y + j * sy, w, h }, v);
         const far = Math.hypot(box.x - x, box.y - y);
-        if (far >= least || (l.away !== undefined && !meet(grow(own, l.away + 1), box)) || boxes.some((b) => meet(b, box, GAP)) || shuns.some((b) => inside({ x: box.x + w / 2, y: box.y + h / 2 }, b))) continue;
+        if (far >= least || (l.away !== undefined && !meet(grow(own, l.away + 1), box)) || boxes.some((b) => meet(b, box, GAP)) || astray({ x: box.x + w / 2, y: box.y + h / 2 }, shuns)) continue;
         best = box;
         least = far;
       }
-    if (best) return best;
-  }
-  return null;
+    return best && { box: best, far: least };
+  };
+  if (l.shuns?.length)
+    for (const shape of shapes) {
+      const found = look(shape, l.shuns);
+      if (found) return found.box;
+    }
+  const all = shapes.flatMap((s) => look(s, []) ?? []);
+  if (!l.shuns?.length) return all[0]?.box ?? null;
+  return all.sort((a, b) => a.far - b.far)[0]?.box ?? null;
 }
 
 /** Where the middle of each label stands in the world, for those that have room. `was`: those that stood there before get
