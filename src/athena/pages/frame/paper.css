@@ -1,0 +1,24 @@
+/* A sheet of paper that leaves: A4, read from two steps away, on any printer. It stands in a room of its own (a shadow
+ * root, bridge.js), so a page's own styles do not reach it. The plain elements are dressed; the rest is the page's. */
+@page { size: A4; margin: 0; }
+:host { all: initial; display: block; }
+.sheet {
+  --face: "Geist", "Noto Kufi Arabic", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  --ink: #14181f; --ink-2: #4d5563; --rule: #d5d9e0; --wash: #f1f3f6; --accent: #1d4f91; --warn: #a14c00; --bad: #a3202f;
+  --sky: #1d5a94; --amber: #94560a; --rose: #a83252; --mint: #1b6d49; --violet: #5a45ad; --sand: #6d5a33;
+  box-sizing: border-box; display: flex; flex-direction: column; width: 794px; min-height: 1123px; padding: 60px 62px 48px;
+  background: #fff; color: var(--ink); font: 400 17px/1.4 var(--face); print-color-adjust: exact;
+}
+.sheet:lang(ar) { line-height: 1.6; }
+.sheet *, .sheet *::before, .sheet *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 44px; font-weight: 600; line-height: 1.06; letter-spacing: -.032em; }
+h2 { font-size: 24px; font-weight: 600; letter-spacing: -.018em; }
+h3 { font-size: 19px; font-weight: 600; }
+:lang(ar) :is(h1, h2) { letter-spacing: 0; line-height: 1.4; }
+small { font-size: 14px; color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: start; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+th, td { padding: 9px 10px; border-block-end: 1px solid var(--rule); vertical-align: top; }
+.a-foot { margin-block-start: auto; padding-block-start: 22px; font-size: 14px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 20px; }

@@ -221,6 +221,7 @@ def page(
     boot = {
         **(more or {}),
         **{"own": own, "records": records, "today": day, "began": began, "look": look, "language": language},
+        "paper": _part("paper.css"),
     }
     # strict, all of it: otherwise a stack or `caller` hands her code the functions in here
     ours = "\n".join(('"use strict";', first, _part("rules.js"), _part("bridge.js"), beside))
