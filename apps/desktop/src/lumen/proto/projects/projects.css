@@ -109,7 +109,7 @@
   text-underline-offset: 0.22em;
 }
 
-[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects__refused, .lm-pp-projects__nothing) {
+[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects__refused) {
   margin: 4px 0 0;
   font-size: var(--lm-fs-home-text);
   line-height: 1.4;
@@ -129,12 +129,7 @@
   margin-inline: var(--lm-pp-edge);
 }
 
-[data-lumen] .lm-pp-projects__nothing {
-  margin: auto;
-  font-size: var(--lm-fs-home-say);
-}
-
-[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects__nothing, .lm-pp-projects-talk__read, .lm-pp-projects-talk__whose, .lm-pp-projects-talk__foot) button {
+[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects-talk__whose, .lm-pp-projects-talk__foot) button {
   color: var(--lm-mt-cool);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -170,7 +165,7 @@
   border-color: var(--lm-mt-you);
 }
 
-[data-lumen] :is(.lm-pp-projects__begin, .lm-pp-projects__quiet) {
+[data-lumen] .lm-pp-projects__begin {
   padding: 7px 0;
   font-size: var(--lm-fs-home-text);
   line-height: 1.3;
@@ -184,7 +179,7 @@
   color: var(--lm-mt-you);
 }
 
-[data-lumen] :is(.lm-pp-projects__begin, .lm-pp-projects__quiet):hover {
+[data-lumen] .lm-pp-projects__begin:hover {
   color: var(--lm-mt-ink);
 }
 
