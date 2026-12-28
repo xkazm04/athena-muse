@@ -106,6 +106,8 @@ class Daemon:
     """The product's server on a folder of its own, `back` days before today."""
 
     def __init__(self, stage: Stage, folder: Path, calls: Path, back: int, card: Path | None = None) -> None:
+        if back < 0:
+            raise ValueError("a simulated day is never after today")
         self.data = folder / "data"
         self.data.mkdir(parents=True, exist_ok=True)
         (self.data / "daemon.json").unlink(missing_ok=True)  # an earlier one's address
@@ -192,7 +194,7 @@ class Play:
                 continue
             card = self.raw if day == 0 and "sentence" not in self.data["done"] else None
             self.work.mkdir(parents=True, exist_ok=True)
-            self.d = Daemon(self.stage, self.work, self.folder / "calls.jsonl", day - 1, card)
+            self.d = Daemon(self.stage, self.work, self.folder / "calls.jsonl", 1 - day, card)
             try:
                 record.write(paper, self.day0() if day == 0 else self.day1())
             finally:
