@@ -174,13 +174,13 @@ function Work({ project }: { project: SpaceSummary }) {
       ? { state: "loading", wait: t("openwork.runs.reading") }
       : runsLoad.state === "problem"
         ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
-        : runs.length || note || lastNight || swarm.line
+        : runs.length || note || lastNight || swarm.line || swarm.questions
           ? { state: "ready" }
           : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
     body:
-      runs.length || note || lastNight || swarm.line ? (
+      runs.length || note || lastNight || swarm.line || swarm.questions ? (
         <div className="ow-stack">
-          {swarm.line}
+          {swarm.questions ? swarm.questions.body : swarm.line}
           {lastNight ? <LastNight report={lastNight} runs={runs} /> : null}
           {note}
           {runs.length ? <RunsBody runs={runs} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}

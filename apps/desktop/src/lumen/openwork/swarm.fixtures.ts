@@ -219,7 +219,7 @@ export const RESEARCH: Swarm = {
   signed: at("09:00"),
   ended: at("09:40"),
   pieces: [
-    piece("pc_r1", "ch_r", { kind: "look_up", title: "Tills with a printer of their own", done_when: "Each claim has an address and the exact words.", status: "joined", tries: [done("try_r1", "09:01", "09:20", 210_000, { checks: undefined })] }),
+    piece("pc_r1", "ch_r", { kind: "look_up", title: "Tills with a printer of their own", done_when: "Each claim has an address and the exact words.", status: "joined", tries: [done("try_r1", "09:01", "09:20", 210_000, { checks: undefined, reason: "Not kept, because the words it quotes are not on https://tills.example/x: \"Every till prints.\"", review: { verdict: "accept", remarks: "Both claims are carried by their quotes." } })] }),
   ],
   chapters: [{ id: "ch_r", title: "What there is", what: "The tills that print by themselves.", findings: ["rec_1", "rec_2", "rec_3"] }],
   devices: [],

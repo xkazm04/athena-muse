@@ -8,9 +8,10 @@ import type { AgentRun, Goal, Roadmap, SpaceSummary, Swarm, SwarmAnswer, SwarmCh
 import { reasonOf, useMain } from "../../main/store";
 import { clockOf, lengthOf, numberFormat, stampOf } from "../locale/format";
 import { said } from "../locale/said";
-import { t, useLocale } from "../locale/t";
+import { isolated, t, useLocale } from "../locale/t";
 import { focusPanel, openSheet, sign, unsign } from "../shell/state";
 import type { PanelDef } from "../shell/types";
+import { Ask, Findings } from "./question";
 import { PieceRow } from "./swarmpiece";
 import { Computers, Limits, planItem, planSignId, TestWays, tokenWords, type Change } from "./swarmplan";
 import { accepted, atWork, going, isIn, kept, pieceNamed, shownOf, stoppable, swarmOf, useSwarms, withoutPiece, type SwarmsHandle } from "./swarms";
@@ -42,6 +43,8 @@ export function standing(s: Swarm): string {
   return t(`swarm.is.${s.status}`);
 }
 
+const NO_RUNS: readonly AgentRun[] = [];
+
 const whyOf = (s: Swarm): string => (s.reason ? said(s.reason, s.reason_code) : "");
 
 export function useSwarmPanel({
@@ -49,17 +52,19 @@ export function useSwarmPanel({
   plan,
   closed,
   settings,
-  runs,
+  runs = NO_RUNS,
 }: {
   project: SpaceSummary;
   /** null while the roadmap is not read. */
   plan: Roadmap | null;
   closed: boolean;
   settings?: readonly UsageSetting[];
-  /** null while the runs are not read. */
-  runs: readonly AgentRun[] | null;
-}): { panel: PanelDef; line: ReactNode; ofGoal: (goal: Goal) => GoalSwarm | null } {
-  const handle = useSwarms(project.id, !!plan?.folder);
+  /** null while the runs are not read; left out where nothing runs. */
+  runs?: readonly AgentRun[] | null;
+}): { panel: PanelDef; line: ReactNode; ofGoal: (goal: Goal) => GoalSwarm | null; questions?: PanelDef } {
+  // without a folder there is nothing to build in: a swarm looks something up instead
+  const asks = !!plan && !plan.folder;
+  const handle = useSwarms(project.id, !!plan);
   const { load, reload, took } = handle;
   const [picked, setPicked] = useState<string | null>(null);
   const [giving, setGiving] = useState<string | null>(null);
@@ -125,21 +130,65 @@ export function useSwarmPanel({
   const panel: PanelDef = {
     id: SWARM,
     title: t("swarm.title"),
-    sub: shown?.title,
+    sub: shown ? isolated(shown.title) : undefined,
     tag: shown && simulated ? t("swarm.simulated") : undefined,
     spare: true,
     ...(load.state === "problem"
       ? { state: "error", problem: load.reason, retry: reload }
       : shown
         ? { state: "ready" }
-        : load.state === "reading" && plan?.folder
+        : load.state === "reading" && plan
           ? { state: "loading", wait: t("swarm.reading") }
-          : { state: "empty", empty: t("swarm.none") }),
+          : { state: "empty", empty: t(asks ? "swarm.question.none" : "swarm.none") }),
     body: shown ? <Watched key={shown.id} swarm={shown} handle={handle} closed={closed} runs={runs} /> : undefined,
     more: shown ? () => <Beside key={shown.id} swarm={shown} handle={handle} closed={closed} settings={settings} others={list.filter((s) => s.id !== shown.id)} pick={setPicked} again={again} /> : undefined,
   };
 
-  return { panel, line: line(load, list, reload, open), ofGoal };
+  const above = line(load, list, reload, open);
+  const questions: PanelDef | undefined = asks
+    ? {
+        id: "questions",
+        title: t("swarm.question"),
+        ...(load.state === "reading" ? { state: "loading", wait: t("swarm.reading") } : load.state === "none" ? { state: "empty", empty: t("swarm.question.none") } : { state: "ready" }),
+        body:
+          load.state === "ready" || load.state === "problem" ? (
+            <div className="ow-stack">
+              {above}
+              {load.state === "ready" && !closed && !list.some(going) ? (
+                <Ask
+                  space={project.id}
+                  able={load.data}
+                  asked={(swarm) => {
+                    took(swarm);
+                    open(swarm);
+                  }}
+                />
+              ) : null}
+              <Over swarms={list.filter((s) => !going(s))} open={open} none={load.state === "ready" && !list.length && closed} />
+            </div>
+          ) : undefined,
+      }
+    : undefined;
+  return { panel, line: above, ofGoal, questions };
+}
+
+/** What was looked up before, the newest first. */
+function Over({ swarms, open, none }: { swarms: readonly Swarm[]; open: (s: Swarm) => void; none: boolean }) {
+  if (!swarms.length) return none ? <p className="ow-none">{t("swarm.question.none")}</p> : null;
+  return (
+    <ul className="ow-list ow-asked">
+      {swarms.map((s) => (
+        <li key={s.id}>
+          <button type="button" className="lm-link" aria-label={t("swarm.others.open", { name: s.title })} onClick={() => open(s)}>
+            <span dir="auto">{s.title}</span>
+          </button>
+          <small>
+            {stampOf(s.created)} · {standing(s)}
+          </small>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Above the runs: the swarm that goes, or that its list could not be read. One that is over is found on its goal,
@@ -246,7 +295,8 @@ function Watched({ swarm: s, handle, closed, runs }: { swarm: Swarm; handle: Swa
           <section key={c.id} className="ow-chapter">
             <h4 dir="auto">{t("swarm.chapter", { n: i + 1, title: c.title })}</h4>
             {c.what ? (
-              <p className="ow-meta" dir="auto">
+              // with findings it is the answer, no longer what the chapter was to be
+              <p className={c.findings?.length ? "ow-line" : "ow-meta"} dir="auto">
                 {c.what}
               </p>
             ) : null}
@@ -301,16 +351,7 @@ function Question({ swarm: s, closed, busy, answer }: { swarm: Swarm; closed: bo
 
 /** What became of a chapter: its run's own card, or the findings it kept. */
 function Handed({ space, chapter: c, went, runs }: { space: string; chapter: SwarmChapter; went: boolean; runs: readonly AgentRun[] | null }) {
-  const navigate = useMain((s) => s.navigate);
-  if (c.findings?.length)
-    return (
-      <>
-        <p className="ow-line">{t("swarm.over.findings", { n: c.findings.length })}</p>
-        <button type="button" className="ow-mini" onClick={() => navigate({ view: "memory", id: space })}>
-          {t("swarm.over.findings.open")}
-        </button>
-      </>
-    );
+  if (c.findings?.length) return <Findings space={space} ids={c.findings} />;
   if (!c.run) return <p className="ow-meta">{t(went ? "swarm.over.not" : "swarm.over.empty")}</p>;
   if (!runs) return <p className="ow-warn">{t("swarm.over.notRead")}</p>;
   const run = runs.find((r) => r.id === c.run);

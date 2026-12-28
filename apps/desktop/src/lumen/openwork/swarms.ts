@@ -64,7 +64,7 @@ export interface SwarmsHandle {
   took: (swarm: Swarm) => void;
 }
 
-/** The swarms of a project; `on` false (no folder, nothing to work on) reads nothing. */
+/** The swarms of a project; `on` false (nobody can start one from here) reads nothing. */
 export function useSwarms(id: string, on: boolean): SwarmsHandle {
   const { load, reload, put, look } = useMirrored<Swarms>(id, () => api.swarms(id), t("swarm.problem"), on);
   const moves = load.state === "ready" && load.data.swarms.some((s) => MOVES.has(s.status));
@@ -110,6 +110,9 @@ export function swarmOf(swarms: readonly Swarm[], goal: Goal): Swarm | undefined
 export const shownOf = (swarms: readonly Swarm[], picked: string | null): Swarm | undefined => swarms.find((s) => s.id === picked) ?? swarms.find(going) ?? swarms[0];
 
 // ---------- how far it is ----------
+
+/** It answers a question: nothing in it is built, tested or merged. */
+export const looksUp = (s: Swarm): boolean => s.pieces.length > 0 && s.pieces.every((p) => p.kind === "look_up");
 
 /** What still counts: a dropped piece is told on its own. */
 export const kept = (s: Swarm): SwarmPiece[] => s.pieces.filter((p) => p.status !== "dropped");

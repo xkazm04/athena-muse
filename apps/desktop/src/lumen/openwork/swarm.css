@@ -157,10 +157,15 @@
   color: var(--lm-bad);
 }
 
-[data-lumen] .ow-beside .ow-list .lm-link {
+[data-lumen] :is(.ow-beside .ow-list, .ow-asked) .lm-link {
   align-self: flex-start;
   margin-inline-start: -4px;
   text-align: start;
+}
+
+/* the words a finding rests on are read, not a stamp */
+[data-lumen] .ow-findings small {
+  color: var(--lm-ink3);
 }
 
 [data-lumen] .ow-lines {

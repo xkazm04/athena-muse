@@ -38,7 +38,7 @@ The design is in `docs/concepts/swarms`, under Research.
 - A page behind a sign-in, a PDF, or a page made by scripts carries no claim, even when it is right.
 - What a page says can be wrong. A finding says that it stands there, and where.
 - The person signs the questions, because they go to the provider and into its search.
-- A paired computer takes no question. It would send its owner's network to pages the asking person chose.
+- A paired computer takes no question: what its owner agreed to there is work on one repository.
 - A project with a folder takes a goal and no question, so what a swarm does follows from the project.
 - **Open:** one look-up used about 82,000 tokens in both real tries (n=2, 2026-12-28), and 2 million are set
   aside for the first ones, as for a build.
