@@ -12,7 +12,7 @@ export const plain: Look = {
   id: "plain",
   name: "Plain",
   face: "var(--lm-sans)",
-  card: { width: { 0: 600, 1: 288, 2: 288 }, name: { 0: letters(32, 38, 600), 1: letters(18, 23, 600), 2: letters(18, 23, 560) }, text: letters(15, 21, 400), pad: { x: 18, y: 16 }, gap: 6, foot: 0, alone: { 0: [56, 50], 1: [34, 30, 28], 2: [34, 30, 28] } },
+  card: { width: { 0: 600, 1: 288, 2: 288 }, name: { 0: letters(32, 38, 600), 1: letters(18, 23, 600), 2: letters(18, 23, 560) }, text: { 0: letters(15, 21, 400), 1: letters(15, 21, 400), 2: letters(15, 21, 400) }, pad: { x: 18, y: 16 }, gap: 6, foot: 0, alone: { 0: [56, 50], 1: [34, 30, 28], 2: [34, 30, 28] } },
   head: { least: 0.38, most: 1 },
   headSize: (a) => ({ w: a.name.length * 30, h: 64, dx: 0, dy: -64 }),
   steps: { gap: 24, into: 0, level: 24, beside: 24, below: 26, apart: 60 },

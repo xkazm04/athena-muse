@@ -11,12 +11,12 @@ import type { Scene, Tier } from "../scene";
 import { coastOf } from "./islands/coast";
 import { BEARS, CARD, CITY, HEART, RING, STEPS, NAME_LEAST, NAME_MOST, arrange, linesIn, nameBox, nameLines, nameSize } from "./islands/plan";
 import { roadsOf } from "./islands/roads";
-import { WORDS } from "./islands/words";
+import { bearsWord, signOf, signWord, tiedWord } from "../signed";
 import "./islands.css";
 
 const letters = (size: number, line: number, weight: number) => ({ size, line, weight });
 const NAME: Readonly<Record<Tier, ReturnType<typeof letters>>> = { 0: letters(46, 52, 600), 1: letters(20, 26, 600), 2: letters(20, 26, 500) };
-const TEXT = letters(16, 24, 400);
+const TEXT: typeof NAME = { 0: letters(23, 33, 400), 1: letters(16, 24, 400), 2: letters(16, 24, 400) };
 
 const hued = (hue: number | null | undefined) => ({ "--lm-hue": hue ?? 0 }) as CSSProperties;
 
@@ -91,7 +91,7 @@ function routeOf(a: Box, b: Box): string {
   return `M${s.x} ${s.y}Q${(s.x + e.x) / 2 + dy * bend} ${(s.y + e.y) / 2 - dx * bend} ${e.x} ${e.y}`;
 }
 
-const sign = (lit: Lit): string | null => (lit === "on" ? WORDS.on : lit === "by" ? WORDS.by : null);
+const tied = (lit: Lit): string | null => (lit === "on" || lit === "by" ? tiedWord(lit) : null);
 
 export const islands: Look = {
   id: "islands",
@@ -99,8 +99,8 @@ export const islands: Look = {
   face: "var(--lm-sans)",
   card: { width: { 0: CITY, 1: CARD, 2: CARD }, name: NAME, text: TEXT, pad: { x: 20, y: 18 }, gap: 6, foot: 0, alone: { 0: [92, 88, 84], 1: [40, 36, 32], 2: [34, 30, 28] } },
   head: { least: NAME_LEAST, most: NAME_MOST },
-  headSize: (a) => {
-    const size = nameBox(a, 2);
+  headSize: (a, wide) => {
+    const size = nameBox(a, linesIn(a, wide));
     return { w: size.w, h: size.h, dx: 0, dy: -size.h };
   },
   arrange,
@@ -147,20 +147,20 @@ export const islands: Look = {
     const own = NAME[thing.tier];
     const size = says !== "name" ? own.size : thing.tier === 0 && distance !== "far" ? Math.min(measured.alone.size, CITY_MID) : measured.alone.size;
     const all = says === "all";
-    const state = signs.ghost ? WORDS.ghost[signs.ghost] : signs.clash ? WORDS.clash : signs.again ? WORDS.again : thing.kind === "idea" ? WORDS.idea : thing.state === "draft" ? WORDS.draft : signs.fresh ? WORDS.fresh : signs.asked ? WORDS.asked : null;
-    const kind = signs.ghost ? "ghost" : signs.clash ? "clash" : signs.again ? "again" : thing.kind === "idea" ? "idea" : thing.state === "draft" ? "draft" : signs.fresh ? "fresh" : signs.asked ? "asked" : undefined;
+    const sign = signOf(thing, signs);
+    const kind = signs.ghost && sign === signs.ghost ? "ghost" : sign;
     return (
       <div
         className="lm-isl-card"
         data-tier={thing.tier}
         data-says={says}
-        data-sign={kind}
+        data-sign={kind ?? undefined}
         data-ghost={signs.ghost ?? undefined}
         data-loose={thing.kind === "idea" || thing.state === "draft" || signs.ghost === "new" || undefined}
         data-idea={thing.kind === "idea" || undefined}
         data-lit={lit ?? undefined}
         data-picked={picked || undefined}
-        style={type({ "--lm-fs-isl-name": size, "--lm-fs-isl-serif": size * SERIF, "--lm-fs-isl-text": TEXT.size, "--isl-lead": own.line })}
+        style={type({ "--lm-fs-isl-name": size, "--lm-fs-isl-serif": size * SERIF, "--lm-fs-isl-text": TEXT[thing.tier].size, "--isl-said": TEXT[thing.tier].line, "--isl-lead": own.line })}
       >
         {says !== "nothing" && (
           <b className="lm-isl-card__name" dir="auto">
@@ -172,15 +172,15 @@ export const islands: Look = {
             {thing.text}
           </span>
         )}
-        {all && thing.tier === 0 && <span className="lm-isl-card__bears">{WORDS.bears(thing.weight)}</span>}
-        {kind && (all || !(kind === "draft" || kind === "idea")) && <span className="lm-isl-card__sign">{all ? state : null}</span>}
-        {all && sign(lit) && <span className="lm-isl-card__tied">{sign(lit)}</span>}
+        {all && thing.tier === 0 && <span className="lm-isl-card__bears">{bearsWord(thing.weight)}</span>}
+        {kind && (all || !(kind === "draft" || kind === "idea")) && <span className="lm-isl-card__sign">{all && sign ? signWord(sign) : null}</span>}
+        {all && tied(lit) && <span className="lm-isl-card__tied">{tied(lit)}</span>}
       </div>
     );
   },
-  Head: ({ area, place, count, quiet }) => (
+  Head: ({ area, place, count, part, quiet }) => (
     <div className="lm-isl-head" data-quiet={quiet || undefined} style={type({ "--lm-fs-isl-land": nameSize(area), "--lm-fs-isl-serif": nameSize(area) * 1.1, "--lm-fs-isl-count": COUNT_SIZE })} dir="auto">
-      {(linesIn(area, place.box.w) === 1 ? [area.name] : nameLines(area)).map((line, i, all) => (
+      {(linesIn(area, place.box.w * part) === 1 ? [area.name] : nameLines(area)).map((line, i, all) => (
         <span key={i}>
           {line}
           {i === all.length - 1 && <i>{count}</i>}
@@ -188,11 +188,11 @@ export const islands: Look = {
       ))}
     </div>
   ),
-  Heart: ({ scene, distance }) => (
+  Heart: ({ scene, distance, reads }) => (
     <div className="lm-isl-heart" data-distance={distance} style={type({ "--lm-fs-isl-title": titleSize(scene.name), "--lm-fs-isl-said": 28 })}>
       <Rose scene={scene} />
       <h2 dir="auto">{scene.name}</h2>
-      {distance !== "far" && scene.sentence && <p dir="auto">{scene.sentence}</p>}
+      {reads(28) && scene.sentence && <p dir="auto">{scene.sentence}</p>}
     </div>
   ),
   Name: ({ thing, size }) => (

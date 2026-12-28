@@ -32,7 +32,7 @@ describe("a card", () => {
   it("is high enough for all it says, and says a text that is its name only once", () => {
     for (const t of things) {
       const m = measureCard(t, style, measure);
-      expect(2 * style.pad.y + m.lines * style.name[t.tier].line + (m.textLines ? style.gap + m.textLines * style.text.line : 0)).toBeLessThanOrEqual(m.h);
+      expect(2 * style.pad.y + m.lines * style.name[t.tier].line + (m.textLines ? style.gap + m.textLines * style.text[t.tier].line : 0)).toBeLessThanOrEqual(m.h);
     }
     expect(measureCard({ ...a, name: "The same", text: "The same" }, style, measure).textLines).toBe(0);
   });
@@ -41,9 +41,9 @@ describe("a card", () => {
     for (const t of things) {
       const m = measureCard(t, style, measure);
       for (const z of [0.06, 0.2, 0.3, 0.43, 0.6, 0.8, 1, 2]) {
-        const says = saysAt(m, style, z);
+        const says = saysAt(m, z);
         if (says === "name") expect(m.alone.size * z).toBeGreaterThan(READABLE - 0.1);
-        if (says === "all") expect(style.text.size * z).toBeGreaterThan(READABLE - 0.1);
+        if (says === "all") expect(m.text * z).toBeGreaterThan(READABLE - 0.1);
         if (says === "nothing") expect(m.alone.size * z).toBeLessThan(READABLE);
       }
     }

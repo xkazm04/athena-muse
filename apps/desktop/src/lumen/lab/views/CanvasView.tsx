@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LabChange } from "../../../lib/contract";
 import { motionStilled } from "../../../ui/look";
-import { WORDS } from "../../../../bench/canvas/words";
+import { mapWords } from "../map/said";
 import type { Insets, Spot } from "../../canvas/types";
 import { give, settle } from "../ground";
 import { DOCK } from "../LabStage";
@@ -53,6 +53,8 @@ export function CanvasView(props: ViewProps) {
   const out = (ids: readonly string[]) => void onChange(ids.map((id): LabChange => takeOut(id)));
   const about = (ids: readonly string[]) => ids.forEach(onAbout);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- another language
+  const words = useMemo(() => mapWords(), [turn]);
   const rtl = document.documentElement.dir === "rtl";
   const side = docked ? DOCK + GAP : 0;
   const insets: Insets = useMemo(() => ({ top: 0, bottom: FOOT, left: rtl ? side : 0, right: rtl ? 0 : side }), [rtl, side]);
@@ -88,7 +90,7 @@ export function CanvasView(props: ViewProps) {
           face={face}
           turn={turn}
           label={lab.name}
-          words={WORDS}
+          words={words}
           picked={given.current}
           onPicked={heardPick}
           onOpen={onOpen}

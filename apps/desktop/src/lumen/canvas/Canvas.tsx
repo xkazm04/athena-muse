@@ -175,6 +175,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const { x, y } = toScreen(live.current, view.current, pin.at);
     const k = Math.min(pin.most, Math.max(pin.least, live.current.z));
     pin.el.style.transform = `translate(${x}px, ${y}px)${k === 1 ? "" : ` scale(${k})`}`;
+    // what keeps its own size on a pinned thing that grows
+    if (pin.least !== pin.most) pin.el.style.setProperty("--lm-pin", String(k));
   }, []);
   const write = useCallback(() => {
     const c = live.current;

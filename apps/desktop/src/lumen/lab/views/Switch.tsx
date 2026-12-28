@@ -48,7 +48,7 @@ export function Switch() {
         ))}
       </div>
       {TRYING && on === "canvas" ? (
-        <div className="lm-lab-switch" role="group" aria-label={LOOKS.map((l) => l.name).join(", ")}>
+        <div className="lm-lab-switch" role="group" data-tries="">
           {LOOKS.map(({ id, name }) => (
             <button key={id} type="button" data-look-to={id} aria-pressed={id === look} onClick={() => wear(id)}>
               {name}

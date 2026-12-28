@@ -2,6 +2,7 @@
 import { act, fireEvent, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
+import { marksOf } from "../model";
 import { aLab, aPoint } from "./testing/designs";
 import { mapOf, onAPage } from "./testing/map";
 
@@ -20,15 +21,23 @@ describe("the map, heard", () => {
   it("says its name with what is really on it, not with what is drawn", () => {
     const m = mapOf(lab);
     m.api().fly({ x: 9e5, y: 0, z: 1 }, { jump: true });
-    expect(m.getByRole("application").getAttribute("aria-label")).toBe("A design. 2 areas, 3 decisions, 1 ideas, 2 ties");
+    expect(m.getByRole("application").getAttribute("aria-label")).toBe("A design. 2 areas. 3 decisions. 1 idea. 2 ties");
   });
 
   it("says of a thing its name, its state, what it rests on, what rests on it and what it does not fit", () => {
     const m = mapOf(lab, { again: new Set(["o"]) });
-    expect(m.thing("x").getAttribute("aria-label")).toBe("Name of x. Kept. Does not fit with Name of o. What x says. On it rest Name of y, Name of o");
+    expect(m.thing("x").getAttribute("aria-label")).toBe("Name of x. Kept. Does not fit with Name of o. What x says. On it rest Name of y and Name of o");
     expect(m.thing("y").getAttribute("aria-label")).toContain("Draft. What y says. Rests on Name of x");
     expect(m.thing("o").getAttribute("aria-label")).toContain("To look at again");
-    expect(m.area("a").getAttribute("aria-label")).toBe("Area Money, 2 in it, 2 wait for you");
+    expect(m.area("a").getAttribute("aria-label")).toBe("Area Money, 2 decisions. 2 wait for you");
+  });
+
+  it("says what my question touches, and what an answer to it would do", () => {
+    const marks = { ...marksOf(lab, { asking: null, fresh: null }), asked: new Set(["x"]) };
+    const m = mapOf(lab, { marks, ghosts: new Map([["o", "out"]]) });
+    expect(m.getByRole("application").getAttribute("aria-label")).toMatch(/My question touches Name of x$/);
+    expect(m.thing("x").getAttribute("aria-label")).toContain("My question");
+    expect(m.thing("o").getAttribute("aria-label")).toContain("I would take this out");
   });
 
   it("is a list too, all of it in reading order, with the same acts and no stop for Tab", () => {
@@ -42,7 +51,7 @@ describe("the map, heard", () => {
     fireEvent.click(y.getByRole("button", { name: /^Name of y/ }));
     expect(onPicked).toHaveBeenLastCalledWith(["y"]);
     expect(document.activeElement).toBe(m.thing("y"));
-    fireEvent.click(y.getByRole("button", { name: "Open" }));
+    fireEvent.click(y.getByRole("button", { name: "Read" }));
     expect(onOpen).toHaveBeenCalledWith("y");
     fireEvent.click(y.getByRole("button", { name: "Take out" }));
     expect(onOut).toHaveBeenCalledWith(["y"]);

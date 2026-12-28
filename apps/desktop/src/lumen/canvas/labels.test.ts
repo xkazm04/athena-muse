@@ -10,14 +10,14 @@ const boxesOf = (labels: Label[], got: ReturnType<typeof roomy>) => labels.flatM
   const p = got.get(l.id);
   if (!p) return [];
   const s = toScreen(at, view, p);
-  return [{ x: s.x - l.w / 2, y: s.y - l.h / 2, w: l.w, h: l.h }];
+  return [{ x: s.x - p.w / 2, y: s.y - p.h / 2, w: p.w, h: p.h }];
 });
 
 describe("the names that have room", () => {
   it("stand over what they name, and one step aside where that is taken", () => {
     const labels = [label("a", 300, 300, { rank: 5 }), label("b", 310, 305), label("c", 320, 310)];
     const got = roomy(labels, at, view);
-    expect(got.get("a")).toEqual({ x: 320, y: 310 });
+    expect(got.get("a")).toEqual({ x: 320, y: 310, w: 120, h: 24 });
     const boxes = boxesOf(labels, got);
     expect(boxes).toHaveLength(3);
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(meet(a, b)).toBe(false);
@@ -28,6 +28,12 @@ describe("the names that have room", () => {
     expect(got.size).toBeLessThan(12);
     expect([...got.keys()]).toEqual(labels.slice(0, got.size).map((l) => l.id));
     for (const b of boxesOf(labels, got)) expect(meet(grow(labels[0]!.of, 1), b)).toBe(true);
+  });
+  it("stand on one line where two have no room", () => {
+    const taken = [{ x: 0, y: 240, w: 1000, h: 43 }, { x: 0, y: 317, w: 1000, h: 60 }];
+    const l = label("a", 300, 290, { h: 42, w: 90, or: { w: 170, h: 24 }, away: 0 });
+    expect(roomy([l], at, view, { taken }).get("a")).toMatchObject({ w: 170, h: 24 });
+    expect(roomy([{ ...l, or: undefined }], at, view, { taken }).size).toBe(0);
   });
   it("cover nothing that is taken, and lie whole in what is free", () => {
     const taken = [{ x: 280, y: 280, w: 100, h: 60 }];

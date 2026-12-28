@@ -39,7 +39,7 @@
 /* an area's colour in five strengths. The pure one leans to one grey in every area, so that none shines louder than the
  * others: ten at once stay one picture */
 [data-lumen] [data-look="islands"] :is([data-hue], .lm-isl-card) {
-  --isl-of: var(--lm-project, var(--lm-ink3));
+  --isl-of: var(--lm-area, var(--lm-ink3));
   --isl-c: color-mix(in oklab, var(--isl-of) 82%, var(--lm-ink3));
   --isl-land: color-mix(in oklab, var(--isl-of) 9%, var(--lm-bg2));
   --isl-field: color-mix(in oklab, var(--isl-of) 23%, var(--lm-bg2));
@@ -169,7 +169,7 @@
 }
 [data-lumen] .lm-isl-card__text {
   margin-block-start: 6px;
-  font: 400 var(--lm-fs-isl-text) / 24px var(--lm-sans);
+  font: 400 var(--lm-fs-isl-text) / var(--isl-said) var(--lm-sans);
   color: var(--lm-ink2);
 }
 /* on the strong ground of a city the quiet ink would be too quiet */
@@ -178,7 +178,7 @@
 }
 [data-lumen] .lm-isl-card__bears {
   margin-block-start: auto;
-  font: 500 var(--lm-fs-isl-text) / 24px var(--lm-sans);
+  font: 500 var(--lm-fs-isl-text) / var(--isl-said) var(--lm-sans);
   color: color-mix(in oklab, var(--isl-c) 70%, var(--lm-ink));
 }
 
@@ -199,10 +199,10 @@
   inset-block-start: -14px;
   inset-inline-end: 16px;
   min-inline-size: 64px;
-  block-size: 26px;
+  block-size: var(--isl-said);
   padding-inline: 10px;
   border-radius: 6px;
-  font: 500 var(--lm-fs-isl-text) / 26px var(--lm-sans);
+  font: 500 var(--lm-fs-isl-text) / var(--isl-said) var(--lm-sans);
   text-align: center;
   white-space: nowrap;
   color: var(--lm-bg);

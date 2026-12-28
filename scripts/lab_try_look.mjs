@@ -100,9 +100,15 @@ export async function open({ data, size = [1440, 900], theme = "dark", ports } =
     await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   };
   const end = async () => {
+    // asked to close it lets go of its folder; ended by force it holds it a while
+    await Promise.race([browser.send("Browser.close").catch(() => null), sleep(3000)]);
     endAll();
     await sleep(500);
-    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      console.log(`left behind: ${base}`);
+    }
   };
   return { d, page, go, said, end };
 }

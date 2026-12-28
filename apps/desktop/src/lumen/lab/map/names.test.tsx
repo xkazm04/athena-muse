@@ -3,9 +3,10 @@ import { act, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { mid } from "../../canvas/camera";
+import { branches } from "./looks/branches";
 import { farBox } from "./names";
 import { aLab, aPoint } from "./testing/designs";
-import { HIGH, WIDE, mapOf, onAPage } from "./testing/map";
+import { HIGH, WIDE, mapOf, onAPage, rest } from "./testing/map";
 
 onAPage();
 tidy();
@@ -42,5 +43,32 @@ describe.each([
     expect(left + n.w).toBeLessThanOrEqual(WIDE - insets.right - EDGE + 0.01);
     expect(top).toBeGreaterThanOrEqual(insets.top + EDGE - 0.01);
     expect(top + n.h).toBeLessThanOrEqual(HIGH - insets.bottom - EDGE + 0.01);
+  });
+});
+
+describe("what is to be looked at, from far away", () => {
+  const many = aLab({ points: ["x", "y", "z", "v", "w"].map((id) => aPoint(id, "a")) });
+  const looks = (ids: string[]) => mapOf(many, { again: new Set(ids), look: branches });
+  const tabs = (m: ReturnType<typeof looks>) => ["x", "y", "z", "v", "w"].filter((id) => m.thing(id).querySelector(".lm-br-sign"));
+  const go = async (m: ReturnType<typeof looks>, z: number) => {
+    act(() => m.api().fly({ ...mid(m.api().at().bounds), z }, { jump: true }));
+    await rest();
+  };
+  it("is a tab on each card while there are few, and one number beside the area's name when there are more", async () => {
+    const few = looks(["x", "y", "z"]);
+    await go(few, 0.15);
+    expect(tabs(few)).toEqual(["x", "y", "z"]);
+    expect(few.queryByText("3 to look at")).toBeNull();
+    few.unmount();
+    const more = looks(["x", "y", "z", "v"]);
+    await go(more, 0.15);
+    expect(tabs(more)).toEqual([]);
+    expect(more.getByText("4 to look at")).toBeTruthy();
+  });
+  it("is said on the cards themselves as soon as they can be read", async () => {
+    const m = looks(["x", "y", "z", "v"]);
+    await go(m, 1);
+    expect(m.queryByText("4 to look at")).toBeNull();
+    expect(m.getAllByText("Look again")).toHaveLength(4);
   });
 });

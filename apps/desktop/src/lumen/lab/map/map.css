@@ -25,6 +25,22 @@
 [data-lumen] .lm-lm-name {
   pointer-events: none;
 }
+/* what is to be looked at in an area, counted beside its name from far away */
+[data-lumen] .lm-lm-marked {
+  position: absolute;
+  transform: translateY(-100%) scale(calc(1 / var(--lm-pin, 1)));
+  transform-origin: 0 100%;
+  padding-inline: 5px;
+  border-radius: 5px;
+  background: var(--lm-pop);
+  white-space: nowrap;
+  font: 560 var(--lm-fs-ui) / 18px var(--lm-sans);
+  color: var(--lm-warn);
+}
+[data-lumen] .lm-lm-marked[data-to="left"] {
+  transform: translate(-100%, -100%) scale(calc(1 / var(--lm-pin, 1)));
+  transform-origin: 100% 100%;
+}
 /* a name over the design: set in the middle of the box it was measured for (names.ts), on two lines at most */
 [data-lumen] .lm-lm-far {
   position: absolute;

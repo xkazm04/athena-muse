@@ -3,9 +3,9 @@
 // columns. The name of the area stands on its bough. The lines carry the colour; the cards stay calm.
 
 import { memo, useMemo, type CSSProperties } from "react";
-import { t } from "../../../locale/t";
 import type { CardProps, GroundProps, HeadProps, HeartProps, Look, NameProps, TiesProps } from "../look";
 import { mid } from "../../../canvas/camera";
+import { bearsWord, signOf, signWord, type Sign } from "../signed";
 import { cord, drawn } from "./branches/draw";
 import { HEAD, RING, STEPS, arrange, headLines, headRoom } from "./branches/grow";
 import "./branches.css";
@@ -14,7 +14,7 @@ const letters = (size: number, line: number, weight: number) => ({ size, line, w
 const CARD: Look["card"] = {
   width: { 0: 656, 1: 296, 2: 296 },
   name: { 0: letters(52, 57, 600), 1: letters(20, 25, 600), 2: letters(19, 24, 560) },
-  text: letters(15, 21.5, 400),
+  text: { 0: letters(23, 33, 400), 1: letters(15, 21.5, 400), 2: letters(15, 21.5, 400) },
   pad: { x: 21, y: 18 },
   gap: 7,
   foot: 0,
@@ -26,23 +26,11 @@ const type = (weight: string | number, size: number, line: number, face: "headin
   ({ font: `${weight} ${face === "heading" ? `calc(${size}px * var(--br-serif))` : `${size}px`} / ${line}px var(--lm-${face})` });
 const HEADING = "calc(var(--lm-heading-weight) + 100)";
 
-// TODO(catalog): the words that have no line in the catalog yet; a look does not write in it
-const WORDS = { again: "Look again", clash: "Does not fit", asked: "Her question", fresh: "New here", new: "She adds this", changed: "She rewords this", out: "She takes this out" };
-
-/** One word at a time on a card: what the person has to do something about comes first. */
-function signOf({ thing, signs }: Pick<CardProps, "thing" | "signs">): { is: string; word: string } | null {
-  if (signs.clash) return { is: "clash", word: WORDS.clash };
-  if (signs.ghost) return { is: `ghost-${signs.ghost}`, word: WORDS[signs.ghost] };
-  if (signs.again) return { is: "again", word: WORDS.again };
-  if (signs.asked) return { is: "asked", word: WORDS.asked };
-  if (signs.fresh) return { is: "fresh", word: WORDS.fresh };
-  if (thing.kind === "idea") return { is: "idea", word: t("lab.line.idea.short") };
-  if (thing.state === "draft") return { is: "draft", word: t("lab.draft") };
-  return null;
-}
+const GHOST = { new: "ghost-new", changed: "ghost-changed", out: "ghost-out" } as Partial<Record<Sign, string>>;
 
 const Card = ({ thing, measured, says, distance, lit, picked, signs }: CardProps) => {
-  const sign = signOf({ thing, signs });
+  const sign = signOf(thing, signs);
+  const text = CARD.text[thing.tier];
   const name = CARD.name[thing.tier];
   const set = says === "name" ? { size: measured.alone.size, line: measured.alone.size * 1.16 } : name;
   return (
@@ -51,7 +39,7 @@ const Card = ({ thing, measured, says, distance, lit, picked, signs }: CardProps
       data-tier={thing.tier}
       data-kind={thing.kind}
       data-state={thing.state}
-      data-sign={sign?.is}
+      data-sign={sign ? (GHOST[sign] ?? sign) : undefined}
       data-lit={lit ?? undefined}
       data-picked={picked || undefined}
       data-says={says}
@@ -63,20 +51,20 @@ const Card = ({ thing, measured, says, distance, lit, picked, signs }: CardProps
         </span>
       )}
       {says === "all" && thing.text && thing.text !== thing.name && (
-        <span className="lm-br-text" dir="auto" style={type(CARD.text.weight, CARD.text.size, CARD.text.line)}>
+        <span className="lm-br-text" dir="auto" style={type(text.weight, text.size, text.line)}>
           {thing.text}
         </span>
       )}
-      {says === "all" && thing.tier === 0 && thing.weight > 0 && measured.h - 2 * CARD.pad.y - measured.lines * name.line - CARD.gap - measured.textLines * CARD.text.line > 38 && (
-        <span className="lm-br-foot" aria-hidden style={type(500, CARD.text.size, CARD.text.size)}>
+      {says === "all" && thing.tier === 0 && thing.weight > 0 && measured.h - 2 * CARD.pad.y - measured.lines * name.line - CARD.gap - measured.textLines * text.line > 38 && (
+        <span className="lm-br-foot" aria-hidden style={type(500, text.size, text.size)}>
           <svg width={Math.min(thing.weight, 40) * 8} height="14">
             <path d={Array.from({ length: Math.min(thing.weight, 40) }, (_, i) => `M${i * 8 + 1} 0V14`).join("")} />
           </svg>
-          {t("lab.ties.by", { n: thing.weight, names: String(thing.weight) })}
+          {bearsWord(thing.weight)}
         </span>
       )}
       {says === "nothing" && distance === "far" && <span className="lm-br-words" style={{ inlineSize: `${Math.min(80, 30 + thing.name.length * 1.3)}%` }} />}
-      {sign && <span className="lm-br-sign" style={type(560, CARD.text.size, 22)}>{says === "all" && sign.word}</span>}
+      {sign && <span className="lm-br-sign" style={type(560, text.size, text.size + 7)}>{says === "all" && signWord(sign)}</span>}
     </div>
   );
 };
@@ -171,7 +159,7 @@ const Head = ({ area, place, count, quiet }: HeadProps) => {
 /** As large as its longest word and its length let it be inside the ring. */
 const titleSize = (name: string) => Math.min(190, 860 / (0.56 * Math.max(...name.split(/\s+/).map((w) => w.length))), Math.sqrt((820 * 560) / (0.66 * name.length)));
 
-const Heart = ({ scene, distance }: HeartProps) => (
+const Heart = ({ scene, distance, reads }: HeartProps) => (
   <div className="lm-br-heart" data-distance={distance}>
     <svg style={{ ...SVG, left: RING.x, top: RING.y }} aria-hidden>
       <ellipse rx={RING.x - 3} ry={RING.y - 3} className="lm-br-inside" />
@@ -180,7 +168,7 @@ const Heart = ({ scene, distance }: HeartProps) => (
     <span className="lm-br-title" dir="auto" style={type(HEADING, titleSize(scene.name), titleSize(scene.name) * 1.02, "heading")}>
       {scene.name}
     </span>
-    {distance !== "far" && (
+    {reads(27) && (
       <span className="lm-br-sentence" dir="auto" style={type(400, 27, 38)}>
         {scene.sentence}
       </span>
@@ -209,6 +197,7 @@ export const branches: Look = {
   Heart,
   Name,
   head: { least: 0.34, most: 1 },
+  brim: "beside",
   headSize: (a) => {
     const { w, h } = headRoom(a);
     const k = HEAD_SIZE / HEAD.line;

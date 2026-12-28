@@ -60,7 +60,7 @@ export function useKeys(asks: Asks) {
     if (!place || !area) return null;
     const { z } = canvas.current!.camera();
     const k = Math.min(look.head.most, Math.max(look.head.least, z)) / z;
-    const s = look.headSize(area);
+    const s = look.headSize(area, place.box.w);
     return { x: place.head.x + s.dx * k, y: place.head.y + s.dy * k, w: s.w * k, h: s.h * k };
   };
   const go = (id: string) => {

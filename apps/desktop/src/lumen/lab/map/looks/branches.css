@@ -30,7 +30,7 @@
   font-synthesis: none;
 }
 [data-lumen] .lm-cv[data-look="branches"] [data-hue] {
-  --br-hue: color-mix(in oklab, var(--lm-project) var(--br-c), var(--lm-ink3));
+  --br-hue: color-mix(in oklab, var(--lm-area) var(--br-c), var(--lm-ink3));
 }
 
 /* the dusk's gold is the colour of a warning too, and its headings are of a narrower face */
@@ -162,7 +162,6 @@
   position: absolute;
   inset-block-start: -11px;
   inset-inline-end: 16px;
-  block-size: 22px;
   padding-inline: 9px;
   border-radius: 6px;
   background: var(--br-ground);

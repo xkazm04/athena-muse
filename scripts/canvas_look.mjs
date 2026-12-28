@@ -73,12 +73,14 @@ export const COUNT = `(() => {
     const r = range.getBoundingClientRect();
     if (!on(r)) continue;
     const k = e.closest(".lm-cv__world") ? window.bench.api().camera().z : (() => { const p = e.closest(".lm-cv__pins > *"); const m = p && /scale\\(([\\d.]+)\\)/.exec(p.style.transform); return m ? +m[1] : 1; })();
-    const px = parseFloat(getComputedStyle(e).fontSize) * k;
+    const px = parseFloat(getComputedStyle(e).fontSize) * (e.matches(".lm-lm-marked") ? 1 : k);
     words.push(t.data);
     if (px < 11.95) small.push([Math.round(px * 10) / 10, t.data.slice(0, 40)]);
   }
   const things = [...document.querySelectorAll(".lm-lm-thing")].map(box).filter(on);
-  const labels = [...document.querySelectorAll(".lm-lm-name > *, .lm-lm-head > *")].map(box).filter(on);
+  const said = [...document.querySelectorAll(".lm-lm-name > *, .lm-lm-head > *")].filter((e) => on(box(e)));
+  const labels = said.map(box);
+  const over = said.flatMap((a, i) => said.slice(i + 1).filter((b) => a.parentElement !== b.parentElement && hit(box(a), box(b))).map((b) => a.innerText.slice(0, 24) + " / " + b.innerText.slice(0, 24)));
   // what stands free of her panel and the line below, and can be read
   const free = { left: 0, top: 0, right: innerWidth - window.bench.api().view().insets.right, bottom: innerHeight - window.bench.api().view().insets.bottom };
   const inside = (r) => r.width > 0 && r.left >= free.left - 1 && r.top >= free.top - 1 && r.right <= free.right + 1 && r.bottom <= free.bottom + 1;
@@ -93,7 +95,7 @@ export const COUNT = `(() => {
   }
   // more words than room, and no sign that there are more
   for (const e of document.querySelectorAll(".lm-lm-far > *, [data-thing] :is(b, span)")) if (e.textContent.trim() && on(box(e)) && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4) && e.clientHeight && getComputedStyle(e).overflow !== "visible" && !/ellipsis/.test(getComputedStyle(e).textOverflow) && getComputedStyle(e).webkitLineClamp === "none") cut.push(e.textContent.slice(0, 40));
-  return { areas: scene.areas.length, unnamed, unread, cut, zoom: Math.round(window.bench.api().camera().z * 1000) / 1000, things: things.length, thingsOnThings: pairs(things), labels: labels.length, labelsOnLabels: pairs(labels), textsOnScreen: words.length, lettersUnder12: small.length, smallest: small.sort((a, b) => a[0] - b[0]).slice(0, 5), nodes: document.querySelectorAll(".lm-cv *").length };
+  return { areas: scene.areas.length, unnamed, unread, cut, zoom: Math.round(window.bench.api().camera().z * 1000) / 1000, things: things.length, thingsOnThings: pairs(things), labels: labels.length, labelsOnLabels: over.length, over, textsOnScreen: words.length, lettersUnder12: small.length, smallest: small.sort((a, b) => a[0] - b[0]).slice(0, 5), nodes: document.querySelectorAll(".lm-cv *").length };
 })()`;
 
 /** Ms between frames while the canvas is moved and zoomed for two seconds: the middle, the slowest twentieth, the slowest. */
