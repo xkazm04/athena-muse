@@ -26,7 +26,6 @@ import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const draft = wait();

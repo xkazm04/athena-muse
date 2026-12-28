@@ -1,4 +1,4 @@
-"""Athena on Muse - the local daemon."""
+"""Athena - the local daemon."""
 
 from athena import late as _late
 

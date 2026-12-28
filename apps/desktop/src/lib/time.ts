@@ -13,25 +13,3 @@ export function parseStamp(raw: string | null | undefined): Date | null {
   const at = new Date(withZone);
   return Number.isNaN(at.getTime()) ? null : at;
 }
-
-/** "just now", "3 min ago", "2 h ago", "4 d ago", or the local date; the raw string when unreadable. */
-export function whenAgo(raw: string, now: number = Date.now()): string {
-  if (!raw) return "never";
-  const at = parseStamp(raw);
-  if (at === null) return raw;
-  const minutes = Math.round((now - at.getTime()) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days} d ago`;
-  return at.toLocaleDateString();
-}
-
-/** The clock time in the viewer's own zone, `HH:MM`; the raw string when unreadable. */
-export function clockOf(raw: string): string {
-  const at = parseStamp(raw);
-  if (at === null) return raw;
-  return at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-}

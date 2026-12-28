@@ -116,12 +116,6 @@ def drafting(kept: dict[str, Any]) -> bool:
     return now is not None and kept.get("goals_drafting") == digest(now)
 
 
-def failed(kept: dict[str, Any]) -> bool:
-    """The last draft for the answers as they stand did not come: the goals are by rule."""
-    now = basis(kept)
-    return now is not None and kept.get("goals_failed") == digest(now)
-
-
 def after_answer(daemon: Daemon, kept: dict[str, Any]) -> dict[str, Any]:
     """Starts the draft when what the goals rest on is answered and has changed since the last one.
     Answers the build-up as kept now."""

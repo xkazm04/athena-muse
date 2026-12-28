@@ -21,8 +21,7 @@ What is seeded, through the daemon's own code (`--serve`, a flag only this scrip
 - devices: this computer, a second computer paired over the loopback (online), a phone, and a request
   waiting for approval.
 
-The first run is the Lumen setup as the scripted engine without a key opens it; nothing is answered
-in the browser. It ends every process it started and prints one JSON report; exit 1 when a shot has a
+It ends every process it started and prints one JSON report; exit 1 when a shot has a
 problem.
 """
 
@@ -86,8 +85,8 @@ def free_port() -> int:
 
 def seed_channel(daemon: Any) -> str:
     """The music channel: records, the report arranged, a conversation played through the turn loop."""
+    from business_fixture import seed as channel
     from spread_fixture import Clock, StandIn, arrange, script
-    from spread_fixture import seed as channel
 
     from athena import clock
     from athena.turn import execute, run_turn
@@ -436,10 +435,9 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def context(skip: bool = True, viewport: dict[str, int] = VIEW) -> Any:
+        def context(viewport: dict[str, int] = VIEW) -> Any:
             ctx = browser.new_context(viewport=viewport, color_scheme="dark", reduced_motion="reduce")
-            if skip:
-                ctx.add_init_script("try{localStorage.setItem('athena.firstRun.skipped','1');}catch(e){}")
+            ctx.add_init_script("try{localStorage.setItem('athena.firstRun.skipped','1');}catch(e){}")
             return ctx
 
         def page(ctx: Any) -> Any:
@@ -488,15 +486,6 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             except Exception as e:
                 result["problems"].append(f"{name}: {type(e).__name__}: {e}"[:400])
                 print(f"{name} failed: {e}", flush=True)
-
-        def first_run(name: str) -> None:
-            # the scripted engine without a key opens the setup at its engine step (ADR 0090)
-            ctx = context(skip=False)
-            pg = page(ctx)
-            pg.goto(f"{app_url(page_port)}/{q}")
-            pg.wait_for_selector('[data-lumen][data-stage="setup"]', timeout=30000)
-            shot(pg, name, 1500)
-            ctx.close()
 
         def lumen(hash_: str, stage: str, name: str, before: Any = None, settle_ms: int = 1200) -> None:
             """One Lumen address, once its stage has drawn and every panel has read."""
@@ -568,26 +557,17 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             pg.get_by_role("button", name="Show Studio-PC's details").click()
             pg.wait_for_selector("li.lm-st-item[data-open]", timeout=10000)
 
-        desk = seeded["twins"][0]
-        mission = seeded.get("mission", "")
-        attempt("01-first-run", first_run)
-        attempt("02-home", lambda n: lumen("home", "home", n))
-        attempt("03-projects", lambda n: lumen("projects", "projects", n))
-        attempt("04-project", lambda n: lumen(f"projects/{space}", "project", n))
         attempt("05-apps", lambda n: lumen(f"projects/{space}", "project", n, open_panel("apps")))
         attempt("06-chores", lambda n: lumen("chores", "chores", n))
         attempt("07-chore", lambda n: lumen("chores/prior-auth-denial-appeal", "chores", n))
         attempt("08-build-up", lambda n: lumen("start", "build", n, build_up, settle_ms=2500))
-        attempt("09-memory", lambda n: lumen("projects/core", "memory", n))
         attempt("10-twins", lambda n: lumen("twins", "twins", n))
-        attempt("11-twin-mission", lambda n: lumen(f"twin/{desk}/mission/{mission}", "twins", n))
         attempt("12-twin-draft", lambda n: lumen("twins", "twins", n, twin_draft))
         attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
         attempt("14-device", lambda n: lumen("settings/devices", "settings", n, device))
         attempt("15-book", lambda n: lumen("athena/p2", "book", n))
         attempt("16-book-costs", lambda n: lumen("athena/costs", "book", n, opened("costs")))
         attempt("17-her-window", her_window)
-        attempt("18-settings", lambda n: lumen("settings", "settings", n))
         attempt("19-business-report", lambda n: lumen(f"p/{space}/use", "use", n, settle_ms=2000))
         attempt(
             "20-business-routines",

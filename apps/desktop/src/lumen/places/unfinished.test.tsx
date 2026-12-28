@@ -23,7 +23,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const RELAY = SENTENCES[0]!;
@@ -170,7 +169,7 @@ describe("a project's Build-up phase", () => {
   it("shows the build-up the project was signed from and offers to grow it", async () => {
     const made = signed(read());
     await open(`#p/${made.id}/build`, [made]);
-    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(await screen.findByText("Allowed")).toBeTruthy();
     expect(screen.queryByText(/no build-up on record/)).toBeNull();
     // its answers stand: nothing offers to change one, and nothing to discard
     expect(screen.queryByRole("button", { name: /Change the answer/ })).toBeNull();
@@ -193,7 +192,7 @@ describe("a project's Build-up phase", () => {
     });
     const id = fake.get(b.id).space_id!;
     await go({ view: "lumen", id, phase: "build" });
-    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(await screen.findByText("Allowed")).toBeTruthy();
     watch.disconnect();
     expect(said.some((s) => s.includes("no build-up on record"))).toBe(false);
   });
@@ -232,7 +231,7 @@ describe("a project's Build-up phase", () => {
     expect(api.abandonBuildUp).toHaveBeenCalledWith(growth.id);
     // back to what the project was built from, which can be grown again
     expect(await screen.findByRole("button", { name: "Grow it with a new build-up" })).toBeTruthy();
-    expect(screen.getByText("Connected")).toBeTruthy();
+    expect(screen.getByText("Allowed")).toBeTruthy();
     expect(fake.list()).toEqual([]);
   });
 

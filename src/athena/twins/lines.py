@@ -18,7 +18,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from email.utils import getaddresses
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 from athena.app import Daemon
 from athena.connectors.addresses import one_address
@@ -207,7 +207,3 @@ def line(kind: str) -> Line:
 def of(mission: dict[str, Any]) -> Line:
     """The line a mission speaks on (one made before there was more than Gmail is on Gmail)."""
     return line(str(mission.get("channel") or "gmail"))
-
-
-def kinds() -> tuple[ConnectorKind, ...]:
-    return cast("tuple[ConnectorKind, ...]", tuple(LINES))

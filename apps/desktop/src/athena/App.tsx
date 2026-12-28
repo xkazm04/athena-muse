@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
-import { hideThisWindow, isTauri, onHanded, onSetupStart, startDrag } from "../lib/windows";
+import { hideThisWindow, isTauri, onSetupStart, startDrag } from "../lib/windows";
 import { Spread } from "../spread/Spread";
 import { useAppEvents } from "../ui";
 import { useHer } from "./store";
@@ -33,18 +33,6 @@ export function App() {
   useEffect(() => {
     void boot();
   }, [boot]);
-
-  // The surface's ask (ADR 0016): the main window hands words over and shows this window.
-  const hand = useHer((s) => s.hand);
-  useEffect(() => {
-    let off: (() => void) | undefined;
-    let live = true;
-    void onHanded((text) => void hand(text)).then((fn) => (live ? (off = fn) : fn()));
-    return () => {
-      live = false;
-      off?.();
-    };
-  }, [hand]);
 
   // "Set up with Athena" (ADR 0017): the main window shows this one and she speaks first.
   const beginSetup = useHer((s) => s.beginSetup);

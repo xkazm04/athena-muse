@@ -14,7 +14,6 @@ import {
   gb,
   gpuWords,
   powerWords,
-  roomSaid,
   roomWord,
   useVitalsReread,
   withRoom,
@@ -53,8 +52,6 @@ describe("the room's words", () => {
     expect(roomWord(null)).toBeNull();
     expect(withRoom("Online", VITALS)).toBe("Online · room ok");
     expect(withRoom("Online", { ...VITALS, room: null })).toBe("Online");
-    expect(roomSaid({ ...VITALS, room: "full" })).toBe("no room");
-    expect(roomSaid(undefined)).toBeNull();
   });
 
   it("writes figures as a person reads them", () => {

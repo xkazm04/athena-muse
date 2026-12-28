@@ -353,11 +353,8 @@ describe("the open project's report follows the daemon", () => {
     expect([r.view, r.composing, r.composeProblem]).toEqual([next, false, "Athena is arranging it already."]);
   });
 
-  it("a verdict goes to the daemon for that record, and a pin sends the whole pinned list", async () => {
+  it("a pin sends the whole pinned list", async () => {
     await onUse(["track"]);
-    vi.mocked(api.trackVerdict).mockResolvedValue(undefined as never);
-    await act(async () => void (await useMain.getState().verdict("rec_1", { verdict: "keep" } as never)));
-    expect(api.trackVerdict).toHaveBeenCalledWith("rec_1", { verdict: "keep" });
     useMain.setState({ reports: { spc_a: { ...useMain.getState().reports.spc_a!, view: { space_id: "spc_a", parts: [], pinned: ["b1"] } as never } } });
     vi.mocked(api.setReportPins).mockResolvedValue({ space_id: "spc_a", parts: [], pinned: ["b1", "b2"] } as never);
     await act(async () => useMain.getState().pinBlock("spc_a", "b2", true));

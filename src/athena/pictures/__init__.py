@@ -59,8 +59,6 @@ PICTURE_PREFIX = "pic_"
 PICTURE_BYTES_MAX = 2_000_000  # of a page's own picture
 ALT_MAX = 200
 PROMPT_MAX = 1_200  # characters one picture is asked for in
-#: The media types kept, each known by its first bytes: never by what a site says it sent.
-KINDS = ("image/jpeg", "image/png", "image/webp")
 _ID = re.compile(r"pic_[0-9a-f]{16}\Z")
 
 #: Draws `n` pictures for a prompt: each one's bytes. What a test or a scripted play installs.
@@ -176,14 +174,6 @@ def _kept(daemon: Daemon, space_id: str, picture_id: str) -> dict[str, Any] | No
     except ValueError:
         return None
     return found if isinstance(found, dict) else None
-
-
-def picture(daemon: Daemon, space_id: str, picture_id: str) -> PictureRef | None:
-    """One kept picture's label; None when it is not one of this space's."""
-    found = _kept(daemon, space_id, picture_id)
-    if found is None:
-        return None
-    return {k: v for k, v in found.items() if k != "mime"}  # type: ignore[return-value]
 
 
 def from_page(daemon: Daemon, space_id: str, page: web.Page, shown: web.PagePicture) -> PictureRef | None:

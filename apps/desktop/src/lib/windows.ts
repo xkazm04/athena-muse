@@ -1,4 +1,4 @@
-// Window helpers for the Tauri shell. Outside Tauri (a plain browser tab, the preview page, tests)
+// Window helpers for the Tauri shell. Outside Tauri (a plain browser tab, tests)
 // every one of them quietly does nothing, so a page never needs to ask where it is running.
 
 export function isTauri(): boolean {
@@ -63,8 +63,6 @@ export async function openExternal(url: string): Promise<void> {
   await openUrl(url);
 }
 
-/** The event that carries the surface's ask to her window (ADR 0016). */
-export const ASK_EVENT = "athena://ask";
 /** The event that tells her window to open the setup conversation (ADR 0017). */
 export const SETUP_EVENT = "athena://setup";
 /** The main window asks what her window hears, and her window says it, an event at a time. */
@@ -108,15 +106,6 @@ async function hear<T>(event: string, fn: (payload: T) => void): Promise<() => v
   say();
   return () => offs.forEach((off) => off());
 }
-
-/**
- * Hand words to her window, the way "Talk to Athena" opens it: her window is shown and focused, and
- * she takes the words as the person's next turn. `false` outside the app.
- */
-export const handToAthena = (text: string): Promise<boolean> => handOver(ASK_EVENT, { text });
-
-/** Her window's side: called with the words the surface handed over. Resolves to the unlisten. */
-export const onHanded = (fn: (text: string) => void): Promise<() => void> => hear<{ text: string }>(ASK_EVENT, (p) => fn(p.text));
 
 /** Show her window and tell it to open the setup conversation, where she speaks first. */
 export const startSetupInAthena = (): Promise<boolean> => handOver(SETUP_EVENT, {});

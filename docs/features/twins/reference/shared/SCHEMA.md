@@ -5,14 +5,9 @@ addresses and the amounts. Every prototype says so on screen (a small "Invented 
 
 ## Files
 
-- `twin-data.js` sets `window.TWIN_DATA`; `twin-data.json` holds the same. Load the `.js` with a
-  `<script>` tag so a page opens from disk. Both are **generated** by `src/build.mjs` from
-  `src/twin.src.mjs`; never edit them by hand. `node src/build.mjs` is byte-stable.
+- `twin-data.json` holds the example. It is **generated** by `src/build.mjs` from
+  `src/twin.src.mjs`; never edit it by hand. `node src/build.mjs` is byte-stable.
 - `states.md` lists every state a prototype must be able to show.
-- `loop-tide/` is the app's design system, verbatim: `tokens.css` (colour roles, `--fs-*`, `--sp-*`,
-  `--r-*`, `--dur-*`, `--ease-settle`, `--font-sans`), `base.css` (`.btn`, `.btn-primary`,
-  `.btn-quiet`, `.plane`, `.badge[data-tone]`, `.field`, `.backdrop`), `coat.css` (her window's glass)
-  and `fonts.css` + `fonts/` (Outfit 400/500/600). Load `fonts.css`, then `tokens.css`, then `base.css`.
 
 ## `TWIN_DATA`
 

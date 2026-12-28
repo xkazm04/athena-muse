@@ -293,6 +293,3 @@ class Conversation:
             (space_id, since),
         )
         return [Moment(r["id"], r["created"], _focus(r)) for r in rows]
-
-    def erase_space(self, space_id: str) -> int:
-        return self._store.run("DELETE FROM turns WHERE space_id = ?", (space_id,))

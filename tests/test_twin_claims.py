@@ -10,9 +10,10 @@ from typing import Any
 
 import pytest
 
+from athena import money
 from athena.contracts import ROUTES as ROUTE
 from athena.twins import missions
-from athena.twins.claims import amounts, dates, grounds, outgoing, steering, steers, unread, unsupported
+from athena.twins.claims import dates, grounds, outgoing, steering, steers, unread, unsupported
 from missions_kit import (
     FIRST,
     GOAL,
@@ -194,7 +195,7 @@ def test_a_line_names_what_it_found_and_the_recipient_must_be_in_the_conversatio
     ],
 )
 def test_amounts_are_read_as_bare_numbers(text: str, expected: list[tuple[str, str]]) -> None:
-    assert amounts(text) == expected
+    assert [(found.said, found.value) for found in money.find(text)] == expected
 
 
 def test_a_tenfold_amount_is_not_grounded_by_the_other() -> None:

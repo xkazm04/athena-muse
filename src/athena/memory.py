@@ -633,18 +633,6 @@ class Memory:
         by = {r["kind"]: r["n"] for r in rows}
         return {"episodes": by.get("episode", 0), "facts": by.get("fact", 0)}
 
-    def erase_space(self, space_id: str) -> SpaceCounts:
-        """Deletes every memory stamped with the space, its trash too, keeping its facts' ids
-        (`keep_gone`), and core's rows about it (`forget_about`); answers what went."""
-        with self._store.tx() as db:
-            gone = self.counts(space_id)
-            also = forget_about(db, space_id, _stamp(self._now()))
-            gone = {"episodes": gone["episodes"] + also["episodes"], "facts": gone["facts"] + also["facts"]}
-            keep_gone(db, space_id, _stamp(self._now()))
-            self._store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
-            self._store.run("DELETE FROM memory_trash WHERE space_id = ?", (space_id,))
-        return gone
-
     # --- replication (ADR 0017): core episodes and facts only; a project's space ids are per-device ---
     # What is personal stays here, and an exchange leaves without the project it was about (ADR 0119).
 

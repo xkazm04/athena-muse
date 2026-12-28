@@ -2,10 +2,9 @@
 
 ## What this is
 
-Athena on Muse, for the Meta hackathon. What is built lives in `docs/features/` (chore onboarding,
+Athena is a personal AI agent as a desktop app. What is built lives in `docs/features/` (chore onboarding,
 ADR 0007; Twins, ADRs 0008-0010; outside agents working a project through Athena, ADR 0027, whose real-account run waits for the owner). Concepts in
-`docs/concepts/` are designs not yet built: `blue-hour-onboarding/` (parked; its key paste and
-probe stand) and `business-channel/` (phases 0-2 built, 3-4 next). A concept moves to `docs/features/` once built.
+`docs/concepts/` are designs; [its page](docs/concepts/README.md) says which of them live, which are built and which are history. A concept moves to `docs/features/` once built.
 Chores are data under `playbooks/<id>/`, rehearsed on a headless bench (ADR 0005).
 
 ## Commands
@@ -25,7 +24,7 @@ run, and says what it left out ([features/dev-modes](docs/features/dev-modes.md)
 
 `node scripts/where.mjs <name>` prints one type, function or constant with what it is made of and who uses it;
 `where.mjs spaces/{id}/since` a route's two ends; `where.mjs night work` the parts of the app that match, with their
-files, tests and feature pages, from `context-map.json` (36 parts, every source and test file in one). Ask it before
+files, tests and feature pages, from `context-map.json` (every source and test file is in one part). Ask it before
 opening a long file or searching for a word.
 
 `node scripts/look.mjs <place>` opens a place of the seeded app, waits until it is ready, writes its picture and
@@ -53,8 +52,7 @@ computer (Ollama's `/v1` by default); local-only in Settings refuses every engin
 the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
 only when chosen; each provider's key is sealed on its own (ADR 0033). `codex` is Codex on the person's
 ChatGPT plan, run only when chosen, with every tool of its own off (ADR 0067). A project may choose its own
-engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
-development, Muse Code before a submission, the Muse API for the submission itself.
+engine and model, which every surface of that project runs on, under the same stop-and-ask rule.
 
 Tests are hermetic (`tests/hermetic.py`, applied by `tests/conftest.py` before any product module
 loads): no model key, engine choice, address or proxy from the shell reaches a test, nor the
@@ -90,7 +88,7 @@ person's ChatGPT plan, so run it sparingly: `scripts/voice_seam.py chatgpt|devic
 - **One commit per feature.** Code, tests and the doc line together. Message `type(scope): sentence`.
 - **One decision, one ADR.** `docs/adr/NNNN-slug.md` from `0000-template.md`, same commit.
 - **Contracts first.** The Director commits the wire contract and compilable stubs before parallel packages start.
-- **Every number carries its measurement.** Muse costs are estimates and tagged est.; Meta API facts are tagged measured / press / unverified in `docs/hackathon/meta-api-facts.md`.
+- **Every number carries its measurement.** Muse costs are estimates and tagged est.; Meta API facts are tagged measured / press / unverified in `docs/features/meta-api-facts.md`.
 - **No secrets.** Keys come from the environment; never log, commit or film one.
 - **No machine paths** in committed files. Repo-relative only.
 - **Simulated means labelled.** Fixtures and recorded runs say so on screen.

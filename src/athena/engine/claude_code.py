@@ -61,7 +61,6 @@ from athena.engine.cli import (
 )
 from athena.engine.oplines import system_text, transcript
 
-DEFAULT_MODEL = "sonnet"
 #: Claude Code's own name for the folder its settings and sign-in live in.
 FOLDER_ENV = "CLAUDE_CONFIG_DIR"
 #: A sign-in given in the environment. Claude Code takes it before the one in the folder.

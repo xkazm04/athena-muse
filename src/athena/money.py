@@ -186,11 +186,6 @@ def _one_currency(markers: list[str], context: str | None, shown: str) -> str:
     return found[0]
 
 
-def currency_of(marker: str, context: str | None) -> str:
-    """The one currency a marker names, given the context's currency (or None); else MoneyError."""
-    return _one_currency([marker], context, marker)
-
-
 # --- the digits --------------------------------------------------------------------------------------
 
 

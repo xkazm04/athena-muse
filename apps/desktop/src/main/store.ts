@@ -11,7 +11,6 @@ import {
   type ChoreSummary,
   type EngineStatus,
   type LedgerPage,
-  type RecordItem,
   type ReportView,
   type Routine,
   type RoutineBody,
@@ -20,7 +19,6 @@ import {
   type Site,
   type SpaceCounts,
   type SpaceSummary,
-  type TrackVerdictBody,
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { joined, resetJoined } from "../lib/joined";
@@ -151,8 +149,6 @@ interface Actions {
   composeReport: (spaceId: string) => Promise<void>;
   /** Pins or unpins one part of the report (kept by id through a recompose); throws on a refusal. */
   pinBlock: (spaceId: string, blockId: string, on: boolean) => Promise<void>;
-  /** A track's verdict; answers its new revision and throws on a refusal. The report is not re-read. */
-  verdict: (recordId: string, body: TrackVerdictBody) => Promise<RecordItem>;
   /** Reads a project's routines; a refresh keeps the list on screen. */
   loadRoutines: (spaceId: string) => Promise<void>;
   /** One routine as the daemon answered it (a change, or a `routine` event): replaced in place. */
@@ -513,8 +509,6 @@ export const useMain = create<MainState>()((set, get) => ({
     const at = get().reports[spaceId] ?? REPORT_IDLE;
     set({ reports: { ...get().reports, [spaceId]: { ...at, view: next, load: "ready", problem: "" } } });
   },
-
-  verdict: (recordId, body) => api.trackVerdict(recordId, body),
 
   loadRoutines: (spaceId) =>
     joined(`routines ${spaceId}`, async () => {

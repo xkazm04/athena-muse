@@ -363,8 +363,7 @@
   max-width: var(--sp-foot-measure);
   line-height: 1.5;
 }
-[data-spread] .sp-foot + .sp-h,
-[data-spread] .sp-rules + .sp-h {
+[data-spread] .sp-foot + .sp-h {
   margin-top: var(--sp-5);
 }
 [data-spread] .sp-linkish {
@@ -537,43 +536,6 @@
 }
 
 /* ---- back pages ---- */
-[data-spread] .sp-callout {
-  margin: 0 0 var(--sp-4);
-  font-family: var(--font-display);
-  font-size: var(--fs-callout);
-  line-height: 1.4;
-  padding-left: var(--sp-3);
-  border-left: 3px solid var(--accent);
-}
-[data-spread] .sp-rules {
-  list-style: none;
-  margin: 0 0 var(--sp-3);
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-[data-spread] .sp-rule {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border-default);
-  font-size: var(--fs-sm);
-}
-[data-spread] .sp-rule span {
-  flex: 1;
-}
-[data-spread] .sp-rule-empty {
-  font-size: var(--fs-sm);
-  color: var(--muted-foreground);
-}
-[data-spread] .sp-list {
-  margin: 0 0 var(--sp-4);
-  padding-left: 1.2em;
-  font-size: var(--fs-sm);
-  color: var(--muted-foreground);
-}
 [data-spread] .sp-cards {
   display: grid;
   gap: var(--sp-3);

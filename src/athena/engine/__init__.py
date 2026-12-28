@@ -462,11 +462,6 @@ def _named_model(engine_id: EngineId, model: str) -> str:
     return engine_model(engine_id) if engine_id == "scripted" else (model.strip() or engine_model(engine_id))
 
 
-def model_name() -> str:
-    """The Muse API engine's model (kept for callers that ask without an engine)."""
-    return engine_model("muse")
-
-
 def build_engine(
     keys: KeyStore,
     *,

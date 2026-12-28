@@ -97,8 +97,8 @@ describe("the talking tone picks the voice line", () => {
     });
     const cap = line("setup.engine.cap.said" as SpokenKey, { n: 25 });
     expect([cap.text, spokenOf(cap)]).toEqual([
-      "A $25 limit. I'll show the estimate before anything long.",
-      "25 dollars a month. I'll warn you before anything long.",
+      "A $25 limit. At it I stop and tell you.",
+      "25 dollars a month. Then I stop.",
     ]);
     useMain.setState({
       settings: { tone: { talking: { mode: "summaries", speed: 1, detail: "gist", delivery: "warm" } } } as unknown as SettingsView,
