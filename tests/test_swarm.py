@@ -91,7 +91,8 @@ def test_a_goal_comes_back_as_chapters_that_stand_on_each_other(made: World) -> 
     kept = world.swarm()
     assert kept.status == "handed_over" and decided(world) == []
     one, two = world.runs()
-    assert [r.body["title"] for r in (one, two)] == ["Chapter 1", "Chapter 2"]
+    # both serve one goal, so the window is told each one's own name
+    assert [r.wire().get("title") for r in (one, two)] == ["Chapter 1", "Chapter 2"]
     assert one.body["swarm"] == two.body["swarm"] == kept.id and two.body["builds_on"] == [one.id]
     assert set(world.git.files(one.place["head"])) == {BOTH, "README.md", "tests/test_b1.py", "src/b1.txt"}
     whole = world.git.tree(world.git.folder, two.place["head"])

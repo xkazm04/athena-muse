@@ -264,7 +264,7 @@ function MergedChecks({ checks }: { checks: RunCheck[] }) {
 }
 
 export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
-  const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? t("openwork.runs.dropped");
+  const titleOf = (run: AgentRun) => run.title ?? (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? t("openwork.runs.dropped");
   const named = (ids: readonly string[] | undefined) => (ids ?? []).flatMap((id) => runs.find((r) => r.id === id) ?? []);
   const goals = (of: readonly AgentRun[]) => of.map((r) => isolated(titleOf(r))).join(comma());
   return (

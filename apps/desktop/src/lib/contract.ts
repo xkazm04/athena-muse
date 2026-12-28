@@ -4117,6 +4117,8 @@ export interface AgentRun {
   left_out?: string[];
   /** the swarm whose chapter it is; no single agent made it */
   swarm?: string;
+  /** the chapter's own name, since a swarm's chapters share one goal; with `swarm` alone */
+  title?: string;
   /**
    * The declined runs whose work it was taken off, since it had been built on them; the checks have not
    * seen the result, so its signature runs them.
