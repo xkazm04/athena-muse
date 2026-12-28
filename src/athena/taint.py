@@ -222,6 +222,11 @@ A_LAYER = Fence(
 A_DESIGN = Fence(
     None, "a lab's design call: it offers no tools; its answer is changes checked one by one, all undoable"
 )
+A_FILE = Fence(
+    None,
+    "a file the person brought, given to a step's own call: it offers no tools; its answer is checked part "
+    "by part and each keeps the place it came from",
+)
 A_LOOKUP = Fence(
     None,
     "public pages a design's look-up read: the call offers no tools and may name no search; its answer is "
@@ -261,6 +266,7 @@ FENCES: dict[str, Fence] = {
     "athena.consult.run": THE_FENCE,
     "athena.consult.run._line": THE_FENCE,
     "athena.consult.run.fenced": A_SEAT,
+    "athena.intake.reading.told": A_FILE,
     "athena.lab.lookup._look_up": A_LOOKUP,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,

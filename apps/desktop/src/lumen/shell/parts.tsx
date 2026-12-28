@@ -75,6 +75,7 @@ export const Icon = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" />
     </>,
   ),
+  file: svg(<path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5L14 3Zm0 0v4.5h4.5M9 13h6M9 16.5h4" />),
   more: svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />),
 };
 

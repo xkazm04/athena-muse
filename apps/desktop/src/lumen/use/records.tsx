@@ -10,6 +10,7 @@ import { t } from "../locale/t";
 import { clearThreads, thread } from "../shell/attention";
 import { drill, useLayers } from "../shell/state";
 import { usePart } from "./context";
+import { showFile } from "../pages/bringing";
 import { byWords, fieldValue, fieldWord, figure, kindWord, originWords, recordName, when } from "./format";
 
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
@@ -195,6 +196,11 @@ export function RecordCard({ record }: { record: RecordItem }) {
       </dl>
       <h5>{t("use.record.origin")}</h5>
       <p>{t("use.record.came", { origin: originWords(latest.origin), by: byWords(latest.by), when: when(latest.created) })}</p>
+      {latest.origin?.kind === "file" ? (
+        <button type="button" className="lm-btn" onClick={() => showFile(latest.origin!.ref)}>
+          {t("bring.origin")}
+        </button>
+      ) : null}
       {latest.removed ? <p className="lm-u-warn">{t("use.record.removed")}</p> : null}
       <h5>{t("use.history.heading")}</h5>
       <Said load={load} retry={retry}>

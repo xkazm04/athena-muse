@@ -16,7 +16,7 @@ import httpx
 import pytest
 from starlette.testclient import TestClient
 
-from athena import routes_turn
+from athena import admission, routes_turn
 from athena.app import Daemon
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
@@ -278,7 +278,7 @@ def test_signing_builds_the_project_on_the_revision_seen(
     assert {e["type"] for e in published} >= {"space_changed", "active_space"}
     states = {p["id"]: p["state"] for p in out["workspace"]["blueprint"]["parts"]}
     assert states["letter"] == "live" and states["said"] == "live"
-    assert out["workspace"]["grants"] == out["buildup"]["signature"]["grants"]
+    assert out["workspace"]["grants"] == admission.grants(out["buildup"]["signature"]["grants"])
     assert out["workspace"]["domain"] == "Housing" and "title_key" not in out["workspace"]
     assert client.get(f"/spaces/{space['id']}/workspace").json() == out["workspace"]
     assert out["space"]["built_up"] is True  # the window asks for a workspace only of these

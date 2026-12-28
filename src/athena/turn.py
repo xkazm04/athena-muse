@@ -1576,6 +1576,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
+    if card["action"] == "source_read":  # ADR 0139: a source this project had no signature for
+        return admission.sign(daemon, card)
     if card["action"] in browser.NAMES:
         return browser.execute(daemon, card)
     if card["action"] == "page_tell":  # a sentence to the page from a turn that read something from outside

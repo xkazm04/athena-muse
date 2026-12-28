@@ -41,6 +41,8 @@ export type ErrorWord =
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision */
   | "review_stale"
+  /** ADR 0139: nobody signed that this project may read it; `reason_code` names what */
+  | "not_signed"
   /** ADR 0080: the contract names this route, and the track that builds it has not yet */
   | "not_built";
 /**
@@ -218,6 +220,8 @@ export interface OwnValue {
 export interface OwnSource {
   origin: string;
   day: string;
+  /** the place in the file it was read from (`FilePart.at`) */
+  at?: string;
 }
 /** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
 export interface OwnBody {
@@ -1507,6 +1511,7 @@ export type ActionName =
   | "schedule_fetch"
   | "goal_done"
   | "site_trust"
+  | "source_read"
   | "look_into"
   | "search_projects"
   | "hand_over"
@@ -1599,6 +1604,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
+  // Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+  // something asks to read it, never offered as a tool.
+  source_read: "gated",
   // The conversation outside any project (ADR 0119). A look at a project answers at once and changes
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
@@ -4618,6 +4626,36 @@ export interface BuildUpChange {
   changed: string[];
   pruned: string[];
 }
+/**
+ * What a project may read (ADR 0139): `picture` is a picture sent to the engine that looks at it, `web`
+ * the open web without a sign-in, `project` another project.
+ */
+export type ReadKind =
+  | "file"
+  | "site"
+  | "web"
+  | "mail"
+  | "app"
+  | "calendar"
+  | "device"
+  | "project"
+  | "picture";
+
+/** One source a card of this project was signed for (`source_read`). */
+export interface ReadGrant {
+  kind: ReadKind;
+  /** an account, a site's origin, the engine a picture is sent to */
+  ref: string;
+  label: string;
+  signed: string;
+  /** `gone`: the person took it back since */
+  state: "signed" | "gone";
+}
+
+/** GET /spaces/{id}/reads, and the answer to DELETE, which takes one back (`?kind=&ref=`). */
+export interface ReadGrants {
+  reads: ReadGrant[];
+}
 
 /** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
 export interface AccessGrant {
@@ -7371,6 +7409,66 @@ export interface FileItem {
   reading?: "waiting" | "read" | "partly" | "cannot";
   /** partly, cannot: what she could not read, in plain words */
   unread?: string;
+  /** the same, a sentence each */
+  unread_code?: Phrase[];
+  /** the card that waits for a yes before an engine looks at its pictures */
+  ask?: string;
+  /** only when a day in it can be read in two ways */
+  days?: FileDays;
+}
+
+/**
+ * How the days written with slashes in a file are read: by the person's word, by another day of the same
+ * file, or not yet (`ask`). The day itself always stays as it is printed.
+ */
+export interface FileDays {
+  order: "ask" | "day_first" | "month_first";
+  /** the first that can be read in two ways: "05/06/2026" */
+  shown: string;
+}
+
+/** Where a part stands in its file, as a window words it. A place names what its kind of file has. */
+export interface FilePlace {
+  page?: number;
+  /** on its page, on its slide, or in the file */
+  line?: number;
+  paragraph?: number;
+  /** the how-manieth table of a document */
+  table?: number;
+  row?: number;
+  sheet?: string;
+  cell?: string;
+  slide?: number;
+  /** which line of a mail's head: "From" */
+  head?: string;
+  /** Beside the text itself: a comment, a footnote, a page's header, a slide's notes, a form's field. */
+  aside?: "comment" | "footnote" | "header" | "footer" | "notes" | "field" | "head";
+  /** the attachment it stands in, the outermost first */
+  within?: string[];
+}
+
+/**
+ * One line of a file. `at` names it for as long as the file is kept ("p3.2", "s1!7"); a cell of a table
+ * is named by its column too ("s1!B7") and is found in its line.
+ */
+export interface FilePart {
+  at: string;
+  place: FilePlace;
+  text: string;
+  /** what a second reading of the picture has for this line, where it differs */
+  other?: string;
+  /** a table's line: the column and the words of each */
+  cells?: string[][];
+}
+
+/** GET /spaces/{id}/files/{file_id}/read (`?start=&limit=`, or `?at=` for the parts around a place). */
+export interface FileRead {
+  file: FileItem;
+  parts: FilePart[];
+  start: number;
+  total: number;
+  /** which part `at` names, counted like `start` */
+  found?: number;
 }
 
 export interface FileList {
@@ -8970,6 +9068,10 @@ export const ROUTES = {
   space_files: "/spaces/{id}/files",
   // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
+  // ADR 0139: what was read of a file and where each part stands; POST reads it, or reads it again
+  space_file_read: "/spaces/{id}/files/{file_id}/read",
+  /** ADR 0139: what she may read here; DELETE takes one back */
+  space_reads: "/spaces/{id}/reads",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",

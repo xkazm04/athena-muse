@@ -74,6 +74,8 @@ import {
   type PinsBody,
   type Probe,
   type ProjectsAnswer,
+  type ReadGrants,
+  type ReadKind,
   type RecordItem,
   type RecordKind,
   type RecordList,
@@ -143,6 +145,7 @@ import {
   type ExampleList,
   type ExportBundle,
   type FileList,
+  type FileRead,
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
@@ -487,8 +490,23 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** What was read of a file (ADR 0139): from `start` on, or the parts around the place `at`. */
+export const fileRead = (id: string, fileId: string, from: { at?: string; start?: number; limit?: number } = {}) =>
+  request<FileRead>("GET", path(ROUTES.space_file_read, { id, file_id: fileId }) + query(from));
+/** Reads a file, or reads again one that could not be read whole. */
+export const readFileAgain = (id: string, fileId: string) =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }));
+/** How a file writes its days with slashes, by the person's word: the day first or the month. */
+export const setFileDays = (id: string, fileId: string, days: "day_first" | "month_first") =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }) + query({ days }));
+/** What she may read in this project by a signed card (ADR 0139), and taking one of them back. */
+export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
+export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>
+  (await request<ReadGrants>("DELETE", path(ROUTES.space_reads, { id }) + query({ kind, ref }))).reads;
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
+/** Takes a file out of a project, with everything that was made from it. */
+export const leaveFileOut = (id: string, fileId: string) => request<FileItem>("DELETE", path(ROUTES.space_file, { id, file_id: fileId }));
 /** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */
 export const spaceFile = (id: string, fileId: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.space_file, { id, file_id: fileId }), undefined, signal);

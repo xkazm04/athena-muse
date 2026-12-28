@@ -57,7 +57,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Literal, NoReturn, cast
 
-from athena import operations, receipts
+from athena import admission, operations, receipts
 from athena.app import Daemon
 from athena.calls import call_model, first_object
 from athena.clock import mint, now_iso
@@ -205,6 +205,8 @@ def read_thread(daemon: Daemon, thread_id: str, ln: Line = GMAIL, twin_id: str =
     chat is the one the twin keeps from the person's export."""
     if ln.by_hand:
         return chats.messages(daemon, twin_id, thread_id)
+    space_id = daemon.twins.row(twin_id)["space_id"]
+    admission.must_read(daemon, space_id, admission.Source("mail", ln.kind, ln.label, twin_id))
     if not ln.connected(daemon):
         raise ApiError("bad_request", f"{ln.label} is not connected; {ln.reconnect}.")
     try:

@@ -108,6 +108,7 @@ ActionName = Literal[
     "schedule_fetch",
     "goal_done",
     "site_trust",
+    "source_read",
     "look_into",
     "search_projects",
     "hand_over",
@@ -201,6 +202,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
+    # Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+    # something asks to read it, never offered as a tool.
+    "source_read": "gated",
     # The conversation outside any project (ADR 0119). A look at a project answers at once and changes
     # nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
     # runs there under that project's own rules.

@@ -56,6 +56,7 @@ from athena.store import (
     OPEN_TABLES,
     PAGE_TABLES,
     PEOPLE_TABLES,
+    READ_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     RUN_TABLES,
@@ -706,6 +707,7 @@ class Spaces:
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
                 *CONSULT_TABLES,  # ADR 0135: what others said to its questions
+                *READ_TABLES,  # ADR 0139: what she may read in it
                 *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )

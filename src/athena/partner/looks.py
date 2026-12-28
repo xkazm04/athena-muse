@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from athena import mcp_views, recall_terms, taint
+from athena import admission, mcp_views, recall_terms, taint
 from athena.browser.actions import Dispatched
 from athena.contracts import SpaceSummary, tool_event
 from athena.memory import CUT, LINE_MAX, line
@@ -77,7 +77,7 @@ def act(daemon: Daemon, name: str, args: dict[str, Any], source: Source) -> Disp
     found = sight.named(daemon, args.get("project"))
     if isinstance(found, str):
         return Dispatched(found, refused=True)
-    if sight.closed(daemon, found["id"]) is not None:
+    if admission.may_read(daemon, "", admission.Source("project", found["id"])) is not None:
         return Dispatched(shut(found), refused=True)
     at = args.get("at") or "state"
     if at == "state":

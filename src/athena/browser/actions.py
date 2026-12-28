@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
-from athena import taint
+from athena import admission, taint
 from athena.browser import sites
 from athena.codes import Said, phrase, said
+from athena.connectors._fence import wrap_untrusted
 from athena.contracts import CATALOG, ActionName, Card, tool_event
 from athena.errors import ApiError
 from athena.spaces import normalise_origin
@@ -300,8 +301,10 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
     if name == "file_list":
         files = daemon.files.list(space_id)
         lines = [f"{f['id']}  {f['name']}  {f['size']:,} bytes  from {_site(f['origin'])}" for f in files]
+        # whoever made a file chose its name, so the list stands in a fence
+        shown = wrap_untrusted("\n".join(lines), "files") if lines else "This project has no files yet."
         return Dispatched(
-            "\n".join(lines) or "This project has no files yet.",
+            shown,
             [tool_event("file_list", "Looked at the project's files")],
         )
     if name == "tabs_read":
@@ -317,7 +320,7 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
         origin = origin_of(url)
         if not origin:
             return Dispatched("That is not a web address (http or https).", refused=True)
-        if not daemon.sites.trusted(space_id, origin):
+        if admission.may_read(daemon, space_id, admission.Source("site", origin)) is not None:
             label = said("cards.page.open", url=_short(url, 120), site=_site(origin))
             card = daemon.gate.file(space_id, "page_open", {"url": url, "origin": origin}, label)
             return _filed("page_open", label, card)
@@ -359,7 +362,7 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
         return Dispatched(_said(seen), refused=True)
     origin = origin_of(str(page.get("url", "")))
     site = _site(origin)
-    trusted = daemon.sites.trusted(space_id, origin)
+    trusted = admission.may_read(daemon, space_id, admission.Source("site", origin)) is None
     if CATALOG[name] == "auto" and trusted:
         result = daemon.relay.call(name, hand, tab=tab, load=page.get("load"), url=page.get("url"))
         line = tool_event(name, f"{name.removeprefix('page_').capitalize()} on {site}")

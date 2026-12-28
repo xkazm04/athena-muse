@@ -34,6 +34,7 @@ import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLa
 import { leaveTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
+import { Files, FilesChip } from "../pages/Files";
 import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
@@ -305,7 +306,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // Alt and click (or the point button, then click) names a thing for the question box.
   const onClickCapture = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as Element;
-    if (popOpen && !target.closest(".lm-popwrap")) closePop();
+    if (popOpen && !target.closest(".lm-popwrap, .lm-br-panel, [data-lm-sheet]")) closePop();
     if (!(e.altKey || usePoint.getState().pointing)) return;
     const el = target.closest<HTMLElement>("[data-ref]");
     if (!el || target.closest("[data-lm-dock], [data-lm-bar], [data-lm-sheet]")) return;
@@ -379,7 +380,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         />
         <ServiceLine />
         <main ref={stageRef} key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={whole ? "" : undefined}>
-          {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
+          {whole ? null : <Head stepper={stepper} fallback={fallback} look={project ? <ProjectChips project={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
@@ -415,6 +416,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
         {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
+        <Files key={`files:${locale}`} project={project} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <ClosingAsk key={`closing:${locale}`} />
         <div className="lm-grain" aria-hidden="true" />
@@ -423,6 +425,14 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
     </LumenContext.Provider>
   );
 }
+
+/** What every stage of a project carries beside its own tools: how it looks, and its files. */
+const ProjectChips = ({ project }: { project: SpaceSummary }) => (
+  <>
+    <LookChip space={project} />
+    <FilesChip />
+  </>
+);
 
 const pressBlueprint = () => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }));
 
