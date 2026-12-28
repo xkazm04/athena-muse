@@ -63,14 +63,30 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
 - A figure leads to its records: `POST /spaces/{id}/report/evidence` with `{figure: id}`.
 - A count of records leaves out values and what was taken out (`store.COUNTED`).
 - A day in a record of its own does not reach Home, "What waits", "What changed" or a reminder yet.
-- With 5,000 records reading them all takes about 0.13 seconds and one press about 0.11 (medians of 9, all processors
-  busy).
+- With 5,000 records reading them all takes 0.11 to 0.13 seconds and one press 0.09 to 0.11 (medians of 9 in
+  two runs, the processors at 96 to 100 %).
 
 ## One sentence from anywhere
 
 `page_tell {words}` is offered to a turn only in a project that keeps its own kinds, with `record_list` beside it; every
 other turn is told and offered the same bytes as before. It makes the call the box under the page makes
-(`pages/change.say`), runs at once like it, and Undo takes it back the same way. Its answer is fenced as record data and
+(`pages/change.say`), runs at once like it, and Undo takes it back the same way. Until the box is built that call answers that nothing was changed. Its answer is fenced as record data and
 marks the turn as one that read outside words, as `record_list` does. `record_put` writes no own record.
+
+## Where a set comes from
+
+`pages/stand.py` asks the reader once, while the person still talks (surface `stand`), with the instructions in
+`pages/stand.md`: the study's `stand3.md`, which now also asks for `region`, `readings`, `passed`, `careful`, `start` and
+`states`. **The longer text has not been tried with a real model yet**: the tests use kept answers.
+
+- What can mean only one thing is read as that: one order or condition without its list, an empty word that may be left
+  out. She never signs: `signed`, `was` and `retired` are not taken from her.
+- `faults` finds what cannot hold, in words she is told: all of `own/check.py`; an answer that is not there, that no rule
+  can say or that has no `states`; a sentence with another hole than `{n}`; a press on what is not there; a day that is
+  past, written into a rule. It goes back to her once, and she answers with what changes; what is still wrong
+  stands in `Stood.left`.
+- The promise always reads what its rules look at (`own/uses.py`), whether she named it or not (she left something out in 31
+  of the 105 kept sets of the study that can be read), and every value a rule counts with may be filled in.
+- The simulated engine answers with the kept project.
 
 The decision behind it: [NEXT-ow](../adr/NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md).

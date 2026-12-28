@@ -29,6 +29,10 @@ back came from two places working out the same number in two ways.
 - **A figure and a list are rules with a sentence the person signs.** The rules are written twice, in the page's
   JavaScript and in the daemon's Python, and one test holds the two together letter by letter. A signature goes when the
   rule or its sentence changes.
+- **Nobody else counts.** Her conversation, a delivery and another program say own records by their names and take each
+  number from the rules (`own/words.py`). Another program sees them until the person has chosen what it may see.
+- **Written from outside the page by one sentence.** `page_tell` is the only tool that changes them, without a card, for it
+  is the call of the box under the page and has the same Undo; it never changes a field marked `careful`.
 
 Rejected: a table per kind (every reader, the export and forgetting would have to learn each); one copy of the rules in
 the daemon alone (a page asks for any day at once, and a lever asks "what if"); a schema language from outside (the

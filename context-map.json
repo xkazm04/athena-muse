@@ -928,6 +928,7 @@
         "src/athena/own/past.py",
         "src/athena/own/rules.py",
         "src/athena/own/sets.py",
+        "src/athena/own/uses.py",
         "src/athena/own/values.py",
         "src/athena/own/words.py",
         "src/athena/own/workdays.py",
@@ -952,6 +953,7 @@
         "src/athena/pages/run.py",
         "src/athena/pages/says.py",
         "src/athena/pages/show.py",
+        "src/athena/pages/stand.md",
         "src/athena/pages/stand.py",
         "src/athena/pages/store.py",
         "src/athena/pages/take.py",
@@ -1078,6 +1080,7 @@
         "tests/test_pages_routes.py",
         "tests/test_pages_rules.py",
         "tests/test_pages_seam.py",
+        "tests/test_pages_stand.py",
         "tests/test_pages_tables.py"
       ],
       "entry_points": [
