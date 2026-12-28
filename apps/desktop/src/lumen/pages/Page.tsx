@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import * as api from "../../lib/api";
-import { DaemonError } from "../../lib/daemon";
 import type { PageActBody, PageActed, PageCarried, PageRecord, PageSaid, PageView } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { refusal } from "../locale/said";
@@ -14,6 +13,8 @@ import { Frame } from "./frame/Frame";
 import { usePageHere } from "./here";
 import { Plain } from "./Plain";
 import { Say } from "./Say";
+import { Take } from "./Take";
+import { useTaking } from "./taking";
 
 export interface PageProps {
   space: string;
@@ -54,7 +55,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const { palette } = useLumen();
   const navigate = useMain((s) => s.navigate);
   const [said, setSaid] = useState<Said | null>(null);
-  const [finds, setFinds] = useState(false);
+  const [finds, setFinds] = useState(false), [takes, setTakes] = useState(false), taking = useTaking(space);
   const [go, setGo] = useState<{ to: string }>();
   const [fresh, setFresh] = useState<{ rows: PageRecord[]; removed: string[] }>();
   const [round, setRound] = useState(0);
@@ -142,7 +143,6 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
       setSaid({ words: refusal(e, t("frame.not_kept.other")) });
     }
   };
-  const notYet = (what: "frame.own.no_files" | "frame.own.no_messages") => Promise.reject(new DaemonError(501, "not_built", t(what)));
 
   return (
     <div ref={box} className="lm-own" data-plain={version ? undefined : ""} data-places={stands?.places ? "" : undefined}>
@@ -152,6 +152,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         </button>
       </div>
       <div className="lm-own__more">
+        {taking.files.length ? <button type="button" onClick={() => setTakes(true)}>{t("say.take")}</button> : null}
         <button type="button" onClick={() => setFinds(true)}>{t("frame.find.name")}</button>
       </div>
       {!version ? (
@@ -167,12 +168,17 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
           key={`${n}:${round}`} space={space} version={version} own={view.own} show={{ look: palette === "pearl" ? "light" : "dark" }}
           fresh={fresh} day={day} go={go} says={view.says?.words}
           onAct={act} onUndo={() => void undo()} onAsk={(words, of) => (setAbout(of), onAsk(words))} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
-          onPropose={() => notYet("frame.own.no_messages")} onOut={() => notYet("frame.own.no_files")}
+          onPropose={async (p) => (await taking.keep({ name: p.what, kind: "text", body: t("say.take.message", { to: p.to, words: p.words }) }), "kept")} onOut={taking.keep}
         />
       )}
       {finds ? (
         <div className="lm-own__find" onMouseDown={(e) => e.target === e.currentTarget && setFinds(false)}>
           <Find space={space} onOpen={(to) => stands && setGo({ to })} onClose={() => setFinds(false)} plain={!version || !stands} />
+        </div>
+      ) : null}
+      {takes ? (
+        <div className="lm-own__find" onMouseDown={(e) => e.target === e.currentTarget && setTakes(false)}>
+          <Take files={taking.files} onOpen={taking.save} onLeave={taking.leave} onClose={() => setTakes(false)} />
         </div>
       ) : null}
       <Say space={space} view={view} onView={onView} about={about} entered={entered} undone={undone} onChanged={(what) => void changed(what)} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />

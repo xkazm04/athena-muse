@@ -61,7 +61,7 @@ describe("a page in its project", () => {
     expect(onView).toHaveBeenCalledWith(view);
     await waitFor(() => expect(shown.opened).toBe(2));
   });
-  it("opens what was found, and says that a file is not kept", async () => {
+  it("opens what was found, and keeps a file and a message to take away", async () => {
     vi.spyOn(api, "findOnPage").mockResolvedValue([{ of: "exam:law", title: "Law", kind: "exam", opens: true }]);
     render(draw());
     act(() => shown.now!.onView!("home", true));
@@ -70,7 +70,17 @@ describe("a page in its project", () => {
     fireEvent.click(await screen.findByRole("option"));
     expect(shown.now!.go).toEqual({ to: "record:exam:law" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    await expect(shown.now!.onOut({ name: "a", kind: "text", body: "b" })).rejects.toThrow("cannot be kept from here yet");
+    const file = { id: "tak_1", space_id: "sp_1", name: "a.txt", mime: "text/plain", size: 1, sha256: "", origin: "page", created: "2027-01-11T08:00:00Z" };
+    const take = vi.spyOn(api, "takeFromPage").mockResolvedValue(file);
+    await act(async () => void (await shown.now!.onOut({ name: "a", kind: "text", body: "b" })));
+    await act(async () => void expect(await shown.now!.onPropose({ what: "Ask Eva", to: "Eva", words: "Hello", checks: [] })).toBe("kept"));
+    expect(take).toHaveBeenLastCalledWith("sp_1", { name: "Ask Eva", kind: "text", body: "To Eva\n\nHello" });
+    fireEvent.click(screen.getByRole("button", { name: "To take away" }));
+    vi.spyOn(api, "leaveTaken").mockResolvedValue([]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete a.txt" }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, delete a.txt" })));
+    expect(api.leaveTaken).toHaveBeenCalledWith("sp_1", "tak_1");
+    expect(screen.getByText("a.txt is deleted.")).toBeTruthy();
   });
   it("shows the way out when the page stopped answering", async () => {
     vi.spyOn(api, "pageVersions").mockResolvedValue([version, { ...version, n: 1, used: false }]);

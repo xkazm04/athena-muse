@@ -816,6 +816,7 @@ export const codes = {
   "codes.own.say.unread": "Athena could not put her answer into the page. Nothing was changed.",
   "codes.own.say.moved": "The page changed while Athena was reading. Nothing was changed; send it again.",
   "codes.own.say.trying": "A change to the page is still being tried. Send this when it is there.",
+  "codes.own.take.gone": "That file is not there any more.",
   "codes.own.say.over": "This does not wait any more.",
   "codes.own.act.promise": "The page may not change this.",
   "codes.own.act.old": "The page has changed meanwhile. Open it again.",

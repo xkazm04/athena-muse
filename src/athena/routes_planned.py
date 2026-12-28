@@ -36,7 +36,6 @@ def _kept(track: str, what: str, *methods: str) -> Planned:
 PLANNED: dict[str, Planned] = {
     # a page of her own (wave 1)
     "space_page_says": _kept("W1.3", "what she says on it today"),
-    "space_page_take": _kept("W1.9", "taking something away as a file"),
 }
 
 

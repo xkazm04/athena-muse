@@ -95,5 +95,9 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   once, and one Undo takes both. A page that does not open is put away and the words stand in the box again
   (`PageView.back`). A second wish waits until the first is there; a wish while the first draft is still mended goes on
   with that mending.
+- What a page gives away (`athena.papers`, `athena.out`, a message kept from its card) becomes a file in the project's own
+  `taken` folder (`pages/take.py`): text as `.txt`, a table as `.csv`, days as `.ics`, a paper as an `.html` sheet that prints by
+  itself. What is still a draft of hers is marked in the file too. A sheet is built anew from what draws: no code, no address.
+  "To take away" on the page lists them (`GET /spaces/{id}/page/taken`); each is saved as a copy among the person's downloads, or deleted.
 - She is shown at most 60 records of a kind whole, the ones named or pointed at first; of a record from outside only its
   key and which fields are filled.

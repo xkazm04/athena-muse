@@ -31,6 +31,7 @@ CODES: Mapping[str, str | tuple[str, str]] = {
     "own.say.unread": "Athena could not put her answer into the page. Nothing was changed.",
     "own.say.moved": "The page changed while Athena was reading. Nothing was changed; send it again.",
     "own.say.trying": "A change to the page is still being tried. Send this when it is there.",
+    "own.take.gone": "That file is not there any more.",
     "own.say.over": "This does not wait any more.",
     # a press on the page that is not kept, and an Undo that is not done
     "own.act.promise": "The page may not change this.",

@@ -57,8 +57,6 @@ export const frame = {
   "frame.own.stuck": "This page stopped answering twice. What you entered is kept.",
   "frame.own.before": "Show the page before it",
   "frame.own.no_older": "There is no page before it.",
-  "frame.own.no_files": "Files cannot be kept from here yet. You can copy it.",
-  "frame.own.no_messages": "Messages cannot be kept from here yet. You can copy it.",
   "frame.plain.lead": "Everything this project keeps. You can change all of it here.",
   "frame.plain.values": "Settled once",
   "frame.plain.new": "New: {kind}",

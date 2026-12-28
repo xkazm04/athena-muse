@@ -26,10 +26,6 @@ from conftest import TOKEN
 from pages_kit import Fake, call, project, surfaces
 
 
-def waits(package: str, why: str) -> pytest.MarkDecorator:
-    return pytest.mark.xfail(strict=True, reason=f"{package}: {why}", raises=AssertionError)
-
-
 def kilns() -> OwnSet:
     """What a potter's project keeps: nothing any shared kind has a place for."""
     return {
@@ -164,7 +160,6 @@ def test_a_file_they_brought_is_read(disk: Daemon) -> None:
     assert item.get("reading") == "read"
 
 
-@waits("W1.9", "nothing is written into the project")
 def test_what_is_taken_away_is_a_file_of_theirs(disk: Daemon) -> None:
     space = project(disk)
     item = take.take(disk, space, {"name": "My exams", "kind": "text", "body": "Pharmacology, 25 January"})

@@ -2811,6 +2811,10 @@
     "en": "Athena could not put her answer into the page. Nothing was changed.",
     "slots": []
   },
+  "own.take.gone": {
+    "en": "That file is not there any more.",
+    "slots": []
+  },
   "own.undo.after": {
     "en": "Something changed the same after it. Take that back first.",
     "slots": []

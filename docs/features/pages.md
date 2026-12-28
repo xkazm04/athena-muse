@@ -29,8 +29,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **In its project** (`lumen/pages/here.ts`, `Page.tsx`, `Plain.tsx`, `own.css`; mounted by `lumen/use/LifeStage.tsx`): the page takes the place of
   the project's report and has the stage to its edges, no head over it. The window puts three things beside it: the project's name, Find, and the last
   thing done with its Undo, which goes to the service and is laid into the open page. Records put in from outside open it anew, once nobody is at it.
-  Without a version it is the plain view: figures with their sentences, and every field to be changed by hand. Files and messages cannot be kept
-  from a page yet, only copied (W1.9).
+  Without a version it is the plain view: figures with their sentences, and every field to be changed by hand. Files and messages a page gives away are kept in "To take away".
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.

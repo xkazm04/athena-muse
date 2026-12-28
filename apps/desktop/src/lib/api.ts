@@ -1149,6 +1149,13 @@ export const showPage = async (id: string, body: PageShowBody) =>
   (await request<{ ticket: string }>("POST", path(ROUTES.space_page_show, { id }), body)).ticket;
 export const takeFromPage = async (id: string, body: PageTakeBody) =>
   (await request<{ file: FileItem }>("POST", path(ROUTES.space_page_take, { id }), body)).file;
+/** What was taken away from the page so far, the newest first. */
+export const takenFromPage = async (id: string) =>
+  (await request<{ files: FileItem[] }>("GET", path(ROUTES.space_page_taken, { id }))).files;
+export const takenFile = (id: string, fileId: string) => requestBlob("GET", path(ROUTES.space_page_taken_one, { id, file_id: fileId }));
+/** The person wants this file no more; answers the others. */
+export const leaveTaken = async (id: string, fileId: string) =>
+  (await request<{ files: FileItem[] }>("DELETE", path(ROUTES.space_page_taken_one, { id, file_id: fileId }))).files;
 export const pageFill = (id: string) => request<Fill>("GET", path(ROUTES.space_fill, { id }));
 export const startFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill, { id }), {});
 export const stopFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill_stop, { id }), {});

@@ -294,6 +294,8 @@ ROUTES = {
     "page_shown": "/pages/show/{ticket}",
     "pages_at_work": "/pages/runs",
     "space_page_take": "/spaces/{id}/page/take",
+    "space_page_taken": "/spaces/{id}/page/taken",
+    "space_page_taken_one": "/spaces/{id}/page/taken/{file_id}",
     "space_fill": "/spaces/{id}/fill",
     "space_fill_stop": "/spaces/{id}/fill/stop",
     "space_fill_sure": "/spaces/{id}/fill/sure",

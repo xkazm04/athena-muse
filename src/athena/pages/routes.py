@@ -165,6 +165,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", "send the file's name")
         return JSONResponse({"file": take.take(daemon, space_id, body)})
 
+    def taken_all(request: Request) -> Response:
+        return JSONResponse({"files": take.every(daemon, there(request))})
+
+    def taken_one(request: Request) -> Response:
+        space_id, file_id = there(request), str(request.path_params["file_id"])
+        if request.method == "DELETE":
+            open_(request)
+            return JSONResponse({"files": take.leave(daemon, space_id, file_id)})
+        item, data = take.bytes_of(daemon, space_id, file_id)
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
+        return Response(data, media_type=item["mime"], headers=headers)
+
     def filling(request: Request) -> Response:
         if request.method == "GET":
             return answer(fill.view, there(request))
@@ -229,6 +241,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("page_shown", shown, "GET"),
         at("pages_at_work", at_work, "POST"),
         at("space_page_take", taken, "POST"),
+        at("space_page_taken", taken_all, "GET"),
+        at("space_page_taken_one", taken_one, "GET", "DELETE"),
         at("space_fill", filling, "GET", "POST"),
         at("space_fill_stop", fill_stop, "POST"),
         at("space_fill_sure", fill_sure, "POST"),

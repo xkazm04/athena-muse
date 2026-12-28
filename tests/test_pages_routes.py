@@ -56,7 +56,8 @@ def at(key: str, space: str, n: str = "1") -> str:
     return ROUTES[key].replace("{id}", space).replace("{n}", n)
 
 
-@pytest.mark.parametrize("key", TAKEN)
+#: A file needs a data folder, which a daemon in memory has none of (`test_pages_take`).
+@pytest.mark.parametrize("key", [k for k in TAKEN if k != "space_page_take"])
 def test_each_route_answers_and_a_project_that_is_not_there_is_404(
     client: TestClient, daemon: Daemon, key: str
 ) -> None:

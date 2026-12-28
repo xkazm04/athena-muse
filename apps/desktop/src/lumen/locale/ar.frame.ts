@@ -57,8 +57,6 @@ export const frame = {
   "frame.own.stuck": "توقفت هذه الصفحة عن الاستجابة مرتين. ما أدخلته محفوظ.",
   "frame.own.before": "أظهر الصفحة السابقة",
   "frame.own.no_older": "لا توجد صفحة قبلها.",
-  "frame.own.no_files": "لا يمكن حفظ الملفات من هنا بعد. يمكنك نسخها.",
-  "frame.own.no_messages": "لا يمكن حفظ الرسائل من هنا بعد. يمكنك نسخها.",
   "frame.plain.lead": "كل ما يحفظه هذا المشروع. يمكنك تغييره كله هنا.",
   "frame.plain.values": "ما يُحدَّد مرة واحدة",
   "frame.plain.new": "جديد: {kind}",
