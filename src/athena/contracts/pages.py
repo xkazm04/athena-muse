@@ -85,23 +85,6 @@ class PageSays(TypedDict):
     words: list[PageWord]  # at most three; none: there is nothing to say today
 
 
-class PageView(TypedDict):
-    space_id: str
-    state: PageState
-    own: OwnSet
-    figures: list[OwnFigureValue]
-    lists: list[OwnListed]
-    passed: list[str]  # "kind:key" of those whose passed day asks today
-    version: NotRequired[PageVersion]
-    new: NotRequired[PageVersion]
-    says: NotRequired[PageSays]
-    began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
-    reason: NotRequired[str]
-    reason_code: NotRequired[Phrase]
-    cost_usd: NotRequired[float]
-    simulated: NotRequired[bool]
-
-
 #: A record as the page and its rules get it, made of all its revisions.
 class PageRecord(TypedDict):
     kind: str  # `value`: a value of the project, fields {value: x}
@@ -115,6 +98,26 @@ class PageRecord(TypedDict):
     asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
     turn: int  # that change's place among all of the project: a day holds many, a told total counts by it
     was: NotRequired[list[dict[str, Any]]]  # what it held before, with `day` and `turn`, at most OWN_WAS_MAX
+
+
+class PageView(TypedDict):
+    space_id: str
+    state: PageState
+    own: OwnSet
+    figures: list[OwnFigureValue]
+    lists: list[OwnListed]
+    passed: list[str]  # "kind:key" of those whose passed day asks today
+    #: While no version is shown: the window draws the plain view itself. A page of hers is given its records
+    #: by the frame, and no list of them goes over the wire.
+    records: NotRequired[list[PageRecord]]
+    version: NotRequired[PageVersion]
+    new: NotRequired[PageVersion]
+    says: NotRequired[PageSays]
+    began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
+    reason: NotRequired[str]
+    reason_code: NotRequired[Phrase]
+    cost_usd: NotRequired[float]
+    simulated: NotRequired[bool]
 
 
 #: What a press changes of a record, or what is to be put there.

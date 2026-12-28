@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2169
+    "files": 2190
   },
   "groups": [
     {
@@ -890,6 +890,27 @@
         "promise"
       ],
       "file_paths": [
+        "apps/desktop/src/lumen/locale/ar.bring.ts",
+        "apps/desktop/src/lumen/locale/ar.fill.ts",
+        "apps/desktop/src/lumen/locale/ar.frame.ts",
+        "apps/desktop/src/lumen/locale/ar.interview.ts",
+        "apps/desktop/src/lumen/locale/ar.pages.ts",
+        "apps/desktop/src/lumen/locale/ar.say.ts",
+        "apps/desktop/src/lumen/locale/en.bring.ts",
+        "apps/desktop/src/lumen/locale/en.fill.ts",
+        "apps/desktop/src/lumen/locale/en.frame.ts",
+        "apps/desktop/src/lumen/locale/en.interview.ts",
+        "apps/desktop/src/lumen/locale/en.pages.ts",
+        "apps/desktop/src/lumen/locale/en.say.ts",
+        "apps/desktop/src/lumen/pages/Bring.tsx",
+        "apps/desktop/src/lumen/pages/Filling.tsx",
+        "apps/desktop/src/lumen/pages/Page.tsx",
+        "apps/desktop/src/lumen/pages/Plain.tsx",
+        "apps/desktop/src/lumen/pages/Say.tsx",
+        "apps/desktop/src/lumen/pages/Take.tsx",
+        "apps/desktop/src/lumen/pages/Under.tsx",
+        "apps/desktop/src/lumen/pages/Versions.tsx",
+        "apps/desktop/src/lumen/pages/frame/Frame.tsx",
         "src/athena/buildup/trade.py",
         "src/athena/contracts/consult.py",
         "src/athena/contracts/fill.py",

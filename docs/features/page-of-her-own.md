@@ -32,5 +32,7 @@ handed over, and changed by words.
 - `pages/run.py` alone calls the steps, in the order its head gives. A step is handed a `calls.Call`: the engine, the
   run's limit, its clock and Stop. One model writes (`calls.WRITER`), another reads and mends (`calls.READER`).
 - A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
+- The window's parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version
+  is shown, `PageView.records` carries the records for the plain view; a page of hers is given them by its frame.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.

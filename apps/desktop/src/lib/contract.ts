@@ -441,25 +441,6 @@ export interface PageSays {
   /** at most three; none: there is nothing to say today */
   words: PageWord[];
 }
-
-export interface PageView {
-  space_id: string;
-  state: PageState;
-  own: OwnSet;
-  figures: OwnFigureValue[];
-  lists: OwnListed[];
-  /** "kind:key" of those whose passed day asks today */
-  passed: string[];
-  version?: PageVersion;
-  new?: PageVersion;
-  says?: PageSays;
-  /** day and hour of its first page: what lay before is neither late nor missed */
-  began?: string;
-  reason?: string;
-  reason_code?: Phrase;
-  cost_usd?: number;
-  simulated?: boolean;
-}
 /** A record as the page and its rules get it, made of all its revisions. */
 export interface PageRecord {
   /** `value`: a value of the project, fields {value: x} */
@@ -480,6 +461,30 @@ export interface PageRecord {
   turn: number;
   /** what it held before, with `day` and `turn`, at most OWN_WAS_MAX */
   was?: Record<string, unknown>[];
+}
+
+export interface PageView {
+  space_id: string;
+  state: PageState;
+  own: OwnSet;
+  figures: OwnFigureValue[];
+  lists: OwnListed[];
+  /** "kind:key" of those whose passed day asks today */
+  passed: string[];
+  /**
+   * While no version is shown: the window draws the plain view itself. A page of hers is given its records
+   * by the frame, and no list of them goes over the wire.
+   */
+  records?: PageRecord[];
+  version?: PageVersion;
+  new?: PageVersion;
+  says?: PageSays;
+  /** day and hour of its first page: what lay before is neither late nor missed */
+  began?: string;
+  reason?: string;
+  reason_code?: Phrase;
+  cost_usd?: number;
+  simulated?: boolean;
 }
 /** What a press changes of a record, or what is to be put there. */
 export interface PageRow {
