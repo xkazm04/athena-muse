@@ -12,10 +12,9 @@ once (its first message, or its answer to the thread), then by the poller.
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -27,6 +26,7 @@ from athena.contracts import ROUTES, PasteBody
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 from athena.receipts import Acting, scoped
 from athena.twins import chats, missions, panels, preview, rehearse, rules, setup, threads, view, web
 
@@ -45,9 +45,9 @@ def _line(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-async def _stream(events: Iterator[dict[str, Any]]) -> Response:
+def _stream(events: Iterator[dict[str, Any]]) -> Response:
     # The first line takes the Project's turn slot now, off the loop, as every line is.
-    first = await run_in_threadpool(next, events)
+    first = next(events)
 
     def lines() -> Iterator[bytes]:
         yield _line(first)
@@ -82,42 +82,40 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         """ADR 0084: a window changed this twin; the others read it again."""
         daemon.events.publish({"type": "twin_changed", "twin_id": twin_id})
 
-    async def detail(twin_id: str) -> Response:
-        return JSONResponse(await run_in_threadpool(view.detail, daemon, twin_id))
+    def detail(twin_id: str) -> Response:
+        return JSONResponse(view.detail(daemon, twin_id))
 
-    async def twins(request: Request) -> Response:
+    def twins(request: Request) -> Response:
         if request.method == "GET":
-            return JSONResponse(await run_in_threadpool(view.page, daemon))
-        twin_id = await run_in_threadpool(setup.create, daemon, (await _body(request)).get("space_id"))
+            return JSONResponse(view.page(daemon))
+        twin_id = setup.create(daemon, body_of(_body, request).get("space_id"))
         changed(twin_id)
-        return JSONResponse(await run_in_threadpool(view.detail, daemon, twin_id), status_code=201)
+        return JSONResponse(view.detail(daemon, twin_id), status_code=201)
 
-    async def twin(request: Request) -> Response:
-        return await detail(request.path_params["id"])
+    def twin(request: Request) -> Response:
+        return detail(request.path_params["id"])
 
-    async def say(request: Request) -> Response:
-        body = await _body(request)
+    def say(request: Request) -> Response:
+        body = body_of(_body, request)
         text, choice = body.get("text", ""), body.get("choice")
         if not isinstance(text, str) or not (choice is None or isinstance(choice, str)):
             raise ApiError("bad_request", "send text, and choice if you picked one, as text")
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)  # an unknown twin is a 404 before the engine
         built = engine(twin_id)
-        return await _stream(await run_in_threadpool(setup.say, daemon, built, twin_id, text, choice))
+        return _stream(setup.say(daemon, built, twin_id, text, choice))
 
-    def change(
-        act: Callable[..., None], *, with_engine: bool = False
-    ) -> Callable[[Request], Awaitable[Response]]:
+    def change(act: Callable[..., None], *, with_engine: bool = False) -> Callable[[Request], Response]:
         """A slip or a mark: the act off the loop, then the whole twin."""
 
-        async def handler(request: Request) -> Response:
-            body = await _body(request)
+        def handler(request: Request) -> Response:
+            body = body_of(_body, request)
             twin_id = request.path_params["id"]
             daemon.twins.row(twin_id)
             args = (engine(twin_id),) if with_engine else ()
-            await run_in_threadpool(act, daemon, *args, twin_id, body)
+            act(daemon, *args, twin_id, body)
             changed(twin_id)
-            return await detail(twin_id)
+            return detail(twin_id)
 
         return handler
 
@@ -126,90 +124,84 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         with daemon.receipts.acting("twin", daemon.twins.row(twin_id)["space_id"]):
             return missions.run(daemon, built, twin_id, mission_id)
 
-    async def rehearsal(request: Request) -> Response:
-        body = await _body(request)
+    def rehearsal(request: Request) -> Response:
+        body = body_of(_body, request)
         twin_id = request.path_params["id"]
         space_id = daemon.twins.row(twin_id)["space_id"]
         # The practice page's lines are the twin's writes: each keeps a receipt (ADR 0041).
         acting = Acting(receipts=daemon.receipts, actor="twin", space_id=space_id)
         practice = rehearse.rehearse(daemon, engine(twin_id), twin_id, body.get("goal"))
-        return await _stream(scoped(acting, practice))
+        return _stream(scoped(acting, practice))
 
-    async def plain(request: Request, act: Callable[[Daemon, str], None]) -> Response:
+    def plain(request: Request, act: Callable[[Daemon, str], None]) -> Response:
         twin_id = request.path_params["id"]
-        await run_in_threadpool(act, daemon, twin_id)
+        act(daemon, twin_id)
         changed(twin_id)
-        return await detail(twin_id)
+        return detail(twin_id)
 
-    async def golive(request: Request) -> Response:
-        return await plain(request, rehearse.go_live)
+    def golive(request: Request) -> Response:
+        return plain(request, rehearse.go_live)
 
-    async def pause(request: Request) -> Response:
-        return await plain(request, rehearse.pause)
+    def pause(request: Request) -> Response:
+        return plain(request, rehearse.pause)
 
-    async def new_mission(request: Request) -> Response:
-        body = await _body(request)
+    def new_mission(request: Request) -> Response:
+        body = body_of(_body, request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
         built = engine(twin_id)
-        mission_id = await run_in_threadpool(missions.create, daemon, twin_id, body)
-        await run_in_threadpool(_work, built, twin_id, mission_id)
-        return JSONResponse(
-            await run_in_threadpool(missions.one, daemon, twin_id, mission_id), status_code=201
-        )
+        mission_id = missions.create(daemon, twin_id, body)
+        _work(built, twin_id, mission_id)
+        return JSONResponse(missions.one(daemon, twin_id, mission_id), status_code=201)
 
-    async def mission(request: Request) -> Response:
-        found = await run_in_threadpool(
-            missions.one, daemon, request.path_params["id"], request.path_params["mid"]
-        )
+    def mission(request: Request) -> Response:
+        found = missions.one(daemon, request.path_params["id"], request.path_params["mid"])
         return JSONResponse(found)
 
-    async def recent(request: Request) -> Response:
+    def recent(request: Request) -> Response:
         channel = request.query_params.get("channel")
-        return JSONResponse(
-            await run_in_threadpool(threads.listed, daemon, request.path_params["id"], channel)
-        )
+        return JSONResponse(threads.listed(daemon, request.path_params["id"], channel))
 
-    async def goals(request: Request) -> Response:
-        body = await _body(request)
+    def goals(request: Request) -> Response:
+        body = body_of(_body, request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return JSONResponse(await run_in_threadpool(threads.goals, daemon, engine(twin_id), twin_id, body))
+        return JSONResponse(threads.goals(daemon, engine(twin_id), twin_id, body))
 
-    async def import_chat(request: Request) -> Response:
+    def import_chat(request: Request) -> Response:
         """A chat the person exported from WhatsApp (ADR 0097): kept once they said which name is
         theirs, and every open mission on it reads what is new."""
-        body = await _body(request)
+        body = body_of(_body, request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        found = await run_in_threadpool(chats.keep, daemon, twin_id, body)
+        found = chats.keep(daemon, twin_id, body)
         if "chat" in found and daemon.twins.row(twin_id)["state"] == "live":
             built = engine(twin_id)
             for mission in daemon.twins.rows("missions", twin_id):
                 if mission.get("thread") == found["chat"] and mission["state"] == "open":
-                    await run_in_threadpool(_work, built, twin_id, mission["id"])
+                    _work(built, twin_id, mission["id"])
         return JSONResponse(found)
 
-    async def pasted(request: Request) -> Response:
+    def pasted(request: Request) -> Response:
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        await run_in_threadpool(web.unpaste, daemon, twin_id, request.path_params["sample"])
+        web.unpaste(daemon, twin_id, request.path_params["sample"])
         changed(twin_id)
-        return await detail(twin_id)
+        return detail(twin_id)
 
-    async def sent(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(panels.sent, daemon, request.query_params.get("channel")))
+    def sent(request: Request) -> Response:
+        return JSONResponse(panels.sent(daemon, request.query_params.get("channel")))
 
-    async def paste(request: Request) -> Response:
-        body = await _body(request)
+    def paste(request: Request) -> Response:
+        body = body_of(_body, request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return JSONResponse(await run_in_threadpool(web.paste, daemon, twin_id, cast("PasteBody", body)))
+        return JSONResponse(web.paste(daemon, twin_id, cast("PasteBody", body)))
 
-    async def sounds(request: Request) -> Response:
+    def sounds(request: Request) -> Response:
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return JSONResponse(await run_in_threadpool(preview.preview, daemon, engine(twin_id), twin_id))
+        return JSONResponse(preview.preview(daemon, engine(twin_id), twin_id))
 
     return [
         Route(ROUTES["twins"], twins, methods=["GET", "POST"]),

@@ -36,6 +36,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+#: In `meta`: the days, in seconds, every need's expiry was last set by.
+STAMPED = "needs_stamped_by"
+
+
 def _name_of(text: str) -> str:
     """The need's name: its first words, cut between words at the name cap."""
     words = " ".join(text.split())
@@ -45,9 +49,13 @@ def _name_of(text: str) -> str:
     return cut[: NAME_MAX - 1].rstrip(" ,.;:") + "…"
 
 
+def _days(daemon: Daemon) -> float:
+    return Params(daemon.settings).number("need_keep_days")
+
+
 def _until(daemon: Daemon, talked: datetime) -> str:
     """When a need last talked to at `talked` is forgotten."""
-    return clock.iso(talked + timedelta(days=Params(daemon.settings).number("need_keep_days")))
+    return clock.iso(talked + timedelta(days=_days(daemon)))
 
 
 def require(daemon: Daemon, space_id: str) -> None:
@@ -96,7 +104,7 @@ def expiries(daemon: Daemon) -> dict[str, datetime]:
         "SELECT s.id, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), s.created)"
         " AS talked FROM spaces s WHERE s.life = 'once'"
     )
-    days = timedelta(days=Params(daemon.settings).number("need_keep_days"))
+    days = timedelta(days=_days(daemon))
     return {r["id"]: talked + days for r in rows if (talked := clock.parse_iso(r["talked"])) is not None}
 
 
@@ -107,15 +115,34 @@ def _restamp(daemon: Daemon) -> None:
         r["id"]: r["expires"]
         for r in daemon.store.query("SELECT id, expires FROM spaces WHERE life = 'once'")
     }
-    for space_id, at in expiries(daemon).items():
-        if (due := clock.iso(at)) != kept.get(space_id):  # one begun between the two reads is not in it
-            daemon.store.run("UPDATE spaces SET expires = ? WHERE id = ?", (due, space_id))
+    days = str(timedelta(days=_days(daemon)).total_seconds())
+    moved = [
+        (due, space_id)
+        for space_id, at in expiries(daemon).items()
+        if (due := clock.iso(at)) != kept.get(space_id)  # one begun between the two reads is not in it
+    ]
+    with daemon.store.tx() as db:
+        db.executemany("UPDATE spaces SET expires = ? WHERE id = ?", moved)
+        db.execute(
+            "INSERT INTO meta(key, value) VALUES (?, ?)"
+            " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (STAMPED, days),
+        )
+
+
+def _stamped(daemon: Daemon) -> bool:
+    """Whether every need's expiry was set by the days as they are now: a turn sets its own need's, so only a
+    change of the setting leaves the others behind."""
+    rows = daemon.store.query("SELECT value FROM meta WHERE key = ?", (STAMPED,))
+    return bool(rows) and rows[0]["value"] == str(timedelta(days=_days(daemon)).total_seconds())
 
 
 def listed(daemon: Daemon) -> list[SpaceSummary]:
     """The quiet list: every need still kept, the one last talked to first, each with when it goes. One
     whose time is up and that the sweep has not reached yet goes now."""
-    sweep(daemon)
+    if not _stamped(daemon):
+        _restamp(daemon)
+    _forget_due(daemon)
     return daemon.spaces.needs()
 
 
@@ -131,6 +158,10 @@ def forget(daemon: Daemon, space_id: str) -> None:
 def sweep(daemon: Daemon, now: datetime | None = None) -> int:
     """Erases every need whose time is up; one she is answering in waits for the next sweep."""
     _restamp(daemon)
+    return _forget_due(daemon, now)
+
+
+def _forget_due(daemon: Daemon, now: datetime | None = None) -> int:
     rows = daemon.store.query(
         "SELECT id FROM spaces WHERE life = 'once' AND expires < ?", (clock.iso(now or clock.now()),)
     )

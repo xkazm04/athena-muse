@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -12,6 +11,7 @@ from starlette.routing import BaseRoute, Route
 from athena.app import Daemon
 from athena.contracts import ROUTES, PartnerView
 from athena.errors import ApiError
+from athena.offloop import body_of
 from athena.partner import focus, opening, sight
 
 
@@ -26,25 +26,25 @@ async def _body(request: Request) -> dict[str, Any]:
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def view(_: Request) -> Response:
+    def view(_: Request) -> Response:
         def read() -> PartnerView:
             out: PartnerView = {"opened_today": opening.said_today(daemon)}
             if (now := focus.current(daemon)) is not None:
                 out["focus"] = now
             return out
 
-        return JSONResponse(await run_in_threadpool(read))
+        return JSONResponse(read())
 
-    async def correct(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(focus.correct, daemon, await _body(request)))
+    def correct(request: Request) -> Response:
+        return JSONResponse(focus.correct(daemon, body_of(_body, request)))
 
-    async def opened(_: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(opening.open_day, daemon))
+    def opened(_: Request) -> Response:
+        return JSONResponse(opening.open_day(daemon))
 
-    async def switch(request: Request) -> Response:
+    def switch(request: Request) -> Response:
         space_id = request.path_params["id"]
-        on = (await _body(request)).get("on")
-        updated = await run_in_threadpool(sight.switch, daemon, space_id, on)
+        on = body_of(_body, request).get("on")
+        updated = sight.switch(daemon, space_id, on)
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(updated)
 

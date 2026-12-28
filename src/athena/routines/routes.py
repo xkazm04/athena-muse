@@ -1,4 +1,4 @@
-"""space_routines, routine, routine_run, routine_runs (business Phase 2). Everything that reads the
+"""space_routines, routines, routine, routine_run, routine_runs (business Phase 2). Everything that reads the
 tables or runs a routine is off the event loop; Run now may take a minute (a hidden page read and a
 model call), and answers the run it recorded."""
 
@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -17,6 +16,7 @@ from athena.contracts import ROUTES, RoutineBody, RoutineList, RunList
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 from athena.routines.host import Host
 
 if TYPE_CHECKING:
@@ -55,25 +55,26 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def runs(routine_id: str) -> RunList:
         return {"runs": daemon.routines.runs(routine_id)}
 
-    async def space_routines(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(listed, request.path_params["id"]))
+    def space_routines(request: Request) -> Response:
+        return JSONResponse(listed(request.path_params["id"]))
 
-    async def routine(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(
-            await run_in_threadpool(
-                daemon.routines.change, request.path_params["id"], cast("RoutineBody", body)
-            )
-        )
+    def routines(_: Request) -> Response:
+        everywhere: RoutineList = {"routines": daemon.routines.everywhere()}
+        return JSONResponse(everywhere)
 
-    async def routine_run(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(host.run_now, request.path_params["id"]))
+    def routine(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(daemon.routines.change(request.path_params["id"], cast("RoutineBody", body)))
 
-    async def routine_runs(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(runs, request.path_params["id"]))
+    def routine_run(request: Request) -> Response:
+        return JSONResponse(host.run_now(request.path_params["id"]))
+
+    def routine_runs(request: Request) -> Response:
+        return JSONResponse(runs(request.path_params["id"]))
 
     return [
         Route(ROUTES["space_routines"], space_routines, methods=["GET"]),
+        Route(ROUTES["routines"], routines, methods=["GET"]),
         Route(ROUTES["routine"], routine, methods=["PATCH"]),
         Route(ROUTES["routine_run"], routine_run, methods=["POST"]),
         Route(ROUTES["routine_runs"], routine_runs, methods=["GET"]),

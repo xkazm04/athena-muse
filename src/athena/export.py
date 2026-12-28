@@ -306,7 +306,7 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
             if column in drop:
                 left_out.append({"what": f"{table}.{column}", "why": drop[column]})
         rows: list[dict[str, Any]] = []
-        for raw in cursor.fetchall():
+        for raw in cursor:
             row = {n: _read(v) for n, v in zip(names, raw, strict=True) if n not in drop}
             rows.append(scrub.value(row, "own" if table == "records" and row["kind"] == "own" else table))
         data[table] = rows

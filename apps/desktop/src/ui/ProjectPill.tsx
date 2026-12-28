@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CORE, type SpaceSummary } from "../lib/contract";
+import { finder } from "../lib/find";
 import "./ui.css";
 
 export interface ProjectPillProps {
@@ -14,9 +15,16 @@ export interface ProjectPillProps {
 
 export const hueColor = (hue: number): string => `hsl(${hue} 80% 62%)`;
 
+/** With more projects than this the menu has a box that finds one, and lists the first ones. */
+const FIND = 12;
+const LISTED = 40;
+
 /** Where Athena works: a project, or core. Click opens the switch menu. */
 export function ProjectPill({ spaces, activeId, onSelect, pendingId, compact = false }: ProjectPillProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const finds = finder(query);
+  const found = !open ? [] : finds ? spaces.filter(finds) : spaces;
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
   const active = spaces.find((s) => s.id === activeId);
@@ -36,6 +44,7 @@ export function ProjectPill({ spaces, activeId, onSelect, pendingId, compact = f
 
   const pick = (id: string) => {
     setOpen(false);
+    setQuery("");
     if (id !== activeId) onSelect(id);
   };
   const pending = pendingId !== undefined && pendingId !== activeId;
@@ -57,7 +66,12 @@ export function ProjectPill({ spaces, activeId, onSelect, pendingId, compact = f
       </button>
       {open && (
         <ul className="pill-menu plane" role="menu" id={menuId}>
-          {spaces.map((s) => (
+          {spaces.length > FIND && (
+            <li role="none">
+              <input type="search" className="pill-find" aria-label="Find a project" placeholder="Find a project" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </li>
+          )}
+          {found.slice(0, LISTED).map((s) => (
             <li key={s.id} role="none">
               <button type="button" role="menuitemradio" aria-checked={s.id === activeId} onClick={() => pick(s.id)}>
                 <i className="pill-dot" style={{ background: hueColor(s.hue) }} aria-hidden />
@@ -65,6 +79,8 @@ export function ProjectPill({ spaces, activeId, onSelect, pendingId, compact = f
               </button>
             </li>
           ))}
+          {found.length > LISTED && <li className="pill-empty">and {found.length - LISTED} more</li>}
+          {spaces.length > 0 && found.length === 0 && <li className="pill-empty">No project matches</li>}
           {spaces.length === 0 && <li className="pill-empty">No projects yet</li>}
           <li role="none" className="pill-sep">
             <button type="button" role="menuitemradio" aria-checked={activeId === CORE} onClick={() => pick(CORE)}>

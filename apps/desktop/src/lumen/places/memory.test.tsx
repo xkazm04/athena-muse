@@ -3,7 +3,7 @@
 // hold and restored from Forgotten, a core fact moved back into a project, what paired computers hold
 // otherwise, the core-recall switch, the select that changes whose memory, a read again on a change, and who
 // else finds what was kept from the talk outside any project.
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { AppEvent, ForgottenRow, MemoryKind, MemoryRow } from "../../lib/contract";
@@ -136,7 +136,7 @@ describe("core's memory and a project's", () => {
     expect(within(panel("Facts")).getByRole("button", { name: /The accountant is Ana/ })).toBeTruthy();
     const after = vi.mocked(api.memory).mock.calls.length;
     await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "spc_a", turn_id: "turn_1" } as AppEvent));
-    expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(after);
+    await waitFor(() => expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(after));
   });
 
   it("names a project that is not among the person's", async () => {

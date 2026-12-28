@@ -12,7 +12,6 @@ import urllib.error
 import urllib.request
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -23,6 +22,7 @@ from athena.browser import sites
 from athena.clock import now_iso
 from athena.contracts import App, AppList, AppNew, AppPatch, AppRemote, AppStatus
 from athena.errors import ApiError
+from athena.offloop import body_of
 
 #: Seconds a plain look at a web page waits for an answer.
 REACH_TIMEOUT_S = 5.0
@@ -83,39 +83,39 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return space_id
 
-    async def _list_or_add(request: Request, space_id: str) -> Response:
+    def _list_or_add(request: Request, space_id: str) -> Response:
         if request.method == "GET":
             listed: AppList = {"apps": daemon.apps.views(space_id)}
             return JSONResponse(listed)
-        body = cast("AppNew", await _body(request))
-        added = await run_in_threadpool(daemon.apps.add, space_id, body)
+        body = cast("AppNew", body_of(_body, request))
+        added = daemon.apps.add(space_id, body)
         return JSONResponse(added, status_code=201)
 
-    async def _remove(request: Request, space_id: str) -> Response:
-        await run_in_threadpool(daemon.apps.remove, space_id, str(request.path_params["app_id"]))
+    def _remove(request: Request, space_id: str) -> Response:
+        daemon.apps.remove(space_id, str(request.path_params["app_id"]))
         return JSONResponse({})
 
-    async def _probe(request: Request, space_id: str) -> Response:
+    def _probe(request: Request, space_id: str) -> Response:
         row = daemon.apps.get(space_id, str(request.path_params["app_id"]))
-        found = await run_in_threadpool(probe, daemon, space_id, row)
+        found = probe(daemon, space_id, row)
         return JSONResponse(found)
 
-    async def space_apps(request: Request) -> Response:
-        return await _list_or_add(request, _project(request))
+    def space_apps(request: Request) -> Response:
+        return _list_or_add(request, _project(request))
 
-    async def space_app(request: Request) -> Response:
-        return await _remove(request, _project(request))
+    def space_app(request: Request) -> Response:
+        return _remove(request, _project(request))
 
-    async def space_app_probe(request: Request) -> Response:
-        return await _probe(request, _project(request))
+    def space_app_probe(request: Request) -> Response:
+        return _probe(request, _project(request))
 
-    async def space_app_remotes(request: Request) -> Response:
+    def space_app_remotes(request: Request) -> Response:
         space_id = _project(request)
         app_id = str(request.path_params["app_id"])
         row = daemon.apps.get(space_id, app_id)  # unknown_ref first
         if row.kind not in PROCESS_KINDS:
             raise ApiError("bad_request", "a web page has no copy on another device to attach")
-        data = await _body(request)
+        data = body_of(_body, request)
         peer_id, remote_app_id = data.get("peer_id"), data.get("remote_app_id")
         if not isinstance(peer_id, str) or not isinstance(remote_app_id, str):
             raise ApiError("bad_request", "send the device and its app")
@@ -126,7 +126,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "that device is not paired with this one")
         from athena.peer import apps as peer_apps
 
-        offers = await run_in_threadpool(peer_apps.offers, daemon, peer_id)
+        offers = peer_apps.offers(daemon, peer_id)
         offer = next((o for o in offers if o["app_id"] == remote_app_id), None)
         if offer is None:
             raise ApiError("unknown_ref", f"{peer.name} does not offer that app")
@@ -138,30 +138,28 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             "tools": list(offer["tools"]),
             "checked_at": now_iso(),
         }
-        return JSONResponse(await run_in_threadpool(daemon.apps.put_remote, space_id, app_id, remote))
+        return JSONResponse(daemon.apps.put_remote(space_id, app_id, remote))
 
-    async def device_apps(request: Request) -> Response:
-        return await _list_or_add(request, "")
+    def device_apps(request: Request) -> Response:
+        return _list_or_add(request, "")
 
-    async def space_app_remote(request: Request) -> Response:
+    def space_app_remote(request: Request) -> Response:
         space_id = _project(request)
         app_id = str(request.path_params["app_id"])
         daemon.apps.get(space_id, app_id)  # unknown_ref first
-        await run_in_threadpool(
-            daemon.apps.drop_remote, space_id, app_id, str(request.path_params["peer_id"])
-        )
+        daemon.apps.drop_remote(space_id, app_id, str(request.path_params["peer_id"]))
         listed: AppList = {"apps": daemon.apps.views(space_id)}
         return JSONResponse(listed)
 
-    async def device_app(request: Request) -> Response:
+    def device_app(request: Request) -> Response:
         if request.method == "POST":
-            body = cast("AppPatch", await _body(request))
-            changed = await run_in_threadpool(daemon.apps.patch, str(request.path_params["app_id"]), body)
+            body = cast("AppPatch", body_of(_body, request))
+            changed = daemon.apps.patch(str(request.path_params["app_id"]), body)
             return JSONResponse(changed)
-        return await _remove(request, "")
+        return _remove(request, "")
 
-    async def device_app_probe(request: Request) -> Response:
-        return await _probe(request, "")
+    def device_app_probe(request: Request) -> Response:
+        return _probe(request, "")
 
     return [
         Route("/spaces/{id}/apps", space_apps, methods=["GET", "POST"]),

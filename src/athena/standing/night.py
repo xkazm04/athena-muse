@@ -37,11 +37,11 @@ def waiting_work(road: Roadmap, worked: Collection[str] = (), waiting: Collectio
 
 def open_projects(daemon: Daemon) -> list[str]:
     """The open-ended projects that are not closed: those that may have night work, now or later."""
-    return [
-        s["id"]
-        for s in daemon.spaces.list()
-        if s["id"] and s.get("life") == "open" and daemon.spaces.phase(s["id"]) != "closed"
-    ]
+    rows = daemon.store.query(
+        "SELECT id FROM spaces WHERE id != '' AND life = 'open' AND COALESCE(phase, '') != 'closed'"
+        " ORDER BY updated DESC, rowid DESC"
+    )
+    return [r["id"] for r in rows]
 
 
 def _opens(daemon: Daemon) -> bool:

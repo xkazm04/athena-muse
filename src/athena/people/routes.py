@@ -18,13 +18,13 @@ from __future__ import annotations
 import binascii
 from typing import TYPE_CHECKING, Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.contracts import ROUTES
 from athena.errors import ApiError
+from athena.offloop import body_of
 from athena.people import apply, delivery, envelope, inbound, members, parcel, roster, streams, sync
 from athena.people.keys import Keys, b64, unb64
 from athena.people.wire import (
@@ -117,8 +117,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def keys() -> Keys:
         return roster.keys_for(daemon)
 
-    async def self_view(_: Request) -> Response:
-        mine = await run_in_threadpool(keys)
+    def self_view(_: Request) -> Response:
+        mine = keys()
         return JSONResponse(
             SelfView(
                 fp=mine.fingerprint,
@@ -128,9 +128,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             )
         )
 
-    async def share(request: Request) -> Response:
+    def share(request: Request) -> Response:
         space_id = str(request.path_params["space_id"])
-        data = await _body(request)
+        data = body_of(_body, request)
         name = data.get("name")
         if not isinstance(name, str):
             raise ApiError("bad_request", "name is the name the people you share it with know you by")
@@ -141,10 +141,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
                 daemon, "" if space_id == "core" else space_id, name, delivery.my_reach(daemon)
             )
 
-        return JSONResponse(ShareAnswer(share_id=await run_in_threadpool(run)))
+        return JSONResponse(ShareAnswer(share_id=run()))
 
-    async def invite(request: Request) -> Response:
-        data = await _body(request)
+    def invite(request: Request) -> Response:
+        data = body_of(_body, request)
         share_id, role, days = data.get("share_id"), data.get("role"), data.get("days", INVITE_MAX_DAYS)
         if not isinstance(share_id, str):
             raise ApiError("bad_request", "share_id names the shared project")
@@ -152,87 +152,83 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         def run() -> Any:
             return members.invite(store, keys(), share_id, cast(str, role), days, delivery.my_reach(daemon))
 
-        return JSONResponse(await run_in_threadpool(run))
+        return JSONResponse(run())
 
-    async def invites(_: Request) -> Response:
+    def invites(_: Request) -> Response:
         return JSONResponse(InvitesAnswer(items=members.invites(store)))
 
-    async def projects(_: Request) -> Response:
-        return JSONResponse(ProjectsAnswer(items=await run_in_threadpool(sync.projects, daemon)))
+    def projects(_: Request) -> Response:
+        return JSONResponse(ProjectsAnswer(items=sync.projects(daemon)))
 
-    async def friends(_: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(daemon.friends.view, daemon))
+    def friends(_: Request) -> Response:
+        return JSONResponse(daemon.friends.view(daemon))
 
-    async def ask_friends(_: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(daemon.friends.ask, daemon))
+    def ask_friends(_: Request) -> Response:
+        return JSONResponse(daemon.friends.ask(daemon))
 
-    async def reports(request: Request) -> Response:
+    def reports(request: Request) -> Response:
         share_id = str(request.path_params["share_id"])
         if roster.project(store, share_id) is None:
             raise ApiError("unknown_ref", "no such shared project")
         return JSONResponse(ReceivedReports(items=apply.received_reports(store, share_id)))
 
-    async def ask(request: Request) -> Response:
-        data = await _body(request)
+    def ask(request: Request) -> Response:
+        data = body_of(_body, request)
         share_id, text = str(request.path_params["share_id"]), data.get("text")
         if not isinstance(text, str):
             raise ApiError("bad_request", "text is what you ask")
-        return JSONResponse(await run_in_threadpool(streams.ask, daemon, share_id, text))
+        return JSONResponse(streams.ask(daemon, share_id, text))
 
-    async def revoke(request: Request) -> Response:
+    def revoke(request: Request) -> Response:
         members.revoke_invite(store, keys(), str(request.path_params["invite_id"]))
         return JSONResponse(OK)
 
-    async def offers(_: Request) -> Response:
-        return JSONResponse(
-            OffersAnswer(items=await run_in_threadpool(lambda: members.offers(store, keys().fingerprint)))
-        )
+    def offers(_: Request) -> Response:
+        return JSONResponse(OffersAnswer(items=members.offers(store, keys().fingerprint)))
 
-    async def import_offer(request: Request) -> Response:
-        data = await _body(request)
-        got = await run_in_threadpool(
-            lambda: members.import_offer(store, keys().fingerprint, data.get("envelope"))
-        )
+    def import_offer(request: Request) -> Response:
+        data = body_of(_body, request)
+        got = members.import_offer(store, keys().fingerprint, data.get("envelope"))
         return refused(cast(Refusal, got)) if "error" in got else JSONResponse(got)
 
-    async def accept(request: Request) -> Response:
+    def accept(request: Request) -> Response:
         invite_id = str(request.path_params["invite_id"])
-        data = await _body(request)
+        data = body_of(_body, request)
 
         def run() -> None:
             members.accept_offer(
                 store, keys(), invite_id, cast(str, data.get("name")), delivery.my_reach(daemon)
             )
 
-        await run_in_threadpool(run)
+        run()
         return JSONResponse(OK)
 
-    async def decline(request: Request) -> Response:
+    def decline(request: Request) -> Response:
         members.decline_offer(store, keys().fingerprint, str(request.path_params["invite_id"]))
         return JSONResponse(OK)
 
-    async def listing(request: Request) -> Response:
+    def listing(request: Request) -> Response:
         return JSONResponse(members.members(store, str(request.path_params["share_id"])))
 
-    async def remove(request: Request) -> Response:
+    def remove(request: Request) -> Response:
         share_id, fp = str(request.path_params["share_id"]), str(request.path_params["fp"])
         return JSONResponse(members.remove_member(store, keys(), share_id, fp))
 
-    async def leave(request: Request) -> Response:
+    def leave(request: Request) -> Response:
         members.leave(store, keys(), str(request.path_params["share_id"]))
         return JSONResponse(OK)
 
-    async def export(request: Request) -> Response:
-        data = await _body(request, empty_ok=True)
+    def export(request: Request) -> Response:
+        data = body_of(_body, request, empty_ok=True)
         to_fp, again = data.get("to_fp"), data.get("again", False)
         if to_fp is not None and not isinstance(to_fp, str):
             raise ApiError("bad_request", "to_fp is a person's fingerprint")
         if not isinstance(again, bool):
             raise ApiError("bad_request", "again is true or false")
-        return JSONResponse(await run_in_threadpool(export_bundle, daemon, to_fp, again))
+        return JSONResponse(export_bundle(daemon, to_fp, again))
 
-    async def import_(request: Request) -> Response:
-        data = await _body(request)
+    def import_(request: Request) -> Response:
+        data = body_of(_body, request)
         text = data.get("bundle_b64")
         if not isinstance(text, str):
             raise ApiError("bad_request", "bundle_b64 is the bundle file's bytes, base64")
@@ -242,7 +238,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raw = unb64(text)
         except (ValueError, binascii.Error) as e:
             raise ApiError("bad_request", "This file is not a bundle.") from e
-        return JSONResponse(await run_in_threadpool(import_bundle, daemon, raw))
+        return JSONResponse(import_bundle(daemon, raw))
 
     return [
         Route(ROUTES["people_self"], self_view, methods=["GET"]),

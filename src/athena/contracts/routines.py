@@ -113,6 +113,8 @@ class Routine(TypedDict):
 
 
 class RoutineList(TypedDict):
+    """`GET /spaces/{id}/routines`: one project's. `GET /routines`: those of every project."""
+
     routines: list[Routine]
 
 

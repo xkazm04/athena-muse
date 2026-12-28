@@ -29,8 +29,8 @@ export interface Exchange {
 
 const failed = (x: Exchange): boolean => x.stopped !== undefined || x.unanswered;
 
-/** The conversation as exchanges, oldest first. */
-export function exchangesOf(turns: readonly Turn[]): Exchange[] {
+/** The conversation as exchanges, oldest first; `earlier`: the pages before the first of these turns. */
+export function exchangesOf(turns: readonly Turn[], earlier = 0): Exchange[] {
   // A reply that names its question pairs with it, however the two were stored: two turns may run at
   // once. One that names none (older rows) answers the question just before it, unless a later reply names it.
   const pairs: { person: Turn | null; reply: Turn | null }[] = [];
@@ -51,8 +51,8 @@ export function exchangesOf(turns: readonly Turn[]): Exchange[] {
     const parts = reply ? (reply.parts ? settledParts(reply.parts) : legacyParts(reply)) : [];
     const prev = out[i - 1];
     const x: Exchange = {
-      key: `p${i + 1}`,
-      num: i + 1,
+      key: `p${earlier + i + 1}`,
+      num: earlier + i + 1,
       person,
       reply,
       parts,

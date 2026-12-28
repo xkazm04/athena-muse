@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -14,6 +13,7 @@ from athena.app import Daemon
 from athena.contracts import CORE, CORE_ITEM, ROUTES
 from athena.develop import history, outcome, playbook, sign, view
 from athena.errors import ApiError
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -46,32 +46,32 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "space_changed", "space_id": space_id})
         events.publish({"type": "memory_changed", "space_id": space_id})
 
-    async def space_outcome(request: Request) -> Response:
+    def space_outcome(request: Request) -> Response:
         """What came of a delivered (or closed) project: its facts, each with what backs it."""
         space_id = _space(request)
-        h = await run_in_threadpool(history.gather, daemon, space_id)
+        h = history.gather(daemon, space_id)
         return JSONResponse(outcome.build(_delivered(h)))
 
-    async def space_develop(request: Request) -> Response:
+    def space_develop(request: Request) -> Response:
         """GET: the suggestion, the three previews and What I'll remember. POST: one signature."""
         space_id = _space(request)
         if request.method == "GET":
-            h = await run_in_threadpool(history.gather, daemon, space_id)
+            h = history.gather(daemon, space_id)
             return JSONResponse(view.build(h))
-        answer = await run_in_threadpool(sign.apply, daemon, space_id, await _body(request))
+        answer = sign.apply(daemon, space_id, body_of(_body, request))
         told(space_id)
         if answer["kept"]["made_core"]:
             told(CORE)
         return JSONResponse(answer)
 
-    async def reuse(_: Request) -> Response:
-        return JSONResponse({"playbooks": await run_in_threadpool(books.list)})
+    def reuse(_: Request) -> Response:
+        return JSONResponse({"playbooks": books.list()})
 
-    async def reuse_one(request: Request) -> Response:
+    def reuse_one(request: Request) -> Response:
         playbook_id = str(request.path_params["id"])
         if request.method == "GET":
-            return JSONResponse(await run_in_threadpool(books.get, playbook_id))
-        await run_in_threadpool(books.delete, playbook_id)
+            return JSONResponse(books.get(playbook_id))
+        books.delete(playbook_id)
         return JSONResponse({"id": playbook_id, "deleted": True})
 
     return [

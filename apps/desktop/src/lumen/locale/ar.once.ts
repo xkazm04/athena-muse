@@ -50,6 +50,8 @@ export const once = {
   "once.list.none": "لا شيء الآن. حين توافق على الإجابة عن أمر في صفحة، تبقى هنا مدة ثم تزول.",
   "once.list.reading": "جارٍ قراءة حاجاتك…",
   "once.list.problem": "تعذرت قراءة حاجاتك",
+  "once.list.find": "ابحث عن حاجة",
+  "once.list.find.none": "لا تطابق البحث أي حاجة.",
   "once.kept": "الإجابة التي حفظتها",
   "once.problem": "لم ينجح ذلك",
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

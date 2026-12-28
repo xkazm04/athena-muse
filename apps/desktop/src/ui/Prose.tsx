@@ -141,6 +141,8 @@ function Words({ text, at, starts }: { text: string; at: number; starts: readonl
 
 /** One line of prose laid flat: its cells (one, or a table row's), what leads it, and its emphasis. */
 interface FlatLine {
+  /** Where the block it stands in ends in the source. */
+  end: number;
   /** A list item's mark: "•", "3.". */
   lead: string;
   /** Each cell's words and where they begin in the source. */
@@ -149,32 +151,41 @@ interface FlatLine {
   strong: boolean;
 }
 
+/** A settled block's lines, kept with it: a longer reply reads its last block again, not the ones before. */
+const flat = new WeakMap<Block, FlatLine[]>();
+
 function flatLines(blocks: Block[], live: boolean): FlatLine[] {
-  const out: FlatLine[] = [];
   const tail = blocks.length - 1;
-  blocks.forEach((b, i) => {
-    const open = live && i === tail;
-    const cell = (span: Span, o: boolean) => ({ at: span.lines[0]?.at ?? b.start, nodes: parseInline(span, o) });
-    switch (b.kind) {
-      case "p":
-      case "quote":
-      case "h":
-        out.push({ lead: "", cells: [cell(b.body, open)], strong: b.kind === "h" });
-        return;
-      case "list":
-        b.items.forEach((item, n) => out.push({ lead: b.ordered ? `${b.first + n}.` : "•", cells: [cell(item, open && n === b.items.length - 1)], strong: false }));
-        return;
-      case "table":
-        // A grid does not fit a bubble's width: a line per row, its cells side by side, the header row first.
-        out.push({ lead: "", cells: b.head.map((c) => cell(c, false)), strong: true });
-        b.rows.forEach((row, r) => out.push({ lead: "", cells: row.map((c) => cell(c, open && r === b.rows.length - 1)), strong: false }));
-        return;
-      case "code":
-        for (const text of b.text.split("\n")) if (text.trim()) out.push({ lead: "", cells: [{ at: b.start, nodes: [{ kind: "code", text }] }], strong: false });
-        return;
-    }
+  return blocks.flatMap((b, i) => {
+    if (live && i === tail) return linesIn(b, true);
+    let lines = flat.get(b);
+    if (!lines) flat.set(b, (lines = linesIn(b, false)));
+    return lines;
   });
-  return out;
+}
+
+function linesIn(b: Block, open: boolean): FlatLine[] {
+  const out: FlatLine[] = [];
+  const end = b.end;
+  const cell = (span: Span, o: boolean) => ({ at: span.lines[0]?.at ?? b.start, nodes: parseInline(span, o) });
+  switch (b.kind) {
+    case "p":
+    case "quote":
+    case "h":
+      out.push({ end, lead: "", cells: [cell(b.body, open)], strong: b.kind === "h" });
+      return out;
+    case "list":
+      b.items.forEach((item, n) => out.push({ end, lead: b.ordered ? `${b.first + n}.` : "•", cells: [cell(item, open && n === b.items.length - 1)], strong: false }));
+      return out;
+    case "table":
+      // A grid does not fit a bubble's width: a line per row, its cells side by side, the header row first.
+      out.push({ end, lead: "", cells: b.head.map((c) => cell(c, false)), strong: true });
+      b.rows.forEach((row, r) => out.push({ end, lead: "", cells: row.map((c) => cell(c, open && r === b.rows.length - 1)), strong: false }));
+      return out;
+    case "code":
+      for (const text of b.text.split("\n")) if (text.trim()) out.push({ end, lead: "", cells: [{ at: b.start, nodes: [{ kind: "code", text }] }], strong: false });
+      return out;
+  }
 }
 
 const CELL_GAP = " · ";
@@ -234,6 +245,17 @@ function typed(nodes: Inline[], cut: Cut, key: string): ReactNode[] {
   });
 }
 
+/** One line, drawn again only when its words change or the typing passes through it. */
+const LineView = memo(function LineView({ line, shown, rest }: { line: FlatLine; shown: number; rest: string }) {
+  return lineView(line, { shown, rest, pos: 0 }, "l");
+});
+
+/** How far typing is as one line sees it: past its end, short of its start, or inside it. */
+function shownIn(line: FlatLine, shown: number): number {
+  if (shown >= line.end) return Infinity;
+  return Math.max(shown, line.cells[0]?.at ?? 0);
+}
+
 function lineView(line: FlatLine, cut: Cut, key: string): ReactNode {
   const parts: ReactNode[] = [];
   const first = line.cells[0]?.at ?? 0;
@@ -267,13 +289,12 @@ export interface ProseLinesProps {
 export function ProseLines({ text, shown = text.length, live = false, restClass = "prose-rest" }: ProseLinesProps) {
   const last = useRef<Parsed | null>(null);
   const lines = useMemo(() => flatLines((last.current = parseProse(text, last.current)).blocks, live), [text, live]);
-  const cut: Cut = { shown, rest: restClass, pos: 0 };
   return (
     <>
       {lines.map((line, n) => (
         <Fragment key={n}>
           {n ? <br /> : null}
-          {lineView(line, cut, `${n}`)}
+          <LineView line={line} shown={shownIn(line, shown)} rest={restClass} />
         </Fragment>
       ))}
     </>

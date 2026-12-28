@@ -22,7 +22,7 @@ from athena.contracts import (
     SettingsView,
 )
 from athena.manner import DEFAULT_MANNER, DEFAULT_TALKING, manner_of, tone_of, writing_of
-from athena.settings import ACCENT_KEY, FORM_KEY, LIGHT_BY_KEY, LOCALE_KEY, PALETTE_KEY
+from athena.settings import ACCENT_KEY, EFFECTS_KEY, FORM_KEY, LIGHT_BY_KEY, LOCALE_KEY, PALETTE_KEY
 from settings_kit import heard
 from shape_kit import conforms
 
@@ -114,6 +114,16 @@ def test_a_stored_colour_nobody_can_read_is_the_palettes_own(
 ) -> None:
     daemon.settings.set(ACCENT_KEY, stored)
     assert "accent" not in client.get("/settings").json()["look"]
+
+
+def test_how_much_is_drawn_is_kept_and_an_unknown_one_reads_as_automatic(
+    client: TestClient, daemon: Daemon
+) -> None:
+    seen = heard(daemon)
+    look = client.post("/settings/look", json={"effects": "light"}).json()["look"]
+    assert look["effects"] == "light" and seen == [{"type": "settings", "look": look}]
+    daemon.settings.set(EFFECTS_KEY, "plain")
+    assert client.get("/settings").json()["look"]["effects"] == "auto"
 
 
 # --- the locale -------------------------------------------------------------------------------------------

@@ -37,7 +37,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict, cast
 from urllib.parse import urlsplit
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -678,10 +677,10 @@ def latest(daemon: Daemon, space_id: str) -> OverviewSpec | None:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """GET /spaces/{id}/overview: the newest drawn, or 404."""
 
-    async def overview(request: Request) -> Response:
+    def overview(request: Request) -> Response:
         space_id = request.path_params["id"]
-        await run_in_threadpool(daemon.spaces.get, space_id)
-        spec = await run_in_threadpool(latest, daemon, space_id)
+        daemon.spaces.get(space_id)
+        spec = latest(daemon, space_id)
         if spec is None:
             raise ApiError("unknown_ref", "no overview was drawn for this page yet")
         return JSONResponse(spec)

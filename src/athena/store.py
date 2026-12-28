@@ -17,6 +17,20 @@ log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 
+#: Said the same way in an index below and in the read it serves, or SQLite does not use it.
+RUN_ENDED = "COALESCE(ended, started)"
+# An index over a body reads it on every write and when the index is made, so a body that is no JSON must
+# answer nothing there: it would otherwise refuse the write, or the opening of the whole store.
+RUN_NEWS = (
+    "CASE WHEN json_valid(body) THEN"
+    " COALESCE(json_extract(body, '$.new'), 0) + COALESCE(json_extract(body, '$.changed'), 0) ELSE 0 END"
+)
+# what cannot be read counts as open, so that whoever reads it can say so
+RECORD_OPEN = (
+    "CASE WHEN json_valid(body) THEN json_extract(body, '$.status') = 'open' OR (kind = 'event' AND"
+    " COALESCE(json_extract(body, '$.status'), '') != 'cancelled') ELSE 1 END"
+)
+
 _TABLES = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS spaces (
@@ -39,7 +53,7 @@ CREATE INDEX IF NOT EXISTS memory_marks_noted ON memory_marks (noted, id);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);
-CREATE INDEX IF NOT EXISTS turns_space ON turns (space_id);
+CREATE INDEX IF NOT EXISTS turns_last ON turns (space_id, created);
 CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, label TEXT NOT NULL,
   args TEXT NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL, resolved TEXT);
@@ -153,6 +167,7 @@ CREATE TABLE IF NOT EXISTS receipts (
   actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
+CREATE INDEX IF NOT EXISTS receipts_card ON receipts (card_id) WHERE card_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
 CREATE INDEX IF NOT EXISTS receipts_at ON receipts (at, outcome, actor, space_id);
@@ -255,6 +270,8 @@ CREATE TABLE IF NOT EXISTS labs (
 CREATE TABLE IF NOT EXISTS lab_rounds (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
+  WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
 CREATE TABLE IF NOT EXISTS own_sets (
@@ -493,6 +510,15 @@ _ADDED = (
 #: with `receipts_at` and `lab_rounds_created`, all that Home counts of the days, so that no row is read for
 #: them (docs/features/home.md has what they save and what they cost).
 _LATE = (
+    "DROP INDEX IF EXISTS turns_space",  # `turns_last` answers everything it did
+    # decided cards, in the order they were decided: they only ever grow, and a window shows the last ones
+    "CREATE INDEX IF NOT EXISTS cards_decided ON cards (COALESCE(resolved, created))"
+    " WHERE state != 'waiting'",
+    # the runs that found something, which are few beside those that found nothing
+    f"CREATE INDEX IF NOT EXISTS routine_runs_news ON routine_runs (space_id, {RUN_ENDED})"
+    f" WHERE {RUN_NEWS} > 0",
+    # what is still open, which is little beside what was ever asked or promised
+    f"CREATE INDEX IF NOT EXISTS records_open ON records (space_id, kind, key, rev) WHERE {RECORD_OPEN}",
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
@@ -525,6 +551,11 @@ END;
 FTS_SECURE_DELETE = (3, 42, 0)
 
 
+#: The pages the connection keeps in memory: SQLite's own 2 MB is less than one read of a project list of
+#: hundreds goes through.
+CACHE_KB = 16_000
+
+
 def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) -> list[T]:
     """What `read` makes of each row, without those it makes nothing of. One it cannot read is left out too,
     and the kind of its error logged, never its words: for a read over every project, which one broken row
@@ -542,7 +573,8 @@ def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) 
 
 
 class Store:
-    """One connection, serialised by a lock; the daemon is the only writer."""
+    """One connection, serialised by a lock; the daemon is the only writer. A read that takes seconds has a
+    connection of its own (`snapshot`)."""
 
     def __init__(self, path: Path | str) -> None:
         self._lock = threading.RLock()
@@ -550,8 +582,12 @@ class Store:
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        self._path = Path(path) if self._logged else None
+        self._reads = 0  # snapshots open now
+        self._owed = False  # a checkpoint they put off
         if self._logged:
             self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute(f"PRAGMA cache_size=-{CACHE_KB}")
         self._db.execute("PRAGMA foreign_keys=ON")
         # ADR 0058: a delete overwrites what it removed, in its page and in a page it frees, so deleted
         # words are not left in the file. It costs some write speed (measured in the ADR).
@@ -579,6 +615,9 @@ class Store:
         )
         found._db.row_factory = sqlite3.Row
         found._logged = False  # it writes nothing, so it has nothing to checkpoint
+        found._path = None
+        found._reads = 0
+        found._owed = False
         found.read_only = True
         found._db.execute("PRAGMA query_only=ON")
         try:  # whether recall has its index here, as `migrate` would have found it
@@ -612,6 +651,35 @@ class Store:
                 self._db.execute("COMMIT")
 
     @contextmanager
+    def snapshot(self) -> Iterator[sqlite3.Connection]:
+        """A connection of its own that only reads, over the store as it stands now, for a read of seconds
+        (ADR 0124): it holds no lock, so everyone else reads and writes meanwhile, and none of what they
+        write shows in it. In memory there is one connection only, so there it is a transaction."""
+        if self._path is None:
+            with self.tx() as db:
+                yield db
+            return
+        db = sqlite3.connect(
+            f"{self._path.resolve().as_uri()}?mode=ro",
+            uri=True,
+            check_same_thread=False,
+            isolation_level=None,
+        )
+        with self._lock:
+            self._reads += 1
+        try:
+            db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
+            db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()  # the first read is what fixes it
+            yield db
+        finally:
+            db.close()
+            with self._lock:
+                self._reads -= 1
+                if self._owed:  # words deleted meanwhile are still in the log (ADR 0058)
+                    self.checkpoint()
+
+    @contextmanager
     def still(self) -> Iterator[None]:
         """Holds the lock over several reads, so that they are of one moment: nothing the daemon writes falls
         between them. No transaction, and no other lock taken inside; only short reads, since a turn that is
@@ -631,9 +699,13 @@ class Store:
     def checkpoint(self) -> bool:
         """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
         words a delete removed are in neither. Only outside a transaction; False when it did not run
-        to the end (inside one, an in-memory store, or a reader holding the log)."""
+        to the end (inside one, an in-memory store, or a reader holding the log). While a snapshot is
+        read it is put off to its end: SQLite would wait seconds for the reader, and everyone with it."""
         with self._lock:
             if self._depth or not self._logged:
+                return False
+            self._owed = self._reads > 0
+            if self._owed:
                 return False
             busy = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
             return bool(busy == 0)

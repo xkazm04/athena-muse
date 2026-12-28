@@ -101,6 +101,13 @@
   display: none;
 }
 
+/* The foot of a long list drawn part by part (useDrawn): a row of its own under what is drawn. */
+[data-lumen] .lm-pl-drawn {
+  grid-column: 1 / -1;
+  align-self: start;
+  justify-self: start;
+}
+
 [data-lumen] .lm-pl-rest {
   position: absolute;
   inset-block-end: 0;
@@ -138,6 +145,47 @@
 
 [data-lumen] .lm-pl-whose {
   inline-size: 100%;
+}
+
+/* Picking one of many projects: the matches stand in the flow under the box, so no panel cuts them off. */
+[data-lumen] .lm-pl-pick {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pl-pick > input {
+  cursor: text;
+}
+
+[data-lumen] .lm-pl-pick__list {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-pl-pick__list > li {
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pl-pick__list > [role="option"] {
+  cursor: pointer;
+  border-radius: calc(var(--lm-r-sm) - 2px);
+}
+
+[data-lumen] .lm-pl-pick__list > [role="option"]:hover,
+[data-lumen] .lm-pl-pick__list > [data-at] {
+  background: var(--lm-field);
+}
+
+[data-lumen] .lm-pl-pick__list > [aria-selected="true"] {
+  font-weight: 500;
 }
 
 [data-lumen] .lm-pl-fig {
