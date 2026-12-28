@@ -167,8 +167,9 @@ class Cdp {
   }
 }
 
-/** `gpu: false` draws with the processor alone, as a computer without a graphics card does. */
-export async function startBrowser(profile, { gpu = true } = {}) {
+/** `gpu: false` draws with the processor alone, as a computer without a graphics card does. `flags`: more of
+ *  the browser's own switches. */
+export async function startBrowser(profile, { gpu = true, flags = [] } = {}) {
   const child = start(browserPath(), [
     "--headless=new",
     "--remote-debugging-port=0",
@@ -181,6 +182,7 @@ export async function startBrowser(profile, { gpu = true } = {}) {
     "--disable-sync",
     "--window-size=1440,900",
     ...(gpu ? [] : ["--disable-gpu"]),
+    ...flags,
     "about:blank",
   ]);
   let err = "";

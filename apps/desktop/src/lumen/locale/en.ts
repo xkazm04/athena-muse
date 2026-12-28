@@ -19,6 +19,7 @@ import { lab } from "./en.lab";
 import { consult } from "./en.consult";
 import { locale } from "./en.locale";
 import { meeting } from "./en.meeting";
+import { talk } from "./en.talk";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
 import { setup } from "./en.setup";
@@ -45,6 +46,6 @@ import { fill } from "./en.fill";
 
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
-  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult } as const;
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk } as const;
 
 export type MessageKey = keyof typeof en;

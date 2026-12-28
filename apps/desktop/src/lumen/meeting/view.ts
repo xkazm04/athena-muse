@@ -4,8 +4,12 @@
 // every picture (the line, her face, where a label stands) is the scene's own and never passes through here.
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Caption, HangingOf, Heard } from "../talk/view";
 import type { ShortStep, StepId } from "./kept";
 import type { AthenaForm, LabelId, Light, PictureOf, VoiceId } from "./types";
+
+export type { Caption, Heard };
+export { sentencesOf } from "../talk/words";
 
 // ---------- small pictures ----------
 
@@ -42,24 +46,6 @@ export type MarkId =
   | "time";
 
 // ---------- words ----------
-
-export interface Caption {
-  /** Goes up with every new set of words, so that what belongs to older ones is left alone. */
-  n: number;
-  words: readonly string[];
-  /** How many of them are heard, or written, by now. */
-  lit: number;
-  /** The words lie on the page but step out of sight. */
-  off: boolean;
-  /** Who wrote them and how long it took, or what a question refers to. */
-  tag?: string;
-}
-
-/** What you say, on the line, while you say it, and for a moment after it. What you type stands there, too. */
-export interface Heard {
-  text: string;
-  done: boolean;
-}
 
 /** What is on their mind, small in the free corner beside the labels, while she works on it: its picture is the
  *  stage's (talk/work.ts), and these are the words under it. */
@@ -204,19 +190,9 @@ export interface HabitView {
   lit: boolean;
 }
 
-export interface Hanging {
-  /** Goes up with every deck that is hung up, so a new one never inherits the way of an old one. */
-  n: number;
+/** What hangs from the line. */
+export interface Hanging extends HangingOf<Deck> {
   step: StepId;
-  deck: Deck;
-  /** `up`: not here yet; `down`: hanging; `gone`: on its way back into the line. */
-  at: "up" | "down" | "gone";
-  /** The card that was chosen. */
-  took: string | null;
-  /** The card you mean, while you are still saying it. */
-  near: string | null;
-  /** The hand has moved since it hangs there: a card that came to lie under a resting hand is not meant by it. */
-  stirred: boolean;
 }
 
 // ---------- the strips ----------
@@ -373,14 +349,4 @@ export type ViewStore = StoreApi<View>;
 
 export function createView(first: Partial<View> = {}): ViewStore {
   return createStore<View>()(() => ({ ...FIRST_VIEW, labels: none(), ...first }));
-}
-
-/** The words of a sentence, and which of them begin a new one. */
-export function sentencesOf(words: readonly string[]): number[] {
-  let s = 0;
-  return words.map((w) => {
-    const mine = s;
-    if (/[.?!؟]$/.test(w)) s += 1;
-    return mine;
-  });
 }
