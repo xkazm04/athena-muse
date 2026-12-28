@@ -132,5 +132,14 @@ def test_nothing_of_a_page_is_kept_by_a_part_that_is_not_built(client: TestClien
     space = project(daemon)
     for path, body in (("act", ACT), ("write", {}), ("say", {"words": "It moved"}), ("changes/1/undo", {})):
         assert client.post(f"/spaces/{space}/page/{path}", json=body).status_code == 200
-    for table in ("own_kinds", "own_values", "own_figures", "own_lists", "own_sets", "pages", "page_changes"):
+    for table in (
+        "own_kinds",
+        "own_values",
+        "own_figures",
+        "own_lists",
+        "own_sets",
+        "pages",
+        "page_changes",
+        "page_visits",
+    ):
         assert daemon.store.query(f"SELECT 1 FROM {table}") == [], table

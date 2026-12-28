@@ -9,7 +9,12 @@
   const wait = (ms) => new Promise((d) => setTimeout(d, ms)), drawn = () => new Promise((d) => { const t = setTimeout(d, 120); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); d(); })); });
   const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const idOf = (r) => `${r.kind}:${r.key}`, titleOf = (r) => { const k = In.set.kinds.find((x) => x.key === r.kind); return k ? sq(r.fields[k.title]) : ""; };
+  const RAW = /\b20\d\d-\d\d-\d\d\b/;
   const BAD = /\b(?:undefined|NaN|null|Invalid Date|Infinity)\b|\[object |\$\{|=>|\bfunction \(/;
+
+  // What her code hears a press or a key with: nothing on an element tells of it later.
+  const hears = { click: new WeakSet(), key: new WeakSet() }, listen = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, f, o) { if (f && /^(click|mousedown|mouseup|pointerdown|pointerup)$/.test(type)) hears.click.add(this ?? window); if (f && /^key(down|up|press)$/.test(type)) hears.key.add(this ?? window); return listen.call(this ?? window, type, f, o); };
 
   // ---- colours ------------------------------------------------------------------------------------------------------
   const pot = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), colours = new Map();
@@ -17,20 +22,21 @@
   const colour = (c) => { if (!colours.has(c)) { pot.clearRect(0, 0, 1, 1); pot.fillStyle = "#000"; pot.fillStyle = c; pot.fillRect(0, 0, 1, 1); const [r, g, b, a] = pot.getImageData(0, 0, 1, 1).data; colours.set(c, [r, g, b, a / 255]); } return colours.get(c); };
   const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
   const light = ([r, g, b]) => { const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  /** What lies under a point of the words, or null where a picture or a run of colours makes it unsure. */
+  const SHADES = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/g;
+  /** What lies under a point of the words, as every colour it may be there: a run of colours is each of its ends. Null where a
+   *  picture makes it unsure. */
   const ground = (p, x, y) => {
-    const all = document.elementsFromPoint(x, y), at = all.indexOf(p), stack = [];
+    const all = p.getRootNode().elementsFromPoint(x, y), at = all.indexOf(p), stack = [];
     for (const e of at < 0 ? [] : all.slice(at)) {
-      const s = getComputedStyle(e);
-      if (s.backgroundImage !== "none") return null;
-      const shape = e instanceof SVGElement && !/^(svg|g|text|tspan)$/.test(e.tagName);
+      const s = getComputedStyle(e), shape = e instanceof SVGElement && !/^(svg|g|text|tspan)$/.test(e.tagName);
+      if (s.backgroundImage !== "none") { if (/url\(|image|element\(/.test(s.backgroundImage)) return null; for (const run of s.backgroundImage.split(/(?=(?:repeating-)?(?:linear|radial|conic)-gradient\()/)) { const ends = (run.match(SHADES) ?? []).map(colour); if (!ends.length) return null; stack.push(ends); if (ends.every((c) => c[3] >= 0.99)) break; } if (stack.at(-1).every((c) => c[3] >= 0.99)) break; }
       const c = shape ? (s.fill === "none" || s.fill.startsWith("url") ? [0, 0, 0, 0] : [...colour(s.fill)]) : [...colour(s.backgroundColor)];
       if (shape) c[3] *= +s.fillOpacity * +s.opacity;
-      if (c[3] > 0) stack.push(c);
+      if (c[3] > 0) stack.push([c]);
       if (c[3] >= 0.99) break;
     }
-    if (!stack.length || stack.at(-1)[3] < 0.99) return null;
-    let g = stack.pop(); while (stack.length) g = over(stack.pop(), g);
+    if (!stack.length || stack.at(-1).some((c) => c[3] < 0.99)) return null;
+    let g = stack.pop(); while (stack.length) { const tops = stack.pop(); g = tops.flatMap((t) => g.map((u) => over(t, u))).slice(0, 24); }
     return g;
   };
 
@@ -41,30 +47,36 @@
   const around = (p) => { if (!p || p === document.body || p === document.documentElement) return []; if (!boxes_.has(p)) { const s = getComputedStyle(p), up = around(p.parentElement); boxes_.set(p, s.overflowX !== "visible" || s.overflowY !== "visible" ? [{ b: p.getBoundingClientRect(), x: s.overflowX, y: s.overflowY }, ...up] : up); } return boxes_.get(p); };
   const rolls = (v) => v === "auto" || v === "scroll";
   const texts = () => {
-    const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) {
-      const n = walk.currentNode, p = n.parentElement, t = sq(n.data);
+    // a paper stands in a room of its own (bridge.js); its words are read like any others, but they are made for print
+    const out = [], rooms = [document.body, ...[...document.querySelectorAll(".a-sheet")].map((e) => e.shadowRoot?.querySelector(".sheet"))].filter(Boolean);
+    for (const room of rooms) for (const walk = document.createTreeWalker(room, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+      const n = walk.currentNode, p = n.parentElement, t = sq(n.data), paper = room !== document.body;
       if (!t || !p || p.closest(OURS) || !seen(p)) continue;
       const range = document.createRange(); range.selectNodeContents(n);
       const r = range.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       const cs = getComputedStyle(p), svg = p instanceof SVGElement, m = svg && p.getScreenCTM ? p.getScreenCTM() : null;
       if (cs.clipPath !== "none" && r.width < 4) continue;
-      out.push({ n, p, t, r, cs, svg, size: parseFloat(cs.fontSize) * (m ? Math.hypot(m.a, m.b) : 1), rects: [...range.getClientRects()].filter((q) => q.width > 1 && q.height > 1) });
+      out.push({ n, p, t, r, cs, svg, paper, size: parseFloat(cs.fontSize) * (m ? Math.hypot(m.a, m.b) : 1), rects: [...range.getClientRects()].filter((q) => q.width > 1 && q.height > 1) });
     }
     return out;
   };
   /** What is left of a line of words once every box around it has hidden its part; a line's box is taller than its letters. */
   const left = (x, q) => { const d = Math.min(x.size * 0.22, (q.bottom - q.top) * 0.22); let [l, r, t, b] = [q.left, q.right, q.top + d, q.bottom - d]; for (const { b: c } of around(x.p)) { l = Math.max(l, c.left); r = Math.min(r, c.right); t = Math.max(t, c.top); b = Math.min(b, c.bottom); } return r - l > 1 && b - t > 1 ? { l, r, t, b } : null; };
   /** Something opaque lies over the middle of it: a card that is open. */
-  const covered = (x, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, top = document.elementFromPoint(cx, cy); if (!top || top === x.p || top.contains(x.p) || x.p.contains(top) || x.cs.pointerEvents === "none") return false; for (let e = top; e && !e.contains(x.p); e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
+  const covered = (x, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2, top = x.p.getRootNode().elementFromPoint(cx, cy); if (!top || top === x.p || top.contains(x.p) || x.p.contains(top) || x.cs.pointerEvents === "none") return false; for (let e = top; e && !e.contains(x.p); e = e.parentElement) { const s = getComputedStyle(e); if (s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.85) return true; } return false; };
 
+  /** The words stand out of the box that is drawn around them. */
+  const painted = (e) => { const s = getComputedStyle(e); return s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.05 || ["Left", "Right"].every((w) => parseFloat(s[`border${w}Width`]) > 0 && s[`border${w}Style`] !== "none" && colour(s[`border${w}Color`])[3] > 0.05); };
+  const spills = (x) => { for (let e = x.p, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) { const s = getComputedStyle(e); if (rolls(s.overflowX) || rolls(s.overflowY) || s.overflowX !== "visible") return false; if (!/^(inline|contents)$/.test(s.display) && painted(e)) { const b = e.getBoundingClientRect(); return Math.max(x.r.right - b.right, b.left - x.r.left) > 3 || Math.max(x.r.bottom - b.bottom, b.top - x.r.top) > x.size * 0.5; } if (/^(absolute|fixed)$/.test(s.position)) return false; } return false; };
+  const block = (e) => { while (e.parentElement && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
   const words = (all) => {
     boxes_ = new Map();
-    const small = [], marks = [], cut = [], broken = [], lying = [], pale = [], bad = [];
+    const small = [], marks = [], cut = [], broken = [], lying = [], pale = [], bad = [], raw = [];
     for (const x of all) {
       const isWords = /\p{L}{3}/u.test(x.t) && x.t.length > 5;
-      if (isWords && x.size < 12.95) small.push(`${short(x.t)} (${x.size.toFixed(1)} px)`); else if (!isWords && x.size < 11.95) marks.push(`${short(x.t)} (${x.size.toFixed(1)} px)`);
+      if (x.paper) { /* on paper a point is a point */ } else if (isWords && x.size < 14.95) small.push(`${short(x.t)} (${x.size.toFixed(1)} px)`); else if (!isWords && x.size < 12.95) marks.push(`${short(x.t)} (${x.size.toFixed(1)} px)`);
       if (BAD.test(x.t)) bad.push(short(x.t));
+      if (RAW.test(x.t)) raw.push(short(x.t));
       if (x.rects.length > 1 && !x.svg && x.cs.hyphens !== "auto") { const range = document.createRange(); for (const m of x.n.data.matchAll(/[\p{L}\p{N}'’]{4,}/gu)) { range.setStart(x.n, m.index); range.setEnd(x.n, m.index + m[0].length); const tops = [...range.getClientRects()].filter((q) => q.width > 1).map((q) => q.top); if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > x.size * 0.6) broken.push(m[0]); } }
       let gone = false;
       for (const { b, x: ox, y: oy } of around(x.p)) {
@@ -73,22 +85,25 @@
         if (rolls(ox) || rolls(oy)) break;
       }
       if (gone) continue;
+      const out_ = !x.svg && !x.paper && spills(x); if (out_) cut.push(`out of its box: ${short(x.t)}`);
       if (x.r.right > innerWidth + 1.5 && x.r.left < innerWidth && !x.p.closest("[data-list]")?.matches?.(":popover-open")) { if (!around(x.p).some((a) => rolls(a.x))) cut.push(`past the edge: ${short(x.t)}`); }
       const q = x.rects[0], cx = q.left + Math.min(q.width / 2, 40), cy = q.top + q.height / 2;
       if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight || x.p.closest(":disabled,[aria-disabled=true]")) continue;
       const g = ground(x.p, cx, cy); if (!g) continue;
       let faint = 1; for (let a = x.p; a; a = a.parentElement) faint *= +getComputedStyle(a).opacity;
       const ink = [...colour(x.svg ? x.cs.fill : x.cs.color)]; ink[3] *= faint;
-      const [a, b] = [light(over(ink, g)), light(g)].sort((m, n) => n - m), ratio = (a + 0.05) / (b + 0.05), big = x.size >= 24 || (x.size >= 18.6 && +x.cs.fontWeight >= 700);
+      const ratio = Math.max(...g.map((u) => { const [a, b] = [light(over(ink, u)), light(u)].sort((m, n) => n - m); return (a + 0.05) / (b + 0.05); })), big = x.size >= 24 || (x.size >= 18.6 && +x.cs.fontWeight >= 700);
       if (ratio < (big ? 2.95 : 4.45)) pale.push(`${short(x.t)} (${ratio.toFixed(2)}:1)`);
     }
     const boxes = all.slice(0, 1500).flatMap((x) => x.rects.map((q) => ({ x, q: left(x, q) }))).filter((y) => y.q && y.q.b > 0 && y.q.t < innerHeight).sort((a, b) => a.q.t - b.q.t), area = (q) => (q.r - q.l) * (q.b - q.t);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length && boxes[j].q.t < boxes[i].q.b; j++) {
       const a = boxes[i], b = boxes[j]; if (a.x.p === b.x.p) continue;
       const w = Math.min(a.q.r, b.q.r) - Math.max(a.q.l, b.q.l), h = Math.min(a.q.b, b.q.b) - Math.max(a.q.t, b.q.t);
-      if (w > 2 && h > 2 && w * h > 0.12 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      if (w > 2 && h > 2 && w * h > 0.08 * Math.min(area(a.q), area(b.q)) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} / ${short(b.x.t, 30)}`);
+      // two labels on one line with nothing between them are read as one word
+      else if (h > 0.6 * Math.min(a.q.b - a.q.t, b.q.b - b.q.t) && w > -0.2 * Math.min(a.x.size, b.x.size) && w <= 14 && [a, b].every((y) => /\p{L}{3}/u.test(y.x.t)) && block(a.x.p) !== block(b.x.p) && !covered(a.x, a.q) && !covered(b.x, b.q)) lying.push(`${short(a.x.t, 30)} runs into ${short(b.x.t, 30)}`);
     }
-    return { small, marks, cut, broken, lying, pale, bad };
+    return { small, marks, cut, broken, lying, pale, bad, raw };
   };
 
   // ---- the controls -----------------------------------------------------------------------------------------------------
@@ -97,14 +112,96 @@
   const named = (e) => sq(e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") || "").split(" ").map((i) => document.getElementById(i)?.textContent ?? "").join(" ") || (e.tagName === "SELECT" ? "" : e.textContent) || [...(e.labels ?? [])].map((l) => l.textContent).join(" ") || e.title || e.placeholder || (/^(button|submit)$/.test(e.type) ? e.value : "") || e.querySelector?.("img[alt],svg title")?.textContent);
   const typed = (e) => e.isContentEditable || e.tagName === "TEXTAREA" || (e.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|color|file|date|time|month|week|datetime-local)$/.test(e.type));
   const sort = (e) => [e.tagName, e.type || "", String(e.className?.baseVal ?? e.className ?? "").split(/\s+/).filter((c) => c && !/^(is|on|set|hot|open|done|now|sel|cur|active)$/.test(c)).sort().join("."), ...[...e.attributes].filter((a) => /^data-/.test(a.name) && !/^data-(told|now|assumed|carried)$/.test(a.name)).map((a) => `${a.name}=${a.value.split(/[-:/]|\d/)[0].slice(0, 14)}`), e.closest('[role="dialog"],dialog,[popover]') ? "card" : ""].join("|");
-  const sig = () => { const count = {}; return controls().map((e) => { const s = sort(e), n = (count[s] = (count[s] ?? -1) + 1); return { e, sort: s, n, name: short(named(e), 60), typed: typed(e), row: !!e.closest("[data-record]"), digits: e.type === "number", tag: e.tagName, drag: !!e.__drag || e.draggable === true }; }); };
+  const sig = () => { const count = {}; return controls().map((e) => { const s = sort(e), n = (count[s] = (count[s] ?? -1) + 1); return { e, sort: s, n, name: short(named(e), 60), typed: typed(e), row: !!e.closest("[data-record]"), of: e.closest("[data-record]")?.dataset.record, digits: e.type === "number", tag: e.tagName, drag: !!e.__drag || e.draggable === true }; }); };
   const find = ({ sort: s, n, name }) => { const all = sig().filter((c) => c.sort === s); return (all.find((c) => c.name === name && c.n === n) ?? all.find((c) => c.name === name) ?? all[n])?.e ?? null; };
+
+  /** On a fresh copy it may stand a moment later than the page itself. */
+  const seek = async (on) => { let e = find(on); for (let i = 0; !e && i < 10; i++) { await wait(100); e = find(on); } return e; };
+  /** A field beside it is empty: there is nothing to give yet, and everybody sees that. */
+  const waits = (e) => { for (let a = e.parentElement, i = 0; a && a !== document.body && i < 2; a = a.parentElement, i++) { const f = [...a.querySelectorAll("input,textarea")].filter((x) => typed(x) && seen(x)); if (f.length) return f.some((x) => !x.value); } return false; };
+
+  /** Something of hers acts on a press, and the keyboard does not come to it or cannot press it. */
+  const GROUPS = '[role="tablist"],[role="listbox"],[role="grid"],[role="toolbar"],[role="menu"],[role="radiogroup"],[role="tree"]';
+  const keyless = () => [...document.querySelectorAll("body *")].filter((e) => {
+    if (e.matches("html,body,main,label,option,svg *:not(g):not(a)") && !e.onclick) return false;
+    if (e.matches("button,a[href],input,select,textarea,summary")) return e.tabIndex < 0 && !e.disabled && e.type !== "hidden" && !e.closest(GROUPS) && ![...(e.parentElement?.children ?? [])].some((x) => x !== e && x.tagName === e.tagName && x.tabIndex === 0) && seen(e);
+    if (!(e.onclick || hears.click.has(e)) || e.__drag || e.draggable === true || e.parentElement?.closest(CONTROLS) || e.querySelector(CONTROLS) || !seen(e) || !sq(e.textContent || e.getAttribute("aria-label"))) return false;
+    return e.tabIndex < 0 || !(e.onkeydown || e.onkeyup || hears.key.has(e) || e.matches("[data-opens],[data-takes]"));
+  }).map((e) => short(named(e), 50));
+  /** A control that can be seen, and at its middle something that cannot be seen is pressed instead. */
+  const veiled = () => controls().filter((e) => {
+    const r = [...e.getClientRects()].sort((a, b) => b.width * b.height - a.width * a.height)[0] ?? e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; // of words on two lines the middle lies beside them
+    if (r.width < 4 || r.height < 4 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || e.matches("[tabindex]:not(button,a,input,select,textarea,[role])")) return false;
+    if (around(e.parentElement).some(({ b }) => x < b.left || x > b.right || y < b.top || y > b.bottom)) return false;
+    const t = document.elementFromPoint(x, y);
+    if (!t || t === e || e.contains(t) || t.closest("label")?.contains(e) || [...(e.labels ?? [])].some((l) => l.contains(t))) return false;
+    if (t.contains(e)) { // what a box around it cuts off lies under nothing; `cut` tells of it
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const s = getComputedStyle(a), b = a.getBoundingClientRect(), l = b.left + a.clientLeft, u = b.top + a.clientTop; if (s.display !== "inline" && (s.overflowX !== "visible" && (x < l || x > l + a.clientWidth) || s.overflowY !== "visible" && (y < u || y > u + a.clientHeight))) return false; }
+      return !(e instanceof SVGElement);
+    }
+    for (let a = t; a && !a.contains(e); a = a.parentElement) if (getComputedStyle(a).opacity > 0.05 && (painted(a) || (a !== e && sq(a.innerText)) || a.matches("img,svg,canvas,video") || a instanceof SVGElement)) return false;
+    return true;
+  }).map((e) => short(named(e) || e.tagName, 50));
+
+  // ---- numbers, days and the way the words run -----------------------------------------------------------------------------
+  /** A number that stands alone as if it were a figure, and is none: no signed one, nothing of a record, no count of anything. */
+  const bare = (all) => {
+    const known = new Set(), add = (v) => { if (typeof v === "number") for (const n of [v, Math.round(v), Math.round(v * 10) / 10, Math.round(v * 100) / 100, Math.round(v * 100)]) known.add(Math.abs(n)); };
+    const rows = [...In.rows().values()], kinds = {};
+    for (const f of In.now().values()) add(f.value);
+    for (const r of rows) { kinds[r.kind] = (kinds[r.kind] ?? 0) + 1; for (const v of Object.values(r.fields)) { add(v); if (typeof v === "string") for (const n of v.match(/\d+(?:[.,]\d+)?/g) ?? []) add(Number(n.replace(",", "."))); } }
+    for (const k in kinds) add(kinds[k]);
+    for (const l of In.set.lists) try { add(ruled(l.key).length); } catch { /* a list of one day */ }
+    for (const box of document.querySelectorAll("[data-list]")) { const [k, d] = box.dataset.list.split(":"); try { if (In.set.lists.find((l) => l.key === k)?.states) add(ruled(k, d || undefined).length); } catch { /* `lists` says it */ } }
+    const alone = (x) => /^[−-]?\d{1,3}(?:[,.\u00a0\u202f ]\d{3})*(?:[.,]\d{1,2})?$/.test(x.t) || /^[−-]?\d+$/.test(x.t);
+    return all.filter((x) => alone(x) && !x.paper && !/^20\d\d$/.test(x.t) && !x.p.closest("[data-record],[data-figure],[data-day],[data-says],button,input,select,textarea,time,ol,svg,.athena-day,[aria-hidden=true]")).filter((x) => {
+      const n = Math.abs(num(x.t)); if (known.has(n) || !Number.isFinite(n)) return false;
+      // the days of a month, the hours of a day: a row of them, each alone or with a word
+      for (let row = x.p.parentElement, i = 0; row && i < 2; row = row.parentElement, i++) if ([...row.children].filter((c) => /(^|\D)\d{1,2}$/.test(sq(c.textContent)) && sq(c.textContent).length < 14).length > 3) return false;
+      return true;
+    }).map((x) => `${x.t}${x.p.parentElement ? ` (in "${short(x.p.parentElement.innerText ?? "", 40)}")` : ""}`);
+  };
+  const shifted = (d, by) => new Date(Date.parse(d) + by * 864e5).toISOString().slice(0, 10);
+  /** The day is said there, its month in a word. */
+  const dayIn = (words_, d) => { const t = words_.toLowerCase(), [, m, n] = d.split("-").map(Number); return MONTHS.some(([w, i]) => i === m && (new RegExp(`(^|\\D)0?${n}\\.?\\s*(?:de |of )?${w}`).test(t) || new RegExp(`${w}\\.?\\s*0?${n}(\\D|$)`).test(t))); };
+  /** The days that are written on the row of a record: none is its own, and one is the day before or after it. */
+  const beside = (all) => {
+    const rows = new Map(); for (const x of all) { const id = x.p.closest("[data-record]")?.dataset.record; if (id && !x.paper) rows.set(id, `${rows.get(id) ?? ""} | ${x.t}`); }
+    const out = [];
+    for (const [id, words_] of rows) {
+      const r = In.rows().get(id), kind = In.set.kinds.find((k) => k.key === r?.kind); if (!kind || kind.fields.some((f) => f.type === "rhythm")) continue;
+      const own = kind.fields.filter((f) => f.type === "day").map((f) => r.fields[f.key]).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d ?? "")); if (!own.length) continue;
+      const says = (d) => dayIn(words_, d);
+      for (const d of own) { if (own.some(says)) break; const near = [shifted(d, -1), shifted(d, 1)].find((x) => says(x) && x !== In.today()); if (near) { out.push(`${short(titleOf(r) || id, 30)}: ${near} instead of ${d}`); break; } }
+    }
+    return out;
+  };
+  /** A day the whole project holds to, named beside the day before or after it. */
+  const besideValue = (all) => {
+    const days = In.set.values.filter((v) => v.type === "day").map((v) => ({ ...v, day: In.rows().get(`value:${v.key}`)?.fields.value })).filter((v) => /^\d{4}-\d\d-\d\d$/.test(v.day ?? ""));
+    const own = new Set([In.today(), ...days.map((v) => v.day), ...[...In.rows().values()].flatMap((r) => Object.values(r.fields)).filter((d) => typeof d === "string")]);
+    return days.flatMap(({ key, day }) => all.filter((x) => !x.paper && !x.p.closest("[data-record]") && holds(x.t.toLowerCase(), key.replaceAll("_", " ").toLowerCase()) && !dayIn(x.t, day)).flatMap((x) => { const near = [shifted(day, -1), shifted(day, 1)].find((d) => dayIn(x.t, d) && !own.has(d)); return near ? [`${short(x.t, 40)}: ${near} instead of ${day}`] : []; }));
+  };
+  /** A number typed beside the name of a signed figure, which is another one. */
+  const typedFigure = (all) => {
+    const named_ = In.set.figures.flatMap((f) => { const now = In.now().get(f.key); return now && typeof now.value === "number" && (f.label ?? "").length > 7 ? [{ label: f.label.toLowerCase(), value: now.value }] : []; });
+    return one(all.filter((x) => !x.paper).map((x) => block(x.p))).flatMap((b) => {
+      if (b.closest("[data-record],[data-figure],button") || b.querySelector("[data-figure],input,select,textarea,button")) return [];
+      const t = sq(b.innerText ?? ""), low = t.toLowerCase(), f = named_.filter((x) => holds(low, x.label)).sort((a, c) => c.label.length - a.label.length)[0];
+      if (!f || t.length > f.label.length + 60) return [];
+      const said = (low.replace(f.label, " ").match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+      return said.length === 1 && Math.abs(said[0] - Math.abs(f.value)) >= 1 ? [`"${short(t, 60)}" says ${said[0]}, the signed figure of that name is ${Math.round(f.value * 100) / 100}`] : [];
+    });
+  };
+  /** Words that are read from the right, laid from the left. */
+  const turned = (all) => all.filter((x) => !x.paper && !x.svg && /[\p{Script=Arabic}\p{Script=Hebrew}]{3}/u.test(x.t) && !/[A-Za-z]{3}/.test(x.t)).filter((x) => getComputedStyle(block(x.p)).direction === "ltr" || (getComputedStyle(block(x.p)).textAlign === "left")).map((x) => short(x.t, 40));
 
   // ---- the hand ------------------------------------------------------------------------------------------------------------
   const fire = (e, E, type, more = {}) => { const ev = new E(type, { bubbles: true, cancelable: true, composed: true, view: window, ...more }); Object.defineProperty(ev, "athenaTry", { value: true }); return e.dispatchEvent(ev); };
   const middle = (e) => { e.scrollIntoView({ block: "nearest", inline: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const point = (x, y, more = {}) => ({ clientX: x, clientY: y, button: 0, buttons: 1, detail: 1, pointerId: 7, pointerType: "mouse", isPrimary: true, ...more });
-  const hit = (x, y) => { const e = document.elementFromPoint(x, y); if (!e) return; fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
+  const STANDS = "button,a[href],input,select,textarea,summary,[tabindex],[contenteditable]";
+  const hit = (x, y, more = {}) => { if (!more.again) In.rested(); const e = document.elementFromPoint(x, y); if (!e) return; In.stand(e.closest(STANDS)); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, MouseEvent, "mousedown", point(x, y)); const f = document.elementFromPoint(x, y) ?? e; fire(f, PointerEvent, "pointerup", point(x, y, { buttons: 0 })); fire(f, MouseEvent, "mouseup", point(x, y, { buttons: 0 })); if (f === e || f.contains(e) || e.contains(f)) fire(f.contains(e) ? f : e, MouseEvent, "click", point(x, y, { buttons: 0 })); };
   const key = (e, k) => { const o = { key: k, code: k === " " ? "Space" : k }; const go = fire(e, KeyboardEvent, "keydown", o); fire(e, KeyboardEvent, "keyup", o); return go; };
   const enter = (e, w) => {
     fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false });
@@ -120,7 +217,22 @@
   // ---- what was written ------------------------------------------------------------------------------------------------------
   const whole = () => new Map([...In.rows()].map(([id, r]) => [id, JSON.stringify(Object.entries(r.fields).sort(([a], [b]) => (a < b ? -1 : 1)))]));
   const moved = (a, b) => ({ changed: [...b.keys()].filter((id) => a.has(id) && a.get(id) !== b.get(id)), made: [...b.keys()].filter((id) => !a.has(id)), gone: [...a.keys()].filter((id) => !b.has(id)) });
+  /** The choices of a record that were changed, in words. */
+  const chosen = (before, of) => { const r = In.rows().get(of), kind = In.set.kinds.find((k) => k.key === r?.kind), old = new Map(JSON.parse(before.get(of) ?? "[]")); return (kind?.fields ?? []).filter((f) => f.type === "choice" && r.fields[f.key] && r.fields[f.key] !== old.get(f.key)).map((f) => `${f.label ?? f.key}: ${r.fields[f.key]}`); };
+  /** New records of one kind that are the same in every word. */
+  const twins = (made, now) => made.filter((id, i) => made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+  /** The fields that are written together, and what stands beside them: their form, or the nearest box that holds a button too. */
+  const group = (e) => { let a = e.form ?? e.parentElement; for (let i = 0; !e.form && i < 4 && a && a !== document.body && !a.querySelector("button,select"); i++) a = a.parentElement; return a ?? document.body; };
+  const put = (e, w) => {
+    In.stand(e); fire(e, FocusEvent, "focusin"); fire(e, FocusEvent, "focus", { bubbles: false }); key(e, w.at(-1));
+    if (e.isContentEditable) e.textContent = w; else Object.getOwnPropertyDescriptor(e.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(e, w);
+    fire(e, InputEvent, "input", { data: w });
+  };
+  const leave = (e) => { if (!e.isContentEditable) fire(e, Event, "change"); fire(e, FocusEvent, "blur", { bubbles: false }); fire(e, FocusEvent, "focusout"); };
+  const choose = (e, i) => { In.stand(e); e.selectedIndex = i; fire(e, Event, "input"); fire(e, Event, "change"); };
   const none = (m) => !m.changed.length && !m.made.length && !m.gone.length;
+  /** All that can be seen of the page, but for what the eye does not tell from before. */
+  const face = () => [document.documentElement.className, document.body.outerHTML, ...[...document.querySelectorAll("input,select,textarea")].map((e) => `${e.value}|${e.checked}`), ...[...document.querySelectorAll("body, body *")].flatMap((e, i) => (e.scrollTop || e.scrollLeft ? [`${i}|${e.scrollTop}|${e.scrollLeft}`] : [])), scrollY, In.views().at, document.querySelectorAll(":popover-open,dialog[open]").length].join("\n");
   const lines = () => one(texts().map((x) => x.t));
   /** The same words may stand on ten rows: one row fewer that says them is a change too. */
   const counted = () => { const m = new Map(); for (const x of texts()) m.set(x.t, (m.get(x.t) ?? 0) + 1); return m; };
@@ -143,7 +255,8 @@
       const less = want.filter((id) => !there(id)), more = ids.filter((id) => !want.includes(id)), said = texts().filter((x) => box.contains(x.p) && !x.p.closest("[data-record]")).flatMap((x) => x.t.match(/\d+/g) ?? []).map(Number);
       if (more.length) out.push(`"${says}" shows ${more.slice(0, 3).map(name).join(", ")}, which its rule does not give`);
       // a list may show its first ones and say how many more there are
-      if (less.length && !(said.includes(less.length) || (want.length > 12 && said.includes(want.length)))) out.push(`"${says}" leaves out ${less.slice(0, 3).map(name).join(", ")}${less.length > 3 ? ` and ${less.length - 3} more` : ""}, and says nothing of it`);
+      const whole_ = In.inWords(spec.states, want.length); // the list's own sentence, in its box or right beside it
+      if (less.length && !(whole_ && sq((box.parentElement ?? box).innerText ?? "").includes(sq(whole_))) && !(said.includes(less.length) || (want.length > 12 && said.includes(want.length)))) out.push(`"${says}" leaves out ${less.slice(0, 3).map(name).join(", ")}${less.length > 3 ? ` and ${less.length - 3} more` : ""}, and says nothing of it`);
       const have = ids.filter((id) => want.includes(id)), right = want.filter((id) => have.includes(id));
       if (!more.length && have.length > 2 && have.join() !== right.join()) { const tops = have.map((id) => box.querySelector(`[data-record="${CSS.escape(id)}"]`)?.getBoundingClientRect().top ?? 0); if (tops.every((t, i) => !i || t >= tops[i - 1] - 1)) out.push(`"${says}" stands in another order than its rule: ${have.slice(0, 3).map(name).join(", ")} instead of ${right.slice(0, 3).map(name).join(", ")}`); }
     }
@@ -155,6 +268,11 @@
   const stands = (text, v) => {
     const t = text.toLowerCase();
     if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) { const [, m, d] = v.split("-").map(Number), n = Math.round((Date.parse(v) - Date.parse(In.today())) / 864e5); return t.includes(v) || (Math.abs(n) < 2 && !/\d/.test(t)) || new RegExp(`(^|\\D)${Math.abs(n)}(\\D|$)`).test(t) || (new RegExp(`(^|\\D)0?${d}(\\D|$)`).test(t) && (MONTHS.some(([w, i]) => i === m && t.includes(w)) || new RegExp(`(^|\\D)0?${m}(\\D|$)`).test(t))); }
+    // a month by its name; one more than eleven months away needs its year
+    if (typeof v === "string" && /^\d{4}-\d\d$/.test(v)) {
+      const [y, m] = v.split("-").map(Number), [ty, tm] = In.today().split("-").map(Number), far = Math.abs((y - ty) * 12 + m - tm) > 11, year = new RegExp(`(^|\\D)${y}(\\D|$)`).test(t), years = /(^|\D)(19|20)\d\d(\D|$)/.test(t);
+      return t.includes(v) || ((year || (!far && !years)) && MONTHS.some(([w, i]) => i === m && new RegExp(`(^|\\P{L})${w}(\\P{L}|$)`, "u").test(t))) || new RegExp(`(^|\\D)0?${m}[./ ]+${y}(\\D|$)`).test(t);
+    }
     if (typeof v !== "number") return t.includes(String(v).toLowerCase());
     const got = t.match(/[−-]?\d+(?:[.,\u00a0\u202f'’]\d+)*/g) ?? [];
     if (!got.length) return true; // "none", "nobody", or a drawing
@@ -171,7 +289,7 @@
   const looks = (e) => [e, ...[...e.querySelectorAll("*")].slice(0, 12)].map((x) => ["", "::before", "::after"].map((w) => { const s = getComputedStyle(x, w || null); return w && s.content === "none" ? "" : [...LOOKS.map((k) => s[k]), ...LINES.map((l) => drawnLine(s, l)), s.textDecorationLine === "none" ? "" : s.textDecoration].join("~") + (w ? s.content : ""); }).join("^")).join("|");
   const unmarked = (stood) => {
     const out = [], all = sq(document.body.innerText);
-    const bare = (e) => { if (!e.hasAttribute("data-assumed")) return true; const calm = [e, ...e.querySelectorAll("*")].slice(0, 13).map((x) => [x, x.style?.transition]); for (const [x] of calm) x.style?.setProperty("transition", "none", "important"); const on = looks(e); e.removeAttribute("data-assumed"); const offs = looks(e); e.setAttribute("data-assumed", ""); for (const [x, t] of calm) if (x.style) x.style.transition = t ?? ""; return on === offs; };
+    const bare = (e) => { if (!e.hasAttribute("data-assumed")) return true; if (In.drafted(e) && getComputedStyle(e, "::highlight(athena-draft)").textDecorationLine.includes("underline")) return false; const calm = [e, ...e.querySelectorAll("*")].slice(0, 13).map((x) => [x, x.style?.transition]); for (const [x] of calm) x.style?.setProperty("transition", "none", "important"); const on = looks(e); e.removeAttribute("data-assumed"); const offs = looks(e); e.setAttribute("data-assumed", ""); for (const [x, t] of calm) if (x.style) x.style.transition = t ?? ""; return on === offs; };
     // named in passing, in a sentence or on the row of something else, is not shown: "no date, Law for pharmacists"
     const own = (t, id) => stood.some((x) => x.t.includes(t) && x.t.length < t.length + 12 && [undefined, id].includes(x.p.closest("[data-record]")?.dataset.record));
     let left_ = 60; // of three hundred alike the first sixty tell
@@ -180,8 +298,24 @@
     return out;
   };
 
-  /** Names and words out of the records that are typed into the code: right today, wrong when the record changes. */
-  const typedIn = () => { const code = [...document.scripts].map((s) => s.textContent).filter((t) => !t.includes("__athenaIn")).join("\n"), signed = JSON.stringify([In.set.kinds, In.set.values, In.set.figures, In.set.lists, In.promise]); return one([...In.rows().values()].filter((r) => r.kind !== "value").map(titleOf).filter((t) => t.length > 5 && /\s|\p{Lu}.*\p{Ll}/u.test(t) && !signed.includes(t) && ["\"", "'", "`"].some((q) => code.includes(`${q}${t}${q}`)))).map((t) => short(t, 40)); };
+  /** A name as it stands there whole: "Chair 2" is not in "Chair 26". */
+  const holds = (t, w) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (!/[\p{L}\p{N}]/u.test(t[i - 1] ?? " ") && !/[\p{L}\p{N}]/u.test(t[i + w.length] ?? " ")) return true; return false; };
+
+  /** Names out of the records that stand in the code: right today, wrong when the record changes. One the code compares with is
+   *  told at once. Any other may be a phrase of the page's own that a record happens to be called by: whether it stands there when
+   *  there is no such record is asked of the page without records (`says`). */
+  /** Somebody who must not know stands among those to ask: on a list that is picked by a state every new record begins with. */
+  const keptFrom = () => window.athena.kept_from.filter((k) => k.key).flatMap((k) => {
+    const id = `${k.kind}:${k.key}`, r = In.rows().get(id), fields = In.set.kinds.find((x) => x.key === k.kind)?.fields ?? [], begun = new Set(fields.filter((f) => f.start !== undefined && r.fields[f.key] === f.start).map((f) => f.key));
+    const asks = (where) => (where ?? []).some((c) => (c.any ? asks(c.any) : begun.has(c.field)));
+    return In.set.lists.filter((l) => l.kind === k.kind && asks(l.where) && ruled(l.key).some((x) => idOf(x) === id)).map((l) => `${k.who} must not know of ${k.what} and is on "${l.label ?? l.key}"`);
+  });
+  const typedIn = () => {
+    const code = [...document.scripts].map((s) => s.textContent).filter((t) => !t.includes("__athenaIn")).join("\n"), signed = JSON.stringify([In.set.kinds, In.set.values, In.set.figures, In.set.lists, In.promise]);
+    const names = one([...In.rows().values()].filter((r) => r.kind !== "value").map(titleOf).filter((t) => t.length > 5 && /\s|\p{Lu}.*\p{Ll}/u.test(t) && !signed.includes(t))), quoted = (t) => ['"', "'", "`"].map((q) => `${q}${t}${q}`);
+    const asked = names.filter((t) => quoted(t).some((q) => { for (let k = code.indexOf(q); k >= 0; k = code.indexOf(q, k + 1)) if (/[=!]==?\s*$|(?:includes|startsWith|indexOf)\(\s*$|\bcase\s*$/.test(code.slice(Math.max(0, k - 24), k)) || /^\s*[=!]==?/.test(code.slice(k + q.length, k + q.length + 6))) return true; return false; }));
+    return { asked: asked.map((t) => short(t, 40)), names: names.filter((t) => !asked.includes(t) && (code.includes(t) || /\s/.test(t))) /* or in the markup */ };
+  };
 
   const acts = { // `did`: what the one line heard while something was tried
     /** What is wrong is looked at a second time: a page that is still settling, or drawing itself again, is not a broken one. */
@@ -194,18 +328,26 @@
     },
     async once({ first }) {
       await drawn();
-      const all = texts(), w = words(all), root = document.documentElement;
-      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), lists: lists().slice(0, 6), figures: figures().slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8), typedIn: first ? typedIn().slice(0, 6) : [], minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
+      const all = texts(), w = words(all), root = document.documentElement, onPaper = In.views().at.startsWith("take:"); // on a paper the marks of the screen do not count
+      return { ...Object.fromEntries(Object.entries(w).map(([k, l]) => [k, one(l).slice(0, 12)])), nameless: one(controls().filter((e) => !named(e)).map((e) => short(e.outerHTML, 70))).slice(0, 8), wide: Math.max(0, root.scrollWidth - innerWidth), ...(onPaper ? { lists: [], figures: [], unmarked: [] } : { lists: lists().slice(0, 6), figures: [...figures(), ...typedFigure(all)].slice(0, 6), unmarked: one(unmarked(all)).slice(0, 8) }), ...(first ? { keptFrom: keptFrom().slice(0, 6), typedIn: typedIn().asked.slice(0, 6), names: typedIn().names.slice(0, 40) } : { keptFrom: [], typedIn: [], names: [] }), keys: one(keyless()).slice(0, 8), veiled: one(veiled()).slice(0, 8), bare: one(bare(all)).slice(0, 6), beside: one([...beside(all), ...besideValue(all)]).slice(0, 6), turned: one(turned(all)).slice(0, 6), minus: lines().filter((t) => /(^|\s)[-−]\d+ (day|hour|week|month|min)|\bin [-−]\d/.test(t)).slice(0, 4), many: all.length, markup: document.title === "1" || document.querySelector("img[src=x]") ? ["a name with < and > in it became a part of the page"] : [] };
     },
+    /** What can be opened from what stands there now, and what the page has at all. */
+    async doors() { const v = In.views(); return { ...v, ids: one([...document.querySelectorAll("[data-opens],[data-takes]")].filter(seen).map((e) => e.dataset.opens ?? `take:${e.dataset.takes}`)) }; },
+    async go({ path }) { while (In.views().at !== "home") In.up(); for (const id of path) In.open(id); await drawn(); return { at: In.views().at }; },
+    /** Which of these names stand there, outside of what can be pressed. */
+    async says({ names }) { await drawn(); const t = texts().filter((x) => !x.p.closest(CONTROLS)).map((x) => x.t); return { stand: names.filter((w) => t.some((x) => holds(x, w))) }; },
     async turn({ dir }) { document.documentElement.dir = dir; await drawn(); return {}; },
     async list() { await drawn(); return { controls: sig().map(({ e, ...c }) => { const [x, y] = middle(e), t = document.elementFromPoint(x, y); return { ...c, free: !!t && (e === t || e.contains(t) || (t.contains(e) && !!t.closest("label"))) }; }).filter((c) => c.free) }; },
     /** Presses, twice when `again` (ms), and says what was written, whether Undo brings all of it back, and what stands then. */
     async press({ on, again }) {
-      const e = find(on); if (!e) return { missing: true };
-      const before = whole(), at = lines(), often = counted(), [x, y] = middle(e);
+      const e = await seek(on); if (!e) return { missing: true };
+      const before = whole(), at = lines(), often = counted(), [x, y] = middle(e), was = face(), set_ = e.matches('[aria-pressed=true],[aria-selected=true],[aria-checked=true],[aria-current]:not([aria-current=false])');
       hit(x, y); await drawn();
       const one_ = whole(), first = moved(before, one_), r = { first, says: named(e) };
-      if (again !== undefined) { await wait(again); hit(x, y); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
+      const nowhere = () => document.activeElement === document.body || !seen(document.activeElement); r.lost = nowhere() && !!e.closest(STANDS); if (r.lost) { await wait(120); r.lost = nowhere(); }
+      r.double = twins(first.made, one_);
+      if (none(first) && !set_ && !waits(e) && !e.__drag && (e.matches('button,a,[role="button"],[data-opens],[data-takes]') || e.onclick || hears.click.has(e)) && face() === was) { await wait(320); r.still = face() === was; }
+      if (again !== undefined) { await wait(again); hit(x, y, { again: true }); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
         // two hours noted one after the other are two hours; two people of one name are a slip
         r.others.push(...second.made.filter((id) => called(id).length > 2 && first.made.some((o) => two.get(o) === two.get(id))).map((id) => `${short(called(id), 40)}, a second time`)); return r; }
       r.look = await acts.look({});
@@ -214,8 +356,57 @@
       if (!none(first)) { In.back(); await drawn(); await wait(80); r.back = none(moved(before, whole())); const now = counted(); r.stays = [...often].filter(([t, n]) => (now.get(t) ?? 0) < n).map(([t]) => t).slice(0, 4); }
       return r;
     },
+    /** What came up over the page: Escape puts it away, and so does something in it that can be seen. */
+    async cover({ on }) {
+      const up = () => [...document.querySelectorAll('dialog[open],[popover],[role="dialog"],[role="alertdialog"],body *')].filter((e) => seen(e) && (e.matches('dialog[open],[role="dialog"],[role="alertdialog"]') || (e.matches("[popover]") && e.matches(":popover-open")) || large(e)));
+      const large = (e) => { const s = getComputedStyle(e); if (!/^(fixed|absolute)$/.test(s.position) || s.pointerEvents === "none") return false; const r = e.getBoundingClientRect(), t = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return r.width * r.height > innerWidth * innerHeight * 0.25 && !!t && e.contains(t) && (painted(e) || !!e.querySelector(CONTROLS)); };
+      const e = await seek(on); if (!e) return { missing: true };
+      const before = new Set(up()), level = In.views().at; hit(...middle(e)); await drawn(); await wait(200);
+      if (In.views().at !== level) return { none: true }; // a level of its own has its way back
+      const mine = () => up().filter((c) => !before.has(c)); let c = mine()[0]; if (!c) return { none: true };
+      const gone = () => !c.isConnected || !seen(c) || !up().includes(c), r = { says: short(sq(c.getAttribute("aria-label") || c.querySelector("h1,h2,h3")?.textContent || c.textContent), 40), escape: false, close: false };
+      // the browser itself puts away what it holds on top, unless the page says no
+      const its = (c.matches("dialog") && c.matches(":modal") && fire(c, Event, "cancel", { bubbles: false })) || (c.matches("[popover]") && c.popover !== "manual");
+      if (its) r.escape = true; else { key(c.contains(document.activeElement) ? document.activeElement : document.body, "Escape"); await drawn(); await wait(260); r.escape = gone(); }
+      if (gone()) { const again = find(on); if (again) { hit(...middle(again)); await drawn(); await wait(200); c = mine()[0] ?? c; } }
+      for (let i = 0; i < 10 && !gone(); i++) { const b = [...c.querySelectorAll("button,a,[role=button],summary,[tabindex='0']")].filter((x) => seen(x) && !x.disabled && named(x))[i]; if (!b) break; hit(...middle(b)); await drawn(); await wait(200); if (gone()) r.close = true; }
+      r.close ||= gone(); return r;
+    },
+    /** Typed and not given yet; then something else is pressed. */
+    async keeps({ on, other, beside: i }) {
+      const e = await seek(on), near = e && i !== undefined ? [...group(e).querySelectorAll("select,button")].filter((x) => seen(x) && !x.disabled && x.type !== "reset" && !e.contains(x)) : [];
+      // the nearest choice first, then the buttons
+      const o = i === undefined ? await seek(other) : near.sort((a, b) => (b.tagName === "SELECT") - (a.tagName === "SELECT"))[i];
+      if (!e) return { missing: true }; if (!o) return i === undefined ? { missing: true } : { none: true };
+      const w = on.digits ? "17" : "Half a word", at = lines(), was = whole(), before = JSON.stringify([...was.values()]), level = In.views().at;
+      put(e, w); const then = named(o); leave(e); const [x, y] = middle(o);
+      if (o.tagName === "SELECT") { if (o.options.length > 1) choose(o, (o.selectedIndex + 1) % o.options.length); } else hit(x, y);
+      await drawn(); await wait(60);
+      // it opened something else: what was typed has to be there on coming back. On another view a field that only looks alike is none of it
+      if (In.views().at !== level) { if (level === "home") while (In.views().at !== "home") In.up(); else In.open(level); await drawn(); }
+      const f = e.isConnected && seen(e) ? e : find(on); if (!f || (f !== e && short(named(f), 60) !== on.name)) return { gone: true };
+      const now = f.isContentEditable ? f.textContent : f.value, kept = now.includes(w) || JSON.stringify([...whole().values()]) !== before || lines().some((t) => !at.includes(t) && t.includes(w));
+      In.back(); await drawn(); return { says: named(e), then, kept };
+    },
+    /** Every empty field beside it is filled, and the button that gives them is pressed once. */
+    async gives({ on }) {
+      const e = await seek(on); if (!e) return { missing: true };
+      const g = group(e), b = [...g.querySelectorAll("button,input[type=submit]")].find((x) => seen(x) && !x.disabled && (e.compareDocumentPosition(x) & 4)); if (!b) return { double: [] };
+      for (const f of [...g.querySelectorAll("input,textarea")].filter((x) => typed(x) && seen(x) && !x.value)) { put(f, f.type === "number" || f.inputMode === "numeric" ? "2" : "Half a word"); leave(f); }
+      const before = whole(); hit(...middle(b)); await drawn(); await wait(60);
+      const now = whole(), r = { says: named(b), double: twins(moved(before, now).made, now) }; In.back(); await drawn(); return r;
+    },
+    /** What this control can write into the choices of that record. */
+    async writes({ on, of }) {
+      const e = await seek(on); if (!e) return { missing: true };
+      const was = whole(), at = lines(), sets = []; let opens = false;
+      const note = async () => { await drawn(); sets.push(...chosen(was, of)); if (!none(moved(was, whole()))) { In.back(); await drawn(); } };
+      if (e.tagName === "SELECT") for (let i = 0; i < Math.min(e.options.length, 8); i++) { const s = find(on) ?? e; if (i === s.selectedIndex) continue; choose(s, i); await note(); }
+      else { hit(...middle(e)); await drawn(); opens = none(moved(was, whole())) && lines().some((t) => !at.includes(t)); await note(); }
+      return { sets, opens };
+    },
     async type({ on, words: w }) {
-      const e = find(on); if (!e) return { missing: true };
+      const e = await seek(on); if (!e) return { missing: true };
       const before = whole(), at = lines(), was = e.isContentEditable ? e.textContent : e.value;
       enter(e, w); await drawn(); await wait(60);
       const did = moved(before, whole()), f = e.isConnected ? e : find(on), now = f ? (f.isContentEditable ? f.textContent : f.value) : null;
@@ -224,10 +415,10 @@
       const r = { did, zeros, silent: none(did) && !answered && now !== w && was !== w, gone: did.gone.map((id) => id), says: named(e) };
       In.back(); await drawn(); return r;
     },
-    async pick({ on }) { const e = find(on); if (!e || e.options.length < 2) return { missing: true }; const before = whole(); fire(e, PointerEvent, "pointerdown", point(...middle(e))); fire(e, PointerEvent, "pointerup", point(...middle(e), { buttons: 0 })); e.selectedIndex = (e.selectedIndex + 1) % e.options.length; fire(e, InputEvent, "input"); fire(e, Event, "change"); await drawn(); const first = moved(before, whole()); In.back(); await drawn(); return { first, says: named(e), back: none(moved(before, whole())) }; },
+    async pick({ on }) { const e = await seek(on); if (!e || e.options.length < 2) return { missing: true }; const before = whole(); fire(e, PointerEvent, "pointerdown", point(...middle(e))); fire(e, PointerEvent, "pointerup", point(...middle(e), { buttons: 0 })); e.selectedIndex = (e.selectedIndex + 1) % e.options.length; fire(e, InputEvent, "input"); fire(e, Event, "change"); await drawn(); const first = moved(before, whole()); In.back(); await drawn(); return { first, says: named(e), back: none(moved(before, whole())) }; },
     /** By hand and by keyboard, onto the first place where it may go. */
     async drag({ on }) {
-      const e = find(on); if (!e) return { missing: true };
+      const e = await seek(on); if (!e) return { missing: true };
       const before = whole(), says = named(e), out = { says };
       if (e.__drag) {
         const to = e.__drag.places().filter((p) => seen(p) && e.__drag.would(p) !== false)[0]; if (!to) return { missing: true };
@@ -237,7 +428,7 @@
         const f = find(on) ?? e; for (const k of [" ", "Enter"]) { key(f, k); await drawn(); } out.keys = !none(moved(before, whole())); In.back(); await drawn();
       } else {
         const data = new DataTransfer(), [x, y] = middle(e); fire(e, PointerEvent, "pointerdown", point(x, y)); fire(e, DragEvent, "dragstart", { dataTransfer: data, clientX: x, clientY: y }); await drawn();
-        for (const t of document.querySelectorAll("body *")) { if (t === e || t.contains(e) || !seen(t) || t.children.length > 40) continue; const [u, v] = [t.getBoundingClientRect().x + 4, t.getBoundingClientRect().y + 4]; if (fire(t, DragEvent, "dragover", { dataTransfer: data, clientX: u, clientY: v })) continue; fire(t, DragEvent, "drop", { dataTransfer: data, clientX: u, clientY: v }); await drawn(); if (!none(moved(before, whole()))) { out.hand = true; break; } }
+        for (const t of document.querySelectorAll("body *")) { if (t === e || t.contains(e) || !seen(t) || t.children.length > 40) continue; const [u, v] = [t.getBoundingClientRect().x + 4, t.getBoundingClientRect().y + 4]; if (fire(t, DragEvent, "dragover", { dataTransfer: data, clientX: u, clientY: v })) continue; fire(t, DragEvent, "drop", { dataTransfer: data, clientX: u, clientY: v }); await drawn(); if (!none(moved(before, whole()))) { out.hand = true; out.sets = chosen(before, out.of = e.closest("[data-record]")?.dataset.record); break; } }
         fire(e, DragEvent, "dragend", { dataTransfer: data }); await drawn(); out.hand ??= false; In.back(); await drawn();
         const f = find(on) ?? e; out.keys = false; for (const k of ["ArrowRight", "ArrowDown"]) { key(f, k); await drawn(); if (!none(moved(before, whole()))) { out.keys = true; In.back(); await drawn(); break; } }
         const row = f.closest("[data-record]") ?? f; out.pressed = !!f.onclick || !!f.__on?.click || /^(BUTTON|A)$/.test(f.tagName) || controls().some((c) => c !== f && row.contains(c)); // moved by pressing it, or something on its own row
@@ -245,13 +436,16 @@
       return out;
     },
     /** What is taken away with a signed list on it, against the list's rule. */
-    async carries({ list, text }) { const [key, day] = list.split(":"), spec = In.set.lists.find((l) => l.key === key); if (!spec) return { wrong: [`"${key}" is no signed list`] }; const ought = ruled(key, day || undefined); if (spec.days) return { wrong: [] }; const t = sq(text), want = new Set(ought.map(idOf)), less = [], more = []; for (const [id, r] of In.rows()) { if (r.kind !== spec.kind) continue; const w = titleOf(r); if (w.length < 3) continue; const there = t.includes(w); if (want.has(id) && !there) less.push(w); } // one sheet may hold several lists: what stands among the list's own lines, or next to one of them, counts as said to be on it
-      const by = String(text).split(/\n/), at = (w) => by.findIndex((l) => sq(l).replace(/^\W+/, "").startsWith(w)), mine = [...want].map((id) => at(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || "\0")).filter((i) => i >= 0);
+    async secret({ to }) { const plain = (x) => sq(x).toLowerCase(); return { who: window.athena.kept_from.filter((k) => to.split(/[,;&/]/).some((x) => plain(x) === plain(k.who))).map((k) => k.who) }; },
+    async carries({ list, text }) { const [key, day] = list.split(":"), spec = In.set.lists.find((l) => l.key === key); if (!spec) return { wrong: [`"${key}" is no signed list`] }; const ought = ruled(key, day || undefined); if (spec.days) return { wrong: [] }; const t = sq(text), want = new Set(ought.map(idOf)), less = [], more = []; for (const [id, r] of In.rows()) { if (r.kind !== spec.kind) continue; const w = titleOf(r); if (w.length < 3) continue; const there = holds(t, w); if (want.has(id) && !there) less.push(w); } // one sheet may hold several lists: what stands among the list's own lines, or next to one of them, counts as said to be on it
+      const by = String(text).split(/\n/), at = (w) => by.findIndex((l) => { const s_ = sq(l).replace(/^[^\p{L}\p{N}]+/u, ""); return s_.startsWith(w) && !/^[\p{L}\p{N}]/u.test(s_.slice(w.length)); }), mine = [...want].map((id) => at(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || "\0")).filter((i) => i >= 0);
       if (mine.length) for (const [id, r] of In.rows()) { if (r.kind !== spec.kind || want.has(id) || titleOf(r).length < 6) continue; const i = at(titleOf(r)); if (i >= Math.min(...mine) - 1 && i <= Math.max(...mine) + 1 && i >= 0) more.push(titleOf(r)); } const known = [...want].length - less.length; // a sheet that calls them otherwise is not one that leaves them out
       return { wrong: [...(less.length && (known >= less.length || !t) ? [`what is taken away with "${spec.label ?? key}" leaves out ${less.slice(0, 3).map((w) => short(w, 30)).join(", ")}`] : []), ...(more.length ? [`what is taken away with "${spec.label ?? key}" holds ${more.slice(0, 3).map((w) => short(w, 30)).join(", ")}, which its rule does not give`] : [])] }; },
     async state() { return { lines: lines(), rows: whole().size }; },
     async shut() { key(document.activeElement ?? document.body, "Escape"); await drawn(); return {}; },
   };
+  /** After these it says whether the page is again what it was: then the next try needs no fresh copy of it. */
+  const USES = new Set(["press", "type", "keeps", "gives", "writes", "drag"]);
   let line = Promise.resolve();
-  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { said = await acts[what](more); } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
+  In.hear(({ what, no, ...more }) => { line = line.then(async () => { let said; try { const before = USES.has(what) ? [whole(), face()] : null; said = await acts[what](more); if (before) { await drawn(); said.clean = none(moved(before[0], whole())) && face() === before[1]; } } catch (e) { said = { failed: String(e?.message ?? e).slice(0, 200) }; } In.send("tried", { no, ...said }); }); });
 })();

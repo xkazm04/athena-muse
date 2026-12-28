@@ -33,6 +33,7 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
     "space_page_carry": ("POST", {"changes": [1]}),
     "space_page_says": ("POST", {}),
     "space_page_changes": ("GET", None),
+    "space_page_find": ("GET", None),
     "space_page_undo": ("POST", {}),
     "space_page_versions": ("GET", None),
     "space_page_use": ("POST", {}),

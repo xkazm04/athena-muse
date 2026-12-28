@@ -14,6 +14,7 @@ CODES: dict[str, Entry] = {
     "lab.option_gone": "That answer no longer fits the design.",
     "lab.draft_gone": "There is no draft of hers there any more.",
     "lab.idea_gone": "That idea is not waiting any more.",
+    "lab.part_gone": "That part of what she would change is not waiting any more.",
     "lab.nothing_back": "There is nothing to take back.",
     # The person's own words, and what they pointed at.
     "lab.words": "Say it in at most {most} characters.",

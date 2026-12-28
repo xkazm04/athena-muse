@@ -576,6 +576,27 @@ def test_asking_back_leaves_the_question_open(daemon: Daemon, model: Model) -> N
     assert salt not in [a["id"] for a in moved["lab"]["asks"]]
 
 
+def test_her_steps_hold_only_what_stands_once_their_words_are_in(daemon: Daemon, model: Model) -> None:
+    space = grown(daemon)
+    nothing: dict[str, Any] = {"ids": [], "near": "near"}
+
+    def shown(*steps: dict[str, Any], changes: tuple[Any, ...] = ()) -> Any:
+        said_ = {"said": "One. Two. Three.", "changes": list(changes), "steps": list(steps)}
+        model.next["words"] = [said_]
+        return think.say(daemon, space, "Show me.", [], None)["round"].get("steps")
+
+    lamp = {"ids": ["p_lamp", "p_rolls", "p_none"], "near": "whole"}
+    # the point she has just added is there, the one she took out and the one that never was are not
+    added = (point("p_lamp", "A lamp"), out("p_rolls"))
+    gone = {"ids": ["p_none"], "near": "whole"}
+    oven = {"ids": ["a_oven"], "near": "area"}
+    assert shown(gone, lamp, oven, changes=added) == [nothing, {"ids": ["p_lamp"], "near": "whole"}, oven]
+    assert see(daemon, space)["last"].get("steps")
+    afar = {"ids": [], "near": "whole"}
+    assert shown(oven, nothing, afar) == [oven, nothing, afar] and shown(oven, gone) == [oven]
+    assert shown(gone, nothing) is None and shown() is None
+
+
 def test_words_that_partly_fit_are_read_once_more(daemon: Daemon, model: Model) -> None:
     space = grown(daemon)
     half = {"said": "Both changed.", "changes": [reword("p_bread", "Rye."), reword("p_cake", "None.")]}
@@ -760,6 +781,17 @@ def test_the_scripted_engine_walks_a_lab_through_every_door(
     assert lab["order"] and any(p["state"] == "draft" for p in lab["points"])
     assert all("dropped" not in r for r in client.get(ROUTES["lab_rounds"].format(id=space)).json()["rounds"])
     assert STOPPED  # the words a Stop ends a call with, which no lab shows as a trouble
+
+
+@pytest.mark.parametrize("words", ["Tell me about it.", "خذيني في جولة"])
+def test_the_scripted_engine_leads_in_three_sentences(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch, words: str
+) -> None:
+    monkeypatch.setattr(think, "RUNNER", at_once)
+    space = grown(daemon)
+    told = think.say(daemon, space, words, [], None)["round"]
+    assert [s["near"] for s in told["steps"]] == ["area", "near", "whole"] and told["changed"] == []
+    assert told["steps"][0]["ids"] == ["a_oven"] and told["steps"][2]["ids"] == []
 
 
 def test_a_lab_that_is_gone_is_not_prepared(daemon: Daemon, model: Model) -> None:

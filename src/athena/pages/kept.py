@@ -7,13 +7,14 @@ from __future__ import annotations
 import json
 from functools import cache
 from importlib import resources
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from athena.contracts import (
     OwnFigureValue,
     OwnListed,
     OwnSet,
     PageActed,
+    PageLine,
     PagePromise,
     PageRecord,
     PageRow,
@@ -21,6 +22,11 @@ from athena.contracts import (
     PageVersion,
     PageView,
 )
+
+
+class Visit(TypedDict):
+    day: str
+    turn: int
 
 
 class Kept(TypedDict):
@@ -34,6 +40,8 @@ class Kept(TypedDict):
     passed: list[str]
     promise: PagePromise
     says: PageSays
+    lines: NotRequired[list[PageLine]]
+    visit: NotRequired[Visit]  # the last one before this
 
 
 @cache
@@ -51,12 +59,18 @@ def html() -> str:
     return _text("exam.html")
 
 
+def drawings() -> dict[str, str]:
+    """It has none: where its scene would be stands the project's name over a line of light."""
+    return {}
+
+
 def version() -> PageVersion:
     from hashlib import sha256
 
     kept, code = case(), html().encode()
     return {
         "n": 1,
+        "kind": "picture",
         "day": kept["day"],
         "by": "athena",
         "asked": "",

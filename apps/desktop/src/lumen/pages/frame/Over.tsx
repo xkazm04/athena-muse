@@ -8,7 +8,7 @@ import { comma, dateFormat, decimalMark, numberFormat } from "../../locale/forma
 import { refusal } from "../../locale/said";
 import { t, wordsDir } from "../../locale/t";
 import { Icon, useKeepFocus } from "../../shell/parts";
-import { calendarFile, tableFile } from "./files";
+import { calendarFile, tableFile, wordsOf } from "./files";
 import type { Asked, Leaving } from "./line";
 import type { Proposal } from "./Frame";
 
@@ -84,7 +84,12 @@ export function Careful({ own, body, asks, onAnswer }: { own: OwnSet; body: Page
   );
 }
 
-export function Propose({ proposal, onKeep, onDone, onClose }: {
+/** Above whatever leaves the page, whole and always. */
+const Secrets = ({ lines }: { lines: string[] }) => (lines.length ? <div className="lm-over__secret" role="note">{lines.map((l, i) => <p key={i} dir={wordsDir(l)}>{l}</p>)}</div> : null);
+
+export function Propose({ secrets, proposal, onKeep, onDone, onClose }: {
+  /** Who must not know of what, in words. */
+  secrets: string[];
   proposal: Proposal;
   onKeep: (proposal: Proposal) => Promise<"kept" | "copied" | "not_sent">;
   onDone: (what: "kept" | "copied") => void;
@@ -133,6 +138,7 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <span>{t("frame.propose.to")}</span> <b dir="auto">{proposal.to}</b>
       </p>
@@ -148,15 +154,17 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
   );
 }
 
-export function Leaves({ leaving, region, onKeep, onClose }: { leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onClose: () => void }) {
+export function Leaves({ secrets, leaving, region, onKeep, onCopied, onClose }: { secrets: string[]; leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onCopied: () => void; onClose: () => void }) {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
-  const size = leaving.as === "calendar" ? leaving.days.length : leaving.as === "table" ? leaving.rows.length : leaving.body.trim().length;
+  const words = leaving.as === "print" && leaving.sheet ? wordsOf(leaving.sheet) : leaving.as === "text" || leaving.as === "print" ? leaving.body : "";
+  const pre = useRef<HTMLPreElement>(null);
+  const size = leaving.as === "calendar" ? leaving.days.length : leaving.as === "table" ? leaving.rows.length : words.trim().length;
   const what = leaving.as === "calendar" ? t("frame.out.days", { n: size }) : leaving.as === "table" ? t("frame.out.rows", { n: size }) : t(leaving.as === "print" ? "frame.out.print" : "frame.out.text");
   const more = (n: number) => (n > 0 ? <p className="lm-over__more">{t("frame.out.more", { n })}</p> : null);
   const keep = async () => {
     setBusy(true);
-    const body = leaving.as === "calendar" ? calendarFile(leaving.days) : leaving.as === "table" ? tableFile(leaving.head, leaving.rows, decimalMark(region)) : leaving.body;
+    const body = leaving.as === "calendar" ? calendarFile(leaving.days) : leaving.as === "table" ? tableFile(leaving.head, leaving.rows, decimalMark(region)) : leaving.as === "print" ? leaving.sheet ?? leaving.body : leaving.body;
     try {
       await onKeep({ name: leaving.name || what, kind: leaving.as, body, ...(leaving.list ? { list: leaving.list } : {}) });
     } catch (e) {
@@ -164,18 +172,31 @@ export function Leaves({ leaving, region, onKeep, onClose }: { leaving: Leaving;
       setBusy(false);
     }
   };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(words);
+      setSaid(t("frame.propose.copied"));
+      onCopied();
+    } catch {
+      if (pre.current) getSelection()?.selectAllChildren(pre.current);
+      setSaid(t("frame.propose.no_copy"));
+    }
+  };
+  const text = leaving.as === "text";
   return (
     <Card
-      title={t("frame.out.title")}
+      title={text ? leaving.name || what : t("frame.out.title")}
       onClose={onClose}
       foot={
         <>
           <p className="lm-over__said" role="status">{said}</p>
           <button type="button" className="lm-btn" onClick={onClose}>{t("frame.out.no")}</button>
-          <button type="button" className="lm-btn lm-over__yes" disabled={busy || !size} onClick={() => void keep()}>{t("frame.out.save")}</button>
+          <button type="button" className={text ? "lm-btn" : "lm-btn lm-over__yes"} disabled={busy || !size} onClick={() => void keep()}>{t("frame.out.save")}</button>
+          {text ? <button type="button" className="lm-btn lm-over__yes" disabled={!size} onClick={() => void copy()}>{t("frame.propose.copy")}</button> : null}
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <b dir="auto">{leaving.name || what}</b> {leaving.name ? <span>{what}</span> : null}
       </p>
@@ -205,7 +226,7 @@ export function Leaves({ leaving, region, onKeep, onClose }: { leaving: Leaving;
           {more(size - ROWS_SHOWN)}
         </>
       ) : null}
-      {(leaving.as === "text" || leaving.as === "print") && size ? <pre dir="auto" tabIndex={0}>{leaving.body}</pre> : null}
+      {(leaving.as === "text" || leaving.as === "print") && size ? <pre ref={pre} dir="auto" tabIndex={0}>{words}</pre> : null}
     </Card>
   );
 }

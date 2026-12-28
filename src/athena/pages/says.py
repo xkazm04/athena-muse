@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from athena.contracts import PageSays
+from athena.contracts import PageLine, PageSays
 from athena.pages import kept
 
 if TYPE_CHECKING:
@@ -16,3 +16,8 @@ def says(daemon: Daemon, space_id: str) -> PageSays:
     """Her words for today; the last ones again while neither the day nor the last change has moved
     (W1.3)."""
     return kept.case()["says"]
+
+
+def lines(daemon: Daemon, space_id: str) -> list[PageLine]:
+    """Her words about a month, a card or a fact (`athena.says`), as they were last written (W1.3)."""
+    return kept.case().get("lines", [])

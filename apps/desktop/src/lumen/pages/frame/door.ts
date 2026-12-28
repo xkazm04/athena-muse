@@ -49,6 +49,9 @@ export function dressOf(at: HTMLElement): Record<string, string> {
 export const MARKS = [
   "drafted", "rests", "fromYou", "fromDraft", "fromFile", "fromElse", "open", "away", "done", "over", "late", "lateLong", "instead",
   "doneNext", "doneToday", "none", "which", "number", "time", "pick", "prev", "next", "dayField",
+  "back", "print", "copy", "save", "nothing", "now",
+  "overview", "places", "asks", "write", "writer", "noted", "yes", "no",
+  "isNew", "isGone", "nowIs", "empty", "kept", "keptUntil",
 ] as const;
 
 /** The marks as the window's catalog says them, when the page speaks the window's language. */

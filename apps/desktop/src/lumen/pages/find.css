@@ -1,0 +1,69 @@
+/* Find on a project's page (Find.tsx). */
+
+[data-lumen] .lm-find {
+  display: grid;
+  gap: 8px;
+  inline-size: min(640px, 100%);
+  max-block-size: min(560px, 100%);
+  padding: 14px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 16px;
+  background: var(--lm-pop);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-find input {
+  inline-size: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-block-end: 1px solid var(--lm-line2);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+[data-lumen] .lm-find ul {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+[data-lumen] .lm-find li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-find li:is(:hover, [aria-selected="true"]):not([aria-disabled="true"]) {
+  background: var(--lm-line);
+}
+
+[data-lumen] .lm-find li[aria-disabled="true"] {
+  cursor: default;
+}
+
+[data-lumen] .lm-find small,
+[data-lumen] .lm-find li span,
+[data-lumen] .lm-find p {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-find li span {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-find p:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-find * {
+    transition: none;
+  }
+}

@@ -395,6 +395,26 @@ def test_taking_rounds_back_gives_exactly_the_design_there_was(seed: int) -> Non
     _play(seed)
 
 
+def test_an_area_keeps_its_colour_and_none_is_near_the_amber_of_what_waits() -> None:
+    def add(key: str) -> dict[str, Any]:
+        return {"do": "area_add", "id": key, "name": key[2:].title(), "about": "something"}
+
+    many = [add(f"a_n{n}") for n in range(12)]
+    design = lab.apply(lab.empty(), many[:11], "answer", 1).design
+    hues = {k: lab.hue_worn(a) for k, a in design["areas"].items()}
+    assert len(set(list(hues.values())[:10])) == 10
+    # the eleventh has to share one
+    assert hues["a_n10"] == hues["a_n0"]
+    assert not [h for h in lab.HUES if 45 <= h <= 105]
+    # one that went leaves its colour to the next, and nobody else's changes
+    design = lab.apply(design, [{"do": "area_out", "id": "a_n3", "why": "it is over"}], "words", 2).design
+    design = lab.apply(design, many[11:], "words", 3).design
+    now = {k: lab.hue_worn(a) for k, a in design["areas"].items()}
+    assert now == {**hues, "a_n11": hues["a_n3"]}
+    # what designs of before were given
+    assert [lab.hue_worn({"hue": h}) for h in (52, 95, 205)] == [235, 120, 205]
+
+
 def test_the_random_rounds_reach_every_kind_of_change() -> None:
     seen: Counter[str] = Counter()
     for seed in range(30):

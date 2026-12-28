@@ -268,8 +268,8 @@ export interface OwnFigure {
 }
 
 export interface OwnOrder {
-  /** a field or a path */
-  by: string;
+  /** a field or a path; of several the first that is filled */
+  by: string | string[];
   down?: true;
   /** these before the others, in this order; true of a yes_no */
   first?: (string | boolean)[];
@@ -384,6 +384,18 @@ export interface PageViewName {
   of?: string;
 }
 
+/**
+ * Somebody who must not know of something. Only out of the talk, and signed with
+ * the rest.
+ */
+export interface PageKeptFrom {
+  /** as the project's records call them */
+  who: string;
+  what: string;
+  /** the day from which they may know */
+  until?: string;
+}
+
 export interface PagePromise {
   bridge: number;
   question: string;
@@ -400,6 +412,7 @@ export interface PagePromise {
   open: PageOpen[];
   /** the first is what the page opens with; none: it has one view */
   views?: PageViewName[];
+  kept_from?: PageKeptFrom[];
   /** the sheets and messages the frame shows whole, to print or to copy */
   papers?: string[];
 }
@@ -425,9 +438,12 @@ export interface PageRead {
   weight: "high" | "low";
   mended?: boolean;
 }
+/** What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted. */
+export type PageKind = "picture";
 
 export interface PageVersion {
   n: number;
+  kind: PageKind;
   day: string;
   by: PageBy;
   asked: string;
@@ -448,6 +464,33 @@ export interface PageWord {
   text: string;
   /** "kind:key": it may stand beside these too */
   about: string[];
+}
+/**
+ * Words of hers about a month, a card or a fact, written in the service and never into the page's code. They
+ * stand only while everything they rest on is as it was.
+ */
+export interface PageLine {
+  /** "month:2026-09", "card:<kind>:<key>", "fact:<name>" */
+  id: string;
+  name: string;
+  line: string;
+  /** "kind:key.field", "kind:key", "value:key" or "figure:key" */
+  rests_on: string[];
+  /** what each of them was when it was written; null: not there */
+  held: Record<string, unknown>;
+}
+/** One record that was found, by what it holds. */
+export interface PageFound {
+  /** "kind:key" */
+  of: string;
+  title: string;
+  /** in the project's words */
+  kind: string;
+  /** where the words stand, when that is not its name */
+  field?: string;
+  text?: string;
+  /** whether the page shown holds this record */
+  opens: boolean;
 }
 
 export interface PageSays {
@@ -8454,6 +8497,8 @@ export const LAB_POINT_NAME_MAX = 44;
 export const LAB_TEXT_MAX = 600;
 /** what the person says at once */
 export const LAB_WORDS_MAX = 2000;
+/** where one reply of hers leads: one for each sentence */
+export const LAB_STEPS_MAX = 3;
 /** changes one answer of a model may hold */
 export const LAB_CHANGES_MAX = 40;
 export const LAB_AREAS_MAX = 30;
@@ -8461,6 +8506,8 @@ export const LAB_AREAS_MAX = 30;
 export const LAB_PARTS_MIN = 2;
 export const LAB_PARTS_MAX = 7;
 export const LAB_POINTS_MAX = 300;
+/** px a branch of the map is moved at most, either way */
+export const LAB_SPOT_MAX = 200_000;
 /** `draft`: Athena's, until the person keeps it or an answer settles it; `out`: taken out, never deleted. */
 export type LabState = "draft" | "kept" | "out";
 /** Who a point comes from: the person's words or answer, Athena's draft or idea, or a page she read. */
@@ -8471,8 +8518,30 @@ export type LabIdeaState = "open" | "taken" | "refused";
  * its options may show pictures; `tool`: a tool she has not got would help here.
  */
 export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
-/** What a round came from. `page`: found on the web, so it lands as drafts only. */
-export type LabSourceOf = "answer" | "words" | "draft" | "idea" | "keep" | "undo" | "page";
+/**
+ * What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
+ * themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
+ * person took or left parts of what she would change.
+ */
+export type LabSourceOf =
+  | "answer"
+  | "words"
+  | "hand"
+  | "draft"
+  | "idea"
+  | "keep"
+  | "undo"
+  | "again"
+  | "page"
+  | "offer";
+/**
+ * How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
+ * parts.
+ * No word of the lab alone: a project's pages will have the same two.
+ */
+export type ChangeWay = "do" | "ask";
+/** One decision to read, a branch with what hangs on it, or all of it from afar. */
+export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
@@ -8551,6 +8620,12 @@ export interface LabPointOut {
   why: string;
 }
 
+/** The person looked at it: it still holds, whatever changed under it. */
+export interface LabHold {
+  do: "hold";
+  id: string;
+}
+
 /** `point` rests on `on`. */
 export interface LabLinkAdd {
   do: "link";
@@ -8605,7 +8680,7 @@ export interface LabLookSet {
   words: string;
 }
 
-export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
+export type LabChange = LabAreaAdd | LabAreaChange | LabAreaOut | LabPointAdd | LabPointChange | LabPointMove | LabPointOut | LabHold | LabLinkAdd | LabLinkOut | LabClashAdd | LabOrderSet | LabLookSet;
 
 export interface LabArea {
   id: string;
@@ -8704,10 +8779,56 @@ export interface LabAsk {
   asked_for?: boolean;
 }
 
+export interface LabWords {
+  name: string;
+  text: string;
+}
+
 export interface LabChanged {
   /** a point, an area or an idea */
   id: string;
   what: LabWhat;
+  /** what a changed or taken out point said before; only in the list of rounds */
+  was?: LabWords;
+}
+
+/** The smallest thing of an offer one can say yes or no to on its own. */
+export interface LabOfferPart {
+  id: string;
+  changes: LabChange[];
+  /** what taking it does, after what it needs */
+  changed: LabChanged[];
+  /** parts taken with it; left, it goes with them */
+  needs?: string[];
+  /** the idea of hers it takes in */
+  idea?: string;
+}
+
+/**
+ * What she would change, kept beside the design until the person takes or leaves each part. One at a
+ * time.
+ */
+export interface LabOffer {
+  id: string;
+  /** ISO 8601 UTC */
+  at: string;
+  /** they said something, or it is of her own accord */
+  why: "words" | "own";
+  /** the person's words it answers */
+  said?: string;
+  reply?: string;
+  /** each after those it needs */
+  parts: LabOfferPart[];
+  basis_rev: number;
+}
+
+/**
+ * Where the map goes while one sentence of her reply is read: the first step with the first sentence, and
+ * so on. No ids and `whole`: all of it from afar; no ids otherwise: it is about nothing on the map.
+ */
+export interface LabStep {
+  ids: string[];
+  near: LabNear;
 }
 
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
@@ -8730,11 +8851,18 @@ export interface LabRound {
   taken?: boolean;
   /** Athena's */
   reply?: string;
+  /** with `reply`, at most LAB_STEPS_MAX; omitted when it shows nothing */
+  steps?: LabStep[];
   /** of a `page` round: what was searched for */
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */
   dropped?: number;
-  /** undo: the round it took back; every later one went with it */
+  /** of an `offer` round: how many parts they took, and how many they left */
+  took?: number;
+  left?: number;
+  /** parts of her offer that no longer fit after this round, by name */
+  overtook?: string[];
+  /** undo: the round it took back, every later one went with it; again: that undo */
   of?: string;
   taken_back?: boolean;
 }
@@ -8802,6 +8930,9 @@ export interface Lab {
   last?: LabRound;
   trouble?: LabTrouble;
   held?: LabHeld;
+  /** left out: `do` */
+  way?: ChangeWay;
+  offer?: LabOffer;
 }
 
 export interface LabSummary {
@@ -8836,6 +8967,11 @@ export interface LabSayBody {
   ask_id?: string;
 }
 
+/** What the person changed by hand: the same list of changes as an option's, checked at the same door. */
+export interface LabHandBody {
+  changes: LabChange[];
+}
+
 /** Drafts to keep, or to leave out. An area's id means all of its drafts. */
 export interface LabKeepBody {
   ids: string[];
@@ -8844,6 +8980,54 @@ export interface LabKeepBody {
 
 export interface LabIdeaBody {
   take: boolean;
+}
+
+/** How far the person moved a branch from where the map puts it, in px at 100 %, with all under it. */
+export interface LabOff {
+  id: string;
+  /** from -LAB_SPOT_MAX to LAB_SPOT_MAX, and so is y */
+  x: number;
+  y: number;
+}
+
+/** What is unfolded of one branch, where that differs from the depth of the whole map. */
+export interface LabShown {
+  id: string;
+  /** nothing, the few that carry it, all that hangs right on it */
+  shows: 0 | 1 | 2;
+}
+
+export interface LabSide {
+  /** an area */
+  id: string;
+  /** in a window that is read from the left */
+  side: "right" | "left";
+}
+
+/**
+ * How the design's map was left. No part of the design: no round, no revision, and no undo here. A PUT
+ * takes the place of all of it.
+ */
+export interface LabPlaces {
+  offs: LabOff[];
+  /** what carries it, the main decisions, everything */
+  depth: 1 | 2 | 3;
+  own: LabShown[];
+  /** an area stays on its side when others grow */
+  sides: LabSide[];
+}
+
+export interface LabWayBody {
+  way: ChangeWay;
+}
+
+/**
+ * Parts of the offer that waits. What a part taken needs is taken with it, and what needs a part left is
+ * left with it. One round, also when nothing was taken.
+ */
+export interface LabOfferBody {
+  take: string[];
+  leave: string[];
 }
 
 export interface LabMoved {
@@ -9359,12 +9543,17 @@ export const ROUTES = {
   lab: "/labs/{id}",
   lab_answer: "/labs/{id}/answer",
   lab_say: "/labs/{id}/say",
+  lab_hand: "/labs/{id}/hand",
   lab_keep: "/labs/{id}/keep",
   lab_idea: "/labs/{id}/ideas/{idea_id}",
   lab_undo: "/labs/{id}/undo",
+  lab_again: "/labs/{id}/again",
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  lab_way: "/labs/{id}/way",
+  lab_offer: "/labs/{id}/offer",
+  lab_places: "/labs/{id}/places",
   // a question put to other makers' models (ADR 0135)
   consults: "/consults",
   consult: "/consults/{id}",
@@ -9437,6 +9626,7 @@ export const ROUTES = {
   space_page_versions: "/spaces/{id}/page/versions",
   space_page_use: "/spaces/{id}/page/versions/{n}/use",
   space_page_checked: "/spaces/{id}/page/versions/{n}/checked",
+  space_page_find: "/spaces/{id}/page/find",
   space_page_show: "/spaces/{id}/page/show",
   page_shown: "/pages/show/{ticket}",
   space_page_take: "/spaces/{id}/page/take",

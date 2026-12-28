@@ -17,8 +17,9 @@ from weakref import WeakKeyDictionary
 from athena import clock
 from athena.contracts import OwnField, OwnSet, PageDay, PageRecord, PageShowBody
 from athena.errors import ApiError
-from athena.own import kinds, workdays
-from athena.pages import bodies, compose, kept, store, versions
+from athena.own import figures, kinds, workdays
+from athena.pages import bodies, compose, kept, says, store, versions, visits
+from athena.pages.live import standing
 from athena.settings import PERSON_NAME_KEY
 
 if TYPE_CHECKING:
@@ -109,6 +110,13 @@ def _made(own: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
     return out
 
 
+def _long(name: str, n: int) -> str:
+    """Another name of its own; each fifth as long as people write them, in the words of the first."""
+    while n % 5 == 2 and 0 < len(name) < 44:
+        name = f"{name}, {name}"
+    return f"{name[:70]} {n}"
+
+
 def _many(own_set: OwnSet, records: list[PageRecord], day: str) -> list[PageRecord]:
     records = [*records, *_made(own_set, records, day)]
     own = [r for r in records if r["kind"] != "value"]
@@ -126,7 +134,7 @@ def _many(own_set: OwnSet, records: list[PageRecord], day: str) -> list[PageReco
             if isinstance(
                 copy["fields"].get(name), str
             ):  # each its own name: one that is missing can be told
-                copy["fields"][name] += f" {n}"
+                copy["fields"][name] = _long(copy["fields"][name], n)
             out.append(copy)
         n += 1
     return out
@@ -214,6 +222,15 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         "off": workdays.off(own.get("region"), day),
     }
     on_trial = bool(trial or later)
+    lines = says.lines(daemon, space_id)
+    if lines:
+        more["lines"] = standing(lines, records, figures.figures(own, records, day))
+    if simulated:
+        more["since"] = kept.case().get("visit")
+    else:
+        if not on_trial and version["used"]:
+            visits.begin(daemon, space_id)
+        more["since"] = visits.since(daemon, space_id, own)
     if on_trial:
         more["trial"] = trial or "later"
     page, headers = compose.page(
@@ -226,6 +243,7 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
         dress=body.get("dress"),
         more=more,
         beside=compose.checks() if on_trial else "",
+        drawings=versions.drawings(daemon, space_id, n),
     )
     given, now = secrets.token_hex(24), clock.monotonic_ms() / 1000
     with _lock:

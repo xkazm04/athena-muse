@@ -97,6 +97,12 @@ def cut(text: str, most: int) -> str:
     return text[: ends[-1]] if ends else shortened(text, most)
 
 
+def sentences(text: str) -> int:
+    """How many sentences it has; one that is not ended counts."""
+    ends = [m.end() for m in _SENTENCE.finditer(text)]
+    return len(ends) + bool(text[ends[-1] if ends else 0 :].strip())
+
+
 def shortened(text: str, most: int) -> str:
     """The text when it is no longer than `most`, else the first of its words, never cut inside one."""
     if len(text) <= most:

@@ -47,8 +47,7 @@ handed over, and changed by words.
 
 ## How she designs it
 
-Texts only so far; no code loads them yet (W1.3). `pages/DESIGNING.md` is the entry and names its companions: `USING.md` (she walks
-a few of the person's days first, and names the sorts of things and what each may do), `CALLS.md` (what a page's code can call, with
-views that open and papers that leave), `EXAMPLES.md` (three small pages that run) and `LOOKING.md` (how pictures of the page are
-judged) and `MENDING.md` (how she puts right what was found, as changes to the page). Why: [ADR 0160](../adr/0160-a-page-is-walked-drawn-in-levels-and-looked-at.md). `tests/test_pages_designing.py` holds the
-examples to the texts.
+Texts only so far; no code loads them yet (W1.3). `pages/DESIGNING.md` holds for every page: what it is for, what is true on it, how its views work.
+`CALLS.md` says what a page's code can call, `MENDING.md` how she looks at her page and mends it, also over made-up months. A look has a folder of its own: `pages/looks/scene/` holds its
+text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example, and how its scene is drawn (`DRAWING.md`). Why: [ADR 0178](../adr/0178-an-overview-holds-the-life-of-a-project.md).
+`tests/test_pages_designing.py` holds the example to the texts.

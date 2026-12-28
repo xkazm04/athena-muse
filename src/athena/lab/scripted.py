@@ -9,7 +9,9 @@ import json
 import re
 from typing import Any
 
+from athena.lab.plain import shortened
 from athena.lab.prompts import (
+    ASK_FIRST,
     ASKS_HEADING,
     DRAFTS_HEADING,
     PAGES_HEADING,
@@ -35,6 +37,10 @@ _WISH = re.compile(r"^The person asked to decide this next: (\".*?\")\. ", re.M)
 _DRAWS, _LOOKS_UP, _IDEA_DUE = "\nPICTURES\n", 'add "look_up"', "one idea is due now"
 #: What the person's words hold when they want something to choose from.
 _IDEAS, _DECIDE = re.compile(r"\bideas\b", re.I), re.compile(r"\bdecide\b\s*(.*)", re.I)
+
+#: What the person's words hold when they want to be led over the design.
+_SHOW_ME = re.compile(r"\b(?:tell me about|walk me through|show me around)\b|جولة|حدثيني عن", re.I)
+_ARABIC = re.compile("[\u0621-\u064a]")
 
 #: Her ideas that wait, as that call is told of them, and the words that take one or refuse it.
 _WAITS = re.compile(r"^(i_\d+) (.+?): .*\n  its changes: (\[.*\])$", re.M)
@@ -204,15 +210,57 @@ def _about_ideas(user: str, said: str) -> dict[str, Any] | None:
     return {**out, "still_open": True}
 
 
+def _several(said: list[str], last: str, points: list[tuple[str, str, str]], at: str) -> list[dict[str, Any]]:
+    """Things said with ";" between them, each a change of its own: "without" and a point's name takes that
+    one out, the first of the others rewords the point they point at, and each further one is a new point,
+    resting on that one."""
+    named = {name.casefold(): key for key, _, name in points}
+    about = at if at.startswith("p_") else ""
+    out: list[dict[str, Any]] = []
+    reworded = not about
+    for n, words_ in enumerate(said, 1):
+        gone = named.get(words_[8:].casefold()) if words_.lower().startswith("without ") else None
+        if gone:
+            out.append({"do": "point_out", "id": gone, "why": f"{MARK} You did not want it."})
+        elif not reworded:
+            reworded = True
+            out.append({"do": "point_change", "id": about, "text": f"{MARK} {words_}"[:600]})
+        else:
+            new = _point(f"said_{n}", at if at.startswith("a_") else last, shortened(words_, 40))
+            out.append({**new, "text": f"{MARK} {words_}"[:600]})
+            if about:
+                why = f"{MARK} You said them together."
+                out.append({"do": "link", "point": new["id"], "on": about, "why": why})
+    return out
+
+
+def _led(said: str, areas: list[tuple[str, str]], points: list[tuple[str, str, str]]) -> dict[str, Any]:
+    """Three sentences over the design, each with its step: its first area, a point, and all of it."""
+    (area, its_name), (point, _, name) = areas[0], points[-1]
+    if _ARABIC.search(said):
+        told = f"(محاكاة) يبدأ التصميم من «{its_name}». ثم يأتي القرار «{name}». وهذا هو التصميم كله."
+    else:
+        told = f"{MARK} It begins with {its_name}. Then comes this decision: {name}. And this is all of it."
+    steps = [
+        {"ids": [area], "near": "area"},
+        {"ids": [point], "near": "near"},
+        {"ids": [], "near": "whole"},
+    ]
+    return {"said": told, "steps": steps, "changes": [], "still_open": True}
+
+
 def words(user: str) -> dict[str, Any]:
-    """What the person said, kept as a point where they pointed, else in the last area; an idea when they say
-    "ideas", what they want to decide when they say "decide", and an idea that waits when they take or refuse
-    it."""
+    """What the person said, kept as a point where they pointed, else in the last area; several when there
+    is a ";" between them (`_several`); an idea when they say "ideas", what they want to decide when they say
+    "decide", and an idea that waits when they take or refuse it; three sentences that lead over the
+    design when they ask to be told about it (`_led`)."""
     said = json.loads(m.group(1)) if (m := _SAYS.search(user)) else ""
     areas, points = [key for key, _ in _AREA.findall(user)], _POINT.findall(user)
     at = m.group(1) if (m := _POINTS_AT.search(user)) else ""
     name = _free([n for _, _, n in points], "In your words")
     text = f"{MARK} {' '.join(said.split())}"[:600]
+    if points and _SHOW_ME.search(said):
+        return _led(said, _AREA.findall(user), points)
     if areas and _IDEAS.search(said):
         idea = _idea(user, areas, [n for _, _, n in points])
         return {"said": f"{MARK} Here is one to choose.", "changes": [], "ideas": [idea]}
@@ -221,7 +269,10 @@ def words(user: str) -> dict[str, Any]:
         return {"said": f"{MARK} That question comes next.", "changes": [], "decide": what}
     if (judged := _about_ideas(user, " ".join(said.split()))) is not None:
         return judged
-    reply = f"{MARK} I kept what you said as a point."
+    reply = f"{MARK} I {'would keep' if ASK_FIRST in user else 'kept'} what you said as a point."
+    several = [x for raw in said.split(";") if (x := " ".join(raw.split()))]
+    if areas and len(several) > 1:
+        return {"said": reply, "changes": _several(several, areas[-1], points, at)}
     if at.startswith("p_"):
         return {"said": reply, "changes": [{"do": "point_change", "id": at, "text": text}]}
     opened = [] if areas else [_area("a_words", "Your words", "What you said", user)]

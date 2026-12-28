@@ -8,7 +8,7 @@ import { frame as ar } from "../../locale/ar.frame";
 import { frame as en } from "../../locale/en.frame";
 import { hangs, pulse, SILENT_MS } from "./alive";
 import { MARKS } from "./door";
-import { calendarFile, tableFile } from "./files";
+import { calendarFile, tableFile, wordsOf } from "./files";
 import { keepKeyboard, keepWindow, typeInto } from "./guard";
 import { lineTo, MANY, Presses, read, type Heard } from "./line";
 
@@ -23,6 +23,13 @@ describe("what a page may say", () => {
     expect(read(act)).toEqual({ type: "act", id: 1, press: 3, put: [{ kind: "exam", key: "law", fields: { done: 8 } }], keep: [], remove: [], asks: [] });
     expect(read({ ...act, put: [{ kind: "exam:law", key: "x\ny" }] })).toBeNull();
     for (const no of [null, "act", [], {}, { type: "act" }, { id: 1, type: "daemon_info" }, { id: "1", type: "alive" }, { id: 1, type: "act", put: [] }, { id: 1, type: "stray", key: "F5" }, { id: 1, type: "past", of: "x", x: 1, y: 1 }]) expect(read(no)).toBeNull();
+  });
+  it("where it stands is one short text, and a sheet belongs to what is printed alone", () => {
+    expect(read({ id: 1, type: "view", at: "tenant:novak", html: "<b>" })).toEqual({ type: "view", id: 1, at: "tenant:novak" });
+    expect([read({ id: 1, type: "view", at: "" }), read({ id: 1, type: "view", at: {} })]).toEqual([null, null]);
+    expect(read({ id: 1, type: "view", at: "x".repeat(900) })).toMatchObject({ at: "x".repeat(260) });
+    const out = (as: string, sheet: unknown) => (read({ id: 1, type: "out", press: 1, as, name: "n", body: "b", sheet }) as { leaving?: object } | null)?.leaving;
+    expect([out("print", "<p>b</p>"), out("print", 7), out("text", "<p>b</p>")]).toEqual([{ as: "print", name: "n", body: "b", sheet: "<p>b</p>" }, { as: "print", name: "n", body: "b" }, { as: "text", name: "n", body: "b" }]);
   });
   it("a calendar holds days and no other words where a day stands", () => {
     const m = read({ id: 1, type: "out", press: 1, as: "calendar", name: "Rounds", days: [{ title: "Eva", day: "2027-01-12", time: "08:30", minutes: 20 }, { title: "x", day: "tomorrow" }, { title: "y", day: "2027-99-99" }, { title: "z", day: "2027-01-13", time: "99:00" }] });
@@ -293,6 +300,12 @@ describe("the files that leave", () => {
     const csv = tableFile(["name", "owes"], [["=1+1", 1.5], ['Ann "A"\nLee', -3], ["+420 777 123 456", 2], ["@x", 0], ["-5", 1]], ",");
     expect(csv).toBe('\ufeffname;owes\r\n\'=1+1;1,5\r\n"Ann ""A""\nLee";-3\r\n+420 777 123 456;2\r\n\'@x;0\r\n-5;1\r\n');
     expect(tableFile(["a"], [["1,5"]])).toBe('\ufeffa\r\n"1,5"\r\n');
+  });
+});
+
+describe("a sheet read as words", () => {
+  it("a line for each block, the cells of a row beside each other, and nothing of its code", () => {
+    expect(wordsOf(`<style>p{color:red}</style><h1>Rounds</h1><table><tr><th>Who</th><th>When</th></tr><tr><td>Eva</td><td>8:30</td></tr></table><p>Bring <b>the key</b></p><script>x()</script>`)).toBe("Rounds\nWho  When\nEva  8:30\nBring the key");
   });
 });
 

@@ -15,7 +15,7 @@ const goTo = (frame: HTMLIFrameElement) => (fireEvent.pointerEnter(frame), frame
 
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"] };
 const own: OwnSet = { ...kept.own, kinds: kept.own.kinds.map((k) => (k.key === "exam" ? { ...k, fields: k.fields.map((f) => (f.key === "move_by" ? { ...f, careful: true as const } : f)) } : k)) };
-const version: PageVersion = { n: 4, day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
+const version: PageVersion = { n: 4, kind: "picture", day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
 const acted: PageActed = { change: 7, rows: [], removed: [], figures: [], lists: [], passed: [] };
 
 let active = true;
@@ -194,6 +194,23 @@ describe("what would leave", () => {
     expect(props.onPropose).toHaveBeenCalledWith(expect.objectContaining({ words: "Dear office" }));
     expect(props.onAct).toHaveBeenCalledTimes(1); // noted once
   });
+  it("somebody who must not know is never sent anything, and stands above whatever else leaves", async () => {
+    const promise = { ...kept.promise, kept_from: [{ who: "Grandma", what: "the book", until: "2027-05-08" }] };
+    const { props, view, press, answers } = await open({ version: { ...version, promise }, day: "2027-01-11" });
+    for (const to of ["Grandma", "Aunt Jo, grandma "]) await press({ ...mail, to });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(answers().map((a) => (a as { what: string }).what)).toEqual(["not_sent", "not_sent"]);
+    expect(view.container.querySelector(".lm-page__note")!.textContent).toMatch(/^This message is not shown. Grandma must not know of this until .*2027: the book\.$/);
+    await press({ ...mail, words: "Bake Grandma's cake with me" }); // a text that names her is the person's to judge
+    expect(within(screen.getByRole("dialog")).getByRole("note").textContent).toContain("the book");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    await press({ type: "out", as: "text", name: "Recipes", body: "Rye" });
+    expect(within(screen.getByRole("dialog")).getByRole("note").textContent).toContain("the book");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    view.rerender(<Frame {...props} day="2027-05-08" />);
+    await press({ ...mail, to: "Grandma" });
+    expect(within(screen.getByRole("dialog")).queryByRole("note")).toBeNull(); // the day has come
+  });
   it("closed without either, nothing is noted", async () => {
     const { props, press, answers } = await open();
     await press(mail);
@@ -216,6 +233,35 @@ describe("what would leave", () => {
     await press({ type: "out", as: "table", name: "Nobody", head: ["a"], rows: [] });
     expect(screen.getByText("There is nothing in it.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Keep the file" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("the levels of a page", () => {
+  it("the window hears where the page stands, and opens a view or goes back in it", async () => {
+    const onView = vi.fn(), { say, told, view, props } = await open({ onView });
+    await say({ type: "view", at: "tenant:novak" });
+    expect(onView).toHaveBeenCalledWith("tenant:novak");
+    for (const to of ["tenant:kral", ""]) await act(async () => (view.rerender(<Frame {...props} onView={onView} go={{ to }} />), void (await new Promise((done) => setTimeout(done, 30)))));
+    expect(told.filter((t) => t.type === "open" || t.type === "back")).toEqual([{ type: "open", to: "tenant:kral" }, { type: "back" }]);
+  });
+  it("a paper of words is copied as it stands, and the page hears that it was", async () => {
+    const copy = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: copy }, configurable: true });
+    const { press, answers } = await open();
+    const id = await press({ type: "out", as: "text", name: "To the chat", body: "Hello, we dig on Tuesday." });
+    const card = screen.getByRole("dialog", { name: "To the chat" });
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Copy" })));
+    expect(copy).toHaveBeenCalledWith("Hello, we dig on Tuesday.");
+    await waitFor(() => expect(answers()[0]).toEqual({ type: "answer", id, what: "copied" }));
+  });
+  it("a sheet to print is read as words here, and leaves as the page drew it", async () => {
+    const { props, press } = await open(), sheet = `<h1>All steps</h1><p>Dig</p><img src="x" onerror="window.ran = 1"><script>window.ran = 1</script>`;
+    await press({ type: "out", as: "print", name: "For the wall", body: "", sheet });
+    const card = screen.getByRole("dialog");
+    expect(card.querySelector("pre")!.textContent).toBe("All steps\nDig");
+    expect([card.querySelector("img"), (window as unknown as { ran?: number }).ran]).toEqual([null, undefined]);
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Keep the file" })));
+    expect(props.onOut).toHaveBeenCalledWith(expect.objectContaining({ name: "For the wall", body: sheet }));
   });
 });
 

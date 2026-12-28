@@ -1,0 +1,96 @@
+/* The names behind a number: the lists of a card's page, with what can be done standing under each name. */
+
+[data-lumen] .lm-names .lm-lab-texts__group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+[data-lumen] .lm-names .lm-lab-texts__group[data-hue] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-names .lm-lab-texts__group > small {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-ink3);
+}
+
+/* a list of drafts is read name by name, so a draft's name is as strong there as any other */
+[data-lumen] .lm-names .lm-lab-texts__list .lm-lab-text .lm-lab-text__name {
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+/* the old words and the new ones, when they are asked for */
+[data-lumen] .lm-names__was {
+  margin-block: 0.15em;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-names__was > summary {
+  inline-size: fit-content;
+  color: var(--lm-ink3);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-names__was > p {
+  margin: 0.3em 0 0;
+}
+
+[data-lumen] .lm-names__was > p > small {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-ink3);
+}
+
+/* the words only one side has: what somebody is here to see */
+[data-lumen] .lm-names__was > p > b {
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+/* what can be done begins where the words above it begin */
+[data-lumen] .lm-names__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.9em;
+  margin: 0.25em 0 0.2em;
+  margin-inline-start: -4px;
+}
+
+[data-lumen] .lm-names .lm-link {
+  margin-inline-start: 0;
+}
+
+[data-lumen] .lm-names__acts:empty {
+  display: none;
+}
+
+[data-lumen] .lm-names .lm-link:not([data-main]) {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-names__reword {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 1em;
+  margin-block-start: 0.3em;
+}
+
+[data-lumen] .lm-names__reword > :is(input, textarea) {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  padding: 0.35em 0.6em;
+  font: inherit;
+  color: var(--lm-ink);
+  background: transparent;
+  border: 1px solid var(--lm-line2);
+  border-radius: 8px;
+  resize: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-names * {
+    transition: none;
+  }
+}

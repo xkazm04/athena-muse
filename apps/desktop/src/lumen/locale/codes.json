@@ -2617,6 +2617,10 @@
     "en": "Your next step made this unnecessary.",
     "slots": []
   },
+  "lab.part_gone": {
+    "en": "That part of what she would change is not waiting any more.",
+    "slots": []
+  },
   "lab.pictures.full": {
     "en": {
       "one": "This design has had the one picture you allow. The limit is in Settings.",
@@ -2977,6 +2981,12 @@
   "own.why.untold": {
     "en": "Nobody has said it yet.",
     "slots": []
+  },
+  "own.why.untold_of": {
+    "en": "{what}: nobody has said it yet.",
+    "slots": [
+      "what"
+    ]
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",

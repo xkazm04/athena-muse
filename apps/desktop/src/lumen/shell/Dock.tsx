@@ -10,13 +10,14 @@ import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { dropUnsent, setDraft, useDrafts } from "./drafts";
 import { Icon } from "./parts";
-import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten, writeAsk } from "./state";
+import { boxIn, closeSheet, dropRef, giveRefs, openSheet, setPointing, takeRefs, usePoint, useSheet, useStageHooks, useWritten, writeAsk } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
 import { Corner as HerCorner, How } from "../her/Corner";
 import type { ReplyPlacement } from "../prefs";
 import { useHear } from "../voice/hold";
+import { GoesStrip, useGoes } from "../voice/goes";
 import { ConversationSwitch, HearStrip, Mic } from "../voice/Mic";
 
 export interface AskHandle {
@@ -38,18 +39,33 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   const input = useRef<HTMLInputElement>(null);
   const place = project?.id ?? "";
   const text = useDrafts((s) => s.texts[place] ?? "");
+  useEffect(() => boxIn(place), [place]);
   const refs = usePoint((s) => s.refs);
   const pointing = usePoint((s) => s.pointing);
   const stagePrompts = useStageHooks((s) => s.prompts);
   const [ran, setRan] = useState<string[]>([]);
   const onHome = useMain((s) => s.route.view === "home"); // where what is typed goes into the talk with her
   const hint = useStageHooks((s) => s.hint);
+  const beside = useStageHooks((s) => s.beside);
   useImperativeHandle(handle, () => ({ focus: () => input.current?.focus() }), []);
 
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
   const heard = useHear((s) => s.heard);
   const hearing = useHear((s) => s.phase !== "idle");
-  useAdded(heard, input, place);
+  // unless the stage did it already, or has it go by itself. What follows words they typed belongs to those, and waits
+  const goes = useGoes(place, () => send());
+  const goesOn = useRef(false);
+  useAdded(
+    heard,
+    input,
+    place,
+    (words) => {
+      const took = useStageHooks.getState().heard?.(words, !text.trim() && !refs.length) ?? false;
+      goesOn.current = took === "goes" && goes.only(text);
+      return took === true;
+    },
+    (stands) => goesOn.current && goes.begin(stands),
+  );
   // and so does what the stage wrote for them
   useAdded(useWritten(), input, place);
 
@@ -64,7 +80,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     if (took === "back") {
       // not taken: it stands in the box again, unless something else was written there meanwhile
       setDraft(place, (cur) => cur || words);
-      pointed.forEach(addRef);
+      giveRefs(place, pointed);
       return;
     }
     if (took) return;
@@ -73,6 +89,10 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    send();
+  };
+  const send = () => {
+    goes.keep();
     const words = text.trim();
     if (!words && !refs.length) return;
     setDraft(place, "");
@@ -86,6 +106,8 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
         <ConversationSwitch />
         {hearing ? (
           <HearStrip />
+        ) : goes.on ? (
+          <GoesStrip onKeep={goes.keep} />
         ) : (
           <Suggestions
             prompts={prompts}
@@ -112,11 +134,15 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           ref={input}
           type="text"
           value={text}
-          onChange={(e) => setDraft(place, e.target.value)}
+          onChange={(e) => {
+            goes.keep();
+            setDraft(place, e.target.value);
+          }}
           placeholder={hint ?? (onHome ? t("partner.ask") : t("ask.placeholder"))}
           aria-label={t("ask.input")}
           autoComplete="off"
         />
+        {beside}
         <Mic />
         <button
           type="button"
@@ -173,13 +199,19 @@ function NotSent({ place }: { place: string }) {
   );
 }
 
-/** Words that came for the box: they stand after what is in it, and the box has the focus. */
-function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string): void {
+/** Words that came for the box: they stand after what is in it, and the box has the focus. `then` hears what stands there. */
+function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string, done?: (words: string) => boolean, then?: (stands: string) => void): void {
   const seen = useRef(came.seq);
+  const taken = useRef(done);
+  taken.current = done;
+  const after = useRef(then);
+  after.current = then;
   useEffect(() => {
     if (came.seq === seen.current) return;
     seen.current = came.seq;
+    if (came.text && taken.current?.(came.text)) return;
     if (came.text) setDraft(place, (cur) => (cur.trim() ? `${cur.trimEnd()} ${came.text}` : came.text));
+    if (came.text) after.current?.(useDrafts.getState().texts[place] ?? "");
     const el = input.current;
     if (el) {
       el.focus();

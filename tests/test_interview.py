@@ -420,12 +420,15 @@ def test_the_trade_asks_one_more_and_the_paper_says_the_rest(
     assert paper["uncounted"] == ["The landlord's answer. It may be settled without a claim"]
     own = kept.case()["own"]
     assert paper["keeps"] == [k["plural"] for k in own["kinds"]]
-    assert paper["counts"][0] == own["figures"][0]["says"]
+    counted = [f["says"] for f in own["figures"] if "none" not in f["rule"]]
+    assert paper["counts"] == counted and len(counted) > 5
     assert "page_cost_usd" not in paper  # nothing draws a page yet, so nothing is said of what it takes
 
     signed = client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]}).json()
     stands = kinds.of(daemon, signed["space"]["id"])
     assert stands["figures"] and all("signed" in f for f in stands["figures"])
+    # nothing that counts is signed without having stood on the paper
+    assert {f["says"] for f in stands["figures"] if "none" not in f["rule"]} == set(paper["counts"])
 
 
 def test_who_goes_away_is_told_once_and_home_shows_it(

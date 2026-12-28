@@ -1,6 +1,6 @@
 """A daemon on a folder of its own with one project and one page, for the scripts that try the closed frame
-(scripts/frame_stage.mjs). Which page: `<data>/page/{case.json,page.html}`, read anew at each look, so a
-script lays another one there; without them it is the kept example. The engine is the scripted one.
+(scripts/frame_stage.mjs). Which page: `<data>/page/{case.json,page.html,drawings.json}`, read anew at each
+look, so a script lays another one there; without them it is the kept example. The engine is the scripted one.
 
     uv run python scripts/frame_fixture.py <data_dir> --port 8960 --origin http://localhost:1550
 """
@@ -38,7 +38,11 @@ def main() -> None:
         laid = page / "page.html"
         return laid.read_text(encoding="utf-8") if laid.exists() else example_html()
 
-    kept.case, kept.html = case, html
+    def drawings() -> dict[str, str]:
+        laid = page / "drawings.json"
+        return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else {}
+
+    kept.case, kept.html, kept.drawings = case, html, drawings
     # a page that has every way of the browser still in its hand, as one that got them back would
     composed = compose.page
     if args.ways:

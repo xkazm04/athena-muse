@@ -1,5 +1,6 @@
-/* What a page of hers wears before it brings anything of its own: the window's faces and colours under plain
- * names. The window sends its own colours with the ticket (`PageShowBody.dress`) and they stand over these. */
+/* What a page of hers wears before it brings anything of its own: the window's faces and colours under plain names, a
+ * scale of type, distances, and the plain elements dressed. It holds no component. The window sends its own colours with
+ * the ticket (`PageShowBody.dress`) and they stand over these. The names are told in CALLS.md; what pages know stays. */
 :root {
   color-scheme: dark;
   --face: "Geist", "Noto Kufi Arabic", system-ui, sans-serif;
@@ -9,10 +10,22 @@
   --well: rgba(0, 0, 0, .28); --pop: #10121b;
   --ink: #eef1f8; --ink-2: #b3bacb; --ink-3: #aeb5c5; --faint: #636b82;
   --rule: rgba(255, 255, 255, .07); --rule-2: rgba(255, 255, 255, .12); --rule-3: rgba(255, 255, 255, .2);
-  --accent: #5be7ff; --accent-2: #8c7cff; --glow: #1b2a6b; --on-accent: #05060a;
+  --accent: #5be7ff; --cool: #accaff; --accent-2: #8c7cff; --glow: #1b2a6b; --on-accent: #05060a;
   --good: #5ef0a8; --warn: #ffc857; --bad: #ff6b7a;
   --shadow: 0 30px 60px -30px rgba(0, 0, 0, .6);
-  --r: 16px; --r-s: 10px; --r-xs: 6px; --ease: cubic-bezier(.2, .8, .2, 1);
+  /* type: five sizes that are told from each other across a desk; the last for a day, a source, a unit */
+  --t-say: clamp(34px, 5.4vh, 46px); --t-title: 27px; --t-lead: 21px; --t-read: 17px; --t-note: 15px;
+  /* distance: what belongs together at 1 or 2, groups at 4, the parts of a view at 5; and the height of what is pressed */
+  --s-1: 6px; --s-2: 12px; --s-3: 20px; --s-4: 32px; --s-5: 52px; --hand: 46px;
+  --r: 24px; --r-s: 14px; --r-xs: 8px; --ease: cubic-bezier(.2, .8, .2, 1);
+  /* made of the window's colours, so that they go with every palette */
+  --panel: linear-gradient(180deg, color-mix(in oklab, var(--glow) 55%, var(--ground)), color-mix(in oklab, var(--glow) 26%, var(--ground)));
+  --panel-solid: color-mix(in oklab, var(--glow) 40%, var(--ground));
+  --raise: color-mix(in oklab, var(--ink) 8%, transparent); --raise-2: color-mix(in oklab, var(--ink) 15%, transparent);
+  --edge: inset 0 0 0 1px color-mix(in oklab, var(--ink) 14%, transparent); --lift: 0 30px 70px -34px #000;
+  --light-1: color-mix(in oklab, var(--glow) 60%, transparent); --light-2: color-mix(in oklab, var(--accent-2) 14%, transparent);
+  /* sorts of things: a page gives each of its sorts one of these and keeps to it; and the person's own */
+  --you: #ffc27a; --sky: #82c4ff; --amber: #ffc27a; --rose: #ff9db0; --mint: #84dfb6; --violet: #bbaaff; --sand: #d9c8a8;
 }
 :root[data-look="light"] {
   color-scheme: light;
@@ -20,22 +33,101 @@
   --well: rgba(28, 37, 35, .05); --pop: #fffdf9;
   --ink: #1c2523; --ink-2: #46504c; --ink-3: #59615d; --faint: #7b827a;
   --rule: rgba(28, 37, 35, .08); --rule-2: rgba(28, 37, 35, .14); --rule-3: rgba(28, 37, 35, .24);
-  --accent: #0f5a53; --accent-2: #8c5f1c; --glow: #e3cfa4; --on-accent: #fbf7ef;
+  --accent: #0f5a53; --cool: #11686f; --accent-2: #8c5f1c; --glow: #e3cfa4; --on-accent: #fbf7ef;
   --good: #1d7a4e; --warn: #96610f; --bad: #b53843;
   --shadow: 0 16px 32px -22px rgba(80, 60, 25, .26), 0 2px 6px -2px rgba(80, 60, 25, .08);
+  --panel: linear-gradient(180deg, var(--pop), color-mix(in oklab, var(--pop) 72%, var(--ground))); --panel-solid: var(--pop);
+  --lift: 0 24px 50px -30px rgba(90, 66, 24, .42);
+  --you: #8a4f0b; --sky: #1f5d92; --amber: #864e0a; --rose: #a03350; --mint: #1c6b48; --violet: #5743a8; --sand: #6a5730;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--ground); color: var(--ink); font: 14px/1.45 var(--face); -webkit-font-smoothing: antialiased; }
-button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* In a layer: whatever a page writes itself, however short its selector, wins over what stands here. */
+@layer look {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { color: var(--ink); font: 400 var(--t-read)/1.45 var(--face); -webkit-font-smoothing: antialiased; background: radial-gradient(90% 80% at 12% -12%, var(--light-1), transparent 70%), radial-gradient(70% 70% at 100% 108%, var(--light-2), transparent 70%), var(--ground); }
+  body:has(> #a-root) { overflow: hidden; }
+  :lang(ar) { letter-spacing: 0 !important; line-height: 1.6; }
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  h1, h2, h3 { font-weight: 500; text-wrap: balance; }
+  h1 { font-size: var(--t-say); line-height: 1.12; letter-spacing: -.032em; }
+  h2 { font-size: var(--t-title); line-height: 1.18; letter-spacing: -.024em; }
+  h3 { font-size: var(--t-lead); line-height: 1.25; letter-spacing: -.014em; }
+  small { font-size: var(--t-note); color: var(--ink-2); }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button, summary { min-height: var(--hand); padding: 0 20px; border: 0; border-radius: 999px; background: var(--raise); box-shadow: var(--edge); cursor: pointer; text-align: center; transition: background .2s, transform .2s var(--ease); }
+  :is(button, summary):hover { background: var(--raise-2); }
+  button:active { transform: scale(.985); }
+  button:disabled { opacity: .5; cursor: default; }
+  button[data-main] { background: var(--accent); color: var(--on-accent); box-shadow: none; font-weight: 550; padding: 0 26px; }
+  button[data-main]:hover { filter: brightness(1.08); }
+  button[data-quiet] { background: none; box-shadow: none; padding: 0 10px; color: var(--ink-2); }
+  button[data-quiet]:hover { color: var(--ink); background: var(--raise); }
+  button:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) { background: var(--ink); color: var(--ground); box-shadow: none; font-weight: 550; }
+  button:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) small { color: inherit; }
+  button[data-bare], button[data-opens]:not([data-main], [data-quiet]):has(> :not(svg)) { text-align: start; }
+  button[data-bare] { min-height: 0; padding: 0; border-radius: var(--r-s); background: none; box-shadow: none; width: 100%; }
+  :is([data-opens], [data-takes]) { cursor: pointer; }
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { min-height: var(--hand); padding: 9px 16px; border: 0; border-radius: var(--r-s); background: var(--raise); box-shadow: var(--edge); width: 100%; min-width: 0; }
+  select option { background: var(--panel-solid); color: var(--ink); }
+  textarea { resize: none; line-height: 1.5; }
+  input:is([type="checkbox"], [type="radio"]) { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); vertical-align: middle; }
+  input[type="range"] { accent-color: var(--accent); width: 100%; }
+  ::placeholder { color: var(--ink-2); opacity: 1; }
+  /* writing waits until it is wanted: a quiet button, and in its place the field */
+  summary { display: inline-flex; align-items: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details[open]:has(form, input, select, textarea) > summary { display: none; }
+  details form { display: flex; gap: var(--s-2); align-items: end; }
+  details form > :is(input, select, textarea, label) { flex: 1; }
+  table { border-collapse: collapse; width: 100%; }
+  th { font-weight: 500; text-align: start; color: var(--ink-2); font-size: var(--t-note); }
+  * { scrollbar-width: thin; scrollbar-color: var(--rule-3) transparent; }
+
+  /* the ring is for whoever goes by the keyboard: what was pressed keeps none, whatever a page says (bridge.js, `data-by`).
+     The line stays without a colour, so that a system with high contrast draws it all the same */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .a-view:focus { outline: none; }
+  :root[data-by="pointer"] :focus:not([data-over]) { outline-color: transparent !important; }
+
+  /* a view fills the window; one that was opened has the way back over it and may be longer: then it scrolls as a whole */
+  .a-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); padding: clamp(24px, 5vh, 44px) clamp(24px, 4vw, 64px); overflow: hidden auto; }
+  .a-view[data-depth] { grid-template-rows: auto minmax(min-content, 1fr); padding-block-start: 18px; }
+  .a-way { display: flex; margin-inline-start: -12px; margin-block-end: clamp(14px, 3.4vh, 30px); }
+  .a-way button { display: inline-flex; align-items: center; gap: 9px; padding: 0 16px 0 12px; background: none; box-shadow: none; color: var(--ink-2); }
+  .a-way button:hover { color: var(--ink); background: var(--raise); }
+  .a-way svg { width: 18px; height: 18px; flex: none; }
+  [dir="rtl"] .a-way svg { transform: scaleX(-1); }
+  .a-take { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+  .a-aside { display: grid; gap: var(--s-3); }
+  .a-aside p { color: var(--ink-2); }
+  .a-sheet { justify-self: center; background: #fff; border-radius: 4px; box-shadow: var(--lift); zoom: clamp(.6, calc((100vh - 118px) / 1123px), 1); }
+  .a-words { white-space: pre-wrap; overflow-wrap: break-word; font-size: 19px; line-height: 1.6; padding: 34px 40px; border-radius: 28px; background: var(--panel); box-shadow: var(--edge), var(--lift); }
+  .a-words :is(td, th) { padding: 6px 12px 6px 0; vertical-align: top; }
+  [data-now] { display: block; }
+
+  @media (max-width: 700px) {
+    body:has(> #a-root) { overflow: auto; }
+    .a-view { position: relative; min-height: 100%; padding-inline: 20px; overflow: visible; }
+    .a-take { grid-template-columns: minmax(0, 1fr); }
+    .a-sheet { zoom: .47; }
+  }
+}
+/* what is pressed grows into what it opens, and goes back to where it stood; meanwhile the page can be pressed */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease); }
+::view-transition-old(root) { animation: a-out .16s both; }
+::view-transition-new(root) { animation: a-in .34s .08s both; }
+@keyframes a-out { to { opacity: 0; } }
+@keyframes a-in { from { opacity: 0; } }
 /* the marks of the frame: a page may give them another look, and none takes them away (bridge.js) */
-:where([data-record][data-assumed]) { outline: 1px dashed color-mix(in oklab, var(--warn) 70%, transparent); outline-offset: 0; border-radius: var(--r-xs); }
-:where([data-figure][data-assumed]) { text-decoration: underline dashed color-mix(in oklab, var(--warn) 70%, transparent) 1px; text-underline-offset: .22em; }
+::highlight(athena-draft) { text-decoration: underline dotted color-mix(in oklab, var(--cool) 80%, transparent) 1.5px; }
+:where([data-figure][data-assumed]) { text-decoration: underline dotted color-mix(in oklab, var(--cool) 80%, transparent) 1.5px; text-underline-offset: .22em; }
 [data-record][data-carried] { animation: athena-carried 5s ease-out both; }
+/* a wash over it, never a coloured line around it */
 @keyframes athena-carried {
-  0%, 55% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 75%, transparent); }
-  100% { box-shadow: 0 0 0 3px transparent; }
+  0%, 55% { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, var(--accent) 16%, transparent); }
+  100% { box-shadow: inset 0 0 0 100vmax transparent; }
 }
 :root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 @media (prefers-reduced-motion: reduce) {

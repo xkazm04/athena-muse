@@ -227,12 +227,31 @@ def test_words_say_what_the_person_wants_to_decide() -> None:
 
 def test_a_reply_that_is_too_long_ends_with_its_last_whole_sentence_and_is_not_asked_for_again() -> None:
     said = "The oven stays warm all night, so whoever comes late still finds bread. " * 8
-    for got in (
-        reading.words(json.dumps({"said": said, "changes": []}), design(), REV),
-        reading.pages(json.dumps({"said": said, "changes": []}), design(), REV, []),
+    rye = [reword("p_bread", "Rye.")]
+    for got, most in (
+        (reading.words(json.dumps({"said": said, "changes": rye}), design(), REV), reading.REPLY_MAX),
+        (reading.words(json.dumps({"said": said, "changes": []}), design(), REV), reading.TOLD_MAX),
+        (reading.pages(json.dumps({"said": said, "changes": []}), design(), REV, []), reading.REPLY_MAX),
     ):
         assert got.usable and got.problems == [] and got.reply.endswith("still finds bread.")
-        assert reading.REPLY_MAX - 72 < len(got.reply) <= reading.REPLY_MAX
+        assert most - 72 < len(got.reply) <= most
+
+
+def test_a_step_goes_with_each_sentence_and_a_bad_one_costs_nothing() -> None:
+    def read(steps: Any, said: str = "One. Two. Three. Four.") -> reading.Read:
+        got = reading.words(json.dumps({"said": said, "changes": [], "steps": steps}), design(), REV)
+        assert got.usable and got.problems == []
+        return got
+
+    bread = {"ids": ["p_bread"], "near": "near"}
+    assert read([bread] * 5).steps == [bread] * 3
+    assert read([bread] * 5, "Only on 24. December. And then?").steps == [bread] * 2
+    # what does not read keeps its place, so the next one stays with its own sentence
+    assert read(["?", {"ids": "p_bread"}, bread]).steps == [{"ids": [], "near": "near"}] * 2 + [bread]
+    both = {"ids": ["p_bread", "p_rolls", 3, "p_bread"], "near": "far"}
+    assert read([both]).steps == [{"ids": ["p_bread", "p_rolls"], "near": "whole"}]
+    for none in (None, "all", {}, []):
+        assert read(none).steps == []
 
 
 def test_marks_are_taken_off_everything_a_person_reads_and_nothing_else() -> None:
