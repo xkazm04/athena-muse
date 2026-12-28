@@ -498,6 +498,130 @@ def test_an_owner_put_back_from_a_backup_never_lets_back_in_whom_they_removed_si
         assert bo.state(s) == ada.state(s, bo) == "removed"  # said again, over the older word
 
 
+# An owner put back from a backup hears from the others what they said since, a removal too.
+
+
+def removed_and_forgotten(olga: Side, ada: Side, bo: Side, s: str) -> None:
+    """Bo is in, Olga removes him, Ada hears of it, and Olga is put back from a backup made before."""
+    join(olga, ada, s)
+    join(olga, bo, s)
+    olga.back_up()
+    members.remove_member(olga.store, olga.keys, s, bo.fp)
+    exchange(ada, olga, s)
+    olga.put_back()
+    assert olga.state(s, bo) == "active" == bo.state(s)
+
+
+def test_a_removal_the_owner_forgot_reaches_the_one_removed(people: People) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    removed_and_forgotten(olga, ada, bo, s)
+    exchange(ada, olga, s)  # Ada brings it back
+    exchange(bo, olga, s)
+    assert olga.state(s, bo) == bo.state(s) == ada.state(s, bo) == "removed"
+
+
+def test_someone_let_in_again_before_the_forgotten_removal_came_back_is_out_on_every_copy(
+    people: People,
+) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    removed_and_forgotten(olga, ada, bo, s)
+    say_yes(olga, bo, s)
+    exchange(bo, olga, s)
+    assert olga.state(s, bo) == bo.state(s) == "active"
+    for _ in range(2):
+        settle(s, olga, ada, bo)
+    assert olga.state(s, bo) == bo.state(s) == ada.state(s, bo) == "removed"
+    join(olga, bo, s)  # and a new invitation lets him in
+    settle(s, olga, ada, bo)
+    assert olga.state(s, bo) == ada.state(s, bo) == "active"
+
+
+def test_a_forgotten_removal_does_not_undo_a_newer_yes(people: People) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    removed_and_forgotten(olga, ada, bo, s)
+    members.remove_member(olga.store, olga.keys, s, bo.fp)
+    say_yes(olga, bo, s)
+    exchange(bo, olga, s)
+    exchange(ada, olga, s)
+    exchange(ada, olga, s)  # the two copies trade what they have under one number
+    assert olga.state(s, bo) == "pending" and len(olga.cards()) == 1
+    sign(olga)
+    settle(s, olga, ada, bo)
+    assert olga.state(s, bo) == bo.state(s) == ada.state(s, bo) == "active"
+
+
+def test_a_removal_read_before_the_welcome_that_names_someone_still_holds(people: People) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    join(olga, ada, s)
+    olga.back_up()
+    join(olga, bo, s)
+    for n in range(3):
+        olga.note(s, f"n{n}", "x")
+    exchange(ada, olga, s)
+    members.remove_member(olga.store, olga.keys, s, bo.fp)
+    exchange(ada, olga, s)
+    olga.put_back()
+    olga.note(s, "since", "under the number of the welcome")  # so Ada sends what is past it first
+    for _ in range(2):
+        settle(s, olga, ada)
+    assert olga.state(s, bo) == ada.state(s, bo) == "removed"
+
+
+def test_a_forgotten_removal_of_someone_whose_yes_the_owner_forgot_to_answer_holds(people: People) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    join(olga, ada, s)
+    say_yes(olga, bo, s)
+    exchange(bo, olga, s)
+    olga.back_up()  # Bo's yes waits for the card
+    sign(olga)
+    for n in range(3):
+        olga.note(s, f"n{n}", "x")
+    exchange(ada, olga, s)
+    members.remove_member(olga.store, olga.keys, s, bo.fp)
+    exchange(ada, olga, s)
+    olga.put_back()
+    olga.note(s, "since", "under the number of the welcome")  # so the removal comes before it
+    for _ in range(2):
+        settle(s, olga, ada)
+    assert olga.state(s, bo) == ada.state(s, bo) == "removed"
+
+
+def test_an_owners_word_that_comes_back_without_its_words_breaks_nothing(people: People) -> None:
+    olga, ada, bo = people("Olga", "Ada", "Bo")
+    s = share(olga)
+    join(olga, ada, s)
+    olga.back_up()
+    join(olga, bo, s)
+    members.remove_member(olga.store, olga.keys, s, bo.fp)
+    exchange(ada, olga, s)
+    olga.put_back()
+    ada.store.run(
+        "UPDATE people_log SET envelope = json_remove(envelope, '$.body', '$.salt') "
+        "WHERE type IN ('welcome', 'remove') AND seq > ?",
+        (log.head(olga.store, s, olga.fp).top,),
+    )
+    settle(s, olga, ada)
+    assert olga.holds(s) == ada.holds(s) and olga.state(s, bo) is None
+
+
+def test_someone_whose_leave_a_backup_cost_them_is_told_that_they_left(people: People) -> None:
+    olga, bo = people("Olga", "Bo")
+    s = share(olga)
+    join(olga, bo, s)
+    bo.back_up()
+    members.leave(bo.store, bo.keys, s)
+    exchange(bo, olga, s)
+    bo.put_back()
+    assert bo.state(s) == "active"
+    exchange(bo, olga, s)
+    assert olga.state(s, bo) == bo.state(s) == "left"
+
+
 def test_a_disk_that_fails_midway_costs_nothing(people: People, monkeypatch: pytest.MonkeyPatch) -> None:
     olga, ada = people("Olga", "Ada")
     s = share(olga)

@@ -13,7 +13,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **A calendar and notes.** `event`, `rsvp` and `note` ([Records](records.md#a-calendar-and-notes)). Each person answers an event for themselves, and anyone changes the event itself.
 - **Another person's words are outside words.** What a member writes enters Athena's turns fenced and tainted: she never keeps a fact or signs a card because of it. She is told that a project is shared and with how many, never with whom.
 - **Who is there.** While Home is open it says how many friends' Athenas are online, and who. A friend is anyone this Athena exchanges parcels with directly. Nothing says what they do.
-- **Leaving, removing, coming back.** Removal stops sending at once and tells the owner, in counts, what the person already holds. A new invitation lets someone back in and catches them up.
+- **Leaving, removing, coming back.** Removal stops sending at once and tells the owner, in counts, what the person already holds. A new invitation lets someone back in and catches them up. A removal the owner forgot with a restored backup wins once anyone brings it back, also over a later yes: it is said again to everyone, the one removed too.
 
 ## How it works
 
@@ -87,8 +87,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **No route for a person to put a file into a project:** files come from Athena's browser and her kits.
 - A member is not told that the owner's Athena refused one of their records (one written as the project closed); the status alone shows it.
 - Two people who change one item at the same time: one version stands and the other is only in the log. Nobody is told.
-- An owner put back from a backup may have to let someone in again who was removed before the backup and let back in after it.
-- A removal the owner forgot with a restored backup, brought back by someone else, takes effect at the owner alone: the one removed is not told, and if they were invited again meanwhile, that is undone without a word.
+- An owner put back from a backup may have to let someone in again who was removed before the backup and let back in after it. The owner's numbers start again from the backup, so whoever goes by a forgotten word with a later number than the one that they are out is not told: their copy says they are in until then.
 - An owner put back from a backup older than someone's joining can hear a change to that person's record before the welcome that names them. The change is refused for good, so the copies differ on that record until it is changed again, and the status says up to date.
 - An envelope that waits for one which only a lost disk held waits until its author has written as many again; the status says up to date meanwhile.
 - Bytes that only a lost disk held never arrive; the status keeps naming the file.

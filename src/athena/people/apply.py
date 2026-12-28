@@ -314,6 +314,8 @@ def back(copy: Copy) -> None:
 
 def on_remove(copy: Copy, env: Envelope) -> Kept:
     _need(remove_ok(env["body"]))
+    if copy.owns and roster.my_state(copy.daemon.store, copy.share_id, str(env["body"]["fp"])) == "pending":
+        return Kept()  # the owner's own, forgotten with a backup: whoever waits on a newer card waits on
     roster.on_remove(copy.daemon.store, copy.share_id, copy.me, env["body"], env["seq"])
     if copy.owns:
         links.stop(copy.daemon.store, copy.share_id, str(env["body"]["fp"]))

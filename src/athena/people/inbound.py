@@ -429,8 +429,10 @@ def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> N
         log.place(store, env if kept.words else envelope.husk(env), "applied", kept.item)
         if env["type"] == "leave" and copy.owns:
             members.on_leave(store, copy.keys, copy.share_id, env["author_fp"])
-        if env["type"] == "welcome" and copy.owns:
-            members.on_returned(store, copy.keys, copy.share_id, env["body"])
+        if env["type"] == "welcome" and copy.owns and not envelope.is_husk(env):
+            members.on_returned(store, copy.keys, copy.share_id, env["body"], env["seq"])
+        if env["type"] == "remove" and copy.owns and not envelope.is_husk(env):
+            members.on_removal_returned(store, copy.keys, copy.share_id, env["body"], env["seq"])
     done.placed += 1
 
 

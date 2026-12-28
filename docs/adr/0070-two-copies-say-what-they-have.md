@@ -2,6 +2,7 @@
 
 Status: accepted; amends [0066](0066-people-are-not-devices.md) (points 3, 4 and 6)
 Date: 2026-12-21
+Amended: 2026-12-28, point 9: an owner's forgotten removal that comes back is said again as well, to everyone and to the one removed, even over a later yes; only someone who waits for the owner's card keeps waiting. Someone who left is told so too
 
 ## Context
 
