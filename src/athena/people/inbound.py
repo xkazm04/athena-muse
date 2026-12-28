@@ -271,6 +271,7 @@ def _copy(daemon: Daemon, row: sqlite3.Row) -> apply.Copy:
 
 def _take(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Received) -> None:
     copy = _copy(daemon, row)
+    copy.known = int(p["have"].get(copy.me, (0, ""))[0])
     with _DISK:
         try:
             with daemon.records.batch():
@@ -278,6 +279,7 @@ def _take(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Receive
                 refused = set() if copy.owns else set(p["refused"])
                 for start in range(0, len(p["envelopes"]), BATCH):
                     _batch(copy, p["envelopes"][start : start + BATCH], refused, done)
+                _waited(copy, refused, done)
                 _whole(copy)
         finally:
             _tidy(copy, p)
@@ -402,6 +404,9 @@ def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> 
     if (bad := envelope.check(env, str(author["pub"]))) is not None:
         done.refused.append(bad)
         return
+    if env["author_fp"] == copy.me and env["seq"] > copy.known:
+        # this side's own, waiting at the sender too: what came between was lost with this side's disk
+        log.fill(store, copy.keys, copy.share_id, env["seq"])
     if env["seq"] > log.head(store, copy.share_id, env["author_fp"]).top + 1:
         if log.hold(store, env, refused=env["id"] in refused):
             done.held += 1
@@ -409,6 +414,16 @@ def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> 
     _settle(copy, env, env["id"] in refused, done)
     while (waited := log.released(store, copy.share_id, env["author_fp"])) is not None:
         _settle(copy, waited[0], waited[1] or waited[0]["id"] in refused, done)
+
+
+def _waited(copy: apply.Copy, refused: set[str], done: Received) -> None:
+    """Place what waited and need not any more, though nothing of its author's came: this side's own, once
+    it wrote as far itself."""
+    store = copy.daemon.store
+    authors = [str(held["author_fp"]) for held in log.ahead(store, copy.share_id)]
+    for author in sorted(authors, key=lambda fp: fp != copy.me):
+        if (waited := log.released(store, copy.share_id, author)) is not None:
+            _alone(copy, waited[0], refused | ({waited[0]["id"]} if waited[1] else set()), done)
 
 
 def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> None:

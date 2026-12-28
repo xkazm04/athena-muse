@@ -61,6 +61,7 @@ class Copy:
     space_id: str
     owner_fp: str
     owns: bool
+    known: int = 0  # how far the sender has this side's own stream, none missing
     ready: dict[str, Path] = field(default_factory=dict)  # files whose bytes are whole here now
     arrived: set[str] = field(default_factory=set)  # files that came whole with this parcel
     unlink: list[Path] = field(default_factory=list)  # bytes to delete once their removal is committed
