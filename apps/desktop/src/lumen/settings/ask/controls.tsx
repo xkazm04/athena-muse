@@ -187,7 +187,6 @@ function useLook(): Control[] {
 
 type Part = Pick<Control, "id" | "title" | "way"> & Partial<Control>;
 const MOVED_NAMES = [
-  ["devices", "settings.devices.title"],
   ["spend", "settings.spend.title"],
   ["costs", "settings.costs.title"],
 ] as const satisfies readonly (readonly [keyof typeof MOVED, MessageKey])[];
@@ -373,6 +372,9 @@ export function useSettings(): Settings {
     // what has a page of its own: found here, and changed there
     for (const [id, title] of MOVED_NAMES) out.push(make(id, { id, title: t(title), hint: t(`settings.h.${id}`), way: { kind: "away", go: () => navigate({ view: MOVED[id] }) } }));
     out.push(
+      // what one does with a device is on its own page; what stands between them (messages, apps, what each may do) is here
+      make("devices", { id: "devices", item: null, title: t("settings.devices.title"), hint: t("settings.h.devices"), way: { kind: "away", go: () => navigate({ view: "devices" }) } }),
+      make("devices", { id: "between", title: t("settings.t.between"), hint: t("settings.h.between"), needs: missing("devices"), way: panel(() => def("devices")?.detail?.()) }),
       make("accounts", { id: "twins", item: null, title: t("settings.prompt.twins"), hint: t("settings.h.twins"), way: { kind: "away", go: () => navigate({ view: "twins" }) } }),
       make("manner", { id: "welcome", item: null, title: t("settings.t.welcome"), hint: t("settings.h.welcome"), way: { kind: "away", go: () => navigate({ view: "meet" }) } }),
       make("manner", { id: "window", item: null, title: t("settings.t.window"), way: { kind: "act", label: t("settings.prompt.her"), does: toggleAthena } }),

@@ -14,7 +14,7 @@
   --set-names: 16.5rem;
   --set-hair: color-mix(in srgb, var(--lm-mt-cool) 16%, transparent);
   --lm-fs-set-ask: clamp(var(--fs-2xl), calc(4.9vh + var(--fs-grow)), calc(var(--fs-2xl) + 14px));
-  --lm-fs-set-map: clamp(var(--lm-fs-lead), 1.85vh, calc(var(--lm-fs-lead) + 4px));
+  --lm-fs-set-map: clamp(var(--lm-fs-lead), calc(1.85vh + var(--fs-grow)), calc(var(--lm-fs-lead) + 4px));
   --lm-fs-set-name: clamp(calc(var(--fs-xl) + 2px), calc(3.8vh + var(--fs-grow)), calc(var(--fs-2xl) + 6px));
   --set-amber: color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
 

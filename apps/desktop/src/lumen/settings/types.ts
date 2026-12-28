@@ -34,8 +34,8 @@ export interface ItemDef {
   detail?: () => ReactNode;
   /** What it does, where it is kept, what follows from it. */
   about?: () => ReactNode;
-  // What the panels of the page before were drawn from. Only the items that Devices and Monitoring took over still fill
-  // these (devices/item.tsx, spend.tsx, costs.tsx); they go with them.
+  // What the panels of the page before were drawn from. Only devices/item.tsx, spend.tsx and costs.tsx still fill
+  // these; they go when those are taken up by Devices and Monitoring.
   sub?: string;
   question?: string;
   span?: number;

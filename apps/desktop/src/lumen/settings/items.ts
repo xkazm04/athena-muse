@@ -1,8 +1,9 @@
 // Every item Settings is made of, in ITEMS' order. Hooks, so each item reads and follows its own part of the daemon. A
-// new item is added here and to ITEMS; the page finds it by itself. Devices and what was spent have pages of their own.
+// new item is added here and to ITEMS; the page finds it by itself. What was spent has a page of its own.
 
 import { useAccountsItem } from "./accounts";
 import { useDataItem } from "./data";
+import { useDevicesItem } from "./devices/item";
 import { useEngineItem } from "./engine";
 import { useLabItem } from "./lab";
 import { useLinksItem } from "./links";
@@ -21,6 +22,7 @@ export function useItems(): ItemDef[] {
     useVoiceItem(),
     useAccountsItem(),
     useLinksItem(),
+    useDevicesItem(),
     usePeopleItem(),
     useLabItem(),
     useDataItem(),

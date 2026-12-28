@@ -39,6 +39,7 @@ const OWN: Record<string, [name: string, item: keyof typeof GROUP_OF, hint?: str
   folder: ["settings.data.where", "data"],
   erase: ["settings.data.erase", "data"],
   devices: ["settings.devices.title", "devices", "settings.h.devices"],
+  between: ["settings.t.between", "devices", "settings.h.between"],
   spend: ["settings.spend.title", "spend", "settings.h.spend"],
   costs: ["settings.costs.title", "costs", "settings.h.costs"],
 };
@@ -114,6 +115,7 @@ const MORE: typeof ASKED = [
   ["ar", "لا ترسلي شيئا إلى الإنترنت", "local"],
   ["ar", "متى تكتب يومياتها", "journal_hour"],
   ["ar", "اربطي هاتفي", "devices"],
+  ["en", "send a message to my other computer", "between"],
   ["ar", "ابحثي في الانترنيت", "search_with", "read_sites"],
   ["en", "my screen is too bright", "palette"],
   ["en", "how do I add a friend", "people"],

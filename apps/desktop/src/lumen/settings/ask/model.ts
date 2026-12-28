@@ -39,7 +39,7 @@ export const GROUP_OF: Record<Item, Group> = {
 };
 
 /** Items that have a page of their own now: Settings leads there and repeats nothing of it. */
-export const MOVED = { devices: "devices", spend: "monitoring", costs: "monitoring" } as const satisfies Partial<Record<Item, string>>;
+export const MOVED = { spend: "monitoring", costs: "monitoring" } as const satisfies Partial<Record<Item, string>>;
 export const isMoved = (id: string): id is keyof typeof MOVED => id in MOVED;
 
 const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly string[] } } = {

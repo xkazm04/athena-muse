@@ -222,7 +222,7 @@ describe("the address", () => {
     version: "version",
     links: "Connected apps",
     people: "Projects you share",
-    devices: "#devices",
+    devices: "Between your devices",
     spend: "#monitoring",
     costs: "#monitoring",
   };
@@ -235,7 +235,7 @@ describe("the address", () => {
       return waitFor(() => expect(window.location.hash).toBe(to));
     }
     await open(`#settings/${item}`);
-    if (item === "links" || item === "people") expect(await screen.findByRole("heading", { level: 2, name: to })).toBeTruthy();
+    if (item === "links" || item === "people" || item === "devices") expect(await screen.findByRole("heading", { level: 2, name: to })).toBeTruthy();
     else await waitFor(() => expect(row(to)).toBeTruthy());
     expect(window.location.hash).toBe(`#settings/${item}`);
     await escape();
