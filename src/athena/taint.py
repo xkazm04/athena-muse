@@ -239,6 +239,12 @@ A_SEAT = Fence(
     "its answer is one of the question's own options",
 )
 
+AN_ORDER = Fence(
+    None,
+    "a paired computer's words for a contained coding agent (ADR NEXT-sw-b): no turn reads them, only "
+    "the agent they are handed to",
+)
+
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
 #: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
 #: own mark of untrusted input: `tests/test_taint_fences.py` finds every one and fails on one not here.
@@ -286,6 +292,8 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
+    "athena.swarm.helping.fenced": AN_ORDER,
+    "athena.swarm.helping.Help._order": AN_ORDER,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

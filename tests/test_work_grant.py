@@ -49,7 +49,7 @@ def test_work_is_the_last_grant_and_a_phone_neither_asks_for_it_nor_gets_it(tmp_
     # and one written into the file by hand is not believed either
     at = tmp_path / "peers.json"
     raw = json.loads(at.read_text(encoding="utf-8"))
-    for one in raw["peers"]:
+    for one in raw:
         one["grants"] = ["chat", "work"]
     at.write_text(json.dumps(raw), encoding="utf-8")
     phone = PeerRegistry(tmp_path).get(PHONE)
