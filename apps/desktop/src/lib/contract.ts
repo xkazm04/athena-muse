@@ -444,6 +444,8 @@ export type PageKind = "picture";
 export interface PageVersion {
   n: number;
   kind: PageKind;
+  /** the folder under pages/looks whose sheet it wears, for pages of that look only */
+  look?: string;
   day: string;
   by: PageBy;
   asked: string;
@@ -585,7 +587,7 @@ export interface PageActBody {
 }
 /** What stands after a press, or after an Undo. */
 export interface PageActed {
-  /** what Undo takes back; after an Undo: the line that was taken back */
+  /** what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back */
   change: number;
   rows: PageRecord[];
   removed: string[];

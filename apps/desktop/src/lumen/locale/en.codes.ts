@@ -810,6 +810,13 @@ export const codes = {
   "codes.own.why.divided": "It would be divided by nothing.",
   "codes.own.why.rule": "It cannot be worked out as it is written.",
   "codes.own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
+  "codes.own.act.promise": "The page may not change this.",
+  "codes.own.act.old": "The page has changed meanwhile. Open it again.",
+  "codes.own.act.taken": "There was one of that name already. Undo brings it back.",
+  "codes.own.act.sure": "“{name}” keeps somebody safe. It is changed once you say you are sure.",
+  "codes.own.undo.gone": "That can no longer be taken back.",
+  "codes.own.undo.later": "“{words}” came after it and changed the same. Take that back first.",
+  "codes.own.undo.after": "Something changed the same after it. Take that back first.",
   // fill
   "codes.fill.part.none": "Nothing was said about this yet.",
   "codes.fill.stopped.closed": "Athena was closed before this was done. What is in stays.",

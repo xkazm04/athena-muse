@@ -1,5 +1,5 @@
 """Making a page from the talk to its first day of use, and the only place that calls the steps. W1.3 builds
-it; until then nothing is begun and the kept project answers.
+it; until then nothing is begun, and the page answers as it stands.
 
 The order that was measured: `stand.stand` behind the talk (what the page stands on), `buildup.trade.missing`
 (what is still missing), `fill.run.rows` (the first records), then `write.draw` with `fill.witness.read` and
@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from athena.contracts import PageCheckedBody, PageView
-from athena.pages import kept
+from athena.pages import store
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -21,15 +21,15 @@ if TYPE_CHECKING:
 def write(daemon: Daemon, space_id: str, *, anew: bool = False) -> PageView:
     """Begins the first page, or a whole new one, and answers at once; what comes of it is told by
     `page_changed` (W1.3)."""
-    return kept.view(space_id)
+    return store.view(daemon, space_id)
 
 
 def stop(daemon: Daemon, space_id: str) -> PageView:
     """Ends what runs; the last good page stands, and what was found so far stays for the next try (W1.3)."""
-    return kept.view(space_id)
+    return store.view(daemon, space_id)
 
 
 def checked(daemon: Daemon, space_id: str, n: int, body: PageCheckedBody) -> PageView:
     """What the window found when it showed version `n` to nobody, and once more when it had used it: the run
     goes on with it (W1.3)."""
-    return kept.view(space_id)
+    return store.view(daemon, space_id)

@@ -43,6 +43,7 @@ def main() -> None:
         return json.loads(laid.read_text(encoding="utf-8")) if laid.exists() else {}
 
     kept.case, kept.html, kept.drawings = case, html, drawings
+    kept.stand_in(setattr)
     # a page that has every way of the browser still in its hand, as one that got them back would
     composed = compose.page
     if args.ways:

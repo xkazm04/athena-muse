@@ -35,15 +35,9 @@ def _kept(track: str, what: str, *methods: str) -> Planned:
 
 PLANNED: dict[str, Planned] = {
     # a page of her own (wave 1)
-    "space_page": _kept("W1.3", "the page as it stands", "GET"),
     "space_page_write": _kept("W1.3", "writing the page"),
     "space_page_stop": _kept("W1.3", "stopping the writing"),
-    "space_page_act": _kept("W1.3", "a press on the page"),
     "space_page_says": _kept("W1.3", "what she says on it today"),
-    "space_page_changes": _kept("W1.3", "the list of what was done", "GET"),
-    "space_page_undo": _kept("W1.3", "taking a line of it back"),
-    "space_page_versions": _kept("W1.3", "the versions of the page", "GET"),
-    "space_page_use": _kept("W1.3", "going back to a version"),
     "space_page_checked": _kept("W1.3", "going on with what the window found"),
     "space_page_say": _kept("W1.9", "a sentence typed under the page"),
     "space_page_carry": _kept("W1.9", "carrying an entry on to what else it changes"),

@@ -24,6 +24,12 @@ from pages_kit import project
 REPO = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(autouse=True)
+def _kept_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every project here has the kept project's page."""
+    kept.stand_in(monkeypatch.setattr)
+
+
 def composed(html: str = "<p>One</p>", **more: Any) -> tuple[str, dict[str, str]]:
     case = kept.case()
     given = {"day": case["day"], "look": "dark", "began": case["began"], **more}

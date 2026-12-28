@@ -1241,6 +1241,7 @@
         "tests/test_pages_seam.py",
         "tests/test_pages_since.py",
         "tests/test_pages_stand.py",
+        "tests/test_pages_store.py",
         "tests/test_pages_tables.py"
       ],
       "entry_points": [
