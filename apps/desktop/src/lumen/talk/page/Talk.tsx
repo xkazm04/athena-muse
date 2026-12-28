@@ -27,13 +27,15 @@ export interface TalkProps extends Course {
   voice?: Voice | null;
   /** What the talk is called for somebody who cannot see it. */
   label?: string;
+  /** Where its line lies now, as a share of its height: she may stand there. */
+  onLine?(share: number): void;
 }
 
 /** The line is drawn for so long after the last thing that could move it. */
 const AWAKE_MS = 2600;
 const NO_EARS: EarsNow = { on: false, level: 0, wave: null };
 
-export default function Talk({ turns = [], light, voice = null, label, ...course }: TalkProps) {
+export default function Talk({ turns = [], light, voice = null, label, onLine, ...course }: TalkProps) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -154,6 +156,12 @@ export default function Talk({ turns = [], light, voice = null, label, ...course
   const view = talk?.view ?? idle;
   const room = useTalk(view, (v) => v.room);
   const at = useTalk(view, (v) => v.at);
+  const drawnAt = useRef(onLine);
+  drawnAt.current = onLine;
+  const share = room.h ? room.line / room.h : 0;
+  useEffect(() => {
+    if (talk && share) drawnAt.current?.(share);
+  }, [talk, share]);
   const byKeys = useTalk(view, (v) => v.keys);
   const n = useTalk(view, (v) => v.hanging?.n ?? 0);
 

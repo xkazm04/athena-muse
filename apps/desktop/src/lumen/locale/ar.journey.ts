@@ -30,8 +30,6 @@ export const journey = {
   "journey.start.title": "ما الذي ينبغي أن يفعله هذا المشروع؟",
   "journey.start.growTitle": "توسيع {name}",
   "journey.start.label": "بدء مشروع",
-  "journey.start.hello": "جملة واحدة تكفي: ما الذي يلزمك؟",
-  "journey.start.growHello": "ما الخطوة التالية لهذا المشروع؟ جملة واحدة تكفي.",
   "journey.start.placeholder": "أرسلي لفريقنا أرقام الأسبوع من أداة المتابعة، دون العمل الروتيني المرهق",
   "journey.start.hint": "أقرأ الجملة، ولا أسأل إلا عما يغيّر ما أبنيه، وأرسم الخطة مع كل إجابة.",
   "journey.start.go": "البدء",

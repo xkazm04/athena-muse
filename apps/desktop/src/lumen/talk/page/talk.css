@@ -118,6 +118,11 @@
     inset-block-end 0.7s var(--lm-tl-ease);
 }
 
+/* words of another direction than the window stand in the middle too */
+[data-lumen] .lm-tl-say[dir] {
+  text-align: center;
+}
+
 [data-lumen]:lang(ar) .lm-tl-say {
   letter-spacing: 0;
 }

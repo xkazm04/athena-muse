@@ -28,8 +28,6 @@ export const journey = {
   "journey.start.title": "What should this project do?",
   "journey.start.growTitle": "Grow {name}",
   "journey.start.label": "Start a project",
-  "journey.start.hello": "Tell me in one sentence what you need.",
-  "journey.start.growHello": "What should this project do next? One sentence.",
   "journey.start.placeholder": "Get our team the weekly numbers from the tracker, without the busywork",
   "journey.start.hint": "I read the sentence, ask only what changes what I build, and draw the plan as you answer.",
   "journey.start.go": "Start",

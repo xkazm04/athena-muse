@@ -13,7 +13,8 @@ import type { Doing } from "./doing";
 import { Heard } from "./heard";
 import { type Pace, Rest } from "./rest";
 
-export type SeatId = "home" | "corner" | "avatar";
+/** `talk`: before a talk of hers, whose own line is drawn there already (interview/Room.tsx). */
+export type SeatId = "home" | "corner" | "avatar" | "talk";
 
 /** She stands there; somebody else was asked for meanwhile; she cannot be had now. */
 export type Came = "here" | "late" | "none";
@@ -69,13 +70,14 @@ const PACE: Record<SeatId, Pace> = {
   home: { stays: 18, gesture: 2.4, between: [22, 40] },
   corner: { stays: 4.5, gesture: 2, between: [35, 70] },
   avatar: { stays: 18, gesture: 2.4, between: [22, 40] },
+  talk: { stays: 18, gesture: 2.4, between: [22, 40] },
 };
 /** Seconds for one picture beyond which time does not run any further: the page was busy, or away. */
 const LONGEST = 0.1;
 /** While nothing special goes on, so many pictures a second are enough. */
 const ENOUGH = 1 / 31;
 /** More pixels than two for one of the page nobody sees. In the corner a few more are cheap, and she is small. */
-const SHARPEST: Record<SeatId, number> = { home: 2, corner: 3, avatar: 2 };
+const SHARPEST: Record<SeatId, number> = { home: 2, corner: 3, avatar: 2, talk: 2 };
 /** Below this it is the room that is heard, not a person. */
 const ROOM = 0.03;
 /** How long what was asked for takes until it stands, in seconds. */
@@ -273,10 +275,10 @@ export function createHer(how: HerHow): Her {
       rest = new Rest(PACE[id]);
       untold = true;
       el.append(canvas);
-      if (id === "corner") thread.remove();
+      if (id === "corner" || id === "talk") thread.remove();
       else string.append(thread);
       stage.through = id === "corner";
-      stage.jump(id === "corner" ? ALONE : id === "home" ? AT_HOME : AT_HERS);
+      stage.jump(id === "corner" ? ALONE : id === "avatar" ? AT_HERS : AT_HOME);
       // on her own page the line carries what is only written there
       line.jump({ ...THREADS[doing], ...(id === "avatar" ? HERS : {}) });
       resize();

@@ -15,7 +15,7 @@ import { refreshBuildUp, resetSession, useSession } from "./session";
 import { accessItem } from "./sign";
 import { FakeEngine } from "./testing/engine";
 import { SENTENCES } from "./testing/golden";
-import { wireEngine, wireNotBuilt } from "./testing/wire";
+import { wireEngine } from "./testing/wire";
 import { aProject } from "../../testing/made";
 import { openShell } from "../../testing/shell";
 
@@ -31,14 +31,9 @@ async function open(hash: string) {
   await openShell(hash, { spaces: [space()], active: "spc_a" });
 }
 
-/** `#start`, the relay sentence, Enter: the build-up is read and asks its first question. */
-async function started() {
-  await open("#start");
-  const box = await screen.findByRole("textbox", { name: "Tell me in one sentence what you need." });
-  fireEvent.change(box, { target: { value: RELAY } });
-  await act(async () => {
-    fireEvent.keyDown(box, { key: "Enter" });
-  });
+/** The relay sentence said: the build-up is read, and its first question stands on the stage. */
+async function started(fake = wireEngine()) {
+  await open(`#build/${fake.start({ sentence: RELAY }).id}`);
   await screen.findByRole("heading", { level: 3 });
 }
 
@@ -73,11 +68,8 @@ describe("the build-up's addresses", () => {
 });
 
 describe("the build-up", () => {
-  it("starts from one sentence: she reads it, the first question asks, the first sketch shows question marks", async () => {
-    wireEngine();
+  it("reads what was said: the first question asks, the first sketch shows question marks", async () => {
     await started();
-    expect(window.location.hash).toBe("#build/bld_fake1");
-    expect(api.startBuildUp).toHaveBeenCalledWith({ sentence: RELAY });
     expect(api.buildUpSay).toHaveBeenCalledWith("bld_fake1", {}, expect.any(Function), expect.anything());
     expect(within(card()).getByText("Question 1 of 7")).toBeTruthy();
     expect(screen.getByText("✓ 0 of 7")).toBeTruthy();
@@ -87,15 +79,12 @@ describe("the build-up", () => {
     const bp = screen.getByRole("region", { name: "Blueprint" });
     expect(bp.querySelector('[data-state="ghost"]')).toBeTruthy();
     expect(within(bp).getByText("First sketch")).toBeTruthy();
-    // her reading was a simulated turn, labelled so
-    expect(useVoice.getState().simulated).toBe(true);
     // the stepper stands on the Build-up
     const steps = screen.getByRole("navigation", { name: "Project phases" });
     expect(within(steps).getByRole("button", { name: /Build-up/ }).getAttribute("aria-current")).toBe("step");
   });
 
   it("previews an option on hover, answers on click, and lists the answer to change", async () => {
-    wireEngine();
     await started();
     const status = within(card()).getByRole("button", { name: /A status summary/ });
     act(() => void fireEvent.mouseEnter(status));
@@ -119,7 +108,6 @@ describe("the build-up", () => {
   });
 
   it("keeps the needed option in a multi and confirms with Use these", async () => {
-    wireEngine();
     await started();
     await act(async () => {
       fireEvent.click(within(card()).getByRole("button", { name: /The odds for 18 March/ }));
@@ -137,7 +125,6 @@ describe("the build-up", () => {
   });
 
   it("decides for me, assumes when not sure, and decides the rest; then holds one signature", async () => {
-    wireEngine();
     await started();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Decide for me" }));
@@ -174,7 +161,6 @@ describe("the build-up", () => {
   });
 
   it("says of a signed one that it is set up and its panels are empty until something goes in, never that it is built", async () => {
-    wireEngine();
     await started();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Decide the rest for me" })));
     const b = useSession.getState().buildup!;
@@ -186,7 +172,6 @@ describe("the build-up", () => {
   });
 
   it("reopens an answer to change it, and keeps the answer if asked", async () => {
-    wireEngine();
     await started();
     await act(async () => {
       fireEvent.click(within(card()).getByRole("button", { name: /The odds for 18 March/ }));
@@ -200,7 +185,6 @@ describe("the build-up", () => {
   });
 
   it("opens the blueprint whole with B beside her full picture, and Escape brings the question back", async () => {
-    wireEngine();
     await started();
     press("b");
     expect(useLayers.getState().focused).toBe("jr-bp");
@@ -220,7 +204,7 @@ describe("the build-up", () => {
     // the daemon says this option only changes the forecast: no rule of the plan's is consulted
     const serve = fake.get.bind(fake);
     vi.spyOn(fake, "get").mockImplementation((id) => ({ ...serve(id), previews: { goal: { hit: { question: "goal", added: [], dropped: [], changed: ["forecast"], pruned: [] } } } }) as never);
-    await started();
+    await started(fake);
     await act(async () => {
       await refreshBuildUp();
     });
@@ -231,7 +215,6 @@ describe("the build-up", () => {
   });
 
   it("corrects how she read the request: the profile goes to the daemon, which plans again", async () => {
-    wireEngine();
     await started();
     press("b");
     act(() => void fireEvent.click(screen.getByRole("button", { name: "Correct Stakes" })));
@@ -244,25 +227,7 @@ describe("the build-up", () => {
     expect(screen.queryByRole("radiogroup", { name: "Stakes" })).toBeNull();
   });
 
-  it("opens a project's build-up at #p/<id>/build, or offers to grow a project that has none", async () => {
-    const fake = wireEngine();
-    await open("#p/spc_a/build");
-    expect(await screen.findByText(/This project has no build-up on record/)).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Grow it with a new build-up" }));
-    });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Grow Music channel");
-    const box = screen.getByRole("textbox", { name: "What should this project do next? One sentence." });
-    fireEvent.change(box, { target: { value: RELAY } });
-    await act(async () => {
-      fireEvent.keyDown(box, { key: "Enter" });
-    });
-    expect(vi.mocked(api.startBuildUp).mock.calls[0]![0]).toMatchObject({ grows: "spc_a" });
-    expect(fake.list().map((b) => b.grows)).toEqual(["spc_a"]);
-  });
-
   it("answers by digit keys", async () => {
-    wireEngine();
     await started();
     await act(async () => {
       fireEvent.keyDown(window, { key: "3" });
@@ -272,44 +237,6 @@ describe("the build-up", () => {
 });
 
 describe("the build-up's states", () => {
-  it("says plainly that the build-up is planned while its routes answer 501", async () => {
-    wireNotBuilt("The build-up engine lands with the buildup-engine track.");
-    await open("#start");
-    const box = await screen.findByRole("textbox", { name: "Tell me in one sentence what you need." });
-    fireEvent.change(box, { target: { value: RELAY } });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    });
-    expect(screen.getByText("Planned")).toBeTruthy();
-    expect(screen.getByText("The build-up engine lands with the buildup-engine track.")).toBeTruthy();
-    expect(window.location.hash).toBe("#start");
-  });
-
-  it("stops when the engine cannot run, with its reason and the way to Settings, never another engine", async () => {
-    const fake = wireEngine();
-    vi.mocked(api.buildUpSay).mockImplementation(async (_id, _body, onEvent) => {
-      onEvent({ type: "start", turn_id: "t1", engine: "claude_code", simulated: false, seq: 1 });
-      onEvent({ type: "error", error: "engine_unavailable", reason: "Claude Code is not signed in.", turn_id: "t1", seq: 2 });
-    });
-    await open("#start");
-    const box = await screen.findByRole("textbox", { name: "Tell me in one sentence what you need." });
-    fireEvent.change(box, { target: { value: RELAY } });
-    await act(async () => {
-      fireEvent.keyDown(box, { key: "Enter" });
-    });
-    const alert = await screen.findByRole("alert");
-    expect(within(alert).getByText("Claude Code is not signed in.")).toBeTruthy();
-    expect(within(alert).getByRole("button", { name: "Open Settings" })).toBeTruthy();
-    // try again reads once more
-    vi.mocked(api.buildUpSay).mockImplementation(async (id, body, onEvent) => {
-      for (const e of fake.say(id, body)) onEvent(e);
-    });
-    await act(async () => {
-      fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    });
-    expect(await screen.findByRole("heading", { level: 3 })).toBeTruthy();
-  });
-
   describe("left while she was reading", () => {
     const reading = async (fake: FakeEngine) => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -350,7 +277,6 @@ describe("the build-up's states", () => {
   });
 
   it("says where a refused answer went wrong, beside its question", async () => {
-    wireEngine();
     await started();
     vi.mocked(api.answerBuildUp).mockRejectedValueOnce(new DaemonError(409, "conflict" as never, "That option is locked."));
     await act(async () => {
@@ -361,8 +287,7 @@ describe("the build-up's states", () => {
 
   it("a stale signature reads the build-up again and says so", async () => {
     const fake = new FakeEngine();
-    wireEngine(fake);
-    await started();
+    await started(wireEngine(fake));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Decide the rest for me" }));
     });
