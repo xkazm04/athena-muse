@@ -14,9 +14,6 @@ What is seeded, through the daemon's own code (`--serve`, a flag only this scrip
   played through the real turn loop by the spread fixture's stand-in (scripts/spread_fixture.py), one
   card left waiting for a signature; its routines run once against the simulated browser
   (scripts/routines_fixture.py); its apps, one per kind, with a paired computer's copy attached;
-- the staged chore need (athena.drafts.demo) taken to its test-run verdict on the drafts tests' stand-in
-  engine (tests/drafts_kit.Fake), and a second one kept so the library holds one of yours (the stage
-  that drew a draft is retired, ADR 0099; the drafts stay in the daemon);
 - two twins set up, rehearsed and gone live as scripts/twin_fixture.py does, one working missions;
 - devices: this computer, a second computer paired over the loopback (online), a phone, and a request
   waiting for approval.
@@ -130,61 +127,6 @@ def seed_routines(daemon: Any, space: str) -> None:
         cheap.run_now(routines["stats"]["id"])
         cheap.run_now(routines["outreach"]["id"])
     daemon.routines.change(routines["inbox"]["id"], {"state": "paused"})
-
-
-def seed_drafts(daemon: Any) -> dict[str, str]:
-    """The staged need taken to its test-run verdict (left there), and once more kept."""
-    from athena.drafts import author, key, preview, rehearse, save
-    from drafts_kit import Fake, agreed_draft
-
-    out: dict[str, str] = {}
-    for name in ("kept", "verdict"):
-        engine = Fake()
-        draft = agreed_draft(daemon)
-        for _ in author.write(daemon, engine, draft["id"]):
-            pass
-        cards = preview.preview(daemon, engine, draft["id"])
-        marks = [{"expected_id": c["id"], "mark": "yes"} for c in cards]
-        key.put_key(daemon, engine, draft["id"], {"marks": marks, "missing": [], "never": []})
-        for _ in rehearse.rehearse(daemon, engine, draft["id"]):
-            pass
-        if name == "kept":
-            save.verdict(daemon, draft["id"], "keep", None)
-        out[name] = draft["id"]
-    out["shaping"] = seed_shaping(daemon)["id"]
-    # each draft started a project named after the need; one name each, so the projects read apart
-    names = {
-        "kept": "School and club",
-        "verdict": "Club invoice check",
-        "shaping": "Club invoice (new draft)",
-    }
-    for name, draft_id in out.items():
-        daemon.spaces.update(daemon.drafts.get(draft_id)["space_id"], {"name": names[name]})
-    return out
-
-
-def seed_shaping(daemon: Any) -> Any:
-    """The staged need mid-sketch: the person's own pieces inked, her guesses for the steps still in
-    pencil, what she must never do not asked yet, and her open question on it."""
-    from athena.drafts import shape
-    from athena.drafts.demo import NEED, staged_sketch
-
-    draft = shape.start(daemon, NEED)
-    sketch = staged_sketch()
-    nodes = []
-    for node in sketch["nodes"]:
-        if node["slot"] == "never":
-            continue
-        if node["slot"] in ("steps", "output"):
-            node = {**node, "origin": "athena", "confirmed": False}
-        nodes.append(node)
-    ask = {
-        "slot": "never",
-        "text": "Is there anything she must never do with the club?",
-        "suggestions": ["Never pay the invoice", "Never write to the club without me", "Nothing else"],
-        "follow_up": 0,
-    }
-    return daemon.drafts.put({**draft, "sketch": {**sketch, "nodes": nodes}, "step": "shape", "ask": ask})
 
 
 def seed_twins(daemon: Any) -> list[str]:
@@ -335,8 +277,6 @@ def serve(data: Path, port: int, page_port: int) -> None:
     daemon = Daemon.open(data)
     twins = seed_twins(daemon)  # attaches the fake Gmail and Notion to the daemon's connectors
     print(f"seed: twins {time.time() - started:.0f}s", flush=True)
-    drafts = seed_drafts(daemon)
-    print(f"seed: drafts {time.time() - started:.0f}s", flush=True)
     space = seed_channel(daemon)
     seed_routines(daemon, space)
     print(f"seed: channel {time.time() - started:.0f}s", flush=True)
@@ -344,7 +284,7 @@ def serve(data: Path, port: int, page_port: int) -> None:
     daemon.peers = peers
     seed_apps(daemon, space, studio)
     daemon.settings.set("active_space_id", space)
-    seeded = {"space": space, "drafts": drafts, "twins": twins[:2], "mission": twins[2]}
+    seeded = {"space": space, "twins": twins[:2], "mission": twins[2]}
     (data / "seeded.json").write_text(json.dumps(seeded), encoding="utf-8")
     print(f"seed: done {time.time() - started:.0f}s", flush=True)
 
@@ -501,6 +441,8 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
         def lumen(hash_: str, stage: str, name: str, before: Any = None, settle_ms: int = 1200) -> None:
             """One Lumen address, once its stage has drawn and every panel has read."""
             ctx = context()
+            if stage == "home":  # the kind of Home that is made of panels
+                ctx.add_init_script("try{localStorage.setItem('athena.home.kind','panels');}catch(e){}")
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
             pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
@@ -575,8 +517,6 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
         attempt("03-projects", lambda n: lumen("projects", "projects", n))
         attempt("04-project", lambda n: lumen(f"projects/{space}", "project", n))
         attempt("05-apps", lambda n: lumen(f"projects/{space}", "project", n, open_panel("apps")))
-        attempt("06-chores", lambda n: lumen("chores", "chores", n))
-        attempt("07-chore", lambda n: lumen("chores/prior-auth-denial-appeal", "chores", n))
         attempt("08-build-up", lambda n: lumen("start", "build", n, build_up, settle_ms=2500))
         attempt("09-memory", lambda n: lumen("projects/core", "memory", n))
         attempt("10-twins", lambda n: lumen("twins", "twins", n))

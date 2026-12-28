@@ -179,7 +179,7 @@ and the stored choice is shown again.
     the card already filed. Nothing filed runs without its signature, a page action included.
   - Once a step that changes a page waits (a click, a field, a form), a later round files no further one:
     signed in another order, a form would go before it was filled in. She says what comes next instead.
-  - A design turn, a chore's turn and an engine that runs its own tools end as they did.
+  - A design turn and an engine that runs its own tools end as they did.
   - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
   every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
@@ -188,7 +188,7 @@ and the stored choice is shown again.
   the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
     stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
-    ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is not
+    ended turn. A design turn stores nothing. Like any stopped turn, the reply is not
     remembered as an exchange; her next turn reads it as below.
   - The Stop holds in the calls a need's reply in threads makes under its own limits too, so a silent
     model there ends as well. A turn a connected app asked for is ended by disconnecting the app, with
@@ -209,7 +209,7 @@ and the stored choice is shown again.
     it ends. Only a process that goes away leaves one, and only the daemon's start reads them (never a
     read-only open).
   - A question from before this was kept has no row and is left as it is: it cannot be told from a
-    design's or a chore's, which keep no reply. So are a design's, a chore's and a connected app's. A turn
+    design's, which keeps no reply. So are a design's and a connected app's. A turn
     that failed unexpectedly is not called closed: nothing is added for it.
   - A reply that ended in an error keeps what its calls cost, as a stopped one does.
   - A window that missed events (`resync`) reads again what it holds, and a reply it was waiting for.
@@ -262,7 +262,6 @@ and the stored choice is shown again.
   chosen the turn stops rather than answer simulated. The move from the plain file is monotonic (a
   sealed key always wins), and a delete that leaves the key behind says so
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
-- **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
   backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
@@ -366,9 +365,6 @@ and the stored choice is shown again.
 - The local model's address and model come from the environment (`ATHENA_LOCAL_URL`,
   `ATHENA_LOCAL_MODEL`); there is no Settings control for them yet, and the desktop has no switch
   for local-only (the route and the view field are there).
-
-- The chores' senses reader (`--reader meta`) builds its own client from `META_BASE_URL` and is not
-  yet held to the Muse manifest's hosts.
 
 - A window paints the default look until `/settings` answers on boot (a loopback round trip).
 - "Ready" for a CLI engine means the program is on PATH, not that it is signed in; the first turn

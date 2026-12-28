@@ -615,7 +615,7 @@ describe("Lumen in the booted app", () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Chores", "Think lab", "Twins", "Devices", "Settings"]);
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Projects", "Her book", "Memory", "Think lab", "Twins", "Devices", "Settings"]);
     await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
     expect(useMain.getState().route).toEqual({ view: "twins" });
     cleanup();

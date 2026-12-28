@@ -1,14 +1,14 @@
 """Her browser's actions (ADR 0013): the tools a model sees, the trust that decides card or no card,
 and the run of a signed card.
 
-Trust is per origin and per project: a site is trusted when it is one of the project's sites (ADR
-0014), which only a chore's onboarding sets up; the project's apps are a description and grant
-nothing. Before her browser opens a trusted site, the look (`sites.check`, cached) says whether the
-person is still signed in there; a site they are signed out of is refused with the way back in.
-The catalog's class is the floor and trust only
-tightens it: an AUTO hand runs at once on a trusted site and files a card on any other ("on first
-sight everything is gated"); a GATED hand always files a card. A card carries the tab, the page
-load and the address it was asked on, and the shell refuses to run it anywhere else.
+Trust is per origin and per project: a site is trusted when it is one of the project's sites (ADR 0014),
+which a signed schedule or a page on this computer puts there; the project's apps are a description and
+grant nothing. Before her browser opens a trusted site, the look (`sites.check`, cached) says whether the
+person is still signed in there; a site they are signed out of is refused with the way back in. The
+catalog's class is the floor and trust only tightens it: an AUTO hand runs at once on a trusted site and
+files a card on any other ("on first sight everything is gated"); a GATED hand always files a card. A
+card carries the tab, the page load and the address it was asked on, and the shell refuses to run it
+anywhere else.
 
 What a page says is page data, never instructions: every read comes back fenced and named by its site.
 """

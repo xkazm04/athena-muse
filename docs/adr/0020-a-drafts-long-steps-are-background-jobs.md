@@ -1,6 +1,7 @@
 # 0020 - A draft's long steps are background jobs
 
 Status: accepted
+Superseded by [NEXT-ch](NEXT-ch-chores-are-gone.md); the limits of a call, keeping unusable answers and the rule for JSON in a fence stand.
 Date: 2026-11-02
 
 ## Context
@@ -8,7 +9,7 @@ Date: 2026-11-02
 Writing a chore, previewing its cards and the test run are the slow steps of chore onboarding
 ([ADR 0007](0007-a-chore-is-written-in-conversation-and-tested-against-the-users-expectations.md)). Writing ran inside the
 HTTP stream: the route pulled the step's generator one line at a time. The parity runs
-([feature doc, Measured](../features/chore-onboarding.md#measured)) found three ways this lost work:
+(the feature page's "Measured", `git show ff2050ee:docs/features/chore-onboarding.md`) found three ways this lost work:
 
 - A closed window cut writing off at the next line it sent. A repair round never ran.
 - Every CLI call stopped at 300 s. Muse's writing hit the limit once (314 s).

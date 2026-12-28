@@ -80,7 +80,6 @@ beforeEach(() => {
   her = herIn("home");
   vi.mocked(api.needs).mockResolvedValue({ needs: [oven] });
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.spaces).mockResolvedValue([cafe, flat, shed]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));

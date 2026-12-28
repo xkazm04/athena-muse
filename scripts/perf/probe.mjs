@@ -193,7 +193,7 @@ async function soak(browser, d, css, laps) {
 /** What a page's own reads take of the daemon, one after another, and together as a window sends them. */
 async function daemonReads(d, runs) {
   const relay = Object.values(d.projects)[0];
-  const paths = ["/health", "/spaces", "/settings", "/engine", "/cards?state=waiting", "/cards?state=resolved", "/ledger", `/spaces/${relay}/memory`, `/spaces/${relay}/report`, `/spaces/${relay}/since`, `/spaces/${relay}/routines`, `/spaces/${relay}/records`, `/conversation?space_id=${relay}`, "/chores", "/usage", "/needs"];
+  const paths = ["/health", "/spaces", "/settings", "/engine", "/cards?state=waiting", "/cards?state=resolved", "/ledger", `/spaces/${relay}/memory`, `/spaces/${relay}/report`, `/spaces/${relay}/since`, `/spaces/${relay}/routines`, `/spaces/${relay}/records`, `/conversation?space_id=${relay}`, "/usage", "/needs"];
   const get = async (path) => {
     const t = performance.now();
     const res = await fetch(d.url + path, { headers: { Authorization: `Bearer ${d.token}` } });
@@ -365,7 +365,6 @@ function rowsOf(o) {
   read("records-and-report", "/report");
   read("standing-projects", "/since");
   read("engines", "/settings");
-  read("chores-and-bench", "/chores");
   add("wire-contract", "daemonStartMs", o.daemon.start.p50, `an empty folder to "listening", n=${o.daemon.start.samples.length}, p95 ${o.daemon.start.p95}`);
   add("wire-contract", "daemonMb", o.daemon.process.mb, "private memory after the reads");
   return rows;

@@ -55,6 +55,6 @@ cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narr
 
 - A person's Stop is not stored: the daemon cannot write the row in time when the window aborts the stream.
 - Moments are kept from this build on; older turns show no moments and no length.
-- The report's arrangement history and first layout, and a chore's frames, have no source and are not drawn.
+- The report's arrangement history and first layout have no source and are not drawn.
 - Her window carries the conversation and the waiting page; the back pages were retired with the main window's open book.
 - The report as other assistants see it has no "Open in Athena": there is no URL scheme yet (ADR 0021).

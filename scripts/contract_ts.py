@@ -36,12 +36,10 @@ WIDTH = 110
 TYPES = {
     "CoverageValue": '0 | 0.5 | 1 | "skipped"',
     # one key per member of the literal; an alias, so it also passes as a plain string record
-    "Coverage": "Record<Slot, CoverageValue>",
     "PlaceCoverage": "Record<Place, CoverageValue>",
 }
 #: One field's type, or a constant's declared one.
 FIELDS = {
-    "Draft.views": "Partial<Record<StageView, number>>",  # only the views that counted
     "CHARACTER_PRESETS": "Readonly<Record<CharacterPreset, CharacterPresetDef>>",
     "VARIANTS": "Readonly<Partial<Record<BlockKind, readonly PartVariant[]>>>",
 }

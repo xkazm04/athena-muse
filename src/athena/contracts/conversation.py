@@ -6,7 +6,6 @@ from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import NeedLife, Phrase, Region
 from athena.contracts.character import Character
-from athena.contracts.chores import Ask, Coverage, SketchOp
 from athena.contracts.partner import (
     BeginEvent,
     BeginPart,
@@ -254,24 +253,6 @@ class TurnStopped(TypedDict):
     stopped: bool
 
 
-class SketchEvent(TurnStamp):
-    """Stage turns only: the sketch changes this reply made, in order."""
-
-    type: Literal["sketch"]
-    ops: list[SketchOp]
-
-
-class AskEvent(TurnStamp):
-    type: Literal["ask"]
-    ask: Ask
-
-
-class CoverageEvent(TurnStamp):
-    type: Literal["coverage"]
-    coverage: Coverage
-    agreed: bool
-
-
 # --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
 
 
@@ -401,7 +382,7 @@ class SlotEvent(TurnStamp):
     reason_code: NotRequired[Phrase]  # the same, as a code the window translates
 
 
-#: POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's.
+#: POST /run (NDJSON): every line a chat turn may stream.
 TurnEvent = (
     StartEvent
     | TextEvent
@@ -418,9 +399,6 @@ TurnEvent = (
     | SlotEvent
     | FocusEvent
     | BeginEvent
-    | SketchEvent
-    | AskEvent
-    | CoverageEvent
 )
 
 

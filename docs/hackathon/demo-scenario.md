@@ -39,7 +39,7 @@ turning, so the film looks like the product.
 | Live Meta model | Every live turn runs on **Muse Spark** (`muse-spark-1.3`): the Muse API with a key, else the Muse Code CLI on the same model (see the key status under chapter 1). The bar's lamp names the engine in every shot. |
 | Simulated (labelled "simulated") | The music channel's records, stats and routines (`scripts/business_fixture.py`, `scripts/routines_fixture.py`); Gmail and Notion behind Twins (the in-process fakes of `scripts/twin_seam.py`); the chore's practice apps (invented by her, by design). |
 | Staged (labelled "two Athenas on one PC") | Devices chapter: the second computer is a second daemon on loopback, as in `scripts/apps_seam.py`, unless the owner's two-PC run has happened by recording day; then film that and drop the label. |
-| Added by the film | Chapter leaves, captions, the parity board. Every figure on it is from [chore-onboarding.md](../features/chore-onboarding.md) (run 4, 2026-11-02) or from the take's own `record`. |
+| Added by the film | Chapter leaves, captions, the parity board. Every figure on it is from `git show ff2050ee:docs/features/chore-onboarding.md` (run 4, 2026-11-02) or from the take's own `record`. |
 
 No key, token, address, QR payload or account id is ever in frame: the Muse key is pasted from the
 clipboard with the field masked; the phone QR beat is blurred by the capture (`ZoomToRect` on the

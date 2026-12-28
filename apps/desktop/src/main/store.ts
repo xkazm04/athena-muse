@@ -8,7 +8,6 @@ import {
   CORE,
   type AppEvent,
   type Card,
-  type ChoreSummary,
   type EngineStatus,
   type LedgerPage,
   type RecordItem,
@@ -26,7 +25,7 @@ import { DaemonError } from "../lib/daemon";
 import { joined, resetJoined } from "../lib/joined";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
-import { notifyDraftJob, notifyFinds, notifyNudge, notifyUsage } from "../lib/notify";
+import { notifyFinds, notifyNudge, notifyUsage } from "../lib/notify";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -75,10 +74,6 @@ interface Data {
   ledger: LedgerPage | null;
   ledgerProblem: string;
   coreCounts: SpaceCounts | null;
-  /** The chore library (ADR 0005); read when the Chores scene opens. */
-  chores: ChoreSummary[];
-  choresLoad: Load;
-  choresProblem: string;
   route: Route;
   /** The name of the project just erased here whose files another program still held; "" otherwise. */
   erasedLeft: string;
@@ -127,7 +122,6 @@ interface Actions {
   loadLedger: () => Promise<void>;
   loadCoreCounts: () => Promise<void>;
   loadAll: () => Promise<void>;
-  loadChores: () => Promise<void>;
   setActive: (spaceId: string) => Promise<void>;
   createSpace: (name: string) => Promise<SpaceSummary>;
   updateSpace: (id: string, patch: api.SpacePatch) => Promise<SpaceSummary>;
@@ -176,9 +170,6 @@ const initial = (): Data => ({
   ledger: null,
   ledgerProblem: "",
   coreCounts: null,
-  chores: [],
-  choresLoad: "idle",
-  choresProblem: "",
   route: parseHash(typeof window === "undefined" ? "" : window.location.hash),
   erasedLeft: "",
   settings: null,
@@ -275,17 +266,6 @@ export const useMain = create<MainState>()((set, get) => ({
     ]);
   },
 
-  loadChores: () =>
-    joined("chores", async () => {
-      // Like the projects: only the first read shows placeholders; a refresh keeps the tiles.
-      if (get().choresLoad !== "ready") set({ choresLoad: "reading", choresProblem: "" });
-      try {
-        set({ chores: await api.chores(), choresLoad: "ready", choresProblem: "" });
-      } catch (e) {
-        set({ choresLoad: "problem", choresProblem: reasonOf(e, "Could not read the chores") });
-      }
-    }),
-
   setActive: async (spaceId) => {
     set({ active: (await api.setActiveSpace(spaceId)).space_id });
   },
@@ -348,7 +328,6 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadCoreCounts();
         void s.loadSettings();
         void s.loadEngine().catch(gone);
-        if (s.choresLoad === "ready") void s.loadChores();
         for (const id of Object.keys(s.sites)) void s.loadSites(id).catch(gone);
         for (const id of Object.keys(s.routines)) void s.loadRoutines(id);
         break;
@@ -407,11 +386,6 @@ export const useMain = create<MainState>()((set, get) => ({
           const view = get().settings;
           if (view) set({ settings: { ...view, look: e.look } });
         } else void s.loadSettings();
-        break;
-      case "draft_job":
-        // A draft's job began or ended: the Project's badge follows; an end unseen gets one toast.
-        void s.loadSpaces();
-        void notifyDraftJob(e);
         break;
       case "usage":
         // Told once by the daemon, about a plan, a budget or a change of account; a changed usage setting

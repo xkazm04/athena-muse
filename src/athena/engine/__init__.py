@@ -204,7 +204,7 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
     The engine chosen in Settings is the engine, whether or not it can run here: one that cannot
     stops the turn with the reason (`blocked`), it never hands the turn to another provider. A stored
     id this version does not know raises UnknownEngine (ADR 0059). With nothing chosen,
-    `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With neither, the default:
+    `ATHENA_ENGINE` pins one (the seams, a fresh data folder). With neither, the default:
     Muse when a key is stored (typing the key into Athena is the choice), else `scripted`, labelled
     simulated. An installed CLI is never picked for the person."""
     unknown = unknown_choice(stored)

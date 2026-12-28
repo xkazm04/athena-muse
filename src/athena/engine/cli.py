@@ -30,7 +30,7 @@ from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.oplines import parse_reply
 
 CLI_TIMEOUT_S = 300.0
-#: The words a model call ends with when the person pressed Stop (a draft's job maps them to `stopped`).
+#: The words a model call ends with when the person pressed Stop.
 STOPPED = "You stopped her."
 #: How often a running call looks at its limit and its Stop.
 WATCH_S = 0.1
@@ -72,7 +72,7 @@ class Stop(threading.Event):
 
 @dataclass(frozen=True)
 class CallLimits:
-    """What ends a model call early: a wall clock (None: none at all, a draft's writing) and a Stop."""
+    """What ends a model call early: a wall clock (None: none at all) and a Stop."""
 
     timeout_s: float | None = CLI_TIMEOUT_S
     cancel: threading.Event | None = None
@@ -122,7 +122,7 @@ class CallLimits:
 
 
 #: The limits of the calls made on this thread; unset means the default (CLI_TIMEOUT_S, no Stop), read
-#: when the call starts, so every caller that never sets them (chat, twins, the bench) is unchanged.
+#: when the call starts, so every caller that never sets them (chat, twins) is unchanged.
 _LIMITS: contextvars.ContextVar[CallLimits | None] = contextvars.ContextVar(
     "athena_call_limits", default=None
 )
@@ -135,7 +135,7 @@ def current_limits() -> CallLimits:
 
 @contextmanager
 def call_limits(limits: CallLimits) -> Iterator[None]:
-    """Every model call made inside runs under `limits` (a draft's job sets them on its thread). A Stop
+    """Every model call made inside runs under `limits`. A Stop
     already set around them still holds: a turn's Stop ends the calls a reply in threads makes under its
     own (needs/threads.py)."""
     around = _LIMITS.get()

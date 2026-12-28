@@ -11,7 +11,7 @@ except through :meth:`Apps.token`.
 - Wiring a local page through the form is its onboarding (ADR 0025, amending 0014 for loopback only):
   it writes the project's ``sites`` row, so her browser trusts it.
 - Removing a web app takes its origin out of ``spaces.apps``; its ``sites`` row is left alone (a
-  chore's onboarding may have written it, and only onboarding removes one).
+  signed schedule may still read it).
 - The project cap APPS_MAX counts web and process apps together; outside every project the cap is
   DEVICE_APPS_MAX and only process apps are wired there.
 """

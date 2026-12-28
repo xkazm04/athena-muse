@@ -1,6 +1,7 @@
 # 0014 - A chore's onboarding signs in to its real sites, and only onboarding grants trust
 
 Status: accepted
+Superseded in part by [NEXT-ch](NEXT-ch-chores-are-gone.md): points 2, 3, 4, the addition of 31 October and `scripts/access_seam.py` are gone; 1, 5 and 6 stand.
 Date: 2026-10-31
 
 ## Context

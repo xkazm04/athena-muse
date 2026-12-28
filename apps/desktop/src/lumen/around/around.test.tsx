@@ -80,7 +80,6 @@ beforeEach(() => {
   vi.mocked(api.needs).mockResolvedValue({ needs: [] });
   vi.mocked(api.spaces).mockResolvedValue([cafe]);
   vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.chores).mockResolvedValue([]);
   vi.mocked(api.conversation).mockResolvedValue([]);
   vi.mocked(api.askFriends).mockResolvedValue({ ok: true } as never);
   vi.mocked(api.refreshUsage).mockResolvedValue(undefined as never);
