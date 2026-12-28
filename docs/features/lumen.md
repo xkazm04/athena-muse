@@ -108,7 +108,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 ## Her page
 
 `#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0123). The
-meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her.
+meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her. The flock,
+which stands on the line and reaches across the page, begins under the bar, so that no bird flies through the words in it.
 
 | Address | Asks | Kept as |
 |---|---|---|
