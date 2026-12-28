@@ -9,31 +9,52 @@ athena.views({
 }, { home: "The fortnight" })                           // the names of the views, as they stand on the way back
 athena.papers({
   wall() { return { name: "For the kitchen wall", as: "print", body: athena.el("div", ...), why: "Hangs beside the fridge." } },
-  chat() { return { name: "To the family chat", as: "text", body: "Hello you two, ..." } },   // "calendar" (ICS) and "table" (CSV) are text as well
+  chat() { return { name: "To the family chat", as: "text", body: "Hello you two, ..." } },
+  days() { return { name: "Visits", as: "calendar", days: [{ title: "Eva", day: "2027-01-15", time: "08:30", minutes: 30 }] } },
+  hours() { return { name: "Hours", as: "table", head: ["Who", "Hours"], rows: [["Eva", 12.5]] } },   // list: "this_week" on any of them: the signed list it carries
 })
+athena.open("day:2027-01-15"), athena.back()            // what a press on data-opens and on the way back does; you rarely need them
 
 athena.el("button", { class: "x", "data-opens": "day:2027-01-15", style: { "--c": "var(--sky)" }, onclick: f }, "words", [more], maybe && one)
-athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, assumed? }
+athena.list("visit", r => ...)     // records: { kind, key, ...its fields, source: { from, day }, changed, assumed?: ["day"] }: assumed names the fields that are drafts of yours
 athena.get("visit", key)           // one, or null
-athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
+athena.put("visit", key, { who })  // the person's act: adds or changes, at once. null as the key makes a new one and answers its key; "" or null empties a field.
+                                   // athena.put([[kind, key, fields], ...]) for several with one undo
 athena.keep("visit", key)          // "yes, that is right": what you drafted there is theirs from now on, unchanged
 athena.remove("visit", key)
 athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
                                    // assumed: how many of the records behind it are drafts of yours; say it ("nine, all still to be confirmed").
                                    // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
-athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days)
+athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days); its .drafts says how many of them are drafts
+athena.passed("bill")              // those whose day went by and that ask today what became of them
 athena.value("rate"), athena.told("rate")   // what holds for the whole project, and { value, day, from }: when it was told. athena.set("rate", 25) changes it
-athena.stands("visit", key), athena.next("visit", key), athena.falls("visit", key, from, to)   // of what comes again and again: { state, day, since }, the next day, the days it falls on
+athena.stands("visit", key), athena.next("visit", key), athena.falls("visit", key, from, to)   // of what comes again and again: { state, day, since, words }, the next day, the days it falls on
 athena.figures, athena.lists, athena.values   // which there are, with their labels
+athena.workday(day), athena.workdays(from, to)   // whether people work that day where the person lives, and which days they do; undefined when it is not known
+athena.read("day", "25 January")   // { value } or { ask: "Which day is meant?" }; also "number", "money", "time". Whatever is typed and is no name goes through it; show `ask`
+athena.field("day", { id, label, value, onchange: (day) => ... })   // a field for a day, typed as people write days or picked from a month
+athena.drag(e, { what: "Eva", onto: ".place", would: (place) => "Eva on Tuesday", done: (place) => ... })   // by hand and by keyboard; would answers false where it cannot go
+athena.act("Eva moves to Tuesday", () => { ... })   // several calls as one act, with the words it stands under in the list of what was done
+athena.undo()                      // takes the last act back
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
-athena.project, athena.person, athena.sentence, athena.answers, athena.today /* "2027-01-11" */, athena.language, athena.kinds
+athena.propose({ what, to, words, checks: ["..."], done: [kind, key, fields] })   // a message to somebody: the person reads it, copies it and sends it; done is written then
+athena.out({ name, as, body })     // gives something away without a view of its own, in the forms of a paper; prefer athena.papers
+athena.draw(box, elements)         // draws a part of your own again without taking the focus or a word that is being typed; the frame draws the views
+athena.on(f), athena.onLook(f)     // after every change of a record; when day turns into night
+athena.project, athena.person, athena.sentence, athena.answers, athena.today /* "2027-01-11" */, athena.language, athena.kinds, athena.began /* its first day */, athena.look /* "dark" or "light" */, athena.bridge /* 1 */
 ```
 
+- **A write needs a press.** `put`, `set`, `keep`, `remove`, `act`, `undo`, `ask`, `propose` and `out` work only while the person presses, types or drags, and throw at any
+  other time: never in a timer, on loading or while a view is drawn. One press is one act and one undo, however many records it changes.
 - **`data-opens="view:key"`** on any element opens that view; **`data-takes="paper"`** opens a paper or a message, shown whole with its
-  Print or Copy beside it. The frame does the press, the keys, the way back, Escape, the focus and the movement. You write none of it.
+  Print, Copy or Save beside it. The frame does the press, the keys, the way back, Escape, the focus and the movement. You write none of it.
+- **The ring of the focus is the frame's**, and only for the keyboard. Never style `:focus`, and leave nothing that was pressed with a coloured line around it:
+  what is chosen says so with `aria-pressed="true"` and is filled.
+- **`data-record="visit:key"`** on what stands for a record, **`data-figure="open_nights"`** on a figure, **`data-list="this_week"`** around a signed list: the frame marks what is a
+  draft there and shows the past of a record. **`data-says="today"`**, or a record, on an empty element: your sentences of the day appear in it.
 - **`data-opened`** on the part of a view that the pressed thing becomes. **`data-moves="<key>"`** on a thing that changes its
   place when a record changes: it is seen going there.
-- **Only the kinds in `athena.kinds` exist, and only their fields.** Asking for another kind or writing another field breaks the page, also `assumed`, `kept` or `asked_later`. What an
+- **Only the kinds in `athena.kinds` exist, and only their fields.** Asking for another kind or writing another field breaks the page, also `assumed`, `kept` or `asked_later`: "yes, that is right" is `athena.keep`. What an
   act has to remember goes into a field that is there; when there is none, the page does without it. A kind can have no records at all: the page still stands and says what comes first.
 - **A number that is shown comes from `athena.figure`** or is a field of a record. A `.length`, a `reduce`, a `+` or a `-` whose result is read by somebody is a fault, and so is "in 9 days" that
   you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.

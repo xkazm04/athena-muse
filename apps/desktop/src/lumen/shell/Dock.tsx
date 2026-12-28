@@ -8,6 +8,7 @@ import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { onLetters } from "../theme/letters";
 import { dropUnsent, setDraft, useDrafts } from "./drafts";
 import { Icon } from "./parts";
 import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten, writeAsk } from "./state";
@@ -241,7 +242,11 @@ function Suggestions({ prompts, onRun }: { prompts: Prompt[]; onRun: (p: Prompt)
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    const letters = onLetters(fit);
+    return () => {
+      ro.disconnect();
+      letters();
+    };
   }, [key]);
   return (
     <div className="lm-suggest" ref={ref} data-shown={shown}>
