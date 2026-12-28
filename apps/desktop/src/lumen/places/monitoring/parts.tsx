@@ -1,5 +1,5 @@
-// What the three versions of Monitoring share (ADR NEXT-sp): the frame with its states, the one sentence about now and
-// what can be done, the quiet row at the foot, and the way into the whole views. A version is the face of all that.
+// What stands around the lanes of Monitoring (ADR NEXT-sp): the frame with its states, the one sentence about now and what
+// can be done, the quiet row at the foot, and the way into the whole views.
 
 import { type ComponentType, type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
@@ -18,38 +18,33 @@ import { Mark } from "../../setup/marks";
 import { usePrompts, useStageHead } from "../../shell/api";
 import type { HeadSpec } from "../../shell/state";
 import { onLetters } from "../../theme/letters";
-import { type Computer, computersOf, type Head, headOf, monthKey, numberOf, unusedOf } from "./model";
+import { accountsOf, halfOf, type Head, headOf, numberOf, unusedOf, withoutAccount } from "./model";
 import { followWatch, readParts, useWatch } from "./store";
-import { Turned } from "./Vessel";
 import { useViews, useWayBack, type View } from "./view";
 import { Waits } from "./Waits";
 import { Went } from "./Went";
 import { Whole } from "./Whole";
-import { headWords, monthBrief, shareWord } from "./words";
+import { headWords, shareWord } from "./words";
 
 export interface FaceProps {
   across: UsageAcross;
-  computers: Computer[];
   now: number;
   /** Px of the window. */
   w: number;
   h: number;
   /** How much larger the letters are than those the places were made for: 1 for the sizes of today. */
   grown: number;
-  /** Where the sentence over it ends and the foot under it begins, px: long words take a second row. */
-  top: number;
+  /** Where the foot under it begins, px: long words take a second row. */
   bottom: number;
   /** The page is read from the right. */
   mirror: boolean;
 }
 
-/** So far under the bar the sentence stands, as a share of the window, and so far over the dock the foot, px
- *  (monitoring.css). */
-const HEAD_AT = 0.022;
+/** So far over the dock the foot stands, px (monitoring.css). */
 const FOOT_AT = 6;
 
-/** How high they are, px, as they are drawn; what stands between them takes its place from that. */
-const useHeights = create(() => ({ head: 40, foot: 28 }));
+/** How high it is, px, as it is drawn; the lanes end over it. */
+const useFoot = create(() => ({ high: 28 }));
 
 /** Tells how high an element is, before it is seen and whenever that changes. */
 export function useHeight(tell: (px: number) => void): RefObject<HTMLDivElement> {
@@ -121,7 +116,7 @@ function useEscape(on: boolean, back: () => boolean): void {
 /** The maker's mark of a way, as the bar at Home has it. */
 export function WayMark({ way }: { way: UsageWay }) {
   return (
-    <span className="lm-pp-monitoring__mark" aria-hidden="true">
+    <span className="lm-monitoring__mark" aria-hidden="true">
       <Mark id={way.engine === "claude_code" ? "claude" : (way.provider ?? "chip")} />
     </span>
   );
@@ -137,7 +132,7 @@ export function Door({ to, door, className, label, style, children, ...rest }: {
   );
 }
 
-export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps>; name: string; seat?: ReactNode }) {
+export function Monitoring({ Face, seat }: { Face: ComponentType<FaceProps>; seat: ReactNode }) {
   const ways = useAround((s) => s.ways);
   const old = useAround((s) => s.waysOld);
   const stack = useViews((s) => s.stack);
@@ -146,31 +141,29 @@ export function Monitoring({ Face, name, seat }: { Face: ComponentType<FaceProps
   const { w, h } = useWindow();
   const page = useRef<HTMLDivElement>(null);
   const grown = useGrown(page, w, h);
-  const { head, foot } = useHeights();
-  const { bar, dock } = frameOf(h);
+  const foot = useFoot((s) => s.high);
+  const { dock } = frameOf(h);
   useWayBack();
   const mirror = useLocale() === "ar";
   useEffect(followWatch, []);
   useEffect(() => () => useViews.setState({ stack: [] }), []);
-  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("pp.monitoring.title")], title: t("pp.monitoring.title") }), []));
+  useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name"), t("monitoring.title")], title: t("monitoring.title") }), []));
   usePrompts(null);
   useEscape(stack.length > 0, back);
-  const computers = useMemo(() => (ways ? computersOf(ways, "") : []), [ways]);
   const open = stack[stack.length - 1];
-  const some = !!ways && (ways.ways.length > 0 || ways.silent.length > 0);
   return (
-    <div ref={page} className="lm-pp lm-pp-monitoring" data-lm-pp="monitoring" data-face={name} data-deep={open ? "" : undefined} aria-busy={!ways && !old}>
-      <h1 className="lm-pp-monitoring__title">{t("pp.monitoring.title")}</h1>
-      <div className="lm-pp-monitoring__face">
+    <div ref={page} className="lm-monitoring" data-page="monitoring" data-deep={open ? "" : undefined} aria-busy={!ways && !old}>
+      <h1 className="lm-monitoring__title">{t("monitoring.title")}</h1>
+      <div className="lm-monitoring__face">
         {seat}
-        {some ? <Face across={ways} computers={computers} now={now} w={w} h={h} grown={grown} top={bar + h * HEAD_AT + head} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : ways ? <Nothing /> : old ? <Refused /> : <Reading />}
+        {ways ? <Face across={ways} now={now} w={w} h={h} grown={grown} bottom={h - dock - FOOT_AT - foot} mirror={mirror} /> : old ? <Refused /> : <Reading />}
       </div>
       {open && ways ? (
-        <div key={stack.length} className="lm-pp-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
+        <div key={stack.length} className="lm-monitoring__deep" style={open.from ? ({ transformOrigin: `${open.from[0]}px ${open.from[1]}px` } as CSSProperties) : undefined}>
           {open.view.kind === "way" ? (
-            <Whole id={open.view.id} computer={open.view.computer} across={ways} now={now} mirror={mirror} face={name} />
+            <Whole id={open.view.id} across={ways} now={now} mirror={mirror} />
           ) : open.view.kind === "went" ? (
-            <Went now={now} mirror={mirror} />
+            <Went now={now} of={open.view.of} />
           ) : (
             <Waits />
           )}
@@ -204,20 +197,20 @@ export const switchTo = (deed: Deed, account: string, way: UsageWay): void =>
     const accounts = await api.switchUsageAccount(account);
     useWatch.setState({ accounts });
     void readParts();
-    return t("pp.monitoring.do.switched", { way: nameOf(way) });
+    return t("monitoring.do.switched", { way: nameOf(way) });
   });
 
 export const signIn = (deed: Deed, account: string): void =>
   void deed.run("sign_in", async () => {
     const { started, command } = await api.signInUsageAccount(account);
-    return started ? t("pp.monitoring.do.signing") : t("pp.monitoring.do.command", { command });
+    return started ? t("monitoring.do.signing") : t("monitoring.do.command", { command });
   });
 
 /** What came of a deed, said once where it was done. */
 export function Told({ deed }: { deed: Deed }) {
   return (
-    <p className="lm-pp-monitoring__told" role="status" data-refused={deed.refused ? "" : undefined}>
-      {deed.refused ? t("pp.monitoring.do.failed", { why: deed.refused }) : deed.told}
+    <p className="lm-monitoring__told" role="status" data-refused={deed.refused ? "" : undefined}>
+      {deed.refused ? t("monitoring.do.failed", { why: deed.refused }) : deed.told}
     </p>
   );
 }
@@ -225,10 +218,9 @@ export function Told({ deed }: { deed: Deed }) {
 export function HeadLine({ across, now }: { across: UsageAcross; now: number }) {
   const head = useMemo(() => headOf(across, now), [across, now]);
   const deed = useDeed();
-  const ref = useHeight((head) => useHeights.setState({ head }));
   return (
-    <div ref={ref} className="lm-pp-monitoring__head">
-      <p className="lm-pp-monitoring__say">{headWords(head, now)}</p>
+    <div className="lm-monitoring__head">
+      <p className="lm-monitoring__say">{headWords(head, now)}</p>
       {deed.told || deed.refused ? <Told deed={deed} /> : <Act head={head} deed={deed} />}
     </div>
   );
@@ -238,13 +230,13 @@ function Act({ head: { act }, deed }: { head: Head; deed: Deed }) {
   if (!act) return null;
   if (act.do === "engine")
     return (
-      <a className="lm-pp-monitoring__pill" data-yours="" href="#settings/engine">
-        {t("pp.monitoring.do.engine")}
+      <a className="lm-monitoring__pill" data-yours="" href="#settings/engine">
+        {t("monitoring.do.engine")}
       </a>
     );
   return (
-    <button type="button" className="lm-pp-monitoring__pill" data-yours="" disabled={deed.busy !== null} onClick={() => (act.do === "switch" ? switchTo(deed, act.account, act.way) : signIn(deed, act.account))}>
-      {act.do === "switch" ? t("pp.monitoring.do.switch", { way: nameOf(act.way) }) : t("pp.monitoring.do.sign_in")}
+    <button type="button" className="lm-monitoring__pill" data-yours="" disabled={deed.busy !== null} onClick={() => (act.do === "switch" ? switchTo(deed, act.account, act.way) : signIn(deed, act.account))}>
+      {act.do === "switch" ? t("monitoring.do.switch", { way: nameOf(act.way) }) : t("monitoring.do.sign_in")}
     </button>
   );
 }
@@ -267,45 +259,45 @@ export function ReadAgain({ ways, now }: { ways: readonly UsageWay[]; now: numbe
   };
   const when = read === null ? null : agoOf(read, now);
   return (
-    <span className="lm-pp-monitoring__read">
+    <span className="lm-monitoring__read">
       <span role="status">
-        {reading === "now" ? t("pp.monitoring.foot.reading") : reading === "failed" ? t("pp.monitoring.foot.failed") : when === null ? null : t(old ? "pp.monitoring.foot.old" : "pp.monitoring.foot.read", { when })}
+        {reading === "now" ? t("monitoring.foot.reading") : reading === "failed" ? t("monitoring.foot.failed") : when === null ? null : t(old ? "monitoring.foot.old" : "monitoring.foot.read", { when })}
       </span>
-      <button type="button" className="lm-pp-monitoring__link" disabled={reading === "now"} onClick={again}>
-        {t("pp.monitoring.foot.again")}
+      <button type="button" className="lm-monitoring__link" disabled={reading === "now"} onClick={again}>
+        {t("monitoring.foot.again")}
       </button>
     </span>
   );
 }
 
-/** What this month came to, what is paid for and left over, and when it was read: each leads to where it is whole. */
+/** What is paid for and would be left over, which devices need no account, and when it was read. */
 export function Foot({ across, now }: { across: UsageAcross; now: number }) {
-  const { ledger, settings, failed } = useWatch();
-  const month = ledger?.months?.find((m) => m.month === monthKey(now)) ?? (ledger ? { month: monthKey(now), calls: 0, cost_usd: 0, cost_estimated: false } : null);
+  const { settings, failed } = useWatch();
+  // of this computer the line above says it already
+  const apart = withoutAccount(across.ways).filter((o) => o.peer_id !== undefined || headOf(across, now).kind !== "apart");
   const unused = unusedOf(across.ways, numberOf(settings, "notify_unused_pct") ?? UNUSED_PCT, now)[0];
   // the plans are looked at so often; a forecast from longer ago says of when it is
   const round = (numberOf(settings, "poll_min") ?? POLL_MIN) * 60_000;
   const from = unused && unused.read !== null && now - unused.read > round ? agoOf(unused.read, now) : null;
-  const ref = useHeight((foot) => useHeights.setState({ foot }));
+  // what the keys have cost is counted here: only a subscription is asked, or what could not be read
+  const old = useAround((s) => s.waysOld);
+  const again = old || failed.length > 0 || halfOf(across.ways, "plan", now).length > 0;
+  const ref = useHeight((high) => useFoot.setState({ high }));
   return (
-    <div ref={ref} className="lm-pp-monitoring__foot">
-      {month ? (
-        <Door to={{ kind: "went" }} door="went" className="lm-pp-monitoring__link">
-          {monthBrief(month, now)}
-        </Door>
-      ) : null}
+    <div ref={ref} className="lm-monitoring__foot">
       {unused ? (
-        <Door to={{ kind: "way", id: unused.way.id }} door="unused" className="lm-pp-monitoring__link" data-yours="">
-          {t(from ? "pp.monitoring.foot.unused.old" : "pp.monitoring.foot.unused", { share: shareWord(unused.share), way: nameOf(unused.way), when: whenWord(unused.at, now), read: from ?? "" })}
+        <Door to={{ kind: "way", id: unused.way.id }} door="unused" className="lm-monitoring__link" data-yours="">
+          {t(from ? "monitoring.foot.unused.old" : "monitoring.foot.unused", { share: shareWord(unused.share), way: nameOf(unused.way), when: whenWord(unused.at, now), read: from ?? "" })}
         </Door>
       ) : null}
-      <ReadAgain ways={across.ways} now={now} />
-      {failed.length ? <span className="lm-pp-monitoring__failed">{t("pp.monitoring.part.failed", { list: andList(failed.map((f) => t(`pp.monitoring.part.${f}`))) })}</span> : null}
+      {apart.length ? <span>{t("monitoring.foot.apart", { n: apart.length, list: andList(apart.map((o) => o.name)) })}</span> : null}
+      {again ? <ReadAgain ways={accountsOf(across.ways)} now={now} /> : null}
+      {failed.length ? <span className="lm-monitoring__failed">{t("monitoring.part.failed", { list: andList(failed.map((f) => t(`monitoring.part.${f}`))) })}</span> : null}
     </div>
   );
 }
 
-// ---------- the computers ----------
+// ---------- what runs now ----------
 
 /** What runs now on this computer, in a few words; "" when nothing does. */
 export function useGoing(): string {
@@ -314,47 +306,18 @@ export function useGoing(): string {
   if (!going?.length) return "";
   const names = [...new Set(going.map((g) => spaces.find((s) => s.id === g.space_id)?.name ?? g.title).filter(Boolean))];
   const n = names.length || going.length;
-  return n === 1 && names[0] ? t("pp.monitoring.going", { what: names[0] }) : t("pp.monitoring.going.many", { n });
+  return n === 1 && names[0] ? t("monitoring.going", { what: names[0] }) : t("monitoring.going.many", { n });
 }
 
 // ---------- nothing to show ----------
 
-const KINDS = [
-  { shape: "jar", kind: "plan" },
-  { shape: "glass", kind: "key" },
-  { shape: "spring", kind: "local" },
-] as const;
-
-/** The three kinds there can be stand there already, only drawn and not filled; each leads to where it is chosen. */
-function Nothing() {
-  return (
-    <div className="lm-pp-monitoring__nothing">
-      <p className="lm-pp-monitoring__say">{t("pp.monitoring.head.none")}</p>
-      <ul className="lm-pp-monitoring__kindsof">
-        {KINDS.map(({ shape, kind }) => (
-          <li key={kind}>
-            <a href="#settings/engine">
-              <Turned shape={shape} left={null} room="unknown" />
-              <span>{t(`pp.monitoring.whole.kind.${kind}`)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className="lm-pp-monitoring__lead">{t("pp.monitoring.empty.lead")}</p>
-      <a className="lm-pp-monitoring__pill" data-yours="" href="#settings/engine">
-        {t("pp.monitoring.do.engine")}
-      </a>
-    </div>
-  );
-}
-
 /** The line is there at once, and says what it waits for only when that takes a while. */
 function Reading() {
   return (
-    <div className="lm-pp-monitoring__nothing" data-reading="">
-      <i className="lm-pp-monitoring__line" aria-hidden="true" />
-      <p className="lm-pp-monitoring__lead" role="status">
-        {t("pp.monitoring.reading")}
+    <div className="lm-monitoring__nothing" data-reading="">
+      <i className="lm-monitoring__line" aria-hidden="true" />
+      <p className="lm-monitoring__lead" role="status">
+        {t("monitoring.reading")}
       </p>
     </div>
   );
@@ -362,11 +325,11 @@ function Reading() {
 
 function Refused() {
   return (
-    <div className="lm-pp-monitoring__nothing" role="alert">
-      <p className="lm-pp-monitoring__say">{t("pp.monitoring.refused")}</p>
-      <i className="lm-pp-monitoring__line" aria-hidden="true" />
-      <button type="button" className="lm-pp-monitoring__pill" data-yours="" onClick={() => void readAgain().catch(() => undefined)}>
-        {t("pp.monitoring.try")}
+    <div className="lm-monitoring__nothing" role="alert">
+      <p className="lm-monitoring__say">{t("monitoring.refused")}</p>
+      <i className="lm-monitoring__line" aria-hidden="true" />
+      <button type="button" className="lm-monitoring__pill" data-yours="" onClick={() => void readAgain().catch(() => undefined)}>
+        {t("monitoring.try")}
       </button>
     </div>
   );

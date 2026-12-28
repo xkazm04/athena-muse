@@ -11,6 +11,8 @@ export type Phase = "build" | "use" | "develop";
  *  the page where she is chosen. */
 export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "lab" | "avatar" | "devices" | "monitoring";
 export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "lab", "avatar", "devices", "monitoring"];
+/** The places that have the window for themselves, as a home has: its ground, its bar and its sizes. */
+export const WINDOWED: ReadonlySet<string> = new Set<PlaceKey>(["monitoring"]);
 
 /** What can own the stage: one of a project's phases, the first-run setup, Settings, the twins (no project), or a place. */
 export type StageKey = Phase | "setup" | "settings" | "twins" | PlaceKey;

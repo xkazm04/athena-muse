@@ -184,6 +184,12 @@ def test_every_plan_was_read_since_long_ago_and_last_as_it_stands(
             assert last["at"] == window["read_at"] == clock.iso(now)
             assert datetime.fromisoformat(read[0]["at"]) - since < timedelta(days=2)
             assert len(read) < 1000  # bounded, whatever the ledger holds
+    # which account a call ran on is said of the newest only, as in a folder from before that was kept
+    calls = daemon.store.query("SELECT ts, account FROM ledger WHERE engine = 'claude_code' ORDER BY ts")
+    said = [r["account"] for r in calls]
+    ids = [row["id"] for row in daemon.usage.accounts.rows()]
+    assert said[0] is None and said == sorted(said, key=lambda a: -1 if a is None else ids.index(a))
+    assert {a for a in said if a} <= set(ids) and said[-1] == ids[-1]
     daemon.store.close()
 
 

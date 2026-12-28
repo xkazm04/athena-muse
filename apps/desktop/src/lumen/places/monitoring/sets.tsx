@@ -13,9 +13,9 @@ import { shareWord } from "./words";
 
 export function Row({ says, hint, refused, children }: { says: string; hint?: string; refused?: string; children: ReactNode }) {
   return (
-    <div className="lm-pp-monitoring__set" role="group" aria-label={says}>
-      <span className="lm-pp-monitoring__says">{says}</span>
-      <span className="lm-pp-monitoring__val">{children}</span>
+    <div className="lm-monitoring__set" role="group" aria-label={says}>
+      <span className="lm-monitoring__says">{says}</span>
+      <span className="lm-monitoring__val">{children}</span>
       {refused ? (
         <small role="alert" data-refused="">
           {refused}
@@ -48,11 +48,11 @@ export function Stepper({ of, says }: { of: string; says: string }) {
   const go = (by: 1 | -1) => void run(of, () => keep(of, stepped(s, by)));
   return (
     <Row says={says} refused={refused[of]}>
-      <button type="button" className="lm-pp-monitoring__step" aria-label={t("pp.monitoring.set.less")} disabled={busy !== null || s.value <= (s.min ?? -Infinity)} onClick={() => go(-1)}>
+      <button type="button" className="lm-monitoring__step" aria-label={t("monitoring.set.less")} disabled={busy !== null || s.value <= (s.min ?? -Infinity)} onClick={() => go(-1)}>
         −
       </button>
       <output>{valueWord(s)}</output>
-      <button type="button" className="lm-pp-monitoring__step" aria-label={t("pp.monitoring.set.greater")} disabled={busy !== null || s.value >= (s.max ?? Infinity)} onClick={() => go(1)}>
+      <button type="button" className="lm-monitoring__step" aria-label={t("monitoring.set.greater")} disabled={busy !== null || s.value >= (s.max ?? Infinity)} onClick={() => go(1)}>
         +
       </button>
     </Row>
@@ -64,7 +64,7 @@ export function Picks<V extends string>({ says, value, all, disabled, refused, o
   return (
     <Row says={says} refused={refused}>
       {all.map((o) => (
-        <button key={o.v} type="button" className="lm-pp-monitoring__pick" aria-pressed={o.v === value} disabled={disabled} onClick={() => onPick(o.v)}>
+        <button key={o.v} type="button" className="lm-monitoring__pick" aria-pressed={o.v === value} disabled={disabled} onClick={() => onPick(o.v)}>
           {o.words}
         </button>
       ))}
@@ -81,8 +81,8 @@ export function Flag({ of, says }: { of: string; says: string }) {
       says={says}
       value={s.value ? "yes" : "no"}
       all={[
-        { v: "yes", words: t("pp.monitoring.set.yes") },
-        { v: "no", words: t("pp.monitoring.set.no") },
+        { v: "yes", words: t("monitoring.set.yes") },
+        { v: "no", words: t("monitoring.set.no") },
       ]}
       disabled={busy !== null}
       refused={refused[of]}
@@ -97,9 +97,9 @@ export function Watched({ of }: { of: string }) {
   if (typeof s?.value !== "string") return null;
   return (
     <Picks
-      says={t("pp.monitoring.set.watch")}
+      says={t("monitoring.set.watch")}
       value={s.value as "auto" | "on" | "off"}
-      all={(["auto", "on", "off"] as const).map((v) => ({ v, words: t(`pp.monitoring.set.watch.${v}`) }))}
+      all={(["auto", "on", "off"] as const).map((v) => ({ v, words: t(`monitoring.set.watch.${v}`) }))}
       disabled={busy !== null}
       refused={refused[of]}
       onPick={(v) => void run(of, () => keep(of, v))}
@@ -117,21 +117,21 @@ function Sum({ says, hint, value, save }: { says: string; hint: string; value: n
   return (
     <Row says={says} hint={hint} refused={refused.sum}>
       <form
-        className="lm-pp-monitoring__sum"
+        className="lm-monitoring__sum"
         onSubmit={(e) => {
           e.preventDefault();
           if (changed) void run("sum", () => save(usd));
         }}
       >
         <span aria-hidden="true">$</span>
-        <input inputMode="decimal" aria-label={says} value={text} placeholder={t("pp.monitoring.set.budget.none")} onChange={(e) => setText(e.target.value)} />
+        <input inputMode="decimal" aria-label={says} value={text} placeholder={t("monitoring.set.budget.none")} onChange={(e) => setText(e.target.value)} />
         {changed ? (
-          <button type="submit" className="lm-pp-monitoring__pick" data-yours="" disabled={busy !== null}>
-            {t("pp.monitoring.set.save")}
+          <button type="submit" className="lm-monitoring__pick" data-yours="" disabled={busy !== null}>
+            {t("monitoring.set.save")}
           </button>
         ) : value !== undefined ? (
-          <button type="button" className="lm-pp-monitoring__pick" disabled={busy !== null} onClick={() => void run("sum", () => save(null))}>
-            {t("pp.monitoring.set.clear")}
+          <button type="button" className="lm-monitoring__pick" disabled={busy !== null} onClick={() => void run("sum", () => save(null))}>
+            {t("monitoring.set.clear")}
           </button>
         ) : null}
       </form>
@@ -145,8 +145,8 @@ export function Budget({ provider }: { provider: string }) {
   if (!s) return null;
   return (
     <Sum
-      says={t("pp.monitoring.set.budget")}
-      hint={t("pp.monitoring.set.budget.hint")}
+      says={t("monitoring.set.budget")}
+      hint={t("monitoring.set.budget.hint")}
       value={typeof s.value === "number" ? s.value : undefined}
       save={async (usd) => {
         await keep(key, usd);
@@ -159,5 +159,5 @@ export function Budget({ provider }: { provider: string }) {
 export function Cap() {
   const spend = useWatch((s) => s.spend);
   if (!spend) return null;
-  return <Sum says={t("pp.monitoring.set.cap")} hint={t("pp.monitoring.set.cap.hint")} value={spend.month_usd} save={async (usd) => useWatch.setState({ spend: await api.setGlobalSpend(usd) })} />;
+  return <Sum says={t("monitoring.set.cap")} hint={t("monitoring.set.cap.hint")} value={spend.month_usd} save={async (usd) => useWatch.setState({ spend: await api.setGlobalSpend(usd) })} />;
 }

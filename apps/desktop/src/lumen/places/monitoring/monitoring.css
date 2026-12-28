@@ -1,0 +1,1384 @@
+/* Monitoring (ADR NEXT-sp): the monthly subscriptions on one side of her and the paid API keys on the other, each account
+ * a lane in time. Home's line, light and sizes; what runs out is in the person's colour, and says so in words. Every
+ * place is worked out by the page (Page.tsx, lanes.ts); here is only what it looks like. */
+
+[data-lumen] .lm-monitoring {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  overflow: hidden;
+  color: var(--lm-mt-ink);
+  --lm-monitoring-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+  --lm-monitoring-halo: 0 0 20px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
+  --lm-of: var(--lm-mt-cool);
+
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  user-select: none;
+}
+
+[data-lumen] .lm-monitoring :is([data-room="low"], [data-room="out"]) {
+  --lm-of: var(--lm-mt-you);
+}
+
+[data-lumen] :where(.lm-monitoring :is(ul, ol, p, h2, h3)) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-monitoring__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the first view, and the whole one that opens over it ---------- */
+
+[data-lumen] .lm-monitoring__face {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.3s,
+    scale 0.45s var(--lm-monitoring-ease),
+    visibility 0s;
+}
+
+[data-lumen] .lm-monitoring[data-deep] .lm-monitoring__face {
+  visibility: hidden;
+  opacity: 0;
+  scale: 1.03;
+  transition:
+    opacity 0.22s,
+    scale 0.45s var(--lm-monitoring-ease),
+    visibility 0s 0.3s;
+}
+
+[data-lumen] .lm-monitoring__deep {
+  position: absolute;
+  inset: 0;
+  animation: lm-monitoring-grows 0.48s var(--lm-monitoring-ease) backwards;
+}
+
+/* it grows out of what was pressed (its middle is the origin, given by the page) */
+@keyframes lm-monitoring-grows {
+  from {
+    opacity: 0;
+    scale: 0.22;
+  }
+
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes lm-monitoring-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the line, the sentence, what can be done ---------- */
+
+[data-lumen] .lm-monitoring__line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-ly);
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  box-shadow: 0 0 12px 0 color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
+}
+
+[data-lumen] .lm-monitoring__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 24px;
+}
+
+[data-lumen] .lm-monitoring__say {
+  max-inline-size: 44em;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 430;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+  text-align: center;
+  text-shadow: var(--lm-monitoring-halo);
+  text-wrap: balance;
+}
+
+[data-lumen] .lm-monitoring__pill {
+  flex: none;
+  padding: 11px 20px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lm-mt-ink);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-edge);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+
+[data-lumen] .lm-monitoring__pill:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-monitoring__pill[data-yours] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  box-shadow: none;
+}
+
+[data-lumen] .lm-monitoring__pill[data-yours]:hover {
+  background: color-mix(in srgb, var(--lm-mt-you) 86%, var(--lm-mt-ink));
+}
+
+[data-lumen] .lm-monitoring__pill:disabled {
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-monitoring :is(.lm-monitoring__pill, .lm-monitoring__pick, .lm-monitoring__step):focus-visible {
+  outline-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__told {
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__told[data-refused] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-monitoring__link {
+  position: relative;
+  padding: 4px 0;
+  font-size: inherit;
+  text-align: start;
+  color: var(--lm-mt-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--lm-mt-faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.25s;
+}
+
+[data-lumen] .lm-monitoring__link:hover {
+  text-decoration-color: currentcolor;
+}
+
+[data-lumen] .lm-monitoring__link[data-yours] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__foot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--lm-dock) + 6px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 34px;
+  padding-inline: 120px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__read {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__failed {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-monitoring__mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__mark :is(svg, .lm-su-gl) {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-monitoring__mark svg {
+  fill: currentcolor;
+}
+
+[data-lumen] .lm-monitoring__mark .lm-su-gl svg {
+  fill: none;
+}
+
+[data-lumen] .lm-monitoring__dot {
+  display: block;
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__dot[data-lit] {
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--lm-mt-cool) 70%, transparent);
+}
+
+/* ---------- the lanes ---------- */
+
+[data-lumen] .lm-monitoring__lanes {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .lm-monitoring__lanesay {
+  position: absolute;
+  inset-inline-end: max(28px, 5vw);
+  inset-block-end: calc(100% - var(--lm-ly) + 18px);
+}
+
+[data-lumen] .lm-monitoring__lanesay:dir(rtl) {
+  inset-inline: max(28px, 5vw) auto;
+}
+
+[data-lumen] .lm-monitoring__lanesay .lm-monitoring__head {
+  justify-content: flex-start;
+}
+
+[data-lumen] .lm-monitoring__lanesay .lm-monitoring__say {
+  text-align: start;
+}
+
+[data-lumen] .lm-monitoring__when {
+  position: absolute;
+  inset-block-end: calc(100% - var(--lm-ly) + 10px);
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .lm-monitoring__scale {
+  display: flex;
+  gap: 4px;
+}
+
+[data-lumen] .lm-monitoring__goes {
+  max-inline-size: 24em;
+  padding-inline: 10px;
+  overflow: hidden;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lm-mt-cool);
+  text-shadow: var(--lm-monitoring-halo);
+}
+
+/* what a half is called, and the one sum it comes to */
+[data-lumen] .lm-monitoring__halfname {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__halfname h2 {
+  font-size: var(--lm-fs-lead);
+  font-weight: 540;
+  line-height: 1.3;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__halfname .lm-monitoring__link {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__invite {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__time {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: none;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-monitoring__daymark {
+  stroke: var(--lm-mt-edge);
+  stroke-width: 1;
+  opacity: 0.3;
+}
+
+[data-lumen] .lm-monitoring__nowline {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-monitoring__called-at {
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+
+[data-lumen] .lm-monitoring__ground {
+  stroke: var(--lm-mt-faint);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__ground[data-dots] {
+  stroke: var(--lm-mt-cool);
+  stroke-dasharray: 1 7;
+  stroke-width: 1.5;
+}
+
+[data-lumen] .lm-monitoring__again line {
+  stroke: var(--lm-mt-dim);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__again circle {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.5;
+}
+
+/* what a month may cost, over the money that grows to it */
+[data-lumen] .lm-monitoring__budget {
+  stroke: var(--lm-mt-dim);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__turn {
+  position: absolute;
+}
+
+[data-lumen] .lm-monitoring__lanelist > li {
+  position: absolute;
+  animation: lm-monitoring-comes 0.5s var(--lm-monitoring-ease) calc(var(--lm-i) * 50ms) backwards;
+}
+
+/* what is told of one lies over the others */
+[data-lumen] .lm-monitoring__lanelist > li:is(:hover, :focus-within) {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-monitoring__lane {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  border-radius: 12px;
+  text-align: start;
+}
+
+[data-lumen] .lm-monitoring__lane:hover {
+  background: color-mix(in srgb, var(--lm-mt-cool) 8%, transparent);
+}
+
+[data-lumen] .lm-monitoring__lane:focus-visible {
+  outline-offset: -3px;
+}
+
+[data-lumen] .lm-monitoring__lanename {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  line-height: 1.25;
+}
+
+[data-lumen] .lm-monitoring__lanename > span {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__lanename .lm-monitoring__mark {
+  align-self: center;
+}
+
+[data-lumen] .lm-monitoring__lanename b {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 540;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-monitoring__lanename em {
+  flex: none;
+  font-size: var(--lm-fs-lead);
+  font-style: normal;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__lanename em small {
+  font-size: var(--lm-fs-body);
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__lanename strong {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 7px;
+  min-inline-size: 3em;
+  padding-inline-start: 4px;
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__lanename strong bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] [data-lit] > .lm-monitoring__lane strong {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__lanename strong .lm-monitoring__dot {
+  align-self: center;
+  inline-size: 8px;
+  block-size: 8px;
+}
+
+[data-lumen] .lm-monitoring__need {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is([data-room="low"], [data-room="out"]) .lm-monitoring__lanename em {
+  color: var(--lm-mt-you);
+}
+
+/* of what nobody uses little is said, and quietly */
+[data-lumen] [data-idle] .lm-monitoring__lanename :is(b, em) {
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__lanetip {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  display: grid;
+  gap: 2px;
+  inline-size: max-content;
+  max-inline-size: 30em;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass2)), var(--lm-mt-bg);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 18px 40px -16px var(--lm-mt-shade);
+  line-height: 1.35;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.18s;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-monitoring__lanetip[data-over] {
+  inset-block: auto calc(100% + 2px);
+}
+
+[data-lumen] .lm-monitoring__lane:is(:hover, :focus-visible) .lm-monitoring__lanetip {
+  visibility: visible;
+  opacity: 1;
+}
+
+[data-lumen] .lm-monitoring__days li {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-monitoring__days {
+  position: absolute;
+  inset-inline: 0;
+}
+
+[data-lumen] .lm-monitoring__days li:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-monitoring__days li[data-now] {
+  font-weight: 540;
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- one level deeper ---------- */
+
+[data-lumen] .lm-monitoring__whole {
+  position: absolute;
+  inset-block: calc(var(--lm-bar) + 1.4vh) calc(var(--lm-dock) + 2px);
+  inset-inline: max(28px, 5vw);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) minmax(26vh, auto);
+}
+
+[data-lumen] .lm-monitoring__whole > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 26px;
+  align-items: center;
+}
+
+[data-lumen] .lm-monitoring__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  grid-row: span 2;
+  padding-block: 10px;
+  padding-inline: 14px 18px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-ink);
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-edge);
+  transition: background-color 0.25s;
+}
+
+[data-lumen] .lm-monitoring__back:focus-visible {
+  border-radius: 999px;
+}
+
+[data-lumen] .lm-monitoring__back:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-monitoring__back i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-end: 1.8px solid currentcolor;
+  border-inline-start: 1.8px solid currentcolor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-monitoring__back:dir(rtl) i {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-monitoring__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 18px;
+}
+
+[data-lumen] .lm-monitoring__name h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--lm-fs-title);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__name h2 .lm-monitoring__mark {
+  inline-size: 0.82em;
+  block-size: 0.82em;
+}
+
+[data-lumen] .lm-monitoring__name p {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__state {
+  grid-column: 2;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] :is([data-room="low"], [data-room="out"]) .lm-monitoring__state {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__whole > header > :is(.lm-monitoring__deeds, .lm-monitoring__limits) {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+[data-lumen] .lm-monitoring__course {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+  margin-block-start: 1.6vh;
+}
+
+/* the line goes through the whole window, and everything stands on it */
+[data-lumen] .lm-monitoring__course::after {
+  content: "";
+  position: absolute;
+  inset-inline: calc(max(28px, 5vw) * -1);
+  inset-block-end: 0;
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  box-shadow: 0 0 12px 0 color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
+}
+
+[data-lumen] .lm-monitoring__none {
+  align-self: center;
+  max-inline-size: 30em;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 430;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__drawn {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-monitoring__drawn > .lm-monitoring__chart {
+  grid-row: 2;
+}
+
+[data-lumen] .lm-monitoring__limits {
+  display: flex;
+  gap: 6px;
+}
+
+[data-lumen] .lm-monitoring__pick {
+  position: relative;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition: color 0.25s;
+}
+
+[data-lumen] .lm-monitoring__pick:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__pick::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 1px;
+  block-size: 1.5px;
+  background: var(--lm-mt-hot);
+  opacity: 0;
+  scale: 0 1;
+  transition:
+    scale 0.35s var(--lm-monitoring-ease),
+    opacity 0.25s;
+}
+
+[data-lumen] .lm-monitoring__pick[aria-pressed="true"] {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__pick[aria-pressed="true"]::after {
+  opacity: 1;
+  scale: 1 1;
+}
+
+[data-lumen] .lm-monitoring__pick[data-yours] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__whole[data-kind="went"] .lm-monitoring__groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block-start: 54px;
+}
+
+/* ---------- the picture of its use ---------- */
+
+[data-lumen] .lm-monitoring__chart {
+  position: relative;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-monitoring__as {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__plot {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .lm-monitoring__plot svg {
+  fill: none;
+  stroke: none;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+[data-lumen] .lm-monitoring__p-was {
+  stroke: color-mix(in srgb, var(--lm-mt-cool) 30%, transparent);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__p-now {
+  stroke: color-mix(in srgb, var(--lm-of) 72%, transparent);
+  stroke-width: 1.2;
+}
+
+[data-lumen] .lm-monitoring__p-ahead {
+  stroke: color-mix(in srgb, var(--lm-of) 55%, transparent);
+  stroke-width: 1.2;
+}
+
+[data-lumen] .lm-monitoring__p-gap {
+  stroke: var(--lm-mt-you);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+[data-lumen] .lm-monitoring__hill path {
+  stroke-linejoin: round;
+}
+
+[data-lumen] :is(.lm-monitoring__crest, .lm-monitoring__unread, .lm-monitoring__ahead) {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lm-mt-cool) 62%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+[data-lumen] .lm-monitoring__hill[data-now] .lm-monitoring__crest {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2.2;
+}
+
+[data-lumen] .lm-monitoring__unread {
+  stroke-dasharray: 1 5;
+}
+
+[data-lumen] .lm-monitoring__ahead {
+  stroke: var(--lm-of);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 6;
+}
+
+[data-lumen] .lm-monitoring__top {
+  stroke: var(--lm-mt-faint);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__reset {
+  stroke: var(--lm-mt-faint);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__hair {
+  stroke: var(--lm-mt-dim);
+  stroke-width: 1;
+}
+
+[data-lumen] .lm-monitoring__here line {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-monitoring__here circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__here circle:nth-of-type(1) {
+  fill: var(--lm-of);
+  opacity: 0.32;
+}
+
+[data-lumen] .lm-monitoring__plot > span {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-monitoring__toplabel {
+  inset-block-start: 10px;
+  inset-inline-start: 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__left {
+  color: var(--lm-mt-dim);
+  text-shadow: var(--lm-monitoring-halo);
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-monitoring__left:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-monitoring__nowlabel {
+  display: grid;
+  text-shadow: var(--lm-monitoring-halo);
+}
+
+[data-lumen] .lm-monitoring__nowlabel[data-side="over"] {
+  justify-items: center;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-monitoring__nowlabel[data-side="over"]:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-monitoring__nowlabel[data-side="top"] {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  max-block-size: 34px;
+  translate: -100% 0;
+}
+
+[data-lumen] .lm-monitoring__nowlabel[data-side="top"]:dir(rtl) {
+  translate: 100% 0;
+}
+
+[data-lumen] .lm-monitoring__nowlabel[data-side="start"][data-low] {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+
+[data-lumen] .lm-monitoring__nowlabel b {
+  font-size: var(--lm-fs-stat);
+  font-weight: 460;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__nowlabel small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__nowlabel em {
+  font-style: normal;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__ticks {
+  inset-inline: 0;
+  inset-block-start: calc(100% + 7px);
+  block-size: 1.4em;
+}
+
+[data-lumen] .lm-monitoring__ticks time {
+  position: absolute;
+  color: var(--lm-mt-dim);
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-monitoring__ticks time:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-monitoring__ticks time[data-now] {
+  font-weight: 540;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-monitoring__tip {
+  display: grid;
+  margin-inline: 14px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass2)), var(--lm-mt-bg);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 18px 40px -16px var(--lm-mt-shade);
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-monitoring__tip b {
+  font-weight: 560;
+}
+
+[data-lumen] .lm-monitoring__tip span {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__tip[data-end] {
+  translate: calc(-100% - 28px) 0;
+}
+
+[data-lumen] .lm-monitoring__tip[data-end]:dir(rtl) {
+  translate: calc(100% + 28px) 0;
+}
+
+[data-lumen] .lm-monitoring__list {
+  position: absolute;
+  inset: 34px 0 6px;
+  overflow: auto;
+}
+
+[data-lumen] .lm-monitoring__list table {
+  border-collapse: collapse;
+}
+
+[data-lumen] .lm-monitoring__list :is(th, td) {
+  padding-block: 6px;
+  padding-inline: 0 40px;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+[data-lumen] .lm-monitoring__list th {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__list tr[data-now] {
+  color: var(--lm-mt-hot);
+  font-weight: 540;
+}
+
+/* ---------- what hangs under the line ---------- */
+
+[data-lumen] .lm-monitoring__groups {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr) minmax(0, 1.15fr);
+  gap: 0 4vw;
+  min-block-size: 0;
+  margin-inline: -20px;
+  padding-block-start: 44px;
+  padding-inline: 20px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+[data-lumen] .lm-monitoring__group h3 {
+  margin-block-end: 9px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 540;
+  line-height: 1.3;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] :is(.lm-monitoring__note, .lm-monitoring__plain, .lm-monitoring__kinds) {
+  margin-block-start: 8px;
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__plain {
+  margin-block-start: 0;
+}
+
+[data-lumen] .lm-monitoring__kinds {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-monitoring__rows li {
+  padding-inline-start: 14px;
+  margin-inline-start: -14px;
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  padding-block: 4px;
+}
+
+[data-lumen] .lm-monitoring__rows b {
+  flex: none;
+  font-weight: 540;
+}
+
+[data-lumen] .lm-monitoring__rows span {
+  min-inline-size: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__shares {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(16px, 1fr) max-content;
+  column-gap: 14px;
+}
+
+[data-lumen] .lm-monitoring__shares li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: 3px;
+}
+
+[data-lumen] .lm-monitoring__shares span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__shares i {
+  display: block;
+  block-size: 3px;
+  border-radius: 2px;
+}
+
+[data-lumen] .lm-monitoring__shares i > i {
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-monitoring__shares b {
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
+  min-block-size: 33px;
+  padding-block: 3px;
+  line-height: 1.2;
+}
+
+[data-lumen] .lm-monitoring__set small {
+  grid-column: 1 / -1;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__set small[data-refused] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-monitoring__val {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__val output {
+  min-inline-size: 3.4em;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__val .lm-monitoring__pick[aria-pressed="true"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__val .lm-monitoring__pick::after {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__step {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  font-size: var(--lm-fs-lead);
+  line-height: 1;
+  color: var(--lm-mt-ink);
+  transition: background-color 0.2s;
+}
+
+[data-lumen] .lm-monitoring__step:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-monitoring__step:disabled {
+  opacity: 0.35;
+}
+
+[data-lumen] .lm-monitoring__sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__sum input {
+  inline-size: 5em;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 1px 0 var(--lm-mt-faint);
+  font: inherit;
+  font-size: var(--lm-fs-lead);
+  font-weight: 560;
+  color: var(--lm-mt-you);
+  outline: none;
+}
+
+[data-lumen] .lm-monitoring__sum input:focus {
+  box-shadow: 0 1.5px 0 var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__sum input::placeholder {
+  font-weight: 430;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- months ---------- */
+
+[data-lumen] .lm-monitoring__months {
+  display: grid;
+  grid-template-columns: repeat(var(--lm-n), minmax(0, 1fr));
+  block-size: 100%;
+  padding-block-start: 30px;
+}
+
+[data-lumen] .lm-monitoring__months li {
+  position: relative;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-monitoring__months button {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-monitoring__bar {
+  position: relative;
+  display: block;
+  inline-size: min(24px, 56%);
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--lm-mt-cool) 58%, transparent) 0 1.4px, transparent 1.4px 4.5px);
+  box-shadow: 0 -1.5px 0 var(--lm-mt-cool);
+  transition: block-size 0.5s var(--lm-monitoring-ease);
+}
+
+[data-lumen] .lm-monitoring__months button:hover .lm-monitoring__bar {
+  background-color: color-mix(in srgb, var(--lm-mt-cool) 22%, transparent);
+}
+
+[data-lumen] .lm-monitoring__months [aria-pressed="true"] .lm-monitoring__bar {
+  background: repeating-linear-gradient(0deg, var(--lm-mt-hot) 0 1.8px, color-mix(in srgb, var(--lm-mt-cool) 30%, transparent) 1.8px 4.5px);
+  box-shadow: 0 -2px 0 var(--lm-mt-hot), 0 0 26px 2px color-mix(in srgb, var(--lm-mt-cool) 40%, transparent);
+}
+
+[data-lumen] .lm-monitoring__bar b {
+  position: absolute;
+  inset-block-end: calc(100% + 7px);
+  inset-inline-start: 50%;
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--lm-mt-ink);
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-monitoring__bar b:dir(rtl) {
+  translate: 50% 0;
+}
+
+/* beside the month that is open the highest says its figure to the other side */
+[data-lumen] .lm-monitoring__bar b[data-beside] {
+  inset-inline: auto 0;
+  translate: none;
+}
+
+[data-lumen] .lm-monitoring__bar b[data-beside="after"] {
+  inset-inline: 0 auto;
+}
+
+[data-lumen] .lm-monitoring__months time {
+  position: absolute;
+  inset-block-start: calc(100% + 7px);
+  inset-inline: 0;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  line-height: 1.15;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__months time span {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__months time span[data-named] {
+  visibility: visible;
+}
+
+[data-lumen] .lm-monitoring__months time small {
+  display: block;
+  font-size: var(--lm-fs-label);
+}
+
+[data-lumen] .lm-monitoring__months li:has([aria-pressed="true"]) time {
+  font-weight: 540;
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- which routines can wait ---------- */
+
+[data-lumen] .lm-monitoring__routines {
+  grid-row: 2 / 4;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 0 5vw;
+  margin-block-start: 4.5vh;
+  padding-inline-end: 14px;
+  overflow: hidden auto;
+  scrollbar-color: var(--lm-mt-edge) transparent;
+  scrollbar-width: thin;
+}
+
+[data-lumen] .lm-monitoring__routines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 9px;
+  box-shadow: 0 1px 0 var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-monitoring__routines li > span {
+  display: grid;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-monitoring__routines b {
+  overflow: hidden;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 540;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-monitoring__routines small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__routines button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  min-inline-size: 9em;
+  padding: 7px 4px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__routines button i {
+  position: relative;
+  inline-size: 34px;
+  block-size: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-monitoring__routines button i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--lm-mt-dim);
+  transition: inset-inline-start 0.25s var(--lm-monitoring-ease);
+}
+
+[data-lumen] .lm-monitoring__routines [aria-checked="true"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__routines [aria-checked="true"] i {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-monitoring__routines [aria-checked="true"] i::after {
+  inset-inline-start: 20px;
+  background: var(--lm-mt-you);
+}
+
+/* ---------- not read yet ---------- */
+
+[data-lumen] .lm-monitoring__nothing {
+  position: absolute;
+  inset-block: calc(var(--lm-bar) + 2vh) var(--lm-dock);
+  inset-inline: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+}
+
+[data-lumen] .lm-monitoring__nothing > .lm-monitoring__line {
+  position: static;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-monitoring__nothing[data-reading] .lm-monitoring__lead {
+  animation: lm-monitoring-comes 0.6s linear 0.7s backwards;
+}
+
+[data-lumen] .lm-monitoring__lead {
+  max-inline-size: 38em;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-monitoring :is(*, ::before, ::after) {
+    animation: none;
+    transition: none;
+  }
+}

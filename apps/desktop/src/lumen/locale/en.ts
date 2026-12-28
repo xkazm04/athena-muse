@@ -43,18 +43,18 @@ import { pages } from "./en.pages";
 import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
+import { monitoring } from "./en.monitoring";
 // the prototypes of the pages (lumen/proto)
 import { proto } from "./en.proto";
 import { protoProjects } from "./en.proto.projects";
 import { protoBook } from "./en.proto.book";
 import { protoDevices } from "./en.proto.devices";
-import { protoMonitoring } from "./en.proto.monitoring";
 import { protoSettings } from "./en.proto.settings";
 
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
-  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk,
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk, ...monitoring,
   // the prototypes of the pages
-  ...proto, ...protoProjects, ...protoBook, ...protoDevices, ...protoMonitoring, ...protoSettings } as const;
+  ...proto, ...protoProjects, ...protoBook, ...protoDevices, ...protoSettings } as const;
 
 export type MessageKey = keyof typeof en;

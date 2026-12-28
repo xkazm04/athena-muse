@@ -37,6 +37,9 @@ UNLISTED: dict[EngineId, str] = {"openai_api": "gpt-5.5"}
 SINCE: dict[EngineId, int] = {"codex": 14, "openai_api": 11}
 #: Out of a hundred calls on a plan, those on Codex once it is there.
 ON_CODEX = 18
+#: Which Claude account a call ran on is kept since so long ago, and the newest of them in use since then: the
+#: calls before do not say.
+SAID_SINCE, IN_USE_SINCE = timedelta(days=5), timedelta(days=2)
 #: A key pays for so many of a hundred calls at least, and a call on it costs so much on average, USD.
 ON_KEY, A_CALL = 5, 0.32
 #: What she does by herself: how often a week, at what hour, and how much longer than a question it is.
@@ -89,6 +92,16 @@ def put(daemon: Daemon, life: str, now: datetime) -> None:
         for month in sorted(by_month):
             for call in by_month[month]:
                 _record(daemon, call, draw)
+
+
+def whose(daemon: Daemon, now: datetime) -> None:
+    """Says of the newest calls on Claude Code which account they ran on, once the accounts are there."""
+    ids = [row["id"] for row in daemon.usage.accounts.rows()]
+    for account, since in ((ids[0], SAID_SINCE), (ids[-1], IN_USE_SINCE)):
+        daemon.store.run(
+            "UPDATE ledger SET account = ? WHERE engine = 'claude_code' AND ts >= ?",
+            (account, clock.iso(now - since)),
+        )
 
 
 def _month(now: datetime, back: int) -> datetime:

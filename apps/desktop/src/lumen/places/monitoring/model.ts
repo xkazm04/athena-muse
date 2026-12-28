@@ -1,7 +1,7 @@
-// What the three versions of Monitoring make of what the daemon tells (ADR NEXT-sp): how much room each way has and
-// until when, the one thing that matters now, how a limit was used and where that leads, and where the work went.
-// The ways themselves are those of the bar at Home (around/model.ts). Everything here is worked out from an answer
-// and a moment; what is not known is null and never 0.
+// What Monitoring makes of what the daemon tells (ADR NEXT-sp): the accounts she thinks with, on one side the monthly
+// subscriptions and on the other the paid API keys, which of them needs the person first, how each was used and where
+// that leads, and where the work went. A model that runs on a computer of the person's is no account and stands in none
+// of it. Everything here is worked out from an answer and a moment; what is not known is null and never 0.
 
 import type { LedgerMonth, LedgerRow, Routine, UsageAcross, UsageOn, UsageReading, UsageSetting, UsageWay, UsageWindow } from "../../../lib/contract";
 import { budgetOf, firstOf, hereOn, monthOf, shareOf, timeOf } from "../../around/model";
@@ -9,25 +9,62 @@ import { budgetOf, firstOf, hereOn, monthOf, shareOf, timeOf } from "../../aroun
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
 
-// ---------- one way ----------
+// ---------- the accounts ----------
 
-/** What is left of a way, 0 to 1; null when nothing tells, or when nothing limits it (`limited`). */
+export type HalfKey = "plan" | "key";
+
+/** What she pays for with an account: a subscription or a key. */
+export const accountsOf = (ways: readonly UsageWay[]): UsageWay[] => ways.filter((w) => w.kind !== "local");
+
+/** The computers that are on and work without any account, this one first. */
+export function withoutAccount(ways: readonly UsageWay[]): UsageOn[] {
+  const own = ways.filter((w) => w.kind === "local").flatMap((w) => w.on.filter((o) => o.online && o.in_use));
+  return own.sort((a, b) => Number(a.peer_id !== undefined) - Number(b.peer_id !== undefined));
+}
+
+/** What is left of a way, 0 to 1; null when nothing tells, or when nothing limits it. */
 export function leftOf(way: UsageWay, now: number): number | null {
-  const share = way.kind === "key" ? budgetOf(way, now) : way.kind === "plan" ? limitShare(firstOf(way)) : null;
+  const share = way.kind === "key" ? budgetOf(way, now) : limitShare(firstOf(way));
   return share ? 1 - share.used : null;
 }
 const limitShare = (limit: UsageWindow | undefined) => (limit ? shareOf(limit) : null);
 
-/** A model on the person's own computer never runs out, and neither does a key without a budget. */
-export const limited = (way: UsageWay): boolean => way.kind === "plan" || (way.kind === "key" && way.spent?.budget_usd !== undefined);
+/** What a key has cost this month, with the calls that are running. */
+export const spentOf = ({ spent }: UsageWay): number => (spent ? spent.spent_usd + spent.held_usd : 0);
 
 /** When what is used comes back: the limit that ends her work first, or the end of a key's month. */
 export function againAt(way: UsageWay): number | null {
   if (way.kind === "key") return way.spent?.budget_usd ? monthOf(way.spent.month).to : null;
-  if (way.kind === "local") return null;
   if (way.room === "out") return timeOf(way.until);
   const limit = firstOf(way);
   return limit && shareOf(limit) ? timeOf(limit.resets_at) : null;
+}
+
+/** Whether the person has something to do or to know about it. */
+export const needs = (way: UsageWay): boolean => needOf(way) < CALM;
+const CALM = 3;
+const needOf = (way: UsageWay): number => (way.room === "out" ? 0 : way.room === "low" ? 1 : way.state === "signed_out" ? 2 : CALM);
+
+/** Nothing was used of it, or nothing is known of that. */
+export const idle = (way: UsageWay, now: number): boolean => !lit(way) && (way.kind === "key" ? spentOf(way) <= 0 : (leftOf(way, now) ?? 1) >= 1);
+
+/** One half as it stands there: what needs the person first, then what is in use now, then the most used. */
+export function halfOf(ways: readonly UsageWay[], half: HalfKey, now: number): UsageWay[] {
+  const used = (w: UsageWay) => (w.kind === "key" ? spentOf(w) : 1 - (leftOf(w, now) ?? 2));
+  const at = (w: UsageWay) => w.on.filter((o) => o.online && o.in_use).length;
+  return ways.filter((w) => w.kind === half).sort((a, b) => needOf(a) - needOf(b) || at(b) - at(a) || used(b) - used(a) || a.id.localeCompare(b.id));
+}
+
+export interface Bill {
+  spent: number;
+  /** Est.: what the month comes to at this pace; null where a key that was used does not tell. */
+  ahead: number | null;
+}
+
+/** What the keys have cost this month, all of them together. */
+export function billOf(keys: readonly UsageWay[]): Bill {
+  const known = keys.every((k) => !spentOf(k) || k.spent?.forecast_usd !== undefined);
+  return { spent: keys.reduce((a, k) => a + spentOf(k), 0), ahead: known ? keys.reduce((a, k) => a + (k.spent?.forecast_usd ?? 0), 0) : null };
 }
 
 /** Whether somebody's Athena goes this way on a computer that is on. */
@@ -39,7 +76,7 @@ export const sourceOf = (way: UsageWay): string | null => (way.kind === "plan" &
 
 // ---------- the one thing that matters now ----------
 
-export type HeadKind = "none" | "idle" | "out" | "low" | "unknown" | "free" | "open" | "ok";
+export type HeadKind = "none" | "idle" | "apart" | "out" | "low" | "unknown" | "open" | "ok";
 export type HeadAct = { do: "switch" | "sign_in"; account: string; way: UsageWay } | { do: "engine" };
 export interface Head {
   kind: HeadKind;
@@ -53,23 +90,24 @@ export interface Head {
 
 const WORST = ["out", "low", "unknown", "ok"] as const;
 const worse = (a: UsageWay, b: UsageWay) => WORST.indexOf(a.room) - WORST.indexOf(b.room);
-const KIND = ["plan", "local", "key"] as const;
 
 /** Where she could go on: here, with room. The same program first (that is one press), then what costs nothing more. */
 export function otherOf(way: UsageWay, ways: readonly UsageWay[], now: number): UsageWay | undefined {
   return ways
     .filter((w) => w !== way && w.room === "ok" && hereOn(w))
-    .sort((a, b) => Number(b.engine === way.engine) - Number(a.engine === way.engine) || KIND.indexOf(a.kind) - KIND.indexOf(b.kind) || (leftOf(b, now) ?? 1) - (leftOf(a, now) ?? 1))[0];
+    .sort((a, b) => Number(b.engine === way.engine) - Number(a.engine === way.engine) || Number(a.kind === "key") - Number(b.kind === "key") || (leftOf(b, now) ?? 1) - (leftOf(a, now) ?? 1))[0];
 }
 
-export function headOf({ ways }: UsageAcross, now: number): Head {
+export function headOf({ ways: all }: UsageAcross, now: number): Head {
+  const ways = accountsOf(all);
+  if (withoutAccount(all).some((o) => o.peer_id === undefined) && !ways.some((w) => hereOn(w)?.in_use)) return { kind: "apart" };
   if (!ways.length) return { kind: "none", act: { do: "engine" } };
   const way = ways.filter((w) => hereOn(w)?.in_use).sort(worse)[0];
   if (!way) return { kind: "idle", act: { do: "engine" } };
   if (way.room === "ok") {
     const bad = ways.filter((w) => (w.room === "out" || w.room === "low") && w.on.some((o) => o.peer_id !== undefined && o.online && o.in_use)).sort(worse)[0];
     return {
-      kind: way.kind === "local" ? "free" : limited(way) ? "ok" : "open",
+      kind: way.kind === "plan" || way.spent?.budget_usd ? "ok" : "open",
       way,
       ...(bad ? { elsewhere: { way: bad, on: bad.on.find((o) => o.peer_id !== undefined && o.online && o.in_use)! } } : {}),
     };
@@ -155,13 +193,22 @@ export function spansOf(limit: UsageWindow, readings: readonly UsageReading[], n
   return spans.sort((a, b) => a.to - b.to);
 }
 
-/** A key's month against its budget. `calls`: what each cost, when all of the month's are known here. */
+/** Without a budget what the month comes to stands this high, as a share: nothing is over it to run into. */
+const OPEN = 0.72;
+
+/** So many dollars a key's month is drawn against: its budget, or without one a little more than it comes to. */
+export function wholeOf(way: UsageWay): number {
+  const { spent } = way;
+  return spent?.budget_usd || Math.max(spent?.forecast_usd ?? 0, spentOf(way)) / OPEN || 1;
+}
+
+/** A key's month, as a share of `wholeOf`. `calls`: what each cost, when all of the month's are known here. */
 export function monthSpan(way: UsageWay, calls: readonly { at: number; usd: number }[] | null, now: number): Span | null {
   const { spent } = way;
-  if (!spent?.budget_usd) return null;
+  if (!spent) return null;
   const { from, to } = monthOf(spent.month);
-  const budget = spent.budget_usd;
-  const used = (spent.spent_usd + spent.held_usd) / budget;
+  const budget = wholeOf(way);
+  const used = spentOf(way) / budget;
   const read: Point[] = [];
   let sum = 0;
   for (const c of calls ?? []) read.push({ at: c.at, used: Math.min(1, (sum += c.usd / budget)) });
@@ -229,10 +276,14 @@ export function tally(rows: readonly LedgerRow[], of: (row: LedgerRow) => string
   return [...n].map(([key, calls]) => ({ key, calls })).sort((a, b) => b.calls - a.calls || a.key.localeCompare(b.key));
 }
 
-/** The calls this computer made on a way. A call does not say which of two accounts it went on: `shared`, then. */
-export function callsOf(way: UsageWay, ways: readonly UsageWay[], rows: readonly LedgerRow[]): { rows: LedgerRow[]; shared: boolean } {
-  if (!hereOn(way)) return { rows: [], shared: false };
-  return { rows: rows.filter((r) => r.engine === way.engine), shared: ways.some((w) => w.id !== way.id && w.engine === way.engine && hereOn(w) !== undefined) };
+/** The calls this computer made on a way. One on Claude Code that does not say its account was made before that was kept:
+ *  `unsaid` counts them, and nobody guesses whose they were. */
+export function callsOf(way: UsageWay, rows: readonly LedgerRow[]): { rows: LedgerRow[]; unsaid: number } {
+  if (!hereOn(way)) return { rows: [], unsaid: 0 };
+  const engine = rows.filter((r) => r.engine === way.engine);
+  const account = accountOf(way);
+  if (account === null) return { rows: engine, unsaid: 0 };
+  return { rows: engine.filter((r) => r.account === account), unsaid: engine.filter((r) => r.account === undefined).length };
 }
 
 // ---------- what may be changed ----------
@@ -253,62 +304,3 @@ export function stepped(s: UsageSetting, by: 1 | -1): number {
 
 /** Those a full plan can hold: a twin's never wait, and neither does one that is paused. */
 export const holdable = (routines: readonly Routine[]): Routine[] => routines.filter((r) => !r.id.startsWith("twin:"));
-
-// ---------- the computers ----------
-
-export interface Computer {
-  /** "" for the one that answers. */
-  id: string;
-  name: string;
-  online: boolean;
-  /** It told nothing of its ways. */
-  silent: boolean;
-  uses: { way: UsageWay; on: UsageOn }[];
-  has: UsageWay[];
-}
-
-/** Every computer that thinks, this one first, those that are on before those that are not. `here`: this one's name
- *  where no way says it. */
-export function computersOf({ ways, silent }: UsageAcross, here: string): Computer[] {
-  const by = new Map<string, Computer>([["", { id: "", name: here, online: true, silent: false, uses: [], has: [] }]]);
-  for (const way of ways)
-    for (const on of way.on) {
-      const id = on.peer_id ?? "";
-      const c = by.get(id) ?? { id, name: on.name, online: on.online, silent: false, uses: [], has: [] };
-      if (on.name) c.name = on.name;
-      c.has.push(way);
-      if (on.in_use) c.uses.push({ way, on });
-      by.set(id, c);
-    }
-  for (const on of silent) by.set(on.peer_id ?? on.name, { id: on.peer_id ?? on.name, name: on.name, online: on.online, silent: true, uses: [], has: [] });
-  const [me, ...rest] = by.values();
-  return [me!, ...rest.sort((a, b) => Number(a.silent) - Number(b.silent) || Number(b.online) - Number(a.online) || a.name.localeCompare(b.name))];
-}
-
-/** Puts things that each want to stand somewhere side by side, no two nearer than `gap`, in `[from, to]`. */
-export function apart(wants: readonly number[], gap: number, from: number, to: number): number[] {
-  const order = wants.map((w, i) => ({ w, i })).sort((a, b) => a.w - b.w || a.i - b.i);
-  const step = Math.min(gap, order.length > 1 ? (to - from) / (order.length - 1) : gap);
-  const xs = order.map((o) => Math.min(to, Math.max(from, o.w)));
-  for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i]!, xs[i - 1]! + step);
-  if (xs.length) xs[xs.length - 1] = Math.min(to, xs[xs.length - 1]!);
-  for (let i = xs.length - 2; i >= 0; i--) xs[i] = Math.min(xs[i]!, xs[i + 1]! - step);
-  const out = new Array<number>(wants.length);
-  order.forEach((o, k) => (out[o.i] = xs[k]!));
-  return out;
-}
-
-/** The middle of the widest room that is left between those that stand already, once for each of `n`. */
-export function between(taken: readonly number[], n: number, from: number, to: number): number[] {
-  const all = [...taken];
-  const out: number[] = [];
-  for (let k = 0; k < n; k++) {
-    // to an edge it may stand at the edge itself, so that room counts twice
-    const xs = [...all].sort((a, b) => a - b);
-    const rooms = xs.length ? [{ at: from, wide: 2 * (xs[0]! - from) }, ...xs.slice(1).map((x, i) => ({ at: (x + xs[i]!) / 2, wide: x - xs[i]! })), { at: to, wide: 2 * (to - xs[xs.length - 1]!) }] : [{ at: (from + to) / 2, wide: to - from }];
-    const best = rooms.reduce((a, b) => (b.wide > a.wide ? b : a)).at;
-    all.push(best);
-    out.push(best);
-  }
-  return out;
-}

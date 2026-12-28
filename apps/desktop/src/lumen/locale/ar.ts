@@ -44,12 +44,12 @@ import { pages } from "./ar.pages";
 import { say } from "./ar.say";
 import { interview } from "./ar.interview";
 import { fill } from "./ar.fill";
+import { monitoring } from "./ar.monitoring";
 // the prototypes of the pages (lumen/proto)
 import { proto } from "./ar.proto";
 import { protoProjects } from "./ar.proto.projects";
 import { protoBook } from "./ar.proto.book";
 import { protoDevices } from "./ar.proto.devices";
-import { protoMonitoring } from "./ar.proto.monitoring";
 import { protoSettings } from "./ar.proto.settings";
 import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
@@ -57,9 +57,9 @@ import type { ArEntry } from "./entry";
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
 export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, service, lab, meeting, home, around, partner, codes, avatar,
   // a page of her own (wave 1)
-  frame, bring, pages, say, interview, fill, consult, talk,
+  frame, bring, pages, say, interview, fill, consult, talk, monitoring,
   // the prototypes of the pages
-  proto, protoProjects, protoBook, protoDevices, protoMonitoring, protoSettings } as const;
+  proto, protoProjects, protoBook, protoDevices, protoSettings } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -92,12 +92,12 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...talk,
   ...partner,
   ...avatar,
+  ...monitoring,
   ...home,
   ...proto,
   ...protoProjects,
   ...protoBook,
   ...protoDevices,
-  ...protoMonitoring,
   ...protoSettings,
   ...around,
   ...codes,

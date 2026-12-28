@@ -1,7 +1,8 @@
-// Hills out of what was used (ADR NEXT-sp): a window of a limit begins with nothing and rises as it is used, as the
-// projects do in the landscape at Home. Arithmetic only: px in, paths out.
+// The shapes of what was used (ADR NEXT-sp). A subscription is a supply: it begins full, sinks as it is used, and is full
+// again when it starts again; its light is what is left. A key is a bill: it begins with nothing and grows. Arithmetic
+// only: px in, paths out.
 
-import type { Point, Span } from "./model";
+import type { HalfKey, Point, Span } from "./model";
 
 export type XY = readonly [number, number];
 export interface Scale {
@@ -9,6 +10,8 @@ export interface Scale {
   x(at: number): number;
   /** Px of a share that is used. */
   y(used: number): number;
+  /** Px of the ground the light stands on. */
+  floor: number;
 }
 
 const n1 = (v: number) => Math.round(v * 10) / 10;
@@ -48,10 +51,13 @@ export interface Hill {
   aheadBody: string;
 }
 
+/** What a share of a subscription, or of a key's month, stands at between a ground and so much room over it. */
+export const heightOf = (half: HalfKey, ground: number, room: number) => (used: number): number => ground - (half === "plan" ? 1 - used : used) * room;
+
 /** The first reading may come this late in a window, as a share, and the way to it still counts as read. */
 const EARLY = 0.12;
 
-export function hillOf(span: Span, { x, y }: Scale): Hill {
+export function hillOf(span: Span, { x, y, floor }: Scale): Hill {
   const at = (p: Point): XY => [x(p.at), y(p.used)];
   const start: Point = { at: span.from, used: 0 };
   const [first, last] = [span.read[0], span.read[span.read.length - 1]];
@@ -62,7 +68,7 @@ export function hillOf(span: Span, { x, y }: Scale): Hill {
   let unread = late ? soft([at(start), at(first)]) : "";
   if (!span.now && span.to - last.at > 0) unread += soft([at(last), at(end)]);
   const whole = [at(start), ...span.read.map(at), ...(span.now ? [] : [at(end)])];
-  const close = (from: XY, to: XY) => `L${n1(to[0])} ${n1(y(0))}L${n1(from[0])} ${n1(y(0))}Z`;
+  const close = (from: XY, to: XY) => `L${n1(to[0])} ${n1(floor)}L${n1(from[0])} ${n1(floor)}Z`;
   const ahead = span.ahead.length ? [at(last), ...span.ahead.map(at)] : [];
   return {
     crest: soft(read),
