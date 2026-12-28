@@ -5,6 +5,7 @@ tables are erased with the project (spaces.erase) and carried by an export."""
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Mapping
 from typing import Any, cast
 
 from athena.buildup import BUILDUP_PREFIX
@@ -17,10 +18,18 @@ from athena.store import Store
 Kept = dict[str, Any]
 
 
-def brief_of(plan: BuildUpPlan) -> str:
-    """The brief a signature writes for a plan."""
+def brief_of(plan: BuildUpPlan, heard: Iterable[Mapping[str, str]] = ()) -> str:
+    """The brief a signature writes for a plan: what it is for, and every fact they told in the talk, each
+    whole and while there is room, so that nobody in the project asks for it again."""
     lines = [plan["request"], "", "Done when:", *(f"- {d}" for d in plan["done"])]
-    return "\n".join(lines)[:BRIEF_MAX]
+    out = "\n".join(lines)[:BRIEF_MAX]
+    head = "\n\nTold in the first talk:"
+    for h in heard:
+        line = f"{head}\n- {h['what']}: {h['value']}"
+        if len(out) + len(line) > BRIEF_MAX:
+            break
+        out, head = out + line, ""
+    return out
 
 
 class BuildUps:
@@ -70,7 +79,7 @@ class BuildUps:
         last = json.loads(found[0]["body"]) if found else {}
         written = last.get("brief_signed")
         if "brief_signed" not in last and last.get("plan") is not None:
-            written = brief_of(last["plan"])
+            written = brief_of(last["plan"], last.get("heard", []))
         return None if written is not None and brief.strip() == written.strip() else brief
 
     def put(self, kept: Kept, *, bump: bool = True) -> Kept:

@@ -398,7 +398,8 @@ def words_messages(
         "",
         "Answer with one JSON object only:",
         '{"values": ["an option value", ...], "heard": [{"what": "...", "value": "..."}], "line": "...",',
-        ' "open": true or false, "answered": {"a later question": ["its values"]}, "next": null}',
+        ' "open": true or false, "answered": {"a later question": ["its values"]},',
+        ' "rest": {"a later question": "..."}, "next": null}',
         "- `values`: the options their words choose, [] when they choose none. Never one they did not mean.",
         "- `heard`: every fact in these words, asked for or not: a day, a sum, a number, a name, a habit,",
         "  what must not happen. Each by its name in a few words, its value as they said it. Nothing you",
@@ -410,6 +411,8 @@ def words_messages(
         "  When what they want is something a page cannot do, say so here plainly.",
         "- `answered`: which of the later questions these words answer too; for one of kind words that they",
         "  have told already, []. Those are not asked any more. Leave out what they do not answer.",
+        "- `rest`: a later question of kind words they have told a part of, asked anew: only for the part",
+        "  you still do not know, never again for what they said. {} when there is none.",
     ]
     if talk is not None and talk.more:
         lines += [
@@ -457,6 +460,7 @@ class Words(NamedTuple):
     line: str  # what she says to them
     heard: tuple[dict[str, str], ...]
     answered: dict[str, list[str]]  # later questions they answered too
+    rest: dict[str, str]  # later questions they told a part of, asked for the rest alone
     next: Question | None  # one more question, not in the plan yet
 
 
@@ -517,17 +521,27 @@ def read_words(
     )
     found = next((v for v in json_values(answer, "values") if isinstance(v, dict) and "values" in v), None)
     if found is None:
-        return Words([], "", (), {}, None)
+        return Words([], "", (), {}, {}, None)
     line, later = found.get("line"), {q["id"]: q for q in talk.later} if talk is not None else {}
     answered: dict[str, list[str]] = {}
     for qid, values in found["answered"].items() if isinstance(found.get("answered"), dict) else ():
         q = later.get(qid)
         if q is not None and ((held := _chosen(q, values)) or q["kind"] == "words"):
             answered[qid] = held
+    rest = found["rest"] if isinstance(found.get("rest"), dict) else {}
+    asks = {k: " ".join(v.split()) for k, v in rest.items() if isinstance(v, str)}
     return Words(
         _chosen(question, found.get("values")),
         " ".join(line.split())[:LINE_MAX] if isinstance(line, str) else "",
         plans.heard(found.get("heard")),
         answered,
+        {
+            k: v
+            for k, v in asks.items()
+            if k in later
+            and k not in answered
+            and later[k]["kind"] == "words"
+            and 1 <= len(v) <= ASK_TEXT_MAX
+        },
         _next(found.get("next"), question["module"]) if talk is not None and talk.more else None,
     )

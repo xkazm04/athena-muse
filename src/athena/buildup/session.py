@@ -539,7 +539,7 @@ def _words(
 def _told(daemon: Daemon, buildup_id: str, question_id: str, text: str, read: reading.Words) -> Kept:
     """What their own words came to, in one step: the facts are kept, the question is answered by what they
     chose or, when they chose nothing, goes on with what she proposes; what they answered of the later
-    questions is not asked any more, and one question more may follow."""
+    questions is not asked any more, nor a part of one, and one question more may follow."""
     with daemon.store.tx():
         kept = store(daemon).get(buildup_id)
         plan = _open(kept)
@@ -560,6 +560,9 @@ def _told(daemon: Daemon, buildup_id: str, question_id: str, text: str, read: re
             if qid not in settled:
                 also = _answer(qid, values, "note", note=_cut(facts or text, NOTE_MAX))
                 after = bp.with_answer(after, also)
+        for qid, ask in read.rest.items():  # what they told of it already is not asked for again
+            if qid not in settled and (q := bp.question_of(plan, qid)) is not None:
+                q["ask"] = ask
         if read.next is not None:
             kept["added"] = kept.get("added", 0) + 1
             at = plan["questions"].index(question) + 1
@@ -791,11 +794,11 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         if grows:
             daemon.spaces.ensure_open(grows, "it cannot grow")
             theirs = store(daemon).own_brief(kept)  # asked before this signature replaces the last one
-            written = brief_of(plan) if theirs is None else _under(theirs, plan)
+            written = brief_of(plan, kept.get("heard", [])) if theirs is None else _under(theirs, plan)
             space = daemon.spaces.update(grows, {"brief": written})
         else:
             theirs = None
-            named = {"name": _cut(plan["title"], NAME_MAX), "brief": brief_of(plan)}
+            named = {"name": _cut(plan["title"], NAME_MAX), "brief": brief_of(plan, kept.get("heard", []))}
             place = kept.get("page_space")
             if place and daemon.spaces.is_talk(place):  # what the page kept by now stays where it is
                 space = daemon.spaces.keep_talk(place, named)

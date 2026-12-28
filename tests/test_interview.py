@@ -17,6 +17,7 @@ from athena.app import Daemon
 from athena.buildup import behind, golden, reading, session, trade
 from athena.buildup import plan as plans
 from athena.buildup.mend import mend
+from athena.buildup.store import brief_of
 from athena.contracts import BuildUp, PageRow
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.fill.run import Filled
@@ -151,6 +152,18 @@ def test_words_answer_later_questions_and_may_bring_one(
         added = sum(q["id"].startswith("more") for q in after["plan"]["questions"])
         assert added == 1 or len(after["plan"]["questions"]) <= behind.TALK_MAX
         assert added <= session.MORE_MAX
+
+
+def test_a_part_that_was_told_is_not_asked_for_again(
+    client: TestClient, written: Written, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    written(with_facts(facts()))
+    b = started(client)
+    read = {"values": ["letter"], "rest": {"sums": "On which day did you move out?", "read": "x", "no": "y"}}
+    monkeypatch.setattr("athena.buildup.scripted.words", lambda *_: read)
+    asks = {q["id"]: q["ask"] for q in say(client, b, "goal", "It was 800 euros")["plan"]["questions"]}
+    assert asks["sums"] == "On which day did you move out?"
+    assert "x" not in asks.values() and "no" not in asks
 
 
 def test_a_right_plan_is_not_touched() -> None:
@@ -514,3 +527,12 @@ def test_what_breaks_behind_the_talk_never_holds_the_paper(
     monkeypatch.setattr(stand, "stand", breaks)
     b = to_the_end(client, started(client))
     assert "drafting" not in b and "keeps" not in b["signature"]
+
+
+def test_what_they_told_is_in_the_brief_whole_and_never_half() -> None:
+    plan = plans.read(with_facts(facts())).plan
+    assert plan is not None
+    told = [{"what": "Price", "value": "32 euros"}, {"what": "Concert", "value": "5 February " + "x" * 2000}]
+    brief = brief_of(plan, told)
+    assert brief.endswith("Told in the first talk:\n- Price: 32 euros")
+    assert brief.startswith(brief_of(plan))
