@@ -27,6 +27,10 @@
 .pill-menu button:hover, .pill-menu button:focus-visible { background: var(--hover-wash); }
 .pill-menu button[aria-checked="true"] { color: var(--accent-text); font-weight: 600; }
 .pill-sep { margin-top: var(--sp-1); padding-top: var(--sp-1); border-top: 1px solid var(--border-subtle); }
+.pill-find {
+  width: 100%; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-subtle); border-radius: var(--r-sm);
+  background: transparent; color: var(--foreground); font-family: inherit; font-size: var(--fs-sm);
+}
 .pill-empty { padding: var(--sp-2) var(--sp-3); color: var(--muted-foreground); font-size: var(--fs-sm); }
 
 .card {

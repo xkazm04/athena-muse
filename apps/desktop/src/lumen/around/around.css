@@ -322,6 +322,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0;
   max-block-size: calc(100vh - var(--lm-bar) - var(--lm-dock) + 40px);
+  overflow: visible; /* its long part scrolls by itself, and its corners stand out of it */
 }
 
 /* its head and its foot stay; what is longer than the window goes on behind a soft edge */

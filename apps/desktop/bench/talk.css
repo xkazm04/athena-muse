@@ -1,0 +1,48 @@
+/* The bench around a talk (talk.tsx): three rooms to put it in. */
+html,
+body,
+#root {
+  margin: 0;
+  block-size: 100%;
+}
+.bench {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  block-size: 100%;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+  font: 13px var(--lm-sans);
+}
+.bench nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 6px 12px;
+}
+.bench nav[hidden] {
+  display: none;
+}
+.bench .rooms {
+  grid-row: 2;
+  display: flex;
+  min-block-size: 0;
+}
+.bench .rooms > .page {
+  flex: 1;
+  padding: 24px;
+  color: var(--lm-mt-dim);
+}
+.bench .rooms > .room {
+  position: relative;
+  min-inline-size: 0;
+  box-shadow: 0 0 0 1px var(--lm-mt-edge);
+}
+.bench .room[data-room="wide"] {
+  flex: 1;
+}
+.bench .room[data-room="half"] {
+  inline-size: 50%;
+}
+.bench .room[data-room="slim"] {
+  inline-size: 372px;
+}

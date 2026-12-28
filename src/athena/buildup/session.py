@@ -26,6 +26,8 @@ from athena.buildup import reading, rules
 from athena.buildup.store import BuildUps, Kept, brief_of
 from athena.clock import mint, now_iso
 from athena.codes import said
+from athena.consult import run as consult_run
+from athena.consult import store as consult_store
 from athena.contracts import (
     BRIEF_MAX,
     BUILDUP_SENTENCE_MAX,
@@ -465,7 +467,12 @@ def _words(
         current = bp.given_of(_answers(kept)).get(question["id"]) or bp.suggested(question)
         try:
             values, line = reading.read_words(
-                daemon, engine, kept.get("grows") or "", question, current, text
+                daemon,
+                engine,
+                kept.get("grows") or "",
+                question,
+                current,
+                consult_run.fenced(daemon, f"{buildup_id}:{question['id']}", text),
             )
         except EngineError as e:
             yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
@@ -700,6 +707,7 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         kept["state"] = "signed"
         kept["space_id"] = space_id
         kept = store(daemon).put(kept)
+        consult_store.belongs(daemon.store, buildup_id, space_id)
         signed = view(daemon, kept)
         # a repeated playbook gives its kinds of record and limits, never access, a file, a record, a
         # fact or a schedule of the project it came from
@@ -764,6 +772,7 @@ def abandon(daemon: Daemon, buildup_id: str) -> dict[str, Any]:
     if daemon.busy.running(kept.get("grows") or buildup_id):
         raise ApiError("space_busy", "Athena is still reading this; try again when she is done")
     store(daemon).delete(buildup_id)
+    consult_store.forget(daemon.store, buildup_id)
     return {"id": buildup_id, "abandoned": True}
 
 

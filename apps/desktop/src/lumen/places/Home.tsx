@@ -11,6 +11,7 @@ import { billedWords, costWords } from "../locale/cost";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Distance, distanceKey } from "../home/Distance";
+import { talkRead } from "../home/store";
 import { NeedList } from "../needs/NeedList";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { useThreadPanel } from "../partner/Thread";
@@ -45,6 +46,7 @@ export function HomePanels() {
   const needsProblem = useNeeds((s) => s.problem);
   useEffect(() => void loadNeeds(), []);
   const talk = useThreadPanel();
+  useEffect(() => talkRead, []); // it stands here whole
 
   const head = useMemo<HeadSpec>(
     () => ({

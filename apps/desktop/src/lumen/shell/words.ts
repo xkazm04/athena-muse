@@ -11,6 +11,7 @@
 // project does not end it, and coming back shows it, still coming or whole (ADR NEXT-i, lumen.md).
 
 import { create } from "zustand";
+import { perFrame } from "../../lib/perFrame";
 import { motionStilled } from "../../ui/look";
 
 export interface VoiceState {
@@ -102,6 +103,7 @@ function replyStands(): boolean {
 function take(turn: VoiceState): void {
   typing?.abort();
   typing = null;
+  letGo();
   fresh = turn.seq;
   useVoice.setState({ ...turn });
 }
@@ -139,7 +141,9 @@ export function answerTurn(you: string, where: string | null): TurnWords {
   take(turn);
   /** The words so far, without the reason `lost` put under them. */
   let streamed = "";
-  const put = (patch: Partial<VoiceState>) => {
+  const put = (more: Partial<VoiceState>) => {
+    // words still gathering for the next frame come first
+    const patch = gathering.take() ? { full: streamed, doing: "", ...more } : more;
     if (held.has(where) && held.get(where) !== turn) return; // a newer turn of this project took over
     turn = { ...turn, ...patch };
     turn.shown = turn.full.length;
@@ -147,16 +151,18 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     if (useVoice.getState().seq === turn.seq || (where !== null && where === useHere.getState().id)) take(turn);
     if (useVoice.getState().seq === turn.seq) settle(turn);
   };
+  const gathering = perFrame(() => put({ full: streamed, doing: "" }));
   const under = (words: string, reason?: string) => (reason ? (words ? `${words}\n${reason}` : reason) : words);
   const ended = (words: string, why = "") => ({ full: under(words, why), why, speaking: false, doing: "" });
   return {
     drop: () => {
+      gathering.take();
       if (held.get(where) === turn) held.delete(where);
     },
     simulated: (simulated) => put({ simulated }),
     text: (delta) => {
       streamed += delta;
-      put({ full: streamed, doing: "" });
+      gathering.ask();
     },
     doing: (doing) => put({ doing }),
     spoken: (spoken) => put({ spoken }),
@@ -174,6 +180,11 @@ export function answerTurn(you: string, where: string | null): TurnWords {
  *  there last. */
 const useThread = create<{ on: boolean; read: number | null }>()(() => ({ on: false, read: null }));
 
+/** The replies that stood whole before the person, on whatever page: by their number. */
+const stood = new Set<number>();
+export const stoodWhole = (seq: number): void => void stood.add(seq);
+export const hasStood = (seq: number): boolean => stood.has(seq);
+
 /** Words of a turn outside any project, which the thread on Home shows whole. */
 const threads = ({ where, from }: VoiceState): boolean => where === null && from !== undefined;
 
@@ -184,6 +195,7 @@ const threads = ({ where, from }: VoiceState): boolean => where === null && from
 export function threadShows(on: boolean, aloud = false): void {
   const s = useVoice.getState();
   const read = !on && threads(s) && !s.speaking && !s.lost && !aloud;
+  if (read) stoodWhole(s.seq);
   useThread.setState(read ? { on, read: s.seq } : { on });
 }
 
@@ -221,6 +233,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
 export async function say(line: string | Line, { you, opening }: { you?: string; opening?: boolean } = {}): Promise<void> {
   if (opening && replyStands()) return;
   typing?.abort();
+  letGo();
   const ctl = new AbortController();
   typing = ctl;
   const seq = nextSeq();
@@ -246,6 +259,7 @@ export async function say(line: string | Line, { you, opening }: { you?: string;
 export function beginTurn(you: string, where: string | null = useHere.getState().id): void {
   typing?.abort();
   typing = null;
+  letGo();
   useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, why: "", seq: nextSeq(), spoken: "", where, from: undefined, lost: null });
 }
 
@@ -253,17 +267,33 @@ export function turnSimulated(on: boolean): void {
   useVoice.setState({ simulated: on });
 }
 
-export function turnText(delta: string): void {
-  const full = useVoice.getState().full + delta;
+/** Words of the turn not on screen yet: they are drawn once per frame. */
+let late = "";
+const gathered = perFrame(() => {
+  const full = useVoice.getState().full + late;
+  late = "";
   useVoice.setState({ full, shown: full.length, doing: "" });
+});
+
+/** Another line takes the voice: what still gathers is not put under it. */
+function letGo(): void {
+  gathered.take();
+  late = "";
+}
+
+export function turnText(delta: string): void {
+  late += delta;
+  gathered.ask();
 }
 
 export function turnDoing(label: string): void {
+  gathered.flush();
   useVoice.setState({ doing: label });
 }
 
 /** Her turn ended; `reason` when it stopped, shown verbatim in place of what did not come. */
 export function endTurn(reason?: string): void {
+  gathered.flush();
   const s = useVoice.getState();
   if (reason) {
     const full = s.full ? `${s.full}\n${reason}` : reason;
@@ -275,6 +305,7 @@ export function endTurn(reason?: string): void {
 export function finishTyping(): void {
   typing?.abort();
   typing = null;
+  gathered.flush();
   const s = useVoice.getState();
   useVoice.setState({ shown: s.full.length, speaking: false });
 }
@@ -282,7 +313,9 @@ export function finishTyping(): void {
 export function resetVoice(): void {
   typing?.abort();
   typing = null;
+  letGo();
   held.clear();
+  stood.clear();
   fresh = null;
   useThread.setState({ on: false, read: null });
   useVoice.setState({ ...EMPTY });

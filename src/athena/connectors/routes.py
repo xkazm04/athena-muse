@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -21,6 +20,7 @@ from athena.app import Daemon
 from athena.connectors.part import KINDS, PLANNED_KINDS
 from athena.contracts import ROUTES, ConnectBody, ConnectorKind
 from athena.errors import ApiError
+from athena.offloop import body_of
 
 BODY_KEYS = ("client_id", "client_secret", "key")
 
@@ -53,22 +53,22 @@ async def _connect_body(request: Request) -> ConnectBody:
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def connections(_: Request) -> Response:
+    def connections(_: Request) -> Response:
         return JSONResponse(daemon.connectors.connections())
 
-    async def connect(request: Request) -> Response:
+    def connect(request: Request) -> Response:
         kind = _kind(request)
-        body = await _connect_body(request)
-        return JSONResponse(await run_in_threadpool(daemon.connectors.connect, kind, body))
+        body = body_of(_connect_body, request)
+        return JSONResponse(daemon.connectors.connect(kind, body))
 
-    async def flow(request: Request) -> Response:
+    def flow(request: Request) -> Response:
         return JSONResponse(daemon.connectors.flow(_kind(request)))
 
-    async def disconnect(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(daemon.connectors.disconnect, _kind(request)))
+    def disconnect(request: Request) -> Response:
+        return JSONResponse(daemon.connectors.disconnect(_kind(request)))
 
-    async def probe(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(daemon.connectors.probe, _kind(request)))
+    def probe(request: Request) -> Response:
+        return JSONResponse(daemon.connectors.probe(_kind(request)))
 
     return [
         Route(ROUTES["connectors"], connections, methods=["GET"]),

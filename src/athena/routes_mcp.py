@@ -18,6 +18,7 @@ from athena import admission, mcp, mcp_views
 from athena.app import Daemon
 from athena.contracts import ROUTES, LeaseScope, McpLease, PlainLease, PlainLeaseList
 from athena.errors import ApiError
+from athena.offloop import body_of
 
 #: The route that checks its own bearer (a lease), not the daemon's token.
 LEASE_PATH = "/mcp"
@@ -45,9 +46,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             return Response(status_code=202)
         return JSONResponse(answer)
 
-    async def lease(request: Request) -> Response:
+    def lease(request: Request) -> Response:
         try:
-            data = await request.json()
+            data = body_of(request.json)
         except ValueError:
             data = None
         space_id = data.get("space_id") if isinstance(data, dict) else None
@@ -76,13 +77,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         }
         return JSONResponse(answer)
 
-    async def plain_leases(request: Request) -> Response:
+    def plain_leases(request: Request) -> Response:
         space_id = request.path_params["id"]
         daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
         listed: PlainLeaseList = {"leases": [_plain(held) for held in daemon.mcp.plain(space_id)]}
         return JSONResponse(listed)
 
-    async def revoke(request: Request) -> Response:
+    def revoke(request: Request) -> Response:
         space_id = request.path_params["id"]
         daemon.spaces.get(space_id)
         held = daemon.mcp.revoke_plain(space_id, request.path_params["lease_id"])

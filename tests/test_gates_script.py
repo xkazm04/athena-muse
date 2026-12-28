@@ -44,6 +44,24 @@ def test_every_test_file_is_dealt() -> None:
     assert dealt == {f"tests/{p.name}" for p in (ROOT / "tests").glob("test_*.py")}
 
 
+def test_help_says_how_it_is_used_and_runs_nothing() -> None:
+    done = node(str(SCRIPT), "--help")
+    said = done.stdout.splitlines()
+    assert (done.returncode, done.stderr) == (0, "")
+    assert all(line.startswith("node scripts/gates.mjs") for line in said)
+    assert all(
+        any(option in line for line in said)
+        for option in ("--only", "--shards", "--rust", "--changed", "--plan")
+    )
+
+
+def test_an_option_it_does_not_know_ends_it_with_one_sentence() -> None:
+    for slip in (["--shard", "4"], ["--shards", "4", "mypy"], ["--only=mypy"]):
+        done = node(str(SCRIPT), *slip)
+        assert (done.returncode, done.stdout) == (2, "")
+        assert len(done.stderr.splitlines()) == 1 and "no such option" in done.stderr
+
+
 def test_the_longest_file_stands_alone_and_the_rest_share() -> None:
     times = {"a": {"t": 60}, "b": {"t": 20}, "c": {"t": 20}, "d": {"t": 20}}
     assert [s["files"] for s in deal(["a", "b", "c", "d"], times, 2)] == [["a"], ["b", "c", "d"]]

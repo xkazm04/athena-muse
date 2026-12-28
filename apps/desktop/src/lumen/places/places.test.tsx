@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.ledger).mockResolvedValue(LEDGER);
   vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.conversationPage).mockResolvedValue({ turns: [] });
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
@@ -275,12 +276,12 @@ describe("memory", () => {
 
 describe("her book", () => {
   it("lists the pages newest first and opens one whole", async () => {
-    vi.mocked(api.conversation).mockResolvedValue([
+    vi.mocked(api.conversationPage).mockResolvedValue({ turns: [
       turn("t1", "person", "What is due in April?", "2026-12-20T10:00:00Z"),
       turn("t2", "athena", "The first instalment.", "2026-12-20T10:00:05Z"),
       turn("t3", "person", "And in June?", "2026-12-21T10:00:00Z"),
       turn("t4", "athena", "Nothing more.", "2026-12-21T10:00:04Z"),
-    ]);
+    ] });
     await open("#athena");
     const pages = panel("Pages");
     const rows = [...pages.querySelectorAll(".lm-row b")].map((b) => b.textContent);

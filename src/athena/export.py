@@ -112,6 +112,8 @@ TABLES: dict[str, dict[str, str]] = {
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
+    # The questions put to other makers' models (ADR 0135): what was sent, and what each said.
+    "consults": {},
     # A page of her own: what the project keeps, the page's code in every version, and what was changed on it.
     "own_sets": {},
     "own_kinds": {},
@@ -306,7 +308,7 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
             if column in drop:
                 left_out.append({"what": f"{table}.{column}", "why": drop[column]})
         rows: list[dict[str, Any]] = []
-        for raw in cursor.fetchall():
+        for raw in cursor:
             row = {n: _read(v) for n, v in zip(names, raw, strict=True) if n not in drop}
             rows.append(scrub.value(row, "own" if table == "records" and row["kind"] == "own" else table))
         data[table] = rows

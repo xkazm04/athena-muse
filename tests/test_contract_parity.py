@@ -248,13 +248,14 @@ def test_catalog_matches() -> None:
 
 
 def test_list_envelopes_match() -> None:
-    envelopes = (("SpaceList", "spaces"), ("TurnList", "turns"), ("CardList", "cards"))
+    envelopes = (("SpaceList", "spaces"), ("CardList", "cards"))
     twins = (("ConnectionList", "connections"), ("ThreadList", "threads"), ("GoalList", "goals"))
     envelopes += (("FileList", "files"), ("SiteList", "sites"))
     envelopes += (("AgentList", "agents"), ("AgentNoteList", "notes"))
     for name, key in (*envelopes, *twins):
         assert list(getattr(contracts, name).__annotations__) == [key], name
         assert re.search(rf"export interface {name} \{{\s*{key}: \w+\[\];\s*\}}", TS), name
+    assert list(contracts.TurnList.__annotations__) == ["turns", "earlier"]  # a page of a long talk
 
 
 def _py_event_types(*classes: type) -> set[str]:

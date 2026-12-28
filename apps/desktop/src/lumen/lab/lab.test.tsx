@@ -274,6 +274,21 @@ describe("the marks", () => {
     expect(document.querySelectorAll("[data-on]")).toHaveLength(0);
   });
 
+  it("touch only the cards they are on: every other one stands as it was drawn", () => {
+    // a card reads its area's hue each time it is drawn, and nothing else does
+    const drawnNow: string[] = [];
+    const areas = whole.areas.map((a) => Object.defineProperty({ ...a }, "hue", { enumerable: true, get: () => (drawnNow.push(a.id), a.hue) }));
+    stage({ ...whole, areas });
+    drawnNow.length = 0;
+    const on = whole.points.find((p) => p.id === "p_retry_same")!;
+    fireEvent.pointerOver(rove(on.id));
+    expect(rove(on.id).hasAttribute("data-on")).toBe(true);
+    // the others go back once, and no more as the pointer goes on
+    drawnNow.length = 0;
+    fireEvent.pointerOver(rove("p_example"));
+    expect(drawnNow.length).toBeLessThan(whole.areas.length);
+  });
+
   it("light every draft from the line that counts them", () => {
     stage(whole);
     const drafts = screen.getByRole("button", { name: "2 drafts wait for you" });

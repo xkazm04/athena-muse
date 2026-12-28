@@ -73,17 +73,17 @@ export function FitList({ children, className = "lm-u-fit", more = true, label, 
       // side by side (a wide panel's stages), the count sits in the row and only the width can run out
       const row = getComputedStyle(el).flexDirection === "row";
       const reserve = tail && !row ? tail.offsetHeight + 4 : 0;
-      let gone = 0;
-      for (const [i, k] of kids.entries()) {
+      const width = el.clientWidth;
+      // everything after the first that does not fit goes with it: all of them are read, and only then set aside,
+      // so the page is laid out once
+      const first = kids.findIndex((k, i) => {
         const last = i === kids.length - 1;
         const bottom = k.offsetTop + k.offsetHeight; // the list is positioned: offsets are its own
-        const over = row ? k.offsetLeft + k.offsetWidth > el.clientWidth + 1 || bottom > room + 1 : bottom > room - (last ? 0 : reserve) + 1;
-        const cut = [...k.querySelectorAll<HTMLElement>("[data-whole]")].some((w) => w.scrollWidth > w.clientWidth + 1);
-        if (gone || cut || over) {
-          k.hidden = true;
-          gone++;
-        }
-      }
+        const over = row ? k.offsetLeft + k.offsetWidth > width + 1 || bottom > room + 1 : bottom > room - (last ? 0 : reserve) + 1;
+        return over || [...k.querySelectorAll<HTMLElement>("[data-whole]")].some((w) => w.scrollWidth > w.clientWidth + 1);
+      });
+      const gone = first < 0 ? 0 : kids.length - first;
+      for (const k of kids.slice(kids.length - gone)) k.hidden = true;
       if (tail) tail.hidden = gone === 0;
       setHidden(gone);
     };

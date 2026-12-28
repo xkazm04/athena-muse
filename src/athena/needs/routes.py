@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -12,6 +11,7 @@ from starlette.routing import BaseRoute, Route
 from athena.contracts import ROUTES, NeedAnswer, NeedForgotten, NeedKept, NeedList
 from athena.errors import ApiError
 from athena.needs import lifecycle
+from athena.offloop import body_of
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -28,23 +28,23 @@ async def _body(request: Request) -> dict[str, Any]:
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def needs(request: Request) -> Response:
+    def needs(request: Request) -> Response:
         if request.method == "GET":
-            listed: NeedList = {"needs": await run_in_threadpool(lifecycle.listed, daemon)}
+            listed: NeedList = {"needs": lifecycle.listed(daemon)}
             return JSONResponse(listed)
-        body = await _body(request)
-        need = await run_in_threadpool(lifecycle.start, daemon, body.get("text"), body.get("title"))
+        body = body_of(_body, request)
+        need = lifecycle.start(daemon, body.get("text"), body.get("title"))
         made: NeedAnswer = {"need": need}
         return JSONResponse(made, status_code=201)
 
-    async def need(request: Request) -> Response:
-        await run_in_threadpool(lifecycle.forget, daemon, request.path_params["id"])
+    def need(request: Request) -> Response:
+        lifecycle.forget(daemon, request.path_params["id"])
         gone: NeedForgotten = {"ok": True}
         return JSONResponse(gone)
 
-    async def keep(request: Request) -> Response:
-        body = await _body(request)
-        space = await run_in_threadpool(lifecycle.keep, daemon, request.path_params["id"], body)
+    def keep(request: Request) -> Response:
+        body = body_of(_body, request)
+        space = lifecycle.keep(daemon, request.path_params["id"], body)
         kept: NeedKept = {"space": space}
         return JSONResponse(kept)
 

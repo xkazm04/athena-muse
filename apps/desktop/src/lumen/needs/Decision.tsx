@@ -10,7 +10,7 @@
 // is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
 // package owns this file.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
@@ -143,6 +143,9 @@ export function stepsOf(asks: readonly ShapeAsk[], reopened: string | null, keep
  *  none stands half under the pager (UI night, critic: the next option sliced under the pager). */
 const WHOLE = ".lm-dc__said, .lm-dc__done > *, .lm-dc-q__head, .lm-dc-q__why, .lm-dc-opts > *, .lm-dc-q__thread > *, .lm-dc-q__own, .lm-dc__foot";
 
+/** Her words in the panel grew as they came: it fits its foot to a whole line again. */
+export const WordsGrew = createContext<() => void>(() => undefined);
+
 export function Decision(props: DecisionProps): ReactNode {
   const { asks, draft, words, foot, autoFocus, onClose, onSend, disabled, keepDeclined = false, place = "centre" } = props;
   const ref = useRef<HTMLElement>(null);
@@ -152,7 +155,11 @@ export function Decision(props: DecisionProps): ReactNode {
   const [reopened, setReopened] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [at, setAt] = useState<string | null>(null);
-  useWholeEnd(body, [at, reopened, picked, words, asks], WHOLE);
+  const fit = useWholeEnd(body, [at, reopened, picked, words, asks], WHOLE);
+  const grew = useCallback(() => {
+    fit();
+    if (body.current) body.current.scrollTop = 0;
+  }, [fit]);
   // the open question's options get the panel's height first: when they would run past its foot, her
   // words above it stand as their first sentence, whole, "Read all" under it (UI night, critic: the
   // sale's panel showed no option of its open question; the café's only the first). It never opens
@@ -245,7 +252,11 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div ref={body} className="lm-dc__body">
-        {words ? <Words lead={current ? (tight ? props.brief : props.lead) : undefined}>{words}</Words> : null}
+        {words ? (
+          <WordsGrew.Provider value={grew}>
+            <Words lead={current ? (tight ? props.brief : props.lead) : undefined}>{words}</Words>
+          </WordsGrew.Provider>
+        ) : null}
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
             {folded.map((ask) => (

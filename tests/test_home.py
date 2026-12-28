@@ -486,7 +486,7 @@ def test_a_failure_that_was_mended_is_not_told_beside_what_holds_it_now(at_home:
 def test_every_signature_that_was_done_is_told_and_nothing_else(at_home: Home) -> None:
     h = at_home
     space = h.project()
-    label = said("runs.merge_card", goal="The first page", branch="main")
+    label = said("runs.merge_card", goal="The first page")
     for hours, words in ((30, "Before"), (2, label), (1, "The brief")):
         with h.ago(hours=hours):
             h.sign(h.card(space, words))
@@ -496,7 +496,7 @@ def test_every_signature_that_was_done_is_told_and_nothing_else(at_home: Home) -
     signed = [m for m in h.view(h.at(hours=-6))["done"] if m["kind"] == "signed"]
     assert [(m["title"], m["at"]) for m in signed] == [
         ("The brief", h.at(hours=-1)),
-        ('Merge "The first page" into main', h.at(hours=-2)),
+        ('A finished piece: "The first page"', h.at(hours=-2)),
     ]
     assert signed[1]["title_code"]["code"] == "runs.merge_card" and "title_code" not in signed[0]
 
@@ -824,7 +824,7 @@ def _full(h: Home, name: str, *, twin: bool = True) -> str:
         h.request(space, "a quote", h.at(days=-2))
         h.event(space, "The viewing", h.at(days=1))
         h.said(space, "What is open?")
-        h.sign(h.card(space, said("runs.merge_card", goal="It", branch="main")))
+        h.sign(h.card(space, said("runs.merge_card", goal="It")))
         h.receipt(space)
         h.worked(space, "g1", "review")
         h.ran(h.routine(space, "Finds"), new=2)
@@ -853,6 +853,7 @@ def test_reading_home_writes_nothing(at_home: Home) -> None:
 
 def test_the_page_costs_the_same_at_6_and_at_40_projects(at_home: Home) -> None:
     def cost() -> tuple[int, int]:
+        at_home.view()  # the days that are over are counted
         with selects(at_home.daemon.store.db) as seen:
             view = at_home.view()
         return len(seen), view["waits_total"]

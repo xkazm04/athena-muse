@@ -39,7 +39,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Protocol, cast
 
-from athena import regions
+from athena import copies, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
@@ -72,15 +72,23 @@ from athena.records.kinds import (
     older_key,
     validate,
 )
-from athena.store import Store, readable
+from athena.store import RECORD_OPEN, Store, readable
 
 log = logging.getLogger(__name__)
 
-#: The batch open on this call, if any: the Records it belongs to and, per project, how many revisions
-#: of each kind were appended inside it.
-_BATCH: ContextVar[tuple[Records, dict[str, dict[StoredKind, int]]] | None] = ContextVar(
-    "athena_records_batch", default=None
-)
+
+class _Pending:
+    """What a batch appended so far."""
+
+    def __init__(self) -> None:
+        #: Per project, how many revisions of each kind.
+        self.kinds: dict[str, dict[StoredKind, int]] = {}
+        #: Per project and kind, how many records there were before its first change, and are after its last.
+        self.counts: dict[tuple[str, RecordKind], tuple[int, int]] = {}
+
+
+#: The batch open on this call, if any: the Records it belongs to and what it holds.
+_BATCH: ContextVar[tuple[Records, _Pending] | None] = ContextVar("athena_records_batch", default=None)
 
 RECORD_PREFIX = "rec_"
 _BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon", "member")
@@ -201,27 +209,48 @@ class Records:
     @contextmanager
     def batch(self) -> Iterator[None]:
         """Every revision appended inside tells the windows once per project when the block ends, raise
-        or not (what was appended stays appended). A batch inside a batch joins the outer one."""
+        or not (what was appended stays appended), and the report's trigger hears each kind once, so a page
+        is composed over all of it and not over the first. A batch inside a batch joins the outer one."""
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
             yield
             return
-        pending: dict[str, dict[StoredKind, int]] = {}
+        pending = _Pending()
         token = _BATCH.set((self, pending))
         try:
             yield
         finally:
             _BATCH.reset(token)
-            for space_id, kinds in pending.items():
+            for space_id, kinds in pending.kinds.items():
                 self._publish(space_id, kinds)
+            for (space_id, kind), (before, after) in pending.counts.items():
+                if before != after:
+                    self._tell_change(space_id, kind, before, after)
 
     def _appended(self, space_id: str, kind: RecordKind) -> None:
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
-            kinds = open_now[1].setdefault(space_id, {})
+            kinds = open_now[1].kinds.setdefault(space_id, {})
             kinds[kind] = kinds.get(kind, 0) + 1
             return
         self._publish(space_id, {kind: 1})
+
+    def _changed(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        """A kind holds more or fewer records: told now, or once at the end of an open batch."""
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            counts = open_now[1].counts
+            counts[space_id, kind] = (counts.get((space_id, kind), (before, after))[0], after)
+            return
+        self._tell_change(space_id, kind, before, after)
+
+    def _tell_change(self, space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        if self.on_change is None:
+            return
+        try:
+            self.on_change(space_id, kind, before, after)
+        except Exception:  # the report's trigger never fails what was written
+            log.exception("records.on_change failed for %s %s", space_id, kind)
 
     def _publish(self, space_id: str, kinds: dict[StoredKind, int]) -> None:
         if not kinds:
@@ -350,11 +379,8 @@ class Records:
                 ),
             )
         self._appended(space_id, kind)
-        if latest is None and self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before + 1)
-            except Exception:  # the report's trigger never fails a put
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        if latest is None:
+            self._changed(space_id, kind, before, before + 1)
         return self.get(record_id)
 
     def put_own(
@@ -398,7 +424,7 @@ class Records:
                 )
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
-            kinds = open_now[1].setdefault(space_id, {})
+            kinds = open_now[1].kinds.setdefault(space_id, {})
             kinds["own"] = kinds.get("own", 0) + len(rows)
         else:
             self._publish(space_id, {"own": len(rows)})
@@ -532,29 +558,37 @@ class Records:
             "SELECT r.* FROM records r JOIN ("
             f"  SELECT kind, key, MAX(rev) AS rev FROM records WHERE {' AND '.join(where)} GROUP BY kind, key"
             ") m ON r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "WHERE r.space_id = ? ORDER BY r.rowid DESC LIMIT ?",
-            (*params, space_id, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
+            f"WHERE {' AND '.join(f'r.{w}' for w in where)} ORDER BY r.rowid DESC LIMIT ?",
+            (*params, *params, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
         )
         return [_item(r) for r in rows]
 
-    def open_everywhere(self, kinds: tuple[RecordKind, ...]) -> list[RecordItem]:
+    def open_everywhere(
+        self, kinds: tuple[RecordKind, ...], due_by: str = "", begins_from: str = ""
+    ) -> list[RecordItem]:
         """The latest revision of every key of these kinds that is still open (its status `open`; an event's,
         not cancelled), in every project that keeps the kind, in one read (ADR 0061): what the project list
-        counts as overdue, and what Home says is coming. Like `every`, never a wire answer. One whose row
-        cannot be read is left out and logged."""
+        counts as overdue, and what Home says is coming. With `due_by` (YYYY-MM-DD), without what is due or
+        begins on a later day; with `begins_from`, without an event that began on an earlier one. Like
+        `every`, never a wire answer. One whose row cannot be read is left out and logged."""
         marks = ",".join("?" * len(kinds))
-        status = "json_extract(r.body, '$.status')"
+        day = "json_extract(body, CASE kind WHEN 'event' THEN '$.starts_at' ELSE '$.due' END)"
         rows = self._store.query(
-            "SELECT r.* FROM records r JOIN ("
-            f"  SELECT space_id, kind, key, MAX(rev) AS rev FROM records WHERE kind IN ({marks})"
-            "  GROUP BY space_id, kind, key"
-            ") m ON r.space_id = m.space_id AND r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
-            "JOIN spaces s ON s.id = r.space_id "
-            f"WHERE CASE WHEN json_valid(r.body) THEN {status} = 'open' OR (r.kind = 'event' AND"
-            f" COALESCE({status}, '') != 'cancelled') ELSE 1 END AND EXISTS "
-            "(SELECT 1 FROM json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
-            " WHERE k.value = r.kind)",
-            tuple(check_kind(k) for k in kinds),
+            "SELECT * FROM (SELECT * FROM records"
+            f" WHERE {RECORD_OPEN} AND kind IN ({marks})"
+            f" AND CASE WHEN json_valid(body) AND ? != '' THEN {day} < ? AND (kind != 'event' OR {day} >= ?)"
+            f" OR {day} NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' ELSE 1 END) r"
+            " WHERE NOT EXISTS (SELECT 1 FROM records n WHERE n.space_id = r.space_id AND n.kind = r.kind"
+            " AND n.key = r.key AND n.rev > r.rev)"
+            " AND EXISTS (SELECT 1 FROM spaces s,"
+            " json_each(CASE WHEN json_valid(s.kinds) THEN s.kinds ELSE '[]' END) k"
+            " WHERE s.id = r.space_id AND k.value = r.kind)",
+            (
+                *(check_kind(k) for k in kinds),
+                due_by,
+                due_by + "~",
+                begins_from,
+            ),  # "~": after any time of that day
         )
         return readable("a dated record", rows, _item)
 
@@ -700,7 +734,10 @@ class Records:
                     self.on_removed(space_id, kind, key)
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
+            if gone:
+                copies.owe(self._store.data)
         if gone:
+            self._store.gone_for_good()  # the log and the copies held its words too
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
                 self._events.publish(
@@ -714,11 +751,8 @@ class Records:
                     }
                 )
         for kind in shared:
-            if after[kind] != before[kind] and self.on_change is not None:
-                try:
-                    self.on_change(space_id, kind, before[kind], after[kind])
-                except Exception:  # the report's trigger never fails the person's act
-                    log.exception("records.on_change failed for %s %s", space_id, kind)
+            if after[kind] != before[kind]:
+                self._changed(space_id, kind, before[kind], after[kind])
         return gone
 
     def remove(self, record_id: str) -> RecordItem:
@@ -744,12 +778,13 @@ class Records:
         if not gone:
             return False
         self._appended(space_id, kind)
-        if self.on_change is not None:
-            try:
-                self.on_change(space_id, kind, before, before - 1)
-            except Exception:  # the report's trigger never fails the person's act
-                log.exception("records.on_change failed for %s %s", space_id, kind)
+        self._changed(space_id, kind, before, before - 1)
         return True
+
+    def written(self, space_id: str) -> int:
+        """A number that grows with every revision written to the project, also inside an open batch."""
+        rows = self._store.query("SELECT MAX(rowid) AS n FROM records WHERE space_id = ?", (space_id,))
+        return int(rows[0]["n"] or 0)
 
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""

@@ -45,6 +45,8 @@ export function quietStage(first: Light) {
   const stage = {
     goals,
     parts,
+    /** False: nobody can be drawn here. */
+    card: true,
     /** Forms whose files cannot be had. */
     missing: new Set<AthenaForm>(),
     /** Who stood there, one after the other. */
@@ -76,7 +78,7 @@ export function quietStage(first: Light) {
     },
     fetch: async () => {},
     async have(who: AthenaForm) {
-      if (stage.missing.has(who)) throw new Error(`${who} cannot be had`);
+      if (!stage.card || stage.missing.has(who)) throw new Error(`${who} cannot be had`);
     },
     wear(who: AthenaForm) {
       form = who;

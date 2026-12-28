@@ -11,7 +11,8 @@ const QUOTED = /(^|\/)reference\//;
 const MACHINE = /\b[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}[\w.-]+|(?<![\w.}~-])(\/[a-z])?\/Users\/[\w.-]+|(?<![\w.}~-])\/home\/[a-z_][\w.-]*\//;
 
 const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8", maxBuffer: 1 << 26 });
-const files = [...new Set(listed.split("\0"))].filter((f) => f && existsSync(f)); // a deleted file is listed until it is committed
+// A deleted file is listed until it is committed, and another working copy inside this one as one folder ("x/").
+const files = [...new Set(listed.split("\0"))].filter((f) => f && !f.endsWith("/") && existsSync(f));
 
 const bad = [];
 let pages = 0;

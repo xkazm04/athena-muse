@@ -3,7 +3,7 @@
 // a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
 // the threads, the floating reply and the trusted frame.
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent } from "react";
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -24,9 +24,11 @@ import { attach, clearThreads, rest } from "./attention";
 import { Bar } from "./Bar";
 import { Dock, type AskHandle } from "./Dock";
 import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
+import { PageGuard } from "./PageGuard";
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
+import { ClosingAsk } from "../standing/Closing";
 import { WindowControls } from "./WindowControls";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { leaveTurn, useTurn } from "./turn";
@@ -124,9 +126,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   // The page that is shown: the one asked for, once the one before it has been taken leave of (lumen/motion).
   const stageRef = useRef<HTMLElement>(null);
   const route = usePassage(asked, stageRef);
-  const spaces = useMain((s) => s.spaces);
   const spacesLoad = useMain((s) => s.spacesLoad);
-  const active = useMain((s) => s.active);
+  const noProjects = useMain((s) => s.spacesLoad === "ready" && !s.spaces.length);
   const navigate = useMain((s) => s.navigate);
   const waitingCount = useMain((s) => s.waiting.length);
   useLightBy(useMain((s) => s.settings?.look?.light_by));
@@ -136,6 +137,9 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
+  // She is made for the first page that has a seat for her, and never twice (ADR 0116).
+  const [made, setMade] = useState(!setup);
+  if (!made && !setup) setMade(true);
   // Settings (`#settings/<item>`) is a place of its own: no project, the item as its step.
   const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
@@ -147,9 +151,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const place = placeOf(route);
   const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : null;
   // A need not kept yet stands on the Use stage like a project, but is in none of the projects' lists.
-  const needs = useNeeds((s) => s.needs);
   const needsLoad = useNeeds((s) => s.load);
-  const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? needs.find((s) => s.id === id) ?? null) : null;
+  // The one project, never the list: a change in any other draws nothing here.
+  const known = useMain((s) => (id ? s.spaces.find((p) => p.id === id) : undefined));
+  const need = useNeeds((s) => (id && !known ? s.needs.find((n) => n.id === id) : undefined));
+  const project: SpaceSummary | null = known ?? need ?? null;
   // What belongs to a project stays with it: her words wait there (words.ts), and its open sheet closes on
   // the way to anywhere else.
   const here = id ?? null;
@@ -175,11 +181,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
   // `#lumen` opens the active project, else the first; the address then names it.
+  const unnamed = route.view === "lumen" && !route.id;
+  const pick = useMain((s) => (unnamed && s.spacesLoad === "ready" ? (s.spaces.find((p) => p.id === s.active) ?? s.spaces[0])?.id : undefined));
   useEffect(() => {
-    if (route.view !== "lumen" || route.id || spacesLoad !== "ready" || !spaces.length) return;
-    const pick = spaces.find((s) => s.id === active) ?? spaces[0]!;
-    navigate(lumenRoute(pick.id));
-  }, [route, spacesLoad, spaces, active, navigate]);
+    if (pick) navigate(lumenRoute(pick));
+  }, [pick, navigate]);
 
   // The locale on the root (lang, dir), from the person's choice.
   useEffect(() => {
@@ -254,7 +260,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   useEffect(() => void closePop(), [home]);
   // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
   // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
-  const reply = home ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
+  // Her own page has no dock, and so no corner: there they float.
+  const reply = home || (stage === "avatar" && prefs.reply === "corner") ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
     () => ({ project, phase, stage, step, palette, locale, reply }),
     [project, phase, stage, step, palette, locale, reply],
@@ -318,7 +325,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         ? { kicker: [t("pages.twins")], title: t("shell.reading") }
     : project
       ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
-      : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
+      : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : noProjects ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
@@ -337,7 +344,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         data-home={home}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
-        // and the light of her form instead (ADR 0122).
+        // and the light of her form instead (ADR 0127).
         // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
         {...wornBy(project?.character)}
@@ -376,15 +383,17 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <ShownRouteProvider value={route}>
-                <Page Stage={Stage} {...props} />
+                <PageGuard of={`${stageId}${step ?? ""}:${home ?? ""}`} home={stage === "home"}>
+                  <Page Stage={Stage} {...props} />
+                </PageGuard>
               </ShownRouteProvider>
             ) : (
-              <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
+              <Elsewhere missing={missing} none={noProjects} problem={useMain.getState().spacesProblem} />
             )}
           </div>
         </main>
-        {/* she is in every place but the setup, which has her own mark on it */}
-        {setup ? null : <Her palette={project?.character?.palette ?? palette} />}
+        {/* she is in every place but the setup, which has her own mark on it: there she has no seat, and is kept */}
+        {made ? <Her palette={project?.character?.palette ?? palette} /> : null}
         <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
           <defs>
             <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">
@@ -407,6 +416,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
         {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
         <Sheet key={`sheet:${locale}`} project={project} />
+        <ClosingAsk key={`closing:${locale}`} />
         <div className="lm-grain" aria-hidden="true" />
         <WindowControls />
       </div>

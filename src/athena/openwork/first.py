@@ -258,7 +258,7 @@ def _messages(now: dict[str, Any], repo: reader.Repo | None, words: str | None) 
         parts = [f"Folder: {repo.name}", *parts, "Last commits:", wrap_untrusted(commits, "commits")]
         for doc in repo.docs:
             if doc.kind in READ_KINDS:
-                parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
+                parts += [f"\nFile {doc.named}:", wrap_untrusted(doc.text, "file")]
     system = (_idea_rules if repo is None else _rules)(len(now["features"]))
     if words is not None:
         system = f"{system}\n\n{words}"

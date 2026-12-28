@@ -89,4 +89,4 @@ marks the turn as one that read outside words, as `record_list` does. `record_pu
   of the 105 kept sets of the study that can be read), and every value a rule counts with may be filled in.
 - The simulated engine answers with the kept project.
 
-The decision behind it: [NEXT-ow](../adr/NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md).
+The decision behind it: [0136](../adr/0136-a-project-keeps-kinds-of-its-own-as-data.md).

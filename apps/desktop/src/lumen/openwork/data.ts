@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import type { AgentRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
+import type { AgentRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting, Versions } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useRead, type Load } from "../places/load";
@@ -108,6 +108,29 @@ export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
     const timer = setTimeout(reload, RUNNING_EVERY_MS);
     return () => clearTimeout(timer);
   }, [load, reload]);
+  return [load, reload];
+}
+
+/** One read for all who ask at once: the sheet's rows and its offers. */
+const asking = new Map<string, Promise<Versions>>();
+function askVersions(id: string): Promise<Versions> {
+  const under = asking.get(id);
+  if (under) return under;
+  const asked = api.versions(id).finally(() => asking.delete(id));
+  asking.set(id, asked);
+  return asked;
+}
+
+/** The versions of a project's folder, read again whenever the project changes; `on` false reads nothing. */
+export function useVersions(id: string, updated = "", on = true): [Load<Versions>, () => void] {
+  const change = useChange(id, updated);
+  const [load, reload] = useRead<Versions>(() => askVersions(id), `versions:${id}`, t("openwork.versions.problem"), on);
+  const seen = useRef(change);
+  useEffect(() => {
+    if (seen.current === change) return;
+    seen.current = change;
+    reload();
+  }, [change, reload]);
   return [load, reload];
 }
 

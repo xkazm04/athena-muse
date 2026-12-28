@@ -155,6 +155,7 @@ class Daemon:
         daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         needs.sweep(daemon)  # LIFECYCLE.md §4: needs left past their days are erased
+        store.good_start()  # ADR 0134: how long the copy from before an upgrade is kept
         return daemon
 
     def active_space(self) -> str:

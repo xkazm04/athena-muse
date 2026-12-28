@@ -8,7 +8,7 @@ filed (`named`), and signing lays only those over the record as it is then (ADR 
 in plain words when the project keeps no records, or not that kind.
 The tools are offered only in a project that keeps at least one kind.
 
-In a project that keeps kinds of its own `page_tell` stands beside them (ADR NEXT-ow): one sentence, told as
+In a project that keeps kinds of its own `page_tell` stands beside them (ADR 0136): one sentence, told as
 if it were typed under the page. No other tool writes an own record.
 """
 

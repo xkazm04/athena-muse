@@ -7,13 +7,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.contracts import ROUTES, Routine, RoutineRemoved, StandingView
 from athena.errors import ApiError
+from athena.offloop import body_of
 from athena.standing import awake, backstop, night, schedules, since
 
 if TYPE_CHECKING:
@@ -50,30 +50,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         part(daemon, agree)
         return view()
 
-    async def space_schedules(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(await run_in_threadpool(add, request.path_params["id"], body))
+    def space_schedules(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(add(request.path_params["id"], body))
 
-    async def space_seen(request: Request) -> Response:
-        until = (await _body(request)).get("until") if await request.body() else None
-        return JSONResponse(await run_in_threadpool(since.seen, daemon, request.path_params["id"], until))
+    def space_seen(request: Request) -> Response:
+        until = body_of(_body, request).get("until") if body_of(request.body) else None
+        return JSONResponse(since.seen(daemon, request.path_params["id"], until))
 
-    async def space_since(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(since.since, daemon, request.path_params["id"]))
+    def space_since(request: Request) -> Response:
+        return JSONResponse(since.since(daemon, request.path_params["id"]))
 
-    async def standing(_: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(view))
+    def standing(_: Request) -> Response:
+        return JSONResponse(view())
 
-    async def standing_backstop(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(await run_in_threadpool(answered, backstop.answer, body.get("agree")))
+    def standing_backstop(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(answered(backstop.answer, body.get("agree")))
 
-    async def standing_awake(request: Request) -> Response:
-        body = await _body(request)
-        return JSONResponse(await run_in_threadpool(answered, awake.answer, body.get("agree")))
+    def standing_awake(request: Request) -> Response:
+        body = body_of(_body, request)
+        return JSONResponse(answered(awake.answer, body.get("agree")))
 
-    async def routine_remove(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(removed, request.path_params["id"]))
+    def routine_remove(request: Request) -> Response:
+        return JSONResponse(removed(request.path_params["id"]))
 
     return [
         Route(ROUTES["space_schedules"], space_schedules, methods=["POST"]),

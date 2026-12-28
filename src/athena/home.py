@@ -14,6 +14,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from weakref import WeakKeyDictionary
 
 from athena import clock, pending, spoken
 from athena.busy import Chat
@@ -47,7 +48,7 @@ from athena.routines.store import Marked, Standing
 from athena.runs.store import Run, RunTable
 from athena.standing import night
 from athena.standing import since as changes
-from athena.store import readable
+from athena.store import Store, readable
 from athena.twins.setup import name_of
 
 if TYPE_CHECKING:
@@ -109,7 +110,7 @@ def view(daemon: Daemon, since: str | None = None, seen: str | None = None) -> H
             spaces=_spaces(daemon),
             routines={r["id"]: (r["space_id"], r["name"]) for r in routines},
             runs=RunTable(daemon.store).lately(start),
-            stand=pending.everywhere(daemon),
+            stand=pending.everywhere(daemon, now, now + timedelta(days=HOME_NEXT_DAYS)),
             them=_THEM | {daemon.settings.person()["name"].casefold()},
         )
         waits, done, going, coming = _waits(look), _done(look), _going(look), _next(look)
@@ -535,13 +536,47 @@ GROUP BY space_id, n ORDER BY space_id, n DESC
 """
 
 
+#: What there is of the days that are over: how much `DAYS` counts, and which rows. It is read from the same
+#: indexes and no row is made of it, so it costs a small part of what counting the days again does.
+OVER = """
+SELECT COUNT(*) AS n, TOTAL(rowid) AS sum FROM turns WHERE created >= ?1 AND created < ?2
+UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM records WHERE created >= ?1 AND created < ?2
+UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM receipts WHERE at >= ?1 AND at < ?2 AND outcome = 'ok'
+UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM agent_runs WHERE started >= ?1 AND started < ?2
+UNION ALL SELECT COUNT(*), TOTAL(rowid) FROM lab_rounds WHERE created >= ?1 AND created < ?2
+  AND source NOT IN ('draft', 'page')
+"""
+
+type _Counted = list[tuple[str, int, int]]  # the space, how many days before the last one, how much
+#: The days that were over when they were last counted, for each store, and what there was of them then.
+_over: WeakKeyDictionary[Store, tuple[object, _Counted]] = WeakKeyDictionary()
+
+
+def _count(store: Store, days: list[list[int | str]]) -> _Counted:
+    return [(r["space_id"], int(r["n"]), int(r["much"])) for r in store.query(DAYS, (json.dumps(days),))]
+
+
+def _days_over(store: Store, days: list[list[int | str]]) -> _Counted:
+    """The days before the last one. Nothing is done on them any more, so they are counted again only when
+    the day turned, or something of them went, came from elsewhere, or went through after all."""
+    first, end = str(days[-1][1]), str(days[0][2])
+    there = (first, end, [tuple(r) for r in store.query(OVER, (first, end))])
+    kept = _over.get(store)
+    if kept is None or kept[0] != there:
+        kept = _over[store] = (there, _count(store, days))
+    return kept[1]
+
+
 def _days(look: _Look) -> HomeDays:
     last = compute.local_day(look.now)
     begins = [compute.day_begins(last - timedelta(days=n)) for n in range(HOME_DAYS)]
     ends = [compute.day_begins(last + timedelta(days=1)), *begins]
-    days = [[n, clock.iso(a), clock.iso(b)] for n, (a, b) in enumerate(zip(begins, ends, strict=False))]
+    days: list[list[int | str]] = [
+        [n, clock.iso(a), clock.iso(b)] for n, (a, b) in enumerate(zip(begins, ends, strict=False))
+    ]
     out: dict[str, list[list[int]]] = {}
-    for r in look.daemon.store.query(DAYS, (json.dumps(days),)):
-        if r["space_id"] in look.spaces:
-            out.setdefault(r["space_id"], []).append([int(r["n"]), int(r["much"])])
+    store = look.daemon.store
+    for space_id, n, much in _days_over(store, days[1:]) + _count(store, days[:1]):  # the oldest first
+        if space_id in look.spaces:
+            out.setdefault(space_id, []).append([n, much])
     return {"until": last.isoformat(), "spaces": out}

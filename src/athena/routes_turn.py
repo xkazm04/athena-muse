@@ -10,7 +10,6 @@ from contextlib import aclosing
 from typing import Any
 
 import httpx
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -22,6 +21,7 @@ from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
 from athena.engine import EngineError, cli
 from athena.errors import ApiError
 from athena.keys import PROVIDERS, KeyStore
+from athena.offloop import body_of
 from athena.turn import execute, run_turn
 
 # Tests inject a mock transport here; the engine is built per request so it is read each time.
@@ -64,22 +64,22 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.events.publish({"type": "engine", "status": status})
         return status
 
-    async def get_engine(_: Request) -> Response:
+    def get_engine(_: Request) -> Response:
         return JSONResponse(current())
 
-    async def engine_key(request: Request) -> Response:
+    def engine_key(request: Request) -> Response:
         # One sealed key per provider (ADR 0033 as amended); Meta's when none is named.
         if request.method == "DELETE":
             keys.delete(_provider(request.query_params.get("provider", "meta")))
         else:
-            data = await _body(request)
+            data = body_of(_body, request)
             key = data.get("key")
             if not isinstance(key, str):
                 raise ApiError("bad_request", "send the key as text")
             keys.save(key, _provider(data.get("provider", "meta")))
         return JSONResponse(announce())
 
-    async def probe(_: Request) -> Response:
+    def probe(_: Request) -> Response:
         cli.look_again()  # pressing Check is how a program just installed is found at once
         # Which engine was tried comes from the one choice function, even when building it failed.
         engine_id: EngineId | None
@@ -89,7 +89,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             engine_id = None
         try:
             engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
-            result = await run_in_threadpool(engine.probe)  # a CLI engine's probe takes seconds
+            result = engine.probe()  # a CLI engine's probe takes seconds
             model = result.get("model", engine.model)
         except EngineError as e:
             result = {"ok": False, "error": e.reason}
@@ -109,8 +109,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.ledger.record(**row)
         return JSONResponse(result)
 
-    async def run(request: Request) -> Response:
-        data = await _body(request)
+    def run(request: Request) -> Response:
+        data = body_of(_body, request)
         text, space_id = data.get("text"), data.get("space_id", "")
         if not isinstance(text, str) or not isinstance(space_id, str):
             raise ApiError("bad_request", "send text and space_id as strings")
@@ -134,7 +134,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
 
-    async def stop_turn(request: Request) -> Response:
+    def stop_turn(request: Request) -> Response:
         turn_id = request.path_params["id"]
         stopped: TurnStopped = {"turn_id": turn_id, "stopped": daemon.turns.stop(turn_id)}
         return JSONResponse(stopped)

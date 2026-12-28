@@ -114,6 +114,7 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
         daemon.receipts.insert(receipt)
     answer: DevelopAnswer = {"path": path, "space": daemon.spaces.get(space_id), "kept": kept}
     if path != "grow":
+        daemon.store.gone_for_good()  # what closing removed was in the log and the copies too
         lines = close.revoke(daemon, h)
         answer["retention"] = retention.statement(daemon, space_id, lines)
     if book is not None:

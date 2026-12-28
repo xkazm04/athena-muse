@@ -41,7 +41,7 @@ project is for, the critical features to deliver, how to approach the work, what
 installed, which commands check it, how much she may decide at night (picks, approves, written), which agents (Claude Code, Codex), and how runs
 are contained (none or sandbox). Choosing none asks one more question, the consent, which names the
 consequence: without a sandbox the agent, setup and tests run as the person and can do anything the person
-can on the computer, approving their own merge included. **Only the person's own pick agrees**: not "Decide
+can on the computer, approving their own work included. **Only the person's own pick agrees**: not "Decide
 for me", not "Not sure", not words typed in.
 A command too long for its option's label stands whole on the option's second line, and the signature
 lists every command whole, one to a line, setup before checks.
@@ -100,16 +100,58 @@ should I do next?" without it, she said she had only the brief and put the secon
 
 ## The work view
 
-Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
+The panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
 the handle or with the arrow keys; goals under them with their status and what can be done next),
 **Tonight** (what the night host would work on, and the night's hours and count, both changed there),
-**Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
-its consent, agents, setup, checks). Detail opens in place. Until a version can start runs, Runs says
+**Versions** (below), **Runs** and **How she works** (autonomy, containment and its consent, agents, setup,
+checks), which leads to **Your plans** (what is left, from `GET /usage`; off the overview, since the
+versions stand there). Detail opens in place. Until a version can start runs, Runs says
 "Not available yet". While unsandboxed runs are off (the default), Runs and Tonight say that no run starts
 and offer the way into How she works, where the consent is; with runs on and no goal queued, Runs says how
 a goal gets to Run now. An open-ended project is worked on, not delivered, so while it is active its
 stepper has no Develop step, nor has its onboarding; its own page offers the way there, to deliver and then
 archive it.
+
+## Versions
+
+What a person keeps, looks at and goes back to ([ADR 0133](../adr/0133-a-version-is-what-went-in-and-going-back-makes-a-new-one.md),
+`athena.openwork.versions`). `GET /spaces/{id}/versions` lists them, the newest first and at most 100: number,
+day, what each brought in one sentence, and by whom (the person, Athena, another program). A folder that had a
+history of its own before Athena shows the day and the reason, and no number.
+
+- **Look** shows an earlier version in the same window and changes nothing: its files, texts and pictures, and a
+  page as a still picture (`lumen/openwork/still.ts`: its markup, styles and own pictures inside an SVG drawn as an
+  image, which runs no script and fetches nothing, so what its program would draw is not in it, and the look says
+  so). Under it stands what that version changed.
+- **Go back** (`POST`, `{act: "back", to}`) makes a new version with the files of that one. What is not in a version
+  yet is kept first, and the later versions stay. The roadmap's goals do not move.
+- **Keep my change** (`{act: "keep"}`) puts what the person changed by hand into a version of its own.
+- **Never kept, and never touched by going back**: keys, data files, what programs leave behind, new files over
+  20 MB, and what `.gitignore` names. The panel names those lying in the folder. A folder Athena makes has
+  `*.db` and `*.sqlite` in its `.gitignore`, and each run's brief asks for a line there for what a program writes
+  while somebody uses it.
+- **Pieces you left out** can be picked up again (`POST /runs/{id}/way`, `pick_up`): the piece waits for the
+  signature once more, which runs its checks again. No agent runs.
+
+A key's name is shown and what is in it never is, neither in Look nor in what changed.
+
+**When something stands in a piece's way** the sheet says it with what can be pressed, and the piece stays where it
+is until it is held again:
+
+| What the person meets | What they can press |
+| --- | --- |
+| "You changed index.html since version 12." | Keep my change; See what changed |
+| The piece and their version changed the same place | Build it again on your version; Leave it out |
+| A file of theirs where the piece brings one | Keep both (theirs becomes `notes-2.md`); Use the piece's (theirs is kept in a version first) |
+| Another program shows another state of the folder | Show the main one again |
+
+**Build it again** leaves the piece out and starts its goal on the person's version, now or, when nothing can
+start, as the next one, with the reason. The brief names the lines the person changed where the piece had changed
+them too (at most 30 places, a key's look-alikes blacked out) and that they stay. When the new piece is done Athena
+looks for those lines in it by rule; one that is gone is named on the card and on the run (`yours_gone`).
+
+The words of open work name nothing of git: version, piece, go back. Branch, commit and lines stand under
+**Details** (`openwork/versions.test.tsx` holds a list of git's words against the English catalog).
 
 ## Without a folder
 
@@ -152,7 +194,7 @@ The person's checkout is not touched and nothing is pushed.
 
 **While a run waits for the signature** its goal is tied to the merge: a roadmap change that would move or
 remove it is refused, no second run of it starts (it would begin without the first one's work), and the
-view offers **Open the merge** on the goal and on the run's line instead. A goal in review whose run is gone
+view offers **Open the finished piece** on the goal and on the run's line instead. A goal in review whose run is gone
 moves as any other. A card decided late changes the goal only while it still stands in review and no other
 run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
 to proposed. A failed goal can be marked done by hand.
@@ -227,7 +269,8 @@ merge. No answer is carried past a program of the run, a wait or a change of Ath
 half of a checked merge asks everything again. On 24 Dec 2026 (Windows, git 2.56) a run with one check
 started 18 git processes up to its card (23 before), its merge 12 (17), and a merge whose result is checked
 first 25 (35). On 26 Dec, the same way: 20 for a run that starts from another's work, 12 for its merge right
-after that one's, and 17 to take it off that one's work when that is declined.
+after that one's, and 17 to take it off that one's work when that is declined. Since 28 Dec a merge asks three
+more, whether the piece is in, its branch removed and the version's number: 15, 15 and 28 (counted the same way).
 
 **Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch holds
 it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled at the
@@ -259,9 +302,11 @@ died. In the tests' own fake repository (two files, a check that starts Python o
 added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
 the setup again and the checks again.
 
-**The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
+**The merge** is a card (`run_merge`): "A finished piece", which version it becomes, what is new in the agent's
+words, what was tried, **Look at it**, **Leave it out** and **Hold to put it in**. Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
-the reason. Declining removes the working copy and keeps the branch.
+the reason and a way on ([Versions](#versions)). Declining removes the working copy and keeps the branch; the
+branch of a piece that went in is removed while it still stands where the run left it.
 
 **A branch that moved on is checked first.** When the merged files are the ones the run's checks ran on (the
 branch did not move, or only took in the work under this run), or the roadmap has no checks, the signature
@@ -366,7 +411,7 @@ Athena's.
 | --- | --- | --- |
 | `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
-| `adopt_file_kb` | 24 | how much of one file |
+| `adopt_file_kb` | 24 | how much of one file; one that is longer says so where it is named, to the person and to her |
 | `adopt_commits` | 30 | how many of the last commits |
 | `roadmap_draft_priorities` | 4 | priorities in a roadmap drafted for a kept need (1 to 8) |
 | `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |
@@ -507,6 +552,10 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 - `tests/test_runs_git_calls.py`: a run and both kinds of merge start no more git processes than a stated
   limit, and the joined questions answer as each did alone (a detached HEAD, a tag named like the branch, a
   merge or rebase under way, a commit or branch gone).
+- `tests/test_versions.py`: on real folders with the fake agent, each of the four refusals to its signature without
+  a git command, a line of the person's through "Build it again" and one that got lost, back and forward to the
+  same bytes, unsaved changes kept first, files that are never kept left alone, a folder without numbers, a piece
+  picked up again, a key never shown. `openwork/versions.test.tsx` and `still.test.ts`: the same in the window.
 - `tests/test_runs_continue.py`: going on with the branch merged in, a conflict and a commit gone, work kept
   through Stop, closing and a killed daemon, the brief's words, and what the roadmap refuses.
 - `tests/test_runs_cause.py`: the goal left where it was, the broken agent not started again that night in any
@@ -545,6 +594,8 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 
 - A real engine's onboarding (its one call and repair are tested on a fake).
 - A native folder picker.
+- A folder without a history of versions is still refused when it is adopted; she makes one only for an idea.
+- Look draws a page without its program. Going back does not set the roadmap's goals back.
 - Changing the folder of an adopted project, or adopting a folder into a project that exists.
 - Setup for other ecosystems (yarn, poetry, cargo, go): none is proposed; the person can type one. A git
   dependency fetched over the network fails in setup, since git's network transports are switched off in a

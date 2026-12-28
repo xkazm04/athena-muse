@@ -179,6 +179,7 @@ export const home = {
   "home.none.calm": "لا شيء بانتظارك.",
   "home.next": "التالي: {when}",
   "home.told": "قلت لي: {text}",
+  "home.outside": "خارج أي مشروع",
   "home.talk.all": "كل ما قلناه",
 
   "home.moments": "ما حدث وما هو قادم",

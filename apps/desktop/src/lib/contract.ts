@@ -1065,6 +1065,11 @@ export type Palette = "lumen" | "pearl" | "dune";
  */
 export type LightBy = "hand" | "clock";
 /**
+ * ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
+ * and goes by that. `full`, `light`: that much, whatever the computer.
+ */
+export type Effects = "auto" | "full" | "light";
+/**
  * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
  * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
  * form that is gone reads as the default.
@@ -1105,12 +1110,14 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
-  /** ADR 0122: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
+  /** ADR 0127: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
   accent?: number;
+  /** ADR 0120 */
+  effects: Effects;
 }
 
 /**
- * POST /settings/look: any of the seven; an omitted one keeps what is stored. `accent: "own"`
+ * POST /settings/look: any of the eight; an omitted one keeps what is stored. `accent: "own"`
  * gives the colour back to the palette.
  */
 export interface LookBody {
@@ -1121,6 +1128,7 @@ export interface LookBody {
   light_by?: LightBy;
   form?: AthenaForm;
   accent?: number | "own";
+  effects?: Effects;
 }
 /** Characters of the name Athena calls the person by. */
 export const PERSON_NAME_MAX = 40;
@@ -1544,7 +1552,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // a find (creator, track) runs at once, a put of any other kind files a card.
   record_list: "auto",
   record_put: "auto",
-  // A sentence told to the page of a project that keeps kinds of its own (ADR NEXT-ow), as if typed under
+  // A sentence told to the page of a project that keeps kinds of its own (ADR 0136), as if typed under
   // it. Offered only there; what it changes is one line of the page's changes, which Undo takes back.
   page_tell: "auto",
   // A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
@@ -1847,6 +1855,8 @@ export interface LedgerRow {
    * where the key changes only with the kinds that hold records, the pins or the brief.
    */
   tag?: string;
+  /** how hard the program was asked to think; omitted at its own default */
+  effort?: string;
 }
 
 /**
@@ -3383,6 +3393,7 @@ export interface Routine {
   asleep?: RoutineAsleep;
 }
 
+/** `GET /spaces/{id}/routines`: one project's. `GET /routines`: those of every project. */
 export interface RoutineList {
   routines: Routine[];
 }
@@ -3977,6 +3988,10 @@ export interface AgentRun {
   merging?: boolean;
   /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
+  /** Built again on the person's version: the files whose changes of theirs its agent was told to keep. */
+  yours?: string[];
+  /** Lines of theirs that its work no longer holds all the same, at most 5; omitted when all are there. */
+  yours_gone?: string[];
 }
 
 /**
@@ -4045,6 +4060,143 @@ export interface RunStartBody {
 /** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
 export interface RunAnswer {
   run: AgentRun;
+}
+/**
+ * What gets a finished piece on when something of the person's stands in its way (ADR 0133). `keep_both`:
+ * their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
+ * stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
+ * out waits for the signature again.
+ */
+export type RunWay = "keep_both" | "take_piece" | "again" | "pick_up";
+
+/** POST /runs/{id}/way. */
+export interface RunWayBody {
+  way: RunWay;
+}
+
+/** What an act came to, in plain words. */
+export interface Told {
+  said: string;
+  said_code: Phrase;
+}
+/**
+ * How a version came to be: the first one, a piece that was put in, what the person changed by hand, going
+ * back to an earlier one, or something another program wrote into the folder's history.
+ */
+export type VersionKind = "first" | "piece" | "kept" | "back" | "other";
+
+export interface Version {
+  id: string;
+  /** Its number; omitted in a folder that had a history of its own before, where a number could lie. */
+  n?: number;
+  at: string;
+  kind: VersionKind;
+  by: "you" | "athena" | "other";
+  /** a piece's goal, or what another program wrote as the reason */
+  title?: string;
+  /** what the person changed, the first few */
+  files?: string[];
+  /** and how many beside them */
+  more_files?: number;
+  /** the number it went back to */
+  back_to?: number;
+  /** when that one was made */
+  back_to_at?: string;
+}
+
+/** What the person changed by hand since the newest version. */
+export interface OwnChange {
+  /** the first few */
+  files: string[];
+  /** all of them */
+  n: number;
+}
+
+/** A finished piece the person left out: its work is still there to pick up. */
+export interface LeftOut {
+  run: string;
+  title: string;
+  at: string;
+}
+
+/** GET and POST /spaces/{id}/versions, the newest first. The first is the one the folder shows. */
+export interface Versions {
+  versions: Version[];
+  /** there are older ones than are listed */
+  more?: boolean;
+  own?: OwnChange;
+  /**
+   * Files that are never kept in a version (keys, a program's data, very large ones): the first few of
+   * those that are there and not kept. Going back does not touch them.
+   */
+  never_kept?: string[];
+  /**
+   * Another program shows a different state of the folder (`state`), or is in the middle of changing it
+   * (`busy`): nothing is kept or put in until that is over.
+   */
+  apart?: "state" | "busy";
+  left_out: LeftOut[];
+  /** what the act just asked for came to */
+  told?: Told;
+}
+
+/**
+ * POST /spaces/{id}/versions. `keep`: what the person changed becomes a version; `back`: to the version
+ * `to`, as a new one; `show`: the folder shows the project's main state again.
+ */
+export interface VersionsBody {
+  act: "keep" | "back" | "show";
+  to?: string;
+}
+
+export interface ChangedLines {
+  /** the line it stands at now */
+  at: number;
+  was: string[];
+  now: string[];
+}
+
+export interface FileChange {
+  path: string;
+  how: "new" | "gone" | "changed";
+  parts: ChangedLines[];
+  /** More changed than is shown, or it is no text (a picture), or its name says that it holds a key. */
+  unshown?: "more" | "no_text" | "key";
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}/changes: what a version changed against the one before. `version`
+ * may also be `own` (what the person changed since the newest) or a waiting run's id (what it brings).
+ */
+export interface VersionChanges {
+  files: FileChange[];
+  /** files beside them */
+  more?: number;
+}
+
+export interface VersionFile {
+  path: string;
+  kind: "page" | "text" | "picture" | "other";
+  size: number;
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}: the files of a version, or of a waiting run. Reading changes
+ * nothing in the folder.
+ */
+export interface VersionLook {
+  files: VersionFile[];
+  more?: number;
+}
+
+/** GET /spaces/{id}/versions/{version}/file?path=: one file as it was. */
+export interface VersionFileText {
+  path: string;
+  text?: string;
+  /** only its beginning is here */
+  cut?: boolean;
+  /** a picture, as a data address */
+  data?: string;
 }
 
 // === src/athena/contracts/buildup.py
@@ -4629,7 +4781,10 @@ export interface BuildUp {
   updated: string;
 }
 
-/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
+/**
+ * GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed).
+ * `?project=` keeps those that grow one project, or, with `none`, those that belong to none yet.
+ */
 export interface BuildUpList {
   buildups: BuildUp[];
 }
@@ -4997,26 +5152,58 @@ export interface DevelopAnswer {
 
 // === src/athena/contracts/consult.py
 // A question put to the strongest model of each maker the person has switched on. They advise; she builds.
+//
+// `ConsultSurface`, `ConsultSeat`, `ConsultSaid`, `Consult` and `Consults` are what the build brief fixed; each
+// field and type added since says so.
 
 export type ConsultSurface = "interview" | "lab";
+export type ConsultState = "asking" | "done" | "stopped";
+
+/** the person's own question to the others */
+export const CONSULT_WORDS_MAX = 600;
+/** What a seat picks when none of the answers is right. */
+export const CONSULT_NONE = "none";
 
 export interface ConsultSeat {
   engine: EngineId;
   model: string;
+  /** how hard it is asked to think, where its program takes that */
   effort?: string;
   can: boolean;
+  /** why it cannot be asked now */
   why_code?: Phrase;
+  /** added: whose model it is; the window names it (GPT, Claude, Muse) */
+  maker: KeyProvider;
+  /** added: the person switched this maker on */
+  on: boolean;
+  /** added: the maker Athena thinks with here, so never counted in `agree` */
+  same?: true;
+  /** added: what to know before it is asked (its plan is nearly used up) */
+  note_code?: Phrase;
 }
 
 export interface ConsultSaid {
   seat: ConsultSeat;
   state: "asked" | "said" | "failed" | "stopped";
+  /** an option's id, or CONSULT_NONE; the first one where several may be chosen */
   picks?: string;
+  /** added: every option it chose, on a question that takes several */
+  all_picks?: string[];
   because?: string;
   new_option?: string;
   warns?: string;
   came_of_it?: "taken" | "left";
   cost_usd?: number;
+  /** added: why it failed */
+  why_code?: Phrase;
+  /** added: how long it took */
+  ms?: number;
+}
+
+/** Added: one answer as the others were shown it, so a question changed since can still be read. */
+export interface ConsultOption {
+  id: string;
+  label: string;
 }
 
 export interface Consult {
@@ -5025,19 +5212,92 @@ export interface Consult {
   surface: ConsultSurface;
   ref: string;
   question: string;
-  state: "asking" | "done" | "stopped";
+  state: ConsultState;
   /** every word that left */
   sent: string;
   said: ConsultSaid[];
+  /** an option's id: how many independent seats chose it; counted by code */
   agree: Record<string, number>;
   started: string;
   simulated: boolean;
+  /** added */
+  options: ConsultOption[];
+  /** added: the person's own question, when they typed one */
+  own?: string;
+  /** added: the question was changed after they were asked */
+  earlier?: true;
 }
 /** Which seats there are and why the button is off, before anybody presses it. */
 export interface Consults {
   seats: ConsultSeat[];
   off_code?: Phrase;
+  /** the newest first */
   consults: Consult[];
+  /** added: the exact words a press would send now */
+  would_send?: string;
+}
+
+/**
+ * POST /consults. `question` is only what the person typed as a question of their own; everything else is
+ * read by the daemon from `ref`.
+ */
+export interface ConsultAskBody {
+  surface: ConsultSurface;
+  /** interview: `<build-up id>:<question id>` */
+  ref: string;
+  /** at most CONSULT_WORDS_MAX */
+  question?: string;
+}
+
+/** POST /consults/{id}/take: the person took a seat's own answer into their words, or left it. */
+export interface ConsultTakeBody {
+  seat: EngineId;
+  took: boolean;
+}
+
+/**
+ * Added: one maker in Settings and on the sheet of the first press: what was found here, and what the
+ * person allowed.
+ */
+export interface ConsultMaker {
+  maker: KeyProvider;
+  on: boolean;
+  /** the day the person allowed it */
+  since?: string;
+  /** the way it is, or would be, asked */
+  engine: EngineId;
+  model: string;
+  effort?: string;
+  /** on the person's plan; false: their key, billed for each call */
+  plan: boolean;
+  ready: boolean;
+  /** why it is not */
+  why_code?: Phrase;
+  /** ready as far as can be told: what its program does not say */
+  note_code?: Phrase;
+  /** the one command that installs its program or signs it in */
+  command?: string;
+  /** what else of this maker's may be asked; in Settings alone */
+  models?: string[];
+  efforts?: string[];
+  /** answers of its own the person took, and left */
+  taken: number;
+  left: number;
+}
+
+export interface ConsultMakers {
+  makers: ConsultMaker[];
+  off_code?: Phrase;
+}
+
+/**
+ * POST /consult/makers/{maker}. `on: true` is the person's consent, kept with its day. An empty `model`
+ * or `effort` goes back to Athena's own choice: the strongest, as hard as it can think.
+ */
+export interface ConsultMakerBody {
+  on?: boolean;
+  model?: string;
+  effort?: string;
 }
 
 // === src/athena/contracts/records.py
@@ -6362,8 +6622,14 @@ export interface OpeningAnswer {
   turn?: Turn;
 }
 
+/**
+ * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+ * before the one named. With earlier ones left it begins with a question.
+ */
 export interface TurnList {
   turns: Turn[];
+  /** Questions asked before the first of these turns; omitted when these are the first. */
+  earlier?: number;
 }
 
 /**
@@ -7581,7 +7847,8 @@ export interface FindsNotice {
  * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
  * the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
  * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
- * consult_changed: `consult_id`, `consult_state` (one of those asked answered, or it ended: read it again).
+ * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+ * person took or left what it offered: read it again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -7636,8 +7903,7 @@ export interface AppEvent {
   fill_state?: "running" | "done" | "stopped" | "undone";
   /** consult_changed */
   consult_id?: string;
-  /** consult_changed */
-  consult_state?: "asking" | "done" | "stopped";
+  consult_state?: ConsultState;
 }
 
 // === src/athena/contracts/fill.py
@@ -8622,6 +8888,12 @@ export const ROUTES = {
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
+  run_way: "/runs/{id}/way",
+  // ADR 0133: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+  space_versions: "/spaces/{id}/versions",
+  space_version: "/spaces/{id}/versions/{version}",
+  space_version_changes: "/spaces/{id}/versions/{version}/changes",
+  space_version_file: "/spaces/{id}/versions/{version}/file",
   // ADR 0119: the conversation outside any project
   partner: "/partner",
   partner_focus: "/partner/focus",
@@ -8740,6 +9012,7 @@ export const ROUTES = {
   space_leases: "/spaces/{id}/leases",
   space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
+  routines: "/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
@@ -8795,6 +9068,13 @@ export const ROUTES = {
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  // a question put to other makers' models (ADR 0135)
+  consults: "/consults",
+  consult: "/consults/{id}",
+  consult_stop: "/consults/{id}/stop",
+  consult_take: "/consults/{id}/take",
+  consult_makers: "/consult/makers",
+  consult_maker: "/consult/makers/{maker}",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",

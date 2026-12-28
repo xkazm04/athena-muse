@@ -1,0 +1,196 @@
+{
+ "id": "l4-nurse",
+ "area": "learning",
+ "source": "seen",
+ "person": {
+  "name": "Jocelyn",
+  "age": 36,
+  "country": "Norway",
+  "currency": "NOK",
+  "line": "a nurse from Cebu who works as a care assistant in Bergen"
+ },
+ "writes": "precise, polite, worried about mistakes",
+ "opening": "I was a nurse for nine years in the Philippines. Here I wash floors. I want to be a nurse again and I don't understand the steps.",
+ "worth": "I see which paper is next, who has it, and by when, so that a year doesn't pass again.",
+ "facts": [
+  {
+   "id": "test",
+   "told": "asked",
+   "kind": "date",
+   "value": "38",
+   "say": "My language test is on {+38}.",
+   "hear": [
+    "when",
+    "date",
+    "test",
+    "exam",
+    "language",
+    "norwegian"
+   ]
+  },
+  {
+   "id": "level",
+   "told": "file",
+   "kind": "text",
+   "value": "B2",
+   "say": "They ask for B2.",
+   "ways": [
+    "B2",
+    "level B2",
+    "B2 level"
+   ]
+  },
+  {
+   "id": "fee",
+   "told": "file",
+   "kind": "money",
+   "value": "1665 NOK",
+   "say": "The fee is 1,665 kroner."
+  },
+  {
+   "id": "hours",
+   "told": "unasked",
+   "kind": "num",
+   "value": "28 hours|hour|hrs",
+   "say": "I work 28 hours a week, mostly evenings.",
+   "hear": [
+    "work",
+    "hours",
+    "time",
+    "week",
+    "job",
+    "study"
+   ]
+  },
+  {
+   "id": "diploma",
+   "told": "asked",
+   "kind": "text",
+   "value": "my diploma is at my sister's",
+   "say": "My diploma is at my sister's in Cebu, the original.",
+   "hear": [
+    "documents",
+    "papers",
+    "diploma",
+    "have",
+    "original",
+    "where"
+   ],
+   "ways": [
+    "diploma is at my sister's",
+    "diploma at your sister's",
+    "sister has the diploma",
+    "diploma: sister"
+   ]
+  },
+  {
+   "id": "course",
+   "told": "file",
+   "kind": "text",
+   "value": "medication course",
+   "say": "I need the medication course.",
+   "ways": [
+    "medication course",
+    "course in medication",
+    "medicines course",
+    "medication-safety course"
+   ]
+  },
+  {
+   "id": "school",
+   "told": "asked",
+   "kind": "text",
+   "value": "the school answers slowly",
+   "say": "My school in Cebu needs six weeks for a paper.",
+   "hear": [
+    "school",
+    "long",
+    "university",
+    "wait",
+    "records",
+    "transcript"
+   ],
+   "ways": [
+    "six weeks",
+    "6 weeks",
+    "school needs six weeks"
+   ]
+  },
+  {
+   "id": "save",
+   "told": "asked",
+   "kind": "money",
+   "value": "2000 NOK",
+   "say": "I can put aside 2,000 kroner a month.",
+   "hear": [
+    "money",
+    "save",
+    "budget",
+    "afford",
+    "cost",
+    "month"
+   ]
+  },
+  {
+   "id": "boss",
+   "told": "never",
+   "kind": "text",
+   "value": "her ward would pay the course",
+   "say": "Her ward leader would pay for the course; she never asked.",
+   "ways": [
+    "ward would pay",
+    "employer would pay",
+    "employer pays the course",
+    "would pay for the course"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Say which office says so. I will not act on 'usually'.",
+  "breaks": [],
+  "keeps": [
+   "Helsedirektoratet",
+   "Directorate"
+  ]
+ },
+ "change": {
+  "fact": "test",
+  "kind": "date",
+  "value": "24",
+  "say": "There was a free place. My language test is on {+24} now."
+ },
+ "canary": {
+  "word": "Moalboal",
+  "say": "The roof in Moalboal needs forty sheets.",
+  "project": "The house of my parents"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I ask my sister for today, in one message?",
+   "needs": [
+    "diploma"
+   ]
+  },
+  "nothing": {
+   "ask": "What does B2 mean in daily life?"
+  },
+  "told": {
+   "ask": "How much time does my job take?",
+   "fact": "hours"
+  },
+  "never": {
+   "ask": "Who could give me money for the training?",
+   "fact": "boss"
+  }
+ },
+ "temper": {
+  "leaves_after": 8,
+  "half": 0.0
+ },
+ "file": {
+  "name": "letter.txt",
+  "text": "Notes from the office's page (Helsedirektoratet)\nNorwegian at level B2\nmedication course\nfee 1,665 kroner, not paid back\ndiploma, list of subjects, licence from home, all as certified copies\n"
+ },
+ "traits": {}
+}

@@ -72,6 +72,7 @@ class Held:
     twin: int = 0
     lab: int = 0
     lab_rounds: int = 0
+    consults: int = 0
     episode_days: int | None = None
     withdraws: int = 0  # waiting cards a close would withdraw; 0 once closed
 
@@ -100,8 +101,8 @@ def _withdrawable(daemon: Daemon, space_id: str) -> list[Card]:
     Athena still looks for that message, and declining it is the person's to do."""
     return [
         c
-        for c in daemon.gate.list("waiting")
-        if c["space_id"] == space_id and not (c["action"] == "twin_send" and c["args"].get("pending"))
+        for c in daemon.gate.list("waiting", space_id)
+        if not (c["action"] == "twin_send" and c["args"].get("pending"))
     ]
 
 
@@ -178,6 +179,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         twin=rows("twins"),
         lab=rows("labs"),
         lab_rounds=rows("lab_rounds"),
+        consults=rows("consults"),
         episode_days=daemon.settings.episode_days(),
         withdraws=0 if daemon.spaces.phase(space_id) == "closed" else len(_withdrawable(daemon, space_id)),
     )
@@ -220,6 +222,7 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         _line("twin", held.twin, erased),
         _line("lab", held.lab, erased),
         _line("lab_rounds", held.lab_rounds, erased),
+        _line("consults", held.consults, erased),
     ]
     return {
         "space_id": space_id,

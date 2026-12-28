@@ -33,7 +33,7 @@ from athena.usage.readers import Programs
 HERE = Path(__file__).parent
 FAKE = HERE / "runs_fake.py"
 CHECK = "python check.py"
-_REAL = {name: getattr(openwork, name) for name in ("folder_of", "roadmap", "set_goal_status")}
+_REAL = {name: getattr(openwork, name) for name in ("folder_of", "with_folder", "roadmap", "set_goal_status")}
 _CHECK_PY = (
     "from pathlib import Path\n"
     "assert len(Path('README.md').read_text().split()) > 2, 'README says too little'\n"
@@ -105,6 +105,12 @@ class FakeOpenwork:
 
     def folder_of(self, daemon: Daemon, space_id: str) -> Path | None:
         return self.folders.get(space_id)
+
+    def with_folder(self, daemon: Daemon) -> list[str]:
+        rows = daemon.store.query(
+            "SELECT id FROM spaces WHERE COALESCE(phase, '') != 'closed' ORDER BY updated DESC, rowid DESC"
+        )
+        return [r["id"] for r in rows if r["id"] in self.folders]
 
     def roadmap(self, daemon: Daemon, space_id: str) -> Roadmap:
         return copy.deepcopy(self.roads[space_id])
@@ -268,6 +274,7 @@ def kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Kit]:
 
     work = FakeOpenwork()
     monkeypatch.setattr(openwork, "folder_of", work.folder_of)
+    monkeypatch.setattr(openwork, "with_folder", work.with_folder)
     monkeypatch.setattr(openwork, "roadmap", work.roadmap)
     monkeypatch.setattr(openwork, "set_goal_status", work.set_goal_status)
     (tmp_path / "fakes").mkdir()

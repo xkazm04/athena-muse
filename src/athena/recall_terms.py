@@ -96,6 +96,10 @@ def terms(query: str) -> list[Term]:
     return out[:TERMS_MAX]
 
 
+def is_arabic(word: str) -> bool:
+    return bool(_ARABIC.search(word))
+
+
 def match(found: list[Term]) -> str:
     """The full-text query: a word found whole counts beside its start, so a name beats a common one."""
     parts = dict.fromkeys(p for t in found for p in (f'"{t.word}"', *(f'"{s}"*' for s in t.starts)))

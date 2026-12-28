@@ -422,7 +422,7 @@ class ClaudeApiEngine:
         input_tokens: int | None = None
         output_tokens: int | None = None
         read = wrote = 0  # of the input, what the prompt cache served and wrote (counts are cumulative)
-        stop = category = ""
+        stop = category = answered = ""
         finished = False
         came = 0  # characters of output so far, thinking and tool input included
 
@@ -441,7 +441,9 @@ class ClaudeApiEngine:
 
         for kind, data in _events(unstopped(resp.iter_lines())):
             if kind == "message_start":
-                usage = (data.get("message") or {}).get("usage") or {}
+                message = data.get("message") or {}
+                answered = str(message.get("model") or "")
+                usage = message.get("usage") or {}
                 if usage.get("input_tokens") is not None:
                     input_tokens = _input_tokens(usage)
                     read, wrote = _cached(usage)
@@ -492,7 +494,13 @@ class ClaudeApiEngine:
         known = (
             None
             if input_tokens is None or output_tokens is None
-            else Usage(input_tokens, output_tokens, cache_read_tokens=read, cache_write_tokens=wrote)
+            else Usage(
+                input_tokens,
+                output_tokens,
+                cache_read_tokens=read,
+                cache_write_tokens=wrote,
+                model=answered or None,
+            )
         )
         yield from self._close([blocks[i] for i in sorted(blocks)], stop, known, category, came > 0)
 
@@ -505,7 +513,10 @@ class ClaudeApiEngine:
                 yield TextDelta(str(block["text"]))
         came = any(b.get("text") or b.get("thinking") or b.get("type") == "tool_use" for b in blocks)
         stop = str(data.get("stop_reason") or "")
-        yield from self._close(blocks, stop, _known_usage(data.get("usage")), _category(data), came)
+        known = _known_usage(data.get("usage"))
+        if known is not None:
+            known = replace(known, model=str(data.get("model") or "") or None)
+        yield from self._close(blocks, stop, known, _category(data), came)
 
     def _close(
         self, blocks: list[dict[str, Any]], stop: str, usage: Usage | None, category: str, came: bool

@@ -154,7 +154,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     # a find (creator, track) runs at once, a put of any other kind files a card.
     "record_list": "auto",
     "record_put": "auto",
-    # A sentence told to the page of a project that keeps kinds of its own (ADR NEXT-ow), as if typed under
+    # A sentence told to the page of a project that keeps kinds of its own (ADR 0136), as if typed under
     # it. Offered only there; what it changes is one line of the page's changes, which Undo takes back.
     "page_tell": "auto",
     # A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
@@ -420,6 +420,7 @@ class LedgerRow(TypedDict):
     #: What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
     #: where the key changes only with the kinds that hold records, the pins or the brief.
     tag: NotRequired[str]
+    effort: NotRequired[str]  # how hard the program was asked to think; omitted at its own default
 
 
 class LedgerTotals(TypedDict):

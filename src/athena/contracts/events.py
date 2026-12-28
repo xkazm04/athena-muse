@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase, Region, StoredKind
+from athena.contracts.consult import ConsultState
 from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
 from athena.contracts.pages import PageState
 from athena.contracts.partner import NudgePart
@@ -96,7 +97,8 @@ class AppEvent(TypedDict):
     page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
     the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
     fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
-    consult_changed: `consult_id`, `consult_state` (one of those asked answered, or it ended: read it again).
+    consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+    person took or left what it offered: read it again).
     """
 
     type: AppEventType
@@ -133,4 +135,4 @@ class AppEvent(TypedDict):
     page_n: NotRequired[int]  # page_changed: the version now in use
     fill_state: NotRequired[Literal["running", "done", "stopped", "undone"]]  # fill_changed
     consult_id: NotRequired[str]  # consult_changed
-    consult_state: NotRequired[Literal["asking", "done", "stopped"]]  # consult_changed
+    consult_state: NotRequired[ConsultState]

@@ -115,7 +115,7 @@ export function Options<T extends string | number>({
 }
 
 /** On or off, as a switch with its words beside it. */
-export function Switch({ on, label, hint, onChange, busy = false }: { on: boolean; label: string; hint?: string; onChange: (on: boolean) => void; busy?: boolean }) {
+export function Switch({ on, label, hint, onChange, busy = false }: { on: boolean; label: string; hint?: ReactNode; onChange: (on: boolean) => void; busy?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} className="lm-st-switch" disabled={busy} onClick={() => onChange(!on)}>
       <i aria-hidden="true" />

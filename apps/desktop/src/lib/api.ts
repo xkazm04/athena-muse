@@ -48,6 +48,13 @@ import {
   type LabNew,
   type LabRounds,
   type LabSayBody,
+  type Consult,
+  type ConsultAskBody,
+  type ConsultMakerBody,
+  type ConsultMakers,
+  type Consults,
+  type ConsultSurface,
+  type ConsultTakeBody,
   type KeyProvider,
   type OfferedList,
   type LedgerPage,
@@ -272,6 +279,14 @@ import {
   type DetailStreamEvent,
   type ItemDetail,
   type OverviewSpec,
+  type RunWay,
+  type RunWayBody,
+  type Told,
+  type VersionChanges,
+  type VersionFileText,
+  type VersionLook,
+  type Versions,
+  type VersionsBody,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./daemon";
 import type {
@@ -446,11 +461,14 @@ export const setActiveSpace = (spaceId: string) =>
 
 // List routes answer wrapped (`{spaces}`, `{turns}`, `{cards}`); these unwrap them.
 export const conversation = async (spaceId: string) =>
-  (await request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId }))).turns;
-/** `resolved` = approved or declined; omitted = every card. */
+  (await conversationPage(spaceId)).turns;
+/** The last turns, or the last before the turn `before`; `earlier` counts the questions before them. */
+export const conversationPage = (spaceId: string, before?: string) =>
+  request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
+/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
@@ -588,6 +606,8 @@ export const daemonStatus = () => request<DaemonStatus>("GET", ROUTES.status);
 // Run now answers the run it recorded (it may take a minute); the runs come newest first.
 export const spaceRoutines = async (id: string) =>
   (await request<RoutineList>("GET", path(ROUTES.space_routines, { id }))).routines;
+/** Every project's, in one answer. */
+export const everyRoutine = async () => (await request<RoutineList>("GET", ROUTES.routines)).routines;
 export const changeRoutine = (id: string, body: RoutineBody) =>
   request<Routine>("PATCH", path(ROUTES.routine, { id }), body);
 export const runRoutine = (id: string) => request<RoutineRun>("POST", path(ROUTES.routine_run, { id }));
@@ -804,7 +824,8 @@ export { peerTurn as turn } from "./relay";
 export const isNotBuilt = (e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built";
 
 // The project build-up (ADR 0080): one sentence, a few questions, one signature.
-export const buildUps = async () => (await request<BuildUpList>("GET", ROUTES.buildups)).buildups;
+/** The open ones: those that grow `project`, or with "none" those that belong to no project yet. */
+export const buildUps = async (project: string) => (await request<BuildUpList>("GET", ROUTES.buildups + query({ project }))).buildups;
 /** Starts from the sentence; `grows` names a project to grow, so only what changed is asked. Read it
  *  with `buildUpSay` next. */
 export const startBuildUp = (body: NewBuildUpBody) => request<BuildUp>("POST", ROUTES.buildups, body);
@@ -835,6 +856,22 @@ export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTE
 /** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
 export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+// A question put to other makers' models (ADR 0135). Reading and `consultMakers` ask no model.
+/** Who may be asked about a question, what a press would send, and what was said, the newest first. */
+export const consults = (surface: ConsultSurface, ref: string) =>
+  request<Consults>("GET", `${ROUTES.consults}?${new URLSearchParams({ surface, ref })}`);
+export const askConsult = (surface: ConsultSurface, ref: string) =>
+  request<Consult>("POST", ROUTES.consults, { surface, ref } satisfies ConsultAskBody);
+export const stopConsult = (id: string) => request<Consult>("POST", path(ROUTES.consult_stop, { id }));
+export const takeConsult = (id: string, body: ConsultTakeBody) =>
+  request<Consult>("POST", path(ROUTES.consult_take, { id }), body);
+/** `whole`: with the models and efforts each may be asked with; `again`: look anew at what is here. */
+export const consultMakers = (how: { whole?: boolean; again?: boolean } = {}) =>
+  request<ConsultMakers>("GET", `${ROUTES.consult_makers}${how.again ? "?again=true" : how.whole ? "?whole=true" : ""}`);
+/** `on: true` is the person's yes to what the sheet says is sent. */
+export const setConsultMaker = (maker: KeyProvider, body: ConsultMakerBody) =>
+  request<ConsultMakers>("POST", path(ROUTES.consult_maker, { maker }), body);
+
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
 
 // Think lab (ADR 0101). `id` is the lab's project. Every change answers the whole lab and its round.
@@ -976,6 +1013,19 @@ export const agentRuns = (spaceId: string) =>
   request<AgentRuns>("GET", path(ROUTES.space_runs, { id: spaceId }));
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
+/** The versions of a project's folder (ADR 0133): the list, keeping or going back, and what one holds. */
+export const versions = (spaceId: string) => request<Versions>("GET", path(ROUTES.space_versions, { id: spaceId }));
+export const changeVersions = (spaceId: string, body: VersionsBody) =>
+  request<Versions>("POST", path(ROUTES.space_versions, { id: spaceId }), body);
+export const versionChanges = (spaceId: string, version: string) =>
+  request<VersionChanges>("GET", path(ROUTES.space_version_changes, { id: spaceId, version }));
+export const versionLook = (spaceId: string, version: string) =>
+  request<VersionLook>("GET", path(ROUTES.space_version, { id: spaceId, version }));
+export const versionFile = (spaceId: string, version: string, file: string) =>
+  request<VersionFileText>("GET", `${path(ROUTES.space_version_file, { id: spaceId, version })}?path=${encodeURIComponent(file)}`);
+/** How a piece goes on that something of the person's stands in the way of; it never signs. */
+export const runWay = (runId: string, way: RunWay) =>
+  request<Told>("POST", path(ROUTES.run_way, { id: runId }), { way } satisfies RunWayBody);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
 /** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
 export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});

@@ -85,7 +85,7 @@ def test_a_branch_that_has_not_moved_is_merged_at_once(kit: Kit, tmp_path: Path)
     project = Project(kit, tmp_path)
     run = project.run("g1", "a.txt")
     before = project.ran()
-    assert sign(kit, run)["outcome"] == "Merged into main."
+    assert sign(kit, run)["outcome"] == "It is in."
     assert project.ran() == before
 
 
@@ -126,7 +126,7 @@ def test_a_check_the_branch_already_fails_holds_nothing_back(kit: Kit, tmp_path:
     # the branch alone fails now: the check is changed under it
     project.commit("check.py", "raise SystemExit(1)\n")
     outcome = sign(kit, run)["outcome"]
-    assert outcome == f"Merged into main. {CHECK} does not pass on main without this run either."
+    assert outcome == f"It is in. {CHECK} does not pass on your version without this piece either."
     assert listed(kit, run)["merged_checks"][0]["already"] is True
 
 

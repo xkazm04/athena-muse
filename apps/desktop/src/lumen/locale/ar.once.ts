@@ -37,6 +37,8 @@ export const once = {
   "once.add.unread": "تعذرت قراءة هذا الملف.",
   "once.add.cut": "النص طويل، فلن يُرسل إلا جزؤه الأول.",
   "once.add.message": "هذا ما لدي (من {name}):",
+  "once.add.message.cut": "هذه بداية ما لدي (من {name}): أول {read} من الأحرف، أي نحو {pct} منه.",
+  "once.add.read": "{name}: المحتوى طويل، ولم تُقرأ إلا بدايته: {read} من الأحرف، أي نحو {pct} منه. لقراءة المزيد، الصق الجزء التالي هنا.",
   "once.add.pasted": "نص ملصق",
   "once.list": "حاجات لم تحفظها",
   "once.list.sub": {
@@ -50,6 +52,8 @@ export const once = {
   "once.list.none": "لا شيء الآن. حين توافق على الإجابة عن أمر في صفحة، تبقى هنا مدة ثم تزول.",
   "once.list.reading": "جارٍ قراءة حاجاتك…",
   "once.list.problem": "تعذرت قراءة حاجاتك",
+  "once.list.find": "ابحث عن حاجة",
+  "once.list.find.none": "لا تطابق البحث أي حاجة.",
   "once.kept": "الإجابة التي حفظتها",
   "once.problem": "لم ينجح ذلك",
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

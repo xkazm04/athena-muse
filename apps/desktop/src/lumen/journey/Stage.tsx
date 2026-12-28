@@ -29,6 +29,7 @@ import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
 import { Blueprint, BP_PANEL } from "./Blueprint";
 import { Discard } from "./Discard";
 import { QuestionCard } from "./Card";
+import { stopAnswered } from "../consult/store";
 import { Planned, Problem, SentenceForm } from "./SentenceForm";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
@@ -36,6 +37,7 @@ import { answersOf, counted, currentQuestion, onboards, optionLabel, optionOf, p
 import {
   answerQuestion,
   assumeFor,
+  consultRef,
   decideFor,
   decideRest,
   dismissFailure,
@@ -94,7 +96,7 @@ function ProjectBuild({ project }: { project: SpaceSummary }) {
           )
         : Promise.resolve(null);
     Promise.resolve()
-      .then(() => Promise.all([api.buildUps(), signedFrom()]))
+      .then(() => Promise.all([api.buildUps(project.id), signedFrom()]))
       .then(
         ([list, signed]) => {
           if (!live) return;
@@ -238,10 +240,13 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
   const shown: Shown = useMemo(() => (pv ? previewed(b, pv.q, pv.values) : served(b)), [b, pv]);
   const pvOption = pv && plan ? (optionOf(plan.questions.find((x) => x.id === pv.q)!, pv.values[0] ?? "") ?? null) : null;
 
-  // A new revision clears the preview and the reopened answer it settled.
+  // A new revision clears the preview and the reopened answer it settled; others still thinking about an answered
+  // question are stopped.
   useEffect(() => {
+    stopAnswered((question) => consultRef(b.id, question), b.answers);
     setPv(null);
     setNoteOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the answers move with the revision
   }, [b.rev]);
 
   // ----- the head -----

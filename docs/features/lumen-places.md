@@ -69,7 +69,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   routine and schedule: its project (it opens that project's page), when it runs next, what one run may
   spend (est.), its last run, Pause and Run now; any project that could not be read is named.
 - **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
-  `#start`, and `#chores...` to `#projects` (ADR NEXT-ch). The setup's "Start your first project" opens the build-up.
+  `#start`, and `#chores...` to `#projects` (ADR 0132). The setup's "Start your first project" opens the build-up.
 
 ## How it works
 

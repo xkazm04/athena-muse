@@ -305,7 +305,7 @@ const notBuilt = (reason: string) =>
 describe("the project build-up (ADR 0080)", () => {
   it("builds every route", async () => {
     answer({ buildups: [{ id: "bld_1" }] });
-    expect(await api.buildUps()).toEqual([{ id: "bld_1" }]);
+    expect(await api.buildUps("none")).toEqual([{ id: "bld_1" }]);
     expect(await called(() => api.startBuildUp({ sentence: "Plan the release date.", grows: "spc_1" }))).toEqual({
       method: "POST",
       url: "/buildups",

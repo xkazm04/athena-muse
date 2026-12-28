@@ -19,7 +19,7 @@ from athena.records.kinds import instant
 from athena.report.compute import due_by
 from athena.routines import marks
 from athena.routines.marks import digest_of
-from athena.store import readable
+from athena.store import RUN_ENDED, RUN_NEWS, readable
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -221,13 +221,10 @@ def unseen(daemon: Daemon, space_id: str | None = None) -> list[Found]:
     """New finds and changed figures since each project was last looked at, in one read for every project or
     one; a project with none is not in it."""
     where, params = ("WHERE s.id = ?", (space_id,)) if space_id is not None else ("", ())
-    news = "COALESCE(json_extract(r.body, '$.new'), 0) + COALESCE(json_extract(r.body, '$.changed'), 0)"
     rows = daemon.store.query(
-        "SELECT space_id, SUM(news) AS n, MAX(CASE WHEN news > 0 THEN at END) AS at FROM"
-        " (SELECT s.id AS space_id, COALESCE(r.ended, r.started) AS at,"
-        f" CASE WHEN json_valid(r.body) THEN {news} ELSE 0 END AS news"
-        " FROM routine_runs r JOIN spaces s ON s.id = r.space_id"
-        f" AND COALESCE(r.ended, r.started) > COALESCE(s.seen_at, s.created) {where}) GROUP BY space_id",
+        f"SELECT s.id AS space_id, SUM({RUN_NEWS}) AS n, MAX({RUN_ENDED}) AS at"
+        " FROM spaces s JOIN routine_runs ON space_id = s.id"
+        f" AND {RUN_ENDED} > COALESCE(s.seen_at, s.created) AND {RUN_NEWS} > 0 {where} GROUP BY s.id",
         params,
     )
     return [Found(r["space_id"], "", int(r["n"]), r["at"]) for r in rows if r["n"]]

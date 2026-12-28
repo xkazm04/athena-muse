@@ -17,7 +17,8 @@ contest on how Athena looks when she takes the screen ([brief](../concepts/ai-ux
 - **The ribbon is the history.** A tab per page with her question and its cost, "stopped" in red on a try
   that stopped, a pink dot where a card waits, a pulsing dot on the page she is writing; after a rule, the
   back pages. Folded, a compact bar (previous, a page list, next) does the same.
-- **A page writes itself.** "Write a new page" holds the composer. Once sent, receipts land on the left
+- **A page writes itself.** Its words are drawn once per frame, and only on that page: the book and its ribbon
+  stand still. "Write a new page" holds the composer. Once sent, receipts land on the left
   with this window's own count, a still-working clock says how long in words, her words fade in on the
   right, and Stop ends it. When she is done the conversation reloads and the window turns to the page it
   became, drawn from the stored parts exactly as it was written.

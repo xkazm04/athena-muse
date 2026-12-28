@@ -1,4 +1,4 @@
-// Her page in the app (ADR 0123): who she is on the screen, in which light, and the person's own colour, asked one
+// Her page in the app (ADR 0128): who she is on the screen, in which light, and the person's own colour, asked one
 // at a time under her line, exactly as the first meeting asks (docs/features/first-meeting.md). Everything is kept the
 // moment it is chosen and the whole window wears it at once, so there is nothing to save here and nothing to lose.
 // The page fills the window behind the bar; only the dock makes room for what hangs from the line.
@@ -134,7 +134,7 @@ export function AvatarPlace({ step: address }: StageProps) {
     void her.wear(form).then((came) => {
       if (!mine || came === "late") return;
       setCalls(null);
-      if (came === "none") line.current = { at: now.current.step, of: form, says: t("meet.line.form.no") };
+      if (came === "none") line.current = { at: now.current.step, of: form, says: t(alive.stage.card ? "meet.line.form.no" : "avatar.line.undrawn") };
       if (!now.current.met) return setMet(true);
       const says = lineNow();
       if (says) her.say(says);

@@ -17,12 +17,16 @@ CODES: dict[str, Entry] = {
         "Athena keeps her own data there, and a project's folder stays apart from it. "
         "Point her at another folder."
     ),
-    "openwork.adopt.git": "Git is not installed on this computer, so she cannot work on a folder.",
-    "openwork.adopt.top": (
-        "That folder is not the top of a git repository. A run works on a branch of its own, "
-        "so she needs one."
+    "openwork.adopt.git": (
+        "The program that keeps the versions of a folder is not on this computer, so she cannot work on one."
     ),
-    "openwork.adopt.commit": "That repository has no commit yet. Make one, then point her at it.",
+    "openwork.adopt.top": (
+        "That folder has no history of versions yet, or is a part of one that has. "
+        "Point her at the folder that holds the whole project."
+    ),
+    "openwork.adopt.commit": (
+        "The history of that folder holds no version yet, so there is nothing to start from."
+    ),
     "openwork.adopt.taken": "That folder is already the project {name}.",
     # POST /buildups/{id}/folder, and the signature that makes it
     "openwork.idea.first": "Say first where it is built.",
@@ -45,11 +49,26 @@ CODES: dict[str, Entry] = {
     # GET and POST /spaces/{id}/roadmap
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
     "openwork.roadmap.review": (
-        "A run of that goal waits for your signature. Sign or decline its merge first."
+        "A finished piece for that goal waits for your signature. Put it in or leave it out first."
     ),
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.no_work": "There is no earlier work of that goal to go on from.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
+    # GET and POST /spaces/{id}/versions (ADR 0133)
+    "openwork.versions.kept": "What you changed is kept.",
+    "openwork.versions.kept_as": "What you changed is kept, as version {version}.",
+    "openwork.versions.nothing": "There was nothing of yours to keep.",
+    "openwork.versions.back": "Back to version {to}, as version {version}. The ones in between stay.",
+    "openwork.versions.back_day": "Back to how it was on {day}, as a new version. The ones in between stay.",
+    "openwork.versions.same": "That version holds the same files as the one you have now.",
+    "openwork.versions.untouched": "Not touched, because it is never kept in a version: {files}.",
+    "openwork.versions.gone": "That version is not there any more.",
+    "openwork.versions.shown": "The folder shows the project's main state again.",
+    "openwork.versions.aside": "What you had changed in the other state is kept apart, under {name}.",
+    "openwork.versions.stuck": (
+        "That did not work, and nothing was changed. Another program may be holding a file open. "
+        "Close it, then try again."
+    ),
     # POST /spaces/{id}/roadmap/draft, and its draft in the background
     "openwork.draft.not_open": "Only an open-ended project has a roadmap.",
     "openwork.draft.folder": "Its roadmap comes from reading its folder, when you adopted it.",

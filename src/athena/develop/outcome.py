@@ -48,7 +48,7 @@ def _answer(h: History) -> tuple[Block, Said] | None:
 
 
 def _own_answer(h: History) -> OutcomeFact | None:
-    """What the project's own page answers, by a rule of its own (ADR NEXT-ow)."""
+    """What the project's own page answers, by a rule of its own (ADR 0136)."""
     found = own_words.answer(h.own) if h.own is not None else None
     if found is None:
         return None

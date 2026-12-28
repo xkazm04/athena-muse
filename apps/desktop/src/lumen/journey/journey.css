@@ -392,6 +392,7 @@
 /* ---------- the question card ---------- */
 
 [data-lumen] .jr-qcard {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -452,6 +453,17 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
   color: var(--lm-ink);
+}
+
+/* the button that asks others: the question's line leaves it its place, whichever way its own words read */
+[data-lumen] .jr-qcard:has(> .jr-others) h3 {
+  max-inline-size: calc(100% - 42px);
+}
+
+[data-lumen] .jr-others {
+  position: absolute;
+  inset-block-start: 28px;
+  inset-inline-end: 14px;
 }
 
 [data-lumen] .jr-why {

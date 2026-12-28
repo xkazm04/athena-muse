@@ -55,6 +55,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - `ar.<track>.ts` beside each `en.<track>.ts`, joined in `ar.ts`.
   - `entry.ts`: the six-form plural type.
   - `check.ts`: the problems the catalog test looks for.
+  - `kept.ts`: each Intl formatter is made once per locale and options and kept.
   - `format.ts`: every Intl formatter (`numberFormat`, `dateFormat`, `relativeFormat`), `comma()`,
     `semicolon()` and `andList()`. Places, Settings and the twins format through it. `usdOf()` and
     `dollarsOf()` set a sum in dollars as one left-to-right unit under Arabic ("$1,234.50"; Arabic's own

@@ -22,6 +22,12 @@ ROUTES = {
     "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
+    "run_way": "/runs/{id}/way",
+    # ADR 0133: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+    "space_versions": "/spaces/{id}/versions",
+    "space_version": "/spaces/{id}/versions/{version}",
+    "space_version_changes": "/spaces/{id}/versions/{version}/changes",
+    "space_version_file": "/spaces/{id}/versions/{version}/file",
     # ADR 0119: the conversation outside any project
     "partner": "/partner",
     "partner_focus": "/partner/focus",
@@ -140,6 +146,7 @@ ROUTES = {
     "space_leases": "/spaces/{id}/leases",
     "space_lease": "/spaces/{id}/leases/{lease_id}",
     "space_routines": "/spaces/{id}/routines",
+    "routines": "/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",
@@ -195,6 +202,13 @@ ROUTES = {
     "lab_think": "/labs/{id}/think",
     "lab_stop": "/labs/{id}/stop",
     "lab_rounds": "/labs/{id}/rounds",
+    # a question put to other makers' models (ADR 0135)
+    "consults": "/consults",
+    "consult": "/consults/{id}",
+    "consult_stop": "/consults/{id}/stop",
+    "consult_take": "/consults/{id}/take",
+    "consult_makers": "/consult/makers",
+    "consult_maker": "/consult/makers/{maker}",
     # after delivery (ADR 0081)
     "space_outcome": "/spaces/{id}/outcome",
     "space_develop": "/spaces/{id}/develop",
