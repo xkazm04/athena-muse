@@ -110,15 +110,15 @@ describe("a report's parts", () => {
     for (const b of blocks()) expect(within(b).getByText("as of 3 h ago")).toBeTruthy();
   });
 
-  it("a YouTube track loads its player on a click, one at a time; any other address is a link out", () => {
+  it("a track opens in the person's browser and nothing in this window goes there; any other address is a link out", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
     body({ state: ready(playerView()) });
     const queue = blockOf("d-queue");
-    expect(queue.querySelectorAll("iframe").length).toBe(0);
     expect(within(queue).getAllByRole("link", { name: "Open the track" }).length).toBe(FIXTURE.values["d-queue"]!.items!.length - 1);
     fireEvent.click(within(queue).getAllByRole("button", { name: /^Play / })[0]!);
-    const frames = queue.querySelectorAll("iframe");
-    expect(frames.length).toBe(1);
-    expect(frames[0]!.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/Sim0000000a?autoplay=1");
+    expect(open.mock.calls[0]![0]).toContain("Sim0000000a");
+    expect(document.querySelectorAll("iframe").length).toBe(0);
+    open.mockRestore();
   });
 
   it("never says the words the screen does not use, in any state", () => {

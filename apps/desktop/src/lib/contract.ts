@@ -601,6 +601,13 @@ export interface PageShowBody {
   trial?: PageTrial | PageDay;
   /** so many days from today; with `trial` or alone, always on a copy */
   later?: number;
+  /**
+   * What the page wears from its first moment: the colours the person chose, by the names of
+   * `frame/look.css` ("ground", "accent"), and "calm" where nothing is to move.
+   */
+  dress?: Record<string, string>;
+  /** the frame's own sentences inside the page, out of the window's catalog */
+  words?: Record<string, string>;
 }
 /** What the page says on one of its five days; only the reader reads it. */
 export interface PageLived {

@@ -303,11 +303,6 @@
   border-radius: var(--r-sm);
   background: var(--recessed);
 }
-.rp-track__player {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
 .rp-track__play {
   display: grid;
   place-items: center;

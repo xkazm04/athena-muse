@@ -218,6 +218,12 @@ class PageShowBody(TypedDict):
     look: Literal["dark", "light"]
     trial: NotRequired[PageTrial | PageDay]
     later: NotRequired[int]  # so many days from today; with `trial` or alone, always on a copy
+    #: What the page wears from its first moment: the colours the person chose, by the names of
+    #: `frame/look.css` ("ground", "accent"), and "calm" where nothing is to move.
+    dress: NotRequired[dict[str, str]]
+    words: NotRequired[
+        dict[str, str]
+    ]  # the frame's own sentences inside the page, out of the window's catalog
 
 
 #: What the page says on one of its five days; only the reader reads it.

@@ -1,6 +1,6 @@
 # 0121 - The windows have a content policy, written once and sent in development too
 
-Status: accepted
+Status: accepted; point 2 (the player's address) replaced by [NEXT-fr](NEXT-fr-a-page-runs-in-a-closed-frame.md)
 Date: 2026-12-28
 
 ## Context

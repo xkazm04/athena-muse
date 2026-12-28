@@ -1,0 +1,43 @@
+/* What a page of hers wears before it brings anything of its own: the window's faces and colours under plain
+ * names. The window sends its own colours with the ticket (`PageShowBody.dress`) and they stand over these. */
+:root {
+  color-scheme: dark;
+  --face: "Geist", "Noto Kufi Arabic", system-ui, sans-serif;
+  --mono: "Geist Mono", "Noto Kufi Arabic", ui-monospace, Consolas, monospace;
+  --serif: "Instrument Serif", "Noto Kufi Arabic", Georgia, serif;
+  --ground: #05060a; --ground-2: #0a0c13; --surface: rgba(255, 255, 255, .04); --raised: rgba(255, 255, 255, .08);
+  --well: rgba(0, 0, 0, .28); --pop: #10121b;
+  --ink: #eef1f8; --ink-2: #b3bacb; --ink-3: #aeb5c5; --faint: #636b82;
+  --rule: rgba(255, 255, 255, .07); --rule-2: rgba(255, 255, 255, .12); --rule-3: rgba(255, 255, 255, .2);
+  --accent: #5be7ff; --accent-2: #8c7cff; --glow: #1b2a6b; --on-accent: #05060a;
+  --good: #5ef0a8; --warn: #ffc857; --bad: #ff6b7a;
+  --shadow: 0 30px 60px -30px rgba(0, 0, 0, .6);
+  --r: 16px; --r-s: 10px; --r-xs: 6px; --ease: cubic-bezier(.2, .8, .2, 1);
+}
+:root[data-look="light"] {
+  color-scheme: light;
+  --ground: #f3eee4; --ground-2: #ebe4d6; --surface: rgba(255, 255, 255, .7); --raised: #fff;
+  --well: rgba(28, 37, 35, .05); --pop: #fffdf9;
+  --ink: #1c2523; --ink-2: #46504c; --ink-3: #59615d; --faint: #7b827a;
+  --rule: rgba(28, 37, 35, .08); --rule-2: rgba(28, 37, 35, .14); --rule-3: rgba(28, 37, 35, .24);
+  --accent: #0f5a53; --accent-2: #8c5f1c; --glow: #e3cfa4; --on-accent: #fbf7ef;
+  --good: #1d7a4e; --warn: #96610f; --bad: #b53843;
+  --shadow: 0 16px 32px -22px rgba(80, 60, 25, .26), 0 2px 6px -2px rgba(80, 60, 25, .08);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 14px/1.45 var(--face); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the marks of the frame: a page may give them another look, and none takes them away (bridge.js) */
+:where([data-record][data-assumed]) { outline: 1px dashed color-mix(in oklab, var(--warn) 70%, transparent); outline-offset: 0; border-radius: var(--r-xs); }
+:where([data-figure][data-assumed]) { text-decoration: underline dashed color-mix(in oklab, var(--warn) 70%, transparent) 1px; text-underline-offset: .22em; }
+[data-record][data-carried] { animation: athena-carried 5s ease-out both; }
+@keyframes athena-carried {
+  0%, 55% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 75%, transparent); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+:root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
