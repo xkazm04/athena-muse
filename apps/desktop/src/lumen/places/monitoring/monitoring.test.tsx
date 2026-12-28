@@ -100,6 +100,11 @@ describe("the two halves", () => {
     expect(page().textContent).not.toMatch(/qwen/i);
   });
 
+  it("say on which computer an account is that has a namesake, also of this one", async () => {
+    await monitoring(across([plan(), key(), key({ id: "dev_laptop/key:anthropic", on: [there()] }, { spent_usd: 3 })]));
+    expect(texts("key")).toEqual([expect.stringContaining("Desk"), expect.stringContaining("Laptop")]);
+  });
+
   it("keep what is not asked for until a lane is pointed at, and say it to who listens", async () => {
     await monitoring();
     const tip = door(WAY).querySelector(".lm-monitoring__lanetip")!;
@@ -249,4 +254,18 @@ it("tells every month in its projects and kinds of work, and keeps the three mea
   await click(screen.getByRole("button", { name: "Calls" }));
   expect(page().textContent).toContain("December 2026: 1 call");
   expect(page().textContent).toContain("3 calls");
+});
+
+it("counts no call that no account paid for", async () => {
+  const own = { ...LEDGER.rows[0]!, id: 2, engine: "local" as const };
+  const months = [{ ...LEDGER.months![0]!, calls: 41, free_calls: 40 }];
+  vi.mocked(api.ledger).mockImplementation(async (_n, _space, _months, by) => ({ ...LEDGER, rows: [...LEDGER.rows, own], months, ...(by ? { by: [{ ...months[0]!, key: by === "space" ? cafe.id : "turn" }] } : {}) }));
+  await monitoring();
+  await click(door("way:plan:codex"));
+  await click(screen.getByRole("button", { name: "Everything" }));
+  await click(door("went:plan"));
+  await click(screen.getByRole("button", { name: "Calls" }));
+  expect(page().textContent).toContain("December 2026: 1 call");
+  expect(page().textContent).not.toMatch(/4[01] calls/);
+  expect(page().textContent).toContain("Counted on this computer");
 });

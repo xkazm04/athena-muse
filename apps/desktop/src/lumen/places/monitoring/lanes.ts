@@ -33,9 +33,10 @@ export function axisOf(scale: ScaleKey, now: number, left: number, mid: number, 
 }
 
 /** In a low window with much to say she stands smaller than at Home: the line lies at `ly`, and now under her at `x`
- *  (home/poses.ts has the same measures for its own three places). */
-export function standAt(x: number, ly: number, w: number, h: number): Stand {
-  const ry = Math.min((ly - frameOf(h).bar + 8) / TALL, w * 0.1);
+ *  (home/poses.ts has the same measures for its own three places). `wide`: so much of the window half of her oval takes
+ *  at most. */
+export function standAt(x: number, ly: number, w: number, h: number, wide = 0.1): Stand {
+  const ry = Math.min((ly - frameOf(h).bar + 8) / TALL, w * wide);
   const line = ly / h;
   const her = {
     ...poseFor("far", w, h).her,
@@ -52,17 +53,15 @@ export function standAt(x: number, ly: number, w: number, h: number): Stand {
 export const TALL = 2.355;
 export const BESIDE = 1.35;
 
-/** Px a mark wants to have its name under it. */
-const NAMED = 58;
-
-/** The marks that have room for their name. With little of it a week names its Mondays, and a day its midnights. */
-export function namedOf(scale: ScaleKey, axis: Axis): number[] {
+/** The marks that have room for their name, `room` px each: with little of it every second or third of them, counted from the one
+ *  nearest to now, so that both sides of it are named; over a day midnight and then noon. */
+export function namedOf(scale: ScaleKey, axis: Axis, room: number): number[] {
   const marks = marksOf(scale, axis);
-  if (TICK[scale] * axis.per >= NAMED) return marks;
-  return marks.filter((at) => {
-    const d = new Date(at);
-    return scale === "day" ? d.getHours() === 0 : scale === "week" ? d.getDay() === 1 : d.getDate() <= 7;
-  });
+  const every = Math.ceil(room / (TICK[scale] * axis.per));
+  if (scale === "day") return marks.filter((at) => (new Date(at).getHours() * HOUR) % (TICK.day * (every > 2 ? 4 : every)) === 0);
+  const off = marks.map((at) => Math.abs(axis.x(at) - axis.now));
+  const near = off.indexOf(Math.min(...off));
+  return marks.filter((_, i) => (i - near) % every === 0);
 }
 
 /** Where a day begins, a quarter of a day, or a Monday. */

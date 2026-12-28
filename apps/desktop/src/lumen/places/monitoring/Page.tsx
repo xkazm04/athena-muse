@@ -13,12 +13,12 @@ import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { frameOf, poseFor } from "../../home/poses";
 import { comma, dateFormat } from "../../locale/format";
-import { t } from "../../locale/t";
+import { t, useLocale } from "../../locale/t";
 import { useSeated } from "../../proto/Switch";
 import { HillShape, Patterns } from "./Chart";
 import { heightOf } from "./hill";
 import { type Axis, axisOf, BESIDE, highsOf, LEAST, limitFor, marksOf, namedOf, SCALES, type ScaleKey, standAt, TALL, TWO_LINES } from "./lanes";
-import { billOf, type HalfKey, halfOf, idle, lit, monthKey, needs, sourceOf } from "./model";
+import { accountsOf, billOf, type HalfKey, halfOf, idle, lit, monthKey, needs, sourceOf } from "./model";
 import { Door, Foot, type FaceProps, HeadLine, Monitoring, useGoing, useHeight, useWindow, WayMark } from "./parts";
 import { useSpans } from "./spans";
 import { loadReadings, useWatch } from "./store";
@@ -30,6 +30,8 @@ import { billWord, calledOf, figureOf, needWord, shareWord, tellOf, worthWord } 
 const HIGHEST = 0.24;
 const LOWEST = 0.44;
 const AMPLE = 190;
+/** With no lane at all it lies as low as at Home, and she is as much larger there. */
+const ALONE = { line: 0.56, wide: 0.13 };
 /** Under the line the calls have so much room, px, and under them what a half is called and comes to; under the last
  *  lane the days have so much. */
 const CALLS = 12;
@@ -44,7 +46,7 @@ const OFF = 22;
 const HALVES: readonly HalfKey[] = ["plan", "key"];
 
 /** Where she stands: between the halves, and as high as the line. */
-const usePlace = create<{ x: number; ly: number } | null>(() => null);
+const usePlace = create<{ x: number; ly: number; wide?: number } | null>(() => null);
 
 export function MonitoringPlace() {
   const deep = useViews((s) => s.stack.length > 0);
@@ -56,7 +58,7 @@ function Her() {
   useSeated();
   const { w, h } = useWindow();
   const at = usePlace();
-  const stand = useMemo(() => (at ? standAt(at.x, at.ly, w, h) : poseFor("far", w, h)), [at, w, h]);
+  const stand = useMemo(() => (at ? standAt(at.x, at.ly, w, h, at.wide) : poseFor("far", w, h)), [at, w, h]);
   return <Seat id="home" stand={stand} />;
 }
 
@@ -74,10 +76,11 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
   // the line lies as at Home; where that leaves too little for the lanes it rises, but never into what is said over it
   const most = Math.max(1, ...halves.map((x) => x.ways.length));
   const calm = Math.min(...halves.map((x) => bottom - title - x.ways.reduce((a, way) => a + (needs(way) ? TWO_LINES : (LEAST + TWO_LINES) / 2) * grown, 0)), bottom - title - most * LEAST * grown);
-  const ample = Math.min(h * LOWEST, bottom - title - most * AMPLE * grown);
+  const none = !accountsOf(across.ways).length;
+  const ample = none ? h * ALONE.line : Math.min(h * LOWEST, bottom - title - most * AMPLE * grown);
   const ly = Math.round(Math.max(bar + saying + 26, h * HIGHEST, Math.min(poseFor("far", w, h).ly, calm), ample)) + 0.5;
   const top = ly + title;
-  useLayoutEffect(() => usePlace.setState({ x: w / 2, ly }, true), [w, ly]);
+  useLayoutEffect(() => usePlace.setState({ x: w / 2, ly, ...(none ? { wide: ALONE.wide } : {}) }, true), [w, ly, none]);
   // her hair flies to the left, whichever way the page is read: what is said stands on the other side of her
   const beside = w / 2 - edge - ((ly - bar) / TALL) * BESIDE;
 
@@ -96,13 +99,15 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
       <i className="lm-monitoring__line" aria-hidden="true" />
       <div className="lm-monitoring__when" style={mirror ? { insetInlineEnd: edge - 10 } : { insetInlineStart: edge - 10 }}>
         {going ? <p className="lm-monitoring__goes">{going}</p> : null}
-        <div className="lm-monitoring__scale" role="group" aria-label={t("monitoring.scale")}>
-          {SCALES.map((s) => (
-            <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onClick={() => setScale(s)}>
-              {t(`monitoring.scale.${s}`)}
-            </button>
-          ))}
-        </div>
+        {none ? null : (
+          <div className="lm-monitoring__scale" role="group" aria-label={t("monitoring.scale")}>
+            {SCALES.map((s) => (
+              <button key={s} type="button" className="lm-monitoring__pick" aria-pressed={s === scale} onClick={() => setScale(s)}>
+                {t(`monitoring.scale.${s}`)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {halves.map(({ half, ways }) => (
         <Half
@@ -126,6 +131,17 @@ function Lanes({ across, now, w, h, grown, bottom: foot, mirror }: FaceProps) {
       <Foot across={across} now={now} />
     </div>
   );
+}
+
+/** Goes up when letters came that were not there: what was measured before is not so wide any more. */
+function useFonts(): number {
+  const [came, setCame] = useState(0);
+  useEffect(() => {
+    const again = () => setCame((n) => n + 1);
+    document.fonts?.addEventListener("loadingdone", again);
+    return () => document.fonts?.removeEventListener("loadingdone", again);
+  }, []);
+  return came;
 }
 
 interface HalfProps {
@@ -158,6 +174,8 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
   const under = shown.length ? tops[shown.length - 1]! + highs[shown.length - 1]! : top;
   const tight = highs.map((high) => high < TWO_LINES * grown);
   const said = shown.map((way, i) => `${way.id}${way.room}${tight[i]}`).join();
+  const called = ways.map(calledOf);
+  const fonts = useFonts();
   const tell = useRef(onNeed);
   tell.current = onNeed;
   useLayoutEffect(() => {
@@ -168,7 +186,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
       row.style.inlineSize = "";
     }
     tell.current(widest + 2);
-  }, [said, scale, now, w, grown]);
+  }, [said, scale, now, w, grown, fonts]);
 
   const asked = shown
     .flatMap((way) => {
@@ -211,10 +229,10 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
           </svg>
           <ul ref={list} className="lm-monitoring__lanelist" aria-label={t(`monitoring.half.${half}`)}>
             {shown.map((way, i) => (
-              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} style={{ insetInlineStart: start - 12, inlineSize: Math.max(axis.right, names.from + names.wide) - start + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
+              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: Math.max(axis.right, names.from + names.wide) - start + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
             ))}
           </ul>
-          <Days scale={scale} axis={axis} under={under + 6} />
+          <Days scale={scale} axis={axis} grown={grown} under={under + 6} />
           {ways.length > shown.length ? (
             <button type="button" className="lm-monitoring__link lm-monitoring__turn" style={{ insetInlineStart: names.from, insetBlockStart: under + 2 }} onClick={() => setFirst(from + shown.length >= ways.length ? 0 : from + shown.length)}>
               {t("monitoring.more", { n: ways.length - shown.length })}
@@ -257,18 +275,20 @@ interface RowProps {
   i: number;
   last: boolean;
   tight: boolean;
+  /** Another in its half is called the same: it says on which computer it is. */
+  shared: boolean;
   style: CSSProperties;
   names: { from: number; wide: number };
 }
 
 /** What a lane is called, its figure and where it is used now; and what it keeps to itself until it is pointed at. */
-function Row({ way, scale, now, i, last, tight, style, names }: RowProps) {
+function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps) {
   const limit = limitFor(way, scale);
   const share = way.kind === "plan" && way.state === "ok" && limit && limit !== firstOf(way) ? shareOf(limit) : null;
   // the figure is of the limit that is drawn, which is not always the one that ends first
   const { figure, of } = share ? { figure: shareWord(1 - share.used), of: t("monitoring.left") } : figureOf(way, now);
   const [need, tell] = [needWord(way, now), tellOf(way, now)];
-  const tells = <Devices way={way} />;
+  const tells = <Devices way={way} shared={shared} />;
   const needed = need ? <span className="lm-monitoring__need">{need}</span> : null;
   return (
     <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
@@ -301,10 +321,12 @@ function Row({ way, scale, now, i, last, tight, style, names }: RowProps) {
   );
 }
 
-/** The devices at work on it now. One of another computer says whose it is, also when nobody uses it. */
-function Devices({ way }: { way: UsageWay }) {
+/** The devices at work on it now. One of another computer says whose it is, also when nobody uses it, and so does one of
+ *  this computer that has a namesake. */
+function Devices({ way, shared }: { way: UsageWay; shared: boolean }) {
   const at = way.on.filter((o) => o.online && o.in_use);
-  const on = at.length || hereOn(way) ? at : way.on.slice(0, 1);
+  const here = hereOn(way);
+  const on = at.length ? at : here ? (shared ? [here] : []) : way.on.slice(0, 1);
   if (!on.length) return null;
   return (
     <strong>
@@ -314,14 +336,18 @@ function Devices({ way }: { way: UsageWay }) {
   );
 }
 
-function Days({ scale, axis, under }: { scale: ScaleKey; axis: Axis; under: number }) {
+/** Px a day wants to have its name under the lanes. Arabic has no short names of months. */
+const NAMED = { en: 58, ar: 76 };
+
+function Days({ scale, axis, grown, under }: { scale: ScaleKey; axis: Axis; grown: number; under: number }) {
   const day = scale === "day" ? dateFormat({ hour: "numeric" }) : dateFormat({ day: "numeric", month: "short" });
   const night = dateFormat({ weekday: "short" });
+  const room = NAMED[useLocale()] * grown;
   return (
     <ol className="lm-monitoring__days" aria-hidden="true" style={{ insetBlockStart: under }}>
-      {namedOf(scale, axis).map((at) => {
+      {namedOf(scale, axis, room).map((at) => {
         const x = axis.x(at);
-        return Math.abs(x - axis.now) > 52 && x > axis.left + 20 && x < axis.right - 24 ? (
+        return Math.abs(x - axis.now) > room * 0.85 && x > axis.left + room * 0.34 && x < axis.right - room * 0.34 ? (
           <li key={at} style={{ insetInlineStart: x }}>
             {(scale === "day" && new Date(at).getHours() === 0 ? night : day).format(at)}
           </li>

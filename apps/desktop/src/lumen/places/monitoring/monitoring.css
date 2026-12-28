@@ -311,6 +311,7 @@
 }
 
 [data-lumen] .lm-monitoring__halfname .lm-monitoring__link {
+  margin-block: -4px;
   color: var(--lm-mt-dim);
 }
 
@@ -389,8 +390,9 @@
   animation: lm-monitoring-comes 0.5s var(--lm-monitoring-ease) calc(var(--lm-i) * 50ms) backwards;
 }
 
-/* what is told of one lies over the others */
-[data-lumen] .lm-monitoring__lanelist > li:is(:hover, :focus-within) {
+/* what is told of one lies over the others: of the one that is pointed at, else of the one the keyboard stands on */
+[data-lumen] .lm-monitoring__lanelist > li:hover,
+[data-lumen] .lm-monitoring__lanes:not(:has(.lm-monitoring__lane:hover)) .lm-monitoring__lanelist > li:focus-within {
   z-index: var(--lm-z-in);
 }
 
@@ -521,6 +523,12 @@
 [data-lumen] .lm-monitoring__lane:is(:hover, :focus-visible) .lm-monitoring__lanetip {
   visibility: visible;
   opacity: 1;
+}
+
+/* one is told of at a time: while a lane is pointed at, the one the keyboard stands on keeps still */
+[data-lumen] .lm-monitoring__lanes:has(.lm-monitoring__lane:hover) .lm-monitoring__lane:not(:hover) .lm-monitoring__lanetip {
+  visibility: hidden;
+  opacity: 0;
 }
 
 [data-lumen] .lm-monitoring__days li {

@@ -46,7 +46,7 @@ export function stateWords(way: UsageWay, now: number): string {
 
 export function headWords({ kind, way, other, elsewhere, act }: Head, now: number): string {
   if (!way) return t(kind === "none" ? "monitoring.head.none" : kind === "apart" ? "monitoring.head.apart" : "monitoring.head.idle");
-  const name = nameOf(way);
+  const name = nameOf(way).replace(" · ", "\u00a0· "); // no line begins with the dot
   const at = againAt(way);
   const when = at === null ? "" : whenWord(at, now);
   const left = leftOf(way, now) ?? 0;

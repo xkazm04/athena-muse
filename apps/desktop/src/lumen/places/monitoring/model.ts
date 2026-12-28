@@ -244,9 +244,12 @@ export function usedAt(spans: readonly Span[], at: number): { used: number; est:
 
 // ---------- where it went ----------
 
-export type Sum = Pick<LedgerMonth, "calls" | "cost_usd" | "unpriced" | "plan_calls" | "plan_usd">;
+export type Sum = Pick<LedgerMonth, "calls" | "cost_usd" | "unpriced" | "plan_calls" | "plan_usd" | "free_calls">;
 export type Measure = "billed" | "plan" | "calls";
-export const amount = (x: Sum | undefined, of: Measure): number => (!x ? 0 : of === "billed" ? x.cost_usd : of === "plan" ? (x.plan_usd ?? 0) : x.calls);
+/** A call no account paid for (on a model of this computer, or simulated) is counted in none of them. */
+export const amount = (x: Sum | undefined, of: Measure): number => (!x ? 0 : of === "billed" ? x.cost_usd : of === "plan" ? (x.plan_usd ?? 0) : x.calls - (x.free_calls ?? 0));
+/** The calls an account paid for. */
+export const paidRows = (rows: readonly LedgerRow[]): LedgerRow[] => rows.filter((r) => r.engine !== "local" && r.engine !== "scripted");
 
 export const monthKey = (at: number): string => new Date(at).toISOString().slice(0, 7);
 

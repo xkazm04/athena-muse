@@ -156,8 +156,8 @@ describe("how a limit was used", () => {
 });
 
 describe("where it went", () => {
-  it("keeps billed, plan and calls apart", () => {
-    const m = { calls: 7, cost_usd: 2, plan_usd: 30 };
+  it("keeps billed, plan and calls apart, and has none that no account paid for", () => {
+    const m = { calls: 9, free_calls: 2, cost_usd: 2, plan_usd: 30 };
     expect([amount(m, "billed"), amount(m, "plan"), amount(m, "calls"), amount(undefined, "calls")]).toEqual([2, 30, 7, 0]);
   });
 
@@ -220,8 +220,14 @@ describe("the axis of time", () => {
   it("marks where days begin, and names no more of them than have room", () => {
     const marks = marksOf("week", axis);
     expect(marks.every((at) => new Date(at).getHours() === 0)).toBe(true);
-    expect(namedOf("week", axis).every((at) => new Date(at).getDay() === 1)).toBe(true);
-    expect(namedOf("week", axisOf("week", NOW, 0, 1000, 2000)).length).toBe(marksOf("week", axisOf("week", NOW, 0, 1000, 2000)).length);
+    const short = axisOf("week", NOW, 500, 720, 940);
+    const named = namedOf("week", short, 58);
+    expect(named.some((at) => at < NOW - DAY) && named.some((at) => at > NOW + DAY)).toBe(true);
+    for (let i = 1; i < named.length; i++) expect(short.x(named[i]!) - short.x(named[i - 1]!)).toBeGreaterThan(55);
+    expect(namedOf("week", short, 110).length).toBeLessThan(named.length);
+    const wide = axisOf("week", NOW, 0, 1000, 2000);
+    expect(namedOf("week", wide, 58)).toEqual(marksOf("week", wide));
+    expect(namedOf("day", axisOf("day", NOW, 500, 700, 900), 58).every((at) => new Date(at).getHours() % 12 === 0)).toBe(true);
   });
 
   it("shows the shortest limit over a day and the longest over a week, and one that ran out over both", () => {

@@ -61,8 +61,9 @@ export function HillShape({ span, scale, id }: { span: Span; scale: Scale; id: s
 }
 
 const TOP = 34;
-/** What a label over a window that is over needs, px. */
+/** What a label over a window that is over needs, px, and how far under the top it ends. */
 const LABEL = 92;
+const UNDER = 32;
 /** How high what is said at now stands, px, and how far from the hill. */
 const SAID = 74;
 const OFF = 14;
@@ -184,6 +185,9 @@ function Drawn({ spans, now, mirror, half, whole, label, top, out }: ChartProps)
             const end = endOf(s);
             const wide = Math.abs(scale.x(s.to) - scale.x(s.from));
             if (end === null || wide < LABEL) return null;
+            // in a low picture it would lie on the light; there the list tells it, and whoever points at the window
+            const begins = usedAt(spans, (s.from + s.to) / 2 - (LABEL / 2 / w) * (to - from));
+            if (begins && scale.y(begins.used) < TOP + UNDER) return null;
             return (
               <span key={s.to} className="lm-monitoring__left" style={{ insetInlineStart: start((scale.x(s.from) + scale.x(s.to)) / 2), insetBlockStart: TOP + 8 }}>
                 {t("monitoring.chart.unused", { share: shareWord(1 - end) })}

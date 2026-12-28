@@ -127,6 +127,7 @@ export const monitoring = {
 
   // where it went
   "monitoring.went": "Where it went",
+  "monitoring.went.here": "Counted on this computer",
   "monitoring.went.by": "Shown as",
   "monitoring.went.billed": "Billed on your keys",
   "monitoring.went.plan": "Plan use at list prices",

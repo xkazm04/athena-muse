@@ -10,7 +10,7 @@ import { money } from "../../locale/cost";
 import { dateFormat, wholeUsdOf } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Chart } from "./Chart";
-import { accountOf, callsOf, holdable, sourceOf, tally, wholeOf } from "./model";
+import { accountOf, callsOf, holdable, paidRows, sourceOf, tally, wholeOf } from "./model";
 import { Door, signIn, switchTo, Told, useDeed, WayMark } from "./parts";
 import { Budget, Flag, Row, Stepper, Watched } from "./sets";
 import { useSpans } from "./spans";
@@ -191,7 +191,8 @@ export function Shares({ rows, whole }: { rows: { key: string; name: string; n: 
 function Uses({ way, now }: { way: UsageWay; now: number }) {
   const ledger = useWatch((s) => s.ledger);
   const spaces = useMain((s) => s.spaces);
-  const { rows, unsaid } = useMemo(() => callsOf(way, ledger?.rows ?? []), [way, ledger]);
+  const newest = useMemo(() => paidRows(ledger?.rows ?? []), [ledger]);
+  const { rows, unsaid } = useMemo(() => callsOf(way, newest), [way, newest]);
   const there = !hereOn(way) ? way.on[0] : undefined;
   if (there) return <Group title={t("monitoring.what")} note={t("monitoring.what.there", { name: there.name })}>{null}</Group>;
   const older = unsaid ? t("monitoring.what.unsaid", { n: unsaid }) : "";
@@ -200,8 +201,8 @@ function Uses({ way, now }: { way: UsageWay; now: number }) {
   const places = tally(rows, (r) => r.space_id);
   const shown = places.slice(0, NAMED).map((p) => ({ key: p.key, name: name(p.key), n: p.calls, words: t("monitoring.what.calls", { n: p.calls }) }));
   const kinds = tally(rows, (r) => r.surface).slice(0, 3);
-  const oldest = ledger!.rows[ledger!.rows.length - 1]!;
-  const sample = t("monitoring.what.sample", { n: ledger!.rows.length, when: whenPast(Date.parse(oldest.ts), now) });
+  const oldest = newest[newest.length - 1]!;
+  const sample = t("monitoring.what.sample", { n: newest.length, when: whenPast(Date.parse(oldest.ts), now) });
   return (
     <Group title={t("monitoring.what")} note={[sample + ".", older].filter(Boolean).join(" ")}>
       <Shares rows={shown} whole={places[0]!.calls} />

@@ -36,9 +36,9 @@ export function Went({ now, of: asked }: { now: number; of?: Measure }) {
         <Back />
         <div className="lm-monitoring__name">
           <h2>{t("monitoring.went")}</h2>
-          <p>{failed.includes("ledger") ? t("monitoring.foot.failed") : null}</p>
+          <p>{t(failed.includes("ledger") ? "monitoring.foot.failed" : "monitoring.went.here")}</p>
         </div>
-        <p className="lm-monitoring__state">{ledger && !ledger.totals.calls ? t("monitoring.went.empty") : monthWords(month, of)}</p>
+        <p className="lm-monitoring__state">{ledger && !amount(ledger.totals, "calls") ? t("monitoring.went.empty") : monthWords(month, of)}</p>
         <div className="lm-monitoring__limits" role="group" aria-label={t("monitoring.went.by")}>
           {MEASURES.map((m) => (
             <button key={m} type="button" className="lm-monitoring__pick" aria-pressed={m === of} onClick={() => setMeasure(m)}>
