@@ -98,6 +98,12 @@ def items(daemon: Daemon, space_id: str, refs: list[str]) -> list[RecordItem]:
     return daemon.records.own_items(space_id, there)
 
 
+def ever(daemon: Daemon, space_id: str) -> dict[str, bool]:
+    """ "kind:key" of every record there ever was -> whether somebody took it out."""
+    kept = _kept(daemon, space_id, of(daemon, space_id))
+    return {f"{kind}:{key}": bool(k.steps) and k.now is None for (kind, key), k in kept.items()}
+
+
 def careful(own: OwnSet, there: list[PageRecord], rows: list[PageRow]) -> list[tuple[str, str]]:
     """The fields these rows would change or empty that keep somebody safe: ("kind:key", field). A press of
     the person does it once they said they are sure; her own calls leave such a row out and offer it."""
@@ -136,7 +142,7 @@ class _Act:
             raise ApiError("bad_request", f"a record's key has 1 to {KEY_MAX} characters")
         return {f["key"]: cast(Mapping[str, Any], f) for f in self.kinds[kind]["fields"]}
 
-    def body(self, row: PageRow, usual: Mapping[str, str]) -> OwnBody | None:
+    def body(self, row: PageRow, usual: Mapping[str, str], places: Mapping[str, str]) -> OwnBody | None:
         """The record's body after the row; None when it stands so already."""
         kind, key = row["kind"], row["key"]
         ref, fields, name = (kind, key), self.fields_of(row), f"{kind}:{key}"
@@ -155,7 +161,7 @@ class _Act:
                 held[f] = field["start"]
         if now is None and not any(v is not None for v in given.values()):
             raise ApiError("bad_request", f"{name} is not there, and nothing was put into it")
-        return self._marked(row, was, now is None, given, held, usual)
+        return self._marked(row, was, now is None, given, held, usual, places)
 
     def _marked(
         self,
@@ -165,6 +171,7 @@ class _Act:
         given: dict[str, Any],
         held: dict[str, Any],
         usual: Mapping[str, str],
+        places: Mapping[str, str],
     ) -> OwnBody | None:
         """Beside what it holds: what nobody told her, and where each field came from."""
         ref = (row["kind"], row["key"])
@@ -182,6 +189,8 @@ class _Act:
             guess = f in confirmed and sources.get(f, {"origin": "model"})["origin"] == "model"
             if f in changed or guess:
                 sources[f] = {"origin": self.origin, "day": self.today}
+                if f in given and f in places:
+                    sources[f]["at"] = places[f]
         out: OwnBody = {"of": row["kind"], "fields": held, "sources": sources}
         if drafts:
             out["guessed"] = drafts
@@ -219,12 +228,14 @@ def put_own(
     origin: str,
     change: int,
     usual: Mapping[str, Mapping[str, str]] | None = None,
+    places: Mapping[str, Mapping[str, str]] | None = None,
 ) -> list[PageRecord]:
     """Writes the rows as one step of line `change`, checked against the project's set, and answers them as
     they stand after it. `origin` is where these fields came from: an `OriginKind`, with ":" and its ref where
     it has one ("file:fil_..."). What comes from "model" is `guessed`, field by field, so a record of which
     the person told a part is put in two calls. A row with neither fields nor `empty` says "that's right" to
-    all of the record. `usual`: "kind:key" -> field -> the trade it is usual in. Refused whole: a field or a
+    all of the record. `usual`: "kind:key" -> field -> the trade it is usual in; `places`: the same,
+    -> where in the origin it stood (`OwnSource.at`). Refused whole: a field or a
     link that is not there, a value that does not fit, and by "athena" a change of a `careful` field."""
     refs = [(row["kind"], row["key"]) for row in rows]
     if len(set(refs)) < len(refs):
@@ -241,7 +252,11 @@ def put_own(
                 label = next(f["label"] for f in kind["fields"] if f["key"] == field)
                 raise ApiError("bad_request", said("own.careful", name=label), 409)
         act.keys |= {f"{kind}:{key}" for kind, key in refs}  # rows of one act may point to each other
-        bodies = [(row, act.body(row, (usual or {}).get(f"{row['kind']}:{row['key']}", {}))) for row in rows]
+        bodies = []
+        for row in rows:
+            name = f"{row['kind']}:{row['key']}"
+            body = act.body(row, (usual or {}).get(name, {}), (places or {}).get(name, {}))
+            bodies.append((row, body))
         written = []
         for row, body in bodies:
             if body is None:

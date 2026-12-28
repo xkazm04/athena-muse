@@ -298,6 +298,8 @@ import { DaemonError, request, requestBlob, streamNdjson, UNREACHABLE } from "./
 import type {
   FileItem,
   Fill,
+  FillSure,
+  FillSureBody,
   PageActBody,
   PageActed,
   PageCarried,
@@ -1115,6 +1117,9 @@ export const takeFromPage = async (id: string, body: PageTakeBody) =>
 export const pageFill = (id: string) => request<Fill>("GET", path(ROUTES.space_fill, { id }));
 export const startFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill, { id }), {});
 export const stopFill = (id: string) => request<Fill>("POST", path(ROUTES.space_fill_stop, { id }), {});
+/** The person's word on what only they can say is so: it stands, or it is asked no more. */
+export const answerFill = (id: string, sure: FillSure, take: boolean) =>
+  request<Fill>("POST", path(ROUTES.space_fill_sure, { id }), { record: sure.record, field: sure.field, origin: sure.origin, take } satisfies FillSureBody);
 /** A file the person brought, sent as its bytes. */
 export const bringFile = (id: string, name: string, bytes: Blob) =>
   request<FileItem>("POST", path(ROUTES.space_files, { id }) + query({ name }), bytes);

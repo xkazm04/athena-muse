@@ -110,7 +110,7 @@ class PageRecord(TypedDict):
     guessed: NotRequired[list[str]]
     usual: NotRequired[dict[str, str]]
     source: OwnSource  # where it came from first
-    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from, when it is another place
+    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from: another place, or its `at`
     changed: str  # the day of its last change; the rules read this one
     asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
     turn: int  # that change's place among all of the project: a day holds many, a told total counts by it

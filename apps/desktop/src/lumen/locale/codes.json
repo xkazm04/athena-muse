@@ -2369,6 +2369,33 @@
       "what"
     ]
   },
+  "fill.cut": {
+    "en": {
+      "one": "{n} file is long, and only its first part was read into the page.",
+      "other": "{n} files are long, and only their first part was read into the page."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "fill.part.none": {
+    "en": "Nothing was said about this yet.",
+    "slots": []
+  },
+  "fill.stopped.closed": {
+    "en": "Athena was closed before this was done. What is in stays.",
+    "slots": []
+  },
+  "fill.stopped.engine": {
+    "en": "It stopped here: {reason} What is in stays.",
+    "slots": [
+      "reason"
+    ]
+  },
+  "fill.stopped.failed": {
+    "en": "Something went wrong on the way. What is in stays.",
+    "slots": []
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []

@@ -50,8 +50,6 @@ PLANNED: dict[str, Planned] = {
     "space_page_say": _kept("W1.9", "a sentence typed under the page"),
     "space_page_carry": _kept("W1.9", "carrying an entry on to what else it changes"),
     "space_page_take": _kept("W1.9", "taking something away as a file"),
-    "space_fill": _kept("W1.7", "filling the page", "GET", "POST"),
-    "space_fill_stop": _kept("W1.7", "stopping the filling"),
 }
 
 
