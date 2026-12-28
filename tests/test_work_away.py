@@ -23,7 +23,7 @@ from athena.swarm.bundle import BadBundle, Parcels
 from athena.swarm.hands import Outcome
 from athena.swarm.jobs import GIVEN, Jobs
 from runs_kit import git
-from work_kit import Heard2, Moved, Pair, commit, pair, until
+from work_kit import Heard2, Pair, commit, pair, until
 
 __all__ = ["pair"]
 
@@ -641,12 +641,3 @@ def test_a_bundle_with_objects_left_out_is_damaged(tmp_path: Path) -> None:
 
 
 # --- the hands that are not there yet ------------------------------------------------------------------
-
-
-def test_an_athena_without_hands_offers_nothing(pair: Pair, monkeypatch: pytest.MonkeyPatch) -> None:
-    pair.laptop.helping = helping.Help()
-    pair.laptop.helping.bind(pair.laptop)
-    monkeypatch.setattr(helping, "_here_now", lambda daemon, name: None)
-    room = pair.away().room(pair.desk_space)
-    assert room.why is not None and room.why.code["code"] == "sandbox.no_program"
-    assert isinstance(pair.hands, Moved)

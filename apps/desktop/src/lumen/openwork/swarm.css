@@ -169,7 +169,7 @@
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-align: left;
+  text-align: start;
 }
 
 @media (prefers-reduced-motion: reduce) {
