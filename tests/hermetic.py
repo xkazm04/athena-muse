@@ -103,6 +103,7 @@ KEPT: dict[str, str] = {
     "ATHENA_TWIN_POLL": "conftest sets it to 0 for every test",
     "PATH": "the operating system's own, only compared: a changed one is looked through again (engine/cli)",
     "PROGRAMFILES": "the operating system's own folder, read to find an installed program",
+    "SYSTEMROOT": "the operating system's own folder, where its command shell is (runs/box)",
     "LOCALAPPDATA": "the operating system's own folder, read to find an installed program",
     "APPDATA": "the operating system's own folder, the bridge's default place of Athena's data (link_bridge)",
     "XDG_DATA_HOME": "the same on Linux; no test starts the bridge without naming a folder",

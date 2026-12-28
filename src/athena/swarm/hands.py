@@ -71,7 +71,9 @@ class Hands(Protocol):
 class Bench(Protocol):
     """Athena's own instrument: commands on a commit, in a fresh contained process without network."""
 
-    def able(self) -> Said | None: ...  # why no agent can be contained here; None when it can
+    def able(self, *, fresh: bool = False) -> Said | None:
+        """Why no agent can be contained here; None when it can. `fresh` asks the sandbox again whatever is
+        known of it: before a swarm is signed."""
 
     def check(
         self, space_id: str, repo: Path, commit: str, commands: tuple[str, ...], stop: threading.Event

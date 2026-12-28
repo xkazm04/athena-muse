@@ -12,7 +12,6 @@ Locks, always in this order: `Runs.at_folder`, `_lock`, the store's."""
 from __future__ import annotations
 
 import contextlib
-import importlib
 import logging
 import threading
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
@@ -49,7 +48,7 @@ from athena.runs.git import Git, GitError
 from athena.runs.line import Start
 from athena.runs.service import COMMIT_CHARS, PlanUse
 from athena.runs.store import Run, RunTable
-from athena.swarm import by_file, join, judge, plan, replan, row
+from athena.swarm import away, by_file, here, join, judge, plan, replan, row
 from athena.swarm.hands import Bench, Hands, Order, Outcome, Room
 from athena.swarm.join import Join
 from athena.swarm.moves import HERE, Move, State, next_moves
@@ -81,12 +80,8 @@ class Tools:
     away: Callable[[str], Hands]
 
 
-def hands_of(daemon: Daemon) -> Tools | None:
-    """Who works and what checks, on this computer and on paired ones; None where this version has none."""
-    try:
-        here, away = (importlib.import_module(f"athena.swarm.{name}") for name in ("here", "away"))
-    except ImportError:
-        return None
+def hands_of(daemon: Daemon) -> Tools:
+    """Who works and what checks, on this computer and on paired ones."""
     return Tools(here.HereHands(daemon), here.HereBench(daemon), lambda peer: away.AwayHands(daemon, peer))
 
 
@@ -221,10 +216,8 @@ class Conductor:
             return said("runs.not_adopted")
         if not folder.is_dir():
             return said("runs.merge_no_folder")
-        if (tools := self._hands()) is None:
-            return said("swarms.no_hands")
         if fresh or self._able is None or clock.awake_s() - self._able[0] > ABLE_S:
-            self._able = (clock.awake_s(), tools.bench.able())
+            self._able = (clock.awake_s(), self._hands().bench.able(fresh=fresh))
         return self._able[1]
 
     def draft(self, space_id: str, body: dict[str, Any]) -> Swarm:
@@ -498,7 +491,7 @@ class Conductor:
     def _devices(self, space_id: str, chosen: set[str]) -> list[SwarmDevice]:
         """The paired computers that may be sent work, as they stand now."""
         peers, tools = self._need().peers, self._hands()
-        if peers is None or tools is None:
+        if peers is None:
             return []
         out: list[SwarmDevice] = []
         for peer in peers.registry.rows():
@@ -560,7 +553,7 @@ class Conductor:
 
     def _rooms(self, kept: Kept) -> dict[str, Room]:
         """How many agents more each computer takes, within what was signed for this one."""
-        tools = self._need_hands()
+        tools = self._hands()
         at_work = [kept.held[t["id"]]["device"] for t in kept.running()]
         here = tools.here.room(kept.space_id)
         signed = kept.body["limits"]["workers"] - at_work.count(HERE)
@@ -603,7 +596,9 @@ class Conductor:
         try:
             found = use(kept.space_id, fresh)
         except ApiError as e:
-            return self._pause(kept.id, Said(e.reason, e.code) if e.code else said("swarms.no_hands"))
+            return self._pause(
+                kept.id, Said(e.reason, e.code) if e.code else said("swarms.git", why=e.reason)
+            )
         if not found.past:
             return None
         if kept.running() or any(p["status"] == "judging" for p in kept.pieces):
@@ -1345,7 +1340,7 @@ class Conductor:
 
     def _sight(self, kept: Kept, stop: threading.Event) -> judge.Sight:
         git, top = self._git(kept)
-        return judge.Sight(git, top, self._need_hands().bench, kept.space_id, stop)
+        return judge.Sight(git, top, self._hands().bench, kept.space_id, stop)
 
     def _git(self, kept: Kept) -> tuple[Git, Path]:
         return self._need().runs.git(), Path(kept.place["repo"])
@@ -1367,18 +1362,13 @@ class Conductor:
     def _number(self, name: str) -> int:
         return int(self._need().usage.params.number(name))
 
-    def _hands(self) -> Tools | None:
+    def _hands(self) -> Tools:
         if self._tools is None:
             self._tools = hands_of(self._need())
         return self._tools
 
-    def _need_hands(self) -> Tools:
-        if (tools := self._hands()) is None:
-            raise judge.Unable(said("swarms.no_hands"))
-        return tools
-
     def _at(self, device: str) -> Hands:
-        tools = self._need_hands()
+        tools = self._hands()
         return tools.here if device == HERE else tools.away(device)
 
     def _need(self) -> Daemon:

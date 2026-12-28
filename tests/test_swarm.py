@@ -521,8 +521,8 @@ def test_a_plan_is_looked_at_again_when_it_is_signed(made: World, monkeypatch: p
 
     assert refused() == "swarms.no_test_with"
     swarms.change(swarm, {"test_with": [WAY]})
-    world.bench.why = judge.said("swarms.no_hands")
-    assert refused() == "swarms.no_hands"
+    world.bench.why = judge.said("sandbox.no_program")
+    assert refused() == "sandbox.no_program"
     world.bench.why = None
     world.model.simulated = True
     assert refused() == "swarms.simulated"

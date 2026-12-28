@@ -76,7 +76,7 @@ class Bench:
         self.breaks = False  # it answers nothing, as an instrument that is gone
         self.asked: list[tuple[str, str]] = []
 
-    def able(self) -> Said | None:
+    def able(self, *, fresh: bool = False) -> Said | None:
         return self.why
 
     def one(self, command: str, files: dict[str, str]) -> RunCheck:

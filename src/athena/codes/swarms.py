@@ -11,7 +11,6 @@ CODES: dict[str, Entry] = {
     # why none can start, or be drafted
     "swarms.busy": "Another swarm works on this computer. One at a time.",
     "swarms.run_works": "An agent works on this computer now. Wait for it, or stop it.",
-    "swarms.no_hands": "This version of Athena has no agents that work in a swarm.",
     "swarms.simulated": (
         "Athena is simulated now, so nobody could read what agents make. Choose an engine in Settings first."
     ),

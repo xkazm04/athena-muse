@@ -542,7 +542,7 @@ def test_no_more_work_at_once_than_was_agreed(pair: Pair) -> None:
 
 
 def test_without_a_sandbox_nothing_is_agreed_offered_or_taken(pair: Pair) -> None:
-    pair.hands.cannot = said("helping.no_agents")
+    pair.hands.cannot = said("sandbox.no_program")
     room = pair.away().room(pair.desk_space)
     assert room.free == 0 and room.why == pair.hands.cannot
     assert post(pair, wire(pair), parcel(pair)) == (409, "busy")
@@ -648,5 +648,5 @@ def test_an_athena_without_hands_offers_nothing(pair: Pair, monkeypatch: pytest.
     pair.laptop.helping.bind(pair.laptop)
     monkeypatch.setattr(helping, "_here_now", lambda daemon, name: None)
     room = pair.away().room(pair.desk_space)
-    assert room.why is not None and room.why.code["code"] == "helping.no_agents"
+    assert room.why is not None and room.why.code["code"] == "sandbox.no_program"
     assert isinstance(pair.hands, Moved)

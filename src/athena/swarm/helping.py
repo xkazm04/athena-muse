@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
-import importlib
 import json
 import logging
 import re
@@ -52,7 +51,7 @@ from athena.errors import ApiError
 from athena.offloop import body_of
 from athena.openwork import store as openwork
 from athena.runs.git import GitError, delete_tree
-from athena.swarm import by_file
+from athena.swarm import by_file, here
 from athena.swarm.bundle import REFS, SHA, BadBundle, Parcels
 from athena.swarm.hands import Hands, Order, Outcome
 from athena.swarm.jobs import JobRow, Jobs
@@ -222,10 +221,8 @@ class Help:
             if row.status in _ENDED:
                 continue
             found: TryStatus | Outcome | None = None
-            hands = self._here()
-            if hands is not None:
-                with contextlib.suppress(Exception):
-                    found = hands.left(row.space_id).get(row.place.get("local", ""))
+            with contextlib.suppress(Exception):
+                found = self._here().left(row.space_id).get(row.place.get("local", ""))
             job = _Job(
                 row,
                 row.body["order"],
@@ -386,12 +383,11 @@ class Help:
         """Why no agent can be contained here; None when one can."""
         if self._need().settings.local_only():
             return said("runs.local_only")
-        sandbox = self._sandbox or cast("_Able | None", _here_now(self._need(), "HereBench"))
-        return said("helping.no_agents") if sandbox is None else sandbox.able()
+        return (self._sandbox or here.HereBench(self._need())).able()
 
-    def _here(self) -> Hands | None:
+    def _here(self) -> Hands:
         if self._hands is None:
-            self._hands = cast("Hands | None", _here_now(self._need(), "HereHands"))
+            self._hands = here.HereHands(self._need())
         return self._hands
 
     def _cannot(self, space_id: str) -> Said | None:
@@ -416,10 +412,7 @@ class Help:
             mine = sum(job.row.space_id == space_id for job in self._live.values())
         if mine >= workers:
             return 0, said("helping.busy")
-        hands = self._here()
-        if hands is None:
-            return 0, said("helping.no_agents")
-        room = hands.room(space_id)
+        room = self._here().room(space_id)
         free = min(workers - mine, room.free)
         return max(0, free), None if free > 0 else room.why or said("helping.busy")
 
@@ -512,10 +505,8 @@ class Help:
                 if job.ended or not self._agreed(peer.peer_id, space_id):
                     raise Refused(409, "withdrawn", job.why or said("helping.withdrawn"))
                 self._jobs().insert(row)
-                hands = self._here()
-                assert hands is not None  # `_room` asked it
                 try:
-                    hands.start(self._order(job, test_with), lambda _, came: self._heard(job, came))
+                    self._here().start(self._order(job, test_with), lambda _, came: self._heard(job, came))
                 except BaseException:
                     self._jobs().drop(row)
                     raise
@@ -660,8 +651,8 @@ class Help:
             if started:
                 state = {"job": job.row.job, "status": "stopped", "reason": why.text, "reason_code": why.code}
                 self._settle(job, state)
-        if started and (hands := self._here()) is not None:
-            hands.stop(job.local)  # outside the lock: it may wait for the one who tells us
+        if started:
+            self._here().stop(job.local)  # outside the lock: it may wait for the one who tells us
 
     def _settle(self, job: _Job, state: dict[str, Any]) -> None:
         row = job.row
@@ -765,16 +756,6 @@ class Help:
 
     def _jobs(self) -> Jobs:
         return Jobs(self._need().store)
-
-
-def _here_now(daemon: Daemon, name: str) -> object | None:
-    """This computer's own hands and instrument, taken when they are first needed; None in an Athena that has
-    none (`athena.swarm.here`)."""
-    try:
-        made: Callable[[Daemon], object] = getattr(importlib.import_module("athena.swarm.here"), name)
-    except (ImportError, AttributeError):
-        return None
-    return made(daemon)
 
 
 def _json(text: str) -> dict[str, Any]:

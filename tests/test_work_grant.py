@@ -103,9 +103,9 @@ def test_a_project_without_a_folder_has_nothing_to_agree_to(pair: Pair) -> None:
 
 
 def test_the_window_says_why_nothing_would_run(pair: Pair) -> None:
-    pair.hands.cannot = said("helping.no_agents")
+    pair.hands.cannot = said("sandbox.no_program")
     view = pair.client.get(f"/spaces/{pair.space}/helping").json()
-    assert view["reason_code"]["code"] == "helping.no_agents"
+    assert view["reason_code"]["code"] == "sandbox.no_program"
 
 
 def test_the_export_says_what_was_agreed(pair: Pair) -> None:

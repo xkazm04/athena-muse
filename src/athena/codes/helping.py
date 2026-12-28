@@ -15,7 +15,6 @@ CODES: dict[str, Entry] = {
     ),
     "helping.no_device": "That computer is not paired with this one.",
     "helping.not_adopted": "This project was not made from a folder, so there is no code to work on.",
-    "helping.no_agents": "Athena cannot contain an agent on this computer yet.",
     "helping.no_test_way": (
         "None of this project's checks can run a single test file, "
         "so nobody could tell whether a piece is done."

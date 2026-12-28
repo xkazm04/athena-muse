@@ -17,7 +17,7 @@ from athena.contracts import ROUTES, Swarm, SwarmAnswer, Swarms
 from athena.openwork import store as openwork
 from athena.server import create_app
 from athena.swarm import conductor
-from athena.swarm.conductor import Conductor, Tools
+from athena.swarm.conductor import Tools
 from runs_kit import Kit, branches, git, kit, real_roadmap, until  # noqa: F401
 from runs_orders_kit import BOTH
 from shape_kit import conforms
@@ -236,11 +236,3 @@ def test_a_signature_is_no_part_of_the_chat(office: Office) -> None:
 def test_a_body_that_is_none_is_refused_in_words(office: Office, body: Any) -> None:
     answer = office.window.post(ROUTES["space_swarms"].format(id=office.kit.space), json=body)
     assert answer.status_code in (400, 404) and answer.json()["reason"]
-
-
-def test_without_hands_the_window_says_so(office: Office, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(conductor, "hands_of", lambda _: None)
-    office.kit.daemon.swarms = Conductor()
-    office.kit.daemon.swarms.bind(office.kit.daemon)
-    told = office.window.get(ROUTES["space_swarms"].format(id=office.kit.space)).json()
-    assert told["able"] is False and told["reason_code"]["code"] == "swarms.no_hands"
