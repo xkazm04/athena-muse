@@ -12,7 +12,7 @@ overview in the variant's mind idiom (ADR 0016): five instruments, each a glyph 
 | Tile | Standing | Level (`#settings/<item>`) |
 |---|---|---|
 | Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, Codex, the Claude API, the local model, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
-| Look | the theme | Theme (auto, dark, light), text size (standard, large), motion (system, calm). Both windows change at once. |
+| Look | the theme | Theme (auto, dark, light), text size (standard, large, largest), motion (system, calm). Both windows change at once. |
 | Athena's manner (daemon only, no tile yet) | - | How she speaks to you: length (brief, balanced, detailed), warmth (plain, friendly, warm), challenge (rarely, sometimes, often), check-ins (off, sometimes, often). Hers alone; a twin keeps its own dials ([ADR 0040](../adr/0040-athenas-manner-is-the-persons-choice-and-hers-alone.md)). |
 | Accounts | set / not yet / needs you | Gmail and Notion as connected for Twins, read-only, with a link to Twins where they are connected. |
 | Data | local | The folder this computer's Athena keeps everything in, and what is in it. |
@@ -273,7 +273,7 @@ and the stored choice is shown again.
   sealed key always wins), and a delete that leaves the key behind says so
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
-  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule.
+  and `data-motion` on the document; `ui/look.css` holds the two larger text sizes, which raise every step, headings too ([ADR NEXT-ts](../adr/NEXT-ts-three-text-sizes.md)), and the calm rule.
   Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
 - **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the
@@ -379,7 +379,7 @@ and the stored choice is shown again.
 - A window paints the default look until `/settings` answers on boot (a loopback round trip).
 - "Ready" for a CLI engine means the program is on PATH, not that it is signed in; the first turn
   or the probe says that.
-- Large text overrides three `--fs-*` tokens outside `tokens.css`; a re-themed size fails
-  `ui/look.test.ts` until `look.css` follows.
+- The larger text sizes override the `--fs-*` steps outside `tokens.css`; a new size that they do not
+  reach fails `ui/type.test.ts`. Her own pages are made larger as a whole (`lumen/pages/frame/door.ts`).
 - Not ported: voice and the microphone, tabs, the brain folder, skins and avatars (no counterpart
   here; reasons in the ADR).

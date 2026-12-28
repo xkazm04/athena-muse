@@ -38,6 +38,7 @@ import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from
 import "./needs.css";
 import { BAND_MAX, GRAPHIC_FLOOR, LEAD, MORE_LINE, WRITTEN } from "../theme/layout";
 import { heldTogether } from "../locale/format";
+import { inLetters, onLetters } from "../theme/letters";
 
 const ADD = "need-add";
 const WORDS = "need-words";
@@ -290,7 +291,7 @@ export function NeedStage({ project }: StageProps) {
       // 350 px of nothing, the last critic); a timeline beside another part, upright (the mortgage's
       // dated steps beside its board, turned into a strip of narrow columns under it, zm-mort-small)
       const sized = measured?.sizes.find((s) => s.id === p.id);
-      const rows = spot && sized && (sized.upright || (sized.overview && spot.height >= BAND_MAX)) ? 2 : 1;
+      const rows = spot && sized && (sized.upright || (sized.overview && spot.height >= inLetters(BAND_MAX))) ? 2 : 1;
       const size = spot ? { span: spot.span, rows, fit: { width: spot.width, height: spot.height, rest: spot.rest } } : { span: 12, rows: 1 };
       const spare = n >= shown.length;
       if (p.id === WORDS) return { ...wordsPanel(wrote, beside), ...size, spare };
@@ -586,6 +587,10 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
     };
     const ro = canvas && typeof ResizeObserver !== "undefined" ? new ResizeObserver(again) : null;
     if (canvas) ro?.observe(canvas);
+    const letters = onLetters(() => {
+      known.clear();
+      again();
+    });
     let live = true;
     void document.fonts?.ready.then(() => {
       known.clear();
@@ -595,6 +600,7 @@ function useCompose(key: string, ids: readonly string[], fills: readonly string[
       live = false;
       cancelAnimationFrame(frame);
       ro?.disconnect();
+      letters();
     };
   }, [known]);
 }
@@ -666,7 +672,7 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean, 
     for (const e of lines) if (!first.includes(e)) put(e, "display", "none");
     for (const e of card.querySelectorAll<HTMLElement>("[data-line-tool]")) put(e, "display", "none");
     for (const g of card.querySelectorAll<HTMLElement>("[data-line-group], [data-line-mark]")) if (!g.contains(lines[0]!)) put(g, "display", "none");
-    floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > first.length ? MORE_LINE : 0);
+    floor = Math.ceil(card.getBoundingClientRect().height) + (lines.length > first.length ? inLetters(MORE_LINE) : 0);
   } else {
     floor = Math.ceil((card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0) + GRAPHIC_FLOOR);
     // a map keeps its first stop whole, its date with it: at its head and the band, the trip's first stop
@@ -688,7 +694,7 @@ function measureCard(card: HTMLElement, id: string, room: Room, fills: boolean, 
   const head = card.querySelector(":scope > .lm-ph")?.getBoundingClientRect().height ?? 0;
   const pb = card.querySelector<HTMLElement>(":scope > .lm-pb");
   const pad = pb ? (parseFloat(getComputedStyle(pb).paddingBlockStart) || 0) + (parseFloat(getComputedStyle(pb).paddingBlockEnd) || 0) : 0;
-  const least = Math.min(floor, Math.ceil(head + pad + MORE_LINE));
+  const least = Math.min(floor, Math.ceil(head + pad + inLetters(MORE_LINE)));
   card.removeAttribute("data-measuring");
   for (const f of undo.reverse()) f();
   // prose reads at a measure: a wider card is only emptier

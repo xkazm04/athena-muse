@@ -1075,8 +1075,8 @@ export interface VoiceNote {
 // Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 /** auto follows the system */
 export type ThemeChoice = "auto" | "dark" | "light";
-/** large adds 2 px to every size under the headings */
-export type TypeScale = "standard" | "large";
+/** each step is larger letters, headings too */
+export type TypeScale = "standard" | "large" | "largest";
 /** calm stills every animation, whatever the system asks */
 export type MotionChoice = "system" | "calm";
 /** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */

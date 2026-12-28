@@ -32,6 +32,7 @@ const THEME: Record<ThemeChoice, [MessageKey, MessageKey]> = {
 const SCALE: Record<TypeScale, [MessageKey, MessageKey]> = {
   standard: ["settings.look.scale.standard", "settings.look.scale.standard.hint"],
   large: ["settings.look.scale.large", "settings.look.scale.large.hint"],
+  largest: ["settings.look.scale.largest", "settings.look.scale.largest.hint"],
 };
 const MOTION: Record<MotionChoice, [MessageKey, MessageKey]> = {
   system: ["settings.look.motion.system", "settings.look.motion.system.hint"],
@@ -212,7 +213,7 @@ function LookDetail() {
           label={t("settings.look.scale")}
           value={view.look.type_scale}
           options={TYPE_SCALES.map((v) => ({ value: v, label: t(SCALE[v][0]), hint: t(SCALE[v][1]) }))}
-          cols={2}
+          cols={3}
           busy={writes.busy === "type_scale"}
           onChoose={(v) => setLook("type_scale", v)}
         />

@@ -57,13 +57,15 @@ def test_the_look_is_written_and_both_windows_hear_it(client: TestClient, daemon
     # A partial body keeps the rest.
     again = client.post("/settings/look", json={"type_scale": "large"}).json()["look"]
     assert again == {**DEFAULT_LOOK, "theme": "light", "type_scale": "large", "motion": "calm"}
+    third = client.post("/settings/look", json={"type_scale": "largest"}).json()["look"]
+    assert third == {**again, "type_scale": "largest"}
 
 
 @pytest.mark.parametrize(
     ("body", "said"),
     [
         ({"theme": "sepia"}, "theme must be one of auto, dark, light"),
-        ({"type_scale": "compact"}, "type_scale must be one of standard, large"),
+        ({"type_scale": "compact"}, "type_scale must be one of standard, large, largest"),
         ({"motion": "full"}, "motion must be one of system, calm"),
         ({"palette": "neon"}, "palette must be one of lumen, pearl, dune"),
         ({"light_by": "sun"}, "light_by must be one of hand, clock"),
