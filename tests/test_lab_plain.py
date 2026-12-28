@@ -69,3 +69,10 @@ def test_a_text_that_is_too_long_ends_with_its_last_whole_sentence_that_fits() -
     assert cut(three, 20) == "It is free now…" and len(cut("x" * 30, 20)) == 20
     assert cut("هل هذا جيد؟ نعم، هذا جيد جدا لكل الجيران.", 20) == "هل هذا جيد؟"
     assert shortened("How the game looks", 12) == "How the…"
+
+
+def test_a_title_before_a_name_ends_no_sentence() -> None:
+    from athena.lab.plain import sentences
+
+    assert sentences("Two desks share Dr. Hallam's times. Is Mrs. Ito told, e.g. by Prof. Lind? No. We ask.") == 4
+    assert sentences("It opens on 24. December. Then we rest.") == 2
