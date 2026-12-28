@@ -15,10 +15,12 @@ export const avatar = {
   "avatar.line.colour": "ولونك؟ يظهر على الأزرار والروابط والعلامات.",
   "avatar.line.colour.a": "جيد. إنه الآن على كل صفحة.",
   "avatar.line.colour.own": "إذن يقرر الضوء.",
+  "avatar.line.colour.hers": "إذن لوني أنا.",
 
   "avatar.wheel": "لونك، على امتداد الخط",
   "avatar.hues": "ألوان لها أسماء",
   "avatar.hue.own": "لون الضوء نفسه",
+  "avatar.hue.hers": "لونها هي",
   "avatar.hue.rose": "وردي",
   "avatar.hue.copper": "نحاسي",
   "avatar.hue.amber": "كهرماني",

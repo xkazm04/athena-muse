@@ -123,6 +123,8 @@ describe("what the shell draws again", () => {
     expect(before).toBeGreaterThan(0);
     await act(async () => useLocalPrefs.setState({ session: { palette: "pearl", form: "stone", accent: 200 } }));
     expect([frame().dataset.palette, frame().dataset.her, frame().style.getPropertyValue("--lm-own-hue")]).toEqual(["pearl", "stone", "200"]);
+    await act(async () => useLocalPrefs.setState({ session: { palette: "pearl", form: "battoulah", accent: "own" } }));
+    expect([frame().dataset.her, frame().style.getPropertyValue("--lm-own-hue")]).toEqual(["battoulah", "300"]);
     expect(drawn).toBe(before);
   });
 });

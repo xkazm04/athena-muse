@@ -29,7 +29,7 @@ import { createHer, type Her } from "./her";
 import { useByClock, useKept } from "./now";
 import { STEP, STEPS, stepOf, type AvatarStep } from "./steps";
 import { useTried } from "./tried";
-import { hueName } from "./wheel";
+import { BRINGS, hueName, ownName } from "./wheel";
 import { worn } from "./worn";
 import "./page.css";
 
@@ -56,9 +56,9 @@ function useHung(step: AvatarStep, ready: boolean): { shown: AvatarStep; hang: R
 }
 
 /** The person's colour by its name, also one that is only tried on: nothing else of the page is drawn for that. */
-function ColourName({ kept }: { kept: Accent }) {
+function ColourName({ kept, form }: { kept: Accent; form: AthenaForm }) {
   const accent = useTrying((s) => s.accent) ?? kept;
-  return <>{accent === "own" ? t("avatar.hue.own") : t(hueName(accent))}</>;
+  return <>{t(accent === "own" ? ownName(form) : hueName(accent))}</>;
 }
 
 export function AvatarPlace({ step: address }: StageProps) {
@@ -86,7 +86,7 @@ export function AvatarPlace({ step: address }: StageProps) {
   const calm = motionStilled();
   const lay = useView(view, (v) => v.lay);
   const { shown, hang } = useHung(step, met);
-  useTried(root, accent);
+  useTried(root, kept);
   const now = useRef({ form, light, step, met });
   now.current = { form, light, step, met };
   const lineNow = () => {
@@ -181,14 +181,14 @@ export function AvatarPlace({ step: address }: StageProps) {
 
   const chooseColour = (next: Accent) => {
     if (next === accent) return;
-    her?.say(t(next === "own" ? "avatar.line.colour.own" : "avatar.line.colour.a"));
+    her?.say(t(next !== "own" ? "avatar.line.colour.a" : form in BRINGS ? "avatar.line.colour.hers" : "avatar.line.colour.own"));
     void writes.run("colour", () => choosePref("accent", next));
   };
 
   const value: Record<AvatarStep, ReactNode> = {
     form: t(FORMS[form].name),
     light: t(byClock ? "meet.light.clock" : `meet.light.${light}`),
-    colour: <ColourName kept={accent} />,
+    colour: <ColourName kept={accent} form={form} />,
   };
   const refused = writes.refused[step];
   const wears = worn(kept);
@@ -220,7 +220,7 @@ export function AvatarPlace({ step: address }: StageProps) {
       <Words view={view} meeting={null} scene={her?.scene ?? null} root={root} />
       {shown === "form" ? <FormDeck her={her} light={light} hang={hang} form={form} calls={calls === form ? null : calls} calm={calm} onChoose={chooseForm} /> : null}
       {shown === "light" ? <LightDeck hang={hang} picked={byClock ? "clock" : light} onChoose={chooseLight} /> : null}
-      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} palette={kept.palette} onChoose={chooseColour} /> : null}
+      {shown === "colour" ? <ColourDeck her={her} hang={hang} accent={accent} form={form} palette={kept.palette} onChoose={chooseColour} /> : null}
       {refused ? (
         <p className="lm-av-refused" role="alert">
           {t("settings.refused.what", { what: t(STEP[step].name), reason: refused })}

@@ -165,7 +165,7 @@ function LookDetail() {
         </a>
       </Section>
       <Section title={t("settings.look.accent")} hint={t("settings.look.accent.hint")}>
-        <Hues accent={prefs.accent} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />
+        <Hues accent={prefs.accent} form={prefs.form} label={t("settings.look.accent")} onChoose={(v) => void writes.run("accent", () => choosePref("accent", v))} />
         <Refused reason={writes.refused.accent} what={t("settings.look.accent")} />
       </Section>
       <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>

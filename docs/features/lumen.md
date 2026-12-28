@@ -152,8 +152,9 @@ colours everything there is, so one picture is late before it starts to move (ab
 Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
 **What decides which colour (ADR 0115).** The palette alone sets the ground, the ink and every colour that means
-something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
-behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
+something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
+wears what her form brings (ADR 0126: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
+own. Her form is the light behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
 instead of both.
 
 ## One look, worn per situation

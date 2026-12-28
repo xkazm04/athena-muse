@@ -194,7 +194,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" && place !== "avatar" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
   // a colour they are only looking at, the whole window wears; a project's pages wear the project's
-  useTried(frameRef, prefs.accent, !project);
+  useTried(frameRef, prefs, !project);
   const clearedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (clearedFor.current !== stageId) {

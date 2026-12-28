@@ -1,6 +1,6 @@
 # 0115 - The palette keeps ground and ink, the accent is the person's, and her form is the light behind
 
-Status: accepted
+Status: accepted, changed by 0126 (without a colour of the person's, her form may bring one)
 Date: 2026-12-27
 
 ## Context

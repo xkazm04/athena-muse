@@ -45,7 +45,8 @@ and the stored choice is shown again.
   `palette` stays what the person chose, so going back to the hand brings it back.
 - **The person's own colour (ADR 0115).** The look may carry `accent`, a hue from 0 to 359 on the OKLCH wheel; the palette
   decides how light and strong it is. The field is left out until somebody chooses, and `accent: "own"` in
-  `POST /settings/look` leaves it out again. A stored value that is no hue reads as none.
+  `POST /settings/look` leaves it out again. Without it the windows wear what her form brings, or the palette's own
+  (ADR 0126). A stored value that is no hue reads as none.
 - **What she calls the person (ADR 0110).** `GET POST /settings/person` keeps one name, at most 40 characters, for every
   project. It goes into her chat instructions, her talk with a paired computer's Athena, a question's thread and the
   meeting's questions; never into the first message to an engine, a routine, a twin, a connected app or an answer that is

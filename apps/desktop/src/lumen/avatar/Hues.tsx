@@ -1,25 +1,28 @@
-// The colours that have a name, and the palette's own (ADR 0115): one radio group, on her page and in Settings.
+// The colours that have a name, and the one without a choice (ADR 0115): the palette's own, or what her form brings
+// (ADR 0126): one radio group, on her page and in Settings.
 // Where the page has the line for them, each hangs at its own place on the wheel (`along`). A hand that rests on
 // one shows it on the whole window (tried.ts); nothing is kept until it is chosen.
 
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { dirOf, getLocale, t } from "../locale/t";
+import type { AthenaForm } from "../meeting/types";
 import type { Accent } from "../prefs";
 import { lookAt, lookAway } from "./tried";
-import { HUES } from "./wheel";
+import { BRINGS, HUES, ownName } from "./wheel";
 import "./hues.css";
 
 interface Props {
   accent: Accent;
+  form: AthenaForm;
   label: string;
   along?: boolean;
   onChoose(accent: Accent): void;
 }
 
-export function Hues({ accent, label, along, onChoose }: Props) {
+export function Hues({ accent, form, label, along, onChoose }: Props) {
   const group = useRef<HTMLDivElement>(null);
   useEffect(() => lookAway, []);
-  const all: { value: Accent; name: string }[] = [{ value: "own", name: t("avatar.hue.own") }, ...HUES.map(({ hue, name }) => ({ value: hue, name: t(name) }))];
+  const all: { value: Accent; hue?: number; name: string }[] = [{ value: "own", hue: BRINGS[form], name: t(ownName(form)) }, ...HUES.map(({ hue, name }) => ({ value: hue, hue, name: t(name) }))];
   // a hue between two names is on none of them: the keyboard starts at the first
   const on = Math.max(0, all.findIndex((c) => c.value === accent));
 
@@ -35,7 +38,7 @@ export function Hues({ accent, label, along, onChoose }: Props) {
 
   return (
     <div ref={group} className="lm-hues" role="radiogroup" aria-label={label} data-along={along ? "" : undefined} onKeyDown={step}>
-      {all.map(({ value, name }, i) => (
+      {all.map(({ value, hue, name }, i) => (
         <button
           key={value}
           type="button"
@@ -43,8 +46,8 @@ export function Hues({ accent, label, along, onChoose }: Props) {
           aria-checked={value === accent}
           tabIndex={i === on ? 0 : -1}
           className="lm-hue"
-          data-own={value === "own" ? "" : undefined}
-          style={value === "own" ? undefined : ({ "--lm-hue-at": value } as CSSProperties)}
+          data-own={value !== "own" ? undefined : hue === undefined ? "light" : "hers"}
+          style={hue === undefined ? undefined : ({ "--lm-hue-at": hue } as CSSProperties)}
           onPointerEnter={() => lookAt(value)}
           onPointerLeave={() => lookAt(null)}
           onFocus={(e) => e.currentTarget.matches(":focus-visible") && lookAt(value)}

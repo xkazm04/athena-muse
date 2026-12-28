@@ -220,6 +220,25 @@ describe("her page", () => {
     expect(page().hasAttribute("data-accent")).toBe(false);
   });
 
+  it("wears the colour Battoulah brings until the person chooses one, and says whose it is", async () => {
+    const view = settings();
+    await open("#avatar/colour", { ...view, look: { ...view.look, form: "battoulah" } });
+    expect(page().style.getPropertyValue("--lm-own-hue")).toBe("300");
+    const bead = screen.getByRole<HTMLInputElement>("slider", { name: "Your colour, along the line" });
+    expect([bead.value, bead.getAttribute("aria-valuetext")]).toEqual(["300", "Her own"]);
+    const hers = screen.getByRole("radio", { name: "Her own" });
+    expect(hers.getAttribute("aria-checked")).toBe("true");
+    expect(foot().getByText("Her own")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Jade" }));
+    await pass(500);
+    expect(page().style.getPropertyValue("--lm-own-hue")).toBe("172");
+    fireEvent.click(hers);
+    await pass(1500);
+    expect(sent()).toEqual([{ accent: 172 }, { accent: "own" }]);
+    expect(page().style.getPropertyValue("--lm-own-hue")).toBe("300");
+    expect(says()).toBe("Then wear mine.");
+  });
+
   it("slides the colour along the line: worn on the way, kept when the bead is let go", async () => {
     await open("#avatar/colour");
     const bead = screen.getByRole("slider", { name: "Your colour, along the line" });
