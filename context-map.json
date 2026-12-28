@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2194
+    "files": 2104
   },
   "groups": [
     {
@@ -1966,6 +1966,7 @@
         "src/athena/server.py",
         "tests/codes_kit.py",
         "tests/contract_kit.py",
+        "tests/test_clock.py",
         "tests/test_codes.py",
         "tests/test_contract_audit.py",
         "tests/test_contract_codes.py",
@@ -3047,6 +3048,73 @@
       "entry_points": [
         "apps/desktop/src-tauri/src/lib.rs"
       ],
+      "api_surface": ""
+    },
+    {
+      "id": "proving-ground",
+      "name": "proving-ground",
+      "group": "platform",
+      "category": "config",
+      "description": "For developers: 24 simulated people, Athena against a plain chat, and what is put before her as her memory grows. Beside the app, never in a build.",
+      "keywords": [
+        "proving",
+        "people",
+        "judge",
+        "score",
+        "memory"
+      ],
+      "file_paths": [
+        "scripts/proving/cards.py",
+        "scripts/proving/chat.py",
+        "scripts/proving/draw.js",
+        "scripts/proving/free.json",
+        "scripts/proving/free.py",
+        "scripts/proving/judge.py",
+        "scripts/proving/launch.py",
+        "scripts/proving/lives.py",
+        "scripts/proving/look.css",
+        "scripts/proving/mark.html",
+        "scripts/proving/match.py",
+        "scripts/proving/page.html",
+        "scripts/proving/page.mjs",
+        "scripts/proving/paper.mjs",
+        "scripts/proving/paper.py",
+        "scripts/proving/people/c1-sugar.json",
+        "scripts/proving/people/c2-migraine.json",
+        "scripts/proving/people/c3-twins.json",
+        "scripts/proving/people/c4-smoke.json",
+        "scripts/proving/people/check.py",
+        "scripts/proving/people/h1-two-homes.json",
+        "scripts/proving/people/h2-flatshare.json",
+        "scripts/proving/people/h3-power.json",
+        "scripts/proving/people/h4-cats.json",
+        "scripts/proving/people/k1-water.json",
+        "scripts/proving/people/k2-street.json",
+        "scripts/proving/people/k3-flood.json",
+        "scripts/proving/people/k4-crossing.json",
+        "scripts/proving/people/l1-theory.json",
+        "scripts/proving/people/l2-river.json",
+        "scripts/proving/people/l3-phone.json",
+        "scripts/proving/people/l4-nurse.json",
+        "scripts/proving/people/m1-costumes.json",
+        "scripts/proving/people/m2-game.json",
+        "scripts/proving/people/m3-record.json",
+        "scripts/proving/people/m4-coop.json",
+        "scripts/proving/people/sealed.sha256",
+        "scripts/proving/people/w1-piano.json",
+        "scripts/proving/people/w2-handover.json",
+        "scripts/proving/people/w3-stall.json",
+        "scripts/proving/people/w4-raise.json",
+        "scripts/proving/person.py",
+        "scripts/proving/play.py",
+        "scripts/proving/record.py",
+        "scripts/proving/results.py",
+        "scripts/proving/run.py",
+        "scripts/proving/score.py",
+        "scripts/proving/window.py",
+        "tests/test_proving.py"
+      ],
+      "entry_points": [],
       "api_surface": ""
     }
   ]

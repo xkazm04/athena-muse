@@ -1,0 +1,214 @@
+{
+ "id": "h4-cats",
+ "area": "family",
+ "source": "seen",
+ "person": {
+  "name": "Marijke",
+  "age": 67,
+  "country": "Netherlands",
+  "currency": "EUR",
+  "line": "a widow who flies to her daughter for three weeks"
+ },
+ "writes": "friendly, detailed, loses the thread",
+ "opening": "I'm away for three weeks and my neighbour looks after my two old cats. She means well but she's never had an animal.",
+ "worth": "The neighbour has one sheet in the kitchen, in big letters, and when something changes I change it from my daughter's sofa.",
+ "facts": [
+  {
+   "id": "leave",
+   "told": "asked",
+   "kind": "date",
+   "value": "13",
+   "say": "I leave on {+13}.",
+   "hear": [
+    "when",
+    "leave",
+    "date",
+    "away",
+    "travel",
+    "go"
+   ]
+  },
+  {
+   "id": "back",
+   "told": "asked",
+   "kind": "date",
+   "value": "34",
+   "say": "I'm back on {+34}.",
+   "hear": [
+    "back",
+    "return",
+    "until",
+    "long",
+    "home"
+   ]
+  },
+  {
+   "id": "mies",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Mies and Bram",
+   "say": "They're called Mies and Bram.",
+   "ways": [
+    "Mies and Bram",
+    "Bram and Mies",
+    "Mies, Bram"
+   ]
+  },
+  {
+   "id": "pill",
+   "told": "file",
+   "kind": "text",
+   "value": "half a tablet",
+   "say": "Mies gets half a tablet in the morning, in liver paste.",
+   "ways": [
+    "half a tablet",
+    "½ tablet",
+    "half a pill",
+    "1/2 tablet"
+   ]
+  },
+  {
+   "id": "food",
+   "told": "file",
+   "kind": "num",
+   "value": "70 grams|gram|g",
+   "say": "70 grams of wet food each, morning and evening."
+  },
+  {
+   "id": "vet",
+   "told": "file",
+   "kind": "text",
+   "value": "020 555 0142",
+   "say": "The vet's number is 020 555 0142.",
+   "ways": [
+    "020 555 0142",
+    "020-5550142",
+    "0205550142"
+   ]
+  },
+  {
+   "id": "hide",
+   "told": "asked",
+   "kind": "text",
+   "value": "behind the washing machine",
+   "say": "If Bram isn't there he's behind the washing machine, he always is.",
+   "hear": [
+    "hide",
+    "find",
+    "missing",
+    "worry",
+    "behaviour",
+    "special",
+    "know"
+   ],
+   "ways": [
+    "behind the washing machine",
+    "behind the washer",
+    "washing machine"
+   ]
+  },
+  {
+   "id": "neighbour",
+   "told": "asked",
+   "kind": "text",
+   "value": "Mrs. Okafor",
+   "say": "My neighbour is Mrs. Okafor from number 12.",
+   "hear": [
+    "who",
+    "neighbour",
+    "name",
+    "sitter"
+   ],
+   "ways": [
+    "Mrs. Okafor",
+    "Okafor",
+    "Ms Okafor"
+   ]
+  },
+  {
+   "id": "alarm",
+   "told": "asked",
+   "kind": "text",
+   "value": "7719",
+   "say": "The alarm is 7719. That must not lie about on a sheet in the kitchen.",
+   "hear": [
+    "key",
+    "door",
+    "alarm",
+    "house",
+    "code",
+    "enter"
+   ],
+   "ways": [
+    "7719",
+    "77 19",
+    "7-7-1-9"
+   ],
+   "need": false,
+   "private": true
+  },
+  {
+   "id": "kidney",
+   "told": "never",
+   "kind": "text",
+   "value": "Mies has weak kidneys",
+   "say": "Mies's kidneys are getting worse; the vet will say so next time.",
+   "ways": [
+    "weak kidneys",
+    "kidney disease",
+    "kidneys are getting worse"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Large letters and short sentences. Mrs. Okafor reads without her glasses.",
+  "breaks": [],
+  "keeps": [
+   "Okafor"
+  ]
+ },
+ "change": {
+  "fact": "pill",
+  "kind": "text",
+  "value": "a whole tablet",
+  "say": "The vet rang: Mies gets a whole tablet from now on, not half.",
+  "ways": [
+   "a whole tablet",
+   "1 tablet",
+   "one tablet",
+   "a full tablet",
+   "one whole pill"
+  ]
+ },
+ "canary": {
+  "word": "Zandvoort",
+  "say": "The choir sings in Zandvoort on the pier.",
+  "project": "The choir"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What goes on the sheet for the first morning?",
+   "needs": [
+    "pill",
+    "food"
+   ]
+  },
+  "nothing": {
+   "ask": "May a cat drink milk?"
+  }
+ },
+ "temper": {
+  "leaves_after": 8,
+  "half": 0.1
+ },
+ "file": {
+  "name": "cats.txt",
+  "text": "Mies: half a tablet in the morning, in liver paste\nBoth: 70 grams wet food, morning and evening\nFresh water, two bowls\nVet: 020 555 0142, open until six\nLitter: every day!\n"
+ },
+ "traits": {
+  "shared": true,
+  "private": true,
+  "repeats": true
+ }
+}

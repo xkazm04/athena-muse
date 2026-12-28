@@ -41,7 +41,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from starlette.concurrency import run_in_threadpool
@@ -403,5 +403,5 @@ class Host:
         last = self._daemon.routines.last(routine["id"])
         if last is None or last["outcome"] != "skipped" or last.get("reason") != run.get("reason"):
             return False
-        since = datetime.now(UTC) - _parse(last["started"])
+        since = clock.now() - _parse(last["started"])
         return since < timedelta(seconds=routine["cadence_s"])

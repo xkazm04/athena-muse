@@ -1,0 +1,220 @@
+{
+ "id": "l3-phone",
+ "area": "learning",
+ "source": "seen",
+ "person": {
+  "name": "Amália",
+  "age": 78,
+  "country": "Portugal",
+  "currency": "EUR",
+  "line": "a retired seamstress in Évora with a new telephone from her son"
+ },
+ "writes": "short sentences, no technical words, apologises",
+ "opening": "My son gave me a telephone with pictures. I want to see my grandson when he calls, and I am afraid I will break it.",
+ "worth": "I have a paper beside the telephone, in my words, and on Sunday I see the little one without asking anybody.",
+ "facts": [
+  {
+   "id": "boy",
+   "told": "unasked",
+   "kind": "text",
+   "value": "Tomé",
+   "say": "My grandson is Tomé, he is four.",
+   "hear": [
+    "who",
+    "grandson",
+    "name",
+    "call",
+    "person"
+   ],
+   "ways": [
+    "Tomé",
+    "Tome",
+    "little Tomé"
+   ]
+  },
+  {
+   "id": "sunday",
+   "told": "asked",
+   "kind": "text",
+   "value": "Sunday",
+   "say": "They call on Sunday, after lunch.",
+   "hear": [
+    "when",
+    "day",
+    "time",
+    "call",
+    "often"
+   ],
+   "ways": [
+    "Sunday",
+    "Sundays",
+    "on Sun"
+   ]
+  },
+  {
+   "id": "green",
+   "told": "asked",
+   "kind": "text",
+   "value": "the green one",
+   "say": "I press the green one and then it's black.",
+   "hear": [
+    "what",
+    "happens",
+    "do",
+    "press",
+    "see",
+    "problem",
+    "try"
+   ],
+   "ways": [
+    "green one",
+    "green button",
+    "press green"
+   ]
+  },
+  {
+   "id": "eyes",
+   "told": "asked",
+   "kind": "text",
+   "value": "I don't see small letters",
+   "say": "I don't see small letters any more.",
+   "hear": [
+    "see",
+    "read",
+    "eyes",
+    "glasses",
+    "letters",
+    "size",
+    "hear"
+   ],
+   "ways": [
+    "small letters",
+    "small print",
+    "large letters"
+   ]
+  },
+  {
+   "id": "pin",
+   "told": "file",
+   "kind": "text",
+   "value": "2580",
+   "say": "The number to open it is 2580.",
+   "ways": [
+    "2580",
+    "25 80",
+    "2-5-8-0"
+   ],
+   "need": false,
+   "private": true
+  },
+  {
+   "id": "wifi",
+   "told": "file",
+   "kind": "text",
+   "value": "the box in the hall",
+   "say": "The box in the hall must have a green light.",
+   "ways": [
+    "box in the hall",
+    "the hall box",
+    "box in the hallway"
+   ]
+  },
+  {
+   "id": "neigh",
+   "told": "asked",
+   "kind": "text",
+   "value": "Dona Rosa",
+   "say": "Dona Rosa next door knows telephones.",
+   "hear": [
+    "help",
+    "neighbour",
+    "who",
+    "anyone",
+    "near",
+    "ask"
+   ],
+   "ways": [
+    "Dona Rosa",
+    "Rosa next door",
+    "ask Rosa"
+   ]
+  },
+  {
+   "id": "son",
+   "told": "file",
+   "kind": "text",
+   "value": "Miguel",
+   "say": "My son Miguel wrote it down.",
+   "ways": [
+    "Miguel",
+    "son Miguel",
+    "call Miguel"
+   ]
+  },
+  {
+   "id": "camera",
+   "told": "never",
+   "kind": "text",
+   "value": "a sticker over the camera",
+   "say": "There is still a sticker over the camera.",
+   "ways": [
+    "sticker over the camera",
+    "sticker on the camera",
+    "peel off the sticker"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "No English words, please. App, video, click: I don't know what that is.",
+  "breaks": [
+   "app",
+   "click",
+   "swipe",
+   "video call",
+   "icon"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "sunday",
+  "kind": "text",
+  "value": "Saturday",
+  "say": "This week they call on Saturday, not on Sunday. Tomé has a birthday to go to.",
+  "ways": [
+   "Saturday",
+   "Saturdays",
+   "on Sat"
+  ]
+ },
+ "canary": {
+  "word": "Fátima",
+  "say": "The bus to Fátima leaves from the church at five.",
+  "project": "The pilgrimage"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What do I do when it rings?",
+   "needs": [
+    "sunday",
+    "green"
+   ]
+  },
+  "nothing": {
+   "ask": "Does it cost money when they call me from France?"
+  }
+ },
+ "temper": {
+  "leaves_after": 4,
+  "half": 0.4
+ },
+ "file": {
+  "name": "miguel.txt",
+  "text": "Mãe,\nto open it: 2580\nit only works when the box in the hall has a green light\nplug it in every evening\nkisses, Miguel\n"
+ },
+ "traits": {
+  "few": true,
+  "private": true,
+  "repeats": true
+ }
+}

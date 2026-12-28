@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
+from athena import clock
 from athena.app import Daemon
 from athena.codes import sentence, sentences_of
 from athena.contracts import (
@@ -41,7 +42,7 @@ TWIN_ACTIONS = ("twin_send", "twin_note", "twin_send_web")  # the signature card
 
 
 def _now() -> datetime:
-    return datetime.now(UTC)
+    return clock.now()
 
 
 def _parse(iso: str) -> datetime | None:

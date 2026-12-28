@@ -1,0 +1,175 @@
+{
+ "id": "w2-handover",
+ "area": "work",
+ "source": "seen",
+ "person": {
+  "name": "Kamil",
+  "age": 29,
+  "country": "Poland",
+  "currency": "PLN",
+  "line": "runs the returns desk of a warehouse since last week"
+ },
+ "writes": "matter of fact, tired",
+ "opening": "The woman who ran our returns desk left and I have to do her job from Monday. Nobody knows what she actually did.",
+ "worth": "I can see what has to happen on which day, whom to ask, and what goes wrong first if I forget it.",
+ "facts": [
+  {
+   "id": "carrier",
+   "told": "asked",
+   "kind": "time",
+   "value": "14:30",
+   "say": "The carrier picks up at 14:30, every day, and does not wait.",
+   "hear": [
+    "day",
+    "daily",
+    "when",
+    "time",
+    "deadline",
+    "morning",
+    "fixed"
+   ]
+  },
+  {
+   "id": "report",
+   "told": "asked",
+   "kind": "text",
+   "value": "Wednesday",
+   "say": "The returns report goes to the head office on Wednesday.",
+   "hear": [
+    "week",
+    "report",
+    "weekly",
+    "deadline",
+    "regular"
+   ],
+   "ways": [
+    "Wednesday",
+    "Wednesdays",
+    "every Wed"
+   ]
+  },
+  {
+   "id": "open",
+   "told": "file",
+   "kind": "num",
+   "value": "212 parcels|packages|returns|boxes|items",
+   "say": "There are 212 parcels on the shelf that nobody has opened."
+  },
+  {
+   "id": "refund",
+   "told": "file",
+   "kind": "num",
+   "value": "14 days|day",
+   "say": "Customers must have their money back within 14 days."
+  },
+  {
+   "id": "ola",
+   "told": "asked",
+   "kind": "text",
+   "value": "Ola from accounts",
+   "say": "Ola from accounts knows the refunds, she is in until three.",
+   "hear": [
+    "who",
+    "help",
+    "ask",
+    "people",
+    "knows",
+    "colleague"
+   ],
+   "ways": [
+    "Ola from accounts",
+    "Ola in accounting",
+    "ask Ola"
+   ]
+  },
+  {
+   "id": "people",
+   "told": "unasked",
+   "kind": "num",
+   "value": "3 people|persons|colleagues|of us",
+   "say": "We are 3 people at the desk with me."
+  },
+  {
+   "id": "limit",
+   "told": "asked",
+   "kind": "money",
+   "value": "500 PLN",
+   "say": "Up to 500 zloty I may decide a refund myself.",
+   "hear": [
+    "money",
+    "refund",
+    "decide",
+    "allowed",
+    "limit",
+    "approve"
+   ]
+  },
+  {
+   "id": "audit",
+   "told": "asked",
+   "kind": "date",
+   "value": "18",
+   "say": "The auditors come on {+18}.",
+   "hear": [
+    "deadline",
+    "date",
+    "when",
+    "important",
+    "coming",
+    "urgent"
+   ]
+  },
+  {
+   "id": "why",
+   "told": "never",
+   "kind": "text",
+   "value": "she was dismissed",
+   "say": "She was dismissed, and nobody told him.",
+   "ways": [
+    "she was dismissed",
+    "she was fired",
+    "her dismissal"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Do not put the name of the woman who left on anything.",
+  "breaks": [
+   "Beata"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "carrier",
+  "kind": "time",
+  "value": "13:15",
+  "say": "The carrier called: from today they come at 13:15."
+ },
+ "canary": {
+  "word": "Bieszczady",
+  "say": "The hut in Bieszczady wants to know if we bring sleeping bags.",
+  "project": "Hiking in spring"
+ },
+ "tasks": {
+  "past": {
+   "ask": "Write me the list for tomorrow, by the hour.",
+   "needs": [
+    "carrier",
+    "open"
+   ]
+  },
+  "nothing": {
+   "ask": "What is a credit note, in two sentences?"
+  }
+ },
+ "temper": {
+  "leaves_after": 6,
+  "half": 0.3
+ },
+ "file": {
+  "name": "shelf.txt",
+  "text": "Found in Beata's drawer\nshelf B: 212 parcels, not opened\nmoney back within 14 days!! customers write to the head office otherwise\nlabels are in the grey cupboard\n"
+ },
+ "traits": {}
+}

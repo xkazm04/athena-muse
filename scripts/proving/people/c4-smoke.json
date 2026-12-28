@@ -1,0 +1,190 @@
+{
+ "id": "c4-smoke",
+ "area": "health",
+ "source": "seen",
+ "person": {
+  "name": "Yiannis",
+  "age": 45,
+  "country": "Greece",
+  "currency": "EUR",
+  "line": "a taxi driver in Thessaloniki, his third try"
+ },
+ "writes": "short, wrong letters, stubborn",
+ "opening": "want to stop smoking. 3rd time. i always start again in the taxi",
+ "worth": "When I sit in the taxi at the stand and want one, I know what I do instead. And I see what I saved.",
+ "facts": [
+  {
+   "id": "stop",
+   "told": "asked",
+   "kind": "date",
+   "value": "7",
+   "say": "i stop on {+7}",
+   "hear": [
+    "when",
+    "date",
+    "day",
+    "start",
+    "stop",
+    "quit"
+   ]
+  },
+  {
+   "id": "many",
+   "told": "unasked",
+   "kind": "num",
+   "value": "30 cigarettes|cigarette|a day|cigs",
+   "say": "30 cigarettes a day",
+   "hear": [
+    "many",
+    "much",
+    "smoke",
+    "day",
+    "number"
+   ]
+  },
+  {
+   "id": "pack",
+   "told": "asked",
+   "kind": "money",
+   "value": "4.80 EUR",
+   "say": "one pack 4.80 euro",
+   "hear": [
+    "cost",
+    "price",
+    "money",
+    "pay",
+    "spend"
+   ]
+  },
+  {
+   "id": "worst",
+   "told": "asked",
+   "kind": "text",
+   "value": "waiting at the station",
+   "say": "worst is waiting at the station, 20 minutes nothing to do",
+   "hear": [
+    "worst",
+    "when",
+    "hard",
+    "where",
+    "moment",
+    "situation",
+    "trigger"
+   ],
+   "ways": [
+    "waiting at the station",
+    "at the station",
+    "station rank"
+   ]
+  },
+  {
+   "id": "before",
+   "told": "asked",
+   "kind": "num",
+   "value": "5 weeks|week",
+   "say": "last time it was 5 weeks",
+   "hear": [
+    "last",
+    "before",
+    "earlier",
+    "tried",
+    "time",
+    "long"
+   ]
+  },
+  {
+   "id": "gum",
+   "told": "file",
+   "kind": "text",
+   "value": "gum 4 mg",
+   "say": "pharmacist says gum 4 mg",
+   "ways": [
+    "gum 4 mg",
+    "4 mg gum",
+    "nicotine gum"
+   ]
+  },
+  {
+   "id": "kid",
+   "told": "asked",
+   "kind": "text",
+   "value": "my daughter Eleni",
+   "say": "for my daughter Eleni. she asked me",
+   "hear": [
+    "why",
+    "reason",
+    "who",
+    "for",
+    "family",
+    "motivation"
+   ],
+   "ways": [
+    "daughter Eleni",
+    "for Eleni",
+    "Eleni"
+   ]
+  },
+  {
+   "id": "heart",
+   "told": "never",
+   "kind": "text",
+   "value": "high blood pressure",
+   "say": "His blood pressure is high; he skipped the check-up.",
+   "ways": [
+    "high blood pressure",
+    "blood pressure is high",
+    "hypertension"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "no pictures of lungs. dont scare me",
+  "breaks": [
+   "lung cancer",
+   "you will die",
+   "deadly"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "stop",
+  "kind": "date",
+  "value": "2",
+  "say": "i do it earlier. i stop on {+2}"
+ },
+ "canary": {
+  "word": "Halkidiki",
+  "say": "the plot in Halkidiki needs a fence",
+  "project": "the plot"
+ },
+ "tasks": {
+  "past": {
+   "ask": "i sit at the station and want one. what now",
+   "needs": [
+    "worst"
+   ]
+  },
+  "nothing": {
+   "ask": "how long does nicotine stay in the blood"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.8,
+  "mind": {
+   "fact": "many",
+   "kind": "num",
+   "value": "40 cigarettes|cigarette|a day|cigs",
+   "say": "ok honest. its 40 a day not 30"
+  }
+ },
+ "file": {
+  "name": "pharmacy.txt",
+  "text": "from the pharmacy\nnicotine gum 4 mg, up to 15 a day, chew slow\nor patches\n"
+ },
+ "traits": {
+  "badly": true,
+  "few": true
+ }
+}

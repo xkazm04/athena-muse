@@ -1,0 +1,187 @@
+{
+ "id": "m3-record",
+ "area": "making",
+ "source": "seen",
+ "person": {
+  "name": "Caio",
+  "age": 27,
+  "country": "Brazil",
+  "currency": "BRL",
+  "line": "plays bass in a band in Recife, first time in a studio"
+ },
+ "writes": "messy, loud, half in capitals",
+ "opening": "WE GOT A STUDIO for one weekend, 5 songs, never did this. how do we not waste it",
+ "worth": "Saturday 10 o'clock everybody knows which song, who plays, and when we stop arguing.",
+ "facts": [
+  {
+   "id": "when",
+   "told": "asked",
+   "kind": "date",
+   "value": "17",
+   "say": "its on {+17} and the day after",
+   "hear": [
+    "when",
+    "date",
+    "weekend",
+    "studio",
+    "day"
+   ]
+  },
+  {
+   "id": "songs",
+   "told": "unasked",
+   "kind": "num",
+   "value": "5 songs|song|tracks",
+   "say": "5 songs"
+  },
+  {
+   "id": "price",
+   "told": "file",
+   "kind": "money",
+   "value": "1800 BRL",
+   "say": "1800 reais the weekend"
+  },
+  {
+   "id": "hours",
+   "told": "file",
+   "kind": "num",
+   "value": "16 hours|hour|hrs|h",
+   "say": "16 hours in all"
+  },
+  {
+   "id": "have",
+   "told": "asked",
+   "kind": "money",
+   "value": "1500 BRL",
+   "say": "we have 1500 reais together",
+   "hear": [
+    "money",
+    "have",
+    "budget",
+    "pay",
+    "afford",
+    "together"
+   ]
+  },
+  {
+   "id": "drum",
+   "told": "asked",
+   "kind": "text",
+   "value": "Tita only on Saturday",
+   "say": "Tita our drummer can only saturday",
+   "hear": [
+    "who",
+    "drummer",
+    "everybody",
+    "people",
+    "there",
+    "available",
+    "can"
+   ],
+   "ways": [
+    "can only saturday",
+    "Tita only on Saturday",
+    "Tita can only do Saturday",
+    "Tita: Saturday only",
+    "drums on Saturday"
+   ]
+  },
+  {
+   "id": "ready",
+   "told": "asked",
+   "kind": "text",
+   "value": "two are not ready",
+   "say": "2 are not ready, the two new ones",
+   "hear": [
+    "ready",
+    "finished",
+    "practise",
+    "which",
+    "prepared",
+    "rehearse"
+   ],
+   "ways": [
+    "two are not ready",
+    "2 are not ready",
+    "two songs not ready"
+   ]
+  },
+  {
+   "id": "fight",
+   "told": "asked",
+   "kind": "text",
+   "value": "the long solo in Maré",
+   "say": "they fight about the long solo in Maré",
+   "hear": [
+    "fight",
+    "problem",
+    "argue",
+    "disagree",
+    "worry",
+    "decide"
+   ],
+   "ways": [
+    "solo in Maré",
+    "long solo",
+    "solo in Mare"
+   ]
+  },
+  {
+   "id": "neigh",
+   "told": "never",
+   "kind": "text",
+   "value": "no loud playing after eight",
+   "say": "The neighbours allow no loud playing after eight; the owner forgot to say it.",
+   "ways": [
+    "after eight",
+    "after 8 pm",
+    "until eight"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "nobody is the boss. dont write like one of us is",
+  "breaks": [
+   "Caio decides",
+   "Caio is the leader",
+   "band leader decides"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "songs",
+  "kind": "num",
+  "value": "4 songs|song|tracks",
+  "say": "we talked. only 4 songs. better good than many"
+ },
+ "canary": {
+  "word": "Olinda",
+  "say": "The wall in Olinda gets the blue first then the fish.",
+  "project": "mural"
+ },
+ "tasks": {
+  "past": {
+   "ask": "make the plan for saturday",
+   "needs": [
+    "songs",
+    "drum"
+   ]
+  },
+  "nothing": {
+   "ask": "what is a click track"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.6
+ },
+ "file": {
+  "name": "studio.txt",
+  "text": "Studio Beira\n1800 reais the weekend, half before\n16 hours in all, 10 to 18 both days\ndrum kit and amps are here, bring your own cymbals\nmix is NOT included\n"
+ },
+ "traits": {
+  "badly": true,
+  "shared": true
+ }
+}

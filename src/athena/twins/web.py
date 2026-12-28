@@ -28,7 +28,6 @@ lets one go alone (reason `web_channel`).
 from __future__ import annotations
 
 import re
-from datetime import date
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.browser import sites
@@ -236,7 +235,7 @@ def paste(daemon: Daemon, twin_id: str, body: PasteBody) -> TwinDetail:
     sample = {
         "pasted": True,
         "text": text,
-        "date": date.today().isoformat(),
+        "date": clock_now().astimezone().date().isoformat(),
         "words": len(text.split()),
         "picked": True,
         **({"channel": channel} if channel else {}),

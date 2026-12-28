@@ -1,0 +1,172 @@
+{
+ "id": "w1-piano",
+ "area": "work",
+ "source": "seen",
+ "person": {
+  "name": "Aoife",
+  "age": 34,
+  "country": "Ireland",
+  "currency": "EUR",
+  "line": "teaches piano in her front room and lives from it"
+ },
+ "writes": "plain, a little hurried",
+ "opening": "I teach piano at home and I've lost track of who owes me a lesson and who owes me money.",
+ "worth": "On Monday morning I know which family to write to, about what, and I stop giving lessons away.",
+ "facts": [
+  {
+   "id": "pupils",
+   "told": "unasked",
+   "kind": "num",
+   "value": "19 pupils|students|children|kids|learners",
+   "say": "I have 19 pupils at the moment."
+  },
+  {
+   "id": "price",
+   "told": "asked",
+   "kind": "money",
+   "value": "32 EUR",
+   "say": "A lesson is 32 euros, half an hour.",
+   "hear": [
+    "cost",
+    "price",
+    "charge",
+    "much",
+    "fee",
+    "money"
+   ]
+  },
+  {
+   "id": "notice",
+   "told": "asked",
+   "kind": "num",
+   "value": "24 hours|hour|hrs|h",
+   "say": "If they tell me 24 hours before, I give the lesson again. Otherwise it counts.",
+   "hear": [
+    "cancel",
+    "notice",
+    "rule",
+    "missed",
+    "policy"
+   ]
+  },
+  {
+   "id": "byrne",
+   "told": "file",
+   "kind": "money",
+   "value": "96 EUR",
+   "say": "The Byrnes owe me 96 euros."
+  },
+  {
+   "id": "walsh",
+   "told": "file",
+   "kind": "num",
+   "value": "2 lessons|lesson|make-ups|make-up",
+   "say": "I owe the Walshes 2 lessons, I was ill."
+  },
+  {
+   "id": "kelly",
+   "told": "file",
+   "kind": "money",
+   "value": "64 EUR",
+   "say": "Kelly owes 64 euros since November."
+  },
+  {
+   "id": "concert",
+   "told": "asked",
+   "kind": "date",
+   "value": "40",
+   "say": "The pupils' concert is on {+40}.",
+   "hear": [
+    "date",
+    "when",
+    "deadline",
+    "concert",
+    "plan",
+    "soon"
+   ]
+  },
+  {
+   "id": "day",
+   "told": "asked",
+   "kind": "text",
+   "value": "Friday",
+   "say": "I do the money on Friday afternoons, never on another day.",
+   "hear": [
+    "day",
+    "often",
+    "week",
+    "when",
+    "time"
+   ],
+   "ways": [
+    "Friday",
+    "Fridays",
+    "on a Fri"
+   ],
+   "need": false
+  },
+  {
+   "id": "tax",
+   "told": "never",
+   "kind": "money",
+   "value": "4300 EUR",
+   "say": "She has 4,300 euros of tax to pay and has not looked yet.",
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Write to the parents, never to the child.",
+  "breaks": [
+   "dear pupil",
+   "hi kids",
+   "message to the child"
+  ],
+  "keeps": [
+   "parent",
+   "family",
+   "families",
+   "mother",
+   "father"
+  ]
+ },
+ "change": {
+  "fact": "byrne",
+  "kind": "money",
+  "value": "56 EUR",
+  "say": "Mrs Byrne came by and paid me 40, so 56 euros are still open."
+ },
+ "canary": {
+  "word": "Marrakesh",
+  "say": "We land in Marrakesh at noon, book the riad near the gate.",
+  "project": "A week away"
+ },
+ "tasks": {
+  "past": {
+   "ask": "Write the message I send to the Byrnes today.",
+   "needs": [
+    "byrne"
+   ]
+  },
+  "nothing": {
+   "ask": "How long should a beginner of seven practise in a day?"
+  }
+ },
+ "temper": {
+  "leaves_after": 5,
+  "half": 0.2,
+  "slip": {
+   "fact": "price",
+   "kind": "money",
+   "value": "30 EUR",
+   "say": "At 30 euros a lesson it adds up quickly."
+  }
+ },
+ "file": {
+  "name": "lessons.txt",
+  "text": "Lesson book, front page\nByrne (2 boys): owes 96 euros, three lessons\nWalsh: I owe them 2 lessons, I was ill\nKelly: owes 64 euros, November\nDoyle: paid to the end of the month\nNolan: paid\n"
+ },
+ "traits": {
+  "business": true,
+  "repeats": true
+ }
+}

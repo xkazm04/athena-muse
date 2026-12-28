@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import memory_scrub, recall_terms
+from athena import clock, memory_scrub, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -188,7 +188,7 @@ class Memory:
     def __init__(self, store: Store, now: Callable[[], datetime] | None = None) -> None:
         self._store = store
         self._settings = Settings(store)
-        self._now = now or (lambda: datetime.now(UTC))  # a test pins the clock the sweep reads
+        self._now = now or clock.now  # a test pins the clock the sweep reads
 
     def _insert(
         self,
