@@ -885,6 +885,11 @@ export const codes = {
   "codes.portfolio.reading.busy": "She is reading it just now",
   "codes.portfolio.reading.nothing": "There is nothing in this project to read yet",
   "codes.portfolio.reading.unreadable": "Her answer could not be used, so nothing here has changed. Try again.",
+  "codes.portfolio.journal.nothing": "Nothing happened on that day that she could write about",
+  "codes.portfolio.journal.ahead": "That day has not come yet",
+  "codes.portfolio.journal.busy": "She is writing a page just now",
+  "codes.portfolio.journal.erased": "A project of that day was erased while she wrote. Try again.",
+  "codes.portfolio.journal.unreadable": "What she wrote could not be used, so the page is as it was. Try again.",
   // devices
   "codes.devices.setup.not_installed": { one: "Tailscale was to be installed, and after {n} minute it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again.", other: "Tailscale was to be installed, and after {n} minutes it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again." },
   "codes.devices.setup.not_signed_in": { one: "The sign-in to Tailscale was started, and after {n} minute this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again.", other: "The sign-in to Tailscale was started, and after {n} minutes this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again." },

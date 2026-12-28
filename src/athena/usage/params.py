@@ -318,6 +318,8 @@ CATALOGUE: tuple[Param, ...] = (
         20,
         "kinds",
     ),
+    Param("journal_on", "Write a page about each day, out of what was done and said on it", "flag", True),
+    Param("journal_hour", "Write the day's page from this hour", "number", 21.0, 0, 23, "o'clock"),
     # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",

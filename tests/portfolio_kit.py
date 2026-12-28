@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
+from datetime import UTC
 from typing import Any
 
 import pytest
@@ -12,6 +13,8 @@ import pytest
 from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.memory import Source
+from athena.report import compute
+from partner_kit import Hands, pin
 
 READ: dict[str, Any] = {
     "category": "Home",
@@ -63,6 +66,20 @@ def flat(daemon: Daemon, name: str = "Flat") -> str:
     """A project with something to read: a brief, a fact, and an exchange."""
     space_id: str = daemon.spaces.create({"name": name, "brief": "Find a flat for two."})["id"]
     daemon.memory.write_fact(space_id, "The bank answered on Monday", source=Source(by="person"))
-    asked = daemon.conversation.append(space_id, "person", "Two flats are left to see this week.")
-    daemon.conversation.append(space_id, "athena", "I will watch both of them.", answers=asked["id"])
+    talk(daemon, space_id, "Two flats are left to see this week.", "I will watch both of them.")
     return space_id
+
+
+def talk(daemon: Daemon, space_id: str, asked: str, reply: str) -> None:
+    """One exchange, now."""
+    question = daemon.conversation.append(space_id, "person", asked)
+    daemon.conversation.append(space_id, "athena", reply, answers=question["id"])
+
+
+def clocks(monkeypatch: pytest.MonkeyPatch) -> Hands:
+    """The clock of all that is kept here, at noon of a Tuesday, in a zone a test may move."""
+    monkeypatch.setattr(compute, "ZONE", UTC)
+    hands = pin(monkeypatch)
+    for reads in ("athena.spaces", "athena.portfolio.store", "athena.gate"):
+        monkeypatch.setattr(f"{reads}.now_iso", hands.iso)
+    return hands

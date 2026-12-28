@@ -45,7 +45,7 @@ _NO_END = "9999"
 @dataclass(frozen=True)
 class Done:
     """One thing she did. `what` as words with their code where the daemon wrote them; `personal`, a fact that
-    is between her and the person alone (ADR 0119)."""
+    is between her and the person alone (ADR 0119); `about`, the project a fact kept outside any is about."""
 
     id: str
     kind: AloneKind
@@ -56,6 +56,7 @@ class Done:
     why: str = ""
     undo: bool = False
     personal: bool = False
+    about: str = ""
 
     def wire(self) -> AloneItem:
         out: AloneItem = {
@@ -223,7 +224,7 @@ _UNDONE_WHOLE = " AND ".join(
         for table in ("memory_was", "memory_trash")
     ]
 )
-_COLUMNS = "m.id, m.space_id, m.text, m.personal, m.edited"
+_COLUMNS = "m.id, m.space_id, m.text, m.personal, m.about, m.edited"
 #: The facts as they stand, through the index of each project's: most rows of the table are exchanges.
 _STANDING = (
     f"SELECT {_COLUMNS}, m.created AS at, {_WAS}, {_UNDONE_WHOLE} AS undo FROM"
@@ -237,7 +238,8 @@ _PAST = (
 #: What she ended when the fact in its place stood already: no fact of its own says it. One the person signed
 #: for is told apart by its card, which names the fact it was to end.
 _ENDED = (
-    "SELECT m.id, m.space_id, m.text, m.personal, m.ended AS at FROM memory_was m WHERE m.ended_by = 'athena'"
+    "SELECT m.id, m.space_id, m.text, m.personal, m.about, m.ended AS at FROM memory_was m"
+    " WHERE m.ended_by = 'athena'"
     f" AND COALESCE(m.did, '') != 'made' AND m.id IN ({memory_past.KEPT})"
     " AND NOT EXISTS (SELECT 1 FROM cards c WHERE c.space_id IN (m.space_id, '') AND c.action = 'remember'"
     " AND json_valid(c.args) AND json_extract(c.args, '$.replaces') = m.id) AND "
@@ -252,14 +254,17 @@ def _kept(r: sqlite3.Row) -> Done:
         what = said("alone.memory.replaced", fact=fact, was=line(r["was"]))
     else:
         what = said("alone.memory.kept", fact=fact)
-    undo, personal = bool(r["undo"]), bool(r["personal"])
-    return Done(r["id"], "memory", r["at"], what, "ok", r["space_id"], undo=undo, personal=personal)
+    undo, personal, about = bool(r["undo"]), bool(r["personal"]), r["about"] or ""
+    return Done(
+        r["id"], "memory", r["at"], what, "ok", r["space_id"], undo=undo, personal=personal, about=about
+    )
 
 
 def _let_go(r: sqlite3.Row) -> Done:
     what = said("alone.memory.ended", fact=line(r["text"]))
     done_id = f"{r['id']}:ended"  # that she kept it once is an item too
-    return Done(done_id, "memory", r["at"], what, "ok", r["space_id"], personal=bool(r["personal"]))
+    personal, about = bool(r["personal"]), r["about"] or ""
+    return Done(done_id, "memory", r["at"], what, "ok", r["space_id"], personal=personal, about=about)
 
 
 def _memory(store: Store, span: Span) -> list[Done]:

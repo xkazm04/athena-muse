@@ -172,16 +172,27 @@ def categories(store: Store) -> CategoryList:
 # --- her journal ----------------------------------------------------------------------------------
 
 
-def put_page(store: Store, day: str, page: str, projects: list[str]) -> JournalDay:
-    """The page of one day, in the place of the one there was."""
+def put_page(store: Store, day: str, page: str, projects: list[str]) -> JournalDay | None:
+    """The page of one day, in the place of the one there was. None, and nothing kept, when one of the
+    projects it holds words of is there no more."""
     at = now_iso()
     with store.tx() as db:
+        marks = ",".join("?" * len(projects))
+        there = db.execute(f"SELECT COUNT(*) FROM spaces WHERE id IN ({marks})", projects).fetchone()[0]
+        if there < len(set(projects)):
+            return None
         db.execute(
             "INSERT INTO journal (day, page, projects, at) VALUES (?, ?, ?, ?) ON CONFLICT (day) DO UPDATE"
             " SET page = excluded.page, projects = excluded.projects, at = excluded.at",
             (day, page, json.dumps(projects), at),
         )
     return {"day": day, "page": page, "projects": projects, "at": at}
+
+
+def written_at(store: Store, day: str) -> str | None:
+    """When the page of that day was written; None when there is none."""
+    rows = store.query("SELECT at FROM journal WHERE day = ?", (day,))
+    return rows[0]["at"] if rows else None
 
 
 def drop_page(store: Store, day: str) -> bool:

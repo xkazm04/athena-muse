@@ -3165,6 +3165,26 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
+  "portfolio.journal.ahead": {
+    "en": "That day has not come yet",
+    "slots": []
+  },
+  "portfolio.journal.busy": {
+    "en": "She is writing a page just now",
+    "slots": []
+  },
+  "portfolio.journal.erased": {
+    "en": "A project of that day was erased while she wrote. Try again.",
+    "slots": []
+  },
+  "portfolio.journal.nothing": {
+    "en": "Nothing happened on that day that she could write about",
+    "slots": []
+  },
+  "portfolio.journal.unreadable": {
+    "en": "What she wrote could not be used, so the page is as it was. Try again.",
+    "slots": []
+  },
   "portfolio.reading.busy": {
     "en": "She is reading it just now",
     "slots": []

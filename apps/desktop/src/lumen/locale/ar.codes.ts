@@ -1191,4 +1191,9 @@ export const codes = {
   "codes.portfolio.reading.busy": "تقرؤه الآن",
   "codes.portfolio.reading.nothing": "ليس في هذا المشروع ما يُقرأ بعد",
   "codes.portfolio.reading.unreadable": "تعذّر استعمال جوابها، فلم يتغيّر شيء هنا. حاول مجددًا.",
+  "codes.portfolio.journal.nothing": "لم يحدث في ذلك اليوم ما يمكنها الكتابة عنه",
+  "codes.portfolio.journal.ahead": "لم يأتِ ذلك اليوم بعد",
+  "codes.portfolio.journal.busy": "تكتب صفحة الآن",
+  "codes.portfolio.journal.erased": "مُحي أحد مشاريع ذلك اليوم وهي تكتب. حاول مجددًا.",
+  "codes.portfolio.journal.unreadable": "تعذّر استعمال ما كتبته، فلم يتغيّر شيء هنا. حاول مجددًا.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

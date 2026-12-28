@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, timedelta
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -11,19 +11,9 @@ from athena.app import Daemon
 from athena.clock import iso
 from athena.engine import EngineError
 from athena.portfolio import rounds, store
-from athena.report import compute
 from athena.usage.params import Params
-from partner_kit import T0, Hands, heard, pin
-from portfolio_kit import READ, Model, flat, runs_on
-
-
-@pytest.fixture
-def hands(monkeypatch: pytest.MonkeyPatch) -> Hands:
-    monkeypatch.setattr(compute, "ZONE", UTC)
-    hands = pin(monkeypatch)
-    monkeypatch.setattr("athena.spaces.now_iso", hands.iso)
-    monkeypatch.setattr("athena.portfolio.store.now_iso", hands.iso)
-    return hands
+from partner_kit import T0, Hands, heard
+from portfolio_kit import READ, Model, clocks, flat, runs_on
 
 
 @pytest.fixture
@@ -31,6 +21,13 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> Model:
     engine = Model()
     runs_on(monkeypatch, engine)
     return engine
+
+
+@pytest.fixture
+def hands(monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> Hands:
+    """The clock, and no page of the day written beside what is read."""
+    Params(daemon.settings).set("journal_on", False)
+    return clocks(monkeypatch)
 
 
 def _used(daemon: Daemon, name: str, minutes_ago: float) -> str:
