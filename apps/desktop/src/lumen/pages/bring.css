@@ -1,0 +1,255 @@
+/* Bringing a file into a project: the panel over the page, a line for each file, and the file as it was read. */
+
+[data-lumen] .lm-br-panel {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 8px);
+  inset-inline-end: var(--lm-gutter);
+  z-index: var(--lm-z-pop);
+  display: flex;
+  flex-direction: column;
+  inline-size: min(620px, calc(100% - 2 * var(--lm-gutter)));
+  max-block-size: calc(100% - var(--lm-bar) - var(--lm-dock) - 16px);
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-pop);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+  animation: lm-materialize 0.4s var(--lm-ease);
+}
+
+/* the focus stands on the panel as it opens; what can be pressed in it shows its own */
+[data-lumen] .lm-br-panel:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-br-panel > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-br-panel h4 {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-br-body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 18px;
+}
+
+[data-lumen] .lm-br-icon {
+  display: inline-grid;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+[data-lumen] .lm-br-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* beside tools that still have their words the icon is enough: its word would cost them all of theirs */
+[data-lumen] .lm-tools:has(.lm-u-tools:not([data-short])) .lm-br-word {
+  display: none;
+}
+
+[data-lumen] .lm-br-drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+}
+
+[data-lumen] .lm-br-drop p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-br-drop .lm-btn {
+  flex: none;
+}
+
+[data-lumen] .lm-br-lines,
+[data-lumen] .lm-br-unread {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-br-lines {
+  margin-block-start: 6px;
+}
+
+[data-lumen] .lm-br-line {
+  display: grid;
+  gap: 6px;
+  padding-block: 14px;
+}
+
+[data-lumen] .lm-br-line + .lm-br-line {
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-br-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+}
+
+[data-lumen] .lm-br-name b {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-br-name span {
+  flex: none;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-br-line[data-reading="asks"] .lm-br-name span,
+[data-lumen] .lm-br-line[data-reading="partly"] .lm-br-name span,
+[data-lumen] .lm-br-line[data-reading="cannot"] .lm-br-name span {
+  color: color-mix(in oklab, var(--lm-warn) 55%, var(--lm-ink));
+}
+
+[data-lumen] .lm-br-unread li,
+[data-lumen] .lm-br-why,
+[data-lumen] .lm-br-none,
+[data-lumen] .lm-br-lead {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-br-unread li + li {
+  margin-block-start: 4px;
+}
+
+[data-lumen] .lm-br-none {
+  margin-block-start: 16px;
+}
+
+[data-lumen] .lm-br-do,
+[data-lumen] .lm-br-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-br-do .lm-link {
+  min-block-size: 28px;
+}
+
+[data-lumen] .lm-br-do .lm-link:first-child {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+[data-lumen] .lm-br-agreed {
+  margin-block-start: 14px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-br-agreed h5 {
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-br-ask p {
+  margin: 0;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-br-text ol {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-br-text li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 2px 14px;
+  padding: 5px 8px;
+  border-radius: var(--lm-r-sm);
+  line-height: 1.5;
+  scroll-margin-block: 40px;
+}
+
+[data-lumen] .lm-br-text li small {
+  overflow-wrap: anywhere;
+  font-size: var(--lm-fs-label);
+  line-height: 1.7;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-br-text li span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-br-text li em {
+  grid-column: 2;
+  font-style: normal;
+  color: color-mix(in oklab, var(--lm-warn) 55%, var(--lm-ink));
+}
+
+[data-lumen] .lm-br-text li[data-here] {
+  background: color-mix(in oklab, var(--lm-a1) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .lm-br-over {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-toast);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--lm-bg) 72%, transparent);
+}
+
+[data-lumen] .lm-br-over p {
+  margin: 0;
+  max-inline-size: 70%;
+  padding: 22px 30px;
+  border: 1px dashed var(--lm-a1);
+  border-radius: var(--lm-r-md);
+  background: var(--lm-pop);
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-br-panel {
+    animation: none;
+  }
+}

@@ -26,7 +26,7 @@ from athena.contracts.stream import (
     ToolEvent,
     TurnStamp,
 )
-from athena.contracts.trust import ActionClass, ActionName, MemoryBy, MemoryKind, RecallHow
+from athena.contracts.trust import ActionClass, ActionName, KeptMemory, MemoryBy, MemoryKind, RecallHow
 
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 TOOL_ROUNDS_MAX = 6  # model calls per turn
@@ -76,6 +76,7 @@ ToolPart = TypedDict(
         "name": ActionName,
         "label": str,
         "class": ActionClass,
+        "memory": NotRequired[KeptMemory],
         "at_ms": NotRequired[int],
     },
 )
@@ -202,7 +203,12 @@ class OpeningAnswer(TypedDict):
 
 
 class TurnList(TypedDict):
+    """`GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+    before the one named. With earlier ones left it begins with a question."""
+
     turns: list[Turn]
+    #: Questions asked before the first of these turns; omitted when these are the first.
+    earlier: NotRequired[int]
 
 
 class BlocksEvent(TurnStamp):

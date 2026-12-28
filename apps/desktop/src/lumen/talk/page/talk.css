@@ -1,0 +1,930 @@
+/* A talk of hers outside the first meeting (Talk.tsx): her words over a line, what can be chosen hanging from it, and
+ * the person's own words at the foot. The colours are the first meeting's (--lm-mt-*, theme/palettes.css): hers is
+ * cool, yours is warm.
+ *
+ * It fills the place it was given. How high the line is (--lm-tl-ly), how large everything is (--lm-tl-u is one pixel
+ * of the design) and which of the three rooms it has (data-room) are measured there (../room.ts), never in the window. */
+
+@property --lm-tl-g {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+[data-lumen] .lm-tl {
+  --lm-tl-u: calc(1px * var(--lm-tl-z, 1));
+  --lm-tl-foot: calc(62 * var(--lm-tl-u));
+  --lm-tl-gap: calc(14 * var(--lm-tl-u));
+  --lm-tl-side: 22px;
+  --lm-tl-ease: cubic-bezier(0.2, 0.75, 0.15, 1);
+  --lm-tl-halo: 0 0 22px var(--lm-mt-bg), 0 0 8px var(--lm-mt-bg), 0 0 3px var(--lm-mt-bg);
+
+  /* her words are the largest text there; nothing is under 12 px */
+  --lm-fs-tl-say: calc((var(--fs-xl) + 3px) * var(--lm-tl-z, 1));
+  --lm-fs-tl-long: calc((var(--fs-lg) + 3px) * var(--lm-tl-z, 1));
+  --lm-fs-tl-title: calc((var(--fs-lg) - 0.5px) * var(--lm-tl-z, 1));
+  --lm-fs-tl-text: calc(var(--fs-md) * var(--lm-tl-z, 1));
+  --lm-fs-tl-sub: max(var(--fs-sm), calc((var(--fs-md) - 1px) * var(--lm-tl-z, 1)));
+  --lm-fs-tl-fine: max(var(--fs-xs), calc((var(--fs-xs) + 0.5px) * var(--lm-tl-z, 1)));
+
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--lm-mt-bg);
+  color: var(--lm-mt-ink);
+  font-family: var(--lm-sans);
+  font-size: var(--lm-fs-tl-text);
+  line-height: 1.45;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+[data-lumen] .lm-tl[data-room="half"] {
+  --lm-tl-foot: calc(96 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl[data-room="slim"] {
+  --lm-tl-foot: calc(98 * var(--lm-tl-u));
+  --lm-tl-gap: calc(9 * var(--lm-tl-u));
+  --lm-tl-side: 16px;
+  --lm-fs-tl-say: calc(var(--fs-lg) + 3px);
+  --lm-fs-tl-long: var(--fs-lg);
+}
+
+[data-lumen] .lm-tl:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-tl :where(button, input, textarea) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+[data-lumen] .lm-tl :where(p, header) {
+  margin: 0;
+}
+
+[data-lumen] .lm-tl :where(button:enabled) {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-tl :where(button, input, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 3px;
+}
+
+[data-lumen] .lm-tl-line {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-tl-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- what she says, and what you say ---------- */
+
+[data-lumen] .lm-tl-say {
+  position: absolute;
+  inset-inline: var(--lm-tl-side);
+  inset-block-end: calc(100% - var(--lm-tl-ly) + 20 * var(--lm-tl-u));
+  max-inline-size: 34em;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--lm-fs-tl-say);
+  font-weight: 430;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+  text-shadow: var(--lm-tl-halo);
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    inset-block-end 0.7s var(--lm-tl-ease);
+}
+
+[data-lumen]:lang(ar) .lm-tl-say {
+  letter-spacing: 0;
+}
+
+[data-lumen] .lm-tl-say[data-long] {
+  font-size: var(--lm-fs-tl-long);
+}
+
+[data-lumen] .lm-tl-say[data-off] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-tl-say span {
+  display: inline-block;
+  opacity: 0;
+  translate: 0 0.22em;
+  transition:
+    opacity 0.28s,
+    translate 0.45s var(--lm-tl-ease);
+}
+
+[data-lumen] .lm-tl-say span[data-on] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-lumen] .lm-tl-say span[data-old] {
+  opacity: 0.68;
+}
+
+/* what you said lies on her line for a moment, and hers makes room for it */
+[data-lumen] .lm-tl-you {
+  position: absolute;
+  inset-inline: var(--lm-tl-side);
+  inset-block-end: calc(100% - var(--lm-tl-ly) + 12 * var(--lm-tl-u));
+  max-inline-size: 36em;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--lm-fs-tl-title);
+  font-weight: 470;
+  line-height: 1.3;
+  color: var(--lm-mt-you);
+  text-shadow: var(--lm-tl-halo);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 0.6em;
+  transition:
+    opacity 0.2s,
+    translate 0.3s var(--lm-tl-ease);
+}
+
+[data-lumen] .lm-tl-you[data-on] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  opacity: 1;
+  translate: 0 0;
+}
+
+[data-lumen] .lm-tl:has(.lm-tl-you[data-on]) .lm-tl-say {
+  inset-block-end: calc(100% - var(--lm-tl-ly) + 20 * var(--lm-tl-u) + 1.5 * var(--lm-fs-tl-title));
+}
+
+/* ---------- what she took the last answer for ---------- */
+
+[data-lumen] .lm-tl-understood {
+  position: absolute;
+  inset-inline: var(--lm-tl-side);
+  inset-block-start: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: var(--lm-fs-tl-sub);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-tl-understood span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-inline-size: 42em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tl-understood button {
+  padding: 5px 9px;
+  border-radius: 9px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-tl-understood button:hover {
+  background: var(--lm-mt-glass);
+}
+
+/* ---------- what hangs from the line ---------- */
+
+[data-lumen] .lm-tl-deck {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: var(--lm-tl-ly) calc(var(--lm-tl-foot) + 1.9 * var(--lm-fs-tl-sub));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lm-tl-gap);
+  padding-inline: var(--lm-tl-side);
+  padding-block-end: 8px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-tl-deck[data-hang="down"] :is(button, input, textarea, .lm-tl-scale) {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-tl-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--lm-tl-gap);
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-tl-card,
+[data-lumen] .lm-tl-sheet {
+  --lm-tl-g: var(--lm-mt-glass);
+
+  position: relative;
+  box-sizing: border-box;
+  text-align: start;
+  border-end-start-radius: calc(16 * var(--lm-tl-u));
+  border-end-end-radius: calc(16 * var(--lm-tl-u));
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-tl-g) 70%);
+  box-shadow:
+    inset 0 -1px 0 var(--lm-mt-edge),
+    inset 1px 0 0 var(--lm-mt-edge),
+    inset -1px 0 0 var(--lm-mt-edge);
+  clip-path: inset(0 -20px 100%);
+  transition:
+    clip-path 0.5s var(--lm-tl-ease),
+    translate 0.35s var(--lm-tl-ease),
+    --lm-tl-g 0.3s;
+  transition-delay: calc(var(--lm-tl-i, 0) * 60ms), 0s, 0s;
+}
+
+[data-lumen] .lm-tl-deck[data-hang="down"] :is(.lm-tl-card, .lm-tl-sheet) {
+  clip-path: inset(-6px -20px -20px);
+}
+
+[data-lumen] .lm-tl-deck[data-hang="gone"] :is(.lm-tl-card, .lm-tl-sheet) {
+  transition-duration: 0.3s;
+  transition-delay: calc(var(--lm-tl-i, 0) * 20ms), 0s, 0s;
+  transition-timing-function: cubic-bezier(0.6, 0, 0.7, 0.2);
+}
+
+/* the piece of the line it hangs from; one that lies under another card has its own */
+[data-lumen] :is(.lm-tl-card, .lm-tl-sheet)::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 2px;
+  background: var(--lm-mt-hot);
+  opacity: 0.45;
+  transition:
+    background-color 0.25s,
+    opacity 0.25s;
+}
+
+[data-lumen] .lm-tl-card {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  inline-size: calc(212 * var(--lm-tl-u));
+  min-block-size: calc(96 * var(--lm-tl-u));
+  padding: calc(12 * var(--lm-tl-u)) calc(16 * var(--lm-tl-u)) calc(16 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-block-size: calc(18 * var(--lm-tl-u));
+  font-size: var(--lm-fs-tl-fine);
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-tl-card__top small {
+  margin-inline-end: auto;
+  font-size: inherit;
+  font-weight: 520;
+  color: var(--lm-mt-cool);
+}
+
+/* the numbers are there for whoever goes by keys */
+[data-lumen] .lm-tl kbd {
+  font-family: inherit;
+  font-size: var(--lm-fs-tl-fine);
+  font-weight: 500;
+  color: var(--lm-mt-dim);
+  opacity: 0;
+}
+
+[data-lumen] .lm-tl[data-keys] kbd {
+  opacity: 1;
+}
+
+/* the box stands at the edge, whether or not a number is shown beside it */
+[data-lumen] .lm-tl-card__top kbd {
+  order: 1;
+}
+
+[data-lumen] .lm-tl-take kbd {
+  display: none;
+}
+
+[data-lumen] .lm-tl[data-keys] .lm-tl-take kbd {
+  display: inline;
+}
+
+[data-lumen] .lm-tl-card__mark {
+  order: 2;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: calc(16 * var(--lm-tl-u));
+  block-size: calc(16 * var(--lm-tl-u));
+  border: 1.5px solid var(--lm-mt-dim);
+  border-radius: 5px;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+[data-lumen] .lm-tl-card[data-marked] .lm-tl-card__mark {
+  border-color: var(--lm-mt-you);
+  background: var(--lm-mt-you);
+  box-shadow: inset 0 0 0 2.5px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-tl-card__title {
+  font-size: var(--lm-fs-tl-title);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tl-card__sub {
+  font-size: var(--lm-fs-tl-sub);
+  line-height: 1.38;
+  color: var(--lm-mt-dim);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-tl-card[data-mine]::before {
+  opacity: 1;
+}
+
+/* under a hand that has moved since they hang there, and what you are saying right now */
+[data-lumen] .lm-tl-deck[data-stirred]:not([data-named]) .lm-tl-card:hover,
+[data-lumen] .lm-tl-card:focus-visible,
+[data-lumen] .lm-tl-card:is([data-near], [data-took], [data-marked]) {
+  --lm-tl-g: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-tl-deck[data-stirred]:not([data-named]) .lm-tl-card:hover::before,
+[data-lumen] .lm-tl-card:focus-visible::before,
+[data-lumen] .lm-tl-card:is([data-near], [data-took], [data-marked])::before {
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-tl-card:is([data-near], [data-took]) .lm-tl-card__title {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-tl-card:focus-visible {
+  outline-offset: -4px;
+  border-radius: calc(16 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl-card[data-closed] .lm-tl-card__title {
+  color: var(--lm-mt-dim);
+}
+
+/* two in a row, with the same width */
+[data-lumen] .lm-tl[data-room="half"] .lm-tl-card {
+  flex: 1 1 calc(50% - var(--lm-tl-gap));
+  max-inline-size: calc(330 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-cards[data-pair] .lm-tl-card {
+  inline-size: calc(300 * var(--lm-tl-u));
+}
+
+/* one under the other: each is a line of the panel */
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards:not([data-pair]) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards:not([data-pair]) .lm-tl-card {
+  inline-size: 100%;
+  min-block-size: 0;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  padding: 11px 14px 12px;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards:not([data-pair]) .lm-tl-card__top {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards:not([data-pair]) :is(.lm-tl-card__title, .lm-tl-card__sub) {
+  grid-column: 1;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards:not([data-pair]) .lm-tl-card__sub {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards[data-pair] {
+  flex-wrap: nowrap;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-cards[data-pair] .lm-tl-card {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: 12px;
+}
+
+/* ---------- a sheet: a scale, a day, an amount, their own words ---------- */
+
+[data-lumen] .lm-tl-sheet {
+  display: grid;
+  justify-items: center;
+  gap: calc(10 * var(--lm-tl-u));
+  inline-size: min(100%, calc(520 * var(--lm-tl-u)));
+  padding: calc(20 * var(--lm-tl-u)) calc(24 * var(--lm-tl-u)) calc(18 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-sheet {
+  padding-inline: 16px;
+}
+
+[data-lumen] .lm-tl-sheet__says {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 10px;
+  min-block-size: 1.45em;
+  font-weight: 540;
+}
+
+[data-lumen] .lm-tl-sheet__says small {
+  font-size: var(--lm-fs-tl-fine);
+  font-weight: 520;
+  color: var(--lm-mt-cool);
+}
+
+/* that is all; this is right: what a hand does when it has marked or moved something */
+[data-lumen] .lm-tl-take {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  font-size: var(--lm-fs-tl-sub);
+  font-weight: 580;
+  opacity: 0;
+  transition: opacity 0.35s 0.15s;
+}
+
+[data-lumen] .lm-tl-deck[data-hang="down"] .lm-tl-take {
+  opacity: 1;
+}
+
+[data-lumen] .lm-tl-take:is([data-quiet], :disabled) {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  color: var(--lm-mt-ink);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-tl-take:disabled {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-tl-take[data-quiet]:is(:hover, [data-near], [data-took]) {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-tl-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  inline-size: 100%;
+  font-weight: 560;
+}
+
+[data-lumen] .lm-tl-ends span:last-child {
+  text-align: end;
+}
+
+[data-lumen] .lm-tl-scale {
+  position: relative;
+  inline-size: calc(100% - 34px);
+  block-size: 34px;
+  border-radius: 17px;
+}
+
+[data-lumen] .lm-tl-scale::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 1px);
+  block-size: 2px;
+  background: var(--lm-mt-faint);
+}
+
+/* a stop is a dot in a target that a finger can hit */
+[data-lumen] .lm-tl-scale button {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 34px;
+  block-size: 34px;
+  margin-inline-start: -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--lm-mt-dim) 3.5px, transparent 4.2px);
+}
+
+[data-lumen] .lm-tl-scale button[data-mine] {
+  background: radial-gradient(circle, var(--lm-mt-cool) 4.5px, transparent 5.2px);
+}
+
+[data-lumen] .lm-tl-scale i {
+  position: absolute;
+  inset-block-start: calc(50% - 12px);
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-start: -12px;
+  border: 2.5px solid var(--lm-mt-you);
+  border-radius: 50%;
+  pointer-events: none;
+  transition: inset-inline-start 0.25s var(--lm-tl-ease);
+}
+
+/* nobody has touched it: it stands where she would put it */
+[data-lumen] .lm-tl-scale i[data-mine] {
+  border-color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-tl-amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--lm-tl-u));
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-tl-amount output {
+  min-inline-size: 6em;
+  text-align: center;
+  font-size: var(--lm-fs-tl-say);
+  font-weight: 480;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] .lm-tl-amount output[data-none] {
+  font-size: var(--lm-fs-tl-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-tl-turn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+}
+
+[data-lumen] .lm-tl-turn svg {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-tl-turn[data-by="-1"] svg {
+  scale: -1 1;
+}
+
+[data-lumen] .lm-tl-turn[data-by]:dir(rtl) svg {
+  scale: -1 1;
+}
+
+[data-lumen] .lm-tl-turn[data-by="-1"]:dir(rtl) svg {
+  scale: 1 1;
+}
+
+[data-lumen] .lm-tl-turn:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- a month ---------- */
+
+[data-lumen] .lm-tl-day {
+  gap: 6px;
+  inline-size: min(100%, calc(370 * var(--lm-tl-u)));
+  padding-block: calc(14 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl-day header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-tl-day header b {
+  font-weight: 600;
+}
+
+[data-lumen] .lm-tl-month {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-tl-month small {
+  text-align: center;
+  font-size: var(--lm-fs-tl-fine);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-tl-month button {
+  justify-self: center;
+  inline-size: 100%;
+  max-inline-size: 40px;
+  block-size: max(26px, calc(28 * var(--lm-tl-u)));
+  border-radius: 9px;
+  font-size: var(--lm-fs-tl-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] .lm-tl-month button[data-out] {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-tl-month button:disabled {
+  opacity: 0.4;
+}
+
+[data-lumen] .lm-tl-month button[data-today] {
+  box-shadow: inset 0 0 0 1px var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-tl-month button:enabled:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-tl-month button[aria-pressed="true"] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+  font-weight: 600;
+}
+
+[data-lumen] .lm-tl-month button[data-mine] {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px var(--lm-mt-cool);
+}
+
+/* a wide place is a low one: the month lies beside what it says */
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-day {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: calc(30 * var(--lm-tl-u));
+  inline-size: calc(640 * var(--lm-tl-u));
+}
+
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-day > :is(header, .lm-tl-month) {
+  grid-column: 1;
+}
+
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-day > .lm-tl-month {
+  grid-row: 2 / span 2;
+}
+
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-day > .lm-tl-sheet__says {
+  grid-area: 2 / 2;
+  align-self: end;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 12em;
+  text-align: center;
+}
+
+[data-lumen] .lm-tl[data-room="wide"] .lm-tl-day > .lm-tl-take {
+  grid-area: 3 / 2;
+  align-self: start;
+}
+
+/* ---------- their own words in what hangs there ---------- */
+
+[data-lumen] .lm-tl-reason {
+  display: flex;
+  gap: 10px;
+  inline-size: min(100%, calc(520 * var(--lm-tl-u)));
+}
+
+[data-lumen] .lm-tl :is(.lm-tl-reason input, .lm-tl-sheet textarea) {
+  box-sizing: border-box;
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--lm-mt-glass);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-faint);
+  resize: none;
+  user-select: text;
+  cursor: text;
+}
+
+[data-lumen] .lm-tl :is(input, textarea)::placeholder {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+/* ---------- the quiet line under what hangs there, and the foot ---------- */
+
+[data-lumen] .lm-tl-note {
+  position: absolute;
+  inset-inline: var(--lm-tl-side);
+  inset-block-end: var(--lm-tl-foot);
+  min-block-size: 1.45em;
+  text-align: center;
+  font-size: var(--lm-fs-tl-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--lm-mt-dim);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-tl-note[data-reads] {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-tl-foot {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--lm-tl-foot);
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, calc(360 * var(--lm-tl-u))) 1fr;
+  align-items: center;
+  gap: 4px 16px;
+  padding-inline: calc(var(--lm-tl-side) - 8px);
+  font-size: var(--lm-fs-tl-sub);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+
+[data-lumen] .lm-tl-foot[data-on] {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-lumen] .lm-tl-foot__end {
+  grid-column: 3;
+  display: flex;
+  justify-content: flex-end;
+}
+
+[data-lumen] :is(.lm-tl-foot__start, .lm-tl-foot__end) button {
+  padding: 6px 9px;
+  border-radius: 9px;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+[data-lumen] :is(.lm-tl-foot__start, .lm-tl-foot__end) button:hover {
+  color: var(--lm-mt-ink);
+  background: var(--lm-mt-glass);
+}
+
+[data-lumen] .lm-tl:is([data-room="half"], [data-room="slim"]) .lm-tl-foot {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr 1fr;
+}
+
+[data-lumen] .lm-tl:is([data-room="half"], [data-room="slim"]) .lm-tl-field {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+[data-lumen] .lm-tl:is([data-room="half"], [data-room="slim"]) :is(.lm-tl-foot__start, .lm-tl-foot__end) {
+  grid-area: 2 / 1;
+}
+
+[data-lumen] .lm-tl:is([data-room="half"], [data-room="slim"]) .lm-tl-foot__end {
+  grid-column: 2;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] .lm-tl-foot {
+  column-gap: 0;
+}
+
+[data-lumen] .lm-tl[data-room="slim"] :is(.lm-tl-foot__start, .lm-tl-foot__end) button {
+  padding-inline: 5px;
+}
+
+[data-lumen] .lm-tl-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+[data-lumen] .lm-tl-field[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-tl-field::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 2px;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-faint) 15% 85%, transparent);
+}
+
+[data-lumen] .lm-tl-field:focus-within::after {
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-you) 15% 85%, transparent);
+}
+
+[data-lumen] .lm-tl-field input {
+  inline-size: 100%;
+  block-size: calc(38 * var(--lm-tl-u));
+  padding-inline: 38px;
+  text-align: center;
+  font-size: var(--lm-fs-tl-text);
+  user-select: text;
+  cursor: text;
+}
+
+[data-lumen] .lm-tl-field input:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-tl-ear {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(50% - 17px);
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+}
+
+[data-lumen] .lm-tl-ear i {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-tl-ear[data-on] i {
+  background: var(--lm-mt-you);
+}
+
+/* ---------- less movement ---------- */
+
+[data-lumen] .lm-tl[data-calm],
+[data-lumen] .lm-tl[data-calm] :is(*, *::before, *::after) {
+  transition-duration: 0.01s;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-tl,
+  [data-lumen] .lm-tl :is(*, *::before, *::after) {
+    transition-duration: 0.01s;
+    transition-delay: 0s;
+  }
+}

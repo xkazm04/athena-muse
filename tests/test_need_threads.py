@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from athena import turn
+from athena import told, turn
 from athena.app import Daemon
 from athena.buildup import golden
 from athena.engine import EngineError, TextDelta, ToolCall
@@ -55,6 +55,9 @@ def test_words_outline_and_parts_come_in_one_stream(daemon: Daemon) -> None:
     assert words.strip() == "Two weeks fit Tokyo, Kyoto and Hakone."
     # the asks and the offer, once each: sent when shape_need landed, not again before `done`
     assert len(_of(events, "shape")) == 1 and _of(events, "offer")[0]["life"] == "static"
+    # every thread is told the day, so a date in a plan is not guessed
+    for _, messages, _tools in engine.sent:
+        assert told.today() in str(messages[0]["content"])
     # the talk is offered neither show_blocks nor record_put, and told the page is drawn beside it
     [(_, messages, tools)] = [s for s in engine.sent if s[0] == "talk"][:1]
     assert "shape_need" in tools and not {"show_blocks", "record_put"} & set(tools)

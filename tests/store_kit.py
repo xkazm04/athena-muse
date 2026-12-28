@@ -1,10 +1,11 @@
-"""Shared by the tests of what a read costs: the statements a store's connection runs."""
+"""Shared by the tests of the store: the statements its connection runs, and a row in any table."""
 
 from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 
 
 @contextmanager
@@ -22,3 +23,24 @@ def selects(db: sqlite3.Connection) -> Iterator[list[str]]:
         yield seen
     finally:
         db.set_trace_callback(None)
+
+
+def columns(db: sqlite3.Connection, table: str) -> list[sqlite3.Row]:
+    return db.execute(f"PRAGMA table_info({table})").fetchall()
+
+
+def fill(db: sqlite3.Connection, table: str, space_id: str) -> None:
+    """One row in `table` filed in `space_id`, every required column given a value of its type."""
+    names: list[str] = []
+    values: list[Any] = []
+    for c in columns(db, table):
+        if c["name"] == "space_id":
+            names.append("space_id")
+            values.append(space_id)
+            continue
+        kind = str(c["type"]).upper()
+        if (c["notnull"] and c["dflt_value"] is None) or (c["pk"] and "INT" not in kind):
+            names.append(c["name"])
+            values.append(0 if "INT" in kind else 0.0 if "REAL" in kind else f"{c['name']}-{space_id}")
+    marks = ",".join("?" * len(values))
+    db.execute(f"INSERT INTO {table}({','.join(names)}) VALUES ({marks})", values)

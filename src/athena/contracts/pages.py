@@ -21,6 +21,13 @@ class PageOpen(TypedDict):
     changes: str
 
 
+class PageViewName(TypedDict):
+    """A view of the page: its first one, or one that opens over the whole window (never a sidebar)."""
+
+    name: str
+    of: NotRequired[str]  # the kind whose record opens it; without one a place or a day may, or nothing
+
+
 class PagePromise(TypedDict):
     bridge: int
     question: str
@@ -32,6 +39,8 @@ class PagePromise(TypedDict):
     changes: dict[str, list[str]]
     leaves: list[PageLeaves]
     open: list[PageOpen]
+    views: NotRequired[list[PageViewName]]  # the first is what the page opens with; none: it has one view
+    papers: NotRequired[list[str]]  # the sheets and messages the frame shows whole, to print or to copy
 
 
 #: What she is doing. What is SHOWN is `version`, and without one the plain view.
@@ -101,7 +110,7 @@ class PageRecord(TypedDict):
     guessed: NotRequired[list[str]]
     usual: NotRequired[dict[str, str]]
     source: OwnSource  # where it came from first
-    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from, when it is another place
+    sources: NotRequired[dict[str, OwnSource]]  # field -> where that came from: another place, or its `at`
     changed: str  # the day of its last change; the rules read this one
     asked: NotRequired[str]  # the day its passed day was answered for (`OwnBody.asked`); `passed` skips it
     turn: int  # that change's place among all of the project: a day holds many, a told total counts by it

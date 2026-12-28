@@ -22,7 +22,7 @@ import logging
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from athena import retention
+from athena import copies, retention
 from athena.codes import Said, codes, phrase, said, texts
 from athena.contracts import ClosePreview, ForgetSourceBody, Retention
 from athena.develop import words
@@ -136,6 +136,7 @@ def remove(daemon: Daemon, h: History) -> None:
         body: ForgetSourceBody = {"origin": {"kind": c.kind, "ref": c.ref}}
         forget.forget_source(daemon, space_id, body)
     with daemon.store.tx() as db:
+        copies.owe(daemon.store.data)  # whoever commits calls `Store.gone_for_good`
         for table in CACHE_WORDS:  # names from this module, never the person's words
             db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
         db.execute("DELETE FROM sites WHERE space_id = ?", (space_id,))

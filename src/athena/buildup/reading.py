@@ -34,6 +34,7 @@ from athena.contracts import (
     Question,
 )
 from athena.engine import Engine, EngineError
+from athena.own import words as own_words
 
 if typing.TYPE_CHECKING:
     from athena.app import Daemon
@@ -146,6 +147,13 @@ def about_project(daemon: Daemon, space_id: str) -> str:
     kinds = [f"{kind} ({daemon.records.count(space_id, kind)})" for kind in daemon.records.kinds(space_id)]
     if kinds:
         lines.append("Kinds of record it keeps, with how many: " + ", ".join(kinds))
+    held = own_words.held(daemon, space_id)
+    if held is not None:
+        mine = [f"{name} ({n})" for name, n in own_words.counts(held)]
+        lines.append("What it keeps that is its own, with how many: " + ", ".join(mine or ["nothing yet"]))
+        counted = [x["label"] for x in (*held.own["figures"], *held.own["lists"])]
+        if counted:
+            lines.append("What it works out from that: " + ", ".join(counted))
     schedules = [r["name"] for r in daemon.routines.of_space(space_id)]
     if schedules:
         lines.append(

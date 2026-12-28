@@ -29,6 +29,15 @@ def cut_text(text: str, limit: int) -> str:
     return f"{text[:limit]}\n(showing {limit} of {total})"
 
 
+_MARK = re.compile(r"<{3,}|>{3,}")
+
+
+def shut(text: str) -> str:
+    """Outside words for a fence with the plain marks, which they can then neither close nor open: three or
+    more of one bracket stand apart. (Breaking three at a time leaves a whole mark in five.)"""
+    return _MARK.sub(lambda m: " ".join(m.group()), text)
+
+
 def _checked(label: str) -> str:
     if not _LABEL.match(label):
         raise ValueError(f"fence label must be a slug, got {label!r}")

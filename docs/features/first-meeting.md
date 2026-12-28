@@ -134,6 +134,10 @@ python scripts/meeting_voice.py make        # records them in five voices (needs
 python scripts/meeting_voice.py check       # a recogniser listens to every clip
 ```
 
+A change that should not be seen is held against pictures: `node scripts/meeting_same.mjs keep <folder>` before it and
+`compare <folder>` after it take every step by night, dusk and day at 1440x900 and 1280x720, and 1280x720 once in Arabic, with
+the page's time and chance held still, and name each picture in which a point has moved.
+
 After a change to a being, `node scripts/athenas/films.mjs <form>` makes its three films anew.
 
 Two benches in `apps/desktop/bench/` stay with the code. `meeting-stage.html` shows the stage by itself, in every form,

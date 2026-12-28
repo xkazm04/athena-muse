@@ -53,6 +53,7 @@ from athena.engine import EngineError, TextDelta
 from athena.errors import ApiError
 from athena.money import CURRENCIES
 from athena.needs.records import numbers_in
+from athena.offloop import body_of
 from athena.report.compute import ASSUMED
 from athena.spend import Budget, SpendRefused
 from athena.usage.params import Params
@@ -680,17 +681,16 @@ TRANSPORT: Any = None
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
     """GET and POST /spaces/{id}/items/{record_id}/detail, POST .../choose."""
-    from starlette.concurrency import run_in_threadpool
 
     from athena import engine as engine_mod
     from athena.keys import KeyStore
 
     keys = KeyStore(daemon.data_dir)
 
-    async def detail(request: Request) -> Response:
+    def detail(request: Request) -> Response:
         space_id, key = _key_of(daemon, request)
         if request.method == "GET":
-            found = await run_in_threadpool(get, daemon, space_id, key)
+            found = get(daemon, space_id, key)
             if found is None:
                 raise ApiError("unknown_ref", said("detail.not_composed"))
             return JSONResponse(found)
@@ -700,16 +700,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("engine_unavailable", e.reason) from e
         return StreamingResponse(stream(daemon, engine, space_id, key), media_type="application/x-ndjson")
 
-    async def choose_one(request: Request) -> Response:
+    def choose_one(request: Request) -> Response:
         space_id, key = _key_of(daemon, request)
         try:
-            data = await request.json()
+            data = body_of(request.json)
         except ValueError:
             data = None
         option = data.get("option") if isinstance(data, dict) else None
         if not isinstance(option, str) or not option:
             raise ApiError("bad_request", "send the option's id")
-        return JSONResponse(await run_in_threadpool(choose, daemon, space_id, key, option))
+        return JSONResponse(choose(daemon, space_id, key, option))
 
     return [
         Route(ROUTES["space_item_detail"], detail, methods=["GET", "POST"]),

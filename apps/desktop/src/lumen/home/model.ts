@@ -2,10 +2,12 @@
 // the moments of the day. Each knows the project it belongs to and the door it leads to. How it is worded is in
 // words.ts, and how it is drawn is each home's own.
 
-import type { HomeMark, HomeView, HomeWait, SpaceSummary } from "../../lib/contract";
+import { CORE, type HomeMark, type HomeView, type HomeWait, type SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { openSheet } from "../shell/state";
+import { t } from "../locale/t";
 import { defaultPhase } from "../shell/Head";
+import { useHomeKind } from "./kind";
 import type { Looked } from "./store";
 
 /** Where it belongs. A need that was not kept yet is a place like a project; core has none. */
@@ -68,6 +70,11 @@ export interface Moment extends Omit<HomeMark, "at" | "day"> {
   fresh: boolean;
 }
 
+/** What she answered in their talk outside any project, or answers there now. */
+export const inTalk = (m: Pick<HomeMark, "kind" | "space_id">): boolean => m.space_id === CORE && (m.kind === "answered" || m.kind === "answering");
+/** When they were last where it is: in its place, or, of what she answered in their talk, in that. */
+const lookedAt = (m: HomeMark, looked: Looked): number => Math.max(looked[m.space_id] ?? 0, inTalk(m) ? (looked.talk ?? 0) : 0);
+
 const YOURS: ReadonlySet<HomeMark["kind"]> = new Set(["signed", "event", "due", "forgets"]);
 
 export function momentsOf(view: HomeView, places: Places, seen: number | null, looked: Looked = {}): Moment[] {
@@ -75,7 +82,7 @@ export function momentsOf(view: HomeView, places: Places, seen: number | null, l
     marks.flatMap((m) => {
       const at = timeOf(m.at);
       if (at === null) return [];
-      return [{ ...m, at, day: dayOf(m.day), when, key: `${when}:${m.kind}:${m.space_id}:${m.at}:${m.title}`, where: places.get(m.space_id) ?? null, yours: YOURS.has(m.kind), fresh: when === "was" && seen !== null && at > Math.max(seen, looked[m.space_id] ?? 0) }];
+      return [{ ...m, at, day: dayOf(m.day), when, key: `${when}:${m.kind}:${m.space_id}:${m.at}:${m.title}`, where: places.get(m.space_id) ?? null, yours: YOURS.has(m.kind), fresh: when === "was" && seen !== null && at > Math.max(seen, lookedAt(m, looked)) }];
     });
   return [...of(view.done, "was"), ...of(view.going, "is"), ...of(view.next, "comes")];
 }
@@ -114,8 +121,12 @@ export function rankOf(m: Moment, now: number): number {
  *  have been since it is what came after that, which is the newest and so is listed. */
 export type News = ReadonlyMap<string, number>;
 
-export function newsOf(view: HomeView, moments: readonly Moment[], looked: Looked = {}): News {
+export function newsOf(view: HomeView, moments: readonly Moment[], looked: Looked = {}, seen = 0): News {
   const news = new Map(Object.entries(view.news).filter(([id]) => !(id in looked)));
+  // the daemon counts an answer they have read meanwhile, and the rest there is new all the same
+  const rest = (news.get(CORE) ?? 0) - moments.filter((m) => inTalk(m) && m.when === "was" && !m.fresh && m.at > seen).length;
+  if (looked.talk && rest > 0) news.set(CORE, rest);
+  else if (looked.talk) news.delete(CORE);
   for (const { fresh, yours, space_id } of moments) if (fresh && !yours && space_id in looked) news.set(space_id, (news.get(space_id) ?? 0) + 1);
   return news;
 }
@@ -124,9 +135,17 @@ export const allNews = (news: News): number => [...news.values()].reduce((a, b) 
 
 // ---------- the doors ----------------------------------------------------------------------------------
 
-export function openPlace(where: Where | null): void {
+/** What it is called. `talk`: she answered it in their talk; everything else of no project only lies outside of them. */
+export const placeName = (where: Where | null, talk = false): string => where?.name ?? t(talk ? "partner.title" : "home.outside");
+
+/** The place itself; outside any project the talk, whole, for what she answered there, and her book for the rest. */
+export function openPlace(where: Where | null, talk = false): void {
   const { navigate } = useMain.getState();
-  if (!where) return navigate({ view: "athena" });
+  if (!where && !talk) return navigate({ view: "athena" });
+  if (!where) {
+    useHomeKind.getState().choose("panels");
+    return navigate({ view: "home" });
+  }
   navigate({ view: "lumen", id: where.id, phase: where.once ? null : defaultPhase(where.space) });
 }
 

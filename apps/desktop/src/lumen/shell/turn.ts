@@ -13,8 +13,9 @@ import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTalk, talks } from "../partner/live";
+import { goesAgain, keepUnsent } from "./drafts";
 import { useSheet } from "./state";
-import { answerTurn, type TurnWords } from "./words";
+import { answerTurn, type TurnWords, useVoice } from "./words";
 
 export interface TurnState {
   /** The turn on screen, from its `start`. */
@@ -54,9 +55,16 @@ const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], r
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
 /** The turn drawing into `useTurn`: the one whose page stands. */
-let current: { ctl: AbortController; space: string; words: TurnWords | null } | null = null;
+let current: Reading | null = null;
 /** Each project's turn being read, by its id ("" for core). */
-const readers = new Map<string, AbortController>();
+const readers = new Map<string, Reading>();
+interface Reading {
+  ctl: AbortController;
+  space: string;
+  words: TurnWords | null;
+  /** Another question takes its place: it is read no more, and its own words are kept when it never began. */
+  yield: (to: string) => void;
+}
 /** Her turns still coming, by project ("" for core): what the dock's Stop ends. `turnId` is null until its
  *  `start`, `stopping` once the person pressed Stop. */
 export const useComing = create<{ turns: Record<string, { turnId: string | null; stopping: boolean }> }>()(() => ({ turns: {} }));
@@ -102,36 +110,52 @@ export function leaveTurn(): void {
   if (useTurn.getState().running) useTurn.setState({ running: false });
 }
 
+/** The daemon stamps a question by its own clock, which may stand a little behind the window's. */
+const ARRIVED_SLACK_MS = 2000;
+
 /** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice; `exclude`
  *  leaves memories out of what she recalls; `answers` are a need's asks the person picked (ask id to
- *  option id). */
+ *  option id). `typed`: they are the person's own words, which are kept for them when they never reach her
+ *  (shell/drafts.ts); outside any project they always are. */
 export async function runTurn(
   text: string,
   spaceId?: string,
-  { exclude = [], answers }: { exclude?: string[]; answers?: Record<string, string> } = {},
+  { exclude = [], answers, typed = !spaceId && !answers }: { exclude?: string[]; answers?: Record<string, string>; typed?: boolean } = {},
 ): Promise<void> {
   // A new question here stops the one still running on this page (a pick, Try again): its late parts
   // would draw over the new ones. Leaving a page does not stop a turn (ADR NEXT-f).
   const before = useTurn.getState();
   if (current && before.running && before.turnId) stopInDaemon(before.turnId);
   const key = spaceId ?? "";
-  current?.ctl.abort();
+  current?.yield(text);
   if (current && current.space !== key) current.words?.drop(); // stopped: nothing more of it comes
-  readers.get(key)?.abort(); // one left in this project: she finishes it, the dock is the new one's
+  readers.get(key)?.yield(text); // one left in this project: she finishes it, the dock is the new one's
   for (const [id, turn] of lost) if (turn.space === key) lost.delete(id);
   const ctl = new AbortController();
-  const mine: NonNullable<typeof current> = { ctl, space: key, words: null };
+  const since = Date.now();
+  const mine: Reading = {
+    ctl,
+    space: key,
+    words: null,
+    yield: (to) => {
+      if (ctl.signal.aborted) return;
+      ctl.abort();
+      if (typed && !turnId && !ended && to !== text) void arrived(key, text, since).then((there) => there || keepUnsent(key, text));
+    },
+  };
   current = mine;
-  readers.set(key, ctl);
+  readers.set(key, mine);
+  if (typed) goesAgain(key, text);
   setComing(key, { turnId: null, stopping: false });
   /** The person pressed Stop on this turn: its end is theirs, not a lost connection. */
-  const stopping = () => readers.get(key) === ctl && useComing.getState().turns[key]?.stopping === true;
+  const stopping = () => readers.get(key) === mine && useComing.getState().turns[key]?.stopping === true;
   let lastSeq = 0;
   let turnId: string | null = null;
   let ended = false;
   // her words stay with the project the turn is in; outside any, the thread on Home has them too
-  const talk = key === CORE ? talks(text) : null;
-  const words = both(answerTurn(text, spaceId || null), talk);
+  const voice = answerTurn(text, spaceId || null);
+  const talk = key === CORE ? talks(text, useVoice.getState().seq) : null;
+  const words = both(voice, talk);
   mine.words = words;
   useTurn.setState({ ...IDLE, spaceId: key, running: true, text, exclude });
   const draw = (patch: Partial<TurnState>) => {
@@ -160,7 +184,7 @@ export async function runTurn(
         switch (e.type) {
           case "start":
             draw({ turnId: e.turn_id });
-            if (readers.get(key) === ctl) {
+            if (readers.get(key) === mine) {
               const asked = stopping();
               setComing(key, { turnId: e.turn_id, stopping: asked });
               if (asked) tellStop(key, e.turn_id);
@@ -172,6 +196,7 @@ export async function runTurn(
             break;
           case "tool":
             words.doing(e.label);
+            if (e.memory) words.remembered(e.memory);
             break;
           case "card":
             // The gate filed a card: the sheet's card pulses; the store reads the cards again.
@@ -224,7 +249,8 @@ export async function runTurn(
       else words.end(reasonOf(e, t("ask.unreachable")));
     }
   } finally {
-    if (readers.get(key) === ctl) {
+    if (typed && !turnId && !ctl.signal.aborted) keepUnsent(key, text);
+    if (readers.get(key) === mine) {
       readers.delete(key);
       setComing(key, null);
     }
@@ -232,6 +258,17 @@ export async function runTurn(
       current = null;
       useTurn.setState({ running: false });
     }
+  }
+}
+
+/** Whether words that were given up before she began had reached her all the same: the conversation has them then. When it
+ *  cannot be read nobody knows, and they are kept. */
+async function arrived(space: string, text: string, since: number): Promise<boolean> {
+  try {
+    const turns = await api.conversation(space || CORE);
+    return turns.some((x) => x.role === "person" && x.text === text && Date.parse(x.created) >= since - ARRIVED_SLACK_MS);
+  } catch {
+    return false;
   }
 }
 
@@ -315,7 +352,7 @@ export function resetTurn(): void {
   const space = useTurn.getState().spaceId;
   current?.ctl.abort();
   current = null;
-  readers.get(space)?.abort();
+  readers.get(space)?.ctl.abort();
   readers.delete(space);
   setComing(space, null);
   for (const [id, turn] of lost) if (turn.space === space) lost.delete(id);

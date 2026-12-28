@@ -89,6 +89,34 @@ describe("the starting screen", () => {
     expect(screen.getByText(/وقتًا أطول من المعتاد/)).toBeTruthy();
   });
 
+  it("words why the service does not open the data, in the person's language, and not as a service that died", async () => {
+    // as the shell hands it over: the service's last lines, joined
+    const code = { code: "data.newer_copy", values: { version: "2.81", day: "2026-12-28", copy: "athena-v1-2026-12-28.db" } };
+    const down = { why: "exited", words: `a warning / athena-refused: ${JSON.stringify(code)}` };
+    invoke.mockRejectedValue(down);
+    await act(async () => void render(<App />));
+    await after(0);
+    const said = screen.getByRole("alert").textContent!;
+    expect(said).toContain("This data was last used by a newer Athena (version 2.81). Start that one, or go back to the copy of Dec 28, 2026: athena-v1-2026-12-28.db");
+    expect(document.body.textContent).not.toContain("athena-refused");
+    expect(document.body.textContent).not.toContain("Its last words");
+    cleanup();
+    localStorage.setItem(PREF_KEYS.locale, "ar");
+    resetMain();
+    resetConnection();
+    await act(async () => void render(<App />));
+    await after(0);
+    expect(screen.getByRole("alert").textContent).toContain("نسخة أحدث من Athena");
+  });
+
+  it("shows a refusal cut short as the service's last words", async () => {
+    invoke.mockRejectedValue({ why: "exited", words: 'athena-refused: {"code":"data.ne' });
+    await act(async () => void render(<App />));
+    await after(0);
+    expect(screen.getByRole("alert").textContent).toBe("Athena's background service stopped at start.");
+    expect(document.body.textContent).toContain('Its last words: athena-refused: {"code":"data.ne');
+  });
+
   it("says why a start failed, and Try again starts a new one", async () => {
     invoke.mockRejectedValue({ why: "exited", words: "port taken" });
     await act(async () => void render(<App />));

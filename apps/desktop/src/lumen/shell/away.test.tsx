@@ -14,7 +14,7 @@ import { useVoiceStatus } from "../voice/status";
 import { resetTurn, runTurn, useTurn } from "./turn";
 import { resetVoice, say, useVoice } from "./words";
 import { aProject, engine } from "../../testing/made";
-import { go } from "../../testing/hands";
+import { frame, go } from "../../testing/hands";
 import { ask, done, heldRuns, send, text } from "./testing/runs";
 
 vi.mock("../../lib/api");
@@ -81,6 +81,7 @@ describe("her answer follows the person", () => {
     await go("#p/spc_a/use");
     expect(useVoice.getState()).toMatchObject({ speaking: true, full: "Two tracks " });
     await text(run, "turn_1", "wait.");
+    await frame();
     expect(bubble()!.textContent).toContain("Two tracks wait.");
   });
 

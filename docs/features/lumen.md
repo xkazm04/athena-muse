@@ -13,14 +13,15 @@ project's own page, memory and her book are its places ([the places](lumen-place
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits). It leads home.
-  The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
+  The person's projects, each in the place it has had since it came into the rail (`shell/rail.ts`), the open
+  one named, the rest by name or, one by one from the end when the rail has no room (or all of them while her
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: every place that is not one project (projects, her book, memory,
   Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
   [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
-- **The window's frame (ADR 0124).** The main window has no title bar of the system's. Minimise, fill the screen and close
+- **The window's frame (ADR 0129).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
   moves the window and a double click on it fills the screen. macOS keeps its own frame.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
@@ -43,9 +44,15 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
+- **A page that breaks** takes only itself away: the bar, the dock and she stay. In its place one sentence says so, with
+  "Show it again" and "Go to Home"; what went wrong goes to the window's console (`shell/PageGuard.tsx`).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id, on
   Home with none: there it goes into the talk that stands on the page, and the box says so;
+  her words are drawn once per frame however fast they come, and at once before anything else she does;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+  What is typed and not sent stays, for each project and for the talk outside any, until the window closes.
+  A sentence that never reached her goes back into the box; where something else is written there already, it
+  waits over the box with Send again and Drop.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person
   stopped it.
@@ -65,7 +72,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
   line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
-  with the whole reply as a tooltip. She stands at the start of the dock herself
+  with the whole reply as a tooltip (her own page has no dock: there they float). She stands at the start of the dock herself
   ([her corner](home.md#her-corner-on-every-other-page)): a floating reply that looks at nothing stands above her, and
   replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
@@ -93,7 +100,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
   give it back to what opened them, or to the dock's card; a decision that brings the next card keeps it on
   the sheet; a card filed meanwhile is announced once, politely, and takes no focus. Panels behind the open
-  one are `inert`. B, U, D and `/` go by the key's place where the layout types no Latin letter or sign, so
+  one are `inert`. B, U, D, `C` (asks other models about the open question, [consult.md](consult.md)) and `/` go by the key's place where the layout types no Latin letter or sign, so
   AZERTY and Dvorak keep their own. A resting reply keeps Stop reading, Read again and Fetch her reply.
   Escape's order is unchanged; stopping her voice has its button and no place in it.
 - **Looks and languages.** Lumen, Pearl or Dune, the one the person chose, in every place; each project in
@@ -107,7 +114,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 
 ## Her page
 
-`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0123). The
+`#avatar` asks three questions on the first meeting's stage, with her at full size above the line (ADR 0128). The
 meeting's oval is not drawn here: there it fills as she is decided, here it would only be a frame around her. The flock,
 which stands on the line and reaches across the page, begins under the bar, so that no bird flies through the words in it.
 
@@ -134,6 +141,7 @@ its turn, and what a hand is on goes first:
   quarter of a second has her made ready before she is called.
 - The page asks its question once she stands there, or after 0.9 s without her. What she would have said about a form is
   left out when another question is on the page by then.
+- Where this computer cannot draw her she says so, once, and that what is chosen here is kept.
 - A colour that is tried on goes past React, straight to the frame (`avatar/tried.ts`). A choice draws the frame and what
   shows it; the page on the stage, the bar and the dock are drawn again only for what is theirs.
 - Her films are unpacked in a worker, three at a time, the one under the hand first (`meeting/seats/unpack.ts`), and what she is
@@ -155,10 +163,10 @@ What did not get faster: three forms chosen within half a second (777 and 841 ms
 colours everything there is, so one picture is late before it starts to move (about 0.12 s on her page and 0.2 s in
 Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
-**What decides which colour (ADR 0122).** The palette alone sets the ground, the ink and every colour that means
+**What decides which colour (ADR 0127).** The palette alone sets the ground, the ink and every colour that means
 something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
-wears what her form brings (ADR 0126: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
-own. Her form is the light behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear
+wears what her form brings (ADR 0131: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
+own. Her form is the light behind the page: the three lights, the dots and the scrollbars. A project's pages wear
 the project's colour instead of both.
 
 ## One look, worn per situation
@@ -235,7 +243,8 @@ label, taking no row's room. The buttons that sort a table's cards give way befo
 where not one card fits, their names stand alone. A quiet "N more" opens the panel at L1, where every line stands and
 scrolls. It measures what the panel holds at the size it is given, so it holds in every density (played
 compact, even and airy on the trip, the mortgage list, the kept wedding and a wedding budget in a short
-slot: no line cut in any).
+slot: no line cut in any). How many go is found in a few looks at the page, in steps that double and then between the
+last two: a list of 400 lines in a place for 49 is laid out fewer than 25 times, where each line had cost one.
 
 **Who chooses.** The person, in the Look chip on a need's and a project's head: the ten presets, the six
 axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who
@@ -466,7 +475,7 @@ was kept with).
 ### How pages change
 
 Everything on the stage comes and goes as it does in [the first meeting](first-meeting.md): on one ease, in a short
-row, gone in half the time it took to come, and nothing blinks (ADR 0125, `lumen/motion/`).
+row, gone in half the time it took to come, and nothing blinks (ADR 0130, `lumen/motion/`).
 
 **From page to page.** The old page is a picture that fades while the new one comes in under it: the words over it
 first, then its panels in reading order, each about 70 ms after the one before, all of them on their way within
@@ -529,6 +538,30 @@ setup's Begin and the first visit of a twin's page cost a frame of 130 ms and mo
 Left as it was: the first meeting and the way out of it into the shell, which is `main/App.tsx`'s; the dock's
 suggestions and the light behind the page, which change at once when the new page is put there.
 
+### What comes with the window, and what later
+
+The window opens with its frame, English and every sheet. A stage comes when it is first shown and the others one after
+another while the window has nothing else to do (`lumen/stages.tsx`); the line of the start stands until the first page
+is there. Another language comes when it is chosen, or before the first word where it was chosen before
+(`lumen/locale/catalogs.ts`); until then the window stays whole in the one it has. The sheets do not wait
+(`lumen/sheets.ts`): one that came late would win over the frame's own rules. A new stage is added to `stages.tsx` and its
+sheets to `sheets.ts`; tests see every stage and language at once (`vite.config.ts`). Two are not on that list: the
+first meeting's sheets, and those of the page where she is chosen, which stand over them.
+
+### How much the window draws
+
+Three tiers, `data-tier` on the root (ADR 0120, `ui/tier.ts`, `lumen/theme/tiers.css`):
+
+- `full` is the look as designed. No rule of the sheet touches it.
+- `light` keeps her light where it rests, drawn soft instead of blurred; panels take a ground (`--lm-ground`) in place
+  of the glass's blur; nothing is blended and nothing scrolls under a mask.
+- `plain` keeps one glow and solid panels. Sizes, places and words are the same in all three.
+
+By default the window looks at its own pictures once it is open and idle, for 30 seconds at most: one bad stretch goes
+down a tier, four good ones in a row go up one, and what was too much twice on this computer is not tried again for a
+week. It looks again when the person comes back after five minutes or the window grows by a third. Settings, Look,
+Effects goes before it. `node scripts/look.mjs <place> --palette pearl --tier light` shows a tier.
+
 ### What moves at rest
 
 A moving thing makes the window draw again for as long as it is open, and every blur over it with it; a hidden
@@ -541,6 +574,7 @@ one costs as much as a seen one. So:
   calls five times and then stays larger.
 - What moves and says nothing plays by `--ambient` (`theme/tokens.css`), which stops it while the window is
   hidden or another window has the keyboard (`theme/away.ts`). What says she works, waits or loads never reads it.
+  The edge of light round a panel she looks at does read it.
 - There is one of her in the window ([Home](home.md)): at home, in the corner or on her page. She is drawn only while she
   moves and the window is seen; with less movement asked for she is still.
 - `lumen/gates/motion.test.ts` names every endless animation in the app. A new one is added there with what it

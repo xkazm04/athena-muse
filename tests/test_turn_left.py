@@ -83,15 +83,18 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
 ) -> None:
     space = daemon.spaces.create({"name": "Studio"})["id"]
     told: list[bool] = []
+    inside = threading.Event()
 
     def blocked() -> None:
         cancel = current_limits().cancel
         assert cancel is not None, "a chat turn's calls run under its Stop"
+        inside.set()
         told.append(cancel.wait(60))
         raise EngineError(STOPPED)
 
     _use(monkeypatch, Paid(then=blocked))
     first = _leave_after_first(client, {"text": "Plan the week", "space_id": space})
+    assert inside.wait(60)  # a Stop before that ends the turn between two events: the next test
     stopped = client.post(f"/turns/{first['turn_id']}/stop")
     assert stopped.status_code == 200 and stopped.json() == {"turn_id": first["turn_id"], "stopped": True}
     _settled(daemon, space)
@@ -103,6 +106,24 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
     assert row["ok"] is False and daemon.spend.view(space)["held_usd"] == 0
     again = client.post(f"/turns/{first['turn_id']}/stop")
     assert again.json() == {"turn_id": first["turn_id"], "stopped": False}  # it had ended
+
+
+def test_stop_between_two_events_ends_the_turn_before_its_call_goes_on(
+    daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = daemon.spaces.create({"name": "Studio"})["id"]
+    pressed: list[bool] = []
+
+    def press() -> None:
+        [turn_id] = daemon.turns._live
+        pressed.append(daemon.turns.stop(turn_id))
+
+    _use(monkeypatch, Paid(then=press))
+    _leave_after_first(client, {"text": "Plan the week", "space_id": space})
+    _settled(daemon, space)
+    kept = daemon.conversation.list(space)[-1]
+    assert pressed == [True] and kept["stopped"] == "You stopped it here."
+    assert "the plan" not in kept["text"] and daemon.spend.view(space)["held_usd"] == 0
 
 
 def test_a_window_is_let_go_at_once_while_she_still_thinks(

@@ -241,6 +241,41 @@ describe("a part's lines at L0 and at L1", () => {
     expect(asideOf(one.container.querySelector("thead")!)).toBe(false);
   });
 
+  it("finds how many go in a few looks at the page, the same as going one line at a time would", () => {
+    // groups with a head, a mark between lines, words after them, in every height of the box
+    const group = (g: number, n: number) => `<section data-line-group><h4>g${g}</h4><ul>${Array.from({ length: n }, (_, i) => `<li data-line>${g}.${i}</li>`).join("")}</ul></section>`;
+    const page = `<h4 data-line-mark>today</h4>${[3, 1, 5, 2, 4].map((n, g) => group(g, n)).join("")}<h4 data-line-mark>end</h4><button data-more>more</button>`;
+    /** The rule as it is said: the last line goes, with the heads that stand for nothing more, until the rest fits. */
+    const slowly = (el: HTMLElement) => {
+      const lines = [...el.querySelectorAll("[data-line]")];
+      const over = () => el.scrollHeight > el.clientHeight + 1;
+      if (!over()) return 0;
+      el.querySelector("[data-more]")!.removeAttribute("data-aside");
+      let gone = 0;
+      while (gone < lines.length && (!gone || over())) {
+        lines[lines.length - ++gone]!.setAttribute("data-aside", "");
+        const left = lines.slice(0, lines.length - gone);
+        for (const m of el.querySelectorAll("[data-line-mark]")) if (!left.some((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) m.setAttribute("data-aside", "");
+        for (const g of el.querySelectorAll("[data-line-group]")) if (!left.some((l) => g.contains(l))) g.setAttribute("data-aside", "");
+      }
+      return gone;
+    };
+    for (room = 0; room <= 380; room += 5) {
+      const [a, b] = [box(page), box(page)];
+      b.querySelector("[data-more]")!.setAttribute("data-aside", "");
+      expect(stepAside(a, a.querySelector("[data-more]")), `in ${room}`).toBe(slowly(b));
+      expect(a.innerHTML, `in ${room}`).toBe(b.innerHTML);
+    }
+
+    room = 1000;
+    const long = box(`<ul>${"<li data-line>x</li>".repeat(400)}</ul><button data-more>more</button>`);
+    let looks = 0;
+    const read = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight")!.get!;
+    Object.defineProperty(long, "scrollHeight", { get: () => (looks++, read.call(long)) });
+    expect(stepAside(long, long.querySelector("[data-more]"))).toBe(351);
+    expect(looks).toBeLessThan(25);
+  });
+
   it("draws every line where nothing measures, and in every timeline variant marks its lines", () => {
     room = 1000;
     for (const variant of ["plain", "route", "schedule", "milestones"] as const) {

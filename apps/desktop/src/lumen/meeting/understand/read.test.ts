@@ -157,7 +157,7 @@ describe("what no sentence may do", () => {
 
   it("take a choice by its sound alone", () => {
     QUESTION.forEach(([id, asked], i) => expect(against(asked, (m) => m.kind === "pick" && m.sure < 0.6 && !m.first, some(i)), id).toEqual([]));
-  });
+  }, 30_000); // every sentence at every question, as the next one and "remembers nothing" below
 
   it("pick what is not there", () => {
     // another amount than the ones on the cards is an answer, too
@@ -165,7 +165,7 @@ describe("what no sentence may do", () => {
       const ids = asked.choices.map((c) => c.id);
       expect(against(asked, (m) => m.kind === "pick" && !ids.includes(m.id), some(i)), id).toEqual([]);
     });
-  });
+  }, 30_000);
 });
 
 describe("reading", () => {

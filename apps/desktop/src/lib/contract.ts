@@ -41,6 +41,8 @@ export type ErrorWord =
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision */
   | "review_stale"
+  /** ADR 0139: nobody signed that this project may read it; `reason_code` names what */
+  | "not_signed"
   /** ADR 0080: the contract names this route, and the track that builds it has not yet */
   | "not_built";
 /**
@@ -137,7 +139,7 @@ export const OWN_LISTS_MAX = 20;
 export const OWN_READINGS_MAX = 12;
 export const OWN_WAS_MAX = 40;
 /** never the key of a field; no kind is called `value` either */
-export const OWN_RESERVED = ["kind", "key", "assumed", "source", "sources", "changed", "was"];
+export const OWN_RESERVED = ["kind", "key", "assumed", "asked", "source", "sources", "changed", "was"];
 
 export type OwnFieldType =
   | "words"
@@ -218,6 +220,8 @@ export interface OwnValue {
 export interface OwnSource {
   origin: string;
   day: string;
+  /** the place in the file it was read from (`FilePart.at`), or in the talk */
+  at?: string;
 }
 /** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
 export interface OwnBody {
@@ -227,10 +231,12 @@ export interface OwnBody {
   guessed?: string[];
   /** a guess that is usual in the trade: field -> where it is usual */
   usual?: Record<string, string>;
-  /** field -> where it came from; written by the store alone */
+  /** field -> where it came from, each of them; the store alone writes it */
   sources?: Record<string, OwnSource>;
   /** the day its passed day was answered for, whatever the answer; `passed` skips it */
   asked?: string;
+  /** how it was counted while it had no name (`PageRow.was`) */
+  was?: Record<string, unknown>;
   /** taken out: shown nowhere, every revision stays, Undo brings it back */
   gone?: true;
 }
@@ -265,8 +271,8 @@ export interface OwnOrder {
   /** a field or a path */
   by: string;
   down?: true;
-  /** these before the others, in this order */
-  first?: string[];
+  /** these before the others, in this order; true of a yes_no */
+  first?: (string | boolean)[];
 }
 /** Who or what is on it, in which order; every reader takes it from here. */
 export interface OwnList {
@@ -331,7 +337,7 @@ export interface OwnFigureValue {
   why?: string;
   /** why it is not known, a sentence of ours */
   why_code?: Phrase;
-  /** the sentence of `states` for what it is now; `says` stays the signed one */
+  /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
   in_words?: string;
   /** a total as it was told, on `day`; `since` is what came to it in single entries */
   told?: number;
@@ -371,6 +377,13 @@ export interface PageOpen {
   changes: string;
 }
 
+/** A view of the page: its first one, or one that opens over the whole window (never a sidebar). */
+export interface PageViewName {
+  name: string;
+  /** the kind whose record opens it; without one a place or a day may, or nothing */
+  of?: string;
+}
+
 export interface PagePromise {
   bridge: number;
   question: string;
@@ -385,6 +398,10 @@ export interface PagePromise {
   changes: Record<string, string[]>;
   leaves: PageLeaves[];
   open: PageOpen[];
+  /** the first is what the page opens with; none: it has one view */
+  views?: PageViewName[];
+  /** the sheets and messages the frame shows whole, to print or to copy */
+  papers?: string[];
 }
 /** What she is doing. What is SHOWN is `version`, and without one the plain view. */
 export type PageState = "none" | "plain" | "writing" | "checking" | "reading" | "in_use";
@@ -460,7 +477,7 @@ export interface PageRecord {
   usual?: Record<string, string>;
   /** where it came from first */
   source: OwnSource;
-  /** field -> where that came from, when it is another place */
+  /** field -> where that came from: another place, or its `at` */
   sources?: Record<string, OwnSource>;
   /** the day of its last change; the rules read this one */
   changed: string;
@@ -1070,6 +1087,11 @@ export type Palette = "lumen" | "pearl" | "dune";
  */
 export type LightBy = "hand" | "clock";
 /**
+ * ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
+ * and goes by that. `full`, `light`: that much, whatever the computer.
+ */
+export type Effects = "auto" | "full" | "light";
+/**
  * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
  * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
  * form that is gone reads as the default.
@@ -1110,12 +1132,14 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
-  /** ADR 0122: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
+  /** ADR 0127: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
   accent?: number;
+  /** ADR 0120 */
+  effects: Effects;
 }
 
 /**
- * POST /settings/look: any of the seven; an omitted one keeps what is stored. `accent: "own"`
+ * POST /settings/look: any of the eight; an omitted one keeps what is stored. `accent: "own"`
  * gives the colour back to the palette.
  */
 export interface LookBody {
@@ -1126,6 +1150,7 @@ export interface LookBody {
   light_by?: LightBy;
   form?: AthenaForm;
   accent?: number | "own";
+  effects?: Effects;
 }
 /** Characters of the name Athena calls the person by. */
 export const PERSON_NAME_MAX = 40;
@@ -1385,6 +1410,8 @@ export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPreset
 
 /** a memory in the person's own words (ADR 0039) */
 export const MEMORY_TEXT_MAX = 2000;
+/** Characters of the facts that always hold, in core and in each project (ADR 0137) */
+export const ALWAYS_ROOM = 2000;
 /** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
 export const MEMORY_UNDO_S = 86400;
 /** the longest retention an exchange can be given, in days (ADR 0039) */
@@ -1409,7 +1436,7 @@ export type MemoryKind = "episode" | "fact";
 /** who wrote a memory (ADR 0039) */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
-export type RecallHow = "kept" | "found";
+export type RecallHow = "always" | "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
 export type ActionClass = "auto" | "gated";
@@ -1483,6 +1510,7 @@ export type ActionName =
   | "setup_act"
   | "record_list"
   | "record_put"
+  | "page_tell"
   | "twin_send_web"
   | "show_report"
   | "show_blocks"
@@ -1503,6 +1531,7 @@ export type ActionName =
   | "schedule_fetch"
   | "goal_done"
   | "site_trust"
+  | "source_read"
   | "look_into"
   | "search_projects"
   | "hand_over"
@@ -1548,6 +1577,10 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // a find (creator, track) runs at once, a put of any other kind files a card.
   record_list: "auto",
   record_put: "auto",
+  // A sentence told to the page of a project that keeps kinds of its own (ADR 0136), as if typed under
+  // it. Offered only there; what it changes is one line of the page's changes, which Undo takes back. After
+  // a turn read something from outside, or asked for by another program, it files a card (ADR 0064).
+  page_tell: "auto",
   // A twin's message on a web channel (business Phase 2): Proton mail, a bio link or a comment, sent
   // through her browser. Always a card; never sent alone.
   twin_send_web: "gated",
@@ -1591,6 +1624,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
+  // Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+  // something asks to read it, never offered as a tool.
+  source_read: "gated",
   // The conversation outside any project (ADR 0119). A look at a project answers at once and changes
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
@@ -1634,6 +1670,74 @@ export interface MemoryRow {
   personal?: true;
   /** ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none. */
   about?: string;
+  /** ADR 0137: it is before her in every turn it reaches. Omitted on any other. */
+  always?: true;
+  /** What held right before it; on a page of facts only, omitted when nothing did. */
+  was?: MemoryWas;
+}
+
+/**
+ * What a fact took the place of (ADR 0137): its words on one line, and from when until when they
+ * held.
+ */
+export interface MemoryWas {
+  line: string;
+  since: string;
+  until: string;
+}
+/**
+ * Why a fact takes the place of another: it `changed`, and the old one is kept as what held until then, or
+ * the old one `was_wrong`, and is deleted.
+ */
+export type MemoryBecause = "changed" | "was_wrong";
+
+/** The characters that the facts holding always in one space take, and how many they may. */
+export interface AlwaysRoom {
+  used: number;
+  of: number;
+}
+
+/**
+ * POST /spaces/{id}/memory/{mem_id}/always: pin a fact so that it always holds, or take the pin off. With
+ * no room for it the answer is 400 and it stays a plain fact.
+ */
+export interface MemoryHoldBody {
+  on: boolean;
+}
+
+export interface KeptWas {
+  id: string;
+  line: string;
+}
+
+/**
+ * What one `remember` of hers did, on its line in the reply (ADR 0137): the fact, where it is kept,
+ * and the one it took the place of. The window's Undo names both back (MemoryUndoBody).
+ */
+export interface KeptMemory {
+  id: string;
+  line: string;
+  space_id: string;
+  personal?: true;
+  always?: true;
+  was?: KeptWas;
+  /** the person took it back */
+  undone?: true;
+}
+
+/** POST /spaces/{id}/memory/{mem_id}/undo: `was` is the fact this one took the place of, when it did. */
+export interface MemoryUndoBody {
+  was?: string;
+}
+
+/**
+ * `undone` is false when it had been taken back already; `row` is the older fact, standing again. 409
+ * when the fact was changed, moved, replaced or forgotten since.
+ */
+export interface MemoryUndone {
+  id: string;
+  undone: boolean;
+  row?: MemoryRow;
 }
 
 /**
@@ -1665,6 +1769,12 @@ export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
   total: number;
+  /**
+   * With facts only (ADR 0137): every fact that always holds here, core's too, however old, and the room
+   * this space's own take.
+   */
+  standing?: MemoryRow[];
+  room?: AlwaysRoom;
 }
 
 /**
@@ -1848,6 +1958,8 @@ export interface LedgerRow {
    * where the key changes only with the kinds that hold records, the pins or the brief.
    */
   tag?: string;
+  /** how hard the program was asked to think; omitted at its own default */
+  effort?: string;
 }
 
 /**
@@ -3219,8 +3331,8 @@ export type TwinSetupEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -3384,6 +3496,7 @@ export interface Routine {
   asleep?: RoutineAsleep;
 }
 
+/** `GET /spaces/{id}/routines`: one project's. `GET /routines`: those of every project. */
 export interface RoutineList {
   routines: Routine[];
 }
@@ -3978,6 +4091,10 @@ export interface AgentRun {
   merging?: boolean;
   /** What they last came to there; `already`: that one fails on the branch alone too. */
   merged_checks?: RunCheck[];
+  /** Built again on the person's version: the files whose changes of theirs its agent was told to keep. */
+  yours?: string[];
+  /** Lines of theirs that its work no longer holds all the same, at most 5; omitted when all are there. */
+  yours_gone?: string[];
 }
 
 /**
@@ -4046,6 +4163,143 @@ export interface RunStartBody {
 /** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
 export interface RunAnswer {
   run: AgentRun;
+}
+/**
+ * What gets a finished piece on when something of the person's stands in its way (ADR 0133). `keep_both`:
+ * their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
+ * stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
+ * out waits for the signature again.
+ */
+export type RunWay = "keep_both" | "take_piece" | "again" | "pick_up";
+
+/** POST /runs/{id}/way. */
+export interface RunWayBody {
+  way: RunWay;
+}
+
+/** What an act came to, in plain words. */
+export interface Told {
+  said: string;
+  said_code: Phrase;
+}
+/**
+ * How a version came to be: the first one, a piece that was put in, what the person changed by hand, going
+ * back to an earlier one, or something another program wrote into the folder's history.
+ */
+export type VersionKind = "first" | "piece" | "kept" | "back" | "other";
+
+export interface Version {
+  id: string;
+  /** Its number; omitted in a folder that had a history of its own before, where a number could lie. */
+  n?: number;
+  at: string;
+  kind: VersionKind;
+  by: "you" | "athena" | "other";
+  /** a piece's goal, or what another program wrote as the reason */
+  title?: string;
+  /** what the person changed, the first few */
+  files?: string[];
+  /** and how many beside them */
+  more_files?: number;
+  /** the number it went back to */
+  back_to?: number;
+  /** when that one was made */
+  back_to_at?: string;
+}
+
+/** What the person changed by hand since the newest version. */
+export interface OwnChange {
+  /** the first few */
+  files: string[];
+  /** all of them */
+  n: number;
+}
+
+/** A finished piece the person left out: its work is still there to pick up. */
+export interface LeftOut {
+  run: string;
+  title: string;
+  at: string;
+}
+
+/** GET and POST /spaces/{id}/versions, the newest first. The first is the one the folder shows. */
+export interface Versions {
+  versions: Version[];
+  /** there are older ones than are listed */
+  more?: boolean;
+  own?: OwnChange;
+  /**
+   * Files that are never kept in a version (keys, a program's data, very large ones): the first few of
+   * those that are there and not kept. Going back does not touch them.
+   */
+  never_kept?: string[];
+  /**
+   * Another program shows a different state of the folder (`state`), or is in the middle of changing it
+   * (`busy`): nothing is kept or put in until that is over.
+   */
+  apart?: "state" | "busy";
+  left_out: LeftOut[];
+  /** what the act just asked for came to */
+  told?: Told;
+}
+
+/**
+ * POST /spaces/{id}/versions. `keep`: what the person changed becomes a version; `back`: to the version
+ * `to`, as a new one; `show`: the folder shows the project's main state again.
+ */
+export interface VersionsBody {
+  act: "keep" | "back" | "show";
+  to?: string;
+}
+
+export interface ChangedLines {
+  /** the line it stands at now */
+  at: number;
+  was: string[];
+  now: string[];
+}
+
+export interface FileChange {
+  path: string;
+  how: "new" | "gone" | "changed";
+  parts: ChangedLines[];
+  /** More changed than is shown, or it is no text (a picture), or its name says that it holds a key. */
+  unshown?: "more" | "no_text" | "key";
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}/changes: what a version changed against the one before. `version`
+ * may also be `own` (what the person changed since the newest) or a waiting run's id (what it brings).
+ */
+export interface VersionChanges {
+  files: FileChange[];
+  /** files beside them */
+  more?: number;
+}
+
+export interface VersionFile {
+  path: string;
+  kind: "page" | "text" | "picture" | "other";
+  size: number;
+}
+
+/**
+ * GET /spaces/{id}/versions/{version}: the files of a version, or of a waiting run. Reading changes
+ * nothing in the folder.
+ */
+export interface VersionLook {
+  files: VersionFile[];
+  more?: number;
+}
+
+/** GET /spaces/{id}/versions/{version}/file?path=: one file as it was. */
+export interface VersionFileText {
+  path: string;
+  text?: string;
+  /** only its beginning is here */
+  cut?: boolean;
+  /** a picture, as a data address */
+  data?: string;
 }
 
 // === src/athena/contracts/buildup.py
@@ -4466,6 +4720,36 @@ export interface BuildUpChange {
   changed: string[];
   pruned: string[];
 }
+/**
+ * What a project may read (ADR 0139): `picture` is a picture sent to the engine that looks at it, `web`
+ * the open web without a sign-in, `project` another project.
+ */
+export type ReadKind =
+  | "file"
+  | "site"
+  | "web"
+  | "mail"
+  | "app"
+  | "calendar"
+  | "device"
+  | "project"
+  | "picture";
+
+/** One source a card of this project was signed for (`source_read`). */
+export interface ReadGrant {
+  kind: ReadKind;
+  /** an account, a site's origin, the engine a picture is sent to */
+  ref: string;
+  label: string;
+  signed: string;
+  /** `gone`: the person took it back since */
+  state: "signed" | "gone";
+}
+
+/** GET /spaces/{id}/reads, and the answer to DELETE, which takes one back (`?kind=&ref=`). */
+export interface ReadGrants {
+  reads: ReadGrant[];
+}
 
 /** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
 export interface AccessGrant {
@@ -4630,7 +4914,10 @@ export interface BuildUp {
   updated: string;
 }
 
-/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
+/**
+ * GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed).
+ * `?project=` keeps those that grow one project, or, with `none`, those that belong to none yet.
+ */
 export interface BuildUpList {
   buildups: BuildUp[];
 }
@@ -4998,26 +5285,58 @@ export interface DevelopAnswer {
 
 // === src/athena/contracts/consult.py
 // A question put to the strongest model of each maker the person has switched on. They advise; she builds.
+//
+// `ConsultSurface`, `ConsultSeat`, `ConsultSaid`, `Consult` and `Consults` are what the build brief fixed; each
+// field and type added since says so.
 
 export type ConsultSurface = "interview" | "lab";
+export type ConsultState = "asking" | "done" | "stopped";
+
+/** the person's own question to the others */
+export const CONSULT_WORDS_MAX = 600;
+/** What a seat picks when none of the answers is right. */
+export const CONSULT_NONE = "none";
 
 export interface ConsultSeat {
   engine: EngineId;
   model: string;
+  /** how hard it is asked to think, where its program takes that */
   effort?: string;
   can: boolean;
+  /** why it cannot be asked now */
   why_code?: Phrase;
+  /** added: whose model it is; the window names it (GPT, Claude, Muse) */
+  maker: KeyProvider;
+  /** added: the person switched this maker on */
+  on: boolean;
+  /** added: the maker Athena thinks with here, so never counted in `agree` */
+  same?: true;
+  /** added: what to know before it is asked (its plan is nearly used up) */
+  note_code?: Phrase;
 }
 
 export interface ConsultSaid {
   seat: ConsultSeat;
   state: "asked" | "said" | "failed" | "stopped";
+  /** an option's id, or CONSULT_NONE; the first one where several may be chosen */
   picks?: string;
+  /** added: every option it chose, on a question that takes several */
+  all_picks?: string[];
   because?: string;
   new_option?: string;
   warns?: string;
   came_of_it?: "taken" | "left";
   cost_usd?: number;
+  /** added: why it failed */
+  why_code?: Phrase;
+  /** added: how long it took */
+  ms?: number;
+}
+
+/** Added: one answer as the others were shown it, so a question changed since can still be read. */
+export interface ConsultOption {
+  id: string;
+  label: string;
 }
 
 export interface Consult {
@@ -5026,19 +5345,92 @@ export interface Consult {
   surface: ConsultSurface;
   ref: string;
   question: string;
-  state: "asking" | "done" | "stopped";
+  state: ConsultState;
   /** every word that left */
   sent: string;
   said: ConsultSaid[];
+  /** an option's id: how many independent seats chose it; counted by code */
   agree: Record<string, number>;
   started: string;
   simulated: boolean;
+  /** added */
+  options: ConsultOption[];
+  /** added: the person's own question, when they typed one */
+  own?: string;
+  /** added: the question was changed after they were asked */
+  earlier?: true;
 }
 /** Which seats there are and why the button is off, before anybody presses it. */
 export interface Consults {
   seats: ConsultSeat[];
   off_code?: Phrase;
+  /** the newest first */
   consults: Consult[];
+  /** added: the exact words a press would send now */
+  would_send?: string;
+}
+
+/**
+ * POST /consults. `question` is only what the person typed as a question of their own; everything else is
+ * read by the daemon from `ref`.
+ */
+export interface ConsultAskBody {
+  surface: ConsultSurface;
+  /** interview: `<build-up id>:<question id>` */
+  ref: string;
+  /** at most CONSULT_WORDS_MAX */
+  question?: string;
+}
+
+/** POST /consults/{id}/take: the person took a seat's own answer into their words, or left it. */
+export interface ConsultTakeBody {
+  seat: EngineId;
+  took: boolean;
+}
+
+/**
+ * Added: one maker in Settings and on the sheet of the first press: what was found here, and what the
+ * person allowed.
+ */
+export interface ConsultMaker {
+  maker: KeyProvider;
+  on: boolean;
+  /** the day the person allowed it */
+  since?: string;
+  /** the way it is, or would be, asked */
+  engine: EngineId;
+  model: string;
+  effort?: string;
+  /** on the person's plan; false: their key, billed for each call */
+  plan: boolean;
+  ready: boolean;
+  /** why it is not */
+  why_code?: Phrase;
+  /** ready as far as can be told: what its program does not say */
+  note_code?: Phrase;
+  /** the one command that installs its program or signs it in */
+  command?: string;
+  /** what else of this maker's may be asked; in Settings alone */
+  models?: string[];
+  efforts?: string[];
+  /** answers of its own the person took, and left */
+  taken: number;
+  left: number;
+}
+
+export interface ConsultMakers {
+  makers: ConsultMaker[];
+  off_code?: Phrase;
+}
+
+/**
+ * POST /consult/makers/{maker}. `on: true` is the person's consent, kept with its day. An empty `model`
+ * or `effort` goes back to Athena's own choice: the strongest, as hard as it can think.
+ */
+export interface ConsultMakerBody {
+  on?: boolean;
+  model?: string;
+  effort?: string;
 }
 
 // === src/athena/contracts/records.py
@@ -6075,10 +6467,12 @@ export interface SourceForgotten {
 
 /**
  * `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
- * or of a part she showed in a reply.
+ * or of a part she showed in a reply; or a figure of the project's own rules, by its id.
  */
 export interface EvidenceBody {
-  binding: Binding;
+  binding?: Binding;
+  /** `OwnFigureValue.id`; the records are its own rows (`own`) */
+  figure?: string;
 }
 
 /** One record a figure reads, and what it gives the figure when the binding names a field. */
@@ -6240,6 +6634,7 @@ export interface ToolPart {
   name: ActionName;
   label: string;
   class: ActionClass;
+  memory?: KeptMemory;
   at_ms?: number;
 }
 
@@ -6361,8 +6756,14 @@ export interface OpeningAnswer {
   turn?: Turn;
 }
 
+/**
+ * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+ * before the one named. With earlier ones left it begins with a question.
+ */
 export interface TurnList {
   turns: Turn[];
+  /** Questions asked before the first of these turns; omitted when these are the first. */
+  earlier?: number;
 }
 
 /**
@@ -6485,8 +6886,8 @@ export type TurnEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -7103,6 +7504,66 @@ export interface FileItem {
   reading?: "waiting" | "read" | "partly" | "cannot";
   /** partly, cannot: what she could not read, in plain words */
   unread?: string;
+  /** the same, a sentence each */
+  unread_code?: Phrase[];
+  /** the card that waits for a yes before an engine looks at its pictures */
+  ask?: string;
+  /** only when a day in it can be read in two ways */
+  days?: FileDays;
+}
+
+/**
+ * How the days written with slashes in a file are read: by the person's word, by another day of the same
+ * file, or not yet (`ask`). The day itself always stays as it is printed.
+ */
+export interface FileDays {
+  order: "ask" | "day_first" | "month_first";
+  /** the first that can be read in two ways: "05/06/2026" */
+  shown: string;
+}
+
+/** Where a part stands in its file, as a window words it. A place names what its kind of file has. */
+export interface FilePlace {
+  page?: number;
+  /** on its page, on its slide, or in the file */
+  line?: number;
+  paragraph?: number;
+  /** the how-manieth table of a document */
+  table?: number;
+  row?: number;
+  sheet?: string;
+  cell?: string;
+  slide?: number;
+  /** which line of a mail's head: "From" */
+  head?: string;
+  /** Beside the text itself: a comment, a footnote, a page's header, a slide's notes, a form's field. */
+  aside?: "comment" | "footnote" | "header" | "footer" | "notes" | "field" | "head";
+  /** the attachment it stands in, the outermost first */
+  within?: string[];
+}
+
+/**
+ * One line of a file. `at` names it for as long as the file is kept ("p3.2", "s1!7"); a cell of a table
+ * is named by its column too ("s1!B7") and is found in its line.
+ */
+export interface FilePart {
+  at: string;
+  place: FilePlace;
+  text: string;
+  /** what a second reading of the picture has for this line, where it differs */
+  other?: string;
+  /** a table's line: the column and the words of each */
+  cells?: string[][];
+}
+
+/** GET /spaces/{id}/files/{file_id}/read (`?start=&limit=`, or `?at=` for the parts around a place). */
+export interface FileRead {
+  file: FileItem;
+  parts: FilePart[];
+  start: number;
+  total: number;
+  /** which part `at` names, counted like `start` */
+  found?: number;
 }
 
 export interface FileList {
@@ -7580,7 +8041,8 @@ export interface FindsNotice {
  * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
  * the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
  * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
- * consult_changed: `consult_id`, `consult_state` (one of those asked answered, or it ended: read it again).
+ * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+ * person took or left what it offered: read it again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -7635,8 +8097,7 @@ export interface AppEvent {
   fill_state?: "running" | "done" | "stopped" | "undone";
   /** consult_changed */
   consult_id?: string;
-  /** consult_changed */
-  consult_state?: "asking" | "done" | "stopped";
+  consult_state?: ConsultState;
 }
 
 // === src/athena/contracts/fill.py
@@ -7649,12 +8110,55 @@ export interface FillAsk {
   label: string;
   by: ("type" | "file")[];
 }
+/** What the person said, by the place `OwnSource.at` names ("t3.2"). */
+export interface FillSaid {
+  at: string;
+  /** as they said it */
+  words: string;
+  /** what she had asked */
+  asked?: string;
+}
+/**
+ * What others rely on, or what a file says otherwise than the person: it does not stand on the page before
+ * they say so themselves.
+ */
+export interface FillSure {
+  /** "kind:key" */
+  record: string;
+  field: string;
+  says: unknown;
+  /** "person", "file:fil_..." */
+  origin: string;
+  /** the line of the talk, or the place in the file */
+  at?: string;
+  why: "relied" | "differs";
+  /** what the record is called */
+  name: string;
+  /** what the field is called */
+  label: string;
+  /** what stands there, when it says something else */
+  now?: unknown;
+  /** the name of the file */
+  file?: string;
+}
+/** Their answer to one of them. */
+export interface FillSureBody {
+  record: string;
+  field: string;
+  origin: string;
+  /** it is so: it stands as their word; False: it does not go in, and is asked no more */
+  take: boolean;
+}
 
 export interface FillPart {
+  /** `value`: what holds for the whole project */
   kind: string;
   state: FillPartState;
   lines: number;
+  /** of them, how many hold a draft of hers */
   assumed: number;
+  /** of them, how many hold something read in a file */
+  read?: number;
   reason_code?: Phrase;
 }
 
@@ -7663,6 +8167,10 @@ export interface Fill {
   state: "running" | "done" | "stopped" | "undone";
   parts: FillPart[];
   asks: FillAsk[];
+  sure?: FillSure[];
+  said?: FillSaid[];
+  /** why it ended early, or what was not read */
+  reason_code?: Phrase;
   change?: number;
   started: string;
   ended?: string;
@@ -8621,6 +9129,12 @@ export const ROUTES = {
   space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
+  run_way: "/runs/{id}/way",
+  // ADR 0133: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+  space_versions: "/spaces/{id}/versions",
+  space_version: "/spaces/{id}/versions/{version}",
+  space_version_changes: "/spaces/{id}/versions/{version}/changes",
+  space_version_file: "/spaces/{id}/versions/{version}/file",
   // ADR 0119: the conversation outside any project
   partner: "/partner",
   partner_focus: "/partner/focus",
@@ -8642,6 +9156,8 @@ export const ROUTES = {
   space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
+  memory_always: "/spaces/{id}/memory/{mem_id}/always",
+  memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
   settings_memory: "/settings/memory",
@@ -8696,6 +9212,10 @@ export const ROUTES = {
   space_files: "/spaces/{id}/files",
   // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
+  // ADR 0139: what was read of a file and where each part stands; POST reads it, or reads it again
+  space_file_read: "/spaces/{id}/files/{file_id}/read",
+  /** ADR 0139: what she may read here; DELETE takes one back */
+  space_reads: "/spaces/{id}/reads",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",
@@ -8739,6 +9259,7 @@ export const ROUTES = {
   space_leases: "/spaces/{id}/leases",
   space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
+  routines: "/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
@@ -8794,6 +9315,13 @@ export const ROUTES = {
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  // a question put to other makers' models (ADR 0135)
+  consults: "/consults",
+  consult: "/consults/{id}",
+  consult_stop: "/consults/{id}/stop",
+  consult_take: "/consults/{id}/take",
+  consult_makers: "/consult/makers",
+  consult_maker: "/consult/makers/{maker}",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",
@@ -8864,4 +9392,5 @@ export const ROUTES = {
   space_page_take: "/spaces/{id}/page/take",
   space_fill: "/spaces/{id}/fill",
   space_fill_stop: "/spaces/{id}/fill/stop",
+  space_fill_sure: "/spaces/{id}/fill/sure",
 } as const;

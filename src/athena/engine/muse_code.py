@@ -81,6 +81,8 @@ class MuseCodeEngine(OpLineEngine):
     id: EngineId = "muse_code"
     #: On the plan: no cost on the wire.
     cost_estimated = False
+    #: Fixed in `argv`: what more it takes has not been measured.
+    effort = "low"
 
     def _call(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], notes: list[str], workdir: Path

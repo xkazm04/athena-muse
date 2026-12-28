@@ -1,5 +1,5 @@
-// The colours that have a name, and the one without a choice (ADR 0122): the palette's own, or what her form brings
-// (ADR 0126): one radio group, on her page and in Settings.
+// The colours that have a name, and the one without a choice (ADR 0127): the palette's own, or what her form brings
+// (ADR 0131): one radio group, on her page and in Settings.
 // Where the page has the line for them, each hangs at its own place on the wheel (`along`). A hand that rests on
 // one shows it on the whole window (tried.ts); nothing is kept until it is chosen.
 

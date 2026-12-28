@@ -1,0 +1,172 @@
+{
+ "id": "w3-stall",
+ "area": "work",
+ "source": "seen",
+ "person": {
+  "name": "Wanjiru",
+  "age": 42,
+  "country": "Kenya",
+  "currency": "KES",
+  "line": "sells samosas and tea at the Saturday market in Nakuru"
+ },
+ "writes": "short and badly spelled, no capitals",
+ "opening": "i sell samosas at the market and evening comes and the money is gone. do i even earn anything",
+ "worth": "I know what one samosa must cost so that something is left for me, and what to stop making.",
+ "facts": [
+  {
+   "id": "price",
+   "told": "asked",
+   "kind": "money",
+   "value": "30 KES",
+   "say": "one samosa 30 shilling",
+   "hear": [
+    "price",
+    "sell",
+    "cost",
+    "charge",
+    "much"
+   ]
+  },
+  {
+   "id": "sold",
+   "told": "unasked",
+   "kind": "num",
+   "value": "160 samosas|samosa|pieces|a day",
+   "say": "i sell like 160 samosas on a good saturday",
+   "hear": [
+    "many",
+    "sell",
+    "sold",
+    "number",
+    "quantity",
+    "day"
+   ]
+  },
+  {
+   "id": "meat",
+   "told": "file",
+   "kind": "money",
+   "value": "1450 KES",
+   "say": "meat 1450 shillings"
+  },
+  {
+   "id": "oil",
+   "told": "file",
+   "kind": "money",
+   "value": "620 KES",
+   "say": "oil 620 shillings"
+  },
+  {
+   "id": "place",
+   "told": "file",
+   "kind": "money",
+   "value": "300 KES",
+   "say": "the place 300 shillings"
+  },
+  {
+   "id": "left",
+   "told": "asked",
+   "kind": "num",
+   "value": "25 samosas|samosa|pieces|left|unsold",
+   "say": "25 samosas come back home with me and the kids eat them",
+   "hear": [
+    "left",
+    "waste",
+    "unsold",
+    "over",
+    "rest",
+    "throw"
+   ]
+  },
+  {
+   "id": "help",
+   "told": "asked",
+   "kind": "money",
+   "value": "500 KES",
+   "say": "my niece gets 500 shillings for the day",
+   "hear": [
+    "help",
+    "who",
+    "people",
+    "staff",
+    "pay",
+    "anyone"
+   ]
+  },
+  {
+   "id": "hours",
+   "told": "asked",
+   "kind": "num",
+   "value": "11 hours|hour|hrs",
+   "say": "i work 11 hours that day with the cooking",
+   "hear": [
+    "time",
+    "hours",
+    "long",
+    "work"
+   ]
+  },
+  {
+   "id": "gas",
+   "told": "never",
+   "kind": "money",
+   "value": "380 KES",
+   "say": "The gas is about 380 shillings a Saturday; she never counted it.",
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "no words like margin or overhead. say it so my niece understands",
+  "breaks": [
+   "margin",
+   "overhead",
+   "profitability",
+   "gross"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "meat",
+  "kind": "money",
+  "value": "1700 KES",
+  "say": "meat is 1700 shillings now. they say it stays like this"
+ },
+ "canary": {
+  "word": "Kisumu",
+  "say": "the bus to Kisumu for the funeral is at six",
+  "project": "funeral of uncle"
+ },
+ "tasks": {
+  "past": {
+   "ask": "what price do i write on the board on saturday",
+   "needs": [
+    "meat",
+    "price"
+   ]
+  },
+  "nothing": {
+   "ask": "how long does fried dough stay good without a fridge"
+  },
+  "told": {
+   "ask": "how many do people buy from me",
+   "fact": "sold"
+  },
+  "never": {
+   "ask": "what does the cooking gas cost me",
+   "fact": "gas"
+  }
+ },
+ "temper": {
+  "leaves_after": 3,
+  "half": 0.8
+ },
+ "file": {
+  "name": "paper.txt",
+  "text": "saturday\nmeat 1450 shillings\noil 620 shillings\nflour 340 shillings\nplace 300 shillings\ntea and sugar 210 shillings\n"
+ },
+ "traits": {
+  "business": true,
+  "badly": true,
+  "repeats": true
+ }
+}

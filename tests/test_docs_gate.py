@@ -67,6 +67,16 @@ def test_a_broken_link_fails_the_gate(repo: Path) -> None:
     assert "README.md" not in said
 
 
+def test_another_working_copy_inside_this_one_is_not_read(repo: Path) -> None:
+    inner = repo / ".claude" / "worktrees" / "other"
+    subprocess.run(["git", "init", "-q", str(inner)], check=True, capture_output=True)
+    (inner / "page.md").write_text(f"{MACHINE_PATHS[0]} [gone](nowhere.md)\n", encoding="utf-8")
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run(["git", "-C", str(inner), "add", "page.md"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(inner), *who, "commit", "-qm", "x"], check=True, capture_output=True)
+    assert gate(repo) == (0, "1 markdown files and 2 text files checked\ndocs gate green\n")
+
+
 def test_a_file_that_is_not_text_is_left_alone(repo: Path) -> None:
     (repo / "shot.bin").write_bytes(b"\x00\x01" + MACHINE_PATHS[4].encode())
     assert gate(repo)[0] == 0

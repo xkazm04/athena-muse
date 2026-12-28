@@ -12,6 +12,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
+from athena import clock
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.routines.context import PageText, Skip
 
@@ -84,7 +85,7 @@ def iso(moment: datetime) -> str:
 
 
 def now() -> datetime:
-    return datetime.now(UTC).replace(microsecond=0)
+    return clock.now().replace(microsecond=0)
 
 
 _NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)([kmb]?)")

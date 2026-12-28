@@ -76,6 +76,7 @@ beforeEach(() => {
   vi.mocked(api.cards).mockImplementation(async (s) => (s === "waiting" ? waiting : []));
   vi.mocked(api.spaceRecords).mockResolvedValue([]);
   vi.mocked(api.spaceApps).mockResolvedValue([]);
+  vi.mocked(api.versions).mockResolvedValue({ versions: [], left_out: [] });
 });
 
 afterEach(() => {
@@ -289,15 +290,15 @@ describe("read what you sign", () => {
     await openSheetByDock();
     expect(sheet().textContent).toContain("built on work that waits for you too");
     expect(within(sheet()).queryByRole("button", { name: /Hold/ })).toBeNull();
-    expect(within(sheet()).getByRole("button", { name: "Decline" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Leave it out" })).toBeTruthy();
     await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Go to that card" })));
     expect(useSheet.getState().at).toBe("r1");
-    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Hold to put it in" })).toBeTruthy();
     expect(bare(sheet().textContent)).toContain("Built on this one and waiting too: r2.");
     // decided, the other has its turn
     await file([merge("r2", ["r1"])]);
     await act(async () => useSheet.setState({ at: "r2" }));
-    expect(within(sheet()).getByRole("button", { name: "Hold to merge" })).toBeTruthy();
+    expect(within(sheet()).getByRole("button", { name: "Hold to put it in" })).toBeTruthy();
   });
 });
 

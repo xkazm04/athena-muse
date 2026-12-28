@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain, whereName } from "../../main/store";
 import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
@@ -19,7 +20,7 @@ import { HoldButton, Icon, useKeepFocus } from "./parts";
 import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
 import { Signed } from "./signed";
-
+import { Fixed } from "./fixed";
 import { closeSheet, patchRun, receipt, setEdit, setRun, useSheet } from "./state";
 import type { SheetItem, SheetRun, SignItem } from "./types";
 
@@ -78,6 +79,10 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
     note: peer ? <PeerNote spaceId={card.space_id} peerId={peer} simulated={simulated} /> : simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
     action: again ? t("sheet.hold.again") : (own?.action ?? t("sheet.hold")),
     working: own?.working,
+    declineWords: own?.decline,
+    details: own?.details,
+    look: own?.look,
+    offers: own?.offers,
     copy: own?.copy,
     sign: async (edited) => {
       let answer: Card;
@@ -145,7 +150,7 @@ async function decide(item: SheetItem, how: "sign" | "decline", body: string | u
     } else patchRun(id, { status: "aside", why: words.aside });
     if (!useSheet.getState().open) closeSheet();
   } catch (e) {
-    patchRun(id, { status: "refused", why: reasonOf(e, t("sheet.problem")), tries: tries + 1 });
+    patchRun(id, { status: "refused", why: reasonOf(e, t("sheet.problem")), code: e instanceof DaemonError ? e.code?.code : undefined, tries: tries + 1 });
   } finally {
     clearTimeout(waited);
     patchRun(id, { slow: false });
@@ -165,7 +170,7 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     const ids = new Set(live.map((i) => i.id));
     // What is being decided, or was just decided here, stays though the daemon no longer lists it.
     const decided = Object.values(runs)
-      .filter((r) => r.status !== "refused" && !ids.has(r.item.id) && (!project || !r.item.space || r.item.space === project.id))
+      .filter((r) => r.status !== "refused" && r.status !== "cleared" && !ids.has(r.item.id) && (!project || !r.item.space || r.item.space === project.id))
       .map((r) => r.item);
     const all = [...live, ...decided];
     // Past a few, they are walked and listed by project, so each project's stand together.
@@ -351,14 +356,16 @@ function ItemView({
         ) : null}
         {item.does ? <p className="lm-sheet__does">{item.does}</p> : null}
         {item.fields.length ? (
-          <dl className="lm-meta">
-            {item.fields.map(([k, v], i) => (
-              <div key={i}>
-                <dt>{k}</dt>
-                <dd dir="auto">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <Fixed.Provider value={fixed}>
+            <dl className="lm-meta">
+              {item.fields.map(([k, v], i) => (
+                <div key={i}>
+                  <dt>{k}</dt>
+                  <dd dir="auto">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Fixed.Provider>
         ) : null}
         {item.body !== undefined ? (
           <textarea aria-label={t("sheet.body")} spellCheck={false} maxLength={item.limit} value={body} readOnly={fixed} onChange={(e) => setEdit(item.id, item.body!, e.target.value)} />
@@ -387,7 +394,21 @@ function ItemView({
             {copied ? item.copy.done : item.copy.label}
           </button>
         ) : null}
-        {item.exact ? (
+        {item.look}
+        {item.details ? (
+          <details className="lm-exact">
+            <summary>{t("sheet.details")}</summary>
+            <dl className="lm-meta">
+              {item.details.map(([k, v], i) => (
+                <div key={i}>
+                  <dt>{k}</dt>
+                  <dd dir="auto">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {item.exact ? <Signed value={item.exact} /> : null}
+          </details>
+        ) : item.exact ? (
           <details className="lm-exact">
             <summary>{t("sheet.exact")}</summary>
             <Signed value={item.exact} />
@@ -402,7 +423,19 @@ function ItemView({
         </ul>
       </div>
       {/* Outside the scrolling body: a refused signature says why beside the button, never below the fold. */}
-      {problem ? (
+      {item.offers && !fixed ? (
+        item.offers({
+          code: problem ? run?.code : undefined,
+          problem,
+          decline: () => finish("decline"),
+          cleared: () => patchRun(item.id, { status: "cleared", why: "", code: undefined }),
+          settled: (words) => {
+            receipt(item.id, words, true);
+            setRun(item.id, { item, how: "decline", status: "done", slow: false, why: "", seen: true, tries: 0 });
+            void useMain.getState().loadCards();
+          },
+        })
+      ) : problem ? (
         <p className="lm-sheet__problem" role="alert" dir="auto">
           {problem}
         </p>
@@ -442,7 +475,7 @@ function ItemView({
             <span className="lm-note">{first ? t("sheet.after") : item.note}</span>
             {item.decline ? (
               <button type="button" className="lm-decline" disabled={busy} onClick={() => finish("decline")}>
-                {t("sheet.decline")}
+                {item.declineWords ?? t("sheet.decline")}
               </button>
             ) : null}
             {first ? (

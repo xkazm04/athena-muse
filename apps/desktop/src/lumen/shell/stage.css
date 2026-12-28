@@ -118,6 +118,7 @@
 [data-lumen] .lm-panel[data-lit]::before {
   opacity: 1;
   animation: lm-sweep calc(2.4s * var(--lm-tempo)) linear infinite;
+  animation-play-state: var(--ambient);
 }
 
 @property --lm-ang {

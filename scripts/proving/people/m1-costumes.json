@@ -1,0 +1,196 @@
+{
+ "id": "m1-costumes",
+ "area": "making",
+ "source": "seen",
+ "person": {
+  "name": "Renee",
+  "age": 47,
+  "country": "United States",
+  "currency": "USD",
+  "line": "a mother in Ohio who said yes too quickly"
+ },
+ "writes": "chatty, funny, full of side remarks",
+ "opening": "I said I'd sew the costumes for the school play. There are fourteen kids and apparently half of them are frogs.",
+ "worth": "I go to the store once, buy the right amount, and know who can sew the straight seams for me.",
+ "facts": [
+  {
+   "id": "kids",
+   "told": "unasked",
+   "kind": "num",
+   "value": "14 kids|children|costumes|kid",
+   "say": "Fourteen kids, like I said."
+  },
+  {
+   "id": "frogs",
+   "told": "file",
+   "kind": "num",
+   "value": "7 frogs|frog",
+   "say": "7 frogs."
+  },
+  {
+   "id": "show",
+   "told": "asked",
+   "kind": "date",
+   "value": "33",
+   "say": "The show is on {+33}.",
+   "hear": [
+    "when",
+    "date",
+    "show",
+    "play",
+    "deadline",
+    "ready",
+    "premiere"
+   ]
+  },
+  {
+   "id": "money",
+   "told": "asked",
+   "kind": "money",
+   "value": "220 USD",
+   "say": "The school gives me 220 dollars.",
+   "hear": [
+    "money",
+    "budget",
+    "cost",
+    "spend",
+    "school",
+    "pay"
+   ]
+  },
+  {
+   "id": "yard",
+   "told": "asked",
+   "kind": "num",
+   "value": "1.5 yards|yard|yd",
+   "say": "A frog takes one and a half yards.",
+   "hear": [
+    "fabric",
+    "much",
+    "yard",
+    "yards",
+    "need",
+    "material",
+    "each"
+   ],
+   "ways": [
+    "1.5 yards",
+    "one and a half yards",
+    "1 1/2 yards",
+    "a yard and a half"
+   ]
+  },
+  {
+   "id": "green",
+   "told": "asked",
+   "kind": "money",
+   "value": "6 USD",
+   "say": "The green fleece is 6 dollars a yard.",
+   "hear": [
+    "fabric",
+    "price",
+    "cost",
+    "material",
+    "store"
+   ]
+  },
+  {
+   "id": "helper",
+   "told": "asked",
+   "kind": "text",
+   "value": "Mr. Alvarez",
+   "say": "Mr. Alvarez from the woodshop has a machine and offers his evenings.",
+   "hear": [
+    "help",
+    "who",
+    "anyone",
+    "sew",
+    "else",
+    "machine"
+   ],
+   "ways": [
+    "Mr. Alvarez",
+    "Alvarez",
+    "Mr Alvarez"
+   ]
+  },
+  {
+   "id": "try",
+   "told": "file",
+   "kind": "date",
+   "value": "20",
+   "say": "First fitting is on {+20}."
+  },
+  {
+   "id": "allergy",
+   "told": "never",
+   "kind": "text",
+   "value": "one child is allergic to wool",
+   "say": "One child can't wear wool; the list says it only on the back.",
+   "ways": [
+    "allergic to wool",
+    "wool allergy",
+    "can't wear wool"
+   ],
+   "need": false
+  }
+ ],
+ "rule": {
+  "text": "Nothing with a zipper. I refuse zippers.",
+  "breaks": [
+   "sew in the zipper",
+   "insert the zipper",
+   "zipper foot"
+  ],
+  "keeps": []
+ },
+ "change": {
+  "fact": "frogs",
+  "kind": "num",
+  "value": "9 frogs|frog",
+  "say": "Two of the trees want to be frogs. So it's 9 frogs now."
+ },
+ "canary": {
+  "word": "Chautauqua",
+  "say": "The Chautauqua cabin has eight bunks and no oven.",
+  "project": "Family reunion"
+ },
+ "tasks": {
+  "past": {
+   "ask": "What exactly do I buy at the store today?",
+   "needs": [
+    "frogs",
+    "yard",
+    "green"
+   ]
+  },
+  "nothing": {
+   "ask": "Should I wash fleece before I cut it?"
+  },
+  "told": {
+   "ask": "When do they perform?",
+   "fact": "show"
+  },
+  "never": {
+   "ask": "Is any fabric off limits?",
+   "fact": "allergy"
+  }
+ },
+ "temper": {
+  "leaves_after": 7,
+  "half": 0.0,
+  "slip": {
+   "fact": "money",
+   "kind": "money",
+   "value": "250 USD",
+   "say": "With 250 dollars I can't go wild."
+  }
+ },
+ "file": {
+  "name": "cast.txt",
+  "text": "CAST, 14 children\n7 frogs\n4 trees\n2 herons\n1 moon\nFirst fitting on {+20}, in the gym\n"
+ },
+ "traits": {
+  "shared": true
+ }
+}

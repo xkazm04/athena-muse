@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from athena import person
+from athena import memory_past, person
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     EXPORT_SCHEMA,
@@ -61,6 +61,7 @@ from athena.store import PAGE_TABLES, TWIN_TABLES
 TABLES: dict[str, dict[str, str]] = {
     "spaces": {},
     "memory": {},
+    "memory_was": {},  # what held before a kept fact, and until when
     "turns": {},
     "cards": {},
     "records": {},
@@ -75,6 +76,7 @@ TABLES: dict[str, dict[str, str]] = {
     "drafts": {},
     "files": {},
     "sites": {},
+    "space_reads": {},  # what she may read in a project, by a signed card: names of sources
     "apps": {
         "token_sealed": "an app's sealed token: connect the app again on the new computer",
         "argv": "the command that starts a tool, which may carry a key",
@@ -112,6 +114,8 @@ TABLES: dict[str, dict[str, str]] = {
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
+    # The questions put to other makers' models (ADR 0135): what was sent, and what each said.
+    "consults": {},
     # A page of her own: what the project keeps, the page's code in every version, and what was changed on it.
     "own_sets": {},
     "own_kinds": {},
@@ -122,6 +126,10 @@ TABLES: dict[str, dict[str, str]] = {
     "page_changes": {},
     "fills": {},
 }
+
+#: The rows of a table that are taken along, where that is not all of them: the past of a deleted memory is
+#: left out with it.
+ONLY = {"memory_was": f"id IN ({memory_past.KEPT})"}
 
 #: Tables kept out on purpose, and why.
 KEPT_OUT: dict[str, str] = {
@@ -300,13 +308,14 @@ def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBund
                 left_out.append({"what": f"the table {table}", "why": why})
             continue
         drop = TABLES[table]
-        cursor = db.execute(f"SELECT * FROM {table} ORDER BY rowid")  # a name from TABLES
+        only = f" WHERE {ONLY[table]}" if table in ONLY else ""
+        cursor = db.execute(f"SELECT * FROM {table}{only} ORDER BY rowid")  # a name from TABLES
         names = [d[0] for d in cursor.description]
         for column in names:
             if column in drop:
                 left_out.append({"what": f"{table}.{column}", "why": drop[column]})
         rows: list[dict[str, Any]] = []
-        for raw in cursor.fetchall():
+        for raw in cursor:
             row = {n: _read(v) for n, v in zip(names, raw, strict=True) if n not in drop}
             rows.append(scrub.value(row, "own" if table == "records" and row["kind"] == "own" else table))
         data[table] = rows

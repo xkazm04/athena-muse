@@ -2,14 +2,15 @@
 // another, or core), page by page, newest first; one layer down an exchange whole: what was asked, each
 // step she took, her answer, what it took and what it cost (est.). Beside it what waits on the person
 // there, what was decided, and what running her cost, month by month. An ask in the box below goes to the
-// book's project, and the pages are read again when a turn ends there. `#athena/p3` opens page 3,
+// book's project, and the pages are read again when a turn ends there. The panel holds the last pages; one
+// layer down stand all that were read, and the earlier ones as they are asked for, back to the first. `#athena/p3` opens page 3,
 // `#athena/costs` the costs, `#athena/waiting` the signature sheet, `#athena/report` the project's report.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LivePart } from "../../athena/store";
 import * as api from "../../lib/api";
-import { CORE, type Card, type GlobalSpend, type LedgerPage, type SpaceSummary, type Turn } from "../../lib/contract";
-import { useMain } from "../../main/store";
+import { CORE, type Card, type GlobalSpend, type LedgerPage, type SpaceSummary, type Turn, type TurnList } from "../../lib/contract";
+import { reasonOf, useMain } from "../../main/store";
 import { exchangesOf, type Exchange } from "../../spread/model";
 import { Prose } from "../../ui/Prose";
 import { apartWords, billedFigure, callCost } from "../locale/cost";
@@ -22,7 +23,8 @@ import { drill, focusPanel, openSheet, useLayers, type HeadSpec } from "../shell
 import type { PanelDef, StageProps } from "../shell/types";
 import { byPerson, runTurn } from "../shell/turn";
 import { ago, firstLine, stamp, usd, useRead } from "./load";
-import { Fit, Whose } from "./parts";
+import { Fit, Refusal, useDrawn, Whose } from "./parts";
+import { Remembered } from "./Remembered";
 
 /** The months of cost the book reads. */
 export const COST_MONTHS = 6;
@@ -63,8 +65,9 @@ export function BookPlace({ step }: StageProps) {
   const project = spaces.find((s) => s.id === whose) ?? null;
   const ref = project?.id ?? CORE;
   const done = useMain((s) => (s.turnDone.space === ref ? s.turnDone.n : 0));
-  const [turns, retryTurns, turnsStale] = useRead<Turn[]>(() => api.conversation(ref), `${ref}:${done}`, t("places.book.problem"));
-  const xs = useMemo(() => (turns.state === "ready" ? exchangesOf(turns.data) : []), [turns]);
+  const [turns, retryTurns, turnsStale] = useRead<TurnList>(() => api.conversationPage(ref), `${ref}:${done}`, t("places.book.problem"));
+  const [back, further] = useEarlier(ref, turns.state === "ready" ? turns.data : null);
+  const xs = useMemo(() => exchangesOf(back.turns, back.earlier), [back]);
   const name = project?.name ?? t("places.core");
 
   const head = useMemo<HeadSpec>(() => ({ kicker: [t("places.book"), name], title: t("places.book.title", { name }) }), [name]);
@@ -74,7 +77,7 @@ export function BookPlace({ step }: StageProps) {
   // an ask here goes to the book's project
   useAskHandler((words, refs) => {
     const q = withRefs(words, refs.map((r) => r.label));
-    if (q) void runTurn(q, project?.id);
+    if (q) void runTurn(q, project?.id, { typed: true });
     return true;
   });
 
@@ -109,10 +112,9 @@ export function BookPlace({ step }: StageProps) {
   const pages: PanelDef = {
     id: "pages",
     title: t("places.book.pages"),
-    sub: xs.length ? t("places.book.pages.n", { n: xs.length }) : undefined,
+    sub: xs.length ? t("places.book.pages.n", { n: back.earlier + xs.length }) : undefined,
     span: 8,
     rows: 2,
-    focusable: false,
     state: turns.state === "reading" ? "loading" : turns.state === "problem" ? "error" : turnsStale ? "partial" : xs.length ? "ready" : "empty",
     wait: t("places.book.reading"),
     problem: turns.state === "problem" ? turns.reason : undefined,
@@ -122,24 +124,93 @@ export function BookPlace({ step }: StageProps) {
     body: (
       <div className="lm-pl-stack">
         <Fit className="lm-rows">
-        {newest.map((x) => (
-          <button key={x.key} type="button" className="lm-row lm-pl-page" data-ref={t("places.book.page", { n: x.num })} onClick={() => navigate({ view: "athena", page: x.key })}>
-            <span>
-              <b>{firstLine(x.person?.text) || t("places.book.unasked")}</b>
-              <small>{pageLine(x)}</small>
-            </span>
-            <span className="lm-pl-meta">{t("places.book.page", { n: x.num })}</span>
-          </button>
-        ))}
+          {newest.slice(0, PAGES_BESIDE).map((x) => (
+            <PageRow key={x.key} x={x} />
+          ))}
         </Fit>
       </div>
     ),
+    more: () => <Pages key={ref} newest={newest} earlier={back.earlier} further={further} />,
   };
 
   const waiting = useWaiting(project);
   const decided = useDecided(ref);
   const costs = useCosts(project);
   return <PanelGrid panels={[pages, waiting, decided, costs, whosePanel(project, spaces, setPicked)]} label={t("places.book.panels")} />;
+}
+
+/** The pages the panel chooses from; it holds fewer. */
+const PAGES_BESIDE = 60;
+
+function PageRow({ x }: { x: Exchange }) {
+  return (
+    <button type="button" className="lm-row lm-pl-page" data-ref={t("places.book.page", { n: x.num })} onClick={() => useMain.getState().navigate({ view: "athena", page: x.key })}>
+      <span>
+        <b>{firstLine(x.person?.text) || t("places.book.unasked")}</b>
+        <small>{pageLine(x)}</small>
+      </span>
+      <span className="lm-pl-meta">{t("places.book.page", { n: x.num })}</span>
+    </button>
+  );
+}
+
+/** Every page read so far, newest first, and the door to the ones before them. */
+function Pages({ newest, earlier, further }: { newest: Exchange[]; earlier: number; further: () => Promise<void> }) {
+  const [drawn, foot] = useDrawn(newest.length, "pages", 60);
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState("");
+  const read = async () => {
+    setBusy(true);
+    setRefusal("");
+    try {
+      await further();
+    } catch (e) {
+      setRefusal(reasonOf(e, t("places.book.problem")));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="lm-pl-stack">
+      <div className="lm-rows">
+        {newest.slice(0, drawn).map((x) => (
+          <PageRow key={x.key} x={x} />
+        ))}
+      </div>
+      {foot}
+      {!foot && earlier ? (
+        <div className="lm-pl-actions">
+          <button type="button" className="lm-btn" disabled={busy} onClick={() => void read()}>
+            {busy ? t("places.book.reading") : t("places.book.earlier", { n: earlier })}
+          </button>
+        </div>
+      ) : null}
+      <Refusal text={refusal} />
+    </div>
+  );
+}
+
+const NO_TURNS: Turn[] = [];
+
+/** The last turns with the earlier ones the person asked for before them, and what reads the next of those.
+ *  A read of the last ones again (a turn ended) keeps the earlier ones, while the two still meet. */
+function useEarlier(ref: string, last: TurnList | null): [{ turns: Turn[]; earlier: number }, () => Promise<void>] {
+  const [older, setOlder] = useState<{ ref: string; turns: Turn[]; earlier: number } | null>(null);
+  const joined = useMemo(() => {
+    const now = last?.turns ?? NO_TURNS;
+    const first = now[0]?.id;
+    if (!older || older.ref !== ref || !first) return { turns: now, earlier: last?.earlier ?? 0 };
+    const at = older.turns.findIndex((x) => x.id === first);
+    // the earlier ones hold where the last ones begin: what came before that place goes before them
+    return at < 0 ? { turns: now, earlier: last?.earlier ?? 0 } : { turns: [...older.turns.slice(0, at), ...now], earlier: older.earlier };
+  }, [ref, last, older]);
+  const further = async () => {
+    const first = joined.turns[0]?.id;
+    if (!first) return;
+    const page = await api.conversationPage(ref, first);
+    setOlder({ ref, turns: [...page.turns, ...joined.turns], earlier: page.earlier ?? 0 });
+  };
+  return [joined, further];
 }
 
 /** Why a reply ended early; the person's own Stop is said as it was when they pressed it. */
@@ -178,7 +249,7 @@ function Page({ x }: { x: Exchange }) {
           <small className="lm-pl-label">{t("places.book.did")}</small>
           <ol className="lm-pl-list">
             {steps.map((p, i) => (
-              <li key={i}>{stepOf(p, label)}</li>
+              <li key={i}>{p.kind === "tool" && p.memory ? <Remembered memory={p.memory} /> : stepOf(p, label)}</li>
             ))}
           </ol>
         </section>

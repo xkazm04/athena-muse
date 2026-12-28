@@ -188,8 +188,9 @@ def ticket(daemon: Daemon, space_id: str, body: PageShowBody) -> str:
     html = versions.html(daemon, space_id, n)
     if sha256(html.encode()).hexdigest() != version["code"]:
         raise ApiError("unknown_ref", "this page is not the one that was checked")
-    own, promise, records = view["own"], version["promise"], kinds.records(daemon, space_id)
-    simulated = "simulated" in view  # the kept project lives on a day of its own
+    own, promise = view["own"], version["promise"]
+    simulated = "simulated" in view  # the kept project brings its own records and lives on a day of its own
+    records = kept.case()["records"] if simulated else kinds.records(daemon, space_id)
     day = kept.case()["day"] if simulated else clock.now().astimezone().date().isoformat()
     trial, later = body.get("trial"), body.get("later", 0)
     if not 0 <= later <= 3660:

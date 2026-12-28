@@ -46,27 +46,44 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
   const marks = [...el.querySelectorAll("[data-line-mark]")];
   const groups = [...el.querySelectorAll("[data-line-group]")];
   // a group's head goes with its last line, and a mark with the last line after it, at once: what they
-  // free counts before the next line is set aside
-  const tidy = () => {
-    const standing = lines.filter(stands);
-    for (const m of marks) if (!standing.some((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) aside(m, true);
-    for (const g of groups) if (![...g.querySelectorAll("[data-line]")].some(stands)) aside(g, true);
+  // free counts before the next line is set aside. Each stands while this many lines do:
+  const n = lines.length;
+  const needs = (first: number) => (first < 0 ? Infinity : first + 1);
+  const among = [
+    ...marks.map((m) => [m, needs(lines.findIndex((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING))] as const),
+    ...groups.map((g) => [g, needs(lines.findIndex((l) => g.contains(l)))] as const),
+  ];
+  let gone = 0;
+  const put = (k: number) => {
+    for (let i = n - Math.max(gone, k); i < n - Math.min(gone, k); i++) aside(lines[i]!, k > gone);
+    for (const [e, least] of among) aside(e, n - k < least);
+    gone = k;
   };
+  const fits = (k: number) => {
+    put(k);
+    return !over();
+  };
+  // How many go is looked for in steps that double, then between the last two: the page is laid out a few times
+  // for a list of hundreds, not once for each of its lines.
+  let [low, high] = [0, 0];
+  for (let k = 1; k < n && !high; k = Math.min(2 * k, Math.max(k + 1, n - 1))) {
+    if (fits(k)) high = k;
+    else low = k;
+  }
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (fits(mid)) high = mid;
+    else low = mid;
+  }
   // a label and its figure read without their heads, so a narrow table's head gives way before its last
   // row; a wider table's rows never stand without it, and its last row goes with it (UI night, critic:
   // "Speaking with a tutor 90 2 45", no way to tell minutes from sessions)
   const headless = !!head && head.querySelectorAll("th").length <= 2;
-  let gone = 0;
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (gone && !over()) break;
-    if (i === 0 && head && stands(head) && headless) {
-      aside(head, true);
-      if (gone && !over()) break;
-    }
-    aside(lines[i]!, true);
-    gone++;
-    if (i === 0 && head && !headless) aside(head, true);
-    tidy();
+  if (high) put(high);
+  else {
+    if (headless) aside(head, true);
+    if (!headless || n === 1 || over()) put(n);
+    if (gone === n && head) aside(head, true);
   }
   // no room for one of them: their names say what the part holds, where "3 more" said only how many (the
   // first page after the meeting: three inns, and nothing to be seen of them)

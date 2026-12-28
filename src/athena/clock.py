@@ -7,16 +7,27 @@ import secrets
 import sys
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+
+#: How far the day she lives in is from today: zero, always, in the app. Only the proving ground's launcher
+#: (`scripts/proving/`) moves it, in a process and a data folder of its own, so that a simulated past is
+#: stamped on its own days. No route, setting or environment variable reaches it.
+_shift = timedelta(0)
+
+
+def real_now() -> datetime:
+    """The computer's own clock, whatever day is simulated: for what the world outside dates, such as when a
+    token expires. A pinned `now` does not reach it either."""
+    return datetime.fromtimestamp(time.time(), UTC)
 
 
 def now() -> datetime:
     """The wall clock, aware and in UTC; read through this module so a test or a fixture can pin it."""
-    return datetime.now(UTC)
+    return datetime.now(UTC) + _shift
 
 
 def now_iso() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return iso(now())
 
 
 def iso(when: datetime) -> str:

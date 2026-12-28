@@ -24,6 +24,7 @@ import logging
 import re
 from typing import Any
 
+from athena import admission
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
@@ -80,8 +81,9 @@ def read(daemon: Daemon, twin_id: str) -> int:
         report["problem"] = f"'{title}' is no longer a page it may read; choose its inbox again."
     else:
         try:
+            admission.must_read(daemon, space_id, admission.Source("app", "notion", "Notion", twin_id))
             lines = page_lines(daemon.connectors, page_id)
-        except (Unreachable, ValueError) as e:
+        except (Unreachable, ApiError, ValueError) as e:
             report["problem"] = cut(f"It could not read '{title}': {e}", DETAIL_MAX)
     taken: list[dict[str, Any]] = list(row.get("taken", []))
     blocks = {str(t["block"]) for t in taken}

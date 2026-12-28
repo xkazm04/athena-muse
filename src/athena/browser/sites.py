@@ -30,10 +30,11 @@ import re
 import threading
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
+from athena import clock
 from athena.clock import now_iso
 from athena.contracts import LABEL_MAX, SITE_FRESH_S, SITES_MAX, Site, SiteAccess
 from athena.errors import ApiError
@@ -173,7 +174,7 @@ def _age_s(checked_at: str | None) -> float | None:
         then = datetime.fromisoformat(checked_at.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (datetime.now(UTC) - then).total_seconds()
+    return (clock.now() - then).total_seconds()
 
 
 def stale(site: Site) -> bool:

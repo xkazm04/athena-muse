@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HELD_MS, joined, resetJoined } from "./joined";
+import { GATHER_MS, gathered, HELD_MS, joined, resetJoined } from "./joined";
 
 /** A read answered by hand, one ask at a time. */
 function door() {
@@ -61,5 +61,31 @@ describe("reads asked for together", () => {
     await vi.advanceTimersByTimeAsync(HELD_MS);
     void joined("a", read);
     expect(read).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("what events ask for", () => {
+  it("is read at once, then once for all that came before the gathering ends", async () => {
+    vi.useFakeTimers();
+    const read = vi.fn(async () => undefined);
+    void gathered("a", read);
+    expect(read).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 19; i++) void gathered("a", read);
+    void gathered("b", read);
+    expect(read).toHaveBeenCalledTimes(2); // another key's is its own
+    await vi.advanceTimersByTimeAsync(GATHER_MS);
+    expect(read).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(GATHER_MS);
+    void gathered("a", read);
+    expect(read).toHaveBeenCalledTimes(4); // quiet again: at once
+  });
+
+  it("answers those it gathered when that read does, a refusal too", async () => {
+    vi.useFakeTimers();
+    void gathered("a", async () => undefined);
+    const late = gathered("a", async () => Promise.reject(new Error("no")));
+    const said = expect(late).rejects.toThrow("no");
+    await vi.advanceTimersByTimeAsync(GATHER_MS);
+    await said;
   });
 });

@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { create } from "zustand";
+import { resetDrafts } from "./drafts";
 import type { AskHandler, BackHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
 
 // ---------- layers ----------
@@ -177,7 +178,7 @@ export function writeAsk(text = ""): void {
 
 // ---------- the open popover ----------
 
-export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about";
+export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about" | "consult" | "files";
 
 export const usePop = create<{ open: PopName | null }>()(() => ({ open: null }));
 
@@ -237,5 +238,6 @@ export function resetShell(): void {
   usePop.setState({ open: null });
   useStageHooks.setState({ prompts: null, ask: null, hint: null, key: null });
   useHead.setState({ spec: null });
+  resetDrafts();
   backHandler = null;
 }

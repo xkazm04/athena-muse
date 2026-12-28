@@ -78,9 +78,9 @@ CATALOGUE: tuple[Param, ...] = (
         "projects_max",
         "Projects open at once, at most; closed ones do not count",
         "number",
-        100.0,
+        500.0,
         10,
-        500,
+        2000,
         "projects",
     ),
     Param("need_keep_days", "Keep a need you left this many days", "number", 7.0, 1, 90, "days"),
@@ -186,7 +186,7 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param(
         "memory_frame_chars",
-        "Characters of memory one turn is given, at most",
+        "Characters of memory one turn is given beside what always holds, at most",
         "number",
         6_000.0,
         2_000,
@@ -284,6 +284,9 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("lab_pictures", "Draw a picture for each area of a design", "flag", True),
     Param("lab_pictures_max", "Pictures drawn for one design, at most", "number", 40.0, 0, 200, "pictures"),
+    # A question put to other makers' models (ADR 0135, consult.md): read by consult/seats.py and run.py.
+    Param("consult_seats", "Makers asked about one question, at most", "number", 3.0, 1, 5, "makers"),
+    Param("consult_wait_s", "Wait for another maker's answer this long", "number", 90.0, 20, 600, "seconds"),
     # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",

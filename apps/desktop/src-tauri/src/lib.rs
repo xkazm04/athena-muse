@@ -117,6 +117,7 @@ pub fn run() {
         )
         .manage(shared.clone())
         .manage(tray::words())
+        .manage(tray::Waiting::new(false))
         .invoke_handler(tauri::generate_handler![
             daemon_info,
             daemon_retry,
@@ -125,7 +126,8 @@ pub fn run() {
             browser::browser_reply,
             pages::page_walls,
             pages::page_walls_heard,
-            tray::tray_words
+            tray::tray_words,
+            tray::window_closing
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::Destroyed = event {
@@ -139,7 +141,7 @@ pub fn run() {
                     api.prevent_close();
                     let _ = window.hide();
                 } else {
-                    // Quits, unless a schedule is on: then she stays in the tray (`tray.rs`).
+                    // Quits, unless something runs on: then the window asks once and she stays in the tray (`tray.rs`).
                     api.prevent_close();
                     tray::closing(window.app_handle());
                 }
@@ -156,7 +158,7 @@ pub fn run() {
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");
             }
-            // The app draws the main window's frame itself (ADR 0124); on macOS the system's stays.
+            // The app draws the main window's frame itself (ADR 0129); on macOS the system's stays.
             #[cfg(target_os = "macos")]
             if let Some(main) = app.get_webview_window("main") {
                 let _ = main.set_decorations(true);
@@ -267,7 +269,7 @@ mod tests {
 
     #[test]
     fn the_shells_own_controls_are_for_the_main_window_and_a_page_gets_one_command() {
-        for command in ["tray_words", "daemon_retry", "page_walls", "page_walls_heard"] {
+        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard"] {
             assert_eq!(granted_to(command), ["main"], "{command}");
         }
         for command in handled() {

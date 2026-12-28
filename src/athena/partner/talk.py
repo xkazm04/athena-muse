@@ -45,12 +45,13 @@ def history(daemon: Daemon) -> tuple[int, int]:
     return int(params.number("partner_history_turns")), int(params.number("partner_history_chars"))
 
 
-def frame(daemon: Daemon, talk: Talk) -> str:
+def frame(daemon: Daemon, talk: Talk, text: str = "") -> str:
     """Her instructions' part for this conversation: how she talks here and says what it is about, the
     projects as far as this talk needs them, the day so far, and a plain fact about its length."""
     parts = (
         voice.section(daemon, talk.before),
         sight.section(daemon, talk.before),
+        sight.standing_named(daemon, talk.before, text),
         focus.earlier_today(daemon),
         balance.section(daemon),
     )

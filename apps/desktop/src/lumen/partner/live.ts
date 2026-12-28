@@ -27,6 +27,8 @@ export function addTalk(parts: readonly TalkPart[], p: TurnPart): TalkPart[] {
 export interface Talk {
   /** A new number per question. */
   n: number;
+  /** Her voice's number for the same reply (shell/words.ts). */
+  voice: number;
   /** The person's words as they were sent. */
   asked: string;
   /** Her reply's id, from the stream's `start`; the conversation keeps it under the same one. */
@@ -56,7 +58,7 @@ const partOf = (e: TurnEvent): TurnPart | null => {
     case "text":
       return { kind: "text", text: e.delta };
     case "tool":
-      return { kind: "tool", name: e.name, label: e.label, class: e.class };
+      return { kind: "tool", name: e.name, label: e.label, class: e.class, memory: e.memory };
     case "card":
       return { kind: "card", card_id: e.card.id };
     case "blocks":
@@ -69,10 +71,10 @@ const partOf = (e: TurnEvent): TurnPart | null => {
 };
 
 /** The person asked something outside any project: her reply is written here from now on, and one still being
- *  written is let go. `hear` takes the stream's events; the rest says how it ended, as the voice is told. */
-export function talks(asked: string): Pick<TurnWords, "end" | "lost" | "kept" | "stopped" | "drop"> & { hear: (e: TurnEvent) => void } {
+ *  written is let go. `voice` is the number her voice has for it. `hear` takes the stream's events; the rest says how it ended, as the voice is told. */
+export function talks(asked: string, voice: number): Pick<TurnWords, "end" | "lost" | "kept" | "stopped" | "drop"> & { hear: (e: TurnEvent) => void } {
   const n = ++numbered;
-  useTalk.setState({ talk: { n, asked, turnId: null, parts: [], simulated: false, running: true, why: "", byYou: false, lost: null } });
+  useTalk.setState({ talk: { n, voice, asked, turnId: null, parts: [], simulated: false, running: true, why: "", byYou: false, lost: null } });
   const put = (change: (talk: Talk) => Partial<Talk>) =>
     useTalk.setState(({ talk }) => (talk?.n === n ? { talk: { ...talk, ...change(talk) } } : {}));
   const over = (why = "", byYou = false) => put(() => ({ running: false, lost: null, why, byYou }));

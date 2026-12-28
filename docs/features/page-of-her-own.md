@@ -44,3 +44,11 @@ handed over, and changed by words.
   have a field called `day`.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.
+
+## How she designs it
+
+Texts only so far; no code loads them yet (W1.3). `pages/DESIGNING.md` is the entry and names its companions: `USING.md` (she walks
+a few of the person's days first, and names the sorts of things and what each may do), `CALLS.md` (what a page's code can call, with
+views that open and papers that leave), `EXAMPLES.md` (three small pages that run) and `LOOKING.md` (how pictures of the page are
+judged) and `MENDING.md` (how she puts right what was found, as changes to the page). Why: [ADR 0160](../adr/0160-a-page-is-walked-drawn-in-levels-and-looked-at.md). `tests/test_pages_designing.py` holds the
+examples to the texts.

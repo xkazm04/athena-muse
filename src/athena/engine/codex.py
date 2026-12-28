@@ -164,7 +164,9 @@ def codex_env(token: str | None = None) -> dict[str, str]:
     return env
 
 
-def argv(program: str, model: str, url: str | None = None, tool: str | None = None) -> list[str]:
+def argv(
+    program: str, model: str, url: str | None = None, tool: str | None = None, effort: str = ""
+) -> list[str]:
     """One run in the folder it starts in. `url` is Athena's MCP server, the only one it is told of; `tool`
     the one tool of Codex's own that is on (SEARCHING or DRAWING)."""
     out = [
@@ -190,6 +192,8 @@ def argv(program: str, model: str, url: str | None = None, tool: str | None = No
             f"mcp_servers.{SERVER}.bearer_token_env_var='{TOKEN_ENV}'",
             f"mcp_servers.{SERVER}.default_tools_approval_mode='approve'",
         ]
+    if effort:
+        settings.append(f"model_reasoning_effort='{effort}'")
     for setting in settings:
         out += ["-c", setting]
     return [*out, "-"]
@@ -325,9 +329,16 @@ class CodexEngine(OpLineEngine):
     tools_on = True
 
     def __init__(
-        self, program: str, *, model: str, runner: Runner | None = None, streamer: Streamer | None = None
+        self,
+        program: str,
+        *,
+        model: str,
+        runner: Runner | None = None,
+        streamer: Streamer | None = None,
+        effort: str = "",
     ) -> None:
         super().__init__(program, model=model, runner=runner)
+        self.effort = effort
         self._streamer: Streamer = streamer or stream_cli
         self._catalog: str | None = None
 
@@ -374,7 +385,7 @@ class CodexEngine(OpLineEngine):
         (workdir / SYSTEM_FILE).write_text(system or "You are Athena.", encoding="utf-8")
         errors = workdir / ERRORS_FILE
         call = CliCall(
-            argv(self.program, self.model, access.url if access else None, tool),
+            argv(self.program, self.model, access.url if access else None, tool, self.effort),
             prompt,
             codex_env(access.token if access else None),
             workdir,

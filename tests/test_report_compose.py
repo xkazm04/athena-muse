@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from collections.abc import Callable, Iterator
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,6 +16,7 @@ import pytest
 from athena.app import Daemon
 from athena.contracts import RECOMPOSE_MIN_S
 from athena.errors import ApiError
+from athena.records.store import Records
 from athena.report import compose
 from report_kit import QUESTION, Fake, block, daemon, project, spec, stat, track
 from report_kit import answer as composed
@@ -220,6 +223,36 @@ def test_the_shape_trigger_fires_on_zero_to_one_and_one_to_zero_only(
     compose._attempted.clear()
     assert compose.on_records_changed(daemon, lambda: fake, sid, "creator", 1, 0)
     assert len(_versions(daemon, sid)) == 2 and RECOMPOSE_MIN_S > 0
+
+
+def test_ten_records_that_arrive_one_by_one_make_one_page_over_all_ten(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sid = project(daemon)
+    held: list[Any] = []
+    monkeypatch.setattr(compose, "SPAWN", held.append)
+    over: list[int] = []
+
+    class Counting(Fake):
+        def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Iterator[Any]:
+            over.append(len(daemon.records.latest(sid, "note")))
+            yield from super().complete(messages, tools)
+
+    fake = Counting([json.dumps(composed(CARDS))] * 10)
+    real = Records(daemon.store, daemon.events)
+    real.on_change = lambda s, k, b, a: compose.on_records_changed(daemon, lambda: fake, s, k, b, a)
+    left = iter(range(1, 10))
+
+    def another(_: float) -> None:  # the next one lands while the page waits
+        for n in left:
+            real.put(sid, "note", {"title": f"Note {n}", "text": "."}, "person")
+            return
+
+    monkeypatch.setattr(compose, "time", SimpleNamespace(sleep=another, monotonic=time.monotonic))
+    real.put(sid, "note", {"title": "Note 0", "text": "."}, "person")
+    assert len(held) == 1
+    held[0]()
+    assert over == [10] and len(_versions(daemon, sid)) == 1
 
 
 def test_a_failed_triggered_composition_never_raises_and_is_not_retried_at_once(

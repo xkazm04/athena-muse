@@ -21,6 +21,9 @@ CODES: dict[str, Entry] = {
         "This record changed after the card was made, so nothing was kept. The card now shows what is kept "
         "now beside what it would change. Sign again to make the change."
     ),
+    # A sentence to a project's own page from a turn that read outside words (records/actions.py).
+    "cards.tell": 'Tell the page "{words}"? It came from a turn that read {read}.',
+    "cards.tell.unseen": 'Tell the page "{words}"? It came from {read}, and Athena cannot see what it read.',
     # A schedule a turn that read outside words asked for (standing/tools.py).
     "cards.schedule": (
         'Add the schedule "{name}": read {url} {when} and keep "{ask}"? It came from a turn that read {read}.'
@@ -59,6 +62,30 @@ CODES: dict[str, Entry] = {
         "This card was made before Athena kept the whole memory on it. Decline it and ask again."
     ),
     "cards.replaced": 'Replace a kept fact with "{new}"',
+    # The same where the fact would hold always (ADR 0137), in the place of another or on its own.
+    "cards.always": (
+        'Keep to this in every conversation it reaches? "{new}" It came from a turn that read {read}.'
+    ),
+    "cards.always.unseen": (
+        'Keep to this in every conversation it reaches? "{new}" It came from {read}, and Athena cannot see '
+        "what it read."
+    ),
+    "cards.replace.always.read": (
+        'Replace "{old}" with "{new}", and keep to it in every conversation it reaches? It came from a turn '
+        "that read {read}."
+    ),
+    "cards.replace.always.unseen": (
+        'Replace "{old}" with "{new}", and keep to it in every conversation it reaches? It came from {read}, '
+        "and Athena cannot see what it read."
+    ),
+    # What always holds, and taking back what she kept (memory.py, ADR 0137).
+    "memory.always.full": (
+        "There is no room for it among what always holds here ({of} characters), so it stays a plain fact. "
+        "Take the pin off another one first."
+    ),
+    "memory.undo.changed": (
+        "This changed since she kept it, so nothing was taken back. You can change it under Memory."
+    ),
     # A card or a line that quoted a memory now gone for good (memory_scrub.py).
     "cards.memory.gone": "About a memory that is gone",
     # A signed app action that did not go through (apps/tools.py); `said` is the app's own words.
@@ -117,11 +144,12 @@ CODES: dict[str, Entry] = {
     "action.propose_brief": "Changing the project's brief",
     "action.add_app": "Adding an app to the project",
     "action.forget": "Forgetting something she was told",
-    "action.run_merge": "Merging an agent's work into your code",
+    "action.run_merge": "Putting a finished piece into your project",
     "action.schedule_fetch": "Setting a schedule that reads a page",
     "action.goal_done": "Marking a goal of the roadmap done",
     "action.hand_over": "Handing a task to a project",
     "action.site_trust": "Trusting the site a schedule reads",
+    "action.source_read": "Letting her read a source in a project",
     "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
     "action.twin_note": "A twin's Notion note its channel does not let go alone",
     "action.page_click": "Clicking on a page in her browser",
@@ -140,6 +168,7 @@ CODES: dict[str, Entry] = {
     "action.project_start": "Starting a project a connected app asked for",
     "action.remember": "Keeping a fact that waits for your signature",
     "action.page_open": "Opening a page that is not one of this project's sites",
+    "action.page_tell": "Telling the project's page something",
     "action.record_put": "Keeping a record in this project",
     "action.usage_set": "Changing one of your settings",
 }

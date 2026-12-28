@@ -34,19 +34,38 @@ def _holds(text: str, words: frozenset[str]) -> bool:
     return any(w.casefold() in folded for w in words)
 
 
-def _said(rows: list[Any]) -> set[str]:
-    return {t for r in rows for t in _texts(json.loads(r[0]).get("fields")) if _telling(t)}
+def _name(origin: RecordOrigin) -> str:
+    """The origin as `OwnSource` has it."""
+    return f"{origin['kind']}:{origin['ref']}" if origin["ref"] else origin["kind"]
+
+
+def _own_rows(db: sqlite3.Connection, space_id: str) -> list[tuple[str, str, str, dict[str, Any]]]:
+    """(id, key, where the revision came from, body) of every own row, in the order written."""
+    found = db.execute(
+        "SELECT id, key, COALESCE(origin_kind, ''), COALESCE(origin_ref, ''), body FROM records"
+        " WHERE space_id = ? AND kind = 'own' ORDER BY rowid",
+        (space_id,),
+    ).fetchall()
+    return [(r[0], r[1], f"{r[2]}:{r[3]}" if r[3] else r[2], json.loads(r[4])) for r in found]
+
+
+def _from(body: dict[str, Any], came: str, field: str) -> str:
+    """Where one field of a revision came from: a later revision carries what an earlier one brought."""
+    source = (body.get("sources") or {}).get(field)
+    return str(source["origin"]) if source else came
 
 
 def words_of(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> frozenset[str]:
-    """What only this source said on the page: the words of its own rows that no other row says too and that
-    are no word of the project's own kinds (a choice like "not asked yet" is hers, not the source's)."""
-    mine = "space_id = ? AND kind = 'own'"
-    came = "origin_kind IS ? AND origin_ref IS ?"  # IS: a row older than origins is never the source's
-    params = (space_id, origin["kind"], origin["ref"])
-    said = _said(db.execute(f"SELECT body FROM records WHERE {mine} AND {came}", params).fetchall())
-    others = f"SELECT body FROM records WHERE {mine} AND NOT ({came})"
-    said -= _said(db.execute(others, params).fetchall())
+    """What only this source said on the page: the words of its own fields that no other field says too and
+    that are no word of the project's own kinds (a choice like "not asked yet" is hers, not the source's)."""
+    name = _name(origin)
+    said: set[str] = set()
+    others: set[str] = set()
+    for _, _, came, body in _own_rows(db, space_id):
+        for field, value in (body.get("fields") or {}).items():
+            into = said if _from(body, came, field) == name else others
+            into.update(t for t in _texts(value) if _telling(t))
+    said -= others
     specs = db.execute(
         "SELECT spec FROM own_kinds WHERE space_id = :id UNION ALL "
         "SELECT spec FROM own_values WHERE space_id = :id",
@@ -72,3 +91,42 @@ def reach(db: sqlite3.Connection, space_id: str, words: frozenset[str]) -> None:
     for r in db.execute("SELECT n, html FROM pages WHERE space_id = ?", (space_id,)).fetchall():
         if _holds(r[1], words):
             db.execute("DELETE FROM pages WHERE space_id = ? AND n = ?", (space_id, r[0]))
+
+
+def fields(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> None:
+    """Takes what the source brought out of the revisions others wrote after it: a press on a record that came
+    from a file repeats its words. What stood in a field before the source changed it stands there again; a
+    revision that is left with nothing goes. In the caller's transaction, before the source's own rows go."""
+    name = _name(origin)
+    before: dict[str, dict[str, tuple[Any, Any]]] = {}
+    for row, key, came, body in _own_rows(db, space_id):
+        if came == name:
+            continue
+        held, sources = dict(body.get("fields") or {}), dict(body.get("sources") or {})
+        clean = before.setdefault(key, {})
+        theirs = [f for f in held if _from(body, came, f) == name]
+        for f in theirs:
+            del held[f]
+            sources.pop(f, None)
+            if f in clean:
+                held[f], source = clean[f]
+                if source:
+                    sources[f] = source
+        before[key] = {f: (v, sources.get(f)) for f, v in held.items()}
+        if not theirs:
+            continue
+        if not held:
+            db.execute("DELETE FROM records WHERE id = ?", (row,))
+            continue
+        changed = {**body, "fields": held, "sources": sources}
+        db.execute("UPDATE records SET body = ? WHERE id = ?", (json.dumps(changed, ensure_ascii=False), row))
+
+
+def fills(db: sqlite3.Connection, space_id: str, origin: RecordOrigin) -> None:
+    """What a file said and only the person may settle waits beside the page; it goes with the file."""
+    row = db.execute("SELECT body FROM fills WHERE space_id = ?", (space_id,)).fetchone()
+    body = json.loads(row[0]) if row else {}
+    left = [s for s in body.get("sure", []) if s["origin"] != _name(origin)]
+    if len(left) < len(body.get("sure", [])):
+        text = json.dumps({**body, "sure": left}, ensure_ascii=False)
+        db.execute("UPDATE fills SET body = ? WHERE space_id = ?", (text, space_id))
