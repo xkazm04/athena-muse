@@ -30,6 +30,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from athena import admission
 from athena.browser import sites
 from athena.browser.sites import origin_of
 from athena.calls import call_model, first_object
@@ -638,7 +639,7 @@ def _trusted(daemon: Daemon, space_id: str, url: str) -> str:
     not found signed out. Anything else stops before her browser opens it."""
     origin = origin_of(url)
     host = sites.host_of(origin) if origin else "that page"
-    if not origin or not daemon.sites.trusted(space_id, origin):
+    if not origin or admission.may_read(daemon, space_id, admission.Source("site", origin)) is not None:
         raise Stopped(
             f"Nothing was sent: {host} is not one of this project's sites, so she does not write there."
         )

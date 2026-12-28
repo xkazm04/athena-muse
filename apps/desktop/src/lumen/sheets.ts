@@ -19,6 +19,7 @@ import "./interview/interview.css";
 import "./home/home.css";
 import "./needs/needs.css";
 import "./her/her.css";
+import "./pages/bring.css";
 import "./partner/partner.css";
 import "./home/far.css";
 import "./home/near.css";

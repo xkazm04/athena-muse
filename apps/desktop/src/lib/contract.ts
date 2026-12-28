@@ -41,6 +41,8 @@ export type ErrorWord =
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision */
   | "review_stale"
+  /** ADR 0139: nobody signed that this project may read it; `reason_code` names what */
+  | "not_signed"
   /** ADR 0080: the contract names this route, and the track that builds it has not yet */
   | "not_built";
 /**
@@ -218,6 +220,8 @@ export interface OwnValue {
 export interface OwnSource {
   origin: string;
   day: string;
+  /** the place in the file it was read from (`FilePart.at`) */
+  at?: string;
 }
 /** The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma"). */
 export interface OwnBody {
@@ -373,6 +377,13 @@ export interface PageOpen {
   changes: string;
 }
 
+/** A view of the page: its first one, or one that opens over the whole window (never a sidebar). */
+export interface PageViewName {
+  name: string;
+  /** the kind whose record opens it; without one a place or a day may, or nothing */
+  of?: string;
+}
+
 export interface PagePromise {
   bridge: number;
   question: string;
@@ -387,6 +398,10 @@ export interface PagePromise {
   changes: Record<string, string[]>;
   leaves: PageLeaves[];
   open: PageOpen[];
+  /** the first is what the page opens with; none: it has one view */
+  views?: PageViewName[];
+  /** the sheets and messages the frame shows whole, to print or to copy */
+  papers?: string[];
 }
 /** What she is doing. What is SHOWN is `version`, and without one the plain view. */
 export type PageState = "none" | "plain" | "writing" | "checking" | "reading" | "in_use";
@@ -1388,6 +1403,8 @@ export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPreset
 
 /** a memory in the person's own words (ADR 0039) */
 export const MEMORY_TEXT_MAX = 2000;
+/** Characters of the facts that always hold, in core and in each project (ADR 0137) */
+export const ALWAYS_ROOM = 2000;
 /** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
 export const MEMORY_UNDO_S = 86400;
 /** the longest retention an exchange can be given, in days (ADR 0039) */
@@ -1412,7 +1429,7 @@ export type MemoryKind = "episode" | "fact";
 /** who wrote a memory (ADR 0039) */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
-export type RecallHow = "kept" | "found";
+export type RecallHow = "always" | "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
 export type ActionClass = "auto" | "gated";
@@ -1507,6 +1524,7 @@ export type ActionName =
   | "schedule_fetch"
   | "goal_done"
   | "site_trust"
+  | "source_read"
   | "look_into"
   | "search_projects"
   | "hand_over"
@@ -1599,6 +1617,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   goal_done: "auto",
   // Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
   site_trust: "gated",
+  // Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+  // something asks to read it, never offered as a tool.
+  source_read: "gated",
   // The conversation outside any project (ADR 0119). A look at a project answers at once and changes
   // nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
   // runs there under that project's own rules.
@@ -1642,6 +1663,74 @@ export interface MemoryRow {
   personal?: true;
   /** ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none. */
   about?: string;
+  /** ADR 0137: it is before her in every turn it reaches. Omitted on any other. */
+  always?: true;
+  /** What held right before it; on a page of facts only, omitted when nothing did. */
+  was?: MemoryWas;
+}
+
+/**
+ * What a fact took the place of (ADR 0137): its words on one line, and from when until when they
+ * held.
+ */
+export interface MemoryWas {
+  line: string;
+  since: string;
+  until: string;
+}
+/**
+ * Why a fact takes the place of another: it `changed`, and the old one is kept as what held until then, or
+ * the old one `was_wrong`, and is deleted.
+ */
+export type MemoryBecause = "changed" | "was_wrong";
+
+/** The characters that the facts holding always in one space take, and how many they may. */
+export interface AlwaysRoom {
+  used: number;
+  of: number;
+}
+
+/**
+ * POST /spaces/{id}/memory/{mem_id}/always: pin a fact so that it always holds, or take the pin off. With
+ * no room for it the answer is 400 and it stays a plain fact.
+ */
+export interface MemoryHoldBody {
+  on: boolean;
+}
+
+export interface KeptWas {
+  id: string;
+  line: string;
+}
+
+/**
+ * What one `remember` of hers did, on its line in the reply (ADR 0137): the fact, where it is kept,
+ * and the one it took the place of. The window's Undo names both back (MemoryUndoBody).
+ */
+export interface KeptMemory {
+  id: string;
+  line: string;
+  space_id: string;
+  personal?: true;
+  always?: true;
+  was?: KeptWas;
+  /** the person took it back */
+  undone?: true;
+}
+
+/** POST /spaces/{id}/memory/{mem_id}/undo: `was` is the fact this one took the place of, when it did. */
+export interface MemoryUndoBody {
+  was?: string;
+}
+
+/**
+ * `undone` is false when it had been taken back already; `row` is the older fact, standing again. 409
+ * when the fact was changed, moved, replaced or forgotten since.
+ */
+export interface MemoryUndone {
+  id: string;
+  undone: boolean;
+  row?: MemoryRow;
 }
 
 /**
@@ -1673,6 +1762,12 @@ export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
   total: number;
+  /**
+   * With facts only (ADR 0137): every fact that always holds here, core's too, however old, and the room
+   * this space's own take.
+   */
+  standing?: MemoryRow[];
+  room?: AlwaysRoom;
 }
 
 /**
@@ -3229,8 +3324,8 @@ export type TwinSetupEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -4636,6 +4731,36 @@ export interface BuildUpChange {
   dropped: string[];
   changed: string[];
   pruned: string[];
+}
+/**
+ * What a project may read (ADR 0139): `picture` is a picture sent to the engine that looks at it, `web`
+ * the open web without a sign-in, `project` another project.
+ */
+export type ReadKind =
+  | "file"
+  | "site"
+  | "web"
+  | "mail"
+  | "app"
+  | "calendar"
+  | "device"
+  | "project"
+  | "picture";
+
+/** One source a card of this project was signed for (`source_read`). */
+export interface ReadGrant {
+  kind: ReadKind;
+  /** an account, a site's origin, the engine a picture is sent to */
+  ref: string;
+  label: string;
+  signed: string;
+  /** `gone`: the person took it back since */
+  state: "signed" | "gone";
+}
+
+/** GET /spaces/{id}/reads, and the answer to DELETE, which takes one back (`?kind=&ref=`). */
+export interface ReadGrants {
+  reads: ReadGrant[];
 }
 
 /** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
@@ -6537,6 +6662,7 @@ export interface ToolPart {
   name: ActionName;
   label: string;
   class: ActionClass;
+  memory?: KeptMemory;
   at_ms?: number;
 }
 
@@ -6788,8 +6914,8 @@ export type TurnEvent = TurnStamp &
   (
     | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
     | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    /** `memory`: `class` is a Python keyword; the wire key is "class" (see tool_event()). `remember`: what it kept, to be taken back with one press */
+    | { type: "tool"; name: ActionName; label: string; memory?: KeptMemory; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
     | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
@@ -7406,6 +7532,66 @@ export interface FileItem {
   reading?: "waiting" | "read" | "partly" | "cannot";
   /** partly, cannot: what she could not read, in plain words */
   unread?: string;
+  /** the same, a sentence each */
+  unread_code?: Phrase[];
+  /** the card that waits for a yes before an engine looks at its pictures */
+  ask?: string;
+  /** only when a day in it can be read in two ways */
+  days?: FileDays;
+}
+
+/**
+ * How the days written with slashes in a file are read: by the person's word, by another day of the same
+ * file, or not yet (`ask`). The day itself always stays as it is printed.
+ */
+export interface FileDays {
+  order: "ask" | "day_first" | "month_first";
+  /** the first that can be read in two ways: "05/06/2026" */
+  shown: string;
+}
+
+/** Where a part stands in its file, as a window words it. A place names what its kind of file has. */
+export interface FilePlace {
+  page?: number;
+  /** on its page, on its slide, or in the file */
+  line?: number;
+  paragraph?: number;
+  /** the how-manieth table of a document */
+  table?: number;
+  row?: number;
+  sheet?: string;
+  cell?: string;
+  slide?: number;
+  /** which line of a mail's head: "From" */
+  head?: string;
+  /** Beside the text itself: a comment, a footnote, a page's header, a slide's notes, a form's field. */
+  aside?: "comment" | "footnote" | "header" | "footer" | "notes" | "field" | "head";
+  /** the attachment it stands in, the outermost first */
+  within?: string[];
+}
+
+/**
+ * One line of a file. `at` names it for as long as the file is kept ("p3.2", "s1!7"); a cell of a table
+ * is named by its column too ("s1!B7") and is found in its line.
+ */
+export interface FilePart {
+  at: string;
+  place: FilePlace;
+  text: string;
+  /** what a second reading of the picture has for this line, where it differs */
+  other?: string;
+  /** a table's line: the column and the words of each */
+  cells?: string[][];
+}
+
+/** GET /spaces/{id}/files/{file_id}/read (`?start=&limit=`, or `?at=` for the parts around a place). */
+export interface FileRead {
+  file: FileItem;
+  parts: FilePart[];
+  start: number;
+  total: number;
+  /** which part `at` names, counted like `start` */
+  found?: number;
 }
 
 export interface FileList {
@@ -8951,6 +9137,8 @@ export const ROUTES = {
   space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
+  memory_always: "/spaces/{id}/memory/{mem_id}/always",
+  memory_undo: "/spaces/{id}/memory/{mem_id}/undo",
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
   settings_memory: "/settings/memory",
@@ -9005,6 +9193,10 @@ export const ROUTES = {
   space_files: "/spaces/{id}/files",
   // ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
   space_file: "/spaces/{id}/files/{file_id}",
+  // ADR 0139: what was read of a file and where each part stands; POST reads it, or reads it again
+  space_file_read: "/spaces/{id}/files/{file_id}/read",
+  /** ADR 0139: what she may read here; DELETE takes one back */
+  space_reads: "/spaces/{id}/reads",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",

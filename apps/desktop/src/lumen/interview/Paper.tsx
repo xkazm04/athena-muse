@@ -36,7 +36,8 @@ export function partsOf(b: BuildUp, standing: readonly string[] = []): Part[] {
     { key: "interview.paper.counts", lines: [...(s?.worked ?? []), ...(s?.counts ?? [])] },
     { key: "interview.paper.keeps", lines: s?.keeps?.length ? [andList(s.keeps)] : [] },
     { key: "interview.paper.reads", lines: b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label) },
-    { key: "interview.paper.waits", lines: [...(s?.gates ?? b.plan?.gates ?? []), ...standing, t("interview.paper.outside")] },
+    { key: "interview.paper.waits", lines: [...(s?.gates ?? b.plan?.gates ?? []), t("interview.paper.outside")] },
+    { key: "interview.paper.always", lines: standing },
     { key: "interview.paper.readings", lines: s?.readings ?? [] },
     { key: "interview.paper.open", lines: [...(s?.assumptions ?? []).map((a) => a.line), ...(s?.usual ?? []), ...(s?.uncounted ?? [])] },
   ];

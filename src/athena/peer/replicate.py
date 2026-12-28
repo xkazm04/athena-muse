@@ -21,7 +21,8 @@ later copy brings the row back, and serves it on.
     last id) is where the next page starts, or ``null`` at the end. ``since`` is inclusive and
     ``after`` breaks a tie on one stamp, so a page that is all one instant still moves on.
 ``GET /peer/brain/file?id=<id>``
-    ``{id, kind, created, text}`` or ``404 not_found`` - for anything that is not a core episode or
+    ``{id, kind, created, text}``, with ``always`` when it holds always (an older Athena does not read it),
+    or ``404 not_found`` - for anything that is not a core episode or
     fact, a project's memory included.
 ``GET /peer/brain/marks?since=<iso>&after=<id>``
     ``{items: [{id, kind, created, sha256, why, at, noted}], next, next_after, truncated}``: the
@@ -499,7 +500,8 @@ class Puller:
             return None
         if body.get("id") != item.id or body.get("kind") != item.kind or body.get("created") != item.created:
             return None
-        return {"id": item.id, "kind": item.kind, "text": text, "created": item.created}
+        row = {"id": item.id, "kind": item.kind, "text": text, "created": item.created}
+        return {**row, "always": True} if body.get("always") is True else row  # ADR 0137
 
     # -- deletion markers (ADR 0052) -------------------------------------------------------------
 

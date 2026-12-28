@@ -36,6 +36,7 @@ export const interview = {
   "interview.paper.counts": "How it counts",
   "interview.paper.keeps": "What I keep",
   "interview.paper.reads": "What I may read",
+  "interview.paper.always": "What I always hold to",
   "interview.paper.waits": "What always waits for your signature",
   "interview.paper.outside": "Whatever would change something outside this project",
   "interview.paper.readings": "How I read your words",

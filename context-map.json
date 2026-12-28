@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 48,
-    "files": 2238
+    "files": 2283
   },
   "groups": [
     {
@@ -283,6 +283,8 @@
       "file_paths": [
         "src/athena/delivery.py",
         "src/athena/memory.py",
+        "src/athena/memory_frame.py",
+        "src/athena/memory_past.py",
         "src/athena/memory_scrub.py",
         "src/athena/recall_terms.py",
         "src/athena/retention.py",
@@ -295,9 +297,11 @@
         "tests/test_forget_bytes.py",
         "tests/test_forget_holds.py",
         "tests/test_forget_signed.py",
+        "tests/test_memory_always.py",
         "tests/test_memory_correct.py",
         "tests/test_memory_forget_correct.py",
         "tests/test_memory_recall.py",
+        "tests/test_memory_was.py",
         "tests/test_memory_scope.py",
         "tests/test_memory_whole.py",
         "tests/test_space_retention.py",
@@ -328,6 +332,8 @@
       ],
       "file_paths": [
         "src/athena/briefs.py",
+        "src/athena/codes/files.py",
+        "src/athena/codes/reads.py",
         "src/athena/errors.py",
         "src/athena/gate.py",
         "src/athena/operations.py",
@@ -954,6 +960,11 @@
         "apps/desktop/src/lumen/locale/en.pages.ts",
         "apps/desktop/src/lumen/locale/en.say.ts",
         "apps/desktop/src/lumen/pages/Bring.tsx",
+        "apps/desktop/src/lumen/pages/FileText.tsx",
+        "apps/desktop/src/lumen/pages/Files.tsx",
+        "apps/desktop/src/lumen/pages/bring.css",
+        "apps/desktop/src/lumen/pages/bring.test.tsx",
+        "apps/desktop/src/lumen/pages/bringing.ts",
         "apps/desktop/src/lumen/pages/Filling.tsx",
         "apps/desktop/src/lumen/pages/Page.tsx",
         "apps/desktop/src/lumen/pages/Plain.tsx",
@@ -973,7 +984,21 @@
         "src/athena/fill/__init__.py",
         "src/athena/fill/run.py",
         "src/athena/fill/witness.py",
+        "scripts/files_time.py",
+        "scripts/papers_twice.py",
         "src/athena/intake/__init__.py",
+        "src/athena/intake/compare.py",
+        "src/athena/intake/draw.py",
+        "src/athena/intake/kinds.py",
+        "src/athena/intake/look.py",
+        "src/athena/intake/mail.py",
+        "src/athena/intake/office.py",
+        "src/athena/intake/parts.py",
+        "src/athena/intake/pdf.py",
+        "src/athena/intake/reading.py",
+        "src/athena/intake/routes.py",
+        "src/athena/intake/text.py",
+        "src/athena/intake/worker.py",
         "src/athena/own/__init__.py",
         "src/athena/own/check.py",
         "src/athena/own/figures.py",
@@ -1134,6 +1159,10 @@
         "tests/test_pages_rules.py",
         "tests/test_pages_seam.py",
         "tests/test_pages_stand.py",
+        "tests/files_kit.py",
+        "tests/test_intake_orders.py",
+        "tests/test_intake_pictures.py",
+        "tests/test_intake_reading.py",
         "tests/test_pages_tables.py"
       ],
       "entry_points": [
@@ -1173,6 +1202,7 @@
         "src/athena/store.py",
         "tests/home_kit.py",
         "tests/store_kit.py",
+        "tests/test_admission_reads.py",
         "tests/test_export.py",
         "tests/test_home.py",
         "tests/test_home_around.py",
@@ -2920,6 +2950,7 @@
         "apps/desktop/src/lumen/places/parts.tsx",
         "apps/desktop/src/lumen/places/pick.test.tsx",
         "apps/desktop/src/lumen/places/ProjectPick.tsx",
+        "apps/desktop/src/lumen/places/Remembered.tsx",
         "apps/desktop/src/lumen/places/places.css",
         "apps/desktop/src/lumen/places/places.test.tsx",
         "apps/desktop/src/lumen/places/project/Agents.tsx",
@@ -3279,6 +3310,7 @@
         "scripts/proving/free.json",
         "scripts/proving/free.py",
         "scripts/proving/judge.py",
+        "scripts/proving/keeps.py",
         "scripts/proving/launch.py",
         "scripts/proving/lives.py",
         "scripts/proving/look.css",
@@ -3323,7 +3355,8 @@
         "scripts/proving/score.py",
         "scripts/proving/sums.css",
         "scripts/proving/window.py",
-        "tests/test_proving.py"
+        "tests/test_proving.py",
+        "tests/test_proving_keeps.py"
       ],
       "entry_points": [],
       "api_surface": ""

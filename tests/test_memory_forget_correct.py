@@ -91,6 +91,7 @@ def test_a_replacement_names_a_fact_of_the_same_space_or_nothing_changes(
 
 
 def _ask(daemon: Daemon, space: str, text: str, replaces: str) -> Any:
+    """From no running turn of hers, so what it asks waits for a signature (ADR 0064)."""
     return turn.dispatch(daemon, space, ToolCall("c1", "remember", {"text": text, "replaces": replaces}))
 
 
@@ -98,7 +99,7 @@ def _sign(daemon: Daemon, card: Card) -> str:
     return turn.execute(daemon, card)
 
 
-def test_her_replacement_waits_for_a_signature_that_names_both(daemon: Daemon) -> None:
+def test_a_replacement_asked_for_out_of_sight_waits_for_a_signature_that_names_both(daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Gate"})["id"]
     old = daemon.memory.write_fact(space, "The gate code is 4411")["id"]
     with_turn = Source(turn_id="turn_9")
@@ -115,7 +116,8 @@ def test_her_replacement_waits_for_a_signature_that_names_both(daemon: Daemon) -
     rows = daemon.memory.page(space, "fact", 10)["rows"]
     assert [r["line"] for r in rows] == ["The gate code is 9020"]
     assert rows[0]["card_id"] == done.card["id"]
-    assert [r["id"] for r in daemon.memory.forgotten(space)] == [old]
+    assert rows[0]["was"]["line"] == "The gate code is 4411"
+    assert daemon.memory.forgotten(space) == []
 
 
 def test_a_replacement_out_of_her_view_is_refused_as_forget_refuses_it(daemon: Daemon) -> None:

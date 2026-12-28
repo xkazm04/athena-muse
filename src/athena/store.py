@@ -51,6 +51,13 @@ CREATE TABLE IF NOT EXISTS memory_trash (
   by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT, at INTEGER NOT NULL, deleted TEXT NOT NULL,
   until TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS memory_trash_space ON memory_trash (space_id, until);
+CREATE TABLE IF NOT EXISTS memory_was (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, text TEXT NOT NULL, space_id TEXT NOT NULL, created TEXT NOT NULL,
+  by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT, read TEXT, personal INTEGER, about TEXT,
+  always INTEGER, at INTEGER NOT NULL, now_id TEXT NOT NULL, ended TEXT NOT NULL, ended_by TEXT NOT NULL,
+  ended_turn TEXT, did TEXT);
+CREATE INDEX IF NOT EXISTS memory_was_now ON memory_was (now_id);
+CREATE INDEX IF NOT EXISTS memory_was_space ON memory_was (space_id);
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memory_marks (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
@@ -256,6 +263,9 @@ CREATE TABLE IF NOT EXISTS buildups (
   id TEXT PRIMARY KEY, space_id TEXT, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS buildups_space ON buildups (space_id);
+CREATE TABLE IF NOT EXISTS space_reads (
+  space_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, label TEXT NOT NULL, signed TEXT NOT NULL,
+  gone TEXT, PRIMARY KEY (space_id, kind, ref));
 CREATE TABLE IF NOT EXISTS workspaces (
   space_id TEXT PRIMARY KEY, buildup_id TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS develop_state (
@@ -359,6 +369,10 @@ LINK_TABLES = ("link_uses",)
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
 
+#: What the person signed that Athena may read in a project, one row for each source, and when they took it
+#: back (ADR 0139): erased with the space.
+READ_TABLES = ("space_reads",)
+
 #: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
 #: so what was spent stays true, under no project and without its tag or error. Never a project's id.
 ERASED_SPACE = "erased"
@@ -454,6 +468,10 @@ TWIN_TABLES = (
 # Columns added after a table first shipped: (table, column, type). `CREATE TABLE IF NOT EXISTS` leaves
 # an older table as it was, so migrate() adds each one that is missing.
 _ADDED = (
+    ("files", "reading", "TEXT"),  # ADR 0139: how far she has read it; NULL when nobody asked her to
+    ("files", "unread", "TEXT"),  # what she could not read of it, as phrases
+    ("files", "ask", "TEXT"),  # the card that asks whether an engine may look at its pictures
+    ("files", "days", "TEXT"),  # how its days with slashes are read (`FileDays`)
     ("drafts", "expected", "TEXT"),
     ("drafts", "views", "TEXT"),
     ("drafts", "ask", "TEXT"),
@@ -527,6 +545,11 @@ _ADDED = (
     ("memory", "about", "TEXT"),  # the project a core exchange was about, which recalls it
     ("memory_trash", "personal", "INTEGER"),
     ("memory_trash", "about", "TEXT"),
+    # ADR 0137: 1 on a fact that is before her in every turn it reaches; NULL is not
+    ("memory", "always", "INTEGER"),
+    ("memory_trash", "always", "INTEGER"),
+    ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
+    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
@@ -546,6 +569,8 @@ _LATE = (
     f"CREATE INDEX IF NOT EXISTS records_open ON records (space_id, kind, key, rev) WHERE {RECORD_OPEN}",
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
+    # the few facts every turn is given whole
+    "CREATE INDEX IF NOT EXISTS memory_always ON memory (space_id) WHERE always = 1",
     "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
     "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )

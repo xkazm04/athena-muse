@@ -155,7 +155,6 @@ def test_what_stands_as_said_was_said(daemon: Daemon) -> None:
     assert all(talk in words for _, words, _ in fake.sent)
 
 
-@waits("W1.8", "a file is kept and nobody reads it")
 def test_a_file_they_brought_is_read(disk: Daemon) -> None:
     window = TestClient(create_app(disk, token=TOKEN), headers={"Authorization": f"Bearer {TOKEN}"})
     files = f"/spaces/{project(disk)}/files"

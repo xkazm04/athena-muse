@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import EngineId, ErrorWord, Phrase
-from athena.contracts.trust import CATALOG, ActionName, Card
+from athena.contracts.trust import CATALOG, ActionName, Card, KeptMemory
 
 # --- the turn stream (NDJSON, one object per line) ------------------------------------------------
 
@@ -36,6 +36,7 @@ class ToolEvent(TurnStamp):
     name: ActionName
     label: str
     # `class` is a Python keyword; the wire key is "class" (see tool_event()).
+    memory: NotRequired[KeptMemory]  # `remember`: what it kept, to be taken back with one press
 
 
 class CardEvent(TurnStamp):
@@ -56,6 +57,7 @@ class ErrorEvent(TurnStamp):
     reason_code: NotRequired[Phrase]
 
 
-def tool_event(name: ActionName, label: str) -> dict[str, Any]:
-    """The tool line of a turn stream: `{type, name, label, class}`."""
-    return {"type": "tool", "name": name, "label": label, "class": CATALOG[name]}
+def tool_event(name: ActionName, label: str, memory: KeptMemory | None = None) -> dict[str, Any]:
+    """The tool line of a turn stream: `{type, name, label, class}`, with `memory` on one that kept a fact."""
+    event: dict[str, Any] = {"type": "tool", "name": name, "label": label, "class": CATALOG[name]}
+    return event if memory is None else {**event, "memory": memory}

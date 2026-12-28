@@ -10,6 +10,7 @@ import {
   type AppEvent,
   type Card,
   type EngineStatus,
+  type KeptMemory,
   type ShownBlocks,
   type SpaceSummary,
   type Turn,
@@ -38,7 +39,8 @@ async function paintLook(): Promise<void> {
  *  count while the turn streams, absent on parts stored before moments were kept. */
 export type LivePart =
   | { kind: "text"; text: string; marks: number[]; at?: number }
-  | { kind: "tool"; name: string; label: string; at?: number }
+  /** `memory`: what her `remember` kept (ADR 0137). */
+  | { kind: "tool"; name: string; label: string; memory?: KeptMemory; at?: number }
   | { kind: "card"; id: string; at?: number }
   /** Report parts she showed (ADR 0022), with the figures the daemon computed then. */
   | { kind: "blocks"; shown: ShownBlocks; at?: number }
@@ -71,7 +73,7 @@ export function addPart(parts: LivePart[], p: TurnPart): LivePart[] {
       return appendText(parts, p.text, p.at_ms);
     case "tool":
       // A gated action shows as its card, which follows; a line too would say it twice.
-      return p.class === "auto" ? [...parts, { kind: "tool", name: p.name, label: p.label, ...moment(p.at_ms) }] : parts;
+      return p.class === "auto" ? [...parts, { kind: "tool", name: p.name, label: p.label, ...(p.memory ? { memory: p.memory } : {}), ...moment(p.at_ms) }] : parts;
     case "card":
       return [...parts, { kind: "card", id: p.card_id, ...moment(p.at_ms) }];
     case "blocks":
@@ -303,7 +305,7 @@ export const useHer = create<HerState>()((set, get) => {
               case "tool":
                 patch((l) => ({
                   ...l,
-                  parts: addPart(l.parts, { kind: "tool", name: e.name, label: e.label, class: e.class, at_ms: at() }),
+                  parts: addPart(l.parts, { kind: "tool", name: e.name, label: e.label, class: e.class, memory: e.memory, at_ms: at() }),
                 }));
                 break;
               case "card":

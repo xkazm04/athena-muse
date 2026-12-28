@@ -55,9 +55,12 @@ def test_a_settled_turn_keeps_its_parts_in_the_order_they_streamed(daemon: Daemo
     # each part keeps its moment (ADR 0024, timed in test_turn_moments.py); the shape is the rest
     moments = [p.pop("at_ms") for p in athena["parts"]]
     assert all(isinstance(m, int) for m in moments) and moments == sorted(moments)
+    (fact,) = daemon.memory.kept(space)
+    kept = {"id": fact["id"], "line": "Taxes are due in April", "space_id": space}
+    label = "Remembered: Taxes are due in April"
     assert athena["parts"] == [
         {"kind": "text", "text": "Let me note it."},
-        {"kind": "tool", "name": "remember", "label": "Remembered: Taxes are due in April", "class": "auto"},
+        {"kind": "tool", "name": "remember", "label": label, "class": "auto", "memory": kept},
         {"kind": "text", "text": "Noted. "},
         {
             "kind": "tool",

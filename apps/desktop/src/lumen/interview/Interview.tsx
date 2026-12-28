@@ -4,7 +4,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import { BUILDUP_SENTENCE_MAX, type BuildUp } from "../../lib/contract";
+import { BUILDUP_SENTENCE_MAX, CORE, type BuildUp } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
@@ -35,6 +35,21 @@ const LINE = 0.46;
 /** What she asks is read out where the person has turned her voice on; the words stand there either way. */
 function aloud(step: Step | null): void {
   if (step && canRead()) void say([step.says, step.ask].filter(Boolean).join(" "));
+}
+
+/** What she always holds to for this person (Memory's page), read when the paper is laid down. */
+function useStanding(on: boolean, project?: string): readonly string[] {
+  const [lines, setLines] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    void api
+      .memory(project ?? CORE, "fact", 1)
+      .then((page) => live && setLines((page.standing ?? []).map((r) => r.line)))
+      .catch(() => {}); // the paper stands without it
+    return () => void (live = false);
+  }, [on, project]);
+  return lines;
 }
 
 interface TalkingProps {
@@ -75,6 +90,7 @@ export function Interview({ b, onGone }: { b: BuildUp; onGone?: () => void }) {
   // the talk is put up anew when they go back to an answer, or when she has one more question
   const [round, setRound] = useState<{ n: number; again: string | null }>({ n: 0, again: null });
   const [over, setOver] = useState(!!b.plan && !b.current);
+  const standing = useStanding(over, b.grows);
   const [told, setTold] = useState(false);
   const [asks, setAsks] = useState<string | null>(null);
   const [line, setLine] = useState(LINE);
@@ -113,7 +129,7 @@ export function Interview({ b, onGone }: { b: BuildUp; onGone?: () => void }) {
   const whole = told ? (
     <Told b={b} onAgain={go} onClose={() => setTold(false)} />
   ) : over ? (
-    <Paper b={b} refused={refused} onSign={onSign} onAsk={() => go(null)} onAll={() => setTold(true)} leave={leave} />
+    <Paper b={b} standing={standing} refused={refused} onSign={onSign} onAsk={() => go(null)} onAll={() => setTold(true)} leave={leave} />
   ) : null;
 
   return (

@@ -49,6 +49,8 @@ ROUTES = {
     "space_pending": "/spaces/{id}/pending",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
+    "memory_always": "/spaces/{id}/memory/{mem_id}/always",
+    "memory_undo": "/spaces/{id}/memory/{mem_id}/undo",
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
     "settings_memory": "/settings/memory",
@@ -103,6 +105,9 @@ ROUTES = {
     "space_files": "/spaces/{id}/files",
     # ADR 0098: one file's bytes, as it was kept, with its media type (a build-up's material shows it)
     "space_file": "/spaces/{id}/files/{file_id}",
+    # ADR 0139: what was read of a file and where each part stands; POST reads it, or reads it again
+    "space_file_read": "/spaces/{id}/files/{file_id}/read",
+    "space_reads": "/spaces/{id}/reads",  # ADR 0139: what she may read here; DELETE takes one back
     "space_sites": "/spaces/{id}/sites",
     "space_apps": "/spaces/{id}/apps",
     "space_app": "/spaces/{id}/apps/{app_id}",

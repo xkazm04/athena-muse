@@ -325,11 +325,11 @@ def test_inside_a_project_for_is_ignored(daemon: Daemon) -> None:
         for name in ("me", "everywhere", "Garden", "Zebra"):
             call = ToolCall("r1", "remember", {"text": f"fact for {name}", "for": name})
             done = turn.dispatch(daemon, relay, call, source=source)
-            assert done.result == "Kept." and done.events[0]["label"].startswith("Remembered: ")
+            assert done.result.startswith("Kept as [") and done.events[0]["label"].startswith("Remembered: ")
         old = daemon.memory.kept(relay)[0]["id"]
         call = ToolCall("r2", "remember", {"text": "new words", "for": "Garden", "replaces": old})
         done = turn.dispatch(daemon, relay, call, source=source)
-        assert done.card is not None and done.card["args"]["replaces"] == old
+        assert done.card is None and "as what held until now" in done.result
     assert {r["space_id"] for r in daemon.store.query("SELECT space_id FROM memory")} == {relay}
     assert daemon.memory.counts(garden)["facts"] == 0
     assert not [r for r in daemon.memory.kept(relay) if "personal" in r]
@@ -381,9 +381,10 @@ def test_a_fact_that_takes_the_place_of_another_reaches_no_further(signing: Daem
 
         assert replace(mine, **{"for": "everywhere"}).result == turn.OLD_REACH
         assert replace(ours, **{"for": "me"}).result == turn.OLD_REACH
-        cards = [replace(mine), replace(ours, **{"for": "everywhere"})]
-    for done in cards:
-        signing.gate.resolve(done.card["id"], "approve")
+        assert replace(mine).card is None
+        turn.dispatch(signing, "", ToolCall("c1", "no_such_tool", {}), source=source)
+        waits = replace(ours, **{"for": "everywhere"}).card
+    signing.gate.resolve(waits["id"], "approve")
     rows = {"personal" in r for r in signing.memory.kept("")}
     assert rows == {True, False} and signing.memory.counts("")["facts"] == 2
 

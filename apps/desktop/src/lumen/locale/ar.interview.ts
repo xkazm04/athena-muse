@@ -34,6 +34,7 @@ export const interview = {
   "interview.paper.counts": "كيف يُحسب",
   "interview.paper.keeps": "ما أحتفظ به",
   "interview.paper.reads": "ما يجوز لي قراءته",
+  "interview.paper.always": "ما ألتزم به دائمًا",
   "interview.paper.waits": "ما ينتظر توقيعك دائمًا",
   "interview.paper.outside": "كل ما قد يغيّر شيئًا خارج هذا المشروع",
   "interview.paper.readings": "كيف فهمت كلماتك",

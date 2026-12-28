@@ -32,6 +32,7 @@ LINGER_S = 2.0
 _CHUNK = 65536
 _CREATE_SUSPENDED = 0x00000004
 _KILL_ON_JOB_CLOSE = 0x00002000
+_PROCESS_MEMORY = 0x00000100
 _EXTENDED_LIMITS = 9  # JobObjectExtendedLimitInformation
 
 
@@ -74,9 +75,11 @@ class Program:
         output: bool = True,
         shell: bool = False,
         keep: int = 0,
+        memory: int = 0,
     ) -> None:
         """`errors` receives stderr (dropped when None); `output` False drops stdout too. `keep` instead
-        holds that many of the last bytes of both, for `printed`. Raises OSError when it could not be
+        holds that many of the last bytes of both, for `printed`. `memory`: the bytes each of its processes
+        may have, on Windows; elsewhere the program sets its own limit. Raises OSError when it could not be
         started."""
         flags = 0
         if sys.platform == "win32":
@@ -105,7 +108,7 @@ class Program:
         self._kept = bytearray()
         self._reader: threading.Thread | None = None
         if sys.platform == "win32":
-            self._hold()
+            self._hold(memory)
         if stdin is not None:
             # On its own thread: a program that does not read would otherwise hold the run before it is
             # watched.
@@ -134,7 +137,7 @@ class Program:
             self._proc.stdin.write(words)
             self._proc.stdin.close()
 
-    def _hold(self) -> None:
+    def _hold(self, memory: int) -> None:
         """Puts the suspended process in a job that dies with its handle, then lets it run."""
         if sys.platform != "win32":
             return
@@ -147,7 +150,8 @@ class Program:
             ctypes.c_uint32,
         ]
         limits = _Extended()
-        limits.BasicLimitInformation.LimitFlags = _KILL_ON_JOB_CLOSE
+        limits.BasicLimitInformation.LimitFlags = _KILL_ON_JOB_CLOSE | (_PROCESS_MEMORY if memory else 0)
+        limits.ProcessMemoryLimit = memory
         if self._job._handle is not None:
             kernel32.SetInformationJobObject(
                 self._job._handle, _EXTENDED_LIMITS, ctypes.byref(limits), ctypes.sizeof(limits)

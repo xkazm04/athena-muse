@@ -10,6 +10,7 @@ import { said, titleOf } from "../locale/said";
 import { t, wordsDir } from "../locale/t";
 import { stepOf } from "../places/Book";
 import { day } from "../places/load";
+import { Remembered } from "../places/Remembered";
 import { Go, Hue, openProject, Refusal } from "../places/parts";
 import { Icon } from "../shell/parts";
 import { openSheet } from "../shell/state";
@@ -21,7 +22,7 @@ import { useTalk, type TalkPart } from "./live";
 import type { Said } from "./model";
 import { begin, loadTalk, usePartner } from "./store";
 
-const isStep = (p: TalkPart) => p.kind === "tool" || p.kind === "blocks" || p.kind === "unknown";
+const isStep = (p: TalkPart) => (p.kind === "tool" && !p.memory) || p.kind === "blocks" || p.kind === "unknown";
 
 /** The parts with the steps that follow one another as one run. */
 function runs(parts: readonly TalkPart[]): (TalkPart | TalkPart[])[] {
@@ -83,6 +84,8 @@ function Piece({ part, replyId, writing, running }: { part: TalkPart; replyId: s
           <Prose text={part.text} live={writing} marks={part.marks} className="lm-tk-prose" />
         </div>
       ) : null;
+    case "tool":
+      return part.memory ? <Remembered memory={part.memory} /> : null; // other steps are drawn as runs
     case "card":
       return <CardLine id={part.id} />;
     case "begin":

@@ -58,7 +58,7 @@ const partOf = (e: TurnEvent): TurnPart | null => {
     case "text":
       return { kind: "text", text: e.delta };
     case "tool":
-      return { kind: "tool", name: e.name, label: e.label, class: e.class };
+      return { kind: "tool", name: e.name, label: e.label, class: e.class, memory: e.memory };
     case "card":
       return { kind: "card", card_id: e.card.id };
     case "blocks":

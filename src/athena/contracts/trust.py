@@ -9,6 +9,8 @@ from athena.contracts.base import AnswerSource, EngineId, ErrorBody, FactSuggest
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
 MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
+#: Characters of the facts that always hold, in core and in each project (ADR 0137)
+ALWAYS_ROOM = 2000
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
@@ -24,7 +26,7 @@ CONFLICTS_LISTED = 200  # memory conflicts with a paired device one read lists, 
 MemoryKind = Literal["episode", "fact"]
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 #: How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found.
-RecallHow = Literal["kept", "found"]
+RecallHow = Literal["always", "kept", "found"]
 #: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
 MarkWhy = Literal["deleted", "corrected"]
 ActionClass = Literal["auto", "gated"]
@@ -108,6 +110,7 @@ ActionName = Literal[
     "schedule_fetch",
     "goal_done",
     "site_trust",
+    "source_read",
     "look_into",
     "search_projects",
     "hand_over",
@@ -201,6 +204,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
+    # Letting her read a source this project has no signature for (ADR 0139). Filed by the daemon when
+    # something asks to read it, never offered as a tool.
+    "source_read": "gated",
     # The conversation outside any project (ADR 0119). A look at a project answers at once and changes
     # nothing; `begin` only shows a button. A task goes over to a project once the person signs it, and
     # runs there under that project's own rules.
@@ -237,6 +243,71 @@ class MemoryRow(TypedDict):
     personal: NotRequired[Literal[True]]
     #: ADR 0119: the project a core exchange was about, which recalls it too. Omitted when none.
     about: NotRequired[str]
+    #: ADR 0137: it is before her in every turn it reaches. Omitted on any other.
+    always: NotRequired[Literal[True]]
+    #: What held right before it; on a page of facts only, omitted when nothing did.
+    was: NotRequired[MemoryWas]
+
+
+class MemoryWas(TypedDict):
+    """What a fact took the place of (ADR 0137): its words on one line, and from when until when they
+    held."""
+
+    line: str
+    since: str
+    until: str
+
+
+#: Why a fact takes the place of another: it `changed`, and the old one is kept as what held until then, or
+#: the old one `was_wrong`, and is deleted.
+MemoryBecause = Literal["changed", "was_wrong"]
+
+
+class AlwaysRoom(TypedDict):
+    """The characters that the facts holding always in one space take, and how many they may."""
+
+    used: int
+    of: int
+
+
+class MemoryHoldBody(TypedDict):
+    """POST /spaces/{id}/memory/{mem_id}/always: pin a fact so that it always holds, or take the pin off. With
+    no room for it the answer is 400 and it stays a plain fact."""
+
+    on: bool
+
+
+class KeptWas(TypedDict):
+    id: str
+    line: str
+
+
+class KeptMemory(TypedDict):
+    """What one `remember` of hers did, on its line in the reply (ADR 0137): the fact, where it is kept,
+    and the one it took the place of. The window's Undo names both back (MemoryUndoBody)."""
+
+    id: str
+    line: str
+    space_id: str
+    personal: NotRequired[Literal[True]]
+    always: NotRequired[Literal[True]]
+    was: NotRequired[KeptWas]
+    undone: NotRequired[Literal[True]]  # the person took it back
+
+
+class MemoryUndoBody(TypedDict):
+    """POST /spaces/{id}/memory/{mem_id}/undo: `was` is the fact this one took the place of, when it did."""
+
+    was: NotRequired[str]
+
+
+class MemoryUndone(TypedDict):
+    """`undone` is false when it had been taken back already; `row` is the older fact, standing again. 409
+    when the fact was changed, moved, replaced or forgotten since."""
+
+    id: str
+    undone: bool
+    row: NotRequired[MemoryRow]
 
 
 class MemoryConflict(TypedDict):
@@ -265,6 +336,10 @@ class MemoryPage(TypedDict):
     rows: list[MemoryRow]
     showing: int
     total: int
+    #: With facts only (ADR 0137): every fact that always holds here, core's too, however old, and the room
+    #: this space's own take.
+    standing: NotRequired[list[MemoryRow]]
+    room: NotRequired[AlwaysRoom]
 
 
 class KeepItem(TypedDict):

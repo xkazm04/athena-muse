@@ -45,6 +45,7 @@ from athena.copies import Unopened
 from athena.develop import routes as routes_develop
 from athena.engine import Engine
 from athena.errors import ApiError
+from athena.intake import routes as routes_intake
 from athena.keys import KeyStore
 from athena.lab import routes as routes_lab
 from athena.links import routes as routes_links
@@ -128,6 +129,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_twins.routes(daemon),
         *routes_connectors.routes(daemon),
         *routes_browser.routes(daemon),
+        *routes_intake.routes(daemon),  # what a project may read
         *routes_mcp.routes(daemon),
         *routes_agents.routes(daemon),
         *routes_records.routes(daemon),
@@ -188,6 +190,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
         await asyncio.to_thread(daemon.voice.start)
+        await asyncio.to_thread(daemon.intake.start, daemon)  # files that still waited to be read
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -225,6 +228,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.app_clients.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

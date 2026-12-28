@@ -78,6 +78,7 @@ beforeEach(() => {
   resetSession();
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   fake = wireEngine(new FakeEngine({ talk: true, plans: [PLAN], sentences: [SAID] }));
 });
 afterEach(() => {
@@ -119,6 +120,13 @@ describe("the talk", () => {
     await press("That is enough");
     expect(api.decideTheRest).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("region", { name: "What you sign" })).toBeTruthy();
+  });
+
+  it("says on the paper what she always holds to for this person", async () => {
+    vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0, standing: [{ id: "m1", line: "Never on a Sunday" }] } as never);
+    await asked();
+    await press("That is enough");
+    expect(screen.getByText("Never on a Sunday")).toBeTruthy();
   });
 
   it("finds the same question again, and asks nothing twice", async () => {
@@ -241,7 +249,8 @@ describe("a question as a step of the talk", () => {
     const of = (k: string) => parts.find((p) => p.key === `interview.paper.${k}`)?.lines;
     expect(of("told")).toEqual(["Pupils: 19"]);
     expect(of("counts")).toEqual(["2 lessons at 32 make 64.", "Open is what is owed less what came in."]);
-    expect(of("waits")).toEqual(["Sending a reminder", "Nothing on Sundays", "Whatever would change something outside this project"]);
+    expect(of("waits")).toEqual(["Sending a reminder", "Whatever would change something outside this project"]);
+    expect(of("always")).toEqual(["Nothing on Sundays"]);
     expect(of("open")).toEqual(["Usual in lessons: a month's notice.", "Who is ill"]);
   });
 });

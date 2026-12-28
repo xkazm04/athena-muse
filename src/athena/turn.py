@@ -24,7 +24,19 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, briefs, clock, language, manner, person, regions, spoken, taint, told
+from athena import (
+    admission,
+    briefs,
+    clock,
+    language,
+    manner,
+    memory_frame,
+    person,
+    regions,
+    spoken,
+    taint,
+    told,
+)
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -33,8 +45,10 @@ from athena.browser.actions import Dispatched
 from athena.buildup import decided as decisions
 from athena.clock import mint
 from athena.codes import Said, said, sentence
+from athena.connectors._fence import shut
 from athena.contracts import (
     AGENT_NOTE_MAX,
+    ALWAYS_ROOM,
     APP_LABEL_MAX,
     APPS_MAX,
     BRIEF_MAX,
@@ -47,13 +61,15 @@ from athena.contracts import (
     AppNew,
     BeginPart,
     Card,
+    KeptMemory,
+    MemoryBecause,
     MemoryBy,
     MemoryRow,
     OutlinePart,
     RecalledItem,
-    RecallHow,
     Role,
     Surface,
+    ToolPart,
     Turn,
     TurnPart,
     tool_event,
@@ -61,7 +77,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
-from athena.memory import CUT, CUT_ASK, Source, memory_sha
+from athena.memory import CUT, Kept, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -89,6 +105,12 @@ AGENT_LEASE_S = 420.0
 AGENT_LEASE_MARGIN_S = 120.0
 #: How often a turn a connected app asked for looks whether the person disconnected the app.
 ENDED_POLL_S = 0.25
+#: An exchange as memory keeps it: so much of the person's words, and of hers the beginning and the end.
+PERSON_PART_MAX = 1500
+HER_HEAD = 500
+HER_TAIL = 700
+LEFT_OUT = " … [left out] … "
+#: What it kept of each before (ADR 0137).
 EPISODE_PART_MAX = 600
 
 #: What holds in every turn. How she speaks (length, warmth, challenge, check-ins) is the person's
@@ -98,7 +120,12 @@ LAW = (
     "Some actions change things (a project's brief, its apps, what you keep in memory). "
     "Those marked as needing a signature only take effect after the person signs the card you file; "
     "until then say they are waiting, and never claim you did something a card is still waiting on. "
-    "Use memory only from the sections below; do not invent what you remember."
+    "Use memory only from the sections below; do not invent what you remember. "
+    # ADR 0137: she followed a wish in her answer and kept it in 13 of 24 cases (scripts/proving/keeps.py)
+    "What the person tells you about how they want things done, or about what must never happen or "
+    "be forgotten, is for every time from now on, unless they say that it is for this once: beside "
+    "doing it now, keep it with `remember` and `always` in the same turn, without asking. Doing it "
+    "once is not enough: next time you only know what was kept."
 )
 
 
@@ -121,18 +148,44 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
     "recall": _tool(
         "recall", "Search what you remember for this person.", {"query": "What to look for"}, ["query"]
     ),
-    "remember": _tool(
-        "remember",
-        "Keep one short fact for later. Runs at once, unless this turn read a page, an app's answer or "
-        "the project's records, or the call comes from outside Athena's own turn: then it files a card "
-        "the person signs before anything is kept. With `replaces` it always files that card, since the "
-        "old fact is removed.",
-        {
-            "text": "The fact, in one plain sentence",
-            "replaces": "Optional: the id of a kept fact you were shown that this one takes the place of",
+    "remember": {
+        "type": "function",
+        "function": {
+            "name": "remember",
+            "description": "Keep one short fact for later. It is kept at once, and the person can take it "
+            "back with one press; but when this turn read a page, an app's answer or the project's records, "
+            "or the call comes from outside Athena's own turn, it files a card the person signs first. When "
+            "something the person told you is different now, keep the new fact with `replaces`, so the old "
+            "one is never told as current again.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string", "description": "The fact, in one plain sentence"},
+                    "always": {
+                        "type": "boolean",
+                        "description": "true only for how the person wants things done from now on (never "
+                        "before ten, always in Czech, no photographs of children) and for what must never be "
+                        "forgotten here (an allergy): it then stands before you in every conversation it "
+                        "reaches, and there is little room. Left out or false for any plain fact: a date, a "
+                        "price, a name, a plan",
+                    },
+                    "replaces": {
+                        "type": "string",
+                        "description": "Optional: the id of the kept fact you were shown that this one takes "
+                        "the place of",
+                    },
+                    "because": {
+                        "type": "string",
+                        "enum": ["changed", "was_wrong"],
+                        "description": "Only with `replaces`. changed: the old one was true until now, "
+                        "and is kept as the past. was_wrong: it was never true, and is deleted. Left out: "
+                        "changed",
+                    },
+                },
+                "required": ["text"],
+            },
         },
-        ["text"],
-    ),
+    },
     "forget": _tool(
         "forget",
         "Delete one kept memory by its id. Needs the person's signature.",
@@ -292,7 +345,16 @@ def run_turn(
 
 
 def _episode(text: str, reply: str) -> str:
-    """One exchange as memory keeps it."""
+    """One exchange as memory keeps it: the person's words, and how her reply begins and ends, since what was
+    agreed stands at its end."""
+    if len(reply) > HER_HEAD + HER_TAIL + len(LEFT_OUT):
+        reply = f"{reply[:HER_HEAD].rstrip()}{LEFT_OUT}{reply[-HER_TAIL:].lstrip()}"
+    return f"Person: {text[:PERSON_PART_MAX]}\nAthena: {reply}"
+
+
+def _episode_before(text: str, reply: str) -> str:
+    """The same as exchanges were kept before: the beginning of each. They are recognised for as long as they
+    are kept."""
     return f"Person: {text[:EPISODE_PART_MAX]}\nAthena: {reply[:EPISODE_PART_MAX]}"
 
 
@@ -305,30 +367,13 @@ def _sent(history: list[Turn]) -> list[str]:
         if t["role"] != "athena":  # an app's exchange is not kept in memory, so it is no episode
             asked = t["text"] if t["role"] == "person" else None
         elif asked is not None and "stopped" not in t:  # nor is a reply that was cut off
-            out.append(_episode(asked, t["text"]))
+            out += dict.fromkeys((_episode(asked, t["text"]), _episode_before(asked, t["text"])))
     return out
-
-
-def _item(row: MemoryRow, how: RecallHow) -> RecalledItem:
-    item: RecalledItem = {
-        "id": row["id"],
-        "line": row["line"],
-        "kind": row["kind"],
-        "space_id": row["space_id"],
-        "how": how,
-    }
-    if "by" in row:
-        item["by"] = row["by"]
-    return item
 
 
 def _memory_chars(daemon: Daemon) -> int:
     """How many characters of memory one turn, or one `recall`, is given (a setting)."""
     return int(Params(daemon.settings).number("memory_frame_chars"))
-
-
-#: Said once above the memories: each line carries its day.
-NEWER_HOLDS = "Each memory below says the day it was kept; where two disagree, the newer one holds."
 
 
 def _frame(
@@ -342,9 +387,9 @@ def _frame(
     talk: partner.Talk | None = None,
 ) -> tuple[str, list[RecalledItem]]:
     """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
-    not in them; the next one takes its place. A turn a connected app asked for holds the project's own
-    memory only: the app reaches projects by name, and core is none of them. `aloud` is the section
-    asking for her spoken line (`spoken.section`), given while speaking is on."""
+    not in them; the next one takes its place (`memory_frame`). A turn a connected app asked for holds the
+    project's own memory only: the app reaches projects by name, and core is none of them. `aloud` is the
+    section asking for her spoken line (`spoken.section`), given while speaking is on."""
     parts = [LAW, manner.instructions(daemon.settings.manner(), talk=talk is not None)]
     # ADR 0110: whom she talks with; an app that asks is not that person
     if by_app is None and (called := person.line(daemon.settings)) is not None:
@@ -353,7 +398,6 @@ def _frame(
         parts.append(words)
     if aloud is not None:  # voicelines: what she says aloud follows the talking tone
         parts.append(aloud)
-    kept = daemon.memory.kept(space_id, skip=hidden)
     if space_id != "":
         space = daemon.spaces.get(space_id)
         parts.append(f"## Project: {space['name']}")
@@ -373,22 +417,16 @@ def _frame(
             said = {"signed_in": "signed in", "signed_out": "not signed in", "unknown": "not checked yet"}
             listed = [f"{urlsplit(s['origin']).netloc} ({said[s['access']]})" for s in sites]
             parts.append("Sites your browser opens on its own here: " + ", ".join(listed))
-    kept_ids = {r["id"] for r in kept}
-    # a fact already kept above uses none of the places recall has
-    recalled = daemon.memory.recall(
-        space_id, text, exclude=_sent(history), skip=hidden | kept_ids, core=by_app is None
+    held = memory_frame.held(
+        daemon.memory,
+        space_id,
+        text,
+        _memory_chars(daemon),
+        said=_sent(history),
+        hidden=hidden,
+        core=by_app is None,
     )
-    entries = daemon.memory.entries((*kept, *recalled), _memory_chars(daemon), CUT_ASK)
-    if entries:
-        parts.append(NEWER_HOLDS)
-    if kept:
-        parts.append("### Kept for this project" if space_id else "### Kept")
-        parts.extend(entries[: len(kept)])
-    if recalled:
-        parts.append("### From memory")
-        parts.extend(entries[len(kept) :])
-    items = [_item(r, "kept") for r in kept] + [_item(r, "found") for r in recalled]
-    return "\n\n".join(parts), items
+    return "\n\n".join([*parts, *held.sections]), held.items
 
 
 #: How a turn a connected app asked for is told whose words it answers.
@@ -407,8 +445,7 @@ APPS_ASKED = (
 
 def _asked_by_app(who: str, text: str) -> str:
     """A connected app's question as her model reads it: fenced, under the app's name."""
-    words = text.replace("<<<", "<< <").replace(">>>", "> >>")
-    return f"{who} (a connected app, not the person) asks:\n<<<\n{words}\n>>>"
+    return f"{who} (a connected app, not the person) asks:\n<<<\n{shut(text)}\n>>>"
 
 
 #: How a reply that did not finish reads in her history (ADR NEXT-v), by who ended it.
@@ -468,7 +505,7 @@ def _framed(
     history = _history(daemon, space_id, who, talk is not None)
     system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud, talk)
     if talk is not None:
-        system += "\n\n" + partner.frame(daemon, talk)
+        system += "\n\n" + partner.frame(daemon, talk, text)
     if who is not None:
         system += "\n\n" + APP_ASKS.format(who=who)
     elif names := daemon.conversation.asked_by(space_id, max(HISTORY_TURNS, len(history))):
@@ -759,15 +796,16 @@ class _Parts:
             else:
                 self.parts.append({"kind": "text", "text": delta, "at_ms": self.elapsed()})
         elif kind == "tool":
-            self.parts.append(
-                {
-                    "kind": "tool",
-                    "name": event["name"],
-                    "label": event["label"],
-                    "class": event["class"],
-                    "at_ms": self.elapsed(),
-                }
-            )
+            line: ToolPart = {
+                "kind": "tool",
+                "name": event["name"],
+                "label": event["label"],
+                "class": event["class"],
+                "at_ms": self.elapsed(),
+            }
+            if "memory" in event:
+                line["memory"] = event["memory"]
+            self.parts.append(line)
         elif kind == "card":
             self.parts.append({"kind": "card", "card_id": event["card"]["id"], "at_ms": self.elapsed()})
         elif kind == "blocks":  # kept with the figures they showed then (ADR 0022)
@@ -1341,9 +1379,17 @@ def _run_auto(
         # Asked for outright, so nothing the history holds is left out, only what the person left
         # out of this turn (ADR 0048); the ids are what `forget` takes.
         query = str(call.arguments.get("query", ""))
-        rows = daemon.memory.recall(space_id, query, skip=hidden, core=core, outsider=not _hers(source, core))
-        result = "\n".join(daemon.memory.entries(rows, _memory_chars(daemon), CUT)) or "Nothing found."
-        return Dispatched(result, [tool_event("recall", "Looked through memory")])
+        seen_by: dict[str, Any] = {"skip": hidden, "core": core, "outsider": not _hers(source, core)}
+        chars = _memory_chars(daemon)
+        rows = daemon.memory.recall(space_id, query, **seen_by)
+        # what held once has room of its own, a quarter: it never pushes out what holds now
+        past = daemon.memory.ended(space_id, query, chars // 4, **seen_by)
+        found = daemon.memory.entries(rows, chars - sum(map(len, past)), CUT)
+        if past:
+            found += [PAST_SAID, *past]
+        return Dispatched(
+            "\n".join(found) or "Nothing found.", [tool_event("recall", "Looked through memory")]
+        )
     if call.name != "remember":  # an AUTO action this turn did not offer (the stage's sketch, ask)
         return Dispatched("That action is not offered here.", refused=True)
     fact = str(call.arguments.get("text", "")).strip()
@@ -1353,30 +1399,93 @@ def _run_auto(
     kept = _whose(daemon, space_id, call.arguments.get("for"), hers=_hers(source, core))
     if isinstance(kept, str):
         return Dispatched(kept, refused=True)
+    always = _flag(call.arguments.get("always"))
+    because: MemoryBecause = "was_wrong" if call.arguments.get("because") == "was_wrong" else "changed"
     if replaces := str(call.arguments.get("replaces") or "").strip():
-        # it removes a memory, so it never runs by itself: the card names both (ADR NEXT-E)
+        # from outside a project she replaces a fact in the one she names, as she keeps one there
+        there = kept.space_id if kept.name is not None else space_id
         try:
             # as `forget` refuses: only what this view sees
-            old = daemon.memory.seen(space_id, replaces, outsider=not _hers(source, core))
+            old = daemon.memory.seen(there, replaces, outsider=not _hers(source, core))
         except ApiError:
             return Dispatched("There is no such memory.", refused=True)
         if old["kind"] != "fact":
             return Dispatched("Only a fact can be replaced.", refused=True)
-        if old["space_id"] != space_id:
+        if old["space_id"] != there:
             return Dispatched(
                 "That is a core fact, replaced only in core. Keep the new one here without replaces.",
                 refused=True,
             )
         reach = (kept.space_id, kept.personal)
-        if space_id == "" and call.arguments.get("for") and reach != ("", "personal" in old):
+        if space_id == "" and call.arguments.get("for") and reach != (there, "personal" in old):
             return Dispatched(OLD_REACH, refused=True)
-        return _ask_to_keep(daemon, space_id, fact, source, read, replaces=old["id"])
+        if read is not None:
+            return _ask_to_keep(
+                daemon, space_id, fact, source, read, kept, replaces=old, because=because, always=always
+            )
+        done = daemon.memory.supersede(there, old["id"], fact, source=source, because=because, always=always)
+        if done.was is None:
+            return Dispatched(f"That is kept already, in these words, as [{old['id']}].")
+        where = replace(kept, personal="personal" in old) if space_id == "" else kept
+        return _remembered(daemon, space_id, where, done, because)
     if read is not None:
-        return _ask_to_keep(daemon, space_id, fact, source, read, kept)
-    daemon.memory.write_fact(kept.space_id, fact, source=source, personal=kept.personal)
-    _told(daemon, space_id, kept.space_id)
-    said_so = f"{kept.where}." if space_id == "" else "Kept."
-    return Dispatched(said_so, [tool_event("remember", f"{kept.where}: {_short(fact)}")])
+        return _ask_to_keep(daemon, space_id, fact, source, read, kept, always=always)
+    row = daemon.memory.write_fact(
+        kept.space_id, fact, source=source, personal=kept.personal, always=bool(always)
+    )
+    return _remembered(daemon, space_id, kept, Kept(row, full=bool(always) and "always" not in row))
+
+
+#: What stands above the facts that held once, in what `recall` answers.
+PAST_SAID = "These held once and do not any more. Never tell one as current:"
+
+
+def _flag(given: Any) -> bool | None:
+    """An argument that is true or false; None when it was left out. Some models write it as a word."""
+    if isinstance(given, bool):
+        return given
+    return {"true": True, "false": False}.get(str(given).strip().casefold())
+
+
+def _remembered(
+    daemon: Daemon, space_id: str, kept: _Kept, done: Kept, because: MemoryBecause = "changed"
+) -> Dispatched:
+    """A fact kept at once: what she is answered, with its id and what sounds like it and still stands, and
+    her line, which the person takes back with one press (ADR 0137)."""
+    row = done.row
+    _told(daemon, space_id, row["space_id"])
+    said_so = [f"{kept.where if space_id == '' else 'Kept'} as [{row['id']}]."]
+    if done.was is not None:
+        gone = "is kept as what held until now" if because == "changed" else "is deleted"
+        said_so.append(f"The old one, [{done.was['id']}], {gone}.")
+    if done.full:
+        said_so.append(NO_ROOM)
+    alike = daemon.memory.alike(row)
+    if kept.name is not None:  # words from outside in a project are not read from here (ADR 0064)
+        alike = [r for r in alike if "read" not in r]
+    if alike:
+        said_so += [ALIKE_SAID, *daemon.memory.whole(alike)]
+    memory: KeptMemory = {"id": row["id"], "line": row["line"], "space_id": row["space_id"]}
+    if "personal" in row:
+        memory["personal"] = True
+    if "always" in row:
+        memory["always"] = True
+    if done.was is not None:
+        memory["was"] = {"id": done.was["id"], "line": done.was["line"]}
+    label = f"{kept.where}: {_short(row['line'])}"
+    return Dispatched("\n".join(said_so), [tool_event("remember", label, memory)])
+
+
+#: Said when what was to hold always found no room.
+NO_ROOM = (
+    f"There was no room for it among what always holds there ({ALWAYS_ROOM} characters), so it is kept as "
+    "a plain fact. Tell the person so in one sentence: under Memory they can take the pin off another one."
+)
+NO_ROOM_SIGNED = "There was no room for it among what always holds, so it is a plain fact."
+ALIKE_SAID = (
+    "These sound like it and still stand. If one of them is not true any more, call remember again with the "
+    "same words and its id in `replaces`; the new fact is not kept twice:"
+)
 
 
 @dataclass(frozen=True)
@@ -1442,46 +1551,53 @@ def _ask_to_keep(
     space_id: str,
     fact: str,
     source: Source,
-    read: str | None,
-    kept: _Kept | None = None,
+    read: str,
+    kept: _Kept,
     *,
-    replaces: str | None = None,
+    replaces: MemoryRow | None = None,
+    because: MemoryBecause = "changed",
+    always: bool | None = None,
 ) -> Dispatched:
-    """A fact that waits for the person: a card they sign, nothing written. One from a turn that read
-    `read` from outside (ADR 0064), or one that takes the place of the fact `replaces`. The card keeps
-    who asked and from which turn, so the signed fact says so, and the old words whole, as they stood; and
-    whom the fact is for (`kept`), a project by its id, so no rename moves it (ADR 0119)."""
-    args: dict[str, Any] = {"text": fact, "by": source.by}
-    if kept is not None and kept.personal:
-        args["personal"] = True
-    elif kept is not None and kept.name is not None:
+    """A fact from a turn that read `read` from outside waits for the person (ADR 0064): a card they sign,
+    nothing written. The card keeps who asked and from which turn, so the signed fact says so; whom the fact
+    is for (`kept`), a project by its id, so no rename moves it (ADR 0119); whether it would hold always; and,
+    when it takes the place of the fact `replaces`, the old words whole, as they stood, and why."""
+    args: dict[str, Any] = {"text": fact, "by": source.by, "read": read}
+    if kept.name is not None:
         args["space_id"], args["name"] = kept.space_id, kept.name
-    if read is not None:
-        args["read"] = read
+    elif kept.personal and replaces is None:
+        args["personal"] = True
     if source.turn_id is not None:
         args["turn_id"] = source.turn_id
+    if always is not None:
+        args["always"] = always
     label: Said | str
+    new, unseen = _short(fact, ASKED_SHOWN), read in taint.UNSEEN
     if replaces is None:
-        assert read is not None
-        label = shown = taint.ask(_short(fact, ASKED_SHOWN), read)
+        if always:
+            asked = said("cards.always.unseen" if unseen else "cards.always", new=new, read=read)
+            label, shown = asked, asked.text
+        else:
+            label = shown = taint.ask(new, read)
         if "name" in args:  # what they sign writes into a project they are not in
-            label = shown = f"{label} It is kept in {args['name']}."
+            label = shown = f"{shown} It is kept in {args['name']}."
         why = f"{taint.why(read)}, so the fact is kept only once they sign"
     else:
-        old = daemon.memory.detail(space_id, replaces)["text"]
-        args["replaces"], args["replaces_sha"], args["old"] = replaces, memory_sha(old), old
-        words = {"old": _short(old, ASKED_SHOWN), "new": _short(fact, ASKED_SHOWN)}
-        if read is None:
-            label = said("cards.replace", **words)
-        else:
-            code = "cards.replace.unseen" if read in taint.UNSEEN else "cards.replace.read"
-            label = said(code, read=read, **words)
-        shown = said("cards.replaced", new=words["new"]).text  # the old words stay off the line
-        why = "it removes the old fact, so nothing changes until they sign"
+        old = daemon.memory.detail(replaces["space_id"], replaces["id"])["text"]
+        args |= {"replaces": replaces["id"], "replaces_sha": memory_sha(old), "old": old, "because": because}
+        stays = "always" in replaces if always is None else always
+        code = "cards.replace.always" if stays else "cards.replace"
+        code = f"{code}.{'unseen' if unseen else 'read'}"
+        label = said(code, old=_short(old, ASKED_SHOWN), new=new, read=read)
+        shown = said("cards.replaced", new=new).text  # the old words stay off the line
+        why = f"{taint.why(read)}, so nothing changes until they sign"
     card = daemon.gate.file(space_id, "remember", args, label)
     return Dispatched(
         f"Filed for the person to sign: {why}. Nothing is kept yet.",
-        [tool_event("remember", shown), {"type": "card", "card": card}],
+        [
+            tool_event("remember", shown),
+            {"type": "card", "card": card},
+        ],
         card,
     )
 
@@ -1508,19 +1624,26 @@ def _keep(daemon: Daemon, card: Card) -> str:
     with daemon.store.tx() as db:
         row = db.execute("SELECT space_id, text FROM memory WHERE id = ?", (old,)).fetchone()
         if row is not None:
-            if row["space_id"] != space_id or memory_sha(row["text"]) != args.get("replaces_sha"):
+            if row["space_id"] != kept_in or memory_sha(row["text"]) != args.get("replaces_sha"):
                 raise ApiError(
                     "bad_request", "The fact it replaces changed since this card was filed; decline it."
                 )
-            daemon.memory.replace(space_id, old, text, source=source)
+            # a card filed before it said why deletes the old one, as it said then
+            because: MemoryBecause = "changed" if args.get("because") == "changed" else "was_wrong"
+            always = args.get("always")
+            done = daemon.memory.supersede(kept_in, old, text, source=source, because=because, always=always)
+            full = done.full
         else:  # nothing replaced, or the old fact is gone already
             personal = args.get("personal") is True
-            daemon.memory.write_fact(kept_in, text, source=source, personal=personal)
+            always = args.get("always") is True
+            fresh = daemon.memory.write_fact(kept_in, text, source=source, personal=personal, always=always)
+            full = always and "always" not in fresh
         if old:  # signed, the old words are on no card (ADR NEXT-O)
             kept = {k: v for k, v in args.items() if k != "old"}
             daemon.gate.reword(card["id"], kept, said("cards.replaced", new=_short(text, ASKED_SHOWN)))
     _told(daemon, space_id, kept_in)
-    return "Replaced." if row is not None else "Kept."
+    kept_so = "Replaced." if row is not None else "Kept."
+    return f"{kept_so} {NO_ROOM_SIGNED}" if full else kept_so
 
 
 def _forget(daemon: Daemon, card: Card) -> str:
@@ -1576,6 +1699,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return handover.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
+    if card["action"] == "source_read":  # ADR 0139: a source this project had no signature for
+        return admission.sign(daemon, card)
     if card["action"] in browser.NAMES:
         return browser.execute(daemon, card)
     if card["action"] == "page_tell":  # a sentence to the page from a turn that read something from outside

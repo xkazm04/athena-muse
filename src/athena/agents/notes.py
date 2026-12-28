@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from athena.clock import mint, now_iso
+from athena.connectors._fence import shut
 from athena.contracts import AGENT_NOTE_MAX, AGENT_NOTES_LIST_MAX, AgentNote
 from athena.errors import ApiError
 from athena.store import Store
@@ -53,4 +54,4 @@ def fenced(notes: list[AgentNote]) -> str:
         return "No agent has left a note in this project yet."
     lines = [f"[{n['created']}] {n['label']}: {n['text']}" for n in notes]
     body = "\n".join(lines)
-    return f"{FENCE}:\n<<<\n{body}\n>>>"
+    return f"{FENCE}:\n<<<\n{shut(body)}\n>>>"

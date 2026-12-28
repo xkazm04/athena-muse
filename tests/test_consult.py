@@ -468,7 +468,7 @@ def test_a_seats_words_reach_athenas_next_call_fenced(
 
     def words(*args: Any) -> reading.Words:
         seen.append(args[-2])
-        return reading.Words(["letter"], "", (), {}, None)
+        return reading.Words(["letter"], "", (), {}, {}, None)
 
     monkeypatch.setattr(reading, "read_words", words)
     daemon.settings.set_engine("scripted")

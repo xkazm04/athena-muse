@@ -99,7 +99,8 @@ def test_a_turn_with_nothing_remembered_says_nothing_of_it(daemon: Daemon, space
 def test_a_memory_left_out_reaches_the_engine_nowhere_and_the_next_takes_its_place(
     daemon: Daemon, space: str
 ) -> None:
-    facts = [daemon.memory.add(space, f"Bed {n} holds tomatoes") for n in range(13)]  # one more than kept
+    daemon.settings.set("usage.memory_frame_chars", "2000")
+    facts = [daemon.memory.add(space, f"Bed {n:02d} holds " + "tomatoes " * 21) for n in range(12)]
     secret = daemon.memory.add(space, "The spare key is under the blue pot")
     episode = daemon.memory.append_episode(space, "Person: the key?\nAthena: under the blue pot")
     engine = Engine("Fine.")
@@ -109,7 +110,8 @@ def test_a_memory_left_out_reaches_the_engine_nowhere_and_the_next_takes_its_pla
     listed = {i["id"] for i in events[1]["items"]}
     assert secret["id"] not in listed and episode["id"] not in listed
     kept = [i["id"] for i in events[1]["items"] if i["how"] == "kept"]
-    assert len(kept) == 12 and facts[1]["id"] in kept  # the next fact took the left-out one's place
+    # six fit in two thirds of the room, the left-out one's place taken by the next; then three older ones
+    assert kept == [f["id"] for f in (*facts[6:], *facts[3:6])]
     # only for this turn: the next one has it again
     again = Engine("Fine.")
     run(daemon, again, "where is the blue pot key", space)
