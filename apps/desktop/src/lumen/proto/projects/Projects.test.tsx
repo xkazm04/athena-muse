@@ -1,4 +1,4 @@
-// The three versions of the page in the whole window, over a mocked daemon: all of the projects are there, one opens
+// The two versions of the page in the whole window, over a mocked daemon: all of the projects are there, one opens
 // into the talk about it, what is asked there is answered there, and her reading can be corrected.
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,10 +71,9 @@ beforeEach(() => {
 });
 tidy();
 
-describe.each(["one", "two", "three"] as const)("version %s", (version) => {
+describe.each(["one", "two"] as const)("version %s", (version) => {
   it("has all of the projects, in the groups she named, and says how they stand", async () => {
     await page(version);
-    if (version === "one") await click(screen.getByRole("button", { name: /Show all 4/ }));
     for (const s of FEW) expect(project(s.id)).toBeTruthy();
     for (const name of ["Home", "Garden", "Money", "Not sorted yet"]) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     expect(screen.getByText("3 projects are open. 1 of them waits for you.")).toBeTruthy();
@@ -252,7 +251,10 @@ describe("finding", () => {
     await press("a");
     const find = screen.getByRole("searchbox", { name: "Find a project" });
     fireEvent.change(find, { target: { value: "allot" } });
-    await waitFor(() => expect(document.querySelectorAll("[data-project]")).toHaveLength(1));
+    // what fits is lit and has its name; the others stay where they are and step back
+    await waitFor(() => expect(document.querySelectorAll("[data-project]:not([data-dim])")).toHaveLength(1));
+    expect(document.querySelectorAll("[data-project]")).toHaveLength(MANY.length);
+    expect(project("spc_garden").textContent).toContain("Allotment");
     fireEvent.keyDown(find, { key: "Enter" });
     await waitFor(() => expect(talk()?.getAttribute("aria-label")).toBe("Allotment"));
   });
@@ -263,16 +265,77 @@ describe("finding", () => {
   });
 });
 
+const mouse = (type: "pointermove" | "click", at: [number, number]) => act(async () => void document.querySelector(".lm-pp-projects-two")!.dispatchEvent(new MouseEvent(type, { clientX: at[0], clientY: at[1], bubbles: true })));
+/** Where a mark stands, out of its style. */
+const spot = (el: HTMLElement): [number, number] => {
+  const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(el.style.transform)!;
+  return [Number(m[1]), Number(m[2])];
+};
+
+describe("the roads", () => {
+  it("bring one kind over the whole window, with now and next of each, and Escape goes back", async () => {
+    await page("one");
+    await click(screen.getByRole("button", { name: "Home, 1 project. Show its roads" }));
+    expect(project("spc_garden")).toBeNull();
+    expect(project("spc_flat").textContent).toContain("The deposit");
+    expect(project("spc_flat").textContent).toContain("The move");
+    // and on to the next kind
+    await click(screen.getByRole("button", { name: /^Money/ }));
+    expect(project("spc_taxes").textContent).toContain("Taxes");
+    await press("Escape");
+    expect(project("spc_flat")).toBeTruthy();
+    expect(project("spc_garden")).toBeTruthy();
+  });
+
+  it("name by themselves what waits, and every other one when a key comes to it", async () => {
+    await page("one", [...FEW, ...Array.from({ length: 60 }, (_, i) => one(`spc_more${i}`, `Errand ${i}`, { reading: reading({ category: `Kind ${i % 10}` }) }))]);
+    const more = project("spc_more33");
+    expect(more.textContent).toBe("");
+    expect(project("spc_flat").textContent).toContain("Flat in the old town");
+    await act(async () => more.focus());
+    expect(more.textContent).toContain("Errand 33");
+    await press("ArrowUp");
+    expect(document.activeElement).not.toBe(more);
+    expect(document.activeElement!.getAttribute("data-project")).toBeTruthy();
+  });
+});
+
 describe("a sky", () => {
-  it("goes nearer to a group, on to the next, and back out", async () => {
-    await page("three");
+  it("goes nearer to a constellation, on to the next, and back out", async () => {
+    await page("two");
     await click(screen.getByRole("button", { name: "Home, 1 project. Go nearer" }));
     expect(project("spc_flat").dataset.says).toBe("all");
     expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(true);
-    await press("ArrowRight");
-    expect(project("spc_garden").dataset.says).toBe("all");
     await press("Escape");
-    expect(project("spc_garden").dataset.says).toBe("name");
+    expect(project("spc_flat").dataset.says).toBeUndefined();
+    expect((project("spc_garden") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("names a star when the hand comes near to it, and opens it there", async () => {
+    await page("two");
+    const at = spot(project("spc_garden"));
+    expect(project("spc_garden").textContent).toBe("");
+    await mouse("pointermove", [at[0] + 9, at[1] + 6]);
+    expect(project("spc_garden").textContent).toContain("Allotment");
+    await mouse("click", [at[0] + 9, at[1] + 6]);
+    expect(talk()!.getAttribute("aria-label")).toBe("Allotment");
+  });
+
+  it("says six of the names that wait, the first of Home; the others when their constellation is pointed at", async () => {
+    const waiting = Array.from({ length: 9 }, (_, i) => one(`spc_w${i}`, `Wait ${i}`, { reading: reading({ category: `Kind ${i}` }), pending: pending(1) }));
+    vi.mocked(api.home).mockResolvedValue(aHome({ waits: waiting.map((s) => wait({ kind: "card", space_id: s.id, ref: `crd_${s.id}`, title: "x" })).reverse() }));
+    await page("two", waiting);
+    await waitFor(() => expect([...document.querySelectorAll<HTMLElement>("[data-hushed]")].map((x) => x.dataset.project).sort()).toEqual(["spc_w0", "spc_w1", "spc_w2"]));
+    await act(async () => void fireEvent.pointerMove(screen.getByRole("button", { name: "Kind 0, 1 project. Go nearer" })));
+    expect(project("spc_w0").dataset.hushed).toBeUndefined();
+  });
+
+  it("keeps the place of a kind when others come and go", async () => {
+    await page("two");
+    const was = spot(project("spc_garden"));
+    expect(JSON.parse(Object.entries(localStorage).find(([k]) => k.includes("lumen.sky"))![1] as string).map((p: { name: string }) => p.name)).toContain("Garden");
+    await act(async () => useMain.setState({ spaces: [garden, taxes, someday, one("spc_new", "New", { reading: reading({ category: "Music" }) })] }));
+    expect(spot(project("spc_garden"))).toEqual(was);
   });
 });
 

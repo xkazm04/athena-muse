@@ -163,8 +163,8 @@ const SKIES = [
 /** So much of the window's width is on either side of her in the lowest row, when places are counted. */
 const LOWEST = 0.36;
 
-/** The places of a sky for `n` constellations, the first ones where the eye is: the middle, and near to her. In the lowest
- *  row there is none where she stands. */
+/** The places of a sky for `n` constellations, the first ones where the eye is: the middle, and near to her. There
+ *  is none where she stands. */
 export function cellsFor(n: number, w: number, h: number, mirror = false): Box[] {
   const [edge, top, ly] = [edgeOf(w) * 0.6, topOf(h), lineOf(h)];
   const her = herBox(w, h);
@@ -172,7 +172,8 @@ export function cellsFor(n: number, w: number, h: number, mirror = false): Box[]
     const high = (ly - top) / rows;
     const all: (Box & { far: number })[] = [];
     for (let r = 0; r < rows; r++) {
-      const last = r === rows - 1 && rows > 1;
+      // the lowest row, and with many rows the one over it too, is where she stands
+      const last = rows > 1 && top + (r + 1) * high > her.y + high * 0.2;
       const sides = last ? [[edge, her.x], [her.x + her.w, w - edge]] : [[edge, w - edge]];
       const each = last ? Math.max(1, Math.floor((columns - 1) / 2)) : columns;
       for (const [s, [from, to]] of (sides as [number, number][]).entries()) {
