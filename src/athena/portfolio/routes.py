@@ -22,7 +22,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.offloop import body_of
-from athena.portfolio import alone, journal, reader, store
+from athena.portfolio import alone, alone_days, journal, reader, store
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -120,8 +120,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(cast("JournalRemoved", {"ok": True}))
 
     def on_her_own(request: Request) -> Response:
+        before, day = request.query_params.get("before"), request.query_params.get("day")
+        within = alone.EVER if day is None else journal.span(daemon, _day(day))
+        return JSONResponse(alone.done(daemon, before, _limit(request, alone.ALONE_LISTED), within))
+
+    def by_day(request: Request) -> Response:
         before = request.query_params.get("before")
-        return JSONResponse(alone.done(daemon, before, _limit(request, alone.ALONE_LISTED)))
+        limit = _limit(request, alone_days.DAYS_LISTED)
+        return JSONResponse(alone_days.counted(daemon, _day(before) if before else None, limit))
 
     return [
         Route(ROUTES["space_reading"], reading, methods=["POST", "DELETE"]),
@@ -130,4 +136,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["journal"], pages, methods=["GET"]),
         Route(ROUTES["journal_day"], page, methods=["POST", "DELETE"]),
         Route(ROUTES["alone"], on_her_own, methods=["GET"]),
+        Route(ROUTES["alone_days"], by_day, methods=["GET"]),
     ]

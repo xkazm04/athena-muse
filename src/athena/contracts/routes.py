@@ -40,6 +40,7 @@ ROUTES = {
     "journal": "/journal",
     "journal_day": "/journal/{day}",
     "alone": "/alone",
+    "alone_days": "/alone/days",
     "health": "/health",
     # everything at one moment, for the page the window opens on
     "home": "/home",

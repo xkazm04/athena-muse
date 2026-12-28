@@ -211,6 +211,14 @@ def test_a_project_with_goals_of_its_own_is_asked_for_no_steps(daemon: Daemon) -
     assert found["steps"] == [{"text": "The first page", "state": "now"}]
 
 
+def test_a_stand_is_asked_for_as_one_would_tell_a_friend(daemon: Daemon) -> None:
+    engine = Model()
+    reader.read_one(daemon, flat(daemon), engine)  # type: ignore[arg-type]
+    asked = " ".join(engine.system().split())
+    for words in ("as one would tell a friend", "at most 90 characters", "No counts of goals", "a signature"):
+        assert words in asked, words
+
+
 def test_she_writes_in_the_persons_language(daemon: Daemon) -> None:
     space_id, engine = flat(daemon), Model()
     reader.read_one(daemon, space_id, engine)  # type: ignore[arg-type]

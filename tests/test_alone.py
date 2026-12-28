@@ -4,7 +4,7 @@ was hers, nothing told that no column says, and pages that together hold everyth
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+from datetime import UTC, timedelta
 from typing import Any
 
 import pytest
@@ -17,6 +17,7 @@ from athena.contracts import AloneItem, AloneList
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.portfolio import alone
+from athena.report import compute
 from athena.routines.context import RunContext
 from athena.store import Store
 from memory_kit import T0
@@ -408,6 +409,31 @@ def test_the_pages_hold_everything_once_the_newest_first(
     assert [i["at"] for i in seen] == sorted((i["at"] for i in seen), reverse=True)
 
 
+def test_a_day_holds_what_its_page_tells_of(
+    monkeypatch: pytest.MonkeyPatch, daemon: Daemon, client: TestClient
+) -> None:
+    monkeypatch.setattr(compute, "ZONE", UTC)
+    fares = _schedule(daemon.store, _space(daemon))
+    evening = 9 * 60  # the page is written at nine, and the first moment is noon
+    began = evening - 24 * 60
+    at = [began - 1, began, began, 0, evening - 1, evening]
+    ids = [_look(daemon.store, fares, minutes, new=1) for minutes in at]
+
+    def on(**query: str) -> tuple[set[str], bool]:
+        page = client.get("/alone", params=query).json()
+        return {i["id"] for i in page["items"]}, page["more"]
+
+    assert on(day="2026-12-01") == (set(ids[1:5]), False)
+    assert on(day="2026-12-02") == ({ids[5]}, False) and on(day="2026-12-03") == (set(), False)
+    # read page by page, and no page of it runs into the day before
+    assert on(day="2026-12-01", limit="1") == ({ids[4]}, True)
+    assert on(day="2026-12-01", limit="1", before=_at(evening - 1)) == ({ids[3]}, True)
+    assert on(day="2026-12-01", limit="1", before=_at(0)) == ({ids[1], ids[2]}, False)
+    assert on(day="2026-12-01", before=_at(evening + 60)) == (set(ids[1:5]), False)
+    for day in ("yesterday", "2026-13-01", ""):
+        assert client.get("/alone", params={"day": day}).status_code == 400, day
+
+
 def test_a_time_that_is_none_is_refused_and_one_of_another_zone_is_read(
     daemon: Daemon, client: TestClient
 ) -> None:
@@ -456,6 +482,15 @@ def test_the_reads_do_not_grow_with_what_there_is(daemon: Daemon) -> None:
     for _ in range(5):
         _lived(daemon)
     assert reads() == empty <= 6
+
+
+def test_the_goal_and_the_schedule_a_thing_was_done_for_are_known(daemon: Daemon) -> None:
+    space_id = _space(daemon)
+    fares = _schedule(daemon.store, space_id)
+    _look(daemon.store, fares, 1, new=1)
+    _run(daemon.store, space_id, "done", goal="goal_7", ended=_at(2))
+    _receipt(daemon, space_id)
+    assert sorted(one.of for one in alone.between(daemon, "", "9999")) == sorted(["", "goal_7", fares])
 
 
 def test_between_two_moments(daemon: Daemon) -> None:

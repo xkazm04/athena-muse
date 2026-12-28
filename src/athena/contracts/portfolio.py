@@ -108,7 +108,32 @@ class AloneItem(TypedDict):
 
 
 class AloneList(TypedDict):
-    """GET /alone?before=<ISO time>&limit=: the newest first, read out of what each part of her keeps."""
+    """GET /alone?before=<ISO time>&limit=&day=<YYYY-MM-DD>: the newest first, read out of what each part of
+    her keeps; with `day`, only what the page of that day tells of: from journal hour to journal hour."""
 
     items: list[AloneItem]
+    more: bool
+
+
+class AloneCount(TypedDict):
+    """How many things came to what in one project on one day; an outcome none came to is omitted. `unknown`
+    still goes on, or may have gone."""
+
+    space_id: NotRequired[str]  # omitted for what belongs to no project
+    ok: NotRequired[int]
+    waiting: NotRequired[int]
+    failed: NotRequired[int]
+    unknown: NotRequired[int]
+
+
+class AloneDay(TypedDict):
+    day: str  # YYYY-MM-DD, as her journal names it
+    projects: list[AloneCount]  # the one she did something in last comes first
+
+
+class AloneDays(TypedDict):
+    """GET /alone/days?before=<YYYY-MM-DD>&limit=: the days before `before`, the newest first. A day on which
+    nothing came of what she did is left out, and what came to nothing is not counted."""
+
+    days: list[AloneDay]
     more: bool

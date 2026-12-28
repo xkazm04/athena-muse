@@ -54,14 +54,15 @@ Conference in Ghent | Work | Your talk was heard by forty people. | +The slides,
 Podcast | Work | One episode, and a good name nobody uses. | +The first episode
 """
 
-#: The days ago | what she wrote | the projects it speaks of, by the first word that names each.
+#: The days ago | what she wrote | the projects it speaks of, by the first word that names each. The newest are written as
+#: she is asked to write now (`portfolio/journal.py`): the day in one sentence, what mattered, what waits.
 JOURNAL = """
-0 | The bank's letter came this morning, two tenths under what we had reckoned with. I put it beside the seven flats and only two still make sense.~You asked about the deposit three times today. I think it is the part that worries you, so I wrote down what is usual and what can be refused. | Flat
-1 | A quiet day. I looked at the fares to Tokyo at seven, as every morning, and they had moved by nothing at all.~Chapter two has been with Dr. Veselá for nine days. She usually needs eleven, so I said nothing. | Japan, Thesis
-2 | Thursday's guests are now six. I turned the soup into something that grows with them.~In the night the contact form of the studio's site was finished and waits for your yes. | Dinners, The studio's
-3 | You told me that Petr eats no fish. It was the second time; I should have kept it the first. Now it stands where I always look. | Dinners
-5 | Rain on the allotment, and you wrote about the roof from the tram. The order for the felt is ready and unsigned. | Allotment
-6 | Mostly the thesis. You wrote four pages and threw away three, and the one that stayed is the best of the chapter. | Thesis
+0 | The bank's letter came, and with it only two of the seven flats still make sense.~It is two tenths under what we had reckoned with, so what you can afford is no longer a guess. That leaves the deposit, which you asked about three times today. I wrote down what is usual and what can be refused, for the next viewing.~Which of the two flats you want to see first is still open. | Flat
+1 | A quiet day, on which the thesis and the flights to Tokyo both stood still.~Chapter two has been with Dr. Veselá for nine days. She usually needs eleven, so I said nothing. The fares had not moved either, and nothing is lost by waiting there. | Japan, Thesis
+2 | The studio's contact form was finished in the night, and Thursday's dinner grew to six.~With the form the first page can do its work: people can write to the studio without looking for an address. For the dinner I turned the soup into something that grows with the guests, so there is nothing to cook twice.~The form waits for your yes. | Dinners, The studio's
+3 | You told me that Petr eats no fish, and Thursday's dinner has to do without it.~It was the second time; I should have kept it the first. Now it stands where I always look, and the soup we had planned holds. | Dinners
+5 | It rained on the allotment, and the shed's roof became the thing that cannot wait.~You wrote about it from the tram. The beds can sleep until spring, the roof cannot, so I looked up which felt holds in the cold and put the order together.~The order is ready and unsigned. | Allotment
+6 | The thesis had the day, and one page of four stayed.~You threw away three, and the one you kept says in a few lines what the chapter was looking for. Everything else was quiet. | Thesis
 8 | I found a free Saturday at St. Ludmila's, and it was gone by noon. I have asked to be told earlier next time. | Choir
 9 | You said little today. I tidied: eleven things I kept about the flat were true of flats we no longer look at, and I let them go. | Flat
 11 | The council answered about the crossing and not about the bins. I noticed that they answer what has a date in it. | Letters
