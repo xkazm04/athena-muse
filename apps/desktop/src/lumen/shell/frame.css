@@ -544,7 +544,7 @@
   inline-size: max-content;
   min-inline-size: 260px;
   max-inline-size: 360px;
-  max-block-size: calc(100vh - var(--lm-bar) - 24px); /* the last row stays in reach of the wheel */
+  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-dock) - 12px); /* ends above the dock, which lies over it */
   padding: 14px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
