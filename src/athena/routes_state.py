@@ -126,9 +126,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             return JSONResponse(with_pending(spaces.get(space_id)))
         if request.method == "DELETE":
             runs = daemon.runs.held(space_id)  # read before the rows go
+            swarms = daemon.swarms.held(space_id)
             was_active = daemon.settings.active_space() == space_id
             erased = spaces.erase(space_id)
             daemon.agents.forget_space(space_id)  # every lease on it ends with it (ADR 0060)
+            daemon.swarms.forget_space(swarms)
             daemon.runs.forget_space(space_id, runs)
             if "left" in erased and not spaces.settle(space_id):
                 del erased["left"]  # only the runs' folder was waiting

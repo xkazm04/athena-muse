@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from athena import leftovers
 from athena.agents.store import Agents
@@ -44,6 +45,15 @@ from athena.twins.store import Twins
 from athena.usage.part import Usage
 from athena.voice.part import Voice
 
+if TYPE_CHECKING:
+    from athena.swarm.conductor import Conductor
+
+
+def _conductor() -> Conductor:
+    from athena.swarm.conductor import Conductor  # here: it asks models, which is built on this module
+
+    return Conductor()
+
 
 @dataclass
 class Daemon:
@@ -76,6 +86,9 @@ class Daemon:
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
+    swarms: Conductor = field(
+        default_factory=_conductor
+    )  # several of them on one goal (docs/concepts/swarms)
     awake: Keeper = field(default_factory=Keeper)  # the computer kept awake for them (ADR 0103)
     turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
@@ -145,6 +158,7 @@ class Daemon:
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
+        daemon.swarms.bind(daemon)  # the runs ask whether one holds a goal
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         daemon.conversation.close_unanswered()  # ADR NEXT-v: a question the app closed on gets its reply
@@ -153,6 +167,7 @@ class Daemon:
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
+        daemon.swarms.start()  # after the runs: what it handed over has its cards by now
         first.recover(daemon)  # the goals of an onboarding the app closed on are drafted again
         daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges

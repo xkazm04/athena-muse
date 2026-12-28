@@ -283,6 +283,7 @@ import {
   type SwarmBody,
   type SwarmPlanBody,
   type Swarms,
+  type SwarmSignBody,
   type SwarmStopBody,
   type RunStartBody,
   type RunAnswer,
@@ -1071,7 +1072,8 @@ export const draftSwarm = (spaceId: string, body: SwarmBody) =>
   request<SwarmAnswer>("POST", path(ROUTES.space_swarms, { id: spaceId }), body);
 export const changeSwarm = (swarmId: string, body: SwarmPlanBody) =>
   request<SwarmAnswer>("POST", path(ROUTES.swarm, { id: swarmId }), body);
-export const signSwarm = (swarmId: string) => request<SwarmAnswer>("POST", path(ROUTES.swarm_sign, { id: swarmId }), {});
+export const signSwarm = (swarmId: string, body: SwarmSignBody) =>
+  request<SwarmAnswer>("POST", path(ROUTES.swarm_sign, { id: swarmId }), body);
 export const stopSwarm = (swarmId: string, body: SwarmStopBody) =>
   request<SwarmAnswer>("POST", path(ROUTES.swarm_stop, { id: swarmId }), body);
 export const answerSwarm = (swarmId: string, body: SwarmAnswerBody) =>
