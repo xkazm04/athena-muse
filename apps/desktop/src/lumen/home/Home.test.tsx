@@ -16,8 +16,9 @@ import { setLocale } from "../locale/t";
 import { resetNeeds } from "../needs/store";
 import { resetPartner } from "../partner/store";
 import { useLocalPrefs } from "../prefs";
+import { keepUnsent, setDraft } from "../shell/drafts";
 import { resetShell, useSheet } from "../shell/state";
-import { ask, done, heldRuns, send, text } from "../shell/testing/runs";
+import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { type HomeKind, useHomeKind } from "./kind";
@@ -593,6 +594,72 @@ describe("home as it is", () => {
     await waitFor(() => expect(box().value).toBe("What about the terrace"));
     await go(`#lumen/${cafe.id}/use`);
     await waitFor(() => expect(box().value).toBe("Which machine"));
+  });
+
+  it("keeps every sentence that never reached her: in the box, or over it, to be sent again or dropped", async () => {
+    heldRuns();
+    await home("day");
+    const box = () => screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    const type = (value: string) => act(async () => void fireEvent.change(box(), { target: { value } }));
+    const put = async (value: string) => {
+      await type(value);
+      await act(async () => void fireEvent.submit(box().closest("form")!));
+      return runs[runs.length - 1]!;
+    };
+    const gone = () => act(async () => runs[runs.length - 1]!.cut(new Error("Athena's background service is not reachable")));
+    // the first comes back into the box, and leaving Home does not take it away
+    await put("Order the flour");
+    await gone();
+    expect(box().value).toBe("Order the flour");
+    expect(screen.getByRole("region", { name: "Athena's reply" }).textContent).toContain("not reachable");
+    await go(`#lumen/${cafe.id}/use`);
+    await go("#home");
+    await waitFor(() => expect(box().value).toBe("Order the flour"));
+    // something else was written meanwhile: it waits over the box
+    await put("Order the flour");
+    await type("Call the roaster");
+    await gone();
+    expect(box().value).toBe("Call the roaster");
+    expect(list("Not sent").getByText("Order the flour")).toBeTruthy();
+    // the next one fails too: neither is lost
+    await put("Call the roaster");
+    await gone();
+    expect(box().value).toBe("Call the roaster");
+    await click(list("Not sent").getByRole("button", { name: "Send again: Order the flour" }));
+    expect(runs[runs.length - 1]!.body).toEqual({ text: "Order the flour" });
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+    // one that hangs without a sign from her gives way to the next and is kept as well
+    await put("Call the roaster");
+    await waitFor(() => expect(box().value).toBe("Order the flour"));
+    await send(runs[runs.length - 1]!, { type: "start", turn_id: "turn_9", engine: "scripted", simulated: true });
+    await done(runs[runs.length - 1]!, "turn_9");
+    expect(box().value).toBe("Order the flour"); // hers came, so only the other is still here
+  });
+
+  it("does not call unsent what she had already heard when the next question came", async () => {
+    heldRuns();
+    await home("day");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
+    vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_1p", space_id: "", role: "person", text: "Order the flour", created: new Date(NOW).toISOString() }]);
+    for (const value of ["Order the flour", "Call the roaster"]) {
+      fireEvent.change(box, { target: { value } });
+      await act(async () => void fireEvent.submit(box.closest("form")!));
+    }
+    await act(async () => {});
+    expect(box.value).toBe("");
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+  });
+
+  it("drops what the person drops, and the keyboard goes on in the box", async () => {
+    heldRuns();
+    await home("day");
+    act(() => {
+      setDraft("", "Something else");
+      keepUnsent("", "Order the flour");
+    });
+    await click(list("Not sent").getByRole("button", { name: "Drop: Order the flour" }));
+    expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
   });
 
   it("says that nothing could be read, and reads it again", async () => {

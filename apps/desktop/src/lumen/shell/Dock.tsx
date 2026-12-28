@@ -8,9 +8,9 @@ import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
-import { setDraft, useDrafts } from "./drafts";
+import { dropUnsent, setDraft, useDrafts } from "./drafts";
 import { Icon } from "./parts";
-import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten } from "./state";
+import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks, useWritten, writeAsk } from "./state";
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
@@ -68,7 +68,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
       return;
     }
     if (took) return;
-    await runTurn(q, project?.id);
+    await runTurn(q, project?.id, { typed: true });
   };
 
   const submit = (e: FormEvent) => {
@@ -81,6 +81,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
 
   return (
     <form className="lm-ask" data-lm-ask="" onSubmit={submit} aria-label={t("ask.label")}>
+      <NotSent place={place} />
       <div className="lm-vrow">
         <ConversationSwitch />
         {hearing ? (
@@ -135,6 +136,42 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     </form>
   );
 });
+
+/** What never reached her and found the box written in: over it, each to be sent again or dropped. */
+function NotSent({ place }: { place: string }) {
+  const unsent = useDrafts((s) => s.unsent);
+  const here = unsent.filter((x) => x.place === place);
+  const again = (text: string) => void runTurn(text, place || undefined, { typed: true });
+  // what is pressed goes with its row: the keyboard goes on in the box
+  const then = (done: () => void) => () => {
+    done();
+    writeAsk();
+  };
+  return (
+    <div className="lm-unsent" aria-live="polite">
+      {here.length ? (
+        <>
+          <p>{t("ask.unsent.why")}</p>
+          <ul aria-label={t("ask.unsent")}>
+            {here.map((x) => (
+              <li key={x.id}>
+                <span dir="auto" title={x.text}>
+                  {x.text}
+                </span>
+                <button type="button" className="lm-link" aria-label={`${t("ask.unsent.again")}: ${x.text}`} onClick={then(() => again(x.text))}>
+                  {t("ask.unsent.again")}
+                </button>
+                <button type="button" className="lm-link" aria-label={`${t("ask.unsent.drop")}: ${x.text}`} onClick={then(() => dropUnsent(x.id))}>
+                  {t("ask.unsent.drop")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 /** Words that came for the box: they stand after what is in it, and the box has the focus. */
 function useAdded(came: { text: string; seq: number }, input: RefObject<HTMLInputElement>, place: string): void {

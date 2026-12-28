@@ -497,6 +497,52 @@
 
 /* ---------- the question box ---------- */
 
+/* what never reached her stands over the box, on a ground of its own: the page goes on behind it */
+[data-lumen] .lm-unsent {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + 8px);
+}
+
+[data-lumen] .lm-unsent:not(:empty) {
+  padding-block: 10px 8px;
+  padding-inline: 16px 8px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 14px;
+  background: var(--lm-bg);
+  box-shadow: var(--lm-shadow-bubble);
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-unsent > p {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-unsent > ul {
+  max-block-size: 96px;
+  overflow-y: auto;
+}
+
+[data-lumen] .lm-unsent li {
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
+}
+
+[data-lumen] .lm-unsent li > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-unsent li > button {
+  flex: none;
+  min-block-size: 24px;
+}
+
 [data-lumen] .lm-suggest {
   display: flex;
   flex-wrap: nowrap;

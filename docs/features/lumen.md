@@ -47,6 +47,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   Home with none: there it goes into the talk that stands on the page, and the box says so;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
   What is typed and not sent stays, for each project and for the talk outside any, until the window closes.
+  A sentence that never reached her goes back into the box; where something else is written there already, it
+  waits over the box with Send again and Drop.
   **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
   answers in this project: the reply ends where it is, what she said stays, and one line says the person
   stopped it.
