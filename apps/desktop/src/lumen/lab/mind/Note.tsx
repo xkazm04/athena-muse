@@ -1,8 +1,11 @@
 // What hangs under a name while it is read, as Home's card does: what it says, what else it rests on and what else rests on
 // it, each a way there, and what the person can do with it. Or the field they write in.
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { isolated, t } from "../../locale/t";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import type { LabAsk, LabOption } from "../../../lib/contract";
+import { isolated, t, type MessageKey } from "../../locale/t";
+import type { Side } from "../views/before";
+import { useSettled } from "./settled";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
@@ -19,7 +22,17 @@ export interface Act {
   /** It waits for the person's word. */
   first?: boolean;
 }
+/** Why one is here, while one goes through what waits. */
+export interface Stopped {
+  head: string;
+  /** How many wait after this one. */
+  left: number;
+  why: readonly string[];
+  besides: readonly Side[];
+}
+const SIDE: Record<Side["is"], MessageKey> = { before: "lab.says.walk.before", now: "lab.says.walk.now", said: "lab.says.walk.said", fresh: "lab.says.walk.fresh" };
 interface NoteProps {
+  stop?: Stopped;
   name: string;
   text: string;
   on: readonly Tied[];
@@ -43,19 +56,49 @@ const tiedList = (word: string, of: readonly Tied[], go: (id: string) => void) =
     </>
   );
 
-export function Note({ name, text, on, by, acts, onGo }: NoteProps) {
+export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
   const [list, setList] = useState<Act | null>(null);
+  // what slid under a hand that lay still takes no press of it
+  const meant = useSettled(name);
   return (
-    <div className="lm-mind-note" data-panel="" role="group" aria-label={name}>
+    <div className="lm-mind-note" data-panel="" role="group" aria-label={stop ? [stop.head, name, ...stop.why].join(". ") : name} data-stop={stop ? "" : undefined}>
+      {stop && (
+        <div className="lm-mind-why">
+          <b>{stop.head}</b>
+          {stop.why.map((w) => (
+            <p key={w} dir="auto">
+              {w}
+            </p>
+          ))}
+          {stop.besides.length > 0 && (
+            <dl>
+              {stop.besides.map((s) => (
+                <Fragment key={`${s.of}/${s.is}`}>
+                  <dt>{t(SIDE[s.is])}</dt>
+                  <dd dir="auto">
+                    {s.words.map((w, i) => (
+                      <Fragment key={i}>
+                        {i ? " " : null}
+                        {w.own ? <b>{w.words}</b> : w.words}
+                      </Fragment>
+                    ))}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </div>
+      )}
       {text && <p dir="auto">{text}</p>}
       {tiedList(t("lab.mind.on"), on, onGo)}
       {tiedList(t("lab.mind.by"), by, onGo)}
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (
-          <button key={`${i}${a.word}`} type="button" data-first={a.first || undefined} aria-expanded={a.of ? a === list : undefined} onClick={() => (a.of ? setList(a) : a.act?.())}>
+          <button key={`${i}${a.word}`} type="button" data-first={a.first || undefined} aria-expanded={a.of ? a === list : undefined} onClick={(e) => (e.detail > 1 || !meant(e) ? undefined : a.of ? setList(a) : a.act?.())}>
             {a.word}
           </button>
         ))}
+        {stop && !list && <small>{stop.left ? t("lab.says.walk.more", { n: stop.left }) : t("lab.says.walk.last")}</small>}
         {list && (
           <button type="button" aria-expanded="true" onClick={() => setList(null)}>
             {t("lab.map.close")}
@@ -124,6 +167,41 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
           }}
         >
           {asking ? t("lab.map.stay") : t("lab.map.close")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface OptionsProps {
+  ask: LabAsk;
+  /** The answer on its way; nothing else is taken meanwhile. */
+  picked: string | null;
+  waits: boolean;
+  onOver: (option: string | null) => void;
+  onPick: (e: MouseEvent, option: LabOption) => void;
+  onOwn: () => void;
+  onLater: () => void;
+}
+/** Her question's answers, under the question. Why she asks stands in her panel: here one sees what each would do. */
+export function Options({ ask, picked, waits, onOver, onPick, onOwn, onLater }: OptionsProps) {
+  return (
+    <div className="lm-mind-note" data-panel="" data-asks="" role="group" aria-label={ask.ask}>
+      {ask.options.map((o) => (
+        <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} onPointerEnter={() => onOver(o.id)} onPointerLeave={() => onOver(null)} onFocus={() => onOver(o.id)} onBlur={() => onOver(null)}>
+          <b dir="auto">{o.label}</b>
+          <span dir="auto">{o.says}</span>
+          {ask.advise === o.id && (
+            <em title={ask.because}>{t("lab.advice")}</em>
+          )}
+        </button>
+      ))}
+      <div className="lm-mind-acts">
+        <button type="button" aria-disabled={waits || undefined} onClick={() => !waits && onOwn()}>
+          {t("decision.say.open")}
+        </button>
+        <button type="button" aria-disabled={waits || undefined} onClick={() => !waits && onLater()}>
+          {t("lab.later")}
         </button>
       </div>
     </div>

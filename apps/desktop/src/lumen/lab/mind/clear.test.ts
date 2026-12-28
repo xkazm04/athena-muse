@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boxToScreen } from "../../canvas/camera";
 import type { Box, View } from "../../canvas/types";
-import { clearOf } from "./clear";
+import { clearOf, inWindow } from "./clear";
 
 const view = (flip: boolean): View => ({ size: { w: 1000, h: 800 }, insets: { top: 0, right: 0, bottom: 0, left: 0 }, flip });
 const bar: Box = { x: 700, y: 10, w: 250, h: 30 };
@@ -24,6 +24,16 @@ describe("where the map brings one", () => {
 
   it("nothing moves where nothing stands under one", () => {
     expect(clearOf(camera, view(false), [{ x: 0, y: 0, w: 100, h: 40 }], [bar])).toBe(camera);
+  });
+
+  it("a word at the edge is not cut to free another from a bar", () => {
+    const v = view(false);
+    // the short way out from under the bar is to the left, where another stands at the edge
+    const words = [{ x: 300, y: -490, w: 40, h: 40 }, { x: -620, y: 0, w: 100, h: 40 }];
+    expect(words.every((b) => inWindow(camera, v, b))).toBe(true);
+    const to = clearOf(camera, v, words, [bar]);
+    expect(under(to, v, words[0]!)).toBe(false);
+    expect(boxToScreen(to, v, words[1]!).x).toBeGreaterThanOrEqual(0);
   });
 
   it("what has to stay in sight stays, and then the fewest words are under it", () => {

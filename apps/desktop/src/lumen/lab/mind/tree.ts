@@ -3,9 +3,18 @@
 // shown only for what is open. Pure.
 
 import type { Lab, LabAsk } from "../../../lib/contract";
+import { homeOf } from "../model";
 
 /** one: right under its area; sub: further out. */
-export type TwigKind = "heart" | "area" | "one" | "sub" | "ask";
+export type TwigKind = "heart" | "area" | "one" | "sub" | "ask" | "idea";
+/** What would become of a branch, or what it waits for: said by a word after its name. */
+export type How = "comes" | "changes" | "goes" | "moves" | "tied" | "again" | "clash";
+export interface Sign {
+  how: How;
+  word: string;
+  /** The part of what she would change that is answered here. */
+  part?: string;
+}
 export type Side = 1 | -1;
 export interface Twig {
   id: string;
@@ -23,14 +32,20 @@ export interface Twig {
   side: Side;
   /** How many decisions hang on it, all the way out. */
   below: number;
+  sign?: Sign;
 }
 export interface Tree {
   twigs: ReadonlyMap<string, Twig>;
   /** In the order the sentence tells them, else in the order they came. */
   areas: readonly string[];
+  /** What hangs on the middle: the areas, and a question or an idea that is about none. */
+  roots: readonly string[];
   /** `from` rests on `to`, and hangs somewhere else. */
   ties: readonly { from: string; to: string; why: string }[];
 }
+
+/** Whether it stands there however its branch is folded: a question, and what would come. */
+export const stays = (t: Twig): boolean => t.kind === "ask" || t.sign?.how === "comes";
 
 export const HEART = "heart";
 export const askTwig = (ask: Pick<LabAsk, "id">): string => `ask:${ask.id}`;
@@ -106,13 +121,22 @@ export function treeOf(lab: Lab, ask: LabAsk | null = null, was?: ReadonlyMap<st
     const on = up.get(p.id);
     twigs.set(p.id, { id: p.id, kind: on ? "sub" : "one", name: p.name, text: p.text === p.name ? "" : p.text, draft: p.state === "draft", up: on ?? p.area, kids: kids.get(p.id) ?? [], area: p.area, hue: alive.get(p.area)!.hue, side: side.get(p.area)!, below: below.get(p.id)! });
   }
-  const tree = { twigs, areas, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };
-  const at = ask && areaOfAsk(ask, tree);
-  if (ask && at) {
-    const [id, home] = [askTwig(ask), twigs.get(at)!];
-    twigs.set(id, { id, kind: "ask", name: ask.ask, text: ask.why, draft: false, up: at, kids: [], area: at, hue: home.hue, side: home.side, below: 0 });
-    twigs.set(at, { ...home, kids: [id, ...home.kids] });
+  const roots = [...areas];
+  const tree = { twigs, areas, roots, ties: links.filter((l) => up.get(l.point) !== l.on).map((l) => ({ from: l.point, to: l.on, why: l.why })) };
+  /** On its area, or on the middle where it is about none: at the side that carries less. */
+  const hang = (twig: Pick<Twig, "id" | "kind" | "name" | "text">, area: string | null, first: boolean): void => {
+    const home = twigs.get(area ?? HEART)!;
+    const all = (s: Side) => areas.reduce((n, id) => n + (side.get(id) === s ? below.get(id)! + NAMED : 0), 0);
+    twigs.set(twig.id, { ...twig, draft: false, up: home.id, kids: [], area, hue: home.hue, side: area ? home.side : all(1) <= all(-1) ? 1 : -1, below: 0 });
+    twigs.set(home.id, { ...home, kids: first ? [twig.id, ...home.kids] : [...home.kids, twig.id] });
+    if (!area) roots.push(twig.id);
+  };
+  // no part of the design until somebody takes it: at the end of what is
+  for (const i of lab.ideas) {
+    const home = homeOf(i, lab);
+    if (i.state === "open") hang({ id: i.id, kind: "idea", name: i.name, text: i.text }, home && alive.has(home) ? home : null, false);
   }
+  if (ask) hang({ id: askTwig(ask), kind: "ask", name: ask.ask, text: ask.why }, areaOfAsk(ask, tree), true);
   return tree;
 }
 

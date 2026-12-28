@@ -13,7 +13,8 @@ import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import { flush, useGround } from "../ground";
 import { onAPage } from "../mind/testing/page";
-import { HEART } from "../mind/tree";
+import { useLead } from "../mind/lead";
+import { HEART, askTwig } from "../mind/tree";
 import { atDepth } from "../mind/folds";
 import { resetLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
@@ -99,10 +100,14 @@ describe("the map in the lab", () => {
     expect(there(HEART)).toBe(true);
   });
 
-  it("opens at a size that can be read, and does not move when her panel closes", async () => {
+  it("opens at a size that can be read with her panel folded, and stays so when it is opened and closed", async () => {
     await opened();
     const was = plane();
     expect(was[2]).toBeGreaterThanOrEqual(0.8);
+    expect(document.querySelector(".lm-lab-dock")).toBeNull();
+    await press("A question for you");
+    await settled();
+    expect(plane()[2]).toBeGreaterThanOrEqual(0.8);
     await click(document.querySelector(".lm-lab-dock button")!);
     expect(document.querySelector(".lm-lab-dock")).toBeNull();
     // nobody had done anything: it takes the room there is now, at a size that can be read all the same
@@ -113,7 +118,7 @@ describe("the map in the lab", () => {
     await opened();
     await press("Everything");
     await settled();
-    expect(standing()).toBe(1 + design.areas.length + design.points.length);
+    expect(standing()).toBe(1 + design.areas.length + design.points.length + design.ideas.filter((i) => i.state === "open").length + 1);
     await press("What carries it");
     await settled();
     expect(document.querySelectorAll("[data-twig][data-gone]:not([inert])")).toHaveLength(0);
@@ -264,5 +269,109 @@ describe("the map in the lab", () => {
     expect(useGround.getState().offs.has(first)).toBe(true);
     await key("Home");
     expect(document.activeElement).toBe(name(HEART));
+  });
+});
+
+describe("the map, led without a hand on it", () => {
+  const lead = () => useLead.getState().lead!;
+  /** One that is folded away as the map opens, and what holds it. */
+  const far = () => design.points.map((p) => p.id).find((id) => !there(id))!;
+  const does = async (what: () => void) => {
+    act(what);
+    await settled();
+  };
+  const kept = () => [...useGround.getState().folds.own.keys()];
+
+  it("unfolds the way she needs and lights it, keeps none of it, and goes back to where the person was", async () => {
+    await opened();
+    const [id, was, stood] = [far(), plane(), standing()];
+    await does(() => (lead().begin("hers"), lead().show([id, "gone"], "near")));
+    expect(there(id)).toBe(true);
+    expect(document.querySelectorAll("[data-spoken]")).toHaveLength(1);
+    expect(kept()).toEqual([]);
+    expect(lead().held()).toBe(false);
+    await does(() => lead().back());
+    expect([plane(), standing(), document.querySelectorAll("[data-spoken]").length]).toEqual([was, stood, 0]);
+  });
+
+  it("keeps what she unfolded once the person does something there", async () => {
+    await opened();
+    const id = far();
+    await does(() => (lead().begin("hers"), lead().show([id], "near")));
+    await click(name(id));
+    expect(lead().held()).toBe(true);
+    expect(kept().length).toBeGreaterThan(0);
+    await does(() => lead().begin("hers"));
+    expect(lead().held()).toBe(false);
+    expect(there(id)).toBe(true);
+  });
+
+  it("keeps what the person wished for, and back takes it back", async () => {
+    await opened();
+    const id = far();
+    await does(() => (lead().begin("theirs"), lead().read(id)));
+    expect(twig(id).querySelector(".lm-mind-note")).toBeTruthy();
+    expect(kept().length).toBeGreaterThan(0);
+    await does(() => lead().back());
+    expect(kept()).toEqual([]);
+  });
+
+  it("only lights what is in sight, and never moves away from words nobody kept yet", async () => {
+    await opened();
+    const was = plane();
+    await does(() => (lead().begin("hers"), lead().show([HEART], "near")));
+    expect(plane()).toEqual(was);
+    act(() => name(area).focus());
+    await key("Insert");
+    fireEvent.change(twig(area).querySelector("textarea")!, { target: { value: "Half a thought (simulated)" } });
+    const [at, id] = [plane(), far()];
+    await does(() => (lead().begin("hers"), lead().show([id], "near"), lead().read(id), lead().back()));
+    expect(lead().held()).toBe(true);
+    expect([plane(), there(id)]).toEqual([at, false]);
+    expect(twig(area).querySelector("textarea")!.value).toBe("Half a thought (simulated)");
+  });
+});
+
+describe("her side of the map", () => {
+  it("is answered with the keyboard alone", async () => {
+    await opened();
+    const ask = design.asks[0]!;
+    act(() => name(askTwig(ask)).focus());
+    await key("Enter");
+    const options = [...twig(askTwig(ask)).querySelectorAll<HTMLElement>(".lm-mind-option")];
+    expect(options.map((o) => o.querySelector("b")!.textContent)).toEqual(ask.options.map((o) => o.label));
+    expect(options.every((o) => o.tagName === "BUTTON")).toBe(true);
+    const answered = vi.spyOn(d, "answer" as never);
+    await click(options[0]!);
+    expect(answered).toHaveBeenCalled();
+  });
+
+  it("finds one that is folded away, and Escape gives the view back", async () => {
+    await opened();
+    const was = plane();
+    const id = design.points.map((p) => p.id).find((k) => !there(k))!;
+    act(() => name(HEART).focus());
+    await key("f", { ctrlKey: true });
+    const field = document.querySelector<HTMLInputElement>(".lm-mind-find input")!;
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: design.points.find((p) => p.id === id)!.name } });
+    await key("Enter");
+    expect(there(id)).toBe(true);
+    await key("Escape");
+    expect(document.querySelector(".lm-mind-find")).toBeNull();
+    expect(plane()).toEqual(was);
+  });
+
+  it("takes a new area from the middle", async () => {
+    await opened();
+    act(() => name(HEART).focus());
+    await key("Insert");
+    const field = twig(HEART).querySelector("textarea")!;
+    fireEvent.change(field, { target: { value: "A new area (simulated)" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await settled();
+    await settled();
+    const made = d.lab.areas.find((a) => a.name === "A new area (simulated)")!;
+    expect(there(made.id)).toBe(true);
   });
 });

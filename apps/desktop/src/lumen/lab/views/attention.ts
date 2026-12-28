@@ -13,5 +13,7 @@ export interface Ground {
   part: string | null;
   /** The design whose sentence stood alone on the ground last: what comes first there grows out of it. */
   begun: string | null;
+  /** The place in the line under the design where the map puts how much of it is unfolded. */
+  foot: HTMLElement | null;
 }
-export const useAttention = create<Ground>()(() => ({ where: null, from: null, part: null, begun: null }));
+export const useAttention = create<Ground>()(() => ({ where: null, from: null, part: null, begun: null, foot: null }));

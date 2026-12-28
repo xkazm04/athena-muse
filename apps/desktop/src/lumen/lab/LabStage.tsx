@@ -84,6 +84,10 @@ export interface LabStageProps {
   onAbout?: (id: string) => void;
   /** Changes the design by hand; null when they were refused. Without it nothing can be changed there. */
   onChange?: (changes: LabChange[]) => Promise<LabRound | null>;
+  /** Her question, answered in the person's own words in the panel, or put away for now. */
+  onOwn?: () => void;
+  onLater?: () => void;
+  onPart?: (part: string, take: boolean) => void;
   onUndo?: () => void;
   onRedo?: () => void;
   /** Asks for something back that was taken out. */
@@ -122,7 +126,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onUndo, onRedo, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -130,10 +134,10 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // ---------- the question's panel ----------
   const [open, setOpen] = useState<boolean | null>(start);
   const [besideFits, setBesideFits] = useState(true);
-  // the cards need the whole width for their names; the other views make do with what is beside the question
+  // the cards need the whole width for their names; on the map her question has its own branch, and the map the width
   const view = useView((s) => s.view);
   const cards = view === "cards";
-  const docked = !!panel && (open ?? (!cards || besideFits || stays));
+  const docked = !!panel && (open ?? (cards && (besideFits || stays)));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);
@@ -304,8 +308,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // ---------- what is marked ----------
   // an idea pointed at, or read, underlines what it would change as an option does
   const idea = at.at === "idea" ? ideaOf(lab, at.id) : pointed ? ideaOf(lab, pointed) : undefined;
-  const would = idea?.touches ?? (docked ? offer : null);
-  const asking = docked ? (ask?.touches ?? null) : null;
+  const would = idea?.touches ?? (docked || !cards ? offer : null);
+  const asking = docked || !cards ? (ask?.touches ?? null) : null;
   const fresh = made && last !== seen ? made.changed : null;
   const marks = useMemo(() => marksOf(lab, { asking, offer: would, fresh }), [lab, asking, would, fresh]);
 
@@ -314,7 +318,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   const { again, was } = useAgain(lab, reach, !cards);
   const holds = useCallback((ids: readonly string[]) => void onChange?.(ids.map(hold)), [onChange]);
   const list = useCallback((of: ListOf) => onward({ at: "list", of }), [onward]);
-  const changes = idea?.changes ?? (docked ? ask?.options.find((o) => o.id === over)?.changes : undefined);
+  const changes = idea?.changes ?? (docked || !cards ? ask?.options.find((o) => o.id === over)?.changes : undefined);
   // an answer without a change is shown too: that nothing follows from it is worth knowing before it is pressed
   const does = useMemo(() => (changes ? wouldOf(lab, reach, changes) : null), [lab, reach, changes]);
   const chosen = picks && (lab.points.some((p) => p.id === picks) || lab.areas.some((a) => a.id === picks) || lab.ideas.some((i) => i.id === picks)) ? picks : null;
@@ -369,6 +373,15 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 reach={reach}
                 marks={marks}
                 ask={ask}
+                answering={picked}
+                onOver={onOver ?? NOBODY}
+                onAnswer={onPick ?? NOBODY}
+                onOwn={() => {
+                  onOwn?.();
+                  if (!docked) unfold();
+                }}
+                onLater={onLater ?? NOBODY}
+                onPart={onPart ?? NOBODY}
                 would={does}
                 fresh={fresh}
                 before={before}

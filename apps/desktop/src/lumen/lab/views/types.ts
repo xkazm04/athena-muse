@@ -2,8 +2,8 @@
 // over it and the line under it, whichever view is on; a view draws the design in its place and says what the
 // person did there. It never talks to the daemon and never keeps a copy of the design.
 
-import type { RefObject } from "react";
-import type { Lab, LabAsk, LabChange, LabChanged, LabRound } from "../../../lib/contract";
+import type { MouseEvent, RefObject } from "react";
+import type { Lab, LabAsk, LabChange, LabChanged, LabOption, LabRound } from "../../../lib/contract";
 import type { Room } from "../fit";
 import type { Marks } from "../model";
 import type { Again, Was } from "./again";
@@ -21,6 +21,14 @@ export interface ViewProps {
   marks: Marks;
   /** The question on show, whether its panel is open or small; null for none. */
   ask: LabAsk | null;
+  /** Her question can be answered on the view itself: what is pointed at, the answer, the person's own words, not now. */
+  answering: string | null;
+  onOver: (option: string | null) => void;
+  onAnswer: (e: MouseEvent, option: LabOption) => void;
+  onOwn: () => void;
+  onLater: () => void;
+  /** Takes or leaves a part of what she would change. */
+  onPart: (part: string, take: boolean) => void;
   /** What the option or the idea pointed at would do to this design (would.ts); null while none is. */
   would: Would | null;
   /** The person's newest round while it is news, until they do something, and the design before it. */

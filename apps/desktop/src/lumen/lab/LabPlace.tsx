@@ -22,7 +22,7 @@ import { LabStage } from "./LabStage";
 import { areaOf, nameOf, pointOf } from "./model";
 import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
-import { askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, say, stepAhead, stepBack, useLab, useLabs } from "./store";
+import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
 import { lookedWords } from "./words";
 import "./lab.css";
@@ -135,6 +135,9 @@ function Design({ space }: { space: SpaceSummary }) {
         over={over}
         onOver={setOver}
         onPick={(e, option) => ask && choose(e, ask, option)}
+        onOwn={() => ask && write(ask.id)}
+        onLater={() => ask && void putAway(ask)}
+        onPart={(part, take) => void answerOffer(take ? [part] : [], take ? [] : [part])}
         picked={picked}
         waits={!!move || (!!saying?.ask && saying.ask === shown)}
         looked={looked}

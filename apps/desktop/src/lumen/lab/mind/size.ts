@@ -3,7 +3,7 @@
 
 import { piecesOf, type Measure, type Text } from "../text";
 import type { Sizes, WordsSize } from "./arrange";
-import type { Tree, TwigKind } from "./tree";
+import type { Tree, Twig, TwigKind } from "./tree";
 
 export interface Type {
   size: number;
@@ -19,6 +19,7 @@ export const TYPE: Record<TwigKind, Type> = {
   area: { size: 28, line: 1.14, weight: 500, spacing: -0.018, most: 215 },
   one: { size: 18, line: 1.27, weight: 540, spacing: -0.01, most: 205 },
   sub: { size: 16.5, line: 1.3, weight: 430, spacing: -0.006, most: 215 },
+  idea: { size: 16.5, line: 1.3, weight: 430, spacing: -0.006, most: 215 },
   ask: { size: 20, line: 1.27, weight: 470, spacing: -0.014, most: 330 },
 };
 /** The smallest letters of the map: 13.2 px where the app itself brings somebody nearest to the whole of it, at 0.8. */
@@ -28,7 +29,9 @@ export const ABOUT: Type = { size: SMALL, line: 1.34, weight: 400, spacing: -0.0
 const UNDER = 10;
 /** What the middle keeps free round its words, and the word above a question. */
 const HEART_PAD = { x: 6, y: 21 };
-const ASKS = 24;
+export const ASKS = 24;
+/** "Take" and "Leave" under what she would change: how high the row is, and how wide at least. */
+export const TAKES = { h: 36, w: 150 };
 /** What waits for the person has a bead before its name, and the word for it after: its letters, and what lies between. */
 export const DRAFT = { bead: 16, size: SMALL, weight: 430, gap: 0.5 };
 
@@ -63,15 +66,23 @@ export function evenly(text: Text, width: number): { lines: number; widest: numb
   return high < width ? fill(text, high) : most;
 }
 
-/** `draft`: the word for one that waits. `letters`: how much larger the person has them. `spaced`: the window spaces letters. */
-export function sizesOf(tree: Tree, measure: Measure, draft: string, letters = 1, spaced = true): Sizes {
+/** The word after its name: what would become of it, that it is an idea, or that it waits. */
+export const wordOf = (t: Pick<Twig, "sign" | "kind" | "draft">, says: Says): string => t.sign?.word ?? (t.kind === "idea" ? says.idea : t.draft ? says.draft : "");
+export interface Says {
+  draft: string;
+  idea: string;
+}
+
+/** `says`: the words for what waits. `letters`: how much larger the person has them. `spaced`: the window spaces letters. */
+export function sizesOf(tree: Tree, measure: Measure, says: Says, letters = 1, spaced = true): Sizes {
   const out = new Map<string, WordsSize>();
   for (const t of tree.twigs.values()) {
     const type = TYPE[t.kind];
     const size = type.size * letters;
     let pieces = piecesOf(t.name, type.weight, measure, spacingOf(t.name, type, spaced));
-    if (t.draft && pieces.length) {
-      const [bead, word] = [DRAFT.bead / size, ((measure(draft, DRAFT.weight) + DRAFT.gap) * DRAFT.size * letters) / size];
+    const said = wordOf(t, says);
+    if (said && pieces.length) {
+      const [bead, word] = [DRAFT.bead / size, ((measure(said, DRAFT.weight) + DRAFT.gap) * DRAFT.size * letters) / size];
       pieces = pieces.map((p, i) => ({ ...p, width: p.width + (i ? 0 : bead) + (i === pieces.length - 1 ? word : 0) }));
     }
     const name = evenly(pieces, (type.most * letters) / size);
@@ -84,6 +95,10 @@ export function sizesOf(tree: Tree, measure: Measure, draft: string, letters = 1
       const w = about.lines > 1 ? Math.round(ABOUT.most * letters) : Math.ceil(about.widest * ABOUT.size * letters + 1);
       out.set(t.id, { w: Math.max(tw, w), h: Math.round(th + UNDER + about.lines * ABOUT.size * letters * ABOUT.line), tw, th });
     } else out.set(t.id, { w: tw, h: th, tw, th });
+    if (t.sign?.part) {
+      const had = out.get(t.id)!;
+      out.set(t.id, { ...had, w: Math.max(had.w, TAKES.w * letters), h: had.h + TAKES.h * letters });
+    }
   }
   return out;
 }

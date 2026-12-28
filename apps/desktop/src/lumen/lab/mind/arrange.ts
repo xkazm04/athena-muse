@@ -34,10 +34,10 @@ export interface Laid {
 }
 
 /** Between the branches of one, by what they hang on, and once more beside one that branches itself. */
-const GAP: Record<TwigKind, number> = { heart: 0, area: 30, one: 20, sub: 18, ask: 18 };
+const GAP: Record<TwigKind, number> = { heart: 0, area: 30, one: 20, sub: 18, ask: 18, idea: 18 };
 const FORK = 14;
 /** From the end of its words to where the next ones begin; more where its number stands. */
-const STEP: Record<TwigKind, number> = { heart: 0, area: 58, one: 62, sub: 58, ask: 60 };
+const STEP: Record<TwigKind, number> = { heart: 0, area: 58, one: 62, sub: 58, ask: 60, idea: 58 };
 export const BADGE = 38;
 /** From the name to its line, and what a branch keeps free under its words. */
 export const LINE = 4;
@@ -98,7 +98,7 @@ export function arrange(tree: Tree, folds: Folds, sizes: Sizes, offs: ReadonlyMa
   const offOf = (id: string): Spot => wayIn(tree, id).reduce((sum, up) => ({ x: sum.x + (offs.get(up)?.x ?? 0), y: sum.y + (offs.get(up)?.y ?? 0) }), { x: 0, y: 0 });
 
   for (const side of [1, -1] as const) {
-    const row = tree.areas.filter((id) => tree.twigs.get(id)!.side === side);
+    const row = tree.roots.filter((id) => tree.twigs.get(id)!.side === side);
     // round the middle: down the one side and up the other
     if (side < 0) row.reverse();
     const blocks = row.map(block);

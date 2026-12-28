@@ -14,11 +14,10 @@
 [data-lumen] .lm-lab[data-canvas] > :is(.lm-lab-under, .lm-lab-dock) {
   z-index: var(--lm-z-in);
 }
-/* the line lies on the design: a ground of its own, so that no word of it is ever read over a card */
+/* the line lies on the map: a ground of its own, so that no word of it is ever read over another */
 [data-lumen] .lm-lab[data-canvas] > .lm-lab-under {
   padding-inline: 8px;
-  border-radius: var(--lm-r-sm);
-  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  background: linear-gradient(transparent, var(--lm-mt-bg) 10px);
 }
 
 /* a page lies on what is free of her question and of the line: one about a card beside it, the others over all of that */
