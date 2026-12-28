@@ -36,6 +36,7 @@ from athena.codes import (
     cards,
     character,
     common,
+    consult,
     data,
     detail,
     develop,
@@ -78,6 +79,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "lab": lab.CODES,
     "data": data.CODES,  # a data folder this Athena does not open
     "partner": partner.CODES,
+    "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }
 

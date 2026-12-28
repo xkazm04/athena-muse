@@ -280,6 +280,10 @@ CREATE INDEX IF NOT EXISTS lab_rounds_worked ON lab_rounds (space_id, created)
   WHERE source NOT IN ('draft', 'page');
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS consults (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
+  body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS consults_ref ON consults (surface, ref, started);
 CREATE TABLE IF NOT EXISTS own_sets (
   space_id TEXT PRIMARY KEY, rev INTEGER NOT NULL, language TEXT NOT NULL, region TEXT,
   readings TEXT NOT NULL);
@@ -403,6 +407,9 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+#: The questions the person put to other makers' models, and what they said (ADR 0135): erased with the
+#: space. One asked in a build-up that is not signed yet has no project ("") until it is.
+CONSULT_TABLES = ("consults",)
 
 #: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
 #: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
@@ -480,6 +487,7 @@ _ADDED = (
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
+    ("ledger", "effort", "TEXT"),  # how hard a program was asked to think (ADR 0135); NULL its default
     # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
     # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
     # version saved before (a composition, every part composed).

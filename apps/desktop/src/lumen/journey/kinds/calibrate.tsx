@@ -8,6 +8,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { KindPayload, MaterialItem, Question } from "../../../lib/contract";
+import { PickedBy } from "../../consult/Voices";
 import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Lock, useKindKeys } from "../parts";
@@ -354,6 +355,7 @@ export function CalibrateSamples({ q, value, payload, suggest, busy, preview, an
                   <b>{o.label}</b>
                   {o.locked ? <small>{o.locked}</small> : o.detail ? <small>{o.detail}</small> : null}
                 </span>
+                <PickedBy option={o.value} />
                 {o.locked ? <Lock title={o.locked} /> : suggest.includes(o.value) ? <span className="jr-rec">{t("journey.calibrate.suggested")}</span> : null}
               </button>
             ))}
@@ -533,6 +535,8 @@ export function CalibrateCurve({ q, value, payload, suggest, busy, preview, answ
   const digits = extra.digits ?? 2;
   const fmt = (n: number) => n.toFixed(digits);
   const near = (v: number) => pts.reduce((a, p) => (Math.abs(p.t - v) < Math.abs(a.t - v) ? p : a), pts[0]!)?.t ?? v;
+  /** The answer that means this point of the curve; none where a stop is only a place on it. */
+  const answerAt = (t: number) => q.options.find((o) => extra.at?.[o.value] !== undefined && near(extra.at[o.value]!) === t)?.value ?? "";
   const start = payload?.point ?? (value?.[0] !== undefined ? extra.at?.[value[0]] : undefined) ?? extra.suggest ?? extra.at?.[suggest[0] ?? ""] ?? pts[0]?.t ?? 0;
   const [v, setV] = useState(() => (pts.length ? near(start) : start));
   const chart = useRef<HTMLDivElement>(null);
@@ -739,6 +743,7 @@ export function CalibrateCurve({ q, value, payload, suggest, busy, preview, answ
             >
               <b>{s.label}</b>
               <span>{fmt(s.t)}</span>
+              <PickedBy option={answerAt(near(s.t))} />
             </button>
           ))}
           <em>{t("journey.calibrate.drag")}</em>

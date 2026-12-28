@@ -1849,6 +1849,8 @@ export interface LedgerRow {
    * where the key changes only with the kinds that hold records, the pins or the brief.
    */
   tag?: string;
+  /** how hard the program was asked to think; omitted at its own default */
+  effort?: string;
 }
 
 /**
@@ -5144,26 +5146,58 @@ export interface DevelopAnswer {
 
 // === src/athena/contracts/consult.py
 // A question put to the strongest model of each maker the person has switched on. They advise; she builds.
+//
+// `ConsultSurface`, `ConsultSeat`, `ConsultSaid`, `Consult` and `Consults` are what the build brief fixed; each
+// field and type added since says so.
 
 export type ConsultSurface = "interview" | "lab";
+export type ConsultState = "asking" | "done" | "stopped";
+
+/** the person's own question to the others */
+export const CONSULT_WORDS_MAX = 600;
+/** What a seat picks when none of the answers is right. */
+export const CONSULT_NONE = "none";
 
 export interface ConsultSeat {
   engine: EngineId;
   model: string;
+  /** how hard it is asked to think, where its program takes that */
   effort?: string;
   can: boolean;
+  /** why it cannot be asked now */
   why_code?: Phrase;
+  /** added: whose model it is; the window names it (GPT, Claude, Muse) */
+  maker: KeyProvider;
+  /** added: the person switched this maker on */
+  on: boolean;
+  /** added: the maker Athena thinks with here, so never counted in `agree` */
+  same?: true;
+  /** added: what to know before it is asked (its plan is nearly used up) */
+  note_code?: Phrase;
 }
 
 export interface ConsultSaid {
   seat: ConsultSeat;
   state: "asked" | "said" | "failed" | "stopped";
+  /** an option's id, or CONSULT_NONE; the first one where several may be chosen */
   picks?: string;
+  /** added: every option it chose, on a question that takes several */
+  all_picks?: string[];
   because?: string;
   new_option?: string;
   warns?: string;
   came_of_it?: "taken" | "left";
   cost_usd?: number;
+  /** added: why it failed */
+  why_code?: Phrase;
+  /** added: how long it took */
+  ms?: number;
+}
+
+/** Added: one answer as the others were shown it, so a question changed since can still be read. */
+export interface ConsultOption {
+  id: string;
+  label: string;
 }
 
 export interface Consult {
@@ -5172,19 +5206,92 @@ export interface Consult {
   surface: ConsultSurface;
   ref: string;
   question: string;
-  state: "asking" | "done" | "stopped";
+  state: ConsultState;
   /** every word that left */
   sent: string;
   said: ConsultSaid[];
+  /** an option's id: how many independent seats chose it; counted by code */
   agree: Record<string, number>;
   started: string;
   simulated: boolean;
+  /** added */
+  options: ConsultOption[];
+  /** added: the person's own question, when they typed one */
+  own?: string;
+  /** added: the question was changed after they were asked */
+  earlier?: true;
 }
 /** Which seats there are and why the button is off, before anybody presses it. */
 export interface Consults {
   seats: ConsultSeat[];
   off_code?: Phrase;
+  /** the newest first */
   consults: Consult[];
+  /** added: the exact words a press would send now */
+  would_send?: string;
+}
+
+/**
+ * POST /consults. `question` is only what the person typed as a question of their own; everything else is
+ * read by the daemon from `ref`.
+ */
+export interface ConsultAskBody {
+  surface: ConsultSurface;
+  /** interview: `<build-up id>:<question id>` */
+  ref: string;
+  /** at most CONSULT_WORDS_MAX */
+  question?: string;
+}
+
+/** POST /consults/{id}/take: the person took a seat's own answer into their words, or left it. */
+export interface ConsultTakeBody {
+  seat: EngineId;
+  took: boolean;
+}
+
+/**
+ * Added: one maker in Settings and on the sheet of the first press: what was found here, and what the
+ * person allowed.
+ */
+export interface ConsultMaker {
+  maker: KeyProvider;
+  on: boolean;
+  /** the day the person allowed it */
+  since?: string;
+  /** the way it is, or would be, asked */
+  engine: EngineId;
+  model: string;
+  effort?: string;
+  /** on the person's plan; false: their key, billed for each call */
+  plan: boolean;
+  ready: boolean;
+  /** why it is not */
+  why_code?: Phrase;
+  /** ready as far as can be told: what its program does not say */
+  note_code?: Phrase;
+  /** the one command that installs its program or signs it in */
+  command?: string;
+  /** what else of this maker's may be asked; in Settings alone */
+  models?: string[];
+  efforts?: string[];
+  /** answers of its own the person took, and left */
+  taken: number;
+  left: number;
+}
+
+export interface ConsultMakers {
+  makers: ConsultMaker[];
+  off_code?: Phrase;
+}
+
+/**
+ * POST /consult/makers/{maker}. `on: true` is the person's consent, kept with its day. An empty `model`
+ * or `effort` goes back to Athena's own choice: the strongest, as hard as it can think.
+ */
+export interface ConsultMakerBody {
+  on?: boolean;
+  model?: string;
+  effort?: string;
 }
 
 // === src/athena/contracts/records.py
@@ -7732,7 +7839,8 @@ export interface FindsNotice {
  * page_changed: `space_id`, `page_state`, and `page_n` when a version came into use (what she is doing on
  * the project's page moved, or what stands on it did: read `/spaces/{id}/page` again).
  * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
- * consult_changed: `consult_id`, `consult_state` (one of those asked answered, or it ended: read it again).
+ * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+ * person took or left what it offered: read it again).
  */
 export interface AppEvent {
   type: AppEventType;
@@ -7787,8 +7895,7 @@ export interface AppEvent {
   fill_state?: "running" | "done" | "stopped" | "undone";
   /** consult_changed */
   consult_id?: string;
-  /** consult_changed */
-  consult_state?: "asking" | "done" | "stopped";
+  consult_state?: ConsultState;
 }
 
 // === src/athena/contracts/fill.py
@@ -8953,6 +9060,13 @@ export const ROUTES = {
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  // a question put to other makers' models (ADR 0135)
+  consults: "/consults",
+  consult: "/consults/{id}",
+  consult_stop: "/consults/{id}/stop",
+  consult_take: "/consults/{id}/take",
+  consult_makers: "/consult/makers",
+  consult_maker: "/consult/makers/{maker}",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",
   space_develop: "/spaces/{id}/develop",

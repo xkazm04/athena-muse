@@ -416,6 +416,7 @@ class LedgerRow(TypedDict):
     #: What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
     #: where the key changes only with the kinds that hold records, the pins or the brief.
     tag: NotRequired[str]
+    effort: NotRequired[str]  # how hard the program was asked to think; omitted at its own default
 
 
 class LedgerTotals(TypedDict):

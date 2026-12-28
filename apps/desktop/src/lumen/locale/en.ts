@@ -16,6 +16,7 @@ import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
 import { runs } from "./en.runs";
 import { lab } from "./en.lab";
+import { consult } from "./en.consult";
 import { locale } from "./en.locale";
 import { meeting } from "./en.meeting";
 import { partner } from "./en.partner";
@@ -44,6 +45,6 @@ import { fill } from "./en.fill";
 
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
-  ...frame, ...bring, ...pages, ...say, ...interview, ...fill } as const;
+  ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult } as const;
 
 export type MessageKey = keyof typeof en;

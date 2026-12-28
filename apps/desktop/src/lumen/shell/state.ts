@@ -178,7 +178,7 @@ export function writeAsk(text = ""): void {
 
 // ---------- the open popover ----------
 
-export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about";
+export type PopName = "replies" | "look" | "pages" | "projects" | "character" | "ways" | "computers" | "friends" | "about" | "consult";
 
 export const usePop = create<{ open: PopName | null }>()(() => ({ open: null }));
 

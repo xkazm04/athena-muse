@@ -7,8 +7,8 @@
     "git_commit": "c3edcd27216ee92de30d5f8d12888e7824bdcc43"
   },
   "stats": {
-    "contexts": 45,
-    "files": 2178
+    "contexts": 47,
+    "files": 2203
   },
   "groups": [
     {
@@ -466,6 +466,7 @@
         "src/athena/engine/scripted.py",
         "src/athena/engine/showcase.py",
         "src/athena/engine/sign_in.py",
+        "src/athena/engine/strongest.py",
         "src/athena/engine/wire.py",
         "src/athena/keys.py",
         "src/athena/routes_engines.py",
@@ -501,6 +502,7 @@
         "tests/test_engine_per_project.py",
         "tests/test_engine_scripted.py",
         "tests/test_engine_sign_in.py",
+        "tests/test_engine_strongest.py",
         "tests/test_engine_stop.py",
         "tests/test_engine_unknown_choice.py",
         "tests/test_engines_contract.py",
@@ -873,6 +875,51 @@
         "apps/desktop/src/lumen/lab/testing/labs.json"
       ],
       "api_surface": ""
+    },
+    {
+      "id": "consult",
+      "name": "consult",
+      "group": "projects",
+      "category": "logic",
+      "description": "A question put to other makers' strongest models on the person's press: who may be asked, what leaves, each asked once and alone, what came back and was counted.",
+      "keywords": [
+        "consult",
+        "ask others",
+        "second opinion",
+        "seats",
+        "GPT",
+        "consent"
+      ],
+      "file_paths": [
+        "apps/desktop/src/lumen/consult/Consent.tsx",
+        "apps/desktop/src/lumen/consult/ConsultButton.tsx",
+        "apps/desktop/src/lumen/consult/Told.tsx",
+        "apps/desktop/src/lumen/consult/Voices.tsx",
+        "apps/desktop/src/lumen/consult/WhoElse.tsx",
+        "apps/desktop/src/lumen/consult/consult.css",
+        "apps/desktop/src/lumen/consult/consult.test.tsx",
+        "apps/desktop/src/lumen/consult/store.ts",
+        "apps/desktop/src/lumen/consult/words.ts",
+        "apps/desktop/src/lumen/locale/ar.consult.ts",
+        "apps/desktop/src/lumen/locale/en.consult.ts",
+        "scripts/consult_try.py",
+        "src/athena/codes/consult.py",
+        "src/athena/consult/__init__.py",
+        "src/athena/consult/packet.py",
+        "src/athena/consult/routes.py",
+        "src/athena/consult/run.py",
+        "src/athena/consult/scripted.py",
+        "src/athena/consult/seats.py",
+        "src/athena/consult/store.py",
+        "src/athena/contracts/consult.py",
+        "tests/consult_kit.py",
+        "tests/test_consult.py",
+        "tests/test_consult_try.py"
+      ],
+      "entry_points": [
+        "src/athena/consult/__init__.py"
+      ],
+      "api_surface": "/consults /consults/{id} /consults/{id}/stop /consults/{id}/take /consult/makers /consult/makers/{maker}"
     },
     {
       "id": "page-of-her-own",

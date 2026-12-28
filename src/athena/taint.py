@@ -228,6 +228,12 @@ A_LOOKUP = Fence(
     "draft points alone, told by name to a call that may search until the person keeps them",
 )
 
+A_SEAT = Fence(
+    None,
+    "another model's words in an answer to a build-up's question: the call that reads it offers no tools; "
+    "its answer is one of the question's own options",
+)
+
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
 #: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
 #: own mark of untrusted input: `tests/test_taint_fences.py` finds every one and fails on one not here.
@@ -251,6 +257,10 @@ FENCES: dict[str, Fence] = {
     "athena.connectors.service.Service._attempt": A_TWIN,
     "athena.engine.scripted._samples": THE_FENCE,
     "athena.engine.scripted._twin_json": THE_FENCE,
+    "athena.buildup.session._words": A_SEAT,
+    "athena.consult.run": THE_FENCE,
+    "athena.consult.run._line": THE_FENCE,
+    "athena.consult.run.fenced": A_SEAT,
     "athena.lab.lookup._look_up": A_LOOKUP,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,

@@ -136,6 +136,14 @@ and the stored choice is shown again.
   to run `codex login`, and a sign-in with an API key is refused, because it bills per use. Tokens go
   on the ledger, cached input counted; no cost is reported. Verified by `tests/test_engine_codex.py`
   (captured streams) and live by `scripts/codex_seam.py` (5/5 on 2026-12-21, codex-cli 0.177.4).
+- **The strongest model of each maker** (`src/athena/engine/strongest.py`, ADR 0135) stands in one file, in
+  order, with the day it was looked up. A turn never runs on it unless the person chose it. A call may name how
+  hard the program is asked to think (`claude --effort`, Codex's `model_reasoning_effort`), and its ledger row then
+  says so (`effort`); a turn names none, as before.
+- **Claude Code answers on the model asked for, or not at all**: its own move to another model when that one is not
+  there is switched off (`CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK=1`), and the call says which model answered.
+  **Fable** is offered for it only where the sign-in in use names a plan that includes it (Max, Ultra):
+  elsewhere `claude -p` bills it as extra usage without asking, while a plan's call shows as costing nothing.
 - **The Claude API** (`claude_api`, `src/athena/engine/claude_api.py`). Claude over Anthropic's
   Messages API on the person's own Anthropic key, streamed over httpx (no SDK), default model
   `claude-sonnet-5-5` (`ATHENA_MODEL` overrides). The turn's Chat Completions messages and tools are

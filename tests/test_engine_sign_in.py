@@ -69,7 +69,7 @@ def test_claude_code_on_a_plan_reads_signed_in(monkeypatch: pytest.MonkeyPatch) 
         monkeypatch.setenv(name, "synthetic-key-not-real")
     fake = claude(SIGNED_IN)
     found = read("claude_code", "/bin/claude", runner=fake)
-    assert found == sign_in.SignIn("signed_in")
+    assert found == sign_in.SignIn("signed_in", plan="max")  # and nothing else of the account
     call = fake.calls[0]
     assert call.argv == ["/bin/claude", "auth", "status", "--json"] and call.stdin is None
     # asked with the environment its runs get: no key that would move it off the plan

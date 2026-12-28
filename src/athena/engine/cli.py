@@ -45,6 +45,10 @@ STRIPPED_KEYS = (
     "CODEX_API_KEY",
     "ANTHROPIC_ADMIN_KEY",
     "OPENAI_ADMIN_KEY",
+    # makers Athena does not run: no child of hers has a use for their keys
+    "XAI_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
 )
 
 
@@ -460,6 +464,7 @@ def _summed(usages: list[Usage | None]) -> Usage | None:
         round(sum(costs), 8) if costs else None,
         sum(u.cache_read_tokens for u in counted),
         sum(u.cache_write_tokens for u in counted),
+        model=counted[-1].model,
     )
 
 
@@ -470,6 +475,8 @@ class OpLineEngine:
     model: str
     simulated = False
     cost_estimated: bool
+    #: How hard the program is asked to think; "" leaves it at its own default. It stands on the ledger row.
+    effort = ""
 
     def __init__(self, program: str, *, model: str, runner: Runner | None = None) -> None:
         self.program = program

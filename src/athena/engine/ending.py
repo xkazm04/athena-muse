@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from athena.clock import mint
@@ -127,6 +127,7 @@ class Chat:
     usage: Usage | None = None
     finish: str = ""
     refused: bool = False
+    model: str | None = None  # who answered, as the provider names it
 
 
 Count = Callable[[Any], Usage | None]
@@ -152,6 +153,7 @@ def chat_stream(lines: Iterator[str], who: str, count: Count, got: Chat) -> Iter
             continue
         if chunk.get("error"):
             raise errored(who, error_kind(chunk["error"]))
+        got.model = str(chunk.get("model") or "") or got.model
         got.usage = count(chunk.get("usage")) or got.usage  # a chunk without counts keeps the earlier
         for choice in chunk.get("choices") or []:
             if not isinstance(choice, dict):
@@ -188,6 +190,7 @@ def chat_whole(data: Any, who: str, count: Count, got: Chat) -> Iterator[TextDel
     got.finish = str(choice.get("finish_reason") or "")
     got.refused = bool(message.get("refusal"))
     got.usage = count(data.get("usage"))
+    got.model = str(data.get("model") or "") or None
 
 
 def _arguments(raw: str) -> dict[str, Any] | None:
@@ -207,7 +210,7 @@ def chat_end(got: Chat, who: str, model: str, max_tokens: int) -> Iterator[TextD
     stop = refused(who) if got.refused else filtered(who) if got.finish == "content_filter" else None
     if stop is not None:
         if got.usage is not None:
-            yield got.usage  # booked before the turn stops
+            yield replace(got.usage, model=got.model)  # booked before the turn stops
         raise stop
     read = [(call_id, name, _arguments(raw)) for call_id, name, raw in got.calls]
     if got.finish == "length":
@@ -220,4 +223,4 @@ def chat_end(got: Chat, who: str, model: str, max_tokens: int) -> Iterator[TextD
         for call_id, name, args in read:
             yield ToolCall(call_id or mint("call_"), name, args or {})
     if got.usage is not None:
-        yield got.usage
+        yield replace(got.usage, model=got.model)

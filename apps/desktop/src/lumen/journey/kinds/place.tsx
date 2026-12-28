@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import type { KindPayload, MaterialItem, MaterialMark, Question } from "../../../lib/contract";
+import { PickedBy } from "../../consult/Voices";
 import { t } from "../../locale/t";
 import { CutText } from "../../shell/parts";
 import { Lock, useKindKeys } from "../parts";
@@ -430,6 +431,7 @@ export function PapersKind({ q, value, suggest, busy, preview, answer, say }: Ki
                     </>
                   )}
                   {o.required ? <small className="jr-place__req">{t("journey.place.papers.needed")}</small> : null}
+                  <PickedBy option={o.value} />
                 </span>
               </button>
             </li>
