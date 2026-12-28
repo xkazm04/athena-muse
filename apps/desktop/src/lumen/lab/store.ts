@@ -5,12 +5,13 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { answered, type Offered } from "./offers";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
 export type Move =
@@ -18,6 +19,7 @@ export type Move =
   | { kind: "keep"; ids: readonly string[]; keep: boolean }
   | { kind: "idea"; id: string; take: boolean }
   | { kind: "hand" }
+  | { kind: "offer" }
   | { kind: "undo" };
 
 /** The person's own words on their way to her. */
@@ -57,6 +59,8 @@ interface LabState {
    *  while they may be reading the next question. */
   found: (LabRound & { came: number }) | null;
   saying: Saying | null;
+  /** The offer they are answering, part by part, until their next step of another kind. */
+  offered: Offered | null;
   /** A question's own box: what stands in it, kept while it or the panel is closed. */
   own: { ask: string; text: string; open: boolean } | null;
   /** What stands in the boxes of other questions, by question. */
@@ -76,7 +80,7 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
 
@@ -244,7 +248,7 @@ export async function stop(): Promise<void> {
 
 const isGone = (e: unknown): boolean => e instanceof DaemonError && e.error === "unknown_ref";
 
-async function make(move: Move, run: (id: string) => Promise<LabMoved>): Promise<boolean> {
+async function make(move: Move, run: (id: string) => Promise<LabMoved>, offered: (s: LabState, lab: Lab) => Offered | null = () => null): Promise<boolean> {
   const { id, lab: before, move: busy } = useLab.getState();
   if (!id || !before || busy) return false;
   const turn = opened;
@@ -252,7 +256,7 @@ async function make(move: Move, run: (id: string) => Promise<LabMoved>): Promise
   try {
     const { lab, round } = await run(id);
     if (turn !== opened) return false;
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab), { round, before }), told: { round, before }, found: null, move: null, unsaid: null, resting: false, older: null }));
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab), { round, before }), told: { round, before }, found: null, offered: offered(s, lab), move: null, unsaid: null, resting: false, older: null }));
     return true;
   } catch (e) {
     if (turn !== opened) return false;
@@ -276,6 +280,23 @@ export const keep = (ids: string[], on: boolean) => make({ kind: "keep", ids, ke
 export const decide = (idea: string, take: boolean) => make({ kind: "idea", id: idea, take }, (id) => api.decideIdea(id, idea, { take }));
 /** What the person changed where it stands, at once and without a model. */
 export const hand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+/** Parts of what she would change, taken and left in one step. */
+export function answerOffer(take: readonly string[], leave: readonly string[]): Promise<boolean> {
+  const before = useLab.getState().lab;
+  return make({ kind: "offer" }, (id) => api.offerInLab(id, { take: [...take], leave: [...leave] }), (s, lab) => before && answered(s.offered, before, lab, take, leave));
+}
+/** How she changes this design from now on. It is no step: nothing of the design changes, and nothing starts. */
+export async function setWay(way: ChangeWay): Promise<void> {
+  const { id, lab: now } = useLab.getState();
+  if (!id || !now || (now.way ?? "do") === way) return;
+  const turn = opened;
+  try {
+    const lab = await api.wayInLab(id, { way });
+    if (turn === opened) useLab.setState((s) => drawn(s, lab, ++asked, false));
+  } catch (e) {
+    if (turn === opened) useLab.setState({ refused: reasonOf(e, t("lab.refused")) });
+  }
+}
 export const undo = () => make({ kind: "undo" }, (id) => api.undoInLab(id));
 /** Takes the newest step back, by its button or by its key; one from before this sitting is asked about first. */
 export function stepBack(): void {
@@ -302,7 +323,7 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
     const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
     if (turn !== opened) return true;
     // words may leave the question they were said to open: then it stays, with an empty box
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, offered: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
     return true;
   } catch (e) {
     const why = reasonOf(e, t("lab.refused"));

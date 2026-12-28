@@ -7322,9 +7322,26 @@ export type LabIdeaState = "open" | "taken" | "refused";
 export type LabAskKind = "choice" | "clash" | "order" | "look" | "tool";
 /**
  * What a round came from. `page`: found on the web, so it lands as drafts only; `hand`: changed by the person
- * themselves where it stands, without a model; `again`: what was just taken back stands again.
+ * themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
+ * person took or left parts of what she would change.
  */
-export type LabSourceOf = "answer" | "words" | "hand" | "draft" | "idea" | "keep" | "undo" | "again" | "page";
+export type LabSourceOf =
+  | "answer"
+  | "words"
+  | "hand"
+  | "draft"
+  | "idea"
+  | "keep"
+  | "undo"
+  | "again"
+  | "page"
+  | "offer";
+/**
+ * How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
+ * parts.
+ * No word of the lab alone: a project's pages will have the same two.
+ */
+export type ChangeWay = "do" | "ask";
 /** `shaken`: kept, and it rested on something that was taken out. */
 export type LabWhat = "new" | "changed" | "kept" | "out" | "clash" | "shaken";
 export type LabDoingWhat = "asks" | "drafts" | "words" | "lookup" | "picture";
@@ -7575,6 +7592,36 @@ export interface LabChanged {
   was?: LabWords;
 }
 
+/** The smallest thing of an offer one can say yes or no to on its own. */
+export interface LabOfferPart {
+  id: string;
+  changes: LabChange[];
+  /** what taking it does, after what it needs */
+  changed: LabChanged[];
+  /** parts taken with it; left, it goes with them */
+  needs?: string[];
+  /** the idea of hers it takes in */
+  idea?: string;
+}
+
+/**
+ * What she would change, kept beside the design until the person takes or leaves each part. One at a
+ * time.
+ */
+export interface LabOffer {
+  id: string;
+  /** ISO 8601 UTC */
+  at: string;
+  /** they said something, or it is of her own accord */
+  why: "words" | "own";
+  /** the person's words it answers */
+  said?: string;
+  reply?: string;
+  /** each after those it needs */
+  parts: LabOfferPart[];
+  basis_rev: number;
+}
+
 /** One step of the design. Rounds are only ever added; taking one back is a round too. */
 export interface LabRound {
   id: string;
@@ -7599,6 +7646,11 @@ export interface LabRound {
   looked_up?: string;
   /** changes that did not fit and were left out; omitted when none */
   dropped?: number;
+  /** of an `offer` round: how many parts they took, and how many they left */
+  took?: number;
+  left?: number;
+  /** parts of her offer that no longer fit after this round, by name */
+  overtook?: string[];
   /** undo: the round it took back, every later one went with it; again: that undo */
   of?: string;
   taken_back?: boolean;
@@ -7667,6 +7719,9 @@ export interface Lab {
   last?: LabRound;
   trouble?: LabTrouble;
   held?: LabHeld;
+  /** left out: `do` */
+  way?: ChangeWay;
+  offer?: LabOffer;
 }
 
 export interface LabSummary {
@@ -7736,6 +7791,19 @@ export interface LabPlaces {
 export interface LabPlacesBody {
   set: LabSpot[];
   clear: string[];
+}
+
+export interface LabWayBody {
+  way: ChangeWay;
+}
+
+/**
+ * Parts of the offer that waits. What a part taken needs is taken with it, and what needs a part left is
+ * left with it. One round, also when nothing was taken.
+ */
+export interface LabOfferBody {
+  take: string[];
+  leave: string[];
 }
 
 export interface LabMoved {
@@ -8251,6 +8319,8 @@ export const ROUTES = {
   lab_think: "/labs/{id}/think",
   lab_stop: "/labs/{id}/stop",
   lab_rounds: "/labs/{id}/rounds",
+  lab_way: "/labs/{id}/way",
+  lab_offer: "/labs/{id}/offer",
   lab_places: "/labs/{id}/places",
   // after delivery (ADR 0081)
   space_outcome: "/spaces/{id}/outcome",

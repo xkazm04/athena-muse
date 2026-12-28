@@ -779,6 +779,7 @@
         "src/athena/lab/drawing.py",
         "src/athena/lab/lists.py",
         "src/athena/lab/lookup.py",
+        "src/athena/lab/offers.py",
         "src/athena/lab/pictured.py",
         "src/athena/lab/places.py",
         "src/athena/lab/plain.py",
@@ -807,7 +808,8 @@
         "tests/test_lab_routes.py",
         "tests/test_lab_session.py",
         "tests/test_lab_showcase.py",
-        "tests/test_lab_think.py"
+        "tests/test_lab_think.py",
+        "tests/test_lab_way.py"
       ],
       "entry_points": [
         "src/athena/lab/__init__.py"
@@ -833,10 +835,12 @@
         "apps/desktop/src/lumen/lab/LabPlace.tsx",
         "apps/desktop/src/lumen/lab/LabStage.tsx",
         "apps/desktop/src/lumen/lab/LooksPage.tsx",
+        "apps/desktop/src/lumen/lab/Offer.tsx",
         "apps/desktop/src/lumen/lab/Page.tsx",
         "apps/desktop/src/lumen/lab/Panel.tsx",
         "apps/desktop/src/lumen/lab/Picture.tsx",
         "apps/desktop/src/lumen/lab/PointPage.tsx",
+        "apps/desktop/src/lumen/lab/Way.tsx",
         "apps/desktop/src/lumen/lab/fit.ts",
         "apps/desktop/src/lumen/lab/flight.ts",
         "apps/desktop/src/lumen/lab/gives.ts",
@@ -844,6 +848,8 @@
         "apps/desktop/src/lumen/lab/lab.test.tsx",
         "apps/desktop/src/lumen/lab/model.test.ts",
         "apps/desktop/src/lumen/lab/model.ts",
+        "apps/desktop/src/lumen/lab/offer.test.tsx",
+        "apps/desktop/src/lumen/lab/offers.ts",
         "apps/desktop/src/lumen/lab/pictures.test.ts",
         "apps/desktop/src/lumen/lab/pictures.ts",
         "apps/desktop/src/lumen/lab/place.test.tsx",

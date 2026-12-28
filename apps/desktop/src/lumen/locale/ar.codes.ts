@@ -959,6 +959,7 @@ export const codes = {
   "codes.lab.option_gone": "تلك الإجابة لم تعد تناسب التصميم.",
   "codes.lab.draft_gone": "لا توجد هناك مسودة لها بعد الآن.",
   "codes.lab.idea_gone": "تلك الفكرة لم تعد تنتظر.",
+  "codes.lab.part_gone": "هذا الجزء مما كانت ستغيّره لم يعد ينتظر.",
   "codes.lab.nothing_back": "لا يوجد ما يمكن التراجع عنه.",
   "codes.lab.words": "قلها في {most} حرف على الأكثر.",
   "codes.lab.words.busy": "ما زالت Athena تقرأ ما قلته من قبل.",

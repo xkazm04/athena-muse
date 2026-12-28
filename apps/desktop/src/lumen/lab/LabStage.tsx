@@ -60,6 +60,8 @@ export interface LabStageProps {
   before?: Lab;
   /** The points the option pointed at would change; null while none is. */
   offer?: readonly string[] | null;
+  /** The person is answering part by part: the panel does not make itself small for the cards' names meanwhile. */
+  stays?: boolean;
   /** The option pointed at, in the panel or among its pictures. */
   over?: string | null;
   onOver?: (option: string | null) => void;
@@ -116,7 +118,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onUndo, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onUndo, onBack, begin, brief }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -127,7 +129,7 @@ export function LabStage({ lab, panel, pill, start = null, onPanel, ask = lab.as
   // the cards need the whole width for their names; the other views make do with what is beside the question
   const view = useView((s) => s.view);
   const cards = view === "cards";
-  const docked = !!panel && (open ?? (!cards || besideFits));
+  const docked = !!panel && (open ?? (!cards || besideFits || stays));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);

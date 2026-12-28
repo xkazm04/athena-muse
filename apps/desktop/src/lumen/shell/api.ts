@@ -131,6 +131,14 @@ export function useAskHandler(fn: AskHandler | null, hint: string | null = null)
   }, [on, ref, hint]);
 }
 
+/** What stands in the question box beside its own buttons while this stage is on screen. */
+export function useAskBeside(node: ReactNode): void {
+  useEffect(() => {
+    useStageHooks.setState({ beside: node });
+    return () => useStageHooks.setState({ beside: null });
+  }, [node]);
+}
+
 /** A key reaches this handler before the shell's keymap (B in a build-up opens the whole blueprint). */
 export function useKeyHandler(fn: KeyHandler | null): void {
   const ref = useLatest(fn);

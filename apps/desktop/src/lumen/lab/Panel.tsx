@@ -11,10 +11,11 @@ import { useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { giveWay, type Opened } from "./gives";
 import { drawing } from "./model";
+import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
 import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
 import { BACK } from "./views/names.words";
-import { didWords, doingWords, heldWords, lookedWords, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
+import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
 import "../needs/decision.css";
 
@@ -26,19 +27,21 @@ const LONG_S = 40;
 const SETTLES_MS = 400;
 
 /** What the panel shows whole or not at all where it runs past its foot. */
-const WHOLE = ".lm-lab-told, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+const WHOLE = ".lm-lab-told, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
 
 export interface LabPanelProps {
   onClose: () => void;
   /** The option pointed at, here or on the page of the pictures; null while none is. */
   over: string | null;
   onOver: (option: string | null) => void;
+  /** The decisions a part of what she would change means, while it is pointed at. */
+  onOffer: OfferProps["onOffer"];
   /** Opens the page where the pictures of a question about looks stand large. */
   onLooks?: () => void;
   picture?: PictureLoader;
 }
 
-export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelProps): ReactNode {
+export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: LabPanelProps): ReactNode {
   const lab = useLab((s) => s.lab);
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
@@ -56,12 +59,13 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
   const opened = more?.at === at ? more.of : undefined;
   const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, opened].join("|"));
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, opened].join("|"));
   useWholeEnd(body, now, WHOLE, giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
   // of its answers: a key still held would pick it
   const round = told?.round.id;
+  const answering = useLab((s) => s.told?.round.source === "offer" && !!s.offered);
   const was = useRef(round);
   // where the focus last stood: a button that went with the move leaves it nowhere
   const inside = useRef(false);
@@ -75,8 +79,13 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
     was.current = round;
     if (body.current) body.current.scrollTop = 0;
     const on = document.activeElement;
-    if (inside.current && (!on || on === document.body || ref.current?.contains(on))) (question.current ?? ref.current)?.focus({ preventScroll: true });
-  }, [round]);
+    if (inside.current && (!on || on === document.body || ref.current?.contains(on))) {
+      // while parts of an offer wait it goes on with the next of them, in the list's own scroll
+      const part = answering ? ref.current?.querySelector<HTMLElement>("[data-offer-next]") : null;
+      (part ?? question.current ?? ref.current)?.focus({ preventScroll: true });
+      part?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [round, answering]);
   // another question took the place of the one that had it
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -91,7 +100,9 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
     wrote.current = writes;
   }, [writes]);
 
-  // an option that went leaves nothing underlined
+  // an option that went leaves nothing underlined, and neither does a part that was answered
+  const offers = useLab((s) => s.lab?.offer);
+  useEffect(() => onOffer(null), [offers, onOffer]);
   useEffect(() => onOver(null), [shown, onOver]);
 
   if (!lab) return null;
@@ -112,6 +123,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
       </header>
       <div ref={body} className="lm-dc__body" data-opened={opened}>
         <Last lab={lab} opened={opened === "told"} onMore={() => onMore("told")} />
+        <Offer lab={lab} onOffer={onOffer} />
         <Reading />
         {refused ? (
           <p className="lm-dc__problem lm-lab-now" role="alert" dir="auto">
@@ -179,6 +191,8 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
   // a question put away, or an idea refused, changes nothing, and that is what was wanted
   const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer;
   const what = quiet ? "" : roundWords(lab, round, before);
+  // her sentence stands over the parts it is about
+  const reply = round.reply === lab.offer?.reply ? "" : round.reply;
   return (
     <section className="lm-lab-told" aria-label={t("lab.told")}>
       <div className="lm-lab-told__line">
@@ -189,9 +203,9 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
         {undone ? <Redo lab={lab} round={round} /> : <TakeBack lab={lab} />}
       </div>
       {undone ? <TakeBack lab={lab} more /> : null}
-      {round.reply && !found ? (
+      {reply && !found ? (
         <p className="lm-lab-told__reply" dir="auto">
-          {round.reply}
+          {reply}
         </p>
       ) : null}
       {what ? (
@@ -199,6 +213,7 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
           {what}
         </p>
       ) : null}
+      {round.overtook?.length ? <p className="lm-lab-told__what">{t("lab.offer.overtook", { names: namesOf(round.overtook) })}</p> : null}
       {round.dropped ? <p className="lm-lab-told__what">{t("lab.dropped", { n: round.dropped })}</p> : null}
       {found ? <Found lab={lab} round={found} /> : null}
     </section>
@@ -589,9 +604,9 @@ export function LabPill({ onOpen }: { onOpen: () => void }) {
   const saying = useLab((s) => s.saying);
   if (!lab) return null;
   const ask = askOf(lab, shown);
-  const words = unsaid ? "lab.pill.unsaid" : saying ? "lab.pill.reading" : ask ? "lab.pill.ask" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
+  const words = unsaid ? "lab.pill.unsaid" : saying ? "lab.pill.reading" : lab.offer ? "lab.pill.offer" : ask ? "lab.pill.ask" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
   return (
-    <button type="button" className="lm-dc-pill" data-open={ask || unsaid ? "" : undefined} title={ask && !unsaid ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
+    <button type="button" className="lm-dc-pill" data-open={ask || unsaid || lab.offer ? "" : undefined} title={ask && !unsaid && !lab.offer ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
       <span className="lm-dc-pill__dot" aria-hidden="true" />
       {t(words)}
     </button>

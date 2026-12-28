@@ -111,6 +111,21 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             )
         )
 
+    async def way(request: Request) -> Response:
+        """Changes nothing of the design, and starts nothing."""
+        chosen = (await _body(request)).get("way")
+        return JSONResponse(await run_in_threadpool(session.way, daemon, request.path_params["id"], chosen))
+
+    async def offer(request: Request) -> Response:
+        body = await _body(request)
+        take, leave = _ids(body.get("take")), _ids(body.get("leave"))
+        if take is None or leave is None or not (take or leave):
+            raise ApiError("bad_request", "send take and leave as lists of parts, with at least one in them")
+        moved = await run_in_threadpool(
+            lambda: _followed(daemon, session.settle(daemon, request.path_params["id"], take, leave))
+        )
+        return JSONResponse(moved)
+
     async def undo(request: Request) -> Response:
         space_id = request.path_params["id"]
         return JSONResponse(
@@ -176,5 +191,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["lab_think"], thinking, methods=["POST"]),
         Route(ROUTES["lab_stop"], stop, methods=["POST"]),
         Route(ROUTES["lab_rounds"], rounds, methods=["GET"]),
+        Route(ROUTES["lab_way"], way, methods=["POST"]),
+        Route(ROUTES["lab_offer"], offer, methods=["POST"]),
         Route(ROUTES["lab_places"], stands, methods=["GET", "PUT"]),
     ]

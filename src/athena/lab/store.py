@@ -23,16 +23,18 @@ from athena.store import Store
 #: (what the person asked to decide and has no question yet: `id`, `what`, `rev`, `failed`), `no_idea` (the
 #: person's step after which an idea was due and she had none), `draws` (scenes said for areas opened without
 #: one), `pictures` (every picture drawn: `draw`, `look`, `area`, `picture`), `drawn` (how many), `offered`
-#: (the tools she asked about), `places` (where the person put things on the canvas: `{id: [x, y]}`).
+#: (the tools she asked about), `places` (where the person put things on the canvas: `{id: [x, y]}`),
+#: `way` (`ask`: she shows what she would change before it is changed), `offer` (that, as `lab/offers.py`
+#: keeps it), `left` (what they did not want of it: `id`, `would`, `rev`).
 Kept = dict[str, Any]
 #: What a round keeps: `round` as the wire carries it, `changes` as they were asked for, `before` (what each
 #: row they touched held), `dropped` with the reasons, `asked` (the whole question it answered) and `left`
-#: (the questions that left the queue, or lost an option, because of it, as they were), and `settled`, the
-#: wishes the person's words settled before their question was there.
+#: (the questions that left the queue, or lost an option, because of it, as they were), `settled`, the wishes
+#: the person's words settled before their question was there, and `offer`, the one that waited before it.
 Body = dict[str, Any]
 
 #: The rounds that are the person's, the ones "Take it back" goes to.
-PERSONS = ("answer", "words", "hand", "idea", "keep")
+PERSONS = ("answer", "words", "hand", "idea", "keep", "offer")
 _STANDS = "json_extract(r.body, '$.round.taken_back') IS NULL"
 _LAST = (
     f"SELECT r.body FROM lab_rounds r WHERE r.space_id = l.space_id AND {_STANDS} "

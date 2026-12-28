@@ -392,6 +392,12 @@ describe("what gives way", () => {
     expect(document.querySelectorAll("[data-cut][hidden]")).toHaveLength(0);
   });
 
+  it("is not the panel while the person answers what she would change, part by part", () => {
+    sized(small);
+    stage(whole, { stays: true });
+    expect(screen.getByRole("button", { name: "the question" })).toBeTruthy();
+  });
+
   it("is the question's panel first, by itself, until the person opens it again", () => {
     sized(small);
     stage(whole);

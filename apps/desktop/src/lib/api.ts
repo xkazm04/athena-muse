@@ -56,9 +56,11 @@ import {
   type LabList,
   type LabMoved,
   type LabNew,
+  type LabOfferBody,
   type LabPlaces,
   type LabPlacesBody,
   type LabRounds,
+  type LabWayBody,
   type LabSayBody,
   type KeyProvider,
   type NotesBody,
@@ -887,6 +889,10 @@ export const undoInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.l
 export const againInLab = (id: string) => request<LabMoved>("POST", path(ROUTES.lab_again, { id }));
 /** Prepares questions and drafts when none are ready or under way: on opening, and after `trouble`. */
 export const thinkLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_think, { id }));
+/** How she changes this design from now on; it changes nothing by itself, and an offer that waits stays. */
+export const wayInLab = (id: string, body: LabWayBody) => request<Lab>("POST", path(ROUTES.lab_way, { id }), body);
+/** Takes and leaves parts of `Lab.offer` in one round: with what a part needs, and with what needs it. */
+export const offerInLab = (id: string, body: LabOfferBody) => request<LabMoved>("POST", path(ROUTES.lab_offer, { id }), body);
 export const stopLab = (id: string) => request<Lab>("POST", path(ROUTES.lab_stop, { id }));
 export const labRounds = async (id: string) =>
   (await request<LabRounds>("GET", path(ROUTES.lab_rounds, { id }))).rounds;

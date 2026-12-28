@@ -4,7 +4,7 @@
 
 import type { Mock } from "vitest";
 import * as api from "../../../lib/api";
-import type { AppEvent, Lab, LabChange, LabChanged, LabMoved, LabPoint, LabRound } from "../../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabChange, LabChanged, LabMoved, LabOffer, LabOfferBody, LabPoint, LabRound } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 
 type Refusal = { status: number; error: DaemonError["error"]; reason: string };
@@ -16,7 +16,7 @@ export class FakeLab {
   /** The next call of a route is refused with this. */
   refuse: Partial<Record<string, Refusal>> = {};
   /** Words waiting to be read: what the reading would change, or why it could not. */
-  reading: { read: (changes?: LabChange[], reply?: string) => void; fail: (status: number, reason: string) => void } | null = null;
+  reading: { read: (changes?: LabChange[], reply?: string, offer?: LabOffer) => void; fail: (status: number, reason: string) => void } | null = null;
   /** Every round, newest first. */
   rounds: LabRound[] = [];
   private before: { lab: Lab; round: LabRound }[] = [];
@@ -44,12 +44,19 @@ export class FakeLab {
     on(api.answerLab, route("answer", (_id: string, b: { ask_id: string; option_id?: string; skip?: boolean }) => this.answer(b)));
     on(api.keepInLab, route("keep", (_id: string, b: { ids: string[]; keep: boolean }) => this.keep(b.ids, b.keep)));
     on(api.decideIdea, route("idea", (_id: string, idea: string, b: { take: boolean }) => this.idea(idea, b.take)));
+    on(api.wayInLab, route("way", (_id: string, b: { way: ChangeWay }) => {
+      if (b.way === "ask") this.lab.way = "ask";
+      else delete this.lab.way;
+      this.lab.rev += 1;
+      return this.lab;
+    }));
+    on(api.offerInLab, route("offer", (_id: string, b: LabOfferBody) => this.settle(b)));
     on(api.undoInLab, route("undo", () => this.undo()));
     on(api.againInLab, route("again", () => this.again()));
     on(api.sayInLab, route("say", (_id: string, b: { text: string }) => new Promise<LabMoved>((ok, no) => {
       const over = () => (this.reading = null);
       this.reading = {
-        read: (changes = [], reply) => (over(), ok(this.commit("words", changes, { said: b.text, ...(reply ? { reply } : {}) }))),
+        read: (changes = [], reply, offer) => (over(), ok(this.commit("words", changes, { said: b.text, ...(reply ? { reply } : {}) }, undefined, (lab) => (offer && (lab.offer = offer), [])))),
         fail: (status, reason) => (over(), no(new DaemonError(status, status === 409 ? "space_busy" : "engine_unavailable", reason))),
       };
     })));
@@ -98,6 +105,20 @@ export class FakeLab {
     if (!idea) throw gone("That idea is not waiting any more.");
     return this.commit("idea", take ? idea.changes : [], { idea: idea.name, taken: take }, undefined, (lab) => {
       lab.ideas = lab.ideas.filter((i) => i.id !== id);
+      return [];
+    });
+  }
+  private settle({ take, leave }: LabOfferBody): LabMoved {
+    const parts = this.lab.offer?.parts ?? [];
+    if ([...take, ...leave].some((id) => !parts.some((p) => p.id === id))) throw gone("That part of what she would change is not waiting any more.");
+    const needs = (id: string): string[] => [id, ...(parts.find((p) => p.id === id)?.needs ?? []).flatMap(needs)];
+    const yes = new Set(take.flatMap(needs));
+    const no = new Set(parts.filter((p) => needs(p.id).some((id) => leave.includes(id))).map((p) => p.id));
+    const taken = parts.filter((p) => yes.has(p.id));
+    return this.commit("offer", taken.flatMap((p) => p.changes), { ...(yes.size ? { took: yes.size } : {}), ...(no.size ? { left: no.size } : {}) }, undefined, (lab) => {
+      const rest = parts.filter((p) => !yes.has(p.id) && !no.has(p.id)).map((p) => ({ ...p, needs: p.needs?.filter((id) => !yes.has(id)) }));
+      if (rest.length) lab.offer = { ...lab.offer!, parts: rest };
+      else delete lab.offer;
       return [];
     });
   }
