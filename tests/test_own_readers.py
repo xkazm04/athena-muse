@@ -117,7 +117,8 @@ def test_a_delivery_says_what_the_page_answers(daemon: Daemon, space: str) -> No
 
     assert first() == ("pieces in all", "13", "Worked out now by a rule of its own, from 2 records.")
     daemon.store.run(
-        "INSERT INTO pages VALUES (?,1,?,'athena','','sha','',?,'[]','[]',1)",
+        "INSERT INTO pages(space_id, n, day, by, asked, code, html, promise, found, read, used)"
+        " VALUES (?,1,?,'athena','','sha','',?,'[]','[]',1)",
         (space, DAY, json.dumps({"answer": "to_fire"})),
     )
     assert first()[:2] == ("Not fired yet", "2")

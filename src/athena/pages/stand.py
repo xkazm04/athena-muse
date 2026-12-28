@@ -8,7 +8,7 @@ import json
 import re
 import types
 import typing
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
@@ -28,6 +28,8 @@ from athena.contracts import (
     PageKeptFrom,
     PageLeaves,
     PagePromise,
+    PageRecord,
+    PageRow,
 )
 from athena.engine import EngineError
 from athena.own import check, uses
@@ -328,6 +330,24 @@ def same_person(to: object, who: str) -> bool:
         return " ".join(str(x or "").split()).casefold()
 
     return named(who) in [named(one) for one in re.split(r"[,;&/\n\u060c\u061b]", str(to or ""))]
+
+
+def spared(own: OwnSet, promise: PagePromise, some: Sequence[PageRow | PageRecord], day: str) -> set[str]:
+    """Those of these records ("kind:key") that are somebody who must not know of something on that day, by
+    their key or by the name they are called by."""
+    who = [k["who"] for k in promise.get("kept_from", []) if "until" not in k or day < k["until"]]
+    titles = {k["key"]: k["title"] for k in own["kinds"]}
+    return {
+        f"{r['kind']}:{r['key']}"
+        for r in some
+        if r["kind"] in titles
+        and any(
+            same_person(x, w)
+            for w in who
+            for x in (r["key"], r.get("fields", {}).get(titles[r["kind"]]))
+            if x
+        )
+    }
 
 
 def _days(own: OwnSet, day: str) -> Iterator[str]:

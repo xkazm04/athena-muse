@@ -38,6 +38,15 @@ these are long, differ from page to page without a reason, and go wrong where no
     every new record begins with.
 12. **Find is the window's** (`Find.tsx`), looked up in the service. A record the page is not given is found too and says that it does not open there.
 13. **Every version keeps its `kind`**, today always `picture`.
+14. **A version keeps all that goes with it**: code, promise, drawings, the look whose sheet it wears (`pages/looks/<look>/look.css`, laid in
+    between the frame's sheet and the page's own style) and her words with `held`. The next one takes over what it is not given anew. An older
+    one comes back as the next number, as it was.
+15. **One press is one line, and its Undo takes all of it back**, with what she carried on from it. Refused, with that line's words, where a
+    later line touched the same record, the set or the page. The service holds a press against the promise once more and hands back only the
+    fields the page may read. A press after which everything stands as before is no line.
+16. **A page that was not tried has not passed.** It comes into use after both rounds of checks, all of them `yes`.
+17. **The window takes the page's word for one thing: that a hand pressed on it.** It is not told of a mouse over a page of another process, and
+    without that word the first press after opening lost the keyboard. The word comes from the bridge, which her code cannot reach.
 
 ## Consequences
 

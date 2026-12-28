@@ -10,6 +10,7 @@ import { hangs, pulse, SILENT_MS } from "./alive";
 import { MARKS } from "./door";
 import { calendarFile, tableFile, wordsOf } from "./files";
 import { keepKeyboard, keepWindow, typeInto } from "./guard";
+import { rebuilt } from "./paper";
 import { lineTo, MANY, Presses, read, type Heard } from "./line";
 
 afterEach(() => {
@@ -168,15 +169,20 @@ describe("whose the keyboard is", () => {
     const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")), document.activeElement !== frame && window.dispatchEvent(new Event("focus")));
     return { box, frame, yours, k, taken };
   };
-  it("goes back to where it was when the page takes it, and a letter that went astray with it", () => {
-    const { box, k, taken } = setUp();
+  it("goes back to where it was when the page takes it, at the latest after a second, and a letter that went astray with it", () => {
+    vi.useFakeTimers();
+    const { box, frame, k, taken } = setUp();
     box.value = "wher";
     box.focus();
     const typed = vi.fn();
     box.addEventListener("input", typed);
     taken();
+    expect(document.activeElement).toBe(frame);
+    vi.advanceTimersByTime(1000);
     expect(document.activeElement).toBe(box);
+    taken();
     k.stray("e");
+    expect(document.activeElement).toBe(box);
     expect([box.value, typed.mock.calls.length]).toEqual(["where", 1]);
     k.stray("Backspace");
     expect(box.value).toBe("wher");
@@ -194,19 +200,18 @@ describe("whose the keyboard is", () => {
     expect(document.activeElement).toBe(box);
     window.dispatchEvent(new Event("blur"));
     frame.focus();
-    await new Promise((done) => setTimeout(done, 5));
+    k.stray("b");
     expect(document.activeElement).toBe(box);
-    k.stray("b"); // on its way while the keyboard went back
     expect(box.value).toBe("ab");
     k.end();
   });
   it("is the page's also where the window goes on naming its own field, and not after a press on the window", () => {
-    const { box, frame, k } = setUp();
+    const { box, k } = setUp();
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     vi.spyOn(window, "focus").mockImplementation(() => {});
     box.focus();
     expect(k.hers()).toBe(false);
-    frame.dispatchEvent(new Event("pointerenter"));
+    k.pressed();
     window.dispatchEvent(new Event("blur"));
     expect([document.activeElement, k.hers()]).toEqual([box, true]);
     k.stray("a");
@@ -223,6 +228,8 @@ describe("whose the keyboard is", () => {
     box.focus();
     k.stray("x"); // the page never had the keyboard
     taken();
+    box.focus(); // it went back
+    window.dispatchEvent(new Event("focus"));
     at += 1000;
     k.stray("x");
     taken();
@@ -248,10 +255,27 @@ describe("whose the keyboard is", () => {
     document.body.replaceChildren();
     const next = setUp();
     next.box.focus();
-    next.frame.dispatchEvent(new Event("pointerenter"));
+    vi.useFakeTimers();
     next.taken();
+    next.k.pressed(); // the browser says nothing of a mouse over a page of another process, the page's side of the line does
+    vi.advanceTimersByTime(60_000);
     expect(document.activeElement).toBe(next.frame);
     next.k.end();
+  });
+  it("comes to the page again when it was too busy to say at once that a hand pressed, unless something was done out here since", () => {
+    vi.useFakeTimers();
+    const { box, frame, k, taken } = setUp();
+    const late = () => (box.focus(), window.dispatchEvent(new Event("focus")), taken(), vi.advanceTimersByTime(1500));
+    late();
+    expect(document.activeElement).toBe(box);
+    k.pressed();
+    expect(document.activeElement).toBe(frame);
+    vi.advanceTimersByTime(10_000);
+    late();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    k.pressed();
+    expect(document.activeElement).toBe(box);
+    k.end();
   });
   it("types where the cursor stands, and not into what cannot be typed in", () => {
     const f = document.createElement("textarea");
@@ -259,6 +283,31 @@ describe("whose the keyboard is", () => {
     f.value = "ac";
     f.setSelectionRange(1, 1);
     expect([typeInto(f, "b"), f.value, typeInto(document.body, "b"), typeInto(null, "b")]).toEqual([true, "abc", false, false]);
+  });
+});
+
+describe("a sheet to print", () => {
+  const html = (sheet: string) => {
+    const box = document.createElement("div");
+    box.append(rebuilt(sheet).drawn);
+    return box.innerHTML;
+  };
+  it("is built anew of what draws: words, tables, lines and their dress", () => {
+    const sheet = `<div class="sheet" lang="en"><h1>All steps</h1><table><tbody><tr><td colspan="2">Dig</td></tr></tbody></table><p style="color: red;">by <b>Eva</b></p></div>`;
+    expect(html(sheet)).toBe(sheet);
+    const drawn = rebuilt(`<svg viewBox="0 0 9 9"><path d="M0 0h9" stroke="red"/></svg>`).drawn.querySelector("svg")!;
+    expect([drawn.namespaceURI, drawn.getAttribute("viewBox"), drawn.firstElementChild!.getAttribute("d")]).toEqual(["http://www.w3.org/2000/svg", "0 0 9 9", "M0 0h9"]);
+  });
+  it.each([
+    `<script>x</script>`, `<img src="//x">`, `<iframe src="//x"></iframe>`, `<object data="//x"></object>`, `<embed src="//x">`, `<link rel="stylesheet" href="//x">`, `<meta http-equiv="refresh" content="0;url=//x">`,
+    `<base href="//x">`, `<video src="//x"></video>`, `<form action="//x"><input autofocus onfocus="x"></form>`, `<svg><image href="//x"/><use href="//x"/><foreignObject><img src="//x"></foreignObject><a href="//x"/></svg>`, `<template><img src="//x"></template>`,
+  ])("takes nothing that runs, fetches or leads away: %s", (bad) => {
+    expect(html(bad)).not.toMatch(/x|<(?!\/?svg>)/);
+  });
+  it("leaves out what a style or an attribute would fetch, and every handler", () => {
+    expect(html(`<p onclick="x" id="a" style="background: url(//x); color: red;" class="b">w</p>`)).toBe(`<p class="b" style="color: red;">w</p>`);
+    expect(html(`<svg><path fill="url(//x)" onload="x" d="M0"/></svg>`)).toBe(`<svg><path d="M0"></path></svg>`);
+    expect(rebuilt(`<div><style>.a{color:red}</style></div>`).styles).toEqual([".a{color:red}"]);
   });
 });
 

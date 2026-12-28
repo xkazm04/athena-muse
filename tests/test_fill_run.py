@@ -13,8 +13,8 @@ from starlette.testclient import TestClient
 import fill_kit as kit
 from athena.app import Daemon
 from athena.engine import EngineError
+from athena.fill import putting, state
 from athena.fill import run as fill
-from athena.fill import state
 from athena.fill import talk as talks
 from athena.own import kinds
 from athena.server import create_app
@@ -325,3 +325,63 @@ def test_a_project_that_was_never_signed_has_nothing_to_fill(daemon: Daemon) -> 
     space = daemon.spaces.create({"name": "Empty"})["id"]
     assert fill.start(daemon, space)["parts"] == []
     assert state.get(daemon.store, space) is None
+
+
+def _family() -> Any:
+    own: Any = kit.workshop()
+    asked = {
+        "key": "reply",
+        "label": "reply",
+        "type": "choice",
+        "choices": ["to ask", "answered"],
+        "start": "to ask",
+    }
+    helps = {"key": "helps", "label": "helps", "type": "yes_no"}
+    own["kinds"][0]["fields"] += [asked, helps]
+    return own
+
+
+@pytest.mark.parametrize("until", [None, "2027-05-08", kit.DAY])
+def test_nobody_who_must_not_know_gets_an_open_question(
+    daemon: Daemon, engine: kit.Script, until: str | None
+) -> None:
+    engine.says["rows"] = {
+        "records": [
+            {"kind": "person", "key": "anna", "fields": {"name": "Anna", "reply": "to ask"}, "from": "t3"},
+            {"kind": "person", "key": "ben", "fields": {"name": "Ben"}, "from": "t3"},
+            {
+                "kind": "person",
+                "key": "p3",
+                "fields": {"name": "Carl", "reply": "to ask"},
+                "draft": ["name", "reply"],
+            },
+        ]
+    }
+    engine.says["reads"] = {"claims": [], "relied": []}
+    secret: Any = [
+        {"who": w, "what": "the show", **({"until": until} if until else {})} for w in ("ANNA", "Ben")
+    ]
+    space = kit.made(daemon, _family())
+    fill.put(daemon, space, kit.rows(daemon, space, engine), kit.TALK, kept_from=secret)
+    over = until == kit.DAY  # from that day on they may know
+    for again in (False, True):
+        there = kit.all_of(daemon, space)
+        for who in ("person:anna", "person:ben"):
+            assert ("reply" in there[who]["fields"]) == over, (who, again)
+        assert there["person:p3"]["fields"]["reply"] == "to ask"
+        assert there["person:anna"]["fields"]["name"] == "Anna"
+        if not again:
+            fill.sign(daemon, space)  # signed, it reads on, and knows it still
+
+
+def test_what_they_told_of_somebody_who_must_not_know_stands(daemon: Daemon, engine: kit.Script) -> None:
+    """Only what is open goes: what was said stays, and what a file says of them comes in with no question."""
+    space = kit.made(daemon, _family())
+    now = state.Row("running", state.fresh("", [], [{"who": "Anna", "what": "the show"}]), 1, "")
+    row: Any = {"kind": "person", "key": "anna", "fields": {"name": "Anna", "reply": "answered"}}
+    putting.write(daemon, space, now, [row], "person", {})
+    assert held(daemon, space)["person:anna"] == {"name": "Anna", "reply": "answered"}
+    ben: Any = {"kind": "person", "key": "ben", "fields": {"name": "Anna", "reply": "to ask"}}
+    putting.write(daemon, space, now, [ben], "file:fil_1", {})
+    putting.write(daemon, space, now, [{**ben, "fields": {"helps": False}}], "model", {})
+    assert held(daemon, space)["person:ben"] == {"name": "Anna"}

@@ -45,6 +45,12 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _kept_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every project here has the kept project's page."""
+    kept.stand_in(monkeypatch.setattr)
+
+
 def at(key: str, space: str, n: str = "1") -> str:
     return ROUTES[key].replace("{id}", space).replace("{n}", n)
 

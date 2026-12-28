@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import type { BuildUp } from "../../lib/contract";
 import { andList, usdOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
+import { secretWords } from "../pages/frame/secret";
 import { HoldButton } from "../shell/parts";
 import { useEscape } from "./here";
 
@@ -35,6 +36,7 @@ export function partsOf(b: BuildUp, standing: readonly string[] = []): Part[] {
   const s = b.signature;
   const parts: Part[] = [
     { key: "interview.paper.told", lines: (b.heard ?? []).map((h) => t("interview.paper.fact", { what: h.what, value: h.value })) },
+    { key: "interview.paper.secret", lines: (s?.kept_from ?? []).map(secretWords) },
     { key: "interview.paper.counts", lines: [...(s?.worked ?? []), ...(s?.counts ?? [])] },
     { key: "interview.paper.keeps", lines: s?.keeps?.length ? [andList(s.keeps)] : [] },
     { key: "interview.paper.reads", lines: b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label) },

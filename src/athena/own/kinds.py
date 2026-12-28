@@ -5,7 +5,7 @@ revision a step of one line of what was done (`own/past.py`)."""
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import clock
@@ -122,7 +122,16 @@ def careful(own: OwnSet, there: list[PageRecord], rows: list[PageRow]) -> list[t
 class _Act:
     """One call of `put_own`: the set, what is kept, and what its rows make of it."""
 
-    def __init__(self, own: OwnSet, kept: dict[Ref, Kept], origin: str, today: str, change: int) -> None:
+    def __init__(
+        self,
+        own: OwnSet,
+        kept: dict[Ref, Kept],
+        origin: str,
+        today: str,
+        change: int,
+        bare: Collection[str] = (),
+    ) -> None:
+        self.bare = bare
         self.kinds = {k["key"]: k for k in own["kinds"]}
         self.values = {v["key"]: v for v in own["values"]}
         self.kept, self.origin, self.today, self.change = kept, origin, today, change
@@ -157,7 +166,8 @@ class _Act:
         given |= dict.fromkeys(empty)
         held = {f: v for f, v in {**was["fields"], **given}.items() if v is not None}
         for f, field in fields.items():  # what holds until somebody says otherwise
-            if f not in held and "start" in field and (now is None or f in given):
+            open_ = name in self.bare and field["type"] in ("choice", "yes_no")
+            if f not in held and "start" in field and (now is None or f in given) and not open_:
                 held[f] = field["start"]
         if now is None and not any(v is not None for v in given.values()):
             raise ApiError("bad_request", f"{name} is not there, and nothing was put into it")
@@ -229,13 +239,15 @@ def put_own(
     change: int,
     usual: Mapping[str, Mapping[str, str]] | None = None,
     places: Mapping[str, Mapping[str, str]] | None = None,
+    bare: Collection[str] = (),
 ) -> list[PageRecord]:
     """Writes the rows as one step of line `change`, checked against the project's set, and answers them as
     they stand after it. `origin` is where these fields came from: an `OriginKind`, with ":" and its ref where
     it has one ("file:fil_..."). What comes from "model" is `guessed`, field by field, so a record of which
     the person told a part is put in two calls. A row with neither fields nor `empty` says "that's right" to
     all of the record. `usual`: "kind:key" -> field -> the trade it is usual in; `places`: the same,
-    -> where in the origin it stood (`OwnSource.at`). Refused whole: a field or a
+    -> where in the origin it stood (`OwnSource.at`). `bare`: records in which no question is open: their
+    choices begin empty (somebody who must not know is not "to ask"). Refused whole: a field or a
     link that is not there, a value that does not fit, and by "athena" a change of a `careful` field."""
     refs = [(row["kind"], row["key"]) for row in rows]
     if len(set(refs)) < len(refs):
@@ -244,7 +256,7 @@ def put_own(
     with daemon.records.batch(), daemon.store.tx():
         own = of(daemon, space_id)
         kept = _kept(daemon, space_id, own)
-        act = _Act(own, kept, origin, past.day_of(now), change)
+        act = _Act(own, kept, origin, past.day_of(now), change, bare)
         if by == "athena":
             there = _shown(kept, [ref for ref in refs if ref in kept and kept[ref].now is not None])
             for name, field in careful(own, there, rows):

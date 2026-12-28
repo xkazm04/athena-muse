@@ -1000,10 +1000,14 @@
         "apps/desktop/src/lumen/pages/frame/frame.css",
         "apps/desktop/src/lumen/pages/frame/guard.ts",
         "apps/desktop/src/lumen/pages/frame/line.ts",
+        "apps/desktop/src/lumen/pages/frame/paper.ts",
         "apps/desktop/src/lumen/pages/frame/parts.test.ts",
         "apps/desktop/src/lumen/pages/frame/secret.ts",
         "apps/desktop/src/lumen/pages/frame/testing/stand.tsx",
         "apps/desktop/src/lumen/pages/frame/walls.ts",
+        "apps/desktop/src/lumen/pages/here.ts",
+        "apps/desktop/src/lumen/pages/own.css",
+        "apps/desktop/src/lumen/pages/page.test.tsx",
         "apps/desktop/src/lumen/pages/saying.ts",
         "scripts/files_time.py",
         "scripts/frame.mjs",
@@ -1241,6 +1245,7 @@
         "tests/test_pages_seam.py",
         "tests/test_pages_since.py",
         "tests/test_pages_stand.py",
+        "tests/test_pages_store.py",
         "tests/test_pages_tables.py"
       ],
       "entry_points": [
