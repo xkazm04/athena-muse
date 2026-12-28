@@ -116,6 +116,7 @@ export const frame = {
   "frame.checks.typed_in": "names typed into the code",
   "frame.checks.markup": "names with signs in them",
   "frame.checks.minus": "days below zero",
+  "frame.checks.pushed": "lists that many records push out of sight",
   "frame.checks.keys": "what the keyboard reaches",
   "frame.checks.veiled": "controls under something unseen",
   "frame.checks.bare": "numbers that are no figure",

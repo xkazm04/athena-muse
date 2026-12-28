@@ -44,7 +44,23 @@ and raised three alarms on pages that were all right. On a busy computer a check
   who reads the row.
 - **A sentence that contradicts the data.** The checks compare names, days, lists and figures. What a sentence claims with them they do not understand.
 
+## What the checks find of planted faults
+
+A reader planted 30 faults in three clean pages before these checks were written. **The checks name 15 of the 30**; the trial's named 7.
+Counted is only a check whose sentence says the planted fault: in three more pages something else was reported beside it, and in one the
+fault was hidden, because the clean page has small type too. Afterwards five were read and given a check each: a new thing written twice
+after its fields were filled, words lost to a choice beside them or to a press that was refused, a choice that only dragging reaches, a number
+typed beside the name of a signed figure, a list of the first view that 300 records push out of the window. **These five are no longer a
+measure**: the faults were known when the checks were written. The next number has to come from new pages.
+
 ## Consequences
+
+- **The use check takes the time the page needs, up to 120 seconds.** One try cost about half a second, and nearly all of it was a fresh copy of
+  the page. A copy is used again where the page says that nothing was written and that it looks as before; if not, it is a fresh one.
+- **A draft has a dotted line under the very words that were drafted**, no box around its record: after a press no outline stays. The words are
+  lit (`::highlight(athena-draft)`), so the page's own elements stay as she made them. Where the words cannot be found, the first words of the row
+  carry the line. `unmarked` counts it only when the line is really drawn.
+- **No test rests on seconds.** Under load the same page needs three times as long; the time is measured apart (`ATHENA_TIMED=1`).
 
 - In the running app, by keyboard alone (`node scripts/frame.mjs levels`): three pieces, 1440x900 and 1280x720, night and day, one in Arabic.
   Nothing was refused and nothing thrown. The walk found three faults no other test had: a table row without a name for a screen reader, no place for the keyboard

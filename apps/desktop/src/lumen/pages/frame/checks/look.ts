@@ -24,6 +24,7 @@ export const LOOKS = {
   unpressed: "The page writes or sends by itself, without a press",
   small: "Words under 15 px, or marks under 13",
   cut: "Words are cut off",
+  pushed: "With many records a list of the first view is out of the window",
   broken: "A word is broken in the middle",
   lying: "Words lie on each other, or run into each other",
   pale: "Words are too pale against what is behind them (4.5:1 at least)",
@@ -60,6 +61,10 @@ export class Findings<N extends string> {
   /** Tried in part: silent so far, which is not the same as all right. */
   partly(name: N, line: string): void {
     this.unfinished.set(name, line);
+  }
+  /** This check has found something. */
+  fault(name?: string): boolean {
+    return !!this.lines.get(name as N)?.length;
   }
   all(): PageFinding[] {
     return (Object.keys(this.says) as N[]).map((check) => {
@@ -129,8 +134,8 @@ async function everyView(found: Findings<LookName>, room: Room, over: () => bool
 const DESK = roomOf(1440, 900), SMALL = roomOf(1280, 720), WIDE = roomOf(1920, 1080), LARGE = roomOf(1280, 720, 16 / 14);
 
 export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFinding[]; seconds: number }> {
-  const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted;
   const found = new Findings<LookName>(LOOKS), missed: string[] = [];
+  const from = performance.now(), over = () => performance.now() - from > seconds * 1000 || !!eye.signal?.aborted || found.fault(eye.until);
   const see = (room: Room, first = false) => room.ask<Seen>("look", { first });
   const other: Partial<PageShowBody> = { look: eye.show.look === "dark" ? "light" : "dark", dress: {} };
   const one = async (where: string, body: Partial<PageShowBody>, more?: (room: Room, seen: Seen | null) => Promise<void>, size: Size = DESK, but: readonly LookName[] = []) => {
@@ -146,11 +151,14 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
       room.end();
     }
   };
+  let ahead: (lists: string[] | null) => void = () => {};
+  const first = new Promise<string[] | null>((done) => (ahead = done));
   let named: (names: string[] | null) => void = () => {};
   const names = new Promise<string[] | null>((done) => (named = done));
   const work: (() => Promise<void>)[] = [
     () => one("", { trial: "today" }, async (room, seen) => {
       named(seen?.names ?? null);
+      ahead((await room.ask<{ inside: { key: string }[] }>("view"))?.inside?.map((l) => l.key) ?? null);
       for (const [where, size] of [["1280 x 720", SMALL], ["1920 x 1080", WIDE], ["large letters", LARGE]] as const) {
         if (over()) return void missed.push(where);
         room.size(size);
@@ -171,7 +179,12 @@ export async function look(eye: Eye, seconds = LOOK_S): Promise<{ found: PageFin
       if (said?.stand) found.add("typed_in", "", said.stand);
       else found.partly("typed_in", LATE);
     }),
-    () => one("300 records", { trial: "many" }),
+    () => one("300 records", { trial: "many" }, async (room) => {
+      const stood = await Promise.race([first, new Promise<null>((done) => setTimeout(() => done(null), 4000))]);
+      const now = stood && (stood.length ? await room.ask<{ below: { key: string; says: string }[] }>("view") : { below: [] });
+      if (now?.below) found.add("pushed", "300 records", now.below.filter((l) => stood!.includes(l.key)).map((l) => l.says));
+      else found.partly("pushed", LATE);
+    }),
     () => one("a field missing", { trial: "gaps" }),
     () => one(`by ${other.look === "light" ? "day" : "night"}`, { trial: "today", ...other }),
     () => one("odd words", { trial: "odd" }, undefined, DESK, ["small", "cut", "broken", "lying", "pale", "unmarked"]), // names of a hundred letters everywhere at once: no project is like that

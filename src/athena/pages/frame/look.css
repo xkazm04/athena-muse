@@ -88,8 +88,7 @@
      The line stays without a colour, so that a system with high contrast draws it all the same */
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .a-view:focus { outline: none; }
-  /* a draft keeps its mark */
-  :root[data-by="pointer"] :focus:not([data-assumed], [data-over]) { outline-color: transparent !important; }
+  :root[data-by="pointer"] :focus:not([data-over]) { outline-color: transparent !important; }
 
   /* a view fills the window; one that was opened has the way back over it and may be longer: then it scrolls as a whole */
   .a-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); padding: clamp(24px, 5vh, 44px) clamp(24px, 4vw, 64px); overflow: hidden auto; }
@@ -122,10 +121,8 @@
 @keyframes a-out { to { opacity: 0; } }
 @keyframes a-in { from { opacity: 0; } }
 /* the marks of the frame: a page may give them another look, and none takes them away (bridge.js) */
-:where([data-record][data-assumed]) { outline: 1px dashed color-mix(in oklab, var(--warn) 70%, transparent); outline-offset: 0; border-radius: var(--r-xs); }
-[data-record][data-assumed]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-:root[data-by="pointer"] [data-record][data-assumed]:focus-visible { outline: 1px dashed color-mix(in oklab, var(--warn) 70%, transparent); outline-offset: 0; }
-:where([data-figure][data-assumed]) { text-decoration: underline dashed color-mix(in oklab, var(--warn) 70%, transparent) 1px; text-underline-offset: .22em; }
+::highlight(athena-draft) { text-decoration: underline dotted color-mix(in oklab, var(--warn) 80%, transparent) 2px; }
+:where([data-figure][data-assumed]) { text-decoration: underline dotted color-mix(in oklab, var(--warn) 80%, transparent) 2px; text-underline-offset: .22em; }
 [data-record][data-carried] { animation: athena-carried 5s ease-out both; }
 /* a wash over it, never a coloured line around it */
 @keyframes athena-carried {

@@ -209,6 +209,8 @@ test("what Athena carries on waits while somebody types", async () => {
 
 test("what is assumed is marked, whatever the page does", async () => {
   await show();
+  // the line is under the very words that were drafted, and no box stands around the record
+  assert.deepEqual(await w.inside(`(() => { const e = document.querySelector('[data-record="patient:eva"]'); return [[...CSS.highlights.get("athena-draft")].filter((r) => e.contains(r.startContainer)).map(String).length > 0, getComputedStyle(e, "::highlight(athena-draft)").textDecorationStyle, getComputedStyle(e).outlineStyle]; })()`), [true, "dotted", "none"]);
   assert.deepEqual(await w.inside(`(() => { const e = document.querySelector('[data-record="patient:eva"]'), k = document.getElementById("kilos"); return [e.hasAttribute("data-assumed"), e.title, k.hasAttribute("data-assumed"), k.title]; })()`), [true, "Drafted by Athena", true, "Rests on 1 drafted by Athena"]);
   await w.inside(`document.querySelector('[data-record="patient:eva"]').removeAttribute("data-assumed"); 1`);
   await sleep(120);

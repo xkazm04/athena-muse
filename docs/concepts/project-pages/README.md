@@ -78,4 +78,4 @@ small shop, a season of a sports club.
 On 28 December 2026 a second reader broke the frame in three places: a page could take hold of the private line and forge a press,
 freeze the window with a very large or very frequent message, and send something out by a link pressed with Alt. All three are
 mended ([ADR 0170](../../adr/0170-a-page-runs-in-a-closed-frame.md)); what a flood of messages still costs is written there. The
-trial's checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.
+trial's checks found 7 of 30 planted faults, those of today 15; the rest were mostly faults of meaning and of handling, which need a reader.

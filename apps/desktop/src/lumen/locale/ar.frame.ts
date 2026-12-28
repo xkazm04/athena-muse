@@ -116,6 +116,7 @@ export const frame = {
   "frame.checks.typed_in": "أسماء مكتوبة في الشيفرة",
   "frame.checks.markup": "أسماء فيها رموز",
   "frame.checks.minus": "أيام أقل من صفر",
+  "frame.checks.pushed": "قوائم تدفعها كثرة السجلات خارج النظر",
   "frame.checks.keys": "ما تصل إليه لوحة المفاتيح",
   "frame.checks.veiled": "أزرار تحت شيء لا يُرى",
   "frame.checks.bare": "أرقام ليست من الأرقام الموقّعة",
