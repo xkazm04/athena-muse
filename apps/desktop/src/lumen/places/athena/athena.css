@@ -815,6 +815,48 @@
   color: var(--lm-mt-dim);
 }
 
+/* the app's own switch, in this page's light and letters */
+[data-lumen] .lm-ath .lm-pl-switchwords > * {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-ath .lm-pl-switchwords > b {
+  font-size: var(--lm-fs-ath-row);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-ath .lm-pl-switchrow[aria-checked="true"] > .lm-pl-switch {
+  border-color: var(--lm-mt-you);
+  background: color-mix(in srgb, var(--lm-mt-you) 40%, transparent);
+}
+
+/* how much is held is the person's light on the line */
+[data-lumen] .lm-ath-room > meter {
+  inline-size: 90px;
+  block-size: 3px;
+  appearance: none;
+  border-radius: 2px;
+  background: var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-ath-room > meter::-webkit-meter-inner-element {
+  display: block;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-ath-room > meter::-webkit-meter-bar {
+  block-size: 100%;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+}
+
+[data-lumen] .lm-ath-room > meter::-webkit-meter-optimum-value {
+  border-radius: 2px;
+  background: var(--lm-mt-you);
+}
+
 [data-lumen] .lm-ath-pick {
   font-size: var(--lm-fs-home-text);
 }
@@ -944,6 +986,14 @@
   padding-inline: max(0px, (100% - 860px) / 2);
 }
 
+/* nothing is written of it yet: that it is so, and the way to change it */
+[data-lumen] .lm-ath-unwritten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 22px;
+}
+
 /* a project's day: its name, and in few words what was done */
 [data-lumen] .lm-ath-groups {
   display: grid;
@@ -972,10 +1022,12 @@
   color: var(--lm-mt-you);
 }
 
-[data-lumen] .lm-ath-group__line > span {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+/* two rows at most: opened, all of it is there */
+[data-lumen] .lm-ath-group:not([data-open]) > .lm-ath-group__line > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 [data-lumen] .lm-ath-group__line em {

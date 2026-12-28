@@ -454,7 +454,7 @@ export const codes = {
   "codes.cards.agent.revoked": "أُنهي وصول ذلك الوكيل، فلم يُسمح بشيء.",
   "codes.cards.forget.filed": "طُلب نسيان ذكرى محفوظة",
   "codes.cards.forget.signed": "نسيان ذكرى محفوظة",
-  "codes.cards.forget.done": "نُسيت. يمكنك استعادتها خلال يوم من صفحتها.",
+  "codes.cards.forget.done": "نُسيت. يمكنك استعادتها خلال يوم من صفحة Athena.",
   "codes.cards.forget.already": "لم تعد موجودة من قبل.",
   "codes.cards.forget.changed": "تغيّرت هذه الذكرى بعد إعداد البطاقة، فلم تُنسَ. ارفض البطاقة واطلب ذلك من جديد.",
   "codes.cards.forget.old": "أُعدّت هذه البطاقة قبل أن تحفظ Athena الذكرى كاملة عليها. ارفضها واطلب ذلك من جديد.",

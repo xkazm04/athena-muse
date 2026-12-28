@@ -26,7 +26,7 @@ import { goTo, SaidLine, Teach, useEscape, useReturn, useSize, useVisit, Waiting
 import { type Day, dayKey, daysOf, openingOf } from "./model";
 import { ProjectKept, Projects } from "./Projects";
 import { LOW } from "./River";
-import { type AthenaState, byPage, followAthena, useAthena } from "./store";
+import { type AthenaState, byPage, followAthena, useAthena, useDays } from "./store";
 import { Us } from "./Us";
 import { dayName } from "./words";
 import { You } from "./You";
@@ -125,9 +125,11 @@ export function AthenaPlace() {
   const { w, h, letters } = useSize();
   const { bar, dock } = frameOf(h);
   const frame = { "--lm-bk-top": `${bar}px`, "--lm-bk-foot": `${dock}px`, "--lm-bk-low": `${LOW * letters}px`, "--lm-bk-edge": `${Math.max(28, w * 0.05)}px` } as CSSProperties;
-  const project = useMain((s) => (at.in === "projects" ? s.spaces.find((p) => p.id === at.id) : undefined));
+  // the project that is open here, or the one an exchange that is read was in
+  const where = useDays((s) => (at.in === "projects" ? at.id : at.id && at.turn ? s[at.id]?.talk.data?.find((x) => x.id === at.turn)?.space_id : undefined));
+  const project = useMain((s) => (where ? s.spaces.find((p) => p.id === where) : undefined));
   useStageHead(useMemo<HeadSpec>(() => ({ kicker: [t("brand.name")], title: t(at.in ? NAME[at.in] : "brand.name") }), [at.in]));
-  // where one project is open, what is asked goes there
+  // what is asked goes there
   useAskHandler(
     (words, refs) => {
       if (!project) return false;
@@ -324,6 +326,7 @@ function Whole({ place, id, w, h, onBack }: WholeProps) {
   const there = useHer((s) => s.seen === "home");
   const project = useMain((s) => s.spaces.find((p) => p.id === id));
   const load = useMain((s) => s.spacesLoad);
+  const problem = useMain((s) => s.spacesProblem);
   // what she is made of is not there where the words are
   useEffect(() => {
     if (!her || !there) return;
@@ -347,7 +350,7 @@ function Whole({ place, id, w, h, onBack }: WholeProps) {
         </nav>
         <h2 dir="auto">{title}</h2>
       </header>
-      {place === "you" ? <You /> : place === "us" ? <Us /> : !id ? <Projects /> : project ? <ProjectKept project={project} /> : load === "ready" ? <p className="lm-ath-quiet">{t("athena.project.missing")}</p> : <Waiting part={{ data: null, problem: "" }} />}
+      {place === "you" ? <You /> : place === "us" ? <Us /> : !id ? <Projects /> : project ? <ProjectKept project={project} /> : load === "ready" ? <p className="lm-ath-quiet">{t("athena.project.missing")}</p> : <Waiting part={{ data: null, problem: load === "problem" ? problem : "" }} again={() => void useMain.getState().loadSpaces()} />}
       <SaidLine />
     </section>
   );

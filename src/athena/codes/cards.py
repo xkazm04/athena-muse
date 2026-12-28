@@ -53,7 +53,7 @@ CODES: dict[str, Entry] = {
     # What stands in its place once signed, and what signing it comes to (turn.py, ADR NEXT-O).
     "cards.forget.filed": "Asked to forget a kept memory",
     "cards.forget.signed": "Forget a kept memory",
-    "cards.forget.done": "Forgotten. You can restore it for a day, on her page.",
+    "cards.forget.done": "Forgotten. You can restore it for a day, on Athena's page.",
     "cards.forget.already": "It was already gone.",
     "cards.forget.changed": (
         "This memory changed after the card was made, so it was not forgotten. Decline it and ask again."
@@ -84,7 +84,7 @@ CODES: dict[str, Entry] = {
         "Take the pin off another one first."
     ),
     "memory.undo.changed": (
-        "This changed since she kept it, so nothing was taken back. You can change it on her page."
+        "This changed since she kept it, so nothing was taken back. You can change it on Athena's page."
     ),
     # A card or a line that quoted a memory now gone for good (memory_scrub.py).
     "cards.memory.gone": "About a memory that is gone",

@@ -10,7 +10,7 @@ import { byUse, useMain } from "../../../main/store";
 import { t } from "../../locale/t";
 import { ago } from "../load";
 import { openProject, Switch } from "../parts";
-import { Facts, Find, Kept, More, useRows, useTyped } from "./facts";
+import { Always, Facts, Find, Kept, More, useRows, useTyped } from "./facts";
 import { act, goTo, Waiting } from "./kit";
 import { byPage, useAthena } from "./store";
 
@@ -128,8 +128,19 @@ export function ProjectKept({ project }: { project: SpaceSummary }) {
     if (live.current) setBusy(false);
   };
   return (
-    <Kept space={project.id} label={t("athena.projects")} none={t("athena.project.none")} always={(f) => (f.space_id === project.id ? "" : t("athena.project.core"))}>
-      <Switch on={on} busy={busy} label={t("places.recall")} sub={t(on ? "places.recall.on" : "places.recall.off")} onToggle={() => void recall()} />
+    <Kept
+      space={project.id}
+      label={t("athena.projects")}
+      none={t("athena.project.none")}
+      always
+      after={(core) => (
+        <section className="lm-ath-part" data-yours="">
+          <h3>{t("athena.project.core")}</h3>
+          <Always standing={core} />
+          <Switch on={on} busy={busy} label={t("athena.project.recall")} sub={t(on ? "athena.project.recall.on" : "athena.project.recall.off")} onToggle={() => void recall()} />
+        </section>
+      )}
+    >
       <div className="lm-ath-deeds">
         <button type="button" className="lm-ath-do" data-hers="" onClick={() => openProject(project)}>
           {t("athena.project.open")}

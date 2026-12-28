@@ -3,13 +3,13 @@
 
 import type { AloneItem, Card, MemoryRow, SpaceSummary } from "../../../lib/contract";
 import type { Exchange } from "../../../spread/model";
-import { dayWord, daysApart } from "../../home/words";
+import { dayWord } from "../../home/words";
 import type { MessageKey } from "../../locale/en";
 import { clockOf, dateFormat } from "../../locale/format";
 import { said } from "../../locale/said";
 import { t } from "../../locale/t";
 import { ago, firstLine } from "../load";
-import { came, type Group, matters, noonOf, partsOf } from "./model";
+import { came, dayKey, type Group, matters, noonOf, type Part, partsOf } from "./model";
 
 /** A day as a page is headed: "Sunday, 28 December", with the year when it is another one. */
 export function dayTitle(key: string, now: number): string {
@@ -28,10 +28,11 @@ export function stretch(from: string, to: string, now: number): string {
   return dateFormat({ day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) }).formatRange(noonOf(from), noonOf(to));
 }
 
-/** When, on its own: "09:30" today, "yesterday", "12 December". */
-export function whenWord(iso: string, now: number): string {
+/** When on the day `key`: "09:30", and "Sunday, 22:40" for the evening before, which its page tells too. */
+export function whenOn(iso: string, key: string): string {
   const at = Date.parse(iso);
-  return Number.isNaN(at) ? "" : daysApart(at, now) === 0 ? clockOf(at) : dayWord(at, now);
+  if (Number.isNaN(at)) return "";
+  return dayKey(at) === key ? clockOf(at) : `${dateFormat({ weekday: "long" }).format(at)}, ${clockOf(at)}`;
 }
 
 const BY: Record<NonNullable<MemoryRow["by"]>, MessageKey> = {
@@ -60,16 +61,26 @@ export const whatOf = (item: AloneItem): string => said(item.what, item.what_cod
 
 /** So much of a day is told in a project's line, in the order of `PARTS`; opened, all of it is there. */
 const TOLD = 2;
-/** What a day held in one project, in one line: the thing itself where there is one alone, and else how many of what. */
+function partWords({ part, n, names }: ReturnType<typeof partsOf>[number]): string {
+  if (!names.length || !hasNames(part)) return t(`athena.line.${part}`, { n });
+  // the first of them is named, and the others are counted
+  const what = names.length > 1 ? t("athena.days.projects.more", { names: names[0]!, n: names.length - 1 }) : names[0]!;
+  return t(`athena.line.${part}.of`, { what });
+}
+const OF = ["waiting", "unknown", "failed", "built", "going", "found", "learned", "kept"] as const;
+const hasNames = (part: Part): part is (typeof OF)[number] => (OF as readonly Part[]).includes(part);
+type Parts = ReturnType<typeof partsOf>;
+/** What a day held in one project, in one line: what waits for the person, what came of it, and what did not work; the
+ *  thing itself where there is one alone. */
 export function lineOf(group: Group): { needs: string; rest: string } {
   const only = came(group.did);
-  if (only.length === 1 && !group.facts.length && !group.cards.length && !group.talk.length) {
-    const words = whatOf(only[0]!);
-    return only[0]!.outcome === "waiting" ? { needs: words, rest: "" } : { needs: "", rest: words };
-  }
-  const all = partsOf(group).map(({ part, n }) => ({ part, words: t(`athena.line.${part}`, { n }) }));
-  const say = (some: typeof all) => some.map((p) => p.words).join(" · ");
-  return { needs: say(all.filter((p) => p.part === "waiting")), rest: say(all.filter((p) => p.part !== "waiting").slice(0, TOLD)) };
+  const one = only.length === 1 && !group.facts.length && !group.cards.length && !group.talk.length ? only[0]! : null;
+  if (one?.outcome === "ok" && one.kind !== "run") return { needs: "", rest: whatOf(one) };
+  const [waits, rest] = [true, false].map((is) => partsOf(group).filter((p) => (p.part === "waiting") === is)) as [Parts, Parts];
+  const wrong = rest.find((p) => p.part === "failed" || p.part === "unknown");
+  const good = rest.filter((p) => p !== wrong).slice(0, waits.length || wrong ? 1 : TOLD);
+  const say = (some: Parts) => some.map(partWords).join(" · ");
+  return { needs: say(waits), rest: say(wrong && !waits.length ? [...good, wrong] : good.length || !wrong ? good : [wrong]) };
 }
 
 /** What tells most of a day she wrote no page about: a few things as the daemon worded them. */

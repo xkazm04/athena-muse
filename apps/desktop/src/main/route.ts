@@ -60,9 +60,9 @@ export interface AthenaRoute {
 const ATHENA_IN: readonly string[] = ["days", "you", "projects", "us"];
 
 /** Her page's addresses, and the ones her book had: a page of the conversation is found among the days, what it
- *  cost stands under Monitoring, and a project's report on its own page. */
+ *  cost stands in Settings, and a project's report on its own page. */
 function athenaRoute([where, id, turn]: string[]): Route {
-  if (where === "costs") return { view: "monitoring" };
+  if (where === "costs") return { view: "settings", item: "costs" };
   if (where === "report") return { view: "lumen", id: null, phase: null };
   if (where === "waiting" || (where && /^p\d+$/.test(where))) return { view: "athena", in: "days", id: where };
   if (!where || !ATHENA_IN.includes(where)) return { view: "athena" };

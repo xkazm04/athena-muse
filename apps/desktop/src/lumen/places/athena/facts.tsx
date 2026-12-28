@@ -207,11 +207,12 @@ export function Facts({ facts, label, of }: { facts: readonly MemoryRow[]; label
 }
 
 /** What holds always: what the two of them agreed on, and how much more there is room for. */
-export function Always({ standing, room, none, of }: { standing: readonly MemoryRow[]; room?: AlwaysRoom; none?: string; of?: (fact: MemoryRow) => string }) {
+export function Always({ standing, room, none }: { standing: readonly MemoryRow[]; room?: AlwaysRoom; none?: string }) {
   if (!standing.length) return none ? <p className="lm-ath-quiet">{none}</p> : null;
+  const facts = [...standing].sort((a, b) => b.created.localeCompare(a.created));
   return (
     <>
-      <Facts facts={standing} label={t("athena.agreed")} of={of} />
+      <Facts facts={facts} label={t("athena.agreed")} />
       {room ? <Room {...room} /> : null}
     </>
   );
@@ -348,19 +349,21 @@ interface KeptProps {
   space: string;
   label: string;
   none: string;
-  /** What always holds there stands first; it gives where one of them comes from. */
-  always?: (fact: MemoryRow) => string;
-  /** What stands before the list while nothing is looked for. */
+  /** What always holds there stands first. */
+  always?: boolean;
+  /** What stands before the list while nothing is looked for, and after it, given what holds there out of core. */
   children?: ReactNode;
+  after?: (core: MemoryRow[]) => ReactNode;
 }
 /** All she keeps in one place: found by words, among what was said there too; told in the person's own words; and what was
  *  let go in the last day. What always holds stands by itself while nothing is looked for. */
-export function Kept({ space, label, none, always, children }: KeptProps) {
+export function Kept({ space, label, none, always, children, after }: KeptProps) {
   const [typed, words, setTyped] = useTyped();
   const facts = useRows(space, "fact", words);
   const said = useRows(space, "episode", words, { on: words !== "", step: SAID_ROWS });
   const [busy, setBusy] = useState(false);
   const rows = (facts.data?.rows ?? []).filter((f) => words || !f.always);
+  const standing = facts.data?.standing ?? [];
   const tell = async () => {
     const text = typed.trim();
     if (!text || busy) return;
@@ -379,16 +382,17 @@ export function Kept({ space, label, none, always, children }: KeptProps) {
         ) : null}
       </div>
       <div className="lm-ath-scroll">
-        {!words && always ? <Always standing={facts.data?.standing ?? []} room={facts.data?.room} of={always} /> : null}
+        {!words && always ? <Always standing={standing.filter((f) => f.space_id === space)} room={facts.data?.room} /> : null}
         {words ? null : children}
         <Waiting part={facts} again={facts.again} />
-        {facts.data && !rows.length ? (
+        {facts.data && !rows.length && (words || !always || standing.every((f) => f.space_id !== space)) ? (
           <p className="lm-ath-quiet" role="status">
             {words ? t("athena.find.none") : none}
           </p>
         ) : null}
         <Facts facts={rows} label={label} />
         <More part={facts} />
+        {!words && facts.data ? after?.(standing.filter((f) => f.space_id !== space)) : null}
         {words && said.data?.rows.length ? (
           <section className="lm-ath-part">
             <h3>{t("athena.talk")}</h3>

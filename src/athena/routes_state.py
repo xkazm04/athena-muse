@@ -347,6 +347,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", "state must be waiting or resolved")
         space = request.query_params.get("space_id")
         space_id = None if space is None else _space_arg(space)
+        since, until = _when(request, "since"), _when(request, "until")
+        if state == "resolved" and since is not None and until is not None:  # a day's, however long ago
+            decided = daemon.gate.decided_between(since, until)
+            return JSONResponse({"cards": [c for c in reversed(decided) if space_id in (None, c["space_id"])]})
         if state == "resolved":  # they only ever grow, so an answer holds the last decided
             limit = _limit(request, CARDS_LIMIT, CARDS_LIMIT)
             return JSONResponse({"cards": daemon.gate.decided(limit, space_id)})

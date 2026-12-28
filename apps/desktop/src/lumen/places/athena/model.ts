@@ -191,29 +191,34 @@ export function groupsOf({ did, facts, talk, cards }: Told): Group[] {
   for (const fact of facts) of(fact.space_id).facts.push(fact);
   for (const x of talk) of((x.person ?? x.reply)?.space_id).talk.push(x);
   for (const card of cards) of(card.space_id).cards.push(card);
-  const n = (g: Group) => came(g.did).length + g.facts.length + g.cards.length;
-  const rank = (g: Group) => (g.did.some((i) => i.outcome === "waiting") ? 0 : g.did.some(needsEye) ? 1 : n(g) ? 2 : g.talk.length ? 3 : 4) + (g.space ? 0 : 0.5);
-  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || n(b) - n(a) || b.talk.length - a.talk.length);
+  const n = (g: Group) => came(g.did).length + g.facts.length;
+  const rank = (g: Group) => (g.did.some((i) => i.outcome === "waiting") ? 0 : g.did.some(needsEye) ? 1 : n(g) ? 2 : g.talk.length || g.cards.length ? 3 : 4) + (g.space ? 0 : 0.5);
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || n(b) - n(a) || b.cards.length + b.talk.length - a.cards.length - a.talk.length);
 }
 
-/** What a line says of its project, in the order it is said, each with how many. */
-export const PARTS = ["waiting", "unknown", "failed", "built", "going", "found", "acted", "learned", "kept", "decided", "talked", "looked"] as const;
+/** What a line says of its project, in the order it is said: how many, and what each was, where each has a name (a
+ *  schedule's, a goal's) or is one fact alone. */
+export const PARTS = ["waiting", "built", "going", "found", "acted", "learned", "kept", "decided", "unknown", "failed", "talked", "looked"] as const;
 export type Part = (typeof PARTS)[number];
-export function partsOf({ space, did, facts, talk, cards }: Group): { part: Part; n: number }[] {
-  const n = new Map<Part, number>();
-  const add = (part: Part, by = 1) => by && n.set(part, (n.get(part) ?? 0) + by);
+export function partsOf({ space, did, facts, talk, cards }: Group): { part: Part; n: number; names: string[] }[] {
+  const all = new Map<Part, string[]>();
+  const add = (part: Part, name = "") => void all.set(part, [...(all.get(part) ?? []), name]);
   for (const i of did) {
-    if (isGoing(i)) add("going");
-    else if (i.outcome === "waiting" || i.outcome === "unknown" || i.outcome === "failed") add(i.outcome);
+    if (isGoing(i)) add("going", i.why);
+    else if (i.outcome === "waiting" || i.outcome === "unknown" || i.outcome === "failed") add(i.outcome, i.why);
     else if (i.outcome === "nothing") add("looked");
-    else add(i.kind === "run" ? "built" : i.kind === "schedule" ? "found" : i.kind === "action" ? "acted" : "kept");
+    else if (i.kind === "run" || i.kind === "schedule") add(i.kind === "run" ? "built" : "found", i.why);
+    else add(i.kind === "action" ? "acted" : "kept");
   }
-  add(space ? "kept" : "learned", facts.length);
-  add("decided", cards.length);
-  add("talked", talk.length);
+  for (const f of facts) add(space ? "kept" : "learned", facts.length === 1 ? f.line : "");
+  for (const _ of cards) add("decided");
+  for (const _ of talk) add("talked");
   // looks that found nothing are told only where there is nothing else to tell
-  if (n.size > 1) n.delete("looked");
-  return PARTS.flatMap((part) => (n.has(part) ? [{ part, n: n.get(part)! }] : []));
+  if (all.size > 1) all.delete("looked");
+  return PARTS.flatMap((part) => {
+    const of = all.get(part);
+    return of ? [{ part, n: of.length, names: of.every(Boolean) ? [...new Set(of)] : [] }] : [];
+  });
 }
 
 // ---------- the river, laid out ----------

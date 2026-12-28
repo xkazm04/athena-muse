@@ -14,7 +14,7 @@ import { inLetters, onLetters } from "../../theme/letters";
 import { Hold, Refusal } from "../parts";
 import { isGoing, paragraphsOf } from "./model";
 import { dropPage, loadAthena, readChanged, writePage } from "./store";
-import { whatOf, whenWord } from "./words";
+import { whatOf, whenOn } from "./words";
 
 /** To a place on her page; without one, to her portrait. */
 export const goTo = (to: Omit<AthenaRoute, "view"> = {}): void => useMain.getState().navigate({ view: "athena", ...to });
@@ -227,7 +227,8 @@ export function Shape({ kind }: { kind: AloneKind }) {
   );
 }
 
-export function DidRow({ item, now }: { item: AloneItem; now: number }) {
+/** `day` is the one it is told on. */
+export function DidRow({ item, day }: { item: AloneItem; day: string }) {
   return (
     <li className="lm-ath-did" data-did={item.id} data-outcome={isGoing(item) ? "going" : item.outcome}>
       <Shape kind={item.kind} />
@@ -236,7 +237,7 @@ export function DidRow({ item, now }: { item: AloneItem; now: number }) {
           {whatOf(item)}
         </p>
         <p className="lm-ath-did__why">
-          <time dateTime={item.at}>{whenWord(item.at, now)}</time>
+          <time dateTime={item.at}>{whenOn(item.at, day)}</time>
           {item.why ? <span dir="auto">{item.why}</span> : null}
           {item.undo ? (
             <button type="button" className="lm-ath-do" onClick={() => void act(() => api.undoMemory(item.undo!.space_id, item.undo!.mem_id), t("athena.said.undone"))}>

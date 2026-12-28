@@ -3,9 +3,9 @@
 // said and decided there stands with it. The river of days is a quiet strip beneath, and drawn wide the overview.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MemoryRow } from "../../../lib/contract";
+import type { MemoryRow, Turn } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
-import { exchangesOf } from "../../../spread/model";
+import { type Exchange, exchangesOf } from "../../../spread/model";
 import { titleOf } from "../../locale/said";
 import { isolated, t } from "../../locale/t";
 import { openSheet } from "../../shell/state";
@@ -90,9 +90,19 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
   const { read, groups, exchanges } = useDay(day, span);
   const next = dayAfter(day, 1);
   const late = useDay(next, spanOf(next, hours), evening);
-  const x = turn ? [...exchanges, ...late.exchanges].find((e) => e.person?.id === turn || e.reply?.id === turn) : undefined;
-  // back from what was said, the line it was in is still open and the keyboard is on it
+  const said = useMemo(() => [...exchanges, ...late.exchanges], [exchanges, late.exchanges]);
+  const at = turn ? said.findIndex((e) => e.person?.id === turn || e.reply?.id === turn) : -1;
+  const x = said[at];
+  const to = (by: 1 | -1) => {
+    const next = said[at + by];
+    return next && (() => turnTo({ in: "days", id: day, turn: turnOf(next).id }));
+  };
+  // back from what was said, the line it is in is open and the keyboard is on it
   const [open, setOpen] = useState<string | null>(null);
+  const within = x ? (at < exchanges.length ? "" : LATE) + turnOf(x).space_id : null;
+  useEffect(() => {
+    if (within !== null) setOpen(within);
+  }, [within]);
   const was = useRef(turn);
   useEffect(() => {
     if (was.current && !turn) {
@@ -102,8 +112,8 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
     }
     was.current = turn;
   }, [turn, ref]);
-  const { page, did, facts, talk, said } = read;
-  const parts = [page, did, facts, talk];
+  const { page, did, facts, talk, cards } = read;
+  const parts = [page, did, facts, talk, cards];
   const reading = parts.some((p) => p.data === null && !p.problem);
   const problem = parts.find((p) => p.problem)?.problem ?? "";
   const written = page.data?.page ?? null;
@@ -115,24 +125,30 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
           {t("athena.back")}
         </button>
         <h2>{dayTitle(day, now)}</h2>
-        <nav aria-label={t("athena.days")}>
-          <button type="button" className="lm-ath-do" data-hers="" onClick={() => turnTo({ in: "days", id: dayAfter(day, -1) })}>
-            {t("athena.days.before")}
+        <nav aria-label={t(x ? "athena.talk" : "athena.days")}>
+          <button type="button" className="lm-ath-do" data-hers="" disabled={!!x && !to(-1)} onClick={x ? to(-1) : () => turnTo({ in: "days", id: dayAfter(day, -1) })}>
+            {t(x ? "athena.talk.before" : "athena.days.before")}
           </button>
-          <button type="button" className="lm-ath-do" data-hers="" disabled={day >= today} onClick={() => turnTo({ in: "days", id: dayAfter(day, 1) })}>
-            {t("athena.days.after")}
+          <button type="button" className="lm-ath-do" data-hers="" disabled={x ? !to(1) : day >= today} onClick={x ? to(1) : () => turnTo({ in: "days", id: dayAfter(day, 1) })}>
+            {t(x ? "athena.talk.after" : "athena.days.after")}
           </button>
           <button type="button" className="lm-ath-do" data-hers="" onClick={onWeeks}>
             {t("athena.days.weeks")}
           </button>
         </nav>
       </header>
-      <div className="lm-ath-scroll" key={x ? "talk" : "day"}>
+      <div className="lm-ath-scroll" key={x?.key ?? "day"}>
         {x ? (
-          <Talk x={x} kept={keptOf([...(said.data ?? []), ...(late.read.said.data ?? [])], x.person?.id, x.reply?.id)} />
+          <Talk x={x} kept={keptOf([...(read.said.data ?? []), ...(late.read.said.data ?? [])], x.person?.id, x.reply?.id)} />
         ) : (
           <>
             {written ? <PageWords page={written} /> : null}
+            {page.data && !written ? (
+              <div className="lm-ath-unwritten">
+                <p className="lm-ath-quiet">{t(day === today ? "athena.page.none.today" : "athena.page.none")}</p>
+                {!reading && groups.length ? <PageDeeds key={day} day={day} there={false} /> : null}
+              </div>
+            ) : null}
             {telling.length ? (
               <div className="lm-ath-words" data-none="">
                 {telling.map((i) => (
@@ -142,8 +158,7 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
                 ))}
               </div>
             ) : null}
-            {page.data && !written ? <p className="lm-ath-quiet">{t(day === today ? "athena.page.none.today" : "athena.page.none")}</p> : null}
-            <Lines groups={groups} now={now} open={open} onOpen={setOpen} />
+            <Lines groups={groups} day={day} open={open} onOpen={setOpen} />
             {did.data?.more ? (
               <div className="lm-ath-deeds">
                 <button type="button" className="lm-ath-do" onClick={() => void moreOf(day)}>
@@ -155,10 +170,10 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
             {late.groups.length ? (
               <section className="lm-ath-part" data-later="">
                 <h3>{t("athena.days.later")}</h3>
-                <Lines groups={late.groups} now={now} open={open?.startsWith(LATE) ? open.slice(LATE.length) : null} onOpen={(space) => setOpen(space === null ? null : LATE + space)} />
+                <Lines groups={late.groups} day={day} open={open?.startsWith(LATE) ? open.slice(LATE.length) : null} onOpen={(space) => setOpen(space === null ? null : LATE + space)} />
               </section>
             ) : null}
-            {page.data && !reading && (written || groups.length) ? <PageDeeds key={`${day}:${!!written}`} day={day} there={written !== null} /> : null}
+            {written && !reading ? <PageDeeds key={day} day={day} there /> : null}
           </>
         )}
       </div>
@@ -166,36 +181,36 @@ function OneDay({ day, today, now, turn, onWeeks }: OneProps) {
   );
 }
 
+/** The turn an exchange is known by: what was asked, or what she said first. */
+const turnOf = (x: Exchange): Turn => (x.person ?? x.reply)!;
 const keptOf = (rows: readonly MemoryRow[], ...turns: (string | undefined)[]) => rows.find((r) => r.turn_id && turns.includes(r.turn_id));
 
 /** A day as it was read, gathered by project. */
-function useDay(day: string, { from, to }: { from: number; to: number }, on = true) {
+function useDay(day: string, { from }: { from: number }, on = true) {
   const read = useDays((s) => (on && s[day]) || NO_DAY);
-  const cards = useAthena((s) => s.cards.data);
   // its bounds move with the hour of her page
   useEffect(() => (on ? followDay(day) : undefined), [day, from, on]);
   const exchanges = useMemo(() => exchangesOf(read.talk.data ?? []), [read.talk.data]);
   const groups = useMemo(() => {
-    const decided = (on ? (cards ?? []) : []).filter((c) => c.resolved && Date.parse(c.resolved) >= from && Date.parse(c.resolved) < to);
-    return groupsOf({ did: read.did.data?.items ?? [], facts: read.facts.data ?? [], talk: exchanges, cards: decided });
-  }, [read.did.data, read.facts.data, exchanges, cards, from, to, on]);
+    return groupsOf({ did: read.did.data?.items ?? [], facts: read.facts.data ?? [], talk: exchanges, cards: read.cards.data ?? [] });
+  }, [read.did.data, read.facts.data, exchanges, read.cards.data]);
   return { read, groups, exchanges };
 }
 
 interface LinesProps {
   groups: readonly Group[];
-  now: number;
+  day: string;
   open: string | null;
   onOpen: (space: string | null) => void;
 }
-function Lines({ groups, now, open, onOpen }: LinesProps) {
+function Lines({ groups, day, open, onOpen }: LinesProps) {
   const [all, setAll] = useState(false);
   if (!groups.length) return null;
   const shown = all || groups.length <= LINES + 1 || groups.slice(LINES).some((g) => g.space === open) ? groups : groups.slice(0, LINES);
   return (
     <ul className="lm-ath-groups" aria-label={t("athena.days.did")}>
       {shown.map((g) => (
-        <Line key={g.space || "us"} group={g} now={now} open={open === g.space} onOpen={(on) => onOpen(on ? g.space : null)} />
+        <Line key={g.space || "us"} group={g} day={day} open={open === g.space} onOpen={(on) => onOpen(on ? g.space : null)} />
       ))}
       {shown.length < groups.length ? (
         <li>
@@ -209,30 +224,34 @@ function Lines({ groups, now, open, onOpen }: LinesProps) {
 }
 
 /** One project's day: where, and what in a few words. Opened, all of it. */
-function Line({ group, now, open, onOpen }: { group: Group; now: number; open: boolean; onOpen: (open: boolean) => void }) {
+function Line({ group, day, open, onOpen }: { group: Group; day: string; open: boolean; onOpen: (open: boolean) => void }) {
   const project = useMain((s) => s.spaces.find((p) => p.id === group.space));
   const [idle, setIdle] = useState(false);
   const { needs, rest } = lineOf(group);
   const things = came(group.did);
   const shown = idle || !things.length ? group.did : things;
   const looks = group.did.length - things.length;
+  const card = useMain((s) => (needs ? s.waiting.find((c) => c.space_id === group.space) : undefined));
   return (
     <li className="lm-ath-group" data-space={group.space || "us"} data-open={open || undefined}>
       <button type="button" className="lm-ath-group__line" aria-expanded={open} onClick={() => onOpen(!open)}>
         <b>
           <bdi>{group.space ? (project?.name ?? t("athena.days.gone")) : t("athena.days.us")}</bdi>
         </b>
-        <span>
-          {needs ? <em dir="auto">{needs}</em> : null}
-          {rest ? <span dir="auto">{rest}</span> : null}
-        </span>
+        {open ? null : (
+          <span>
+            {needs ? <em>{needs}</em> : null}
+            {needs && rest ? " · " : null}
+            {rest}
+          </span>
+        )}
       </button>
       {open ? (
         <div className="lm-ath-group__all">
           {shown.length ? (
             <ul>
               {shown.map((i) => (
-                <DidRow key={i.id} item={i} now={now} />
+                <DidRow key={i.id} item={i} day={day} />
               ))}
             </ul>
           ) : null}
@@ -251,15 +270,20 @@ function Line({ group, now, open, onOpen }: { group: Group; now: number; open: b
             <ul className="lm-ath-lines" aria-label={t("athena.talk")}>
               {group.talk.map((x) => (
                 <li key={x.key}>
-                  <button type="button" className="lm-ath-line" data-turn={(x.person ?? x.reply)!.id} onClick={() => goTo({ in: "days", id: byPage()(Date.parse((x.person ?? x.reply)!.created)), turn: (x.person ?? x.reply)!.id })}>
+                  <button type="button" className="lm-ath-line" data-turn={turnOf(x).id} onClick={() => goTo({ in: "days", id: byPage()(Date.parse(turnOf(x).created)), turn: turnOf(x).id })}>
                     <span dir="auto">{askedOf(x)}</span>
-                    <small>{ago((x.person ?? x.reply)!.created)}</small>
+                    <small>{ago(turnOf(x).created)}</small>
                   </button>
                 </li>
               ))}
             </ul>
           ) : null}
           <div className="lm-ath-deeds">
+            {card ? (
+              <button type="button" className="lm-ath-do" onClick={() => openSheet(card.id)}>
+                {t("athena.did.waits")}
+              </button>
+            ) : null}
             {project ? (
               <button type="button" className="lm-ath-do" data-hers="" onClick={() => openProject(project)}>
                 {t("athena.project.open")}

@@ -510,10 +510,11 @@ export const conversationPage = (spaceId: string, before?: string) =>
   request<TurnList>("GET", ROUTES.conversation + query({ space_id: spaceId, before }));
 /** What was asked in a stretch of time (ISO 8601), in core and every project, each with its answer. */
 export const conversationBetween = (since: string, until: string) => request<TurnList>("GET", ROUTES.conversation + query({ since, until, everywhere: 1 }));
-/** `resolved` = approved or declined, the last decided first, `limit` of them; omitted = every card. */
+/** `resolved` = approved or declined, the last decided first, `limit` of them, or all of a stretch of time (ISO 8601);
+ *  omitted = every card. */
 export type CardFilter = "waiting" | "resolved";
-export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number } = {}) =>
-  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit }))).cards;
+export const cards = async (state?: CardFilter, of: { spaceId?: string; limit?: number; since?: string; until?: string } = {}) =>
+  (await request<CardList>("GET", ROUTES.cards + query({ state, space_id: of.spaceId, limit: of.limit, since: of.since, until: of.until }))).cards;
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });

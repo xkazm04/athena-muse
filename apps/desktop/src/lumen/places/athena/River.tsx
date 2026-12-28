@@ -326,7 +326,10 @@ const World = memo(function World({ days, today, now, bed, chunk, at, open, mirr
         const day = days.get(key);
         const marks = day ? marksOf(day).filter((m) => m !== "page" && m !== "learned") : [];
         const starts = new Date(noonOf(key)).getDate() === 1;
-        const named = starts || key === today || key === open;
+        // the open day keeps its name where today's or a month's would lie over it, and today keeps it before a month's
+        const over = [open, today].filter((other) => other && other !== key);
+        const free = over.every((other) => Math.abs(back(other) - back(key)) > 2 * bed.name);
+        const named = key === open || (key === today && !open) || (free && (starts || key === today));
         return (
           <button key={key} type="button" className="lm-ath-col" data-day={key} data-page={day?.page ? "" : undefined} data-open={key === open || undefined} aria-current={key === open ? "date" : undefined} tabIndex={key === (open || at) ? 0 : -1} style={{ ...style(key), inlineSize: px, marginInlineEnd: -px / 2 }} aria-label={nameOf(key, day, now, spaces)} onClick={() => onDay(key)}>
             <span className="lm-ath-stack" aria-hidden="true">

@@ -29,12 +29,11 @@ export interface AthenaState {
   facts: Part<MemoryPage>;
   /** The newest kept for any project. */
   kept: Part<MemoryRow[]>;
-  cards: Part<Card[]>;
   ways: Part<ReusePlaybook[]>;
   rules: Part<SpaceRule[]>;
   hours: Part<PageHours>;
 }
-const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), cards: none(), ways: none(), rules: none(), hours: none() });
+const NONE = (): AthenaState => ({ pages: none(), sums: none(), facts: none(), kept: none(), ways: none(), rules: none(), hours: none() });
 export const useAthena = create<AthenaState>()(NONE);
 
 /** One day whole. */
@@ -43,10 +42,12 @@ export interface DayRead {
   did: Part<{ items: AloneItem[]; more: boolean }>;
   facts: Part<MemoryRow[]>;
   talk: Part<Turn[]>;
+  /** What the person decided on it. */
+  cards: Part<Card[]>;
   /** What she keeps of what was said, which can be forgotten. */
   said: Part<MemoryRow[]>;
 }
-export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), said: none() };
+export const NO_DAY: DayRead = { page: none(), did: none(), facts: none(), talk: none(), cards: none(), said: none() };
 export const useDays = create<Record<string, DayRead>>()(() => ({}));
 
 /** For the tests: nothing was read yet. */
@@ -169,9 +170,8 @@ const readFacts = () =>
   ]).then(() => undefined);
 /** How the two of them work together. */
 export const readUs = () => Promise.all([read("ways", api.reusePlaybooks), read("rules", async () => (await api.spaceRules(CORE)).rules)]);
-const readCards = () => read("cards", () => api.cards("resolved"));
 
-export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), readHours(), readCards(), ...[...open].map(readDay)]);
+export const loadAthena = () => void Promise.all([readPages(), readSums(), readFacts(), readHours(), ...[...open].map(readDay)]);
 
 // ---------- one day ----------
 
@@ -190,6 +190,7 @@ export async function readDay(day: string): Promise<void> {
     readOf(day, "did", () => api.alone(undefined, undefined, day)),
     readOf(day, "facts", async () => (await api.memory(CORE, "fact", MEMORY_PAGE, within)).rows),
     readOf(day, "talk", () => talkOf(since, until)),
+    readOf(day, "cards", () => api.cards("resolved", { since, until })),
     readOf(day, "said", async () => (await api.memory(CORE, "episode", MEMORY_PAGE, within)).rows),
   ]);
 }
