@@ -89,15 +89,18 @@ export interface Unused {
   /** Est.: so much of it would be left when it starts again. */
   share: number;
   at: number;
+  /** When that was read. */
+  read: number | null;
 }
 
-/** The weeks of which much would be left over, the most first. A session is too short to say it of. */
-export function unusedOf(ways: readonly UsageWay[], fromPct: number): Unused[] {
+/** The weeks of which much would be left over, the most first. A session is too short to say it of. What an older
+ *  reading leads to is still worth saying, until that week is over. */
+export function unusedOf(ways: readonly UsageWay[], fromPct: number, now: number): Unused[] {
   return ways
     .flatMap((way) => {
-      const week = way.kind === "plan" && way.state === "ok" ? way.windows.find((w) => w.id === "week") : undefined;
+      const week = way.kind === "plan" && (way.state === "ok" || way.state === "stale") ? way.windows.find((w) => w.id === "week") : undefined;
       const at = timeOf(week?.resets_at);
-      return week?.unused_pct !== undefined && at !== null && week.unused_pct >= fromPct ? [{ way, share: week.unused_pct / 100, at }] : [];
+      return week?.unused_pct !== undefined && at !== null && at > now && week.unused_pct >= fromPct ? [{ way, share: week.unused_pct / 100, at, read: timeOf(week.read_at) }] : [];
     })
     .sort((a, b) => b.share - a.share);
 }

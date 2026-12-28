@@ -58,8 +58,13 @@ describe("the one thing that matters", () => {
 
 it("tells of a week that would be left over, and never of a session", () => {
   const much = plan({ windows: [session({ unused_pct: 90 }), week({ unused_pct: 45 })] });
-  expect(unusedOf([much, gpt()], 30)).toMatchObject([{ share: 0.45 }]);
-  expect(unusedOf([much], 50)).toEqual([]);
+  expect(unusedOf([much, gpt()], 30, NOW)).toMatchObject([{ share: 0.45 }]);
+  expect(unusedOf([much], 50, NOW)).toEqual([]);
+  // an older reading still leads somewhere, until its week is over
+  const old = { ...much, state: "stale" as const, room: "unknown" as const };
+  expect(unusedOf([old], 30, NOW)).toMatchObject([{ share: 0.45 }]);
+  expect(unusedOf([old], 30, Date.parse(week().resets_at!))).toEqual([]);
+  expect(unusedOf([{ ...much, state: "signed_out" }], 30, NOW)).toEqual([]);
 });
 
 describe("how a limit was used", () => {
