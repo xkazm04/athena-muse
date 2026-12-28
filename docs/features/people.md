@@ -56,7 +56,9 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 
 ## Verified
 
-- **A simulator** (`tests/test_people_simulator.py`): an owner and three others, 250 random acts a world (writing, removing, files, lost and repeated messages, crashes midway, backups restored, leaving and coming back). It must hold that every copy ends equal, nothing waits for ever, nothing written after a removal reaches the removed person, and nothing a site said crosses. 12 worlds run with the suite; `ATHENA_PEOPLE_SEEDS=first:last` picks others.
+- **A simulator** (`tests/test_people_simulator.py`, its worlds in `people_world_kit.py`): an owner and two to four others, 250 random acts a world (writing, removing, files, lost and repeated messages, bundles read in any order, the same parcel by two ways at once, crashes midway, backups restored, leaving and coming back). It must hold that every copy ends equal, nothing waits for ever, what came early takes effect once the gap is closed, nothing written after a removal is sent to the removed person, only a signed card lets them back in, and nothing a site said crosses. 12 worlds run with the suite; `ATHENA_PEOPLE_SEEDS=first:last` picks others. A seed is one story, keys and ids included.
+- **What the worlds met:** each counts 17 named situations where they took effect, and each situation is one default seed's to meet (`MEETS`), so a case no world comes to any more fails that seed's test by name.
+- **Would it notice** (`test_people_planted.py`): seven bugs planted on purpose, among them the two this protocol had (someone removed let back in by a restored owner; the same parcel by two ways at once), each caught by the rule meant for it. Two were caught only after the simulator learnt to look: a record dropped instead of held, which the next exchange mends so that the copies still end equal, and the removed person let back in, which no default world came to.
 - **Hostile input** (`tests/test_people_envelope.py`): 10,000 mutated envelopes and 3,000 hostile parcels, none of which raises.
 - **Membership and streams** (`test_people_members.py`, `test_people_streams.py`, `test_people_sync.py`): each defect of the first phase by name, the merge rule, removal, files, quotas, backups.
 - **Routes** (`test_people_routes.py`): whole daemons over real loopback sockets and by bundle, the inbox, the status and the command line. `test_contract_people.py` holds the two sides of the wire together.
@@ -86,6 +88,9 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - A member is not told that the owner's Athena refused one of their records (one written as the project closed); the status alone shows it.
 - Two people who change one item at the same time: one version stands and the other is only in the log. Nobody is told.
 - An owner put back from a backup may have to let someone in again who was removed before the backup and let back in after it.
+- A removal the owner forgot with a restored backup, brought back by someone else, takes effect at the owner alone: the one removed is not told, and if they were invited again meanwhile, that is undone without a word.
+- An owner put back from a backup older than someone's joining can hear a change to that person's record before the welcome that names them. The change is refused for good, so the copies differ on that record until it is changed again, and the status says up to date.
+- An envelope that waits for one which only a lost disk held waits until its author has written as many again; the status says up to date meanwhile.
 - Bytes that only a lost disk held never arrive; the status keeps naming the file.
 - Forgetting a person as a source clears their words from your copy only; what you forget of your own goes from everyone.
 - Two overlay accounts are not joined by the app: bundles carry those. A relay is the later answer; it could read nothing.
