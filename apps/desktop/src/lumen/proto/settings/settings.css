@@ -1,7 +1,1536 @@
-/* The prototypes of this page (ADR NEXT-sp). Classes begin with lm-pp-settings. */
+/* The three versions of Settings (ADR NEXT-sp): Ask, Rooms, In words. They share the line, the controls that are
+ * changed where they stand, the rows, and the whole view that lies over the page. What can be changed is the person's
+ * and amber; what is said about it is hers and cool. */
+
+[data-lumen] .lm-pps {
+  --pps-edge: max(44px, 5.2vw);
+  --pps-dock: 118px;
+  --pps-bar: 66px;
+  --pps-hair: color-mix(in srgb, var(--lm-mt-cool) 16%, transparent);
+  --lm-fs-pps-ask: clamp(var(--fs-2xl), 4.9vh, calc(var(--fs-2xl) + 14px));
+  --lm-fs-pps-name: clamp(calc(var(--fs-xl) + 2px), 3.8vh, calc(var(--fs-2xl) + 6px));
+  --lm-fs-pps-door: clamp(var(--lm-fs-lead), 2.2vh, calc(var(--fs-xl) - 1px));
+  --pps-amber: color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+
+  font-size: var(--lm-fs-read);
+  line-height: 1.45;
+}
+
+@media (max-height: 820px) {
+  [data-lumen] .lm-pps {
+    --pps-dock: 110px;
+    --pps-bar: 58px;
+  }
+}
+
+[data-lumen] .lm-pps :is(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+[data-lumen] .lm-pps button {
+  text-align: start;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
+}
+
+[data-lumen] .lm-pps-line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--ly);
+  block-size: 1.5px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 14% 86%, transparent);
+  opacity: 0.8;
+  transition:
+    inset-block-start 0.62s var(--lm-home-ease),
+    opacity 0.5s;
+}
+
+[data-lumen] :is(.lm-pps[data-there] .lm-pps-line, .lm-pps-line[data-there]) {
+  opacity: 0;
+}
+
+/* ---------- a control, changed where it stands ---------- */
+
+[data-lumen] .lm-pps-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 2px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.2;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-flag i {
+  position: relative;
+  flex: none;
+  inline-size: 40px;
+  block-size: 22px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-pps-flag i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--lm-mt-dim);
+  transition:
+    inset-inline-start 0.24s var(--lm-home-ease),
+    background-color 0.2s;
+}
+
+[data-lumen] .lm-pps-flag[aria-checked="true"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-flag[aria-checked="true"] i {
+  box-shadow: inset 0 0 0 1.5px var(--pps-amber);
+}
+
+[data-lumen] .lm-pps-flag[aria-checked="true"] i::after {
+  inset-inline-start: 23px;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-flag:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+}
+
+[data-lumen] .lm-pps-choices [role="radio"] {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.25;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-choices [role="radio"]:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-choices [role="radio"][aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--pps-amber);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-choices [role="radio"]:disabled {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pps-choices small {
+  display: block;
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* with room for it each choice says what it means */
+[data-lumen] .lm-pps-choices[data-wide] > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  gap: 6px;
+  margin-inline-start: -16px;
+}
+
+[data-lumen] .lm-pps-choices[data-wide] {
+  align-self: stretch;
+}
+
+[data-lumen] .lm-pps-choices[data-wide] [role="radio"] {
+  padding: 13px 16px;
+  border-radius: 18px;
+  font-size: var(--lm-fs-home-say);
+  letter-spacing: -0.012em;
+}
+
+[data-lumen] .lm-pps-choices[data-wide] small {
+  margin-block-start: 3px;
+  font-size: var(--lm-fs-read);
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+
+[data-lumen] .lm-pps-amount > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-lumen] .lm-pps-amount button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 50%;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-amount button:hover:not(:disabled) {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-amount button:disabled {
+  opacity: 0.35;
+}
+
+/* a plus out of two strokes, and a minus out of one */
+[data-lumen] .lm-pps-amount button i {
+  inline-size: 13px;
+  block-size: 13px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1.75px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.75px 100% no-repeat;
+}
+
+[data-lumen] .lm-pps-amount button i[data-less] {
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.75px no-repeat;
+}
+
+[data-lumen] .lm-pps-amount input[type="text"] {
+  field-sizing: content;
+  min-inline-size: 3.2em;
+  max-inline-size: 13em;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: 470 var(--lm-fs-lead) / 1.25 var(--lm-sans);
+  text-align: center;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-amount input[type="text"]:hover {
+  background: var(--lm-mt-glass);
+}
+
+[data-lumen] .lm-pps-amount input[type="text"]:focus {
+  outline: none;
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-pps-amount > small {
+  display: block;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-amount > small[role="alert"] {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pps-amount input[type="range"] {
+  display: block;
+  appearance: none;
+  inline-size: min(27em, 100%);
+  block-size: 30px;
+  margin: 6px 0 0;
+  background: none;
+  cursor: pointer;
+}
+
+[data-lumen] .lm-pps-amount input[type="range"]::-webkit-slider-runnable-track {
+  block-size: 2px;
+  background: linear-gradient(90deg, var(--lm-mt-you) var(--at), var(--lm-mt-faint) var(--at));
+}
+
+[data-lumen] .lm-pps-amount input[type="range"]:dir(rtl)::-webkit-slider-runnable-track {
+  background: linear-gradient(270deg, var(--lm-mt-you) var(--at), var(--lm-mt-faint) var(--at));
+}
+
+[data-lumen] .lm-pps-amount input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: -8px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 0 4px var(--lm-mt-bg);
+}
+
+/* it leads to a view of its own */
+[data-lumen] .lm-pps-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.25;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-go:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-pps-chev {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-start: 1.75px solid currentColor;
+  border-inline-end: 1.75px solid currentColor;
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-pps-chev:dir(rtl) {
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-pps-chev[data-back] {
+  rotate: 225deg;
+}
+
+[data-lumen] .lm-pps-chev[data-back]:dir(rtl) {
+  rotate: 135deg;
+}
+
+[data-lumen] .lm-pps-usual {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-pps-usual, .lm-pps-now p, .lm-pps-unread) button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-pps-usual, .lm-pps-now p, .lm-pps-unread) button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-refusal {
+  max-inline-size: 44em;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-refusal b {
+  font-weight: 540;
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pps-do {
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: var(--lm-mt-you);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.2;
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-pps-do:hover {
+  background: color-mix(in srgb, var(--lm-mt-you) 88%, var(--lm-mt-hot));
+}
+
+/* ---------- a row, and the rows of one matter ---------- */
+
+[data-lumen] .lm-pps-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 14.5em) minmax(0, 1fr);
+  gap: 4px 44px;
+  padding-block: 26px 22px;
+}
+
+[data-lumen] .lm-pps-shelf + .lm-pps-shelf {
+  border-block-start: 1px solid var(--pps-hair);
+}
+
+[data-lumen] .lm-pps-shelf > :is(h2, h3) {
+  padding-block-start: 11px;
+  font-size: var(--lm-fs-lead);
+  font-weight: 470;
+  line-height: 1.35;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 28px;
+  min-block-size: 50px;
+  padding-block: 5px;
+}
+
+/* a name stands beside its choices, not beside what is said under them */
+[data-lumen] .lm-pps-row[data-way="choice"] {
+  align-items: start;
+}
+
+[data-lumen] .lm-pps-row[data-way="choice"] .lm-pps-row__what {
+  padding-block-start: 7px;
+}
+
+[data-lumen] .lm-pps-row__what {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-lumen] .lm-pps-row__what b {
+  font-size: var(--lm-fs-lead);
+  font-weight: 430;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-row__what small {
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-row__what small[data-needs] {
+  color: var(--lm-mt-you);
+}
+
+/* ---------- the whole view over the page ---------- */
+
+[data-lumen] .lm-pps-whole {
+  position: absolute;
+  inset-block: var(--pps-bar) var(--pps-dock);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  animation: lm-pps-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-whole > header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: baseline;
+  gap: 2px 22px;
+  block-size: calc(var(--ly) - var(--pps-bar));
+  padding-block-end: 13px;
+  padding-inline: var(--pps-edge) calc(var(--pps-edge) + 15vw);
+  text-shadow: var(--lm-home-halo);
+}
+
+[data-lumen] .lm-pps-whole h2 {
+  font-size: var(--lm-fs-pps-name);
+  font-weight: 430;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-whole h2:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-pps-whole > header > p {
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: -14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.2;
+  text-shadow: none;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-back:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-whole__body {
+  flex: 1;
+  min-block-size: 0;
+  padding-inline: var(--pps-edge);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mask) 18px calc(100% - 34px), transparent);
+}
+
+[data-lumen] .lm-pps-whole__body > .lm-pps-shelf {
+  max-inline-size: 78em;
+}
+
+[data-lumen] .lm-pps-one {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  max-inline-size: 64em;
+  padding-block: 30px 44px;
+}
+
+@keyframes lm-pps-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- an item's own control, in this page's letters and light ---------- */
+
+[data-lumen] .lm-pps-panel {
+  --lm-fs-label: var(--lm-fs-body);
+  --lm-fs-meta: var(--lm-fs-body);
+  --lm-fs-ui: var(--lm-fs-lead);
+  --lm-a1: var(--lm-mt-you);
+  --lm-ink: var(--lm-mt-ink);
+  --lm-ink2: var(--lm-mt-dim);
+  --lm-ink3: var(--lm-mt-dim);
+  --lm-line: var(--pps-hair);
+  --lm-wash: transparent;
+  --lm-heading: inherit;
+
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-pps-panel .lm-st-sec > h3 {
+  font: 470 var(--lm-fs-lead) / 1.35 var(--lm-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-panel .lm-st-opt {
+  border-color: transparent;
+  border-radius: 14px;
+}
+
+[data-lumen] .lm-pps-panel .lm-st-item {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+[data-lumen] .lm-pps-panel .lm-st-item + .lm-st-item {
+  border-block-start: 1px solid var(--pps-hair);
+}
+
+/* which one it is now: its name is the person's */
+[data-lumen] .lm-pps-panel .lm-st-item[data-current] .lm-st-item__words b {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen][data-stage="settings"] .lm-pps-panel .lm-btn {
+  border-radius: 999px;
+}
+
+[data-lumen][data-stage="settings"] .lm-pps-panel .lm-btn[data-primary] {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-pps-panel :is(.lm-st-state, .lm-st-tag) {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+/* ---------- what could not be read ---------- */
+
+[data-lumen] .lm-pps-unread {
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- 1. Ask ---------- */
+
+[data-lumen] .lm-pps-ask > form {
+  position: absolute;
+  inset-block-end: calc(100% - var(--ly));
+  inset-inline: var(--pps-edge) 26vw;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 0 14px;
+  text-shadow: var(--lm-home-halo);
+}
+
+[data-lumen] .lm-pps-ask > form > p {
+  grid-column: 1 / -1;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.4;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-ask > form > input {
+  field-sizing: content;
+  min-inline-size: 2em;
+  max-inline-size: 100%;
+  padding: 2px 0 10px;
+  border: 0;
+  background: none;
+  font: 400 var(--lm-fs-pps-ask) / 1.25 var(--lm-sans);
+  letter-spacing: -0.024em;
+  color: var(--lm-mt-you);
+  caret-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-ask > form > input::placeholder {
+  opacity: 1;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-ask > form > input:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-pps-ask > form > button {
+  margin-block-end: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-ask > form > button:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-ask__under {
+  position: absolute;
+  inset-block: calc(var(--ly) + 12px) var(--pps-dock);
+  inset-inline: var(--pps-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: lm-pps-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-say button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-say button:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-pps-now {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px;
+}
+
+[data-lumen] .lm-pps-now li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+[data-lumen] .lm-pps-now small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-cool);
+}
+
+/* a bead: full for what waits for the person, a ring for what is only told */
+[data-lumen] .lm-pps-now small::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-now :is([data-kind="todo"], [data-kind="missing"]) small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-now :is([data-kind="todo"], [data-kind="missing"]) small::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--lm-mt-you) 50%, transparent);
+}
+
+[data-lumen] .lm-pps-now li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+[data-lumen] .lm-pps-now li > button b {
+  font-weight: 430;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-now li > button span {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-now li > button:hover b {
+  color: var(--lm-mt-hot);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+[data-lumen] .lm-pps-now p {
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-dim);
+}
+
+/* the map: six groups on one hair of a line, everything in them beneath */
+[data-lumen] .lm-pps-map {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 26px;
+  flex: 0 1 auto;
+  min-block-size: 5.5em;
+  margin-block-start: auto;
+  padding-block: 14px 12px;
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 12px), transparent);
+  border-block-start: 1px solid var(--pps-hair);
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+/* in a low window the names say what is there, and a dot where something is not as she comes */
+@media (max-height: 820px) {
+  [data-lumen] .lm-pps-ask__under {
+    gap: 12px;
+  }
+
+  [data-lumen] .lm-pps-map section > button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-lumen] .lm-pps-map:not([data-lit]) i {
+    display: none;
+  }
+
+  [data-lumen] .lm-pps-map:not([data-lit]) li[data-own] span::after {
+    content: "";
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-start: 8px;
+    border-radius: 50%;
+    background: var(--lm-mt-you);
+    vertical-align: 0.12em;
+  }
+
+  [data-lumen] .lm-pps-map li button {
+    padding-block: 0.5px;
+  }
+}
+
+[data-lumen] .lm-pps-map section > button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-end: 8px;
+}
+
+[data-lumen] .lm-pps-map section {
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pps-map b {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-map section > button span {
+  font-size: var(--lm-fs-body);
+  line-height: 1.35;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-map li button {
+  display: block;
+  inline-size: 100%;
+  padding-block: 2px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.3;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-map :is(section > button, li button):hover :is(b, span) {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-map i {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: flex-end;
+  min-block-size: 14px;
+  padding-block: 2px;
+}
+
+[data-lumen] .lm-pps-map u {
+  inline-size: 3px;
+  block-size: 8px;
+  border-radius: 1.5px;
+  background: var(--lm-mt-cool);
+  opacity: 0.5;
+  transition:
+    block-size 0.3s var(--lm-home-ease),
+    opacity 0.2s;
+}
+
+[data-lumen] .lm-pps-map u[data-s] {
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pps-map u[data-s="needs"] {
+  block-size: 14px;
+}
+
+[data-lumen] .lm-pps-map[data-lit] :is(section > button span, li:not([data-lit])) {
+  display: none;
+}
+
+[data-lumen] .lm-pps-map[data-lit] section:not(:has([data-lit])) b {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-map[data-lit] u:not([data-lit]) {
+  block-size: 8px;
+  background: var(--lm-mt-cool);
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pps-map[data-lit] u[data-lit] {
+  block-size: 14px;
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+/* the answer: the best one, ready to be changed, and what else was meant perhaps */
+[data-lumen] .lm-pps-found {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  flex: 1;
+  gap: 0 64px;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-pps-best {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px 26px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 26px), transparent);
+  animation: lm-pps-hangs 0.34s var(--lm-home-ease) backwards;
+}
+
+@keyframes lm-pps-hangs {
+  from {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+
+[data-lumen] .lm-pps-best h2 {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-best > p {
+  margin-block-start: -9px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-also {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-block-start: 16px;
+}
+
+[data-lumen] .lm-pps-also h3 {
+  font-size: var(--lm-fs-read);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-also li button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  padding-block: 5px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-pps-also b {
+  font-weight: 430;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-also span {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-also li button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-pps-also > p {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-her {
+  margin-block-start: 4px;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-her:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* ---------- 2. Rooms ---------- */
+
+[data-lumen] .lm-pps-line[data-short] {
+  inset-inline-start: calc(var(--pps-edge) + 19em);
+  background: linear-gradient(90deg, var(--lm-mt-cool) 86%, transparent);
+}
+
+[data-lumen] .lm-pps-line[data-short]:dir(rtl) {
+  background: linear-gradient(270deg, var(--lm-mt-cool) 86%, transparent);
+}
+
+[data-lumen] .lm-pps-house[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-pps-house > form {
+  position: absolute;
+  inset-block-start: calc(var(--pps-bar) + 3.6vh);
+  inset-inline: 0;
+  z-index: var(--lm-z-in);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .lm-pps-house > form p button {
+  margin-inline-start: 0.55em;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-house > form p button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+[data-lumen] .lm-pps-house > form p {
+  font-size: var(--lm-fs-home-say);
+  letter-spacing: -0.012em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-house > form input {
+  inline-size: 21em;
+  max-inline-size: 60vw;
+  padding: 8px 4px;
+  border: 0;
+  border-block-end: 1.5px solid var(--lm-mt-faint);
+  border-radius: 0;
+  background: none;
+  font: 400 var(--lm-fs-lead) / 1.35 var(--lm-sans);
+  text-align: center;
+  color: var(--lm-mt-you);
+  transition: border-color 0.2s;
+}
+
+[data-lumen] .lm-pps-house > form input::placeholder {
+  opacity: 1;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-house > form input:is(:hover, :focus) {
+  outline: none;
+  border-block-end-color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-house > form input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house > form {
+  inset-block: auto calc(100% - var(--ly) + 10px);
+  inset-inline: auto var(--pps-edge);
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house > form input {
+  inline-size: 14em;
+  text-align: start;
+}
+
+[data-lumen] .lm-pps-house > .lm-pps-unread {
+  position: absolute;
+  inset-block-start: calc(var(--pps-bar) + 3.6vh + 88px);
+  inset-inline: 0;
+  text-align: center;
+}
+
+[data-lumen] .lm-pps-house > nav {
+  position: absolute;
+  inset-block: var(--pps-bar) var(--pps-dock);
+  inset-inline: var(--pps-edge);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 24px;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pps-house > nav > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* the doors stand on the line: what is above it is the door, what is below it its name */
+[data-lumen] .lm-pps:not([data-in]) .lm-pps-house > nav > div {
+  padding-block-start: calc(var(--ly) - var(--pps-bar) - var(--pps-door));
+}
+
+[data-lumen] .lm-pps-house {
+  --pps-door: min(37vh, 19.6vw);
+}
+
+[data-lumen] .lm-pps-house > nav > div > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 100%;
+  text-align: center;
+}
+
+[data-lumen] .lm-pps-door {
+  display: block;
+  block-size: var(--pps-door);
+  aspect-ratio: 120 / 176;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+
+[data-lumen] .lm-pps-door path {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+  stroke-width: 0.85;
+  stroke-opacity: 0.62;
+  transition:
+    stroke-opacity 0.3s,
+    stroke 0.3s;
+}
+
+[data-lumen] .lm-pps-door .lm-pps-door__arch {
+  fill: none;
+  stroke-width: 1.3;
+  stroke-opacity: 0.9;
+}
+
+/* light under the door: something in there waits, or is not as she comes */
+[data-lumen] .lm-pps-house nav [data-light] .lm-pps-door g path:nth-last-child(-n + 4) {
+  stroke: var(--lm-mt-you);
+  stroke-opacity: 1;
+}
+
+[data-lumen] .lm-pps-house nav button:is(:hover, [aria-current="page"]) .lm-pps-door path {
+  stroke: var(--lm-mt-hot);
+  stroke-opacity: 0.95;
+}
+
+[data-lumen] .lm-pps-house nav b {
+  margin-block-start: 15px;
+  font-size: var(--lm-fs-pps-door);
+  font-weight: 480;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-house nav button > span {
+  margin-block-start: 5px;
+  font-size: var(--lm-fs-read);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-house nav button:hover b {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-house nav p {
+  margin-block-start: 8px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-house nav p:is([data-needs], [data-own]) {
+  color: var(--lm-mt-you);
+}
+
+/* inside: the doors are small, one under the other, and the room has the page */
+[data-lumen] .lm-pps[data-in] .lm-pps-house > nav {
+  inset-inline-end: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 17em;
+  padding-block: 2.4vh 22px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(var(--lm-mask) calc(100% - 24px), transparent);
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house > nav > div {
+  align-items: stretch;
+  text-align: start;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house > nav > div[data-quiet] {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house > nav > div > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  padding: 6px;
+  border-radius: 14px;
+  text-align: start;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house {
+  --pps-door: 52px;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-door {
+  grid-row: span 2;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-door path {
+  stroke-width: 1.6;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house nav b {
+  align-self: end;
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  letter-spacing: normal;
+  text-wrap: wrap;
+}
+
+[data-lumen] .lm-pps[data-in] .lm-pps-house nav button > span {
+  align-self: start;
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.3;
+  text-wrap: wrap;
+}
+
+[data-lumen] .lm-pps-house nav [aria-current="page"] b {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-house nav ul {
+  margin-inline-start: 55px;
+  padding-block: 2px 10px;
+  animation: lm-pps-comes 0.4s 0.2s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-house nav li button {
+  position: relative;
+  inline-size: 100%;
+  padding: 5px 0;
+  font-size: var(--lm-fs-read);
+  line-height: 1.3;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-house nav li button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-house nav li [aria-current] {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-house nav li button::before {
+  content: "";
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: -17px;
+  inline-size: 2px;
+  border-radius: 1px;
+  background: var(--lm-mt-cool);
+  opacity: 0;
+  scale: 1 0.3;
+  transition:
+    opacity 0.2s,
+    scale 0.3s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pps-house nav li [aria-current]::before {
+  opacity: 1;
+  scale: 1 1;
+}
+
+[data-lumen] .lm-pps-room {
+  position: absolute;
+  inset-block: var(--pps-bar) var(--pps-dock);
+  inset-inline: calc(var(--pps-edge) + 19em) 0;
+  display: flex;
+  flex-direction: column;
+  animation: lm-pps-comes 0.5s 0.12s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-room > header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  block-size: calc(var(--ly) - var(--pps-bar));
+  padding-block-end: 11px;
+  padding-inline-end: calc(var(--pps-edge) + 17em);
+}
+
+[data-lumen] .lm-pps-room h2 {
+  font-size: var(--lm-fs-pps-name);
+  font-weight: 430;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-room h2:focus {
+  outline: none;
+}
+
+[data-lumen] .lm-pps-room__body {
+  flex: 1;
+  min-block-size: 0;
+  padding-inline-end: var(--pps-edge);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mask) 18px calc(100% - 34px), transparent);
+}
+
+[data-lumen] .lm-pps-room .lm-pps-shelf {
+  display: block;
+  padding-block: 20px 16px;
+}
+
+[data-lumen] .lm-pps-room .lm-pps-shelf > h3 {
+  padding-block: 4px 6px;
+}
+
+/* ---------- 3. In words ---------- */
+
+[data-lumen] .lm-pps-words {
+  position: absolute;
+  inset-block: var(--pps-bar) calc(100% - var(--ly));
+  inset-inline: 45.5vw 0;
+  padding-inline-end: var(--pps-edge);
+  padding-block: 2.6vh 7vh;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lm-mt-faint) transparent;
+  mask-image: linear-gradient(transparent, var(--lm-mask) 22px calc(100% - 7vh), transparent);
+  animation: lm-pps-comes 0.5s 0.1s var(--lm-home-ease) backwards;
+}
+
+/* what she says stands to the right of her, whichever way the page is read */
+[data-lumen] .lm-pps-words:dir(rtl) {
+  inset-inline: 0 45.5vw;
+  padding-inline: var(--pps-edge) 0;
+}
+
+[data-lumen] .lm-pps-words > header p {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-words h2 {
+  font-size: var(--lm-fs-pps-name);
+  font-weight: 430;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-words section {
+  padding-block-start: 4.4vh;
+}
+
+[data-lumen] .lm-pps-words h3 {
+  margin-block-end: 9px;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 430;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-line3 {
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-line3 + .lm-pps-line3 {
+  margin-block-start: 0.32em;
+}
+
+[data-lumen] .lm-pps-line3 > small {
+  display: block;
+  font-size: var(--lm-fs-read);
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--lm-mt-dim);
+}
+
+/* what can be changed: the person's colour, and a hair of a line that says it can be pressed */
+[data-lumen] .lm-pps-word {
+  border-radius: 4px;
+  color: var(--lm-mt-you);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--pps-amber);
+  text-underline-offset: 0.24em;
+  cursor: pointer;
+  transition: text-decoration-color 0.2s;
+}
+
+[data-lumen] .lm-pps-word:hover {
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--lm-mt-you);
+}
+
+/* missing, or not as she comes: a mark before it, full or a ring */
+[data-lumen] .lm-pps-word[data-s]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.44em;
+  inset-inline-start: 0.06em;
+  inline-size: 0.32em;
+  block-size: 0.32em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-word[data-s] {
+  position: relative;
+  padding-inline-start: 0.58em;
+}
+
+[data-lumen] .lm-pps-word[data-s="needs"]::before {
+  background: var(--lm-mt-you);
+  box-shadow: 0 0 14px 2px var(--pps-amber);
+}
+
+/* open: the ways it could read, one beside the other, in the sentence itself */
+[data-lumen] .lm-pps-pick {
+  animation: lm-pps-comes 0.3s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-pick > button {
+  margin-inline-end: 0.3em;
+  padding: 0.02em 0.5em;
+  border-radius: 0.8em;
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-pick > button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--pps-amber);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-pick > button:hover {
+  background: var(--lm-mt-glass2);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-pick .lm-pps-amount {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+[data-lumen] .lm-pps-pick .lm-pps-amount input[type="text"] {
+  padding: 0 4px;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-pps-under {
+  margin-block: 10px 18px;
+  padding-block: 14px 16px;
+  border-block: 1px solid var(--pps-hair);
+  animation: lm-pps-hangs 0.34s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pps-under > p {
+  margin-block-end: 14px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-under > button {
+  margin-block-start: 14px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-finer {
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pps-finer:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* the parts of the page as beads on the line, each with its name */
+[data-lumen] .lm-pps-beads {
+  position: absolute;
+  inset-block-start: var(--ly);
+  inset-inline: var(--pps-edge);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+[data-lumen] .lm-pps-beads button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  translate: 0 -6px;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pps-beads button::before {
+  content: "";
+  inline-size: 9px;
+  block-size: 9px;
+  margin-block-start: 1px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 4px var(--lm-mt-bg);
+  transition:
+    scale 0.35s var(--lm-home-ease),
+    box-shadow 0.35s;
+}
+
+[data-lumen] .lm-pps-beads button[data-needs]::before {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pps-beads button:hover {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pps-beads [aria-current] {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pps-beads [aria-current]::before {
+  scale: 1.45;
+  box-shadow: 0 0 0 3px var(--lm-mt-bg), 0 0 16px 4px color-mix(in srgb, var(--lm-mt-cool) 55%, transparent);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-pp[data-lm-pp="settings"] {
+  [data-lumen] :is(.lm-pps-ask__under, .lm-pps-whole, .lm-pps-best, .lm-pps-room, .lm-pps-house nav ul, .lm-pps-words, .lm-pps-pick, .lm-pps-under) {
     animation: none;
+  }
+
+  [data-lumen] :is(.lm-pps button, .lm-pps-line, .lm-pps-map u, .lm-pps-flag i::after, .lm-pps-door path, .lm-pps-house nav li button::before, .lm-pps-word, .lm-pps-beads button::before) {
+    transition: none;
   }
 }
