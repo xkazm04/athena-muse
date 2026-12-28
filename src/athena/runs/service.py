@@ -965,6 +965,9 @@ class Runs:
     def signed(self, card: Card) -> str | None:
         """What a signed merge that was cut off came to: its words when the commit is merged, else None."""
         run = self._table().get(str(card["args"].get("run", "")))
+        if run is not None and run.status == "done":  # it had got that far, however the branch has the work
+            self._merged(run)
+            return said("runs.merged", branch=run.place["base_branch"]).text
         if run is None or not run.place.get("head") or not Path(run.place["repo"]).is_dir():
             return None
         if not self._git().merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"]):
@@ -1700,6 +1703,7 @@ class Runs:
                     table.save(run)
                     self._goal(run, *(("failed",) if moved or failed else _belongs(run)))
                 openwork.announce(daemon, run.space_id)
+                self._drop_merged(run, died=True)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
@@ -1718,7 +1722,7 @@ class Runs:
                     continue
                 if held.body.pop("merging", None):  # the app closed while its merge was checked
                     table.save(held)
-                    self._drop_merged(held)
+                    self._drop_merged(held, died=True)
                 card_id = held.body.get("card")
                 if card_id is None:
                     self._file_card(held)
@@ -1731,10 +1735,15 @@ class Runs:
         """A run has one card, its own; another that waits is withdrawn. A signature that took its run off
         declined work files a new one, and comes back to the person when it is cut off right after. A version
         that filed a card and noted it on the run one after the other left one the run does not know, and
-        filed a second at its next start."""
+        filed a second at its next start. Nor does the card of a merged run wait: one whose signature was cut
+        off could."""
         daemon, table = self._need(), self._table()
         for card in daemon.gate.list("waiting"):  # the newest first
             run = table.get(str(card["args"].get("run", ""))) if card["action"] == "run_merge" else None
+            if run is not None and run.status == "done":
+                daemon.gate.settle(card["id"], said("runs.merged", branch=run.place["base_branch"]).text)
+                log.warning("the card of a merged run was ended")
+                continue
             if run is None or run.status != "review" or run.body.get("card") == card["id"]:
                 continue
             if run.body.get("card") is None:
@@ -1777,11 +1786,13 @@ class Runs:
                 empty.append(run.place["start"])
             self._git().drop_empty_branch(top, run.body["branch"], *empty)
 
-    def _drop_merged(self, run: Run) -> None:
-        """Removes what a daemon that died while it checked left beside a run's copy."""
+    def _drop_merged(self, run: Run, died: bool = False) -> None:
+        """Removes what a daemon that died while it checked left beside a run's copy. `died`: one did, so git
+        may know a copy whose folder is gone already, and would refuse the next one in its place."""
         top = Path(run.place["repo"])
-        for root in (_look_at(run), _beside(run, MERGED_SUFFIX), _beside(run, MERGED_SCRATCH)):
-            if os.path.lexists(root):
+        scratch = _beside(run, MERGED_SCRATCH)  # no copy of git's
+        for root in (_look_at(run), _beside(run, MERGED_SUFFIX), scratch):
+            if os.path.lexists(root) or (died and root != scratch):
                 self._remove_tree(top, root)
 
     def _remove_tree(self, top: Path, root: Path) -> bool:

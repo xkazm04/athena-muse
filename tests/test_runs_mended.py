@@ -130,6 +130,16 @@ def test_a_card_its_run_does_not_know_is_given_back_to_it(tiny: RunsWorld) -> No
     assert [one["id"] for one in tiny.daemon.gate.list()] == [card["id"]]
 
 
+def test_the_card_of_a_merged_run_is_ended(tiny: RunsWorld) -> None:
+    after(tiny, *WAITS, "sign g1")
+    card = last(tiny).body["card"]
+    tiny.daemon.store.run("UPDATE cards SET state = 'waiting', resolved = NULL, outcome = NULL")
+    put(tiny, "review")
+    reopen(tiny)
+    tiny.check()
+    assert (tiny.daemon.gate.get(card)["state"], goal(tiny)["status"]) == ("approved", "done")
+
+
 @pytest.mark.parametrize("moved", ["proposed", "queued", "done", "failed", "dropped"])
 def test_a_goal_the_person_has_moved_is_left_where_it_is(tiny: RunsWorld, moved: str) -> None:
     after(tiny, *WAITS)

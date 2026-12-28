@@ -162,7 +162,8 @@ the start, at the end and when its card is decided; another holds a card, the ru
 the card it replaces. So an app that dies in between leaves both or neither. The windows are told of a goal and
 `roadmap.md` is written after the commit. What an older version left is mended at the next start and logged: a
 goal in `running` or `review` that no run holds goes where its newest run says, or to the queue when its run
-was never written; of two cards for one run its own stays. A goal in any other status is left as it stands.
+was never written; of two cards for one run its own stays; the card of a merged run is ended. A goal in any
+other status is left as it stands. A signature cut off after its run was done is finished at the next start.
 
 **Each run starts from the finished work that waits** ([ADR 0102](../adr/0102-each-run-starts-from-the-finished-work-that-waits.md)).
 The runs of a project that wait for the signature stand in a line: a new one starts from the branch with the
@@ -281,8 +282,9 @@ refused, naming the check and the branch, and nothing moves. A control that cann
 keeps what the checks came to (`merged_checks`, with the last lines of a failure). A conflict is found before
 any check runs. While it checks, the run says so (`merging`), with what runs and a **Stop**; another run may
 work meanwhile, a second signature is refused, and Stop, closing the app or the project end it with the card
-waiting again. The next start removes what a killed daemon left. The card says beforehand that this may
-happen, and after a moment the sheet it was signed on says it is running and may be closed.
+waiting again. The next start removes what a killed daemon left, git's note of a copy whose folder is gone
+included. The card says beforehand that this may happen, and after a moment the sheet it was signed on says it
+is running and may be closed.
 
 **Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
 (`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
@@ -518,7 +520,7 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
   its signature, declined work and work taken back stay out, what a signature merges has passed its checks, a
   done run's work is there, a goal stands where its run does, a restart leaves nothing running, and a done
   goal does not start by itself. Git is stood in for ([how](dev-modes.md#where-shared-test-code-lives)). The
-  six orders that once left a goal or a card behind are named there, each shown to break its rule again
+  eight orders that once left a goal or a card behind are named there, each shown to break its rule again
   without its fix.
 - `tests/test_runs_mended.py`: each state an older version could leave, written into the rows and opened;
   goals left alone; a start the store refuses, of which nobody is told; and a window that reads as it hears of

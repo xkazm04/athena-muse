@@ -77,7 +77,7 @@ def test_anything_while_a_merge_is_checked(made: World) -> None:
 
 
 def test_the_app_dies_between_two_writes(made: World) -> None:
-    world = made(*TWO_WAITING, deaths=True, person=())
+    world = made(*TWO_WAITING, deaths=True, person=("squashes",))
     held(walk(world, 2), kit.DEATH, kit.TAKEN_OFF)
 
 
@@ -102,6 +102,25 @@ def _one_by_one(patch: pytest.MonkeyPatch) -> None:
     patch.setattr(Runs, "_mend_goals", lambda runs: None)
 
 
+def _not_finished(patch: pytest.MonkeyPatch) -> None:
+    """A signature that was cut off after its run was done is asked of git alone, which knows no squash."""
+    real = Runs.signed
+
+    def signed(runs: Runs, card: Any) -> str | None:
+        run = runs._table().get(card["args"]["run"])
+        in_git = run is not None and runs._git().merged(Path(run.place["repo"]), run.place["head"], "main")
+        return real(runs, card) if in_git else None
+
+    patch.setattr(Runs, "signed", signed)
+    patch.setattr(Runs, "_mend_cards", lambda runs: None)
+
+
+def _still_noted(patch: pytest.MonkeyPatch) -> None:
+    """The next start removes the copies it finds on disk, and no other."""
+    real = Runs._drop_merged
+    patch.setattr(Runs, "_drop_merged", lambda runs, run, died=False: real(runs, run))
+
+
 #: What a death once left behind: the events before it, the one it comes in, what is done after, and the fix
 #: undone.
 LEFT: dict[str, tuple[tuple[str, ...], str, tuple[str, ...], Callable[[pytest.MonkeyPatch], None]]] = {
@@ -111,6 +130,18 @@ LEFT: dict[str, tuple[tuple[str, ...], str, tuple[str, ...], Callable[[pytest.Mo
     "a goal that runs for ever, its run stopped": (("start g1",), "stop g1 at once", (), _one_by_one),
     "two cards for one run": (("start g1",), "end g1: in both", (), _one_by_one),
     "a goal in review, its run declined": (("start g1", "end g1: well"), "decline g1", (), _one_by_one),
+    "a card for a run that is done": (
+        (*TWO_WAITING, "the person squashes g2 in"),
+        "sign g2",
+        (),
+        _not_finished,
+    ),
+    "a signature refused for a copy that is gone": (
+        ("start g1", "end g1: well", "the person commits"),
+        "sign g1",
+        ("sign g1",),
+        _still_noted,
+    ),
 }
 
 
@@ -132,7 +163,7 @@ def test_a_death_leaves_nothing_behind(made: World, monkeypatch: pytest.MonkeyPa
     undone(monkeypatch)
     with pytest.raises(Broken) as broken:
         _dies_in(made(*before, deaths=True), event, then)
-    assert broken.value.rule == kit.STANDS
+    assert broken.value.rule == (kit.CODE if undone is _still_noted else kit.STANDS)
 
 
 # --- the key ------------------------------------------------------------------------------------------------
