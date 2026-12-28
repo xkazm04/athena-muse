@@ -1833,6 +1833,11 @@ export interface MemoryConflicts {
   total: number;
 }
 
+/**
+ * GET /spaces/{id}/memory?kind&limit, newest first, narrowed by `q` (every word is in it), `since` and
+ * `until` (when it was kept), `before` (a row's id, for the next page) and `everywhere=1` (core and every
+ * project). `total` counts all that is asked for, whatever `before` says.
+ */
 export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
@@ -6989,7 +6994,8 @@ export interface OpeningAnswer {
 
 /**
  * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
- * before the one named. With earlier ones left it begins with a question.
+ * before the one named. With earlier ones left it begins with a question. With `since=&until=` it is what
+ * was asked in that time, and with `everywhere=1` in every conversation at once.
  */
 export interface TurnList {
   turns: Turn[];

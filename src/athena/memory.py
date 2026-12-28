@@ -22,6 +22,7 @@ who asks for it (`ended`).
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sqlite3
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -144,6 +145,19 @@ class Scope:
             return f"{alias}.space_id = ?", (self.space_id,)
         core = f"({shared} AND ({alias}.about = ? OR ({for_all})))"
         return f"({alias}.space_id = ? OR {core})", (self.space_id, self.space_id)
+
+
+@dataclass(frozen=True)
+class Look:
+    """What a page of memory is narrowed to (`Memory.page`): `words`, all of which are in it; kept from
+    `since` until before `until`, as the wire writes a time; before the row `before`; and `everywhere`, in
+    core and every project at once."""
+
+    words: str = ""
+    before: str | None = None
+    since: str | None = None
+    until: str | None = None
+    everywhere: bool = False
 
 
 def line(text: str) -> str:
@@ -606,31 +620,76 @@ class Memory:
                 used += n
         return picked[::-1], used, total
 
-    def page(self, space_id: str, kind: MemoryKind | None, limit: int) -> MemoryPage:
+    def page(
+        self, space_id: str, kind: MemoryKind | None, limit: int, look: Look | None = None
+    ) -> MemoryPage:
         """Exactly this space's memory (core's when ""), newest first. With its facts: those that hold always
-        here, core's before a project's own, how much room is left for more, and what held before each."""
-        where, params = "space_id = ?", [space_id]
-        if kind is not None:
-            where += " AND kind = ?"
-            params.append(kind)
+        here, core's before a project's own, how much room is left for more, and what held before each. `look`
+        narrows the rows and `total` alike; with `everywhere` nothing that belongs to one space is told."""
+        look = look or Look()
+        where, params = self._looked(space_id, kind, look)
         with self._store.tx() as db:  # one snapshot for the rows and the total
+            after, more = "", []
+            if look.before is not None:
+                after, more = " AND m.rowid < (SELECT rowid FROM memory WHERE id = ?)", [look.before]
+                if not self._store.query("SELECT 1 FROM memory WHERE id = ?", (look.before,)):
+                    raise ApiError("unknown_ref", "no such memory")
             rows = self._store.query(
-                f"SELECT * FROM memory WHERE {where} ORDER BY rowid DESC LIMIT ?", (*params, limit)
+                f"SELECT m.* FROM memory m WHERE {where}{after} ORDER BY m.rowid DESC LIMIT ?",
+                (*params, *more, limit),
             )
-            total = self._store.query(f"SELECT COUNT(*) AS n FROM memory WHERE {where}", tuple(params))[0][
+            total = self._store.query(f"SELECT COUNT(*) AS n FROM memory m WHERE {where}", tuple(params))[0][
                 "n"
             ]
             out: MemoryPage = {"rows": [_row(r) for r in rows], "showing": len(rows), "total": total}
             if kind != "episode":
-                out["standing"] = self.standing(space_id)
-                out["room"] = self.always_room(space_id)
-                shown = [*out["rows"], *out["standing"]]
+                if not look.everywhere:
+                    out["standing"] = self.standing(space_id)
+                    out["room"] = self.always_room(space_id)
+                shown = [*out["rows"], *out.get("standing", [])]
                 before = memory_past.last(db, {r["id"] for r in shown if r["kind"] == "fact"})
                 for row in shown:
                     if (was := before.get(row["id"])) is not None:
                         since = was["edited"] or was["created"]
                         row["was"] = {"line": line(was["text"]), "since": since, "until": was["ended"]}
         return out
+
+    def _looked(self, space_id: str, kind: MemoryKind | None, look: Look) -> tuple[str, list[Any]]:
+        """The condition of a page on `memory m`, and its parameters. Every word asked for is in a row it
+        finds, whole or as the beginning of a longer one."""
+        where: list[str] = ["1"]
+        params: list[Any] = []
+        if not look.everywhere:
+            where.append("m.space_id = ?")
+            params.append(space_id)
+        if kind is not None:
+            where.append("m.kind = ?")
+            params.append(kind)
+        for bound, sign in ((look.since, ">="), (look.until, "<")):
+            if bound is not None:
+                where.append(f"m.created {sign} ?")
+                params.append(bound)
+        if asked := " ".join(look.words.split()):
+            terms = recall_terms.terms(asked)
+            within, held = " AND ".join(where), tuple(params)
+            if not terms:  # a letter or a word too common for the index: read as it is typed
+                return f"{within} AND instr(lower(m.text), lower(?)) > 0", [*params, asked]
+            if self._store.fts:
+                found, words = (
+                    "m.rowid IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)",
+                    [recall_terms.match_all(terms)],
+                )
+            else:
+                likes = [recall_terms.likes([t]) for t in terms]
+                found = " AND ".join(f"({' OR '.join('lower(m.text) LIKE ?' for _ in ps)})" for ps in likes)
+                words = [p for ps in likes for p in ps]
+            marked: list[str] = []
+            if any(recall_terms.is_arabic(t.word) for t in terms):
+                rows = self._marked(within, held, terms, set())
+                marked = [r["id"] for _, _, r in rows if recall_terms.score(r["text"], terms) == len(terms)]
+            where.append(f"({found} OR m.id IN (SELECT value FROM json_each(?)))")
+            params += [*words, json.dumps(marked)]
+        return " AND ".join(where), params
 
     def get(self, mem_id: str) -> MemoryRow:
         """ApiError("unknown_ref") when absent."""

@@ -33,6 +33,7 @@ from athena.contracts import (
     Verdict,
 )
 from athena.errors import ApiError
+from athena.memory import Look
 from athena.offloop import body_of
 from athena.portfolio import store as readings
 from athena.standing import since
@@ -69,6 +70,23 @@ def _limit(request: Request, default: int, maximum: int) -> int:
     if not 1 <= n <= maximum:
         raise ApiError("bad_request", f"limit must be from 1 to {maximum}")
     return n
+
+
+def _when(request: Request, name: str) -> str | None:
+    """A time in the address, as the store keeps one."""
+    raw = request.query_params.get(name)
+    if raw is None:
+        return None
+    if (when := clock.parse_iso(raw)) is None:
+        raise ApiError("bad_request", f"{name} must be a time (ISO 8601)")
+    return clock.iso(when)
+
+
+def _everywhere(request: Request) -> bool:
+    raw = request.query_params.get("everywhere", "0")
+    if raw not in ("0", "1"):
+        raise ApiError("bad_request", "everywhere is 1 or 0")
+    return raw == "1"
 
 
 def _months(request: Request) -> int | None:
@@ -165,7 +183,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if kind is not None and kind not in ("episode", "fact"):
             raise ApiError("bad_request", "kind must be episode or fact")
         limit = _limit(request, MEMORY_LIMIT_DEFAULT, MEMORY_LIMIT_MAX)
-        return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
+        asked = request.query_params
+        look = Look(
+            words=asked.get("q", ""),
+            before=asked.get("before"),
+            since=_when(request, "since"),
+            until=_when(request, "until"),
+            everywhere=_everywhere(request),
+        )
+        return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit, look))
 
     def memory_item(request: Request) -> Response:
         """ADR 0039: one memory whole (GET), new words for it (POST), or delete it into the trash
@@ -308,6 +334,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = _space_arg(request.query_params.get("space_id", CORE))
         if not spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        since, until = _when(request, "since"), _when(request, "until")
+        if since is not None and until is not None:
+            within = None if _everywhere(request) else space_id
+            return JSONResponse(daemon.conversation.between(since, until, CONVERSATION_LIMIT, within))
         before = request.query_params.get("before")
         return JSONResponse(daemon.conversation.page(space_id, CONVERSATION_LIMIT, before))
 

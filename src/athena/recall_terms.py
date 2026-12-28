@@ -106,6 +106,12 @@ def match(found: list[Term]) -> str:
     return " OR ".join(parts)
 
 
+def match_all(found: list[Term]) -> str:
+    """The full-text query that finds a text only when it holds every one of the words, the last of which may
+    still be being typed: each counts as the beginning of a longer one, however short."""
+    return " AND ".join(f'({match([t])} OR "{t.word}"*)' for t in found)
+
+
 def likes(found: list[Term]) -> list[str]:
     """The same search as LIKE patterns, for a SQLite without the full-text index. A start is inside
     its own word, so it is enough."""
