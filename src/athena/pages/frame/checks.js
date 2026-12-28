@@ -205,7 +205,7 @@
       const before = whole(), at = lines(), often = counted(), [x, y] = middle(e);
       hit(x, y); await drawn();
       const one_ = whole(), first = moved(before, one_), r = { first, says: named(e) };
-      if (again !== undefined) { await wait(again); hit(x, y); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
+      if (again !== undefined) { await wait(again); hit(x, y); await drawn(); const two = whole(), second = moved(one_, two); r.second = second; const mine = new Set([...first.changed, ...first.made, ...first.gone]); r.others = [...second.changed, ...second.gone, ...second.made.filter((id) => id.startsWith("value:"))].filter((id) => !mine.has(id)).map((id) => short(titleOf(In.rows().get(id) ?? { kind: "", fields: {} }) || id, 40)); const called = (id) => { const x = In.rows().get(id), k = In.set.kinds.find((q) => q.key === x.kind); return k?.fields.find((f) => f.key === k.title)?.type === "words" ? titleOf(x) : ""; };
         // two hours noted one after the other are two hours; two people of one name are a slip
         r.others.push(...second.made.filter((id) => called(id).length > 2 && first.made.some((o) => two.get(o) === two.get(id))).map((id) => `${short(called(id), 40)}, a second time`)); return r; }
       r.look = await acts.look({});
@@ -240,7 +240,7 @@
         for (const t of document.querySelectorAll("body *")) { if (t === e || t.contains(e) || !seen(t) || t.children.length > 40) continue; const [u, v] = [t.getBoundingClientRect().x + 4, t.getBoundingClientRect().y + 4]; if (fire(t, DragEvent, "dragover", { dataTransfer: data, clientX: u, clientY: v })) continue; fire(t, DragEvent, "drop", { dataTransfer: data, clientX: u, clientY: v }); await drawn(); if (!none(moved(before, whole()))) { out.hand = true; break; } }
         fire(e, DragEvent, "dragend", { dataTransfer: data }); await drawn(); out.hand ??= false; In.back(); await drawn();
         const f = find(on) ?? e; out.keys = false; for (const k of ["ArrowRight", "ArrowDown"]) { key(f, k); await drawn(); if (!none(moved(before, whole()))) { out.keys = true; In.back(); await drawn(); break; } }
-        out.pressed = !!f.onclick || !!f.__on?.click || /^(BUTTON|A)$/.test(f.tagName); // moved by pressing it and choosing where
+        const row = f.closest("[data-record]") ?? f; out.pressed = !!f.onclick || !!f.__on?.click || /^(BUTTON|A)$/.test(f.tagName) || controls().some((c) => c !== f && row.contains(c)); // moved by pressing it, or something on its own row
       }
       return out;
     },

@@ -23,8 +23,9 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   person sees, and nothing it does there is kept. `look.ts` looks for at most 12 seconds before it is shown: errors, words under 13 px
   and marks under 12, words cut, broken or lying on each other, contrast, names of controls, writing without a press, width, signed
   lists and figures against their rules, drafts without a mark; with everything assumed, a field missing, no records and 300, three
-  sizes, day and night, right to left, large letters. `use.ts` then uses it for 45 seconds: a second press after 0.02 and 0.3 s, odd and
-  empty entries, a press and its Undo, 30 and 400 days later, what leaves, dragging, then every control up to three presses deep.
+  sizes, day and night, right to left, large letters. `use.ts` then uses it for 45 seconds, on three copies at once: a press
+  and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
+  entries, 30 and 400 days later, what leaves, dragging, then every control up to three presses deep.
   What was not reached is `not_tried`, never `yes`, and `Checking.tsx` tells the person. They judge a page that means well; the walls
   hold the one that does not.
 
@@ -42,6 +43,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 - The words the frame puts inside a page exist in English and Arabic; a page in another language has them in English.
 - A file dropped and a thing dragged were tried with the browser's own drag events in the running app, not with a hand on the mouse.
-- A page with many controls is not walked to its end in 45 seconds; on six rows alike one is pressed, not each.
+- A page with many controls may not be walked to its end in 45 seconds; of rows alike, and of buttons with one name, one is pressed.
+- What can be dragged counts as reachable by keyboard when anything on its own row can be pressed. Whether that moves it is not looked at.
 - The marks and lists of a kind nobody wrote down yet are looked at on records the trial makes up (`show.MADE`).
 - Not tried: macOS, Linux, a touch screen, a screen reader.

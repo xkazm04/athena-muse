@@ -1,4 +1,4 @@
-"""The bridge, the walls and the checks in a real browser (tests/pages/*.test.mjs), where this computer has one."""
+"""The bridge, the walls and the checks in a real browser (tests/pages/*.test.mjs), if there is one here."""
 
 from __future__ import annotations
 
