@@ -1,15 +1,17 @@
-// The talk about one project, over the page (ADR NEXT-sp). The line of Home lies across the window and is the project's
-// road: every step in words, the place that is now bright, and amber where it waits for the person. Above the line is
-// what she makes of it; below hangs what waits, what happened, and her answers. The question box at the foot of the
-// window asks about this project while it is open.
+// The talk about one project, over the page (ADR NEXT-sp). She speaks first, in her own words, out of what the page knows
+// already. Under them lies the line of Home, which is the project's road: every step in words, the place that is now
+// bright, and amber where it waits for the person. Under the line is what was said here last, and in the same place what
+// is asked now and what she answers; what waits stands beside it and can be settled from there. With the first question
+// the road draws together to its line, and the talk has the room.
 
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { pending } from "../../../lib/api";
-import { CATEGORY_MAX, type HomeView, type PendingItem, READING_STEPS_MAX, type ReadingStep, STEP_MAX } from "../../../lib/contract";
+import { conversation, pending } from "../../../lib/api";
+import { CATEGORY_MAX, type HomeOption, type HomeView, type PendingItem, type PendingKind, READING_STEPS_MAX, type ReadingStep, STEP_MAX } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
 import { typingIn } from "../../../ui/keys";
 import { Prose } from "../../../ui/Prose";
-import { momentsOf, openThing, placesOf, thingsOf } from "../../home/model";
+import { momentsOf, openThing, placesOf, thingsOf, type Wait } from "../../home/model";
+import { loadHome } from "../../home/store";
 import { kindOf, nameOf, sinceOf, tellOf, whenOf } from "../../home/words";
 import { t } from "../../locale/t";
 import { openProject } from "../../places/parts";
@@ -17,15 +19,11 @@ import { openSheet, useSheet } from "../../shell/state";
 import { stopTurn } from "../../shell/turn";
 import { askIn, type Said, useSaid } from "./ask";
 import { giveBack, putRoad, putUnder, readAnew, useFixing } from "./fix";
-import { flyFrom, type Places } from "./fly";
-import { cleanSteps, firstAsks, type Item, nowAt } from "./model";
+import { flyFrom, type Places, placesIn } from "./fly";
+import { cleanSteps, firstAsks, type Item, type Last, lastTalk, nowAt } from "./model";
 import { hueOf } from "./hue";
-import { askWord, groupWord, lifeWord, newWord, standWord, whenWord } from "./words";
+import { askWord, groupWord, lifeWord, openWord, standWord, whenWord } from "./words";
 
-/** So many things that wait have their words here, and fewer in a low window; the rest is a number that leads into the
- *  project. */
-const WAITS = 3;
-const LOW_PX = 820;
 /** So much of what happened, and of what comes. */
 const MOMENTS = 3;
 const NOTHING: readonly Said[] = [];
@@ -37,7 +35,6 @@ interface TalkProps {
   view: HomeView | null;
   now: number;
   mirror: boolean;
-  h: number;
   portrait?: ReactNode;
   /** She stands there herself, on the road. */
   seated?: boolean;
@@ -47,12 +44,29 @@ interface TalkProps {
   onStep?: (by: 1 | -1) => void;
 }
 
-export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLine, onBack, onStep }: TalkProps) {
+export function Talk({ item, from, view, now, mirror, portrait, seated, onLine, onBack, onStep }: TalkProps) {
   const ref = useRef<HTMLElement>(null);
   const said = useSaid((s) => s.by[item.id] ?? NOTHING);
   const problem = useFixing((s) => (s.problem?.id === item.id ? s.problem : null));
   const [fixes, setFixes] = useState<"kind" | "steps" | null>(null);
-  useEffect(() => setFixes(null), [item.id]);
+  // what is asked needs the room; the person can have the road back over it
+  const [road, setRoad] = useState(false);
+  useEffect(() => {
+    setFixes(null);
+    setRoad(false);
+  }, [item.id]);
+  const talks = said.length > 0 && !road && !fixes;
+  const lines = useWaits(item, view, now);
+  // only what the page knows at once: her first words do not change while they are read
+  const first = lines.find((x) => x.known)?.name ?? "";
+  // where everything stood before the talk took the room, or gave it back
+  const stood = useRef<Places>(new Map());
+  const marks = () => (stood.current = placesIn(ref.current));
+  useEffect(() => useSaid.subscribe((is, was) => void (!was.by[item.id]?.length && is.by[item.id]?.length && marks())), [item.id]);
+  useLayoutEffect(() => {
+    flyFrom(ref.current, stood.current);
+    stood.current = new Map();
+  }, [talks]);
   // it comes forward from where it stood, and the keyboard comes along
   useLayoutEffect(() => {
     flyFrom(ref.current, from);
@@ -90,18 +104,23 @@ export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLin
         <button type="button" title={t("pp.projects.back.key")} onClick={onBack}>
           <span aria-hidden="true">{arrow("back")}</span> {t("pp.projects.back")}
         </button>
-        {onStep ? (
-          <span>
+        <span>
+          <button type="button" onClick={() => openProject(item.space)}>
+            {t("pp.projects.enter")}
+          </button>
+          {onStep ? (
+            <>
             <button type="button" aria-label={t("pp.projects.before")} title={t("pp.projects.before")} onClick={() => onStep(-1)}>
               <span aria-hidden="true">{arrow("back")}</span>
             </button>
             <button type="button" title={t("pp.projects.next")} onClick={() => onStep(1)}>
               {t("pp.projects.next")} <span aria-hidden="true">{arrow("on")}</span>
             </button>
-          </span>
-        ) : null}
+            </>
+          ) : null}
+        </span>
       </nav>
-      <div key={item.id} className="lm-pp-projects-talk__one">
+      <div key={item.id} className="lm-pp-projects-talk__one" data-room={talks ? "" : undefined}>
         <header ref={above} className="lm-pp-projects-talk__above">
           {seated ? <div className="lm-pp-projects-talk__portrait" /> : null}
           {portrait ? (
@@ -110,7 +129,20 @@ export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLin
             </div>
           ) : null}
           <div className="lm-pp-projects-talk__hers">
-            <Facts item={item} now={now} fixes={fixes === "kind"} onFix={() => setFixes(fixes === "kind" ? null : "kind")} />
+            <Facts item={item} now={now} fixes={fixes === "kind"} talks={talks} onFix={() => setFixes(fixes === "kind" ? null : "kind")}>
+              {said.length && !fixes ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    marks();
+                    setRoad(!road);
+                  }}
+                >
+                  {t(road ? "pp.projects.road.hide" : "pp.projects.road.show")}
+                </button>
+              ) : null}
+              {talks ? null : <Read item={item} now={now} />}
+            </Facts>
             {fixes === "kind" ? (
               <Kinds item={item} onDone={() => setFixes(null)} />
             ) : (
@@ -119,16 +151,10 @@ export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLin
                   {item.name}
                   {item.mark ? <small> {item.mark}</small> : null}
                 </h2>
-                <p className="lm-pp-projects-talk__stand" dir={item.stand ? "auto" : undefined}>
-                  {standWord(item)}
-                </p>
-                <Read item={item} now={now} />
+                {talks ? null : <Opening item={item} now={now} first={first} />}
               </>
             )}
           </div>
-          <button type="button" className="lm-pp-projects__deed lm-pp-projects-talk__enter" onClick={() => openProject(item.space)}>
-            {t("pp.projects.enter")}
-          </button>
         </header>
         {fixes === "steps" ? <Steps item={item} onDone={() => setFixes(null)} /> : <Way item={item} onFix={() => setFixes("steps")} />}
         {problem ? (
@@ -137,9 +163,12 @@ export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLin
             {problem.why ? <small dir="auto"> {problem.why}</small> : null}
           </p>
         ) : null}
-        <div className="lm-pp-projects-talk__below" data-says={said.length ? "" : undefined}>
-          <Waits item={item} view={view} now={now} low={h <= LOW_PX} />
-          {said.length ? <Answers id={item.id} said={said} /> : <Moments item={item} view={view} now={now} />}
+        <div className="lm-pp-projects-talk__below" data-flies="below" data-flat="">
+          <Talked item={item} said={said} now={now} opening={talks ? <Opening item={item} now={now} first={first} /> : null} />
+          <div className="lm-pp-projects-talk__beside">
+            <Waits item={item} lines={lines} />
+            <Moments item={item} view={view} now={now} />
+          </div>
         </div>
         <Asks item={item} said={said} />
       </div>
@@ -147,17 +176,28 @@ export function Talk({ item, from, view, now, mirror, h, portrait, seated, onLin
   );
 }
 
+/** Her first words: her sentence, and what could be done next. No model is asked for them. */
+function Opening({ item, now, first }: { item: Item; now: number; first: string }) {
+  return (
+    <div className="lm-pp-projects-talk__stand">
+      <p dir={item.stand ? "auto" : undefined}>{standWord(item)}</p>
+      <p>{openWord(item, now, first)}</p>
+    </div>
+  );
+}
+
 /** What kind it is, which the person can change, and when it lived. */
-function Facts({ item, now, fixes, onFix }: { item: Item; now: number; fixes: boolean; onFix: () => void }) {
+function Facts({ item, now, fixes, talks, onFix, children }: { item: Item; now: number; fixes: boolean; talks: boolean; onFix: () => void; children?: ReactNode }) {
+  const step = item.steps[item.now]?.text;
   const kind = groupWord(item.space.reading?.category ?? "");
   return (
     <p className="lm-pp-projects-talk__facts">
       <button type="button" aria-expanded={fixes} aria-label={t("pp.projects.kind", { name: kind })} title={t("pp.projects.kind.pick")} onClick={onFix}>
         <bdi>{kind}</bdi>
       </button>
-      <span>{lifeWord(item, now)}</span>
-      <span>{t("pp.projects.began", { when: whenWord(item.began, now) })}</span>
-      {item.finds ? <span data-new="">{newWord(item)}</span> : null}
+      <span>{talks && step ? t("pp.projects.road.now", { step }) : lifeWord(item, now)}</span>
+      {talks ? null : <span>{t("pp.projects.began", { when: whenWord(item.began, now) })}</span>}
+      {children}
     </p>
   );
 }
@@ -166,14 +206,14 @@ function Facts({ item, now, fixes, onFix }: { item: Item; now: number; fixes: bo
 function Read({ item, now }: { item: Item; now: number }) {
   const { reading } = item.space;
   const busy = useFixing((s) => s.busy === item.id);
-  if (reading?.stand && !reading.stale) return <p className="lm-pp-projects-talk__read">{t("pp.projects.read.at", { when: whenWord(Date.parse(reading.at), now) })}</p>;
+  if (reading?.stand && !reading.stale) return <span>{t("pp.projects.read.at", { when: whenWord(Date.parse(reading.at), now) })}</span>;
   return (
-    <p className="lm-pp-projects-talk__read">
+    <span>
       {reading?.stand ? `${t("pp.projects.read.stale", { when: whenWord(Date.parse(reading.at), now) })} ` : null}
       <button type="button" aria-disabled={busy || undefined} onClick={() => !busy && void readAnew(item.id)}>
         {t(reading?.stand ? "pp.projects.read.again" : "pp.projects.read.first")}
       </button>
-    </p>
+    </span>
   );
 }
 
@@ -182,11 +222,11 @@ function Way({ item, onFix }: { item: Item; onFix: () => void }) {
   const { steps } = item;
   const reading = item.space.reading;
   return (
-    <div className="lm-pp-projects-talk__way" data-waits={item.waits ? "" : undefined} data-none={steps.length ? undefined : ""} data-over={item.life === "over" ? "" : undefined}>
+    <div className="lm-pp-projects-talk__way" data-flies="way" data-flat="" data-waits={item.waits ? "" : undefined} data-none={steps.length ? undefined : ""} data-over={item.life === "over" ? "" : undefined}>
       {steps.length ? (
         <ol aria-label={t("pp.projects.road")}>
           {steps.map((s, i) => (
-            <li key={i} data-state={s.state} aria-current={s.state === "now" ? "step" : undefined}>
+            <li key={i} data-state={s.state} title={s.text} aria-current={s.state === "now" ? "step" : undefined}>
               <i aria-hidden="true" />
               <span dir="auto">{s.text}</span>
               <small>{t(`pp.projects.step.${s.state}`)}</small>
@@ -200,7 +240,7 @@ function Way({ item, onFix }: { item: Item; onFix: () => void }) {
         {reading?.goals ? t("pp.projects.steps.goals") : reading?.steps_by === "person" ? `${t("pp.projects.steps.yours")} ` : null}
         {reading?.goals ? null : (
           <button type="button" onClick={onFix}>
-            {t("pp.projects.steps.fix")}
+            {t(steps.length ? "pp.projects.steps.fix" : "pp.projects.steps.write")}
           </button>
         )}
       </p>
@@ -308,46 +348,93 @@ function Steps({ item, onDone }: { item: Item; onDone: () => void }) {
   );
 }
 
-/** What stands still there until the person does something, hanging from the line. Home's one read names the first of
- *  them; the others are asked for when a project with more is opened, for that one alone. */
-function Waits({ item, view, now, low }: { item: Item; view: HomeView | null; now: number; low: boolean }) {
+/** One thing that waits: what it is, all of its name, and the way to settle it. */
+interface Line {
+  key: string;
+  kind: string;
+  name: string;
+  since: string;
+  /** Home names it, so it is there from the start. */
+  known?: boolean;
+  /** What pressing it does, in a word or two, and that. */
+  deed: string;
+  go: () => void;
+  /** Her question's own answers, given right here. */
+  options: readonly HomeOption[];
+  onAnswer?: (option: HomeOption) => void;
+}
+
+const DEEDS: Partial<Record<Wait["kind"], "home.do.sign" | "home.do.look">> = { draft: "home.do.sign", card: "home.do.sign", unknown: "home.do.look" };
+/** The daemon's word for a thing in one project, as Home has it. */
+const AS_HOME: Record<Exclude<PendingKind, "routine_missed">, Wait["kind"]> = { card: "card", twin_draft: "draft", unknown: "unknown", overdue_request: "overdue", overdue_commitment: "overdue", routine_failing: "failing", routine_blocked: "blocked" };
+
+/** What stands still there until the person does something. Home's one read names the first of them; the others are
+ *  asked for when a project with more is opened, for that one alone. */
+function useWaits(item: Item, view: HomeView | null, now: number): Line[] {
   const spaces = useMain((s) => s.spaces);
-  const things = useMemo(() => (view ? thingsOf(view, placesOf(spaces, [])).filter((x) => x.space_id === item.id) : []), [view, spaces, item.id]);
-  const [rest, setRest] = useState<readonly PendingItem[]>([]);
-  const knows = things.length >= item.waits;
-  const { id, waits } = item;
+  const { id, waits, space } = item;
+  const things = useMemo(() => (view ? thingsOf(view, placesOf(spaces, [])).filter((x) => x.space_id === id) : []), [view, spaces, id]);
+  const [read, setRead] = useState<{ id: string; all: readonly PendingItem[] }>({ id: "", all: [] });
+  const knows = things.length >= waits;
   useEffect(() => {
     if (knows) return;
     let stands = true;
     // one that cannot be read leaves the number, which leads into the project
     pending(id).then(
-      (all) => stands && setRest(all.items.filter((x) => x.kind !== "routine_missed")),
+      (all) => stands && setRead({ id, all: all.items }),
       () => {},
     );
     return () => {
       stands = false;
     };
   }, [id, waits, knows]);
+  return useMemo(() => {
+    const known = new Set(things.map((x) => x.ref));
+    const deed = (kind: Wait["kind"]) => t(DEEDS[kind] ?? "home.do.open");
+    const named = things.map(
+      (x): Line => ({
+        key: x.key,
+        kind: kindOf(x),
+        name: nameOf(x),
+        since: sinceOf(x, now),
+        known: true,
+        deed: deed(x.kind),
+        go: () => openThing(x),
+        options: x.options ?? [],
+        onAnswer: (o) => void askIn(id, `${nameOf(x)} ${o.label}`, x.ask ? { [x.ask]: o.id } : undefined).then(() => loadHome()),
+      }),
+    );
+    const rest = (knows || read.id !== id ? [] : read.all).flatMap((x): Line[] => {
+      if (x.kind === "routine_missed" || known.has(x.ref)) return [];
+      const kind = AS_HOME[x.kind];
+      return [{ key: `${x.kind} ${x.ref}`, kind: t(`home.kind.${kind}`), name: x.line, since: x.since ? t("home.since", { when: whenWord(Date.parse(x.since), now) }) : "", deed: deed(kind), go: () => (DEEDS[kind] ? openSheet(x.ref) : openProject(space)), options: [] }];
+    });
+    return [...named, ...rest];
+  }, [things, read, knows, id, space, now]);
+}
+
+function Waits({ item, lines }: { item: Item; lines: readonly Line[] }) {
   if (!item.waits) return null;
-  const known = new Set(things.map((x) => x.ref));
-  const lines = [
-    ...things.map((x) => ({ key: x.key, kind: kindOf(x), name: nameOf(x), since: sinceOf(x, now), go: () => openThing(x) })),
-    ...(knows ? [] : rest)
-      .filter((x) => !known.has(x.ref))
-      .map((x) => ({ key: `${x.kind} ${x.ref}`, kind: "", name: x.line, since: x.since ? whenWord(Date.parse(x.since), now) : "", go: () => (x.kind === "card" || x.kind === "twin_draft" ? openSheet(x.ref) : openProject(item.space)) })),
-  ].slice(0, low ? WAITS - 1 : WAITS);
   const more = item.waits - lines.length;
   return (
     <ul className="lm-pp-projects-talk__waits" aria-label={t("pp.projects.waiting")}>
       {lines.map((x) => (
         <li key={x.key}>
           <button type="button" onClick={x.go}>
-            {x.kind ? <span>{x.kind}</span> : null}
-            <b dir="auto" title={x.name}>
-              {x.name}
-            </b>
-            {x.since ? <small>{x.since}</small> : null}
+            <span>{x.kind}</span>
+            <span>
+              <b dir="auto">{x.name}</b> {x.since ? <small>{x.since}</small> : null} <em>{x.deed}</em>
+            </span>
           </button>
+          {x.options.length ? (
+            <div role="group" aria-label={x.name}>
+              {x.options.map((o) => (
+                <button key={o.id} type="button" className="lm-pp-projects__deed" data-yours="" dir="auto" onClick={() => x.onAnswer?.(o)}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </li>
       ))}
       {more > 0 ? (
@@ -361,11 +448,11 @@ function Waits({ item, view, now, low }: { item: Item; view: HomeView | null; no
   );
 }
 
-/** What happened there since she told last, and what comes: out of Home's one read. */
+/** What happened there since she told last, and what comes: out of Home's one read. What she answered is in the talk. */
 function Moments({ item, view, now }: { item: Item; view: HomeView | null; now: number }) {
   const spaces = useMain((s) => s.spaces);
   const [was, comes] = useMemo(() => {
-    const all = view ? momentsOf(view, placesOf(spaces, []), null).filter((m) => m.space_id === item.id) : [];
+    const all = view ? momentsOf(view, placesOf(spaces, []), null).filter((m) => m.space_id === item.id && m.kind !== "answered" && m.kind !== "answering") : [];
     return [all.filter((m) => m.when !== "comes").slice(0, MOMENTS), all.filter((m) => m.when === "comes").slice(0, MOMENTS)];
   }, [view, spaces, item.id]);
   if (!was.length && !comes.length) return null;
@@ -396,16 +483,33 @@ function Moments({ item, view, now }: { item: Item; view: HomeView | null; now: 
   );
 }
 
-/** What was asked here and what she answers, while it is written and after. */
-function Answers({ id, said }: { id: string; said: readonly Said[] }) {
+/** What was said last in a project, read once when it is opened: undefined while it is read, null when nothing was. */
+function useLast(id: string): Last | null | undefined | "problem" {
+  const [last, setLast] = useState<Last | null | undefined | "problem">(undefined);
+  useEffect(() => {
+    let stands = true;
+    conversation(id).then(
+      (turns) => stands && setLast(lastTalk(turns, (useSaid.getState().by[id] ?? []).map((s) => s.asked))),
+      () => stands && setLast("problem"),
+    );
+    return () => {
+      stands = false;
+    };
+  }, [id]);
+  return last;
+}
+
+/** The talk itself: what was said here last, then what is asked now and what she answers, while it is written and after. */
+function Talked({ item: { id, space, began }, said, now, opening }: { item: Item; said: readonly Said[]; now: number; opening: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const last = said[said.length - 1]!;
+  const was = useLast(id);
+  const last = said[said.length - 1];
   // the end stays in sight while she writes, unless the person reads further up
   const stays = useRef(true);
   useLayoutEffect(() => {
     const el = box.current;
-    if (el && stays.current) el.scrollTop = el.scrollHeight;
-  }, [last.text, last.running, last.n]);
+    if (el && last && stays.current) el.scrollTop = el.scrollHeight;
+  }, [last, was, opening]);
   return (
     <div
       ref={box}
@@ -418,6 +522,30 @@ function Answers({ id, said }: { id: string; said: readonly Said[] }) {
         stays.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
       }}
     >
+      {was && was !== "problem" ? (
+        <article data-was="">
+          <time dateTime={new Date(was.at).toISOString()}>{t("pp.projects.last", { when: whenWord(was.at, now) })}</time>
+          <p className="lm-pp-projects-talk__asked" dir="auto">
+            {was.asked}
+          </p>
+          <div dir="auto" className="lm-pp-projects-talk__answer">
+            {was.text ? <Prose text={was.text} /> : <p>{was.stopped || t("pp.projects.last.unanswered")}</p>}
+          </div>
+        </article>
+      ) : was !== undefined && !said.length ? (
+        <>
+          {space.brief.trim() ? (
+            <article data-was="">
+              <time dateTime={new Date(began).toISOString()}>{t("pp.projects.began.with", { when: whenWord(began, now) })}</time>
+              <p className="lm-pp-projects-talk__asked" dir="auto">
+                {space.brief}
+              </p>
+            </article>
+          ) : null}
+          <p className="lm-pp-projects-talk__none">{t(was ? "pp.projects.last.problem" : "pp.projects.last.none")}</p>
+        </>
+      ) : null}
+      {opening ? <article data-opens="">{opening}</article> : null}
       {said.map((s) => (
         <article key={s.n} aria-busy={s.running || undefined}>
           <p className="lm-pp-projects-talk__asked" dir="auto">

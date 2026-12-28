@@ -1,9 +1,9 @@
 // How the projects stand, read out of what the daemon says of them.
 import { describe, expect, it } from "vitest";
-import type { ProjectReading, ReadingStep, SpaceSummary } from "../../../lib/contract";
+import type { ProjectReading, ReadingStep, SpaceSummary, Turn } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
-import { byNeed, cleanSteps, firstAsks, groupsOf, itemOf, lifeOf, nameParts, nextTo, nowAt, sumOf } from "./model";
+import { byNeed, cleanSteps, firstAsks, groupsOf, itemOf, lastTalk, lifeOf, nameParts, nextTo, nowAt, sumOf } from "./model";
 
 const road = (...states: ReadingStep["state"][]): ReadingStep[] => states.map((state, i) => ({ text: `Step ${i + 1}`, state }));
 const reading = (over: Partial<ProjectReading> = {}): ProjectReading => ({ category: "Home", stand: "It goes on.", steps: road("done", "now", "ahead"), at: at(9), by: "scripted", stale: false, ...over }) as ProjectReading;
@@ -74,6 +74,27 @@ describe("a road the person writes over", () => {
     const written: ReadingStep[] = [{ text: "  The  bank ", state: "done" }, { text: " ", state: "now" }, { text: "Move", state: "now" }, { text: "Rest", state: "now" }];
     expect(cleanSteps(written, 60)).toEqual([{ text: "The bank", state: "done" }, { text: "Move", state: "now" }, { text: "Rest", state: "ahead" }]);
     expect(cleanSteps([{ text: "abcdef", state: "now" }], 3)[0]!.text).toBe("abc");
+  });
+});
+
+describe("what was said last", () => {
+  const turn = (id: string, role: Turn["role"], text: string, over: Partial<Turn> = {}): Turn => ({ id, space_id: "a", role, text, created: at(9), ...over });
+  const talk = [turn("1", "person", "Is it settled?"), turn("2", "athena", "Yes."), turn("3", "person", "And the keys?"), turn("4", "app", "A calendar asks"), turn("5", "athena", "To the calendar.", { answers: "4" }), turn("6", "athena", "On Friday.", { answers: "3" })];
+
+  it("is the person's last question and the answer to that one, not what stands behind it", () => {
+    expect(lastTalk(talk, [])).toEqual({ asked: "And the keys?", text: "On Friday.", stopped: "", at: Date.parse(at(9)) });
+    expect(lastTalk(talk.slice(0, 2), [])).toMatchObject({ asked: "Is it settled?", text: "Yes." });
+  });
+
+  it("is not what was asked on this page, which stands there already", () => {
+    expect(lastTalk(talk, ["And the keys?"])?.asked).toBe("Is it settled?");
+    expect(lastTalk(talk, ["And the keys?", "Is it settled?"])).toBeNull();
+  });
+
+  it("says that a question was never answered, and nothing where nothing was asked", () => {
+    expect(lastTalk([turn("1", "person", "Hello?")], [])).toMatchObject({ asked: "Hello?", text: "" });
+    expect(lastTalk([turn("1", "person", "Hello?"), turn("2", "app", "x"), turn("3", "athena", "To x.")], [])?.text).toBe("");
+    expect(lastTalk([], [])).toBeNull();
   });
 });
 

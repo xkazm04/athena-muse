@@ -32,7 +32,7 @@ export interface Part {
 }
 
 /** The line she stands on, of the window's height. */
-const LINE = 0.815;
+const LINE = 0.872;
 /** What she says of all of them stands so far down below the bar, as a share of the window's height. */
 const SAID = 0.105;
 /** She is this many times as high as half of her oval (home/poses.ts). */
@@ -46,6 +46,8 @@ const WIDTH = 1.12;
 /** A part of the sky is about so wide, so that a name has its room; more than so many beside each other is a list. */
 const PART_PX = 280;
 const COLUMNS_MOST = 5;
+/** Beside her a part may be narrower than elsewhere, down to this share. */
+const NARROW = 0.74;
 /** A part leans so far out of its row, of the row's height: nothing in a sky stands in rows. */
 const LEAN = 0.16;
 const ROWS = 3;
@@ -85,8 +87,9 @@ export function standFor(near: Near, w: number, h: number, ly = lineOf(h)): Stan
   };
 }
 
-/** The parts of the sky, the first one nearest to her. Beside her a part is narrower, and comes last. Her hair flies to
- *  the left of the window, which is the far side where the page is read from the right (`mirror`). */
+/** The parts of the sky, the first one nearest to her. In the rows she reaches into, the room that is free on either side
+ *  of her is divided anew, so that no part reaches into another. Her hair flies to the left of the window, which is the
+ *  far side where the page is read from the right (`mirror`). */
 export function partsFor(n: number, w: number, h: number, mirror = false): Box[] {
   const [edge, top, ly] = [edgeOf(w), topOf(h), lineOf(h)];
   const columns = Math.min(COLUMNS_MOST, Math.max(2, Math.floor((w - 2 * edge) / PART_PX)));
@@ -96,25 +99,23 @@ export function partsFor(n: number, w: number, h: number, mirror = false): Box[]
   for (let rows = ROWS; ; rows++) {
     const high = (ly - 6 - top) / rows;
     const all: (Box & { far: number })[] = [];
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < columns; c++) {
-        let [from, to] = [edge + c * wide, edge + (c + 1) * wide];
-        const y = top + r * high;
-        if (y + high > crown + high * LEAN) {
-          // she stands there, and her hair is on her left
-          if (from < before) to = Math.min(to, before);
-          else if (to > after) from = Math.max(from, after);
-          else continue;
+    for (let r = 0; r < rows; r++) {
+      const y = top + r * high;
+      const free = y + high > crown + high * LEAN ? [[edge, before], [after, w - edge]] : [[edge, w - edge]];
+      for (const [from, to] of free as [number, number][]) {
+        const parts = Math.min(columns, Math.floor((to - from) / (wide * NARROW)));
+        const each = (to - from) / Math.max(1, parts);
+        for (let c = 0; c < parts; c++) {
+          const x = from + c * each;
+          all.push({ x, y: y + (c % 2 ? LEAN : 0) * high, w: each, h: high * (1 - LEAN), far: Math.hypot((x + each / 2 - w / 2) / wide, ((y + high / 2 - crown) / high) * 0.8) });
         }
-        if (to - from < wide * 0.45) continue;
-        const less = to - from < wide * 0.95;
-        all.push({ x: from, y, w: to - from, h: high, far: Math.hypot(((from + to) / 2 - w / 2) / wide, ((y + high / 2 - crown) / high) * 0.8) + (less ? 100 : 0) });
       }
+    }
     if (all.length < n) continue;
     return all
       .sort((a, b) => a.far - b.far || a.x - b.x)
       .slice(0, n)
-      .map((b) => ({ x: b.x, y: b.y + (Math.round((b.x - edge) / wide) % 2 ? LEAN : 0) * high, w: b.w, h: high * (1 - LEAN) }));
+      .map(({ x, y, w, h }) => ({ x, y, w, h }));
   }
 }
 
@@ -126,29 +127,33 @@ export function chance(of: string): number {
   return ((v ^ (v >>> 13)) >>> 0) / 4294967296;
 }
 
-/** The part of a box its name has, and the least height a star with a name needs. */
+/** The part of a box its name has, the height of a star with a name, and the least of one that is only light: its name
+ *  is said beside it when the group is pointed at. */
 const HEAD = 0.27;
-const NAMED_PX = 36;
+const NAMED_PX = 38;
+const LIGHT_PX = 24;
+/** Where the lights stand from the side of their part, in turn: a line through them is no row. */
+const WANDER = [0.05, 0.24, 0.12, 0.31];
 
-/** One group from afar: those that need the person or move have their names, the others are light only. */
+/** One group from afar: those that need the person or move have their names, and where none does, the one used last; the
+ *  others are only light. Every star has a height of its own, so the names of all of them can be said at once. */
 export function farPart(group: Group, box: Box, all = false): Part {
   const room = box.h * (1 - HEAD);
   const speaks = (i: Item) => all || i.life === "waits" || i.life === "moves";
-  const most = Math.max(1, Math.floor((room - (group.items.length > 1 ? box.h * 0.13 : 0)) / NAMED_PX));
-  const named = group.items.filter(speaks).slice(0, most);
+  const loud = group.items.filter(speaks);
+  const least = NAMED_PX + (group.items.length - 1) * LIGHT_PX;
+  const most = Math.max(1, 1 + Math.floor(Math.max(0, room - least) / (NAMED_PX - LIGHT_PX)));
+  const named = (loud.length ? loud : group.items).slice(0, loud.length ? most : 1);
   const rest = group.items.filter((i) => !named.includes(i));
-  const lights = named.length ? 0.16 : 0.62;
-  const step = Math.min(box.h * 0.3, (room - (rest.length ? box.h * lights : 0)) / Math.max(1, named.length));
-  const stars: Star[] = named.map((i, k) => {
-    const x = box.x + 16 + (k % 2 ? 0.05 : 0) * box.w + chance(i.id) * box.w * 0.05;
-    return { id: i.id, x, y: box.y + box.h * HEAD + step * (k + 0.5), says: "name", w: box.x + box.w - x - 20 };
-  });
-  const from = named.length ? 0.24 : 0.08;
-  rest.forEach((i, k) => {
-    const share = (k + 0.5) / rest.length;
-    // under two names there is room for one row of lights only
-    const up = (k % 2 && named.length < 2 ? 0.18 : 0.8) + chance(i.id) * 0.2;
-    stars.push({ id: i.id, x: box.x + box.w * (from + share * (0.86 - from)), y: box.y + box.h * (0.97 - lights) + up * lights * box.h * 0.9, says: "", w: 0 });
+  const need = named.length * NAMED_PX + rest.length * LIGHT_PX;
+  const by = clamp(room / need, 0, 1.25);
+  let y = box.y + box.h * HEAD;
+  const stars = [...named, ...rest].map((i, k): Star => {
+    const says = k < named.length;
+    const high = (says ? NAMED_PX : LIGHT_PX) * by;
+    const x = box.x + 16 + (says ? (k % 2 ? 0.05 : 0) * box.w : WANDER[(k - named.length) % WANDER.length]! * box.w) + chance(i.id) * box.w * 0.05;
+    y += high;
+    return { id: i.id, x, y: y - high / 2, says: says ? "name" : "", w: says ? box.x + box.w - x - 20 : 0 };
   });
   return { name: group.name, box, stars, line: stars.map((_, to) => ({ to, over: false })) };
 }

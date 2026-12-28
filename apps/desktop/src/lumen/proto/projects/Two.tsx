@@ -1,8 +1,9 @@
 // Covers (ADR NEXT-sp): a shelf of light for each kind, and the projects stand on it. Each has a flower of its own,
 // engraved from its road: a petal for every step. What needs the person stands largest and in its own light, what moves
 // is smaller, what sleeps smaller still, and what is over stands at the end of the shelf with its back to us, as books do.
+// All the kinds are seen at once: the flowers are as tall as that allows, and grow when one is pointed at.
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, type RefObject, type SyntheticEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Flower } from "./Engraved";
 import { hueOf } from "./hue";
 import type { Group, Item } from "./model";
@@ -12,17 +13,94 @@ import { groupWord, lifeWord, newWord, standWord, waitWord } from "./words";
 export default function Two() {
   return (
     <Portfolio version="two" portrait={(item) => <Flower item={item} />}>
-      {(board) => (
-        <div className="lm-pp-projects-two">
-          <ul className="lm-pp-projects-two__shelves">
-            {board.groups.map((group, i) => (
-              <Shelf key={group.name} group={group} board={board} at={i} />
-            ))}
-          </ul>
-        </div>
-      )}
+      {(board) => <Shelves board={board} />}
     </Portfolio>
   );
+}
+
+/** A flower that waits is at most and at least so tall, and is tried in such steps between. */
+const TALL_MOST = 220;
+const TALL_LEAST = 56;
+const TALL_STEP = 6;
+
+/** Which row each of these widths goes into: the first one with room for it, so that a wide kind leaves no hole that a
+ *  narrow one after it could fill. */
+export function rowsOf(widths: readonly number[], room: number, gap: number): number[] {
+  const left: number[] = [];
+  return widths.map((w) => {
+    const at = left.findIndex((l) => l >= w + gap);
+    if (at >= 0) {
+      left[at]! -= w + gap;
+      return at;
+    }
+    return left.push(room - w) - 1;
+  });
+}
+
+/** The groups row by row, and the tallest flowers with which every row is on the page; with the least of them the page
+ *  goes on under its end. */
+function useFit(ref: RefObject<HTMLElement>, groups: readonly Group[]): readonly Group[] {
+  const [rows, setRows] = useState<Record<string, number>>({});
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const list = el?.firstElementChild;
+    if (!el || !list) return;
+    let was = "";
+    const fit = () => {
+      const is = `${el.clientWidth} ${el.clientHeight}`;
+      if (is === was || !el.clientWidth) return;
+      was = is;
+      const tall = (px: number) => el.style.setProperty("--lm-pp-tall", `${px}px`);
+      tall(TALL_LEAST);
+      el.setAttribute("data-reads", "");
+      const { columnGap, paddingInlineStart, paddingInlineEnd } = getComputedStyle(list);
+      const wide = new Map([...list.children].map((li) => [(li as HTMLElement).dataset.group ?? "", li.getBoundingClientRect().width]));
+      el.removeAttribute("data-reads");
+      const at = rowsOf(groups.map((g) => Math.ceil(wide.get(g.name) ?? 0)), el.clientWidth - parseFloat(paddingInlineStart) - parseFloat(paddingInlineEnd), parseFloat(columnGap));
+      setRows(Object.fromEntries(groups.map((g, i) => [g.name, at[i]!])));
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ref, groups]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    for (let tall = TALL_MOST; ; tall = Math.max(TALL_LEAST, tall - TALL_STEP)) {
+      el.style.setProperty("--lm-pp-tall", `${tall}px`);
+      if (el.scrollHeight <= el.clientHeight || tall === TALL_LEAST) break;
+    }
+    el.toggleAttribute("data-more", el.scrollHeight > el.clientHeight);
+  }, [ref, rows]);
+  return useMemo(() => [...groups].sort((a, b) => (rows[a.name] ?? 0) - (rows[b.name] ?? 0)), [groups, rows]);
+}
+
+function Shelves({ board }: { board: Board }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const groups = useFit(ref, board.groups);
+  return (
+    <div ref={ref} className="lm-pp-projects-two">
+      <ul className="lm-pp-projects-two__shelves">
+        {groups.map((group, i) => (
+          <Shelf key={group.name} group={group} board={board} at={i} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** So much room the words of a small one need beside it and under the shelf, in px. */
+const SAYS_PX = 262;
+const UNDER_PX = 150;
+/** Near the side of the page they begin further back, and near its end they stand over it. */
+function shift(e: SyntheticEvent<HTMLElement>): void {
+  const box = e.currentTarget.getBoundingClientRect();
+  const free = getComputedStyle(e.currentTarget).direction === "rtl" ? box.right : innerWidth - box.left;
+  e.currentTarget.style.setProperty("--lm-pp-shift", `${Math.min(0, free - SAYS_PX)}px`);
+  const end = e.currentTarget.closest(".lm-pp-projects-two")?.getBoundingClientRect().bottom ?? 0;
+  e.currentTarget.toggleAttribute("data-up", box.bottom + UNDER_PX > end);
 }
 
 function Shelf({ group, board, at }: { group: Group; board: Board; at: number }) {
@@ -31,9 +109,9 @@ function Shelf({ group, board, at }: { group: Group; board: Board; at: number })
     <li className="lm-pp-projects-two__shelf" data-group={group.name || undefined} style={{ "--lm-i": Math.min(at, 9) } as CSSProperties}>
       <h2 dir="auto">{groupWord(group.name)}</h2>
       <ul>
-        {stands.map((item) => (
+        {stands.map((item, i) => (
           <li key={item.id}>
-            <Cover item={item} board={board} group={group.name} />
+            <Cover item={item} board={board} group={group.name} small={i > 0 && item.life === "asleep"} />
           </li>
         ))}
         {over.length ? (
@@ -52,7 +130,7 @@ function Shelf({ group, board, at }: { group: Group; board: Board; at: number })
   );
 }
 
-function Cover({ item, board, group }: { item: Item; board: Board; group: string }) {
+function Cover({ item, board, group, small }: { item: Item; board: Board; group: string; small: boolean }) {
   const carry = useCarries();
   const how = [waitWord(item), newWord(item)].filter(Boolean).join(" · ") || lifeWord(item, board.now);
   return (
@@ -61,7 +139,10 @@ function Cover({ item, board, group }: { item: Item; board: Board; group: string
       className="lm-pp-projects-two__cover"
       data-project={item.id}
       data-life={item.life}
+      data-small={small ? "" : undefined}
       aria-label={heardOf(item, how)}
+      onPointerEnter={small ? shift : undefined}
+      onFocus={small ? shift : undefined}
       onClick={(e) => board.open(item.id, e.currentTarget)}
       {...hueOf(item)}
       {...carry(item, group)}
@@ -72,15 +153,26 @@ function Cover({ item, board, group }: { item: Item; board: Board; group: string
         </span>
       </span>
       <span className="lm-pp-projects-two__words">
-        <Name item={item} flies />
-        <small>{how}</small>
-        {item.life === "asleep" ? null : (
-          <span className="lm-pp-projects-two__stand" dir={item.stand ? "auto" : undefined}>
-            {standWord(item)}
-          </span>
-        )}
+        <Words item={item} how={how} says={small || item.life === "waits"} />
       </span>
     </button>
+  );
+}
+
+/** Its name, how it stands with what stood in brackets, and her sentence where there is a reason to read it. */
+function Words({ item, how, says }: { item: Item; how: string; says: boolean }) {
+  return (
+    <>
+      <Name item={{ name: item.name, mark: "" }} flies />
+      <small>
+        <span>{how}</span> <bdi>{item.mark}</bdi>
+      </small>
+      {says ? (
+        <span className="lm-pp-projects-two__stand" dir={item.stand ? "auto" : undefined}>
+          {standWord(item)}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -88,8 +180,13 @@ function Spine({ item, board, group }: { item: Item; board: Board; group: string
   const carry = useCarries();
   const how = lifeWord(item, board.now);
   return (
-    <button type="button" className="lm-pp-projects-two__spine" data-project={item.id} title={`${item.name}. ${how}`} aria-label={heardOf(item, how)} onClick={(e) => board.open(item.id, e.currentTarget)} {...hueOf(item)} {...carry(item, group)}>
-      <Name item={item} flies />
+    <button type="button" className="lm-pp-projects-two__spine" data-project={item.id} data-life={item.life} data-small="" aria-label={heardOf(item, how)} onPointerEnter={shift} onFocus={shift} onClick={(e) => board.open(item.id, e.currentTarget)} {...hueOf(item)} {...carry(item, group)}>
+      <span className="lm-pp-projects-two__back" dir="auto">
+        {item.name}
+      </span>
+      <span className="lm-pp-projects-two__words">
+        <Words item={item} how={how} says />
+      </span>
     </button>
   );
 }

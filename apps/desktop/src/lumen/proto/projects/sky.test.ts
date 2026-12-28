@@ -35,13 +35,25 @@ describe("the sky from afar", () => {
     expect(partsFor(11, w, h, true).some((p) => over({ ...p, x: w - p.x - p.w }, hers))).toBe(false);
   });
 
-  it("says the names of what waits and what moves, and leaves the others as light", () => {
+  it("says the names of what waits and what moves, and of a kind where nothing does the one used last", () => {
     const [box] = partsFor(1, 1440, 900);
     const part = farPart(group(waiting("a"), project("b"), project("c", { used: at(9, 90) }), project("d", { phase: "closed" })), box!);
     expect(part.stars.map((s) => [s.id, s.says])).toEqual([["a", "name"], ["b", "name"], ["c", ""], ["d", ""]]);
-    const [a, b] = part.stars;
-    expect(b!.y - a!.y).toBeGreaterThanOrEqual(36);
-    expect(farPart(group(project("c", { used: at(9, 90) })), box!, true).stars[0]!.says).toBe("name");
+    const quiet = farPart(group(project("c", { used: at(9, 90) }), project("d", { phase: "closed" })), box!);
+    expect(quiet.stars.map((s) => s.says)).toEqual(["name", ""]);
+    expect(farPart(group(project("c", { used: at(9, 90) }), project("e", { used: at(9, 91) })), box!, true).stars.every((s) => s.says === "name")).toBe(true);
+  });
+
+  it.each(WINDOWS)("has a height for each star at %i by %i, so that all the names of a kind can be said at once", (w, h) => {
+    for (const box of partsFor(11, w, h))
+      for (const n of [1, 3, 5]) {
+        const part = farPart(group(waiting("a"), ...Array.from({ length: n - 1 }, (_, i) => project(`q${i}`, { used: at(9, 90 + i) }))), box);
+        for (const [i, s] of part.stars.entries()) {
+          if (i) expect(s.y - part.stars[i - 1]!.y).toBeGreaterThanOrEqual(15);
+          expect(s.y).toBeLessThanOrEqual(box.y + box.h);
+          expect(s.x).toBeLessThan(box.x + box.w * 0.5);
+        }
+      }
   });
 });
 

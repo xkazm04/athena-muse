@@ -21,8 +21,8 @@ const REST_MS = 750;
 const LINE_PX = 34;
 /** What stands beside the group that comes near goes out of the sky by so many times its way. */
 const AWAY = 2.6;
-/** The name of a group has at least so much room, also where its part of the sky is narrow. */
-const NAME_PX = 250;
+/** What is said of a light may go on over the edge of its part, and stays so far from the edge of the window. */
+const EDGE_PX = 40;
 
 export default function Three() {
   useSeated();
@@ -130,7 +130,7 @@ function Constellation({ group, part, board, near, gone, away, onNear }: { group
   return (
     <section className="lm-pp-projects-three__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} aria-label={name}>
       <span className="lm-pp-projects-three__part" data-group={group.name || undefined} style={{ ...placed(x, y, mirror), inlineSize: box.w, blockSize: box.h }} />
-      <button type="button" className="lm-pp-projects-three__name" data-group={group.name || undefined} disabled={gone} aria-expanded={near} aria-label={near ? t("pp.projects.sky.back") : t("pp.projects.sky.near", { name, n: group.items.length })} style={{ ...placed(x, y, mirror), maxInlineSize: Math.max(box.w, NAME_PX) }} onClick={onNear}>
+      <button type="button" className="lm-pp-projects-three__name" data-group={group.name || undefined} disabled={gone} aria-expanded={near} aria-label={near ? t("pp.projects.sky.back") : t("pp.projects.sky.near", { name, n: group.items.length })} style={{ ...placed(x, y, mirror), maxInlineSize: box.w - 14 }} onClick={onNear}>
         <b dir="auto">{name}</b>
         {near ? <small>{t("pp.projects.find.found", { n: group.items.length })}</small> : null}
       </button>
@@ -160,9 +160,13 @@ function Project({ item, star, at, board, group, gone }: { item: Item; star: Sta
       {...carry(item, group)}
     >
       <Light item={item} />
-      <span className="lm-pp-projects-three__words" style={star.w ? { maxInlineSize: star.w } : undefined}>
-        <Name item={star.says === "name" ? { name: item.name, mark: "" } : item} flies />
-        <small>{star.says === "name" ? `${how} ${item.mark}` : how}</small>
+      <span className="lm-pp-projects-three__words" style={{ maxInlineSize: star.w || board.w - star.x - EDGE_PX }}>
+        <Name item={star.says !== "all" ? { name: item.name, mark: "" } : item} flies />
+        {star.says ? (
+          <small>
+            <span>{how}</span> {star.says === "name" ? <bdi>{item.mark}</bdi> : null}
+          </small>
+        ) : null}
         {star.says === "all" && item.life !== "over" && item.life !== "asleep" ? (
           <span className="lm-pp-projects-three__stand" dir={item.stand ? "auto" : undefined}>
             {standWord(item)}

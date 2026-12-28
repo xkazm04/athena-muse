@@ -41,6 +41,18 @@ export function sumWord({ open, waiting }: Sum): string {
 /** Her sentence, or what stands in its place while there is none. */
 export const standWord = (item: Item): string => item.stand || t("pp.projects.unread");
 
+/** How she opens the talk, after her sentence: out of what the page knows, and with what could be done next. `first` is
+ *  what waits longest or matters most, by its own name. */
+export function openWord(item: Item, now: number, first: string): string {
+  const fresh = item.finds ? `${t("pp.projects.say.new", { n: item.finds })} ` : "";
+  if (item.waits) return fresh + (first ? t("pp.projects.say.waits", { n: item.waits, first: first.replace(/[.\s]+$/, "") }) : t("pp.projects.say.waits.n", { n: item.waits }));
+  if (item.life === "over") return fresh + t("pp.projects.say.over", { when: whenWord(item.used, now) });
+  if (!item.stand) return fresh + t("pp.projects.say.unread");
+  if (item.life === "asleep") return fresh + t("pp.projects.say.asleep", { when: whenWord(item.used, now) });
+  const step = item.steps[item.now]?.text;
+  return fresh + (step ? t("pp.projects.say.next", { step }) : t("pp.projects.say.calm"));
+}
+
 /** Those that lie folded in a group: "2 asleep · 1 over". */
 export function foldWord(asleep: number, over: number): string {
   return [asleep ? t("pp.projects.asleep.n", { n: asleep }) : "", over ? t("pp.projects.over.n", { n: over }) : ""].filter(Boolean).join(" · ");

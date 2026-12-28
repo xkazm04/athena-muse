@@ -37,9 +37,9 @@ const heard = (v: VoiceState): Partial<Said> => ({
   lost: v.lost,
 });
 
-/** Asks her `words` in the project `id`. */
-export async function askIn(id: string, words: string): Promise<void> {
-  const turn = runTurn(words, id);
+/** Asks her `words` in the project `id`; `answers` are her own question's, when the person picked one of its options. */
+export async function askIn(id: string, words: string, answers?: Record<string, string>): Promise<void> {
+  const turn = runTurn(words, id, answers ? { answers } : {});
   const n = useVoice.getState().seq;
   // one that was not over when the next was asked is read no more: she finishes it in the project
   useSaid.setState(({ by }) => ({ by: { ...by, [id]: [...(by[id] ?? []).map((s) => (s.running ? { ...s, running: false, doing: "" } : s)), { n, asked: words, text: "", doing: "", running: true, why: "", simulated: false, lost: null }] } }));

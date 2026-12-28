@@ -89,7 +89,7 @@ describe.each(["one", "two", "three"] as const)("version %s", (version) => {
     expect(inTalk().getByRole("heading", { level: 2 }).textContent).toContain("Flat in the old town");
     const road = inTalk().getByRole("list", { name: "The road" });
     expect(within(road).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["The bankdone", "The depositnow", "The moveahead"]);
-    expect(inTalk().getByText("Agree the deposit")).toBeTruthy();
+    expect(inTalk().getByRole("button", { name: /Agree the deposit/ }).textContent).toContain("Read and sign");
     await press("Escape");
     expect(talk()).toBeNull();
     expect(document.activeElement).toBe(project("spc_flat"));
@@ -102,7 +102,7 @@ describe.each(["one", "two", "three"] as const)("version %s", (version) => {
     expect(runs[0]!.body).toMatchObject({ text: "What exactly waits for me here?", space_id: "spc_flat" });
     await send(runs[0]!, { type: "start", turn_id: "turn_1", engine: "scripted", simulated: true });
     await text(runs[0]!, "turn_1", "Only the deposit.");
-    expect(screen.getAllByText("Only the deposit.")).toHaveLength(1);
+    expect(inTalk().getAllByText("Only the deposit.")).toHaveLength(1);
     expect(inTalk().getByText("Simulated")).toBeTruthy();
     await done(runs[0]!, "turn_1");
     expect(inTalk().queryByRole("button", { name: "Stop" })).toBeNull();
@@ -111,6 +111,56 @@ describe.each(["one", "two", "three"] as const)("version %s", (version) => {
 });
 
 describe("the talk", () => {
+  const turns = [
+    { id: "q", space_id: "spc_flat", role: "person" as const, text: "Is the bank's offer settled?", created: at(15, 1) },
+    { id: "a", space_id: "spc_flat", role: "athena" as const, text: "Yes, since Sunday.", created: at(15, 1), answers: "q" },
+  ];
+  const log = () => inTalk().getByRole("log");
+
+  it("begins with her: her sentence, and what could be done next; no model is asked", async () => {
+    await page("one");
+    await click(project("spc_flat"));
+    expect(document.querySelector(".lm-pp-projects-talk__stand")!.textContent).toBe("Two flats are left to see.One thing waits for you: “Agree the deposit”. Shall we settle it now?");
+    expect(runs).toHaveLength(0);
+    await press("ArrowRight");
+    expect(document.querySelector(".lm-pp-projects-talk__stand")!.textContent).toBe("The beds sleep.Nothing waits for you. We are at “The deposit”.");
+  });
+
+  it("goes on from what was said there last, and gives the talk the room with the first question", async () => {
+    vi.mocked(api.conversation).mockResolvedValue(turns);
+    await page("one");
+    await click(project("spc_flat"));
+    expect(log().textContent).toBe("What we said here last · yesterdayIs the bank's offer settled?Yes, since Sunday.");
+    await click(inTalk().getByRole("button", { name: "What happens if I let it lie?" }));
+    expect([...log().querySelectorAll("article")].map((x) => x.textContent)).toEqual([expect.stringContaining("Is the bank's offer settled?"), expect.stringContaining("Two flats are left to see."), expect.stringContaining("What happens if I let it lie?")]);
+    expect(document.querySelector("[data-room]")).toBeTruthy();
+    // who hears the page still has the whole road, and the hand can have it back
+    expect(within(inTalk().getByRole("list", { name: "The road" })).getAllByRole("listitem")).toHaveLength(3);
+    await click(inTalk().getByRole("button", { name: "Show the road" }));
+    expect(document.querySelector("[data-room]")).toBeNull();
+    await click(inTalk().getByRole("button", { name: "Make room for the talk" }));
+    expect(document.querySelector("[data-room]")).toBeTruthy();
+    expect(vi.mocked(api.conversation).mock.calls).toEqual([["spc_flat"]]);
+  });
+
+  it("says so when nothing was said there, and when that cannot be read", async () => {
+    await page("one");
+    await click(project("spc_flat"));
+    expect(log().textContent).toContain("We have not talked here yet.");
+    vi.mocked(api.conversation).mockRejectedValue(new Error("gone"));
+    await press("ArrowRight");
+    await waitFor(() => expect(log().textContent).toContain("I cannot read what we said here last."));
+  });
+
+  it("answers her own question with one press, and that is said in the talk", async () => {
+    vi.mocked(api.home).mockResolvedValue(aHome({ waits: [wait({ kind: "ask", space_id: "spc_flat", ref: "turn_9", ask: "day", title: "Which day?", options: [{ id: "fri", label: "Friday" }, { id: "sat", label: "Saturday" }] })] }));
+    await page("one");
+    await click(project("spc_flat"));
+    await click(inTalk().getByRole("button", { name: "Friday" }));
+    expect(runs[0]!.body).toMatchObject({ text: "Which day? Friday", space_id: "spc_flat", answers: { day: "fri" } });
+    expect(log().textContent).toContain("Which day? Friday");
+  });
+
   it("takes the question box: what is typed there is about the project that is open", async () => {
     await page("one");
     await click(project("spc_garden"));

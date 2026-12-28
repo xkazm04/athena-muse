@@ -25,7 +25,8 @@ export function flyFrom(to: Element | null | undefined, from: Places): void {
     const was = from.get(el.dataset.flies!);
     const is = el.getBoundingClientRect();
     if (!was || !is.height || typeof el.animate !== "function") continue;
-    const size = Math.max(1 / MOST, Math.min(MOST, was.height / is.height));
+    // what only moves (`data-flat`) keeps its size
+    const size = el.dataset.flat !== undefined ? 1 : Math.max(1 / MOST, Math.min(MOST, was.height / is.height));
     // by the edge a line begins at, so that words of another length do not jump
     const end = getComputedStyle(el).direction === "rtl";
     const [x, y] = [end ? was.right - is.right : was.left - is.left, was.top - is.top];

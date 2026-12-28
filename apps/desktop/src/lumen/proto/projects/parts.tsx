@@ -215,7 +215,7 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
       ) : (
         <Empty load={load} />
       )}
-      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} h={h} portrait={portrait?.(item)} seated={version === "three"} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
+      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} portrait={portrait?.(item)} seated={version === "three"} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
       {carried ? (
         <span className="lm-pp-projects__carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true">
           <b>{carried.name}</b>

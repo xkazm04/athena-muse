@@ -2,7 +2,7 @@
 // one read in, groups out. What she judged comes from her reading; what waits, what is new and when a project was used is
 // counted by the daemon. A project without a reading, and one without a road, say so and are never shown as 0.
 
-import type { HomeView, ReadingStep, SpaceSummary } from "../../../lib/contract";
+import type { HomeView, ReadingStep, SpaceSummary, Turn } from "../../../lib/contract";
 import { usedAt } from "../../../main/store";
 import { ASLEEP } from "../../home/ridge";
 
@@ -128,6 +128,33 @@ export function cleanSteps(steps: readonly ReadingStep[], most: number): Reading
     now = true;
     return first ? s : { ...s, state: "ahead" };
   });
+}
+
+/** What was said last in a project. */
+export interface Last {
+  asked: string;
+  /** Her answer; "" when she gave none, and `stopped` says why where that was kept. */
+  text: string;
+  stopped: string;
+  at: number;
+}
+/** The last question of the person and her answer to it, but for what was asked on this page: that stands there already. */
+export function lastTalk(turns: readonly Turn[], here: readonly string[]): Last | null {
+  const known = [...here];
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const q = turns[i]!;
+    if (q.role !== "person") continue;
+    const is = known.lastIndexOf(q.text);
+    if (is >= 0) {
+      known.splice(is, 1);
+      continue;
+    }
+    const after = turns.slice(i + 1);
+    const next = after.findIndex((x) => x.role !== "athena");
+    const reply = after.find((x) => x.role === "athena" && x.answers === q.id) ?? (next < 0 ? after : after.slice(0, next)).find((x) => !x.answers);
+    return { asked: q.text, text: reply?.text ?? "", stopped: reply?.stopped ?? "", at: Date.parse(q.created) };
+  }
+  return null;
 }
 
 /** Which first questions fit how it stands (words.ts asks them). */
