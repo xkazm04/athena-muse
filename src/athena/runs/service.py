@@ -706,7 +706,7 @@ class Runs:
         paths = git.clash(Path(run.place["repo"]), tip, run.place["head"], base)
         return said("runs.merge_conflict", files=versions.in_words(paths))
 
-    # --- what stands in a piece's way, and how it goes on (ADR 0133) ------------------------------
+    # --- what stands in a piece's way, and how it goes on (ADR 0173) ------------------------------
 
     def way(self, run_id: str, how: RunWay) -> Said:
         """The person's answer to what a signature met. None of them signs: the piece waits as before, or

@@ -1042,7 +1042,7 @@ export const agentRuns = (spaceId: string) =>
   request<AgentRuns>("GET", path(ROUTES.space_runs, { id: spaceId }));
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
-/** The versions of a project's folder (ADR 0133): the list, keeping or going back, and what one holds. */
+/** The versions of a project's folder (ADR 0173): the list, keeping or going back, and what one holds. */
 export const versions = (spaceId: string) => request<Versions>("GET", path(ROUTES.space_versions, { id: spaceId }));
 export const changeVersions = (spaceId: string, body: VersionsBody) =>
   request<Versions>("POST", path(ROUTES.space_versions, { id: spaceId }), body);

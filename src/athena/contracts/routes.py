@@ -23,7 +23,7 @@ ROUTES = {
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
     "run_way": "/runs/{id}/way",
-    # ADR 0133: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+    # ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
     "space_versions": "/spaces/{id}/versions",
     "space_version": "/spaces/{id}/versions/{version}",
     "space_version_changes": "/spaces/{id}/versions/{version}/changes",

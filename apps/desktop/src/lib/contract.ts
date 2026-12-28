@@ -4165,7 +4165,7 @@ export interface RunAnswer {
   run: AgentRun;
 }
 /**
- * What gets a finished piece on when something of the person's stands in its way (ADR 0133). `keep_both`:
+ * What gets a finished piece on when something of the person's stands in its way (ADR 0173). `keep_both`:
  * their file moves to a free name beside it; `take_piece`: theirs is kept in a version, then the piece's
  * stands; `again`: the piece is left out and built once more on their version; `pick_up`: one that was left
  * out waits for the signature again.
@@ -9170,7 +9170,7 @@ export const ROUTES = {
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   run_way: "/runs/{id}/way",
-  // ADR 0133: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
+  // ADR 0173: the versions of a project's folder; {version} is one's id, `own` or a waiting run's id
   space_versions: "/spaces/{id}/versions",
   space_version: "/spaces/{id}/versions/{version}",
   space_version_changes: "/spaces/{id}/versions/{version}/changes",

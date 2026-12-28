@@ -114,7 +114,7 @@ archive it.
 
 ## Versions
 
-What a person keeps, looks at and goes back to ([ADR 0133](../adr/0133-a-version-is-what-went-in-and-going-back-makes-a-new-one.md),
+What a person keeps, looks at and goes back to ([ADR 0173](../adr/0173-a-version-is-what-went-in-and-going-back-makes-a-new-one.md),
 `athena.openwork.versions`). `GET /spaces/{id}/versions` lists them, the newest first and at most 100: number,
 day, what each brought in one sentence, and by whom (the person, Athena, another program). A folder that had a
 history of its own before Athena shows the day and the reason, and no number.
