@@ -1,5 +1,5 @@
-/* The prototypes of the projects' page (ADR NEXT-sp): what the three versions share, and the talk about one project that
- * opens over them. Paths, covers and the sky have their own parts below. Home's ground, sizes and colours hold: what is
+/* The prototypes of the projects' page (ADR NEXT-sp): what the versions share, and the talk about one project that
+ * opens over them. Paths and the sky have their own parts below. Home's ground, sizes and colours hold: what is
  * hers is cool, what is the person's is amber. */
 
 [data-lumen] .lm-pp[data-lm-pp="projects"] {
@@ -248,7 +248,7 @@
 }
 
 /* in one line the name gives way, and what stands behind it stays */
-[data-lumen] :is(.lm-pp-projects-one__words, .lm-pp-projects-three__project[data-says="name"] .lm-pp-projects-three__words) > .lm-pp-projects__name {
+[data-lumen] :is(.lm-pp-projects-one__words) > .lm-pp-projects__name {
   display: flex;
   align-items: baseline;
   gap: 0.25em;
@@ -406,8 +406,8 @@
 
 /* words that run against the page stand at its side (frame.css), and the sign that they are cut hangs out over their
    edge: it has room there */
-[data-lumen]:dir(rtl) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(ltr),
-[data-lumen]:dir(ltr) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(rtl) {
+[data-lumen]:dir(rtl) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand):dir(ltr),
+[data-lumen]:dir(ltr) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand):dir(rtl) {
   margin-inline-end: -1.1em;
   padding-inline-end: 1.1em;
 }
@@ -418,111 +418,429 @@
   --lm-pp-now: color-mix(in srgb, var(--lm-mt-hot) 17%, transparent);
   --lm-pp-row: clamp(3px, 0.62vh, 11px);
 
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* where the roads begin and end */
+[data-lumen] .lm-pp-projects-one__ends {
+  position: relative;
+  flex: none;
+  block-size: calc(var(--lm-fs-body) * 1.5);
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__ends span {
+  position: absolute;
+}
+
+[data-lumen] .lm-pp-projects-one__ends span + span {
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-pp-projects-one__ends span + span:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-pp-projects-one__field {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin-block: 2px 12px;
+}
+
+[data-lumen] .lm-pp-projects-one__field[data-means] {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-pp-projects-one__strands {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: lm-pp-projects-runs 1.1s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pp-projects-one__strands path {
+  fill: none;
+  stroke-width: 1.4;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-pp-projects-one__strands stop {
+  stop-color: var(--lm-mt-cool);
+  stop-opacity: 0.35;
+}
+
+[data-lumen] .lm-pp-projects-one__strands stop + stop {
+  stop-color: var(--lm-mt-hot);
+  stop-opacity: 1;
+}
+
+[data-lumen] .lm-pp-projects-one__strands path:not([stroke]) {
+  stroke: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-is="done"] {
+  stroke-width: 1.7;
+  opacity: calc(0.15 + var(--lm-pp-light) * 0.85);
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-is="ahead"] {
+  stroke-width: 1.3;
+  stroke-dasharray: 0.1 4.6;
+  stroke-linecap: round;
+  opacity: calc(0.2 + var(--lm-pp-light) * 0.6);
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-life="waits"] path:not([stroke]) {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-life="waits"] [data-is="done"] {
+  opacity: 0.75;
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-life="waits"] [data-is="ahead"] {
+  opacity: 0.8;
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-is="stem"] {
+  stroke-width: 1;
+  opacity: 0.28;
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-is="end"] {
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-at] path:not([stroke]) {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-projects-one__strands [data-at][data-life="waits"] path:not([stroke]) {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-one__strands circle {
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-one__strands circle[data-state="ahead"] {
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-hot);
+  stroke-width: 1.4;
+}
+
+[data-lumen] :is(.lm-pp-projects-one__strands g, .lm-pp-projects-one__way, .lm-pp-projects-one__head) {
+  transition: opacity 0.25s;
+}
+
+/* one kind is pointed at: the others step back, and what is not looked for as well */
+[data-lumen] :is(.lm-pp-projects-one__strands g, .lm-pp-projects-one__way)[data-back] {
+  opacity: 0.45;
+}
+
+[data-lumen] :is(.lm-pp-projects-one__strands g, .lm-pp-projects-one__head, .lm-pp-projects-one__path)[data-dim] {
+  opacity: 0.16;
+}
+
+[data-lumen] .lm-pp-projects-one__lane {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-one__lane[data-takes] {
+  background: color-mix(in srgb, var(--lm-mt-you) 14%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-one__kind {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-one__kind > span {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline-end: auto;
+  padding-inline-end: 10px;
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-one__kind b {
+  display: block;
+  overflow: hidden;
+  font-size: calc(var(--lm-fs-home-value) + 2px);
+  font-weight: 470;
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  text-overflow: ellipsis;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-one__kind:is(:hover, :focus-visible) b {
+  color: var(--lm-mt-hot);
+}
+
+/* where a project stands: the head of its strand */
+[data-lumen] .lm-pp-projects-one__head {
+  --lm-pp-head: calc(5px + 4px * var(--lm-pp-light));
+
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  block-size: 0;
+  text-align: start;
+  animation: lm-pp-projects-comes 0.5s ease 0.45s backwards;
+}
+
+[data-lumen] .lm-pp-projects-one__head > i {
+  position: absolute;
+  inset-block-start: calc(var(--lm-pp-head) / -2);
+  inset-inline-start: calc(var(--lm-pp-head) / -2);
+  box-sizing: border-box;
+  inline-size: var(--lm-pp-head);
+  block-size: var(--lm-pp-head);
+  border-radius: 50%;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 calc(18px * var(--lm-pp-light) - 5px) 1px color-mix(in srgb, var(--lm-mt-cool) 70%, transparent);
+  transition: scale 0.2s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-life="asleep"] > i {
+  background: var(--lm-mt-cool);
+  box-shadow: none;
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-life="waits"] > i {
+  --lm-pp-head: 13px;
+
+  border: 2px solid var(--lm-mt-you);
+  background: radial-gradient(circle, var(--lm-mt-you) 0 2.6px, var(--lm-mt-bg) 3.4px);
+  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--lm-mt-you) 50%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-life="over"] > i {
+  --lm-pp-head: 8px;
+
+  border: 1.4px solid var(--lm-mt-cool);
+  background: var(--lm-mt-bg);
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+/* she sees no road there yet */
+[data-lumen] .lm-pp-projects-one__head[data-none]:not([data-life="over"]) > i {
+  --lm-pp-head: 10px;
+
+  border: 1.4px dashed var(--lm-mt-cool);
+  background: var(--lm-mt-bg);
+  box-shadow: none;
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] > i {
+  scale: 1.45;
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] .lm-pp-projects-one__head:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-pp-projects-one__head:focus-visible > i {
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: 3px;
+}
+
+[data-lumen] .lm-pp-projects-one__field .lm-pp-projects-one__words {
+  position: absolute;
+  inset-block-start: 0;
+  display: grid;
+  inline-size: max-content;
+  padding: 0;
+  line-height: 1.24;
+  translate: 0 -50%;
+}
+
+[data-lumen] .lm-pp-projects-one__field .lm-pp-projects-one__words::after {
+  display: none;
+}
+
+[data-lumen] .lm-pp-projects-one__words[data-side="right"] {
+  inset-inline-start: 13px;
+}
+
+[data-lumen] .lm-pp-projects-one__words[data-side="left"] {
+  inset-inline-end: 13px;
+}
+
+[data-lumen] .lm-pp-projects-one__field .lm-pp-projects-one__words > span {
+  display: grid;
+}
+
+[data-lumen] .lm-pp-projects-one__words[data-side="left"] > span:dir(ltr),
+[data-lumen] .lm-pp-projects-one__words[data-side="right"] > span:dir(rtl) {
+  justify-items: end;
+}
+
+[data-lumen] .lm-pp-projects-one__words[data-asked] {
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-one__field .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-text);
+  font-weight: 520;
+  white-space: nowrap;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-one__field .lm-pp-projects-one__words small {
+  font-weight: 400;
+  font-size: var(--lm-fs-body);
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] .lm-pp-projects-one__words {
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 96%, transparent);
+  box-shadow: 0 0 14px 6px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] .lm-pp-projects-one__words[data-side="right"] {
+  inset-inline-start: 10px;
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] .lm-pp-projects-one__words[data-side="left"] {
+  inset-inline-end: 10px;
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-at] .lm-pp-projects__name {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-one__head[data-life="waits"][data-at] .lm-pp-projects-one__words > span > small {
+  color: var(--lm-mt-you);
+}
+
+/* ---------- the roads of one kind ---------- */
+
+[data-lumen] .lm-pp-projects-one__near {
   flex: 1;
   min-block-size: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 14px calc(100% - 26px), transparent);
 }
 
-[data-lumen] .lm-pp-projects-one__bands,
+[data-lumen] .lm-pp-projects-one__near[data-tight] {
+  --lm-pp-row: 0px;
+}
+
 [data-lumen] .lm-pp-projects-one__rows {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-[data-lumen] :is(.lm-pp-projects-one__band, .lm-pp-projects-one__head) {
+[data-lumen] :is(.lm-pp-projects-one__band, .lm-pp-projects-one__over) {
   position: relative;
   display: grid;
   grid-template-columns: minmax(8.5em, 15%) minmax(0, 1fr);
   padding-inline: var(--lm-pp-edge);
 }
 
-[data-lumen] .lm-pp-projects-one__head {
-  padding-block-start: 6px;
-  font-size: var(--lm-fs-body);
-  line-height: 1.2;
+[data-lumen] .lm-pp-projects-one__over {
+  align-items: end;
+  padding-block-end: 4px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
 }
 
-[data-lumen] .lm-pp-projects-one__head b {
+[data-lumen] .lm-pp-projects-one__over > button {
+  justify-self: start;
+  padding-block: 5px;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-one__over > button:last-child:not(:first-child) {
+  position: absolute;
+  inset-inline-end: var(--lm-pp-edge);
+  inset-block-end: 4px;
+}
+
+[data-lumen] .lm-pp-projects-one__over > button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-one__over b {
+  padding-block: 5px;
   font-weight: 540;
   color: var(--lm-mt-hot);
   translate: -7px 0;
 }
 
-[data-lumen] .lm-pp-projects-one__band {
-  padding-block-end: clamp(5px, 0.95vh, 16px);
-  transition: background-color 0.25s;
-}
-
-[data-lumen] .lm-pp-projects-one__band[data-takes] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lm-mt-you) 16%, transparent), transparent 70%);
-}
-
-/* the name of a kind stands on the line its projects come from, with the number of those that lie folded in it */
-[data-lumen] .lm-pp-projects-one__kind {
+[data-lumen] .lm-pp-projects-one__title {
   position: relative;
   display: flex;
   align-items: last baseline;
-  align-content: end;
   gap: 10px;
-  align-self: stretch;
-  flex-wrap: nowrap;
-  min-inline-size: 0;
-  padding-block: var(--lm-pp-row) 6px;
+  align-self: end;
+  grid-row: 1;
+  margin: 0;
+  padding-block-end: 5px;
   padding-inline-end: 28px;
-  text-align: start;
-}
-
-[data-lumen] .lm-pp-projects-one__kind small {
-  flex: none;
-  align-self: flex-end;
-  padding-block-end: 0.3em;
-  font-size: var(--lm-fs-body);
-  line-height: 1.2;
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-pp-projects-one__kind b {
-  align-self: flex-end;
-  min-inline-size: 0;
-  font-size: var(--lm-fs-home-say);
   font-weight: 470;
-  line-height: 1.12;
-  letter-spacing: -0.014em;
-  color: var(--lm-mt-cool);
-  transition: color 0.2s;
-}
-
-[data-lumen] .lm-pp-projects-one__kind:not(:disabled):hover :is(b, small) {
-  color: var(--lm-mt-hot);
 }
 
 /* it comes from the edge of the window: nobody knows where it began */
-[data-lumen] .lm-pp-projects-one__kind::after {
+[data-lumen] .lm-pp-projects-one__title::after {
   content: "";
   position: absolute;
-  inset-inline: calc(var(--lm-pp-edge) * -1) 0;
+  inset-inline: calc(var(--lm-pp-edge) * -1) 40px;
   inset-block-end: 0;
   block-size: 1.5px;
   background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 70%);
   opacity: 0.55;
 }
 
-[data-lumen] .lm-pp-projects-one__kind:dir(rtl)::after {
+[data-lumen] .lm-pp-projects-one__title:dir(rtl)::after {
   background: linear-gradient(270deg, transparent, var(--lm-mt-cool) 70%);
 }
 
-[data-lumen] .lm-pp-projects-one__band[data-bare] .lm-pp-projects-one__kind {
-  justify-self: start;
-  padding-inline-end: 0;
-  white-space: nowrap;
+[data-lumen] .lm-pp-projects-one__title b {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
 }
 
-[data-lumen] .lm-pp-projects-one__band[data-bare] .lm-pp-projects-one__kind::after {
-  opacity: 0.25;
+[data-lumen] .lm-pp-projects-one__title small {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
 }
 
 [data-lumen] .lm-pp-projects-one__wires {
@@ -708,7 +1026,7 @@
 }
 
 /* its name, and what she says, take a second line before they are cut */
-[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) :is(.lm-pp-projects-one__step > span, .lm-pp-projects-one__stand) {
+[data-lumen] .lm-pp-projects-one__path:not([data-thin]) :is(.lm-pp-projects-one__step > span, .lm-pp-projects-one__stand) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -716,7 +1034,7 @@
   white-space: normal;
 }
 
-[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step > span {
+[data-lumen] .lm-pp-projects-one__path:not([data-thin]) .lm-pp-projects-one__step > span {
   -webkit-line-clamp: 3;
 }
 
@@ -764,10 +1082,6 @@
   background: var(--lm-pp-now);
 }
 
-[data-lumen] .lm-pp-projects-one__bands {
-  position: relative;
-}
-
 [data-lumen] .lm-pp-projects-one__more {
   display: flex;
   align-items: flex-end;
@@ -781,11 +1095,15 @@
 }
 
 /* what sleeps and what is over is a thin line of one row */
-[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__words {
+[data-lumen] .lm-pp-projects-one__path[data-thin] .lm-pp-projects-one__words {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
   padding-block-end: 5px;
+}
+
+[data-lumen] .lm-pp-projects-one__near[data-tight] .lm-pp-projects-one__path :is(.lm-pp-projects-one__words, .lm-pp-projects-one__step) {
+  padding-block-end: 3px;
 }
 
 [data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects__name {
@@ -803,9 +1121,8 @@
   box-shadow: none;
 }
 
-[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step {
+[data-lumen] .lm-pp-projects-one__path[data-thin] .lm-pp-projects-one__step {
   padding-block-end: 5px;
-  color: var(--lm-mt-dim);
 }
 
 [data-lumen] .lm-pp-projects-one__path:is(:hover, :focus-visible) :is(.lm-pp-projects__name, .lm-pp-projects-one__stand) {
@@ -817,229 +1134,464 @@
   opacity: 1;
 }
 
-[data-lumen] .lm-pp-projects-one__foot {
-  margin: 8px 0 22px;
-  text-align: center;
-}
+/* ================= the sky ================= */
 
-/* ================= Covers ================= */
-
-/* the sheet says the colours, the picture takes them from here */
-[data-lumen] .lm-pp-projects__flower {
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 1;
-  color: var(--lm-project, var(--lm-mt-cool));
-  fill: var(--lm-mt-hot);
-  stroke: var(--lm-mt-you);
-  outline: 0 none var(--lm-mt-bg);
-}
-
-/* every kind is seen at once: how tall a flower may be for that is measured (Two.tsx) */
 [data-lumen] .lm-pp-projects-two {
-  --lm-pp-tall: 120px;
+  --lm-pp-glow: color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
 
-  flex: 1;
-  min-block-size: 0;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-[data-lumen] .lm-pp-projects-two[data-more] {
-  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 10px calc(100% - 26px), transparent);
-}
-
-[data-lumen] .lm-pp-projects-two :is(ul, li) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-[data-lumen] .lm-pp-projects-two ul {
-  display: flex;
-}
-
-[data-lumen] .lm-pp-projects-two ul.lm-pp-projects-two__shelves {
-  flex-wrap: wrap;
-  gap: clamp(4px, 1vh, 16px) clamp(22px, 2.3vw, 56px);
-  padding: 2px var(--lm-pp-edge) 4px;
-}
-
-/* while it is measured nothing moves */
-[data-lumen] .lm-pp-projects-two[data-fits] .lm-pp-projects-two__stage > span {
-  transition: none;
-}
-
-[data-lumen] .lm-pp-projects-two[data-reads] .lm-pp-projects-two__shelf {
-  flex-grow: 0;
-}
-
-[data-lumen] .lm-pp-projects-two__shelf {
-  position: relative;
-  flex: 1 0 auto;
-  animation: lm-pp-projects-comes 0.6s var(--lm-home-ease) calc(var(--lm-i) * 45ms) backwards;
-}
-
-[data-lumen] .lm-pp-projects-two__shelf h2 {
-  margin: 0 0 4px;
-  font-family: inherit;
-  font-size: var(--lm-fs-home-say);
-  font-weight: 470;
-  line-height: 1.15;
-  letter-spacing: -0.014em;
-  white-space: nowrap;
-  color: var(--lm-mt-cool);
-}
-
-[data-lumen] .lm-pp-projects-two__shelf > ul {
-  position: relative;
-  gap: 12px;
-}
-
-/* the shelf is a line of light; the next one on it goes on where this one ends */
-[data-lumen] .lm-pp-projects-two__shelf > ul::before {
-  content: "";
   position: absolute;
-  inset-inline: -28px;
-  inset-block-start: var(--lm-pp-tall);
-  block-size: 1.5px;
-  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 12% 88%, transparent);
-  opacity: 0.6;
+  inset: 0;
+  overflow: hidden;
 }
 
-[data-lumen] .lm-pp-projects-two__shelf[data-takes] h2 {
-  color: var(--lm-mt-you);
-}
-
-[data-lumen] .lm-pp-projects-two__shelf[data-takes] > ul::before {
-  background: var(--lm-mt-you);
-  opacity: 1;
-}
-
-[data-lumen] .lm-pp-projects-two__cover {
-  --lm-pp-size: var(--lm-pp-tall);
-  --lm-pp-large: calc(var(--lm-pp-tall) * 1.24);
-
-  position: relative;
-  display: grid;
-  align-content: start;
-  inline-size: max(12.2em, var(--lm-pp-tall) + 5.6em);
-  font-size: var(--lm-fs-home-text);
-  text-align: start;
-}
-
-[data-lumen] .lm-pp-projects-two__cover[data-life="moves"] {
-  --lm-pp-size: calc(var(--lm-pp-tall) * 0.76);
-  --lm-pp-large: calc(var(--lm-pp-tall) * 1.1);
-
-  inline-size: max(9.6em, var(--lm-pp-size) + 5.6em);
-}
-
-[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"] {
-  --lm-pp-size: clamp(36px, calc(var(--lm-pp-tall) * 0.46), 60px);
-  --lm-pp-large: calc(var(--lm-pp-tall) * 0.95);
-
-  inline-size: 6.4em;
-}
-
-[data-lumen] .lm-pp-projects-two__cover[data-small] {
-  inline-size: var(--lm-pp-size);
-}
-
-[data-lumen] .lm-pp-projects-two__stage {
-  position: relative;
-  block-size: var(--lm-pp-tall);
-}
-
-/* it grows where it stands, over what is beside it, and moves nothing */
-[data-lumen] .lm-pp-projects-two__stage > span {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 0;
-  inline-size: var(--lm-pp-size);
-  border-radius: 50%;
-  transition:
-    inline-size 0.28s var(--lm-home-ease),
-    margin 0.28s var(--lm-home-ease);
-}
-
-[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) {
-  z-index: var(--lm-z-in);
-}
-
-[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects-two__stage > span {
-  inline-size: var(--lm-pp-large);
-  margin-inline-start: calc((var(--lm-pp-size) - var(--lm-pp-large)) / 2);
-  background: radial-gradient(closest-side, var(--lm-mt-bg) 86%, transparent);
-}
-
-/* what waits stands in its own light */
-[data-lumen] .lm-pp-projects-two__cover[data-life="waits"] .lm-pp-projects-two__stage::after {
+/* the line she stands on is there before she is, and the sky is a little lighter over it */
+[data-lumen] .lm-pp-projects-two::before {
   content: "";
   position: absolute;
   inset-inline: 0;
-  inset-block-end: -2px;
-  block-size: 2.5px;
-  background: linear-gradient(90deg, var(--lm-mt-you) 60%, transparent);
-  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--lm-mt-you) 45%, transparent);
+  inset-block-start: 0;
+  block-size: var(--lm-pp-sky-line);
+  border-block-end: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lm-mt-cool) 45%, transparent) 20% 80%, transparent) 1;
+  background: radial-gradient(70% 42% at 50% 100%, color-mix(in srgb, var(--lm-mt-cool) 11%, transparent), transparent);
 }
 
-[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"]:not(:hover, :focus-visible) .lm-pp-projects__flower {
+[data-lumen] [data-version="two"] .lm-pp-projects__head {
+  position: relative;
+  z-index: var(--lm-z-in);
+  pointer-events: none;
+}
+
+[data-lumen] [data-version="two"] .lm-pp-projects__head :is(button, input) {
+  pointer-events: auto;
+}
+
+/* the ground: three depths, each going its own way with the hand, and the milky way behind them */
+[data-lumen] .lm-pp-projects-two__ground {
+  position: absolute;
+  inset: 0;
+  block-size: var(--lm-pp-sky-line);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-two__ground > * {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  transform-origin: var(--lm-pp-to-x, 50%) var(--lm-pp-to-y, 50%);
+}
+
+[data-lumen] .lm-pp-projects-two__ground svg {
+  overflow: visible;
+  scale: var(--lm-pp-nearer);
+  translate: calc(var(--lm-pp-lean-x, 0) * var(--lm-pp-leans)) calc(var(--lm-pp-lean-y, 0) * var(--lm-pp-leans));
+  transition:
+    scale 1.1s var(--lm-home-ease),
+    translate 1.4s ease-out;
+}
+
+[data-lumen] .lm-pp-projects-two__ground path {
+  fill: none;
+  stroke: var(--lm-mt-ink);
+  stroke-width: var(--lm-pp-star);
+  stroke-linecap: round;
+  opacity: 0.42;
+}
+
+[data-lumen] .lm-pp-projects-two__ground svg + svg path {
+  stroke: var(--lm-mt-cool);
+  opacity: 0.62;
+}
+
+[data-lumen] .lm-pp-projects-two__milk {
+  background:
+    radial-gradient(38% 30% at 30% 66%, color-mix(in srgb, var(--lm-mt-cool) 8%, transparent), transparent),
+    radial-gradient(34% 26% at 66% 36%, color-mix(in srgb, var(--lm-mt-cool) 7%, transparent), transparent),
+    linear-gradient(to bottom right, transparent 34%, color-mix(in srgb, var(--lm-mt-cool) 5%, transparent) 50%, transparent 66%);
+}
+
+/* the lines: thin, with the breath of the thing behind the one that is pointed at */
+[data-lumen] :is(.lm-pp-projects-two__lines, .lm-pp-projects-two__leaders) {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-two__lines g {
+  transition:
+    transform 0.85s var(--lm-home-ease),
+    opacity 0.4s;
+}
+
+[data-lumen] .lm-pp-projects-two__lines g[data-gone] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-pp-projects-two__lines path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 0.35s;
+}
+
+[data-lumen] .lm-pp-projects-two__lines [data-is="line"] {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pp-projects-two__lines [data-seen] [data-is="line"] {
+  opacity: 0.85;
+}
+
+[data-lumen] .lm-pp-projects-two__lines [data-is="joint"] {
+  stroke-width: 2.6;
+  stroke-linecap: round;
   opacity: 0.6;
 }
 
-[data-lumen] .lm-pp-projects-two__words {
-  display: grid;
-  gap: 0 6px;
-  padding-block-start: 7px;
-  line-height: 1.3;
+[data-lumen] .lm-pp-projects-two__lines [data-is="breath"] {
+  fill: color-mix(in srgb, var(--lm-mt-cool) 45%, transparent);
+  fill-rule: evenodd;
+  stroke-width: 1;
+  opacity: 0;
 }
 
-[data-lumen] .lm-pp-projects-two__cover .lm-pp-projects__name {
-  font-size: var(--lm-fs-home-value);
-  font-weight: 560;
-  line-height: 1.22;
+[data-lumen] .lm-pp-projects-two__lines [data-seen] [data-is="breath"] {
+  opacity: 0.26;
+}
+
+[data-lumen] .lm-pp-projects-two__lines [data-near] [data-is="breath"] {
+  opacity: 0.16;
+}
+
+[data-lumen] .lm-pp-projects-two__leaders {
+  animation: lm-pp-projects-comes 0.5s ease 0.6s backwards;
+}
+
+[data-lumen] .lm-pp-projects-two__leaders path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1;
+  opacity: 0.26;
+}
+
+[data-lumen] .lm-pp-projects-two__leaders [data-waits] {
+  stroke: var(--lm-mt-you);
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pp-projects-two__leaders [data-at] {
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-projects-two__part {
+  position: absolute;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-two__part[data-takes] {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-you) 24%, transparent), transparent);
+}
+
+[data-lumen] :is(.lm-pp-projects-two__name, .lm-pp-projects-two__project) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transition:
+    transform 0.85s var(--lm-home-ease),
+    opacity 0.4s,
+    visibility 0s;
+}
+
+[data-lumen] .lm-pp-projects-two__group[data-gone] > * {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.85s var(--lm-home-ease),
+    opacity 0.35s,
+    visibility 0s 0.4s;
+}
+
+[data-lumen] .lm-pp-projects-two__name {
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-two__name b {
+  font-size: calc(var(--lm-fs-home-value) + 3px);
+  font-weight: 470;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-two__group[data-near] .lm-pp-projects-two__name b {
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-two__name small {
+  margin-inline-start: 6px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-two__name:is(:hover, :focus-visible) b {
+  color: var(--lm-mt-hot);
+}
+
+/* a star stands on its point: its button has no size, and the hand means it from around (hand.ts) */
+[data-lumen] .lm-pp-projects-two__project {
+  --lm-pp-size: 34px;
+
+  inline-size: 0;
+  block-size: 0;
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-dim] {
+  opacity: 0.16;
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] .lm-pp-projects-two__project:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-pp-projects-two__project:focus-visible .lm-pp-projects-two__star {
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: 1px;
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-pp-projects-two__star {
+  position: absolute;
+  inset-block-start: calc(var(--lm-pp-size) / -2);
+  inset-inline-start: calc(var(--lm-pp-size) / -2);
+  inline-size: var(--lm-pp-size);
+  block-size: var(--lm-pp-size);
+  overflow: visible;
+  pointer-events: none;
+  transition: scale 0.25s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-at] .lm-pp-projects-two__star {
+  scale: 1.3;
+}
+
+[data-lumen] .lm-pp-projects-two__star * {
+  stroke: none;
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-is="core"] {
+  r: calc(2.4px + 2.4px * var(--lm-pp-light));
+  fill: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-is="glow"] {
+  fill: var(--lm-mt-cool);
+  filter: blur(6px);
+  opacity: calc(var(--lm-pp-light) * 0.62 - 0.2);
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-is="rays"] {
+  fill: var(--lm-mt-hot);
+  opacity: calc(var(--lm-pp-light) * 1.6 - 0.9);
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-state] {
+  r: 1px;
+  fill: var(--lm-mt-cool);
+  opacity: 0.4;
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-state="done"] {
+  r: 1.5px;
+  opacity: 0.95;
+}
+
+[data-lumen] .lm-pp-projects-two__star [data-state="now"] {
+  r: 1.9px;
+  fill: var(--lm-mt-hot);
+  opacity: 1;
+}
+
+[data-lumen] [data-life="asleep"] .lm-pp-projects-two__star {
+  opacity: 0.72;
+}
+
+[data-lumen] [data-life="over"] .lm-pp-projects-two__star :is([data-is="glow"], [data-is="rays"]) {
+  display: none;
+}
+
+[data-lumen] [data-life="over"] .lm-pp-projects-two__star [data-is="core"] {
+  r: 2.6px;
+  fill: var(--lm-mt-cool);
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__star :is([data-is="core"], [data-is="rays"], [data-is="glow"]) {
+  fill: var(--lm-mt-you);
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__star [data-is="core"] {
+  r: 5.4px;
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__star [data-is="rays"] {
+  opacity: 0.85;
+}
+
+/* what waits for the person breathes, slowly */
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__star [data-is="glow"] {
+  opacity: 0.75;
+  animation: lm-pp-projects-waits 4.6s ease-in-out infinite;
+  animation-play-state: var(--ambient);
+}
+
+@keyframes lm-pp-projects-waits {
+  50% {
+    opacity: 0.28;
+  }
+}
+
+/* ---------- the words beside a star ---------- */
+
+[data-lumen] .lm-pp-projects-two__words {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  inline-size: max-content;
+  max-inline-size: 22em;
+  line-height: 1.28;
+  animation: lm-pp-projects-comes 0.35s ease backwards;
+}
+
+[data-lumen] .lm-pp-projects-two__words > span {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pp-projects-two__words[data-side="left"] > span:dir(ltr),
+[data-lumen] .lm-pp-projects-two__words[data-side="right"] > span:dir(rtl) {
+  text-align: end;
+  justify-items: end;
+}
+
+[data-lumen] .lm-pp-projects-two__words .lm-pp-projects__name {
+  text-shadow: 0 0 3px var(--lm-mt-bg), 0 0 6px var(--lm-mt-bg), 0 0 9px var(--lm-mt-bg);
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-inline-size: 100%;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 520;
+  white-space: nowrap;
   color: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-pp-projects-two__cover:not([data-life="waits"]) .lm-pp-projects__name {
-  font-size: var(--lm-fs-home-text);
+[data-lumen] .lm-pp-projects-two__words small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"]:not([data-small]) .lm-pp-projects__name {
+[data-lumen] .lm-pp-projects-two__words .lm-pp-projects__name small {
+  font-size: var(--lm-fs-label);
+}
+
+/* what is said only when it is asked for, and more of a name that is there */
+[data-lumen] .lm-pp-projects-two__project:not([data-says]) .lm-pp-projects-two__words > span > small {
+  display: none;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-at] {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-at]:not([data-says]) .lm-pp-projects-two__words > span {
+  padding: 5px 10px;
+  margin: -5px -10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lm-mt-bg) 90%, transparent);
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--lm-mt-bg) 90%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-at]:not([data-says]) .lm-pp-projects-two__words > span > small {
+  display: block;
+}
+
+[data-lumen] .lm-pp-projects-two__project:not([data-named]) .lm-pp-projects-two__words {
+  inset-block-start: 0;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-two__project:not([data-named]) .lm-pp-projects-two__words[data-side="right"] {
+  inset-inline-start: 30px;
+}
+
+[data-lumen] .lm-pp-projects-two__project:not([data-named]) .lm-pp-projects-two__words[data-side="left"] {
+  inset-inline-end: 30px;
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__words > span > small,
+[data-lumen] [data-life="waits"][data-at] .lm-pp-projects-two__words .lm-pp-projects__name > span {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] [data-at] .lm-pp-projects-two__words .lm-pp-projects__name > span {
+  color: var(--lm-mt-hot);
+}
+
+/* from near: its name, its steps and what she says of it */
+[data-lumen] .lm-pp-projects-two__project[data-says] .lm-pp-projects-two__words {
+  animation-delay: 0.45s;
+}
+
+[data-lumen] .lm-pp-projects-two__head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-inline-size: 100%;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-says] .lm-pp-projects__name {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-says]:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects__name {
   font-weight: 480;
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects__name {
-  color: var(--lm-mt-hot);
+[data-lumen] .lm-pp-projects-two__project .lm-pp-projects__road {
+  gap: 5px;
 }
 
-/* what stood in brackets behind the name is said whole or not at all */
-[data-lumen] [data-says="name"] > .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.3em;
-  block-size: 1.32em;
-  overflow: hidden;
-  line-height: 1.32;
+[data-lumen] .lm-pp[data-lm-pp="projects"] .lm-pp-projects-two__project .lm-pp-projects__road i {
+  --lm-pp-bead: 6px;
 }
 
-[data-lumen] .lm-pp-projects-two__words > small {
-  font-size: var(--lm-fs-body);
-  font-weight: 540;
-  color: var(--lm-mt-cool);
+[data-lumen] .lm-pp[data-lm-pp="projects"] .lm-pp-projects-two__project .lm-pp-projects__road i[data-state="now"] {
+  --lm-pp-bead: 9px;
+
+  border: 0;
+  background: var(--lm-mt-hot);
+  box-shadow: none;
 }
 
-[data-lumen] [data-life="waits"] .lm-pp-projects-two__words > small {
-  color: var(--lm-mt-you);
-}
-
-[data-lumen] :is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-two__words > small {
-  font-weight: 400;
-  color: var(--lm-mt-dim);
+[data-lumen] .lm-pp[data-lm-pp="projects"] .lm-pp-projects-two__project .lm-pp-projects__road[data-waits] i[data-state="now"] {
+  background: var(--lm-mt-you);
 }
 
 [data-lumen] .lm-pp-projects-two__stand {
@@ -1047,406 +1599,45 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: var(--lm-fs-body);
-  line-height: 1.32;
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] [data-lean="line"] .lm-pp-projects-two__stand {
-  -webkit-line-clamp: 1;
-}
-
-[data-lumen] [data-lean="none"] .lm-pp-projects-two__cover:not([data-small], :hover, :focus-visible) .lm-pp-projects-two__stand {
-  display: none;
-}
-
-/* what stood in brackets behind the name of one that waits stands beside its flower */
-[data-lumen] .lm-pp-projects-two__stage > small {
-  position: absolute;
-  inset-block-end: 6px;
-  inset-inline-start: calc(var(--lm-pp-size) + 4px);
-  font-size: var(--lm-fs-meta);
-  line-height: 1.2;
-  white-space: nowrap;
-  color: var(--lm-mt-dim);
-}
-
-/* and over the small one of one that sleeps */
-[data-lumen] [data-life="asleep"] > .lm-pp-projects-two__stage > small {
-  inset-block-end: calc(var(--lm-pp-size) + 1px);
-  inset-inline-start: 0;
-}
-
-[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects-two__stand {
-  -webkit-line-clamp: 5;
-}
-
-/* what is small or shows its back says all of it to the hand and to the keyboard, under the shelf */
-[data-lumen] [data-small] > .lm-pp-projects-two__words {
-  position: absolute;
-  inset-block-start: calc(var(--lm-pp-tall) + 8px);
-  inset-inline-start: var(--lm-pp-shift, 0);
-  inline-size: 15em;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass2)), var(--lm-mt-bg);
-  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
-  display: none;
-  animation: lm-pp-projects-comes 0.18s ease backwards;
-}
-
-[data-lumen] [data-small]:is(:hover, :focus-visible) > .lm-pp-projects-two__words {
-  display: grid;
-}
-
-/* where the page ends under it, over it */
-[data-lumen] [data-small][data-up] > .lm-pp-projects-two__words {
-  inset-block: auto calc(100% + 14px);
-}
-
-/* what is over: its back, with its name on it */
-[data-lumen] .lm-pp-projects-two ul.lm-pp-projects-two__spines {
-  gap: 3px;
-}
-
-[data-lumen] .lm-pp-projects-two__spine {
-  position: relative;
-  display: block;
-  box-sizing: border-box;
-  inline-size: 23px;
-  block-size: var(--lm-pp-tall);
-  border-inline-start: 2px solid color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 75%, transparent);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 18%, transparent), transparent);
   font-size: var(--lm-fs-home-text);
-  line-height: 1.3;
-  text-align: start;
+  line-height: 1.35;
+  text-wrap: pretty;
   color: var(--lm-mt-dim);
 }
 
-[data-lumen] .lm-pp-projects-two__back {
+/* on either side of the figure the words lean on it, whichever way they are read */
+[data-lumen] .lm-pp-projects-two__words[data-side="left"] .lm-pp-projects-two__stand:dir(ltr),
+[data-lumen] .lm-pp-projects-two__words[data-side="right"] .lm-pp-projects-two__stand:dir(rtl) {
+  text-align: end;
+}
+
+[data-lumen] .lm-pp-projects-two__words[data-side="right"] .lm-pp-projects-two__stand:dir(ltr),
+[data-lumen] .lm-pp-projects-two__words[data-side="left"] .lm-pp-projects-two__stand:dir(rtl) {
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-two__project[data-says="line"] .lm-pp-projects-two__stand {
   display: block;
-  box-sizing: border-box;
-  inline-size: var(--lm-pp-tall);
-  padding-inline: 5px 3px;
-  overflow: hidden;
-  writing-mode: vertical-rl;
-  font-size: var(--lm-fs-meta);
-  line-height: 20px;
+  max-inline-size: 100%;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-[data-lumen] .lm-pp-projects-two__spine:is(:hover, :focus-visible) {
-  z-index: var(--lm-z-in);
-  background: color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 38%, var(--lm-mt-bg));
-  color: var(--lm-mt-hot);
-}
-
-/* ================= the sky ================= */
-
-[data-lumen] .lm-pp-projects-three {
-  position: absolute;
-  inset: 0;
-}
-
-[data-lumen] .lm-pp-projects-three[data-tall] {
-  overflow: hidden auto;
-  inset-block-end: calc(100% - var(--lm-pp-sky-line));
-  scrollbar-width: thin;
-}
-
-[data-lumen] .lm-pp-projects-three__all {
-  position: relative;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: hidden;
-}
-
-/* the line she stands on is there before she is */
-[data-lumen] .lm-pp-projects-three::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: var(--lm-pp-sky-line);
-  block-size: 1px;
-  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 20% 80%, transparent);
-  opacity: 0.4;
-}
-
-/* her sentence and the ways stand over the sky */
-[data-lumen] [data-version="three"] .lm-pp-projects__head {
-  position: relative;
-  z-index: var(--lm-z-in);
-  pointer-events: none;
-}
-
-[data-lumen] [data-version="three"] .lm-pp-projects__head :is(button, input) {
-  pointer-events: auto;
-}
-
-[data-lumen] .lm-pp-projects-three__lines {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-  pointer-events: none;
-  animation: lm-pp-projects-comes 0.7s ease 0.45s backwards;
-}
-
-[data-lumen] .lm-pp-projects-three__lines path {
-  fill: none;
-  stroke: var(--lm-mt-cool);
-  stroke-width: 1;
-  opacity: 0.3;
-}
-
-[data-lumen] :is(.lm-pp-projects-three__part, .lm-pp-projects-three__name, .lm-pp-projects-three__project) {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  transition:
-    translate 0.85s var(--lm-home-ease),
-    opacity 0.4s,
-    visibility 0s;
-}
-
-[data-lumen] .lm-pp-projects-three__group[data-gone] > * {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    translate 0.85s var(--lm-home-ease),
-    opacity 0.35s,
-    visibility 0s 0.4s;
-}
-
-[data-lumen] .lm-pp-projects-three__part[data-takes] {
-  border-radius: 24px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-you) 22%, transparent), transparent);
-}
-
-[data-lumen] .lm-pp-projects-three__name {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  text-align: start;
-}
-
-[data-lumen] .lm-pp-projects-three__name b {
-  overflow: hidden;
-  font-size: var(--lm-fs-home-say);
-  font-weight: 470;
-  line-height: 1.2;
-  letter-spacing: -0.014em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--lm-mt-cool);
-  transition: color 0.2s;
-}
-
-[data-lumen] .lm-pp-projects-three__group[data-near] .lm-pp-projects-three__name b {
-  font-size: var(--lm-fs-home-thing);
-  color: var(--lm-mt-hot);
-}
-
-[data-lumen] .lm-pp-projects-three__name small {
-  flex: none;
-  font-size: var(--lm-fs-home-text);
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-pp-projects-three__name:is(:hover, :focus-visible) b {
-  color: var(--lm-mt-hot);
-}
-
-/* a star stands on its point, and its words beside it */
-[data-lumen] .lm-pp-projects-three__project {
-  --lm-pp-star: 38px;
-
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-inline-start: calc(var(--lm-pp-star) / -2);
-  text-align: start;
-}
-
-[data-lumen] .lm-pp-projects-three__star {
-  flex: none;
-  inline-size: var(--lm-pp-star);
-  block-size: var(--lm-pp-star);
-  overflow: visible;
-  opacity: var(--lm-pp-light);
-  transition: scale 0.25s var(--lm-home-ease);
-}
-
-[data-lumen] .lm-pp-projects-three__project:hover .lm-pp-projects-three__star {
-  scale: 1.16;
-}
-
-[data-lumen] .lm-pp-projects-three__star [data-state] {
-  fill: none;
-  stroke: var(--lm-mt-cool);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-[data-lumen] .lm-pp-projects-three__star [data-state="now"] {
-  stroke: var(--lm-mt-hot);
-  stroke-width: 2.8;
-}
-
-[data-lumen] .lm-pp-projects-three__star [data-state="ahead"] {
-  stroke-dasharray: 0.1 3.6;
-}
-
-[data-lumen] .lm-pp-projects-three__core {
-  r: 4.5px;
-  fill: var(--lm-mt-hot);
-  filter: drop-shadow(0 0 5px var(--lm-mt-cool));
-}
-
-[data-lumen] [data-life="waits"] .lm-pp-projects-three__core {
-  r: 7px;
-  fill: var(--lm-mt-you);
-  filter: drop-shadow(0 0 7px var(--lm-mt-you));
-}
-
-[data-lumen] [data-life="waits"] .lm-pp-projects-three__star {
-  opacity: 1;
-}
-
-[data-lumen] [data-life="waits"] .lm-pp-projects-three__star [data-state="now"] {
-  stroke: var(--lm-mt-you);
-}
-
-[data-lumen] [data-life="asleep"] .lm-pp-projects-three__core {
-  r: 3.6px;
-  fill: var(--lm-mt-cool);
-}
-
-/* what is over shines on, closed */
-[data-lumen] [data-life="over"] .lm-pp-projects-three__core {
-  r: 3px;
-  fill: var(--lm-mt-bg);
-  stroke: var(--lm-mt-cool);
-  stroke-width: 1.4;
-  filter: none;
-}
-
-[data-lumen] .lm-pp-projects-three__project:not([data-says]) {
-  --lm-pp-star: 27px;
-}
-
-[data-lumen] .lm-pp-projects-three__project:not([data-says], :hover) [data-state="ahead"] {
-  opacity: 0;
-}
-
-[data-lumen] .lm-pp-projects-three__words {
-  display: grid;
-  min-inline-size: 0;
-  max-inline-size: var(--lm-pp-wide);
-  line-height: 1.28;
-  animation: lm-pp-projects-comes 0.5s ease backwards;
-}
-
-[data-lumen] [data-says="name"] .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-[data-lumen] .lm-pp-projects-three__words .lm-pp-projects__name {
-  font-size: var(--lm-fs-home-value);
-  font-weight: 560;
+[data-lumen] .lm-pp-projects-two__project[data-at] .lm-pp-projects-two__stand {
   color: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-pp-projects-three__words > small {
-  font-size: var(--lm-fs-body);
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] [data-life="waits"] .lm-pp-projects-three__words > small {
-  color: var(--lm-mt-you);
-}
-
-[data-lumen] .lm-pp-projects-three__stand {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: var(--lm-fs-home-text);
-  color: var(--lm-mt-dim);
-}
-
-[data-lumen] .lm-pp-projects-three__project:is([data-life="waits"], [data-life="moves"])[data-says="all"] .lm-pp-projects__name {
-  font-size: var(--lm-fs-home-say);
-  font-weight: 500;
-  letter-spacing: -0.014em;
-}
-
-[data-lumen] .lm-pp-projects-three__project:is([data-life="waits"], [data-life="moves"])[data-says="all"] {
-  --lm-pp-star: 58px;
-
-  gap: 12px;
-}
-
-[data-lumen] .lm-pp-projects-three__project:is(:hover, :focus-visible) .lm-pp-projects__name {
-  color: var(--lm-mt-hot);
-}
-
-/* one that is only light says its name when the hand or the keyboard is on its kind, and the other kinds step back */
-[data-lumen] .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects-three__words {
-  padding-inline-end: 8px;
-  opacity: 0;
-  visibility: hidden;
-  text-shadow: 0 0 6px var(--lm-mt-bg), 0 0 12px var(--lm-mt-bg);
-  white-space: nowrap;
-  transition: opacity 0.2s;
-}
-
-[data-lumen] .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--lm-fs-body);
-  font-weight: 480;
-}
-
-[data-lumen] .lm-pp-projects-three__group:is(:hover, :has(:focus-visible)) .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects-three__words {
-  opacity: 1;
-  visibility: visible;
-}
-
-[data-lumen] .lm-pp-projects-three__group:is(:hover, :has(:focus-visible)) {
-  z-index: var(--lm-z-in);
-}
-
-/* where they stand close, what is said under a name goes beside it for as long */
-[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] > .lm-pp-projects-three__words {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6em;
-  max-inline-size: var(--lm-pp-free);
-}
-
-[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name {
-  flex: none;
-}
-
-[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name > small {
-  display: none;
-}
-
-[data-lumen] .lm-pp-projects-three__group {
+[data-lumen] .lm-pp-projects-two__group {
   position: relative;
   transition: opacity 0.25s;
 }
 
-[data-lumen] .lm-pp-projects-three:not([data-near]) .lm-pp-projects-three__all:has(.lm-pp-projects-three__group:hover, .lm-pp-projects-three__group :focus-visible) .lm-pp-projects-three__group:not(:hover, :has(:focus-visible)) {
-  opacity: 0.42;
+/* one kind is pointed at: what is said of the others steps back */
+[data-lumen] .lm-pp-projects-two__group[data-back] {
+  opacity: 0.4;
 }
 
-[data-lumen] .lm-pp-projects-three__ways {
+[data-lumen] .lm-pp-projects-two__ways {
   position: absolute;
   inset-block-start: calc(var(--lm-pp-sky-line) + 5px);
   inset-inline: var(--lm-pp-edge);
@@ -1455,14 +1646,18 @@
   font-size: var(--lm-fs-home-text);
 }
 
-[data-lumen] .lm-pp-projects-three__ways button {
+[data-lumen] .lm-pp-projects-two__ways button {
   padding: 5px 0;
   color: var(--lm-mt-dim);
   transition: color 0.2s;
 }
 
-[data-lumen] .lm-pp-projects-three__ways button:hover {
+[data-lumen] .lm-pp-projects-two__ways button:hover {
   color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-two[data-means] {
+  cursor: pointer;
 }
 
 /* her hair flies to the left whichever way the page is read, so she stands there */
@@ -2126,11 +2321,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-pp[data-lm-pp="projects"],
-  [data-lumen] :is(.lm-pp-projects-talk, .lm-pp-projects-talk__one, .lm-pp-projects-talk__answers article, .lm-pp-projects-one__rows > li, .lm-pp-projects-two__shelf, .lm-pp-projects-three__lines, .lm-pp-projects-three__words) {
+  [data-lumen] :is(.lm-pp-projects-talk, .lm-pp-projects-talk__one, .lm-pp-projects-talk__answers article, .lm-pp-projects-one__rows > li, .lm-pp-projects-one__strands, .lm-pp-projects-one__head, .lm-pp-projects-two__leaders, .lm-pp-projects-two__words, .lm-pp-projects-two__star circle) {
     animation: none;
   }
 
-  [data-lumen] :is(.lm-pp-projects__all, .lm-pp-projects__deed, .lm-pp-projects__begin, .lm-pp-projects-two__stage > span, .lm-pp-projects-two__words, .lm-pp-projects-three__group, .lm-pp-projects-three__words, .lm-pp-projects-three__star, .lm-pp-projects-three__part, .lm-pp-projects-three__name, .lm-pp-projects-three__project) {
+  [data-lumen] :is(.lm-pp-projects__all, .lm-pp-projects__deed, .lm-pp-projects__begin, .lm-pp-projects-one__strands :is(g, path), .lm-pp-projects-one__way, .lm-pp-projects-one__head, .lm-pp-projects-one__head > i, .lm-pp-projects-one__kind b, .lm-pp-projects-two__group, .lm-pp-projects-two__ground svg, .lm-pp-projects-two__lines :is(g, path), .lm-pp-projects-two__star, .lm-pp-projects-two__name, .lm-pp-projects-two__project) {
     transition: none;
   }
 }

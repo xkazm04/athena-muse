@@ -21,7 +21,6 @@ import { askIn, type Said, useSaid } from "./ask";
 import { giveBack, putRoad, putUnder, readAnew, useFixing } from "./fix";
 import { flyFrom, type Places, placesIn } from "./fly";
 import { cleanSteps, firstAsks, type Item, type Last, lastTalk, nowAt } from "./model";
-import { hueOf } from "./hue";
 import { askWord, groupWord, lifeWord, openWord, standWord, whenWord } from "./words";
 
 /** So much of what happened, and of what comes. */
@@ -35,7 +34,6 @@ interface TalkProps {
   view: HomeView | null;
   now: number;
   mirror: boolean;
-  portrait?: ReactNode;
   /** She stands there herself, on the road. */
   seated?: boolean;
   /** How far down the road lies, for who stands on it. */
@@ -44,7 +42,7 @@ interface TalkProps {
   onStep?: (by: 1 | -1) => void;
 }
 
-export function Talk({ item, from, view, now, mirror, portrait, seated, onLine, onBack, onStep }: TalkProps) {
+export function Talk({ item, from, view, now, mirror, seated, onLine, onBack, onStep }: TalkProps) {
   const ref = useRef<HTMLElement>(null);
   const said = useSaid((s) => s.by[item.id] ?? NOTHING);
   const problem = useFixing((s) => (s.problem?.id === item.id ? s.problem : null));
@@ -123,11 +121,6 @@ export function Talk({ item, from, view, now, mirror, portrait, seated, onLine, 
       <div key={item.id} className="lm-pp-projects-talk__one" data-room={talks ? "" : undefined}>
         <header ref={above} className="lm-pp-projects-talk__above">
           {seated ? <div className="lm-pp-projects-talk__portrait" /> : null}
-          {portrait ? (
-            <div className="lm-pp-projects-talk__portrait" data-flies="portrait" aria-hidden="true" {...hueOf(item)}>
-              {portrait}
-            </div>
-          ) : null}
           <div className="lm-pp-projects-talk__hers">
             <Facts item={item} now={now} fixes={fixes === "kind"} talks={talks} onFix={() => setFixes(fixes === "kind" ? null : "kind")}>
               {said.length && !fixes ? (

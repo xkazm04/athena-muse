@@ -1,8 +1,8 @@
-// What the three versions of the page share (ADR NEXT-sp): its frame with her sentence, finding by typing and the way to
+// What the versions of the page share (ADR NEXT-sp): its frame with her sentence, finding by typing and the way to
 // something new, a project's name and its road, how one is carried to another group, and the talk that opens over it.
 // How the projects stand on the page is each version's own.
 
-import { createContext, type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, type MutableRefObject, type ReactNode, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { finder } from "../../../lib/find";
 import type { ReadingStep } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
@@ -19,6 +19,7 @@ import { askIn } from "./ask";
 import { putUnder, takeBack, useFixing } from "./fix";
 import { flyFrom, placesIn, type Places } from "./fly";
 import { type Group, groupsOf, inOrder, type Item, itemOf, nextTo, type Sum, sumOf } from "./model";
+import { isWay, type Way } from "./marks";
 import { Talk } from "./Talk";
 import { roadWord, sumWord } from "./words";
 
@@ -30,8 +31,8 @@ export interface Board {
   /** All of them, whatever is looked for. */
   all: Item[];
   sum: Sum;
-  /** Something is looked for: only what matches is in the groups, and none of it lies folded. */
-  finds: boolean;
+  /** What fits what is looked for; null while nothing is. The page lights these, and the others step back. */
+  lit: ReadonlySet<string> | null;
   now: number;
   w: number;
   h: number;
@@ -42,9 +43,11 @@ export interface Board {
   /** The one that is open, and how far down its road lies, in px; 0 while it is not laid out. */
   opened: string | null;
   line: number;
+  /** Goes to the nearest project in a direction; the version that shows them says how. */
+  arrows: MutableRefObject<((way: Way) => void) | null>;
 }
 
-export type Version = "one" | "two" | "three";
+export type Version = "one" | "two";
 
 export function useWindow(): { w: number; h: number } {
   const read = () => ({ w: window.innerWidth, h: window.innerHeight });
@@ -62,18 +65,15 @@ const LETTER = /^[\p{L}\p{N}]$/u;
 export interface PortfolioProps {
   version: Version;
   children: (board: Board) => ReactNode;
-  /** What of it stands beside its name in the talk. */
-  portrait?: (item: Item) => ReactNode;
   /** Something of the version's own under everything: her seat. */
   ground?: (board: Board) => ReactNode;
-  /** The version's own keys, while no talk is open; and what Escape does then, true when it did something. */
-  keys?: (e: KeyboardEvent, board: Board) => boolean;
-  back?: () => boolean;
+  /** What Escape does while no talk is open. */
+  back?: () => void;
   /** She stands on the page, so the corner that reads Home's day is not there. */
   follows?: boolean;
 }
 
-export function Portfolio({ version, children, portrait, ground, keys, back, follows }: PortfolioProps) {
+export function Portfolio({ version, children, ground, back, follows }: PortfolioProps) {
   const spaces = useMain((s) => s.spaces);
   const load = useMain((s) => s.spacesLoad);
   const view = useHome((s) => s.view);
@@ -95,8 +95,9 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
     const finds = findable ? finder(asked) : null;
     return finds ? all.filter((i) => finds(i.space)) : null;
   }, [all, asked, findable]);
-  const groups = useMemo(() => groupsOf(shown ?? all), [shown, all]);
-  const order = useMemo(() => inOrder(groups), [groups]);
+  const lit = useMemo(() => shown && new Set(shown.map((i) => i.id)), [shown]);
+  const groups = useMemo(() => groupsOf(all), [all]);
+  const order = useMemo(() => (lit ? inOrder(groups).filter((i) => lit.has(i.id)) : inOrder(groups)), [groups, lit]);
   const item = opened ? all.find((i) => i.id === opened.id) : undefined;
 
   const open = useCallback((id: string, from?: Element | null) => setOpened({ id, from: placesIn(from) }), []);
@@ -120,7 +121,8 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
     if (next) setOpened({ id: next.id, from: new Map() });
   };
 
-  const board: Board = { groups, all, sum: useMemo(() => sumOf(all), [all]), finds: shown !== null, now, w, h, mirror, open, opened: item?.id ?? null, line: item ? line : 0 };
+  const arrows = useRef<((way: Way) => void) | null>(null);
+  const board: Board = { groups, all, sum: useMemo(() => sumOf(all), [all]), lit, now, w, h, mirror, open, opened: item?.id ?? null, line: item ? line : 0, arrows };
   useKeyHandler((e) => {
     if (useSheet.getState().open) return false;
     if (item) {
@@ -128,7 +130,7 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
       if (LETTER.test(e.key)) return writeAsk(e.key), true;
       return false;
     }
-    if (keys?.(e, board)) return true;
+    if (isWay(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey && arrows.current) return arrows.current(e.key), true;
     if (!findable || !LETTER.test(e.key)) return false;
     setQuery((q) => q + e.key);
     find.current?.focus();
@@ -172,7 +174,7 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
         <Carry.Provider value={carry}>
           <div className="lm-pp-projects__all">
             <header className="lm-pp-projects__head">
-              <Say board={board} found={shown?.length ?? null} />
+              <Say board={board} found={shown?.length ?? null} onClear={() => setQuery("")} />
               <div className="lm-pp-projects__tools">
                 {findable ? (
                   <span className="lm-pp-projects__find">
@@ -200,22 +202,13 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
                 <Begin />
               </div>
             </header>
-            {shown && !shown.length ? (
-              <p className="lm-pp-projects__nothing">
-                {t("pp.projects.find.none")}{" "}
-                <button type="button" onClick={() => setQuery("")}>
-                  {t("pp.projects.find.clear")}
-                </button>
-              </p>
-            ) : (
-              children(board)
-            )}
+            {children(board)}
           </div>
         </Carry.Provider>
       ) : (
         <Empty load={load} />
       )}
-      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} portrait={portrait?.(item)} seated={version === "three"} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
+      {item ? <Talk item={item} from={opened!.from} view={view} now={now} mirror={mirror} seated={version === "two"} onLine={setLine} onBack={close} onStep={order.length > 1 ? step : undefined} /> : null}
       {carried ? (
         <span className="lm-pp-projects__carried" style={{ left: carried.x, top: carried.y }} aria-hidden="true">
           <b>{carried.name}</b>
@@ -227,7 +220,7 @@ export function Portfolio({ version, children, portrait, ground, keys, back, fol
 }
 
 /** What she says of all of them, and the one thing that matters now. */
-function Say({ board, found }: { board: Board; found: number | null }) {
+function Say({ board, found, onClear }: { board: Board; found: number | null; onClear: () => void }) {
   const view = useHome((s) => s.view);
   const spaces = useMain((s) => s.spaces);
   const moved = useFixing((s) => s.moved);
@@ -239,7 +232,7 @@ function Say({ board, found }: { board: Board; found: number | null }) {
   return (
     <div className="lm-pp-projects__say">
       <p className="lm-pp-projects__sum" role="status">
-        {found === null ? sumWord(board.sum) : t("pp.projects.find.found", { n: found })}
+        {found === null ? sumWord(board.sum) : found ? t("pp.projects.find.found", { n: found }) : t("pp.projects.find.none")}
       </p>
       {problem && !board.opened ? (
         <p className="lm-pp-projects__refused" role="alert">
@@ -251,6 +244,12 @@ function Say({ board, found }: { board: Board; found: number | null }) {
           {t("pp.projects.kind.moved", { name: went.name, kind: moved.to })}{" "}
           <button type="button" onClick={() => void takeBack()}>
             {t("pp.projects.kind.back")}
+          </button>
+        </p>
+      ) : found === 0 ? (
+        <p className="lm-pp-projects__moved">
+          <button type="button" onClick={onClear}>
+            {t("pp.projects.find.clear")}
           </button>
         </p>
       ) : of && first && found === null ? (

@@ -11,7 +11,7 @@ export type ProtoKind = New | "now";
 
 /** Devices and Monitoring had no page of their own before. */
 export const KINDS: Record<ProtoPage, readonly ProtoKind[]> = {
-  projects: ["one", "two", "three", "now"],
+  projects: ["one", "two", "now"],
   book: ["one", "two", "three", "now"],
   devices: ["one", "two", "three"],
   monitoring: ["one", "two", "three"],
