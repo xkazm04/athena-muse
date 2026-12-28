@@ -16,6 +16,7 @@ from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.contracts import RecordKind
 from athena.needs import lifecycle
+from athena.portfolio import store as readings
 from athena.standing import since
 from athena.store import Store
 from athena.usage.params import Params
@@ -51,6 +52,28 @@ def test_the_list_reads_what_is_over_through_no_table(daemon: Daemon) -> None:
     plans = [plan(daemon, sql) for sql in seen]
     for index in ("routine_runs_news", "records_open", "turns_last", "lab_rounds_worked"):
         assert any(index in p for p in plans), (index, plans)
+
+
+def test_the_list_with_her_readings_takes_as_many_reads_for_500_projects_as_for_one(
+    client: TestClient, daemon: Daemon
+) -> None:
+    def add(names: range) -> None:
+        with daemon.store.tx():
+            for n in names:
+                space_id = daemon.spaces.create({"name": f"P{n}", "brief": "One."})["id"]
+                readings.put_reading(daemon.store, space_id, f"Kind {n % 8}", "It stands.", [])
+
+    def reads(path: str) -> int:
+        client.get(path)  # what is read once in a process is read
+        with said(daemon) as seen:
+            assert client.get(path).status_code == 200
+        return len(seen)
+
+    add(range(1))
+    few = [reads("/spaces"), reads("/categories")]
+    add(range(1, 500))
+    assert [reads("/spaces"), reads("/categories")] == few
+    assert all("reading" in s for s in client.get("/spaces").json()["spaces"])
 
 
 def test_a_body_that_is_no_json_stops_neither_a_write_nor_the_opening(tmp_path: Path) -> None:

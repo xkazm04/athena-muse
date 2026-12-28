@@ -2661,8 +2661,10 @@ export interface AloneItem {
   kind: AloneKind;
   /** when it ended, or began while it still goes on (ISO 8601 UTC) */
   at: string;
-  /** in plain words, in the person's language */
+  /** in plain words */
   what: string;
+  /** the same in the app's language, where the app wrote it */
+  what_code?: Phrase;
   /** what had her do it: a schedule's name, a goal; omitted when nothing says it */
   why?: string;
   /** omitted for what belongs to no project */
@@ -8156,7 +8158,9 @@ export type AppEventType =
   // a page of her own (wave 1)
   | "page_changed"
   | "fill_changed"
-  | "consult_changed";
+  | "consult_changed"
+  /** ADR NEXT-sp */
+  | "journal_changed";
 
 /** One run of a schedule that found something new or saw a figure change: told once, by the run. */
 export interface FindsNotice {
@@ -8208,6 +8212,8 @@ export interface FindsNotice {
  * fill_changed: `space_id`, `fill_state` (what is being put into the page moved: read it again).
  * consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
  * person took or left what it offered: read it again).
+ * journal_changed: nothing more (a page of her journal was written or taken away, or is shown no more or
+ * again because something it was made of was forgotten or put back: read `/journal` again).
  */
 export interface AppEvent {
   type: AppEventType;

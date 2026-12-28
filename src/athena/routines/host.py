@@ -378,6 +378,8 @@ class Host:
         if quiet and run["outcome"] == "skipped" and self._repeats(routine, run):
             return run, False
         kept = cast("dict[str, Any]", run)
+        if not quiet:
+            kept["asked"] = True  # so it is not told as something she did on her own (`portfolio.alone`)
         news = int(kept.get("new", 0)) + int(kept.get("changed", 0))
         written = routines.write_run(run)
         forget_kept(run)

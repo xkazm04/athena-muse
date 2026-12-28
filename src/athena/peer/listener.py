@@ -460,6 +460,10 @@ class PeerHost:
         #: whether that conversation was opened recently enough to keep the listener up.
         self.setup_phase: Callable[[], str | None] = lambda: None
         self.listen_for_setup: Callable[[], bool] = lambda: False
+        #: Set there too: the `setup` of ``GET /devices``.
+        self.setup_view: Callable[[], dict[str, Any] | None] = lambda: None
+        #: Looked at on every tick, for what changes by itself: each publishes what it saw change.
+        self.on_tick: list[Callable[[], None]] = []
         #: Set by :mod:`athena.people.delivery` (ADR 0066): whether this daemon waits on envelopes from
         #: people it shares a project with over the overlay (an invitation out, a yes waiting for its
         #: welcome, or a member in a shared project who has an address).
@@ -668,6 +672,8 @@ class PeerHost:
         if changed:
             self.publish("peer.changed", peer_id=None)
         self.reconcile()
+        for look in self.on_tick:
+            look()
 
     def close(self) -> None:
         self._stop.set()

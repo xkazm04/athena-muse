@@ -104,10 +104,10 @@ def test_another_program_is_shown_its_figures_until_the_person_chose_less(daemon
 
 def test_the_partner_looks_at_them(daemon: Daemon, space: str) -> None:
     summary = daemon.spaces.get(space)
-    assert "firing Bowls" in looks._records(daemon, summary).result
+    assert "firing Bowls" in looks.kept(daemon, summary).result
     assert "3 too many" in looks._report(daemon, summary).result
     other = daemon.spaces.get(daemon.spaces.create({"name": "Another"})["id"])
-    assert "keeps no records" in looks._records(daemon, other).result
+    assert "keeps no records" in looks.kept(daemon, other).result
 
 
 def test_a_delivery_says_what_the_page_answers(daemon: Daemon, space: str) -> None:

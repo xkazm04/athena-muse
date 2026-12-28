@@ -33,6 +33,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from athena.codes import (
+    alone,
     cards,
     character,
     common,
@@ -40,6 +41,7 @@ from athena.codes import (
     data,
     detail,
     develop,
+    devices,
     engines,
     files,
     fill,
@@ -48,6 +50,7 @@ from athena.codes import (
     openwork,
     own,
     partner,
+    portfolio,
     reads,
     refusals,
     report,
@@ -89,6 +92,9 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "fill": fill.CODES,  # how filling a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
+    "alone": alone.CODES,  # what she did on her own
+    "portfolio": portfolio.CODES,  # why a project was not read or a day not written
+    "devices": devices.CODES,  # why setting up the devices came to a stop
 }
 
 
