@@ -34,5 +34,10 @@ handed over, and changed by words.
 - A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
 - The window's parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version
   is shown, `PageView.records` carries the records for the plain view; a page of hers is given them by its frame.
+- `pages/CAN.md` is the one text of what a page can do today. The interview, the writer and the box under a page are told
+  it (`pages/can.py`), and it changes in the commit that changes what a page can do.
+- `tests/test_pages_packages.py` holds, for each part still to be built, the sentence it is built for, as a test that
+  fails today. Whoever builds the part takes the mark off. `tests/test_pages_seam.py` keeps a turn's instructions and
+  tools free of all of it.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.

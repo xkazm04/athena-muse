@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2190
+    "files": 2194
   },
   "groups": [
     {
@@ -924,8 +924,10 @@
         "src/athena/own/figures.py",
         "src/athena/own/kinds.py",
         "src/athena/own/workdays.py",
+        "src/athena/pages/CAN.md",
         "src/athena/pages/__init__.py",
         "src/athena/pages/bodies.py",
+        "src/athena/pages/can.py",
         "src/athena/pages/carry.py",
         "src/athena/pages/change.py",
         "src/athena/pages/compose.py",
@@ -1057,8 +1059,10 @@
         "tests/pages_kit.py",
         "tests/test_pages_call.py",
         "tests/test_pages_contract.py",
+        "tests/test_pages_packages.py",
         "tests/test_pages_routes.py",
         "tests/test_pages_rules.py",
+        "tests/test_pages_seam.py",
         "tests/test_pages_tables.py"
       ],
       "entry_points": [
