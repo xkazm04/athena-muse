@@ -4,6 +4,7 @@ what is carried on, and that every step can be taken back."""
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -15,7 +16,8 @@ from athena.contracts import PageSaid
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.errors import ApiError
 from athena.own import kinds
-from athena.pages import change, run, store, versions
+from athena.pages import box, carry, change, run, store, versions
+from athena.usage.params import Params
 from fill_kit import TALK, made
 from own_kit import DAY, held, on, put
 from pages_kit import Fake, project, surfaces
@@ -304,3 +306,133 @@ def test_the_persons_own_hand_is_never_asked(client: TestClient, daemon: Daemon)
     act = {"n": 0, "put": [{"kind": "person", "key": "ben", "fields": {"paid": True}}]}
     assert client.post(f"/spaces/{space}/page/act", json=act).json()["change"]
     assert held(daemon, space)["person:ben"]["paid"] is True
+
+
+# --- carried on from an entry ----------------------------------------------------------------------------
+
+
+def enter(client: TestClient, space: str, **fields: Any) -> int:
+    row = {"kind": "person", "key": "ben", "fields": fields}
+    return int(client.post(f"/spaces/{space}/page/act", json={"n": 0, "put": [row]}).json()["change"])
+
+
+MOVED = {
+    "say": "I also gave the chairs to Ben.",
+    "records": [
+        {"kind": "step", "key": "chairs", "who": "ben"},
+        {"kind": "step", "key": "ask", "what": "Ask Ben about nuts", "assumed": True},
+    ],
+}
+
+
+def test_an_entry_is_carried_on_and_undo_takes_her_part_first(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    before = held(daemon, space)
+    line, says.answers = enter(client, space, note="brings the chairs"), [MOVED]
+    entered = held(daemon, space)
+    out = client.post(f"/spaces/{space}/page/carry", json={"changes": [line]}).json()
+    assert (out["say"], surfaces(daemon)) == (MOVED["say"], ["page_carry"])
+    assert "brings the chairs" in says.sent[0][1]
+    now = {f"{r['kind']}:{r['key']}": r for r in kinds.records(daemon, space)}
+    assert now["step:chairs"]["fields"]["who"] == "ben"
+    assert "what" in now["step:chairs"]["guessed"]  # a draft she only moved is a draft still
+    assert "what" in now["step:ask"]["guessed"]
+    store.undo(daemon, space, out["change"])
+    assert held(daemon, space) == entered
+    says.answers = [MOVED, MOVED]
+    again = enter(client, space, note="brings ten chairs")
+    out = client.post(f"/spaces/{space}/page/carry", json={"changes": [again]}).json()
+    assert "change" not in out and "they took it back: step:" in says.sent[-1][1]
+    assert held(daemon, space)["step:chairs"] == entered["step:chairs"]
+    store.undo(daemon, space, again)
+    store.undo(daemon, space, line)
+    assert held(daemon, space) == before
+
+
+def test_taking_the_entry_back_takes_what_was_carried_on(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    before = held(daemon, space)
+    line, says.answers = enter(client, space, note="brings the chairs"), [MOVED]
+    carry.carry(daemon, space, [line])
+    store.undo(daemon, space, line)
+    assert held(daemon, space) == before
+
+
+def test_what_the_person_puts_in_meanwhile_stands_and_an_undone_entry_carries_nothing(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    line, says.answers = enter(client, space, note="brings the chairs"), [MOVED]
+    says.before = lambda: put(daemon, space, "step:chairs", {"who": "anna"}) and None
+    carry.carry(daemon, space, [line])
+    assert held(daemon, space)["step:chairs"]["who"] == "anna"
+    line, says.answers = enter(client, space, note="not the chairs"), [MOVED]
+    says.before = lambda: store.undo(daemon, space, line) and None
+    stood = held(daemon, space)
+    assert "change" not in carry.carry(daemon, space, [line])
+    assert held(daemon, space)["step:chairs"] == stood["step:chairs"]
+    asked = len(says.sent)
+    assert "change" not in carry.carry(daemon, space, [line]) and len(says.sent) == asked
+
+
+def test_nothing_else_changes_and_a_field_that_keeps_somebody_safe_is_left(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    line, stood = enter(client, space, note="ate a nut"), held(daemon, space)
+    says.answers = [{}]
+    assert "change" not in carry.carry(daemon, space, [line])
+    other = {"say": "Clara may eat all.", "records": [{"kind": "person", "key": "clara", "nuts": "nothing"}]}
+    put(daemon, space, "person:clara", {"name": "Clara", "nuts": "nuts"})
+    line = enter(client, space, note="ate two nuts")
+    stood, says.answers = held(daemon, space), [other, other]
+    assert "change" not in carry.carry(daemon, space, [line])
+    assert "keeps somebody safe" in says.sent[-1][1] and held(daemon, space) == stood
+
+
+def test_with_ask_first_what_an_entry_changes_waits_and_goes_with_the_entry(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = asks(daemon)
+    line, says.answers = enter(client, space, note="brings the chairs"), [MOVED]
+    stood = held(daemon, space)
+    waits = carry.carry(daemon, space, [line])["proposal"]
+    assert held(daemon, space) == stood and len(waits["parts"]) == 2
+    one = waits["parts"][0]["id"]
+    done = client.post(
+        f"/spaces/{space}/page/proposal", json={"id": waits["id"], "take": [one], "leave": []}
+    ).json()
+    [mine] = [c for c in versions.changes(daemon, space) if c["n"] == done["change"]]
+    assert mine["of"] == [line]
+    store.undo(daemon, space, line)
+    every = [p["id"] for p in done["proposal"]["parts"]]
+    client.post(f"/spaces/{space}/page/proposal", json={"id": waits["id"], "take": every, "leave": []})
+    assert "proposal" not in store.view(daemon, space) and "step:ask" not in held(daemon, space)
+
+
+def test_carrying_on_can_be_switched_off(client: TestClient, daemon: Daemon, says: Says) -> None:
+    space = workshop(daemon)
+    line = enter(client, space, note="brings the chairs")
+    Params(daemon.settings).set("page_carry", False)
+    assert "change" not in carry.carry(daemon, space, [line]) and not says.sent
+    assert "carry_ms" not in store.view(daemon, space)
+
+
+def test_a_sentence_waits_for_what_goes_on_behind_an_entry(daemon: Daemon) -> None:
+    space, order = workshop(daemon), list[str]()
+
+    def sentence() -> None:
+        with box.one(daemon, space):
+            order.append("sentence")
+
+    with box.one(daemon, space, quiet=True):
+        typed = threading.Thread(target=sentence)
+        typed.start()
+        typed.join(0.1)
+        order.append("entry")
+    typed.join(5)
+    assert order == ["entry", "sentence"]

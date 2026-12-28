@@ -60,8 +60,8 @@ def say(daemon: Daemon, space_id: str, words: str, about: list[str]) -> PageSaid
 # --- what every call of the box shares -------------------------------------------------------------------
 
 
-def call(daemon: Daemon, space_id: str) -> Call:
-    limits = CallLimits(timeout_s=CALL_S)
+def call(daemon: Daemon, space_id: str, most_s: float = CALL_S) -> Call:
+    limits = CallLimits(timeout_s=most_s)
     return Call(daemon, space_id, run.engine_for(daemon, space_id), Budget(space_id), limits)
 
 

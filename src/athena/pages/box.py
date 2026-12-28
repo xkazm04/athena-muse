@@ -36,6 +36,7 @@ class Held(TypedDict):
 
     shown: PageProposal
     parts: dict[str, Any]
+    of: NotRequired[list[int]]  # the entries it was carried on from
 
 
 class Body(TypedDict):
@@ -92,21 +93,25 @@ def told(daemon: Daemon, space_id: str, view: PageView) -> None:
 
 # --- one sentence at a time ------------------------------------------------------------------------------
 
-#: The projects in which a sentence or an entry is being read now, by daemon.
-_reads: set[tuple[int, str]] = set()
-_lock = threading.Lock()
+#: The projects in which a sentence or an entry is being read now: whether quietly, behind an entry.
+_reads: dict[tuple[int, str], bool] = {}
+_free = threading.Condition()
 
 
 @contextmanager
-def one(daemon: Daemon, space_id: str) -> Iterator[None]:
-    """Held while she reads what was typed or entered: a second one waits in the box, with its words."""
+def one(daemon: Daemon, space_id: str, *, quiet: bool = False) -> Iterator[None]:
+    """Held while she reads what was typed or entered: a second one waits in the box, with its words. `quiet`:
+    behind an entry, where nobody sees her at work; a sentence waits for that instead of being refused."""
     key = (id(daemon.store), space_id)
-    with _lock:
+    with _free:
+        while not quiet and _reads.get(key):
+            _free.wait()
         if key in _reads:
             raise ApiError("space_busy", said("own.say.busy"))
-        _reads.add(key)
+        _reads[key] = quiet
     try:
         yield
     finally:
-        with _lock:
-            _reads.discard(key)
+        with _free:
+            del _reads[key]
+            _free.notify_all()

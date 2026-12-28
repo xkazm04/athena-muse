@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { PageProposal, PageSaid, PageView } from "../../lib/contract";
+import type { PageCarried, PageProposal, PageSaid, PageView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { setLocale } from "../locale/t";
 import { useStageHooks } from "../shell/state";
@@ -115,5 +115,46 @@ describe("what she would change", () => {
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Leave all" })));
     expect(api.answerPageProposal).toHaveBeenLastCalledWith("sp_1", { id: "prp_1", take: [], leave: ["p1", "p2"] });
     expect(onView).toHaveBeenLastCalledWith(expect.not.objectContaining({ proposal: expect.anything() }));
+  });
+});
+
+describe("an entry", () => {
+  const carried = (more: Partial<PageCarried> = {}): PageCarried => ({ rows: [], removed: [], figures: [], lists: [], passed: [], ...more });
+  const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("is carried on once they have stopped, with the ones before it, and one line says so with its Undo", async () => {
+    const carry = vi.spyOn(api, "carryOnPage").mockResolvedValue(carried({ change: 6, say: "I also moved the advice day." }));
+    const at = { view: { ...view, carry_ms: 2500 } };
+    const { rerender } = render(draw(at));
+    rerender(draw({ ...at, entered: 4 }));
+    await later(2000);
+    rerender(draw({ ...at, entered: 5 }));
+    await later(2000);
+    fireEvent.keyDown(window, { key: "a" }); // somebody types
+    await later(2000);
+    expect(carry).not.toHaveBeenCalled();
+    await later(600);
+    expect(carry).toHaveBeenCalledExactlyOnceWith("sp_1", [4, 5]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("I also moved the advice day.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledWith(6);
+  });
+  it("that was taken back, or switched off, is not carried on, and what fails says nothing", async () => {
+    const carry = vi.spyOn(api, "carryOnPage").mockRejectedValue(new DaemonError(503, "engine_unavailable", "No internet."));
+    const at = { view: { ...view, carry_ms: 2500 } };
+    const { rerender } = render(draw(at));
+    rerender(draw({ ...at, entered: 4 }));
+    rerender(draw({ ...at, entered: 4, undone: 4 }));
+    await later(5000);
+    rerender(draw({ entered: 7 }));
+    await later(5000);
+    expect(carry).not.toHaveBeenCalled();
+    rerender(draw({ ...at, entered: 8 }));
+    await later(5000);
+    expect(carry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("No internet.")).toBeNull();
   });
 });

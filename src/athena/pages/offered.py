@@ -38,10 +38,17 @@ def same_words(words: str) -> str:
 
 
 def lay_out(
-    daemon: Daemon, space_id: str, now: Base, plan: Plan, after: Laid, words: str, sentence: str
+    daemon: Daemon,
+    space_id: str,
+    now: Base,
+    plan: Plan,
+    after: Laid,
+    words: str,
+    sentence: str,
+    of: Sequence[int] = (),
 ) -> PageProposal | None:
     """Shows the plan in parts in place of what waited before. None when all of it was left for the same
-    words already, or stands so."""
+    words already, or stands so. `of`: the entries it was carried on from."""
     parts, raws = _parts(now, plan, after)
     with daemon.store.tx():
         held = box.get(daemon, space_id)
@@ -58,6 +65,8 @@ def lay_out(
             "parts": parts,
         }
         held.body["waits"] = {"shown": shown, "parts": {p["id"]: raws[p["id"]] for p in parts}}
+        if of:
+            held.body["waits"]["of"] = list(of)
         box.put(daemon, space_id, held)
     return shown
 
@@ -203,7 +212,9 @@ def answered(daemon: Daemon, space_id: str, body: PageProposalBody) -> PageSaid:
         waits = held.body.get("waits")
         if waits is None or waits["shown"]["id"] != body["id"]:
             raise ApiError("unknown_ref", said("own.say.over"), 409)
-        shown, raws = waits["shown"], waits["parts"]
+        shown, raws, of = waits["shown"], waits["parts"], waits.get("of", [])
+        if laying.undone(daemon, space_id, of):  # the entry it was carried on from was taken back
+            body = {"id": body["id"], "take": [], "leave": []}
         every = {p["id"]: p for p in shown["parts"]}
         if not set(body["take"]) | set(body["leave"]) <= set(every):
             raise ApiError("bad_request", "take and leave name parts of what waits")
@@ -215,7 +226,7 @@ def answered(daemon: Daemon, space_id: str, body: PageProposalBody) -> PageSaid:
             held.body["left"].append({"words": same_words(shown["words"]), "sign": _sign(every[one])})
         now = laying.base(daemon, space_id)
         take = {i for i in take if _stands(raws[i], now)}
-        out = _write(daemon, space_id, shown, [raws[i] for i in every if i in take], now)
+        out = _write(daemon, space_id, shown, [raws[i] for i in every if i in take], now, of)
         after = laying.base(daemon, space_id)
         rest = [p for p in shown["parts"] if p["id"] in kept_ids - take and _stands(raws[p["id"]], after)]
         rest = [_freed(p, take) for p in rest]
@@ -261,7 +272,9 @@ def _stands(raw: Raw, now: Base) -> bool:
     return all(v == fields.get(f) for f, v in raw["before"].items())
 
 
-def _write(daemon: Daemon, space_id: str, shown: PageProposal, raws: Sequence[Raw], now: Base) -> PageSaid:
+def _write(
+    daemon: Daemon, space_id: str, shown: PageProposal, raws: Sequence[Raw], now: Base, of: Sequence[int]
+) -> PageSaid:
     plan = Plan(
         told=[r["told"] for r in raws if "told" in r],
         drafts=[r["drafts"] for r in raws if "drafts" in r],
@@ -271,7 +284,7 @@ def _write(daemon: Daemon, space_id: str, shown: PageProposal, raws: Sequence[Ra
     if plan.empty:
         figures = laying.unmoved(now)
     else:
-        figures = laying.lay(daemon, space_id, plan, now.promise, shown["words"] or shown["say"])
+        figures = laying.lay(daemon, space_id, plan, now.promise, shown["words"] or shown["say"], of)
     return answer(daemon, space_id, figures, "told" if figures.line else "asked", "", now)
 
 

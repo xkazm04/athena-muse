@@ -84,5 +84,10 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
 - Shown first, the same change is laid out in parts (`pages/offered.py`, `POST /spaces/{id}/page/proposal`): each is taken or left, a
   part takes with it what it needs, one whose record changed since goes by itself, and what was left is not shown again for
   the same words.
+- What the person enters by hand is carried on (`pages/carry.py`, `CARRY.md`, surface `page_carry`): 2.5 seconds after the last
+  entry (`page_carry_quiet_ms`) one short call says what else it changes, as a line of its own that names the entries it came
+  from. Undo takes hers first, then the entry; taking the entry back takes hers too. What they took back from her she leaves
+  alone until they had it in hand again. A sentence waits for this call; an entry waits for a sentence. With `ask first` it is laid out in
+  parts. The switch is `page_carry`.
 - She is shown at most 60 records of a kind whole, the ones named or pointed at first; of a record from outside only its
   key and which fields are filled.

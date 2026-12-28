@@ -14,6 +14,7 @@ import { useAskBeside, useAskHandler } from "../shell/api";
 import { Icon } from "../shell/parts";
 import { WayButtons } from "../shell/Way";
 import type { PointedRef } from "../shell/types";
+import { useCarrying } from "./carrying";
 import { herWords, partWords } from "./hers";
 
 export interface SayProps {
@@ -27,8 +28,10 @@ export interface SayProps {
   /** One press on what she advised, by the person's own hand. Rejects with why it was not kept. */
   onTake: (offer: PageOffer, sure: boolean) => Promise<unknown>;
   onUndo: (line: number) => void;
-  /** Another one: the person did something on the page, and what stands here has had its time. */
-  step?: number;
+  /** The line of what the person entered last: what stands here has had its time, and the entry is carried on. */
+  entered?: number;
+  /** The line that was taken back last. */
+  undone?: number;
 }
 
 const SAYS: Record<ChangeWay, MessageKey> = { do: "say.way.do.says", ask: "say.way.ask.says" };
@@ -41,7 +44,7 @@ type Now =
   | { what: "why"; words: string }
   | { what: "said"; words: string; line?: number; offers: PageOffer[]; asks?: PageOffer };
 
-export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, step }) => {
+export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, onTake, onUndo, entered, undone }) => {
   const [now, setNow] = useState<Now | null>(null);
   const [busy, setBusy] = useState(false);
   const reads = useRef(false), last = useRef(view);
@@ -62,15 +65,32 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
     delete next.proposal;
     onView(proposal ? { ...next, proposal } : next);
   };
+  const carrying = useCarrying(space, view.carry_ms, (what) => {
+    if (what.proposal) wait(what.proposal);
+    if (!what.change) return;
+    onChanged(what);
+    setNow({ what: "said", words: what.say ?? t("frame.own.done"), line: what.change, offers: [] });
+  });
+  useEffect(() => {
+    if (!entered) return;
+    setNow((was) => (was?.what === "reads" ? was : null));
+    carrying.entered(entered);
+  }, [entered, carrying]);
+  useEffect(() => {
+    if (undone) carrying.undone(undone);
+  }, [undone, carrying]);
   useAskHandler(async (words, refs: PointedRef[]) => {
     if (!words) return "back";
     if (reads.current) return "back"; // one at a time: this one waits in the box
     reads.current = true;
+    carrying.reading(true);
     setNow({ what: "reads" });
+    let gone = false;
     try {
       const said = await api.sayOnPage(space, words, [...new Set([...about, ...refs.flatMap((r) => r.id ?? [])])]);
       if (said.proposal) wait(said.proposal);
-      if (said.change || said.page) onChanged(said);
+      gone = !!(said.change || said.page);
+      if (gone) onChanged(said);
       setNow({ what: "said", words: herWords(last.current.own, said), line: said.change, offers: said.offers });
       // the same words go to her conversation; what the page cannot do stands in the box again
       return said.what === "elsewhere" ? false : said.what === "not_done" ? "back" : true;
@@ -79,10 +99,10 @@ export const Say: FC<SayProps> = ({ space, view, onView, about = [], onChanged, 
       return "back";
     } finally {
       reads.current = false;
+      carrying.reading(false, gone);
     }
   }, t("say.hint"));
 
-  useEffect(() => setNow((was) => (was?.what === "reads" ? was : null)), [step]);
   useEffect(() => {
     if (now?.what !== "said" || now.offers.length || now.asks) return;
     const gone = setTimeout(() => setNow(null), Math.max(STANDS_MS, now.words.length * 90));

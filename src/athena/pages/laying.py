@@ -86,6 +86,14 @@ def last_line(daemon: Daemon, space_id: str) -> int:
     return int(rows[0][0] or 0)
 
 
+def undone(daemon: Daemon, space_id: str, lines: Sequence[int]) -> bool:
+    """Whether one of these lines was taken back."""
+    rows = daemon.store.query(
+        "SELECT n FROM page_changes WHERE space_id = ? AND undone IS NOT NULL", (space_id,)
+    )
+    return bool({int(r["n"]) for r in rows} & set(lines))
+
+
 def base(daemon: Daemon, space_id: str) -> Base:
     with daemon.store.still():
         own, used = kinds.of(daemon, space_id), versions.used(daemon, space_id)

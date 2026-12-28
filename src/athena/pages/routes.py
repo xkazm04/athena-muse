@@ -106,7 +106,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         lines = body["changes"]
         if not 1 <= len(lines) <= ROWS_MAX or min(lines) < 1:
             raise ApiError("bad_request", "send the entries just made")
-        return answer(carry.carry, space_id, lines)
+        return answer(carry.quietly, space_id, lines)
 
     def said(request: Request) -> Response:
         space_id = open_(request)
