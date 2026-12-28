@@ -31,6 +31,7 @@ const SURFACE: Record<Surface, MessageKey> = {
   report: "settings.costs.surface.report",
   routine: "settings.costs.surface.routine",
   replay: "settings.costs.surface.replay",
+  consult: "settings.costs.surface.consult",
   run: "runs.surface",
 };
 

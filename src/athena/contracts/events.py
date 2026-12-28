@@ -6,6 +6,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from athena.contracts.base import Phrase, RecordKind, Region
 from athena.contracts.chores import DraftJob
+from athena.contracts.consult import ConsultState
 from athena.contracts.engines import EngineStatus, LiveStatus, VoiceNote, VoiceStatus
 from athena.contracts.partner import NudgePart
 from athena.contracts.reach import Site, WheelNote
@@ -45,6 +46,7 @@ AppEventType = Literal[
     "buildup_changed",  # ADR 0104
     "standing_changed",  # ADR 0103
     "partner",  # ADR 0119: she said something outside a turn
+    "consult_changed",  # ADR NEXT-co
 ]
 
 
@@ -91,6 +93,8 @@ class AppEvent(TypedDict):
     answered whether it may be: read `/standing` again).
     partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
     something first, or a task handed over to a project ended.
+    consult_changed: `consult_id`, `consult_state` (one of those asked answered, failed or was stopped, or the
+    person took or left what it offered: read it again).
     """
 
     type: AppEventType
@@ -125,3 +129,5 @@ class AppEvent(TypedDict):
     session: NotRequired[VoiceNote]  # voice_session: one session's moment
     lab_rev: NotRequired[int]  # lab_changed
     buildup_id: NotRequired[str]  # buildup_changed
+    consult_id: NotRequired[str]  # consult_changed
+    consult_state: NotRequired[ConsultState]

@@ -621,6 +621,100 @@
       "who"
     ]
   },
+  "consult.budget_low": {
+    "en": "This month's budget for {maker} is nearly used up.",
+    "slots": [
+      "maker"
+    ]
+  },
+  "consult.closed": {
+    "en": "Athena was closed while it was thinking.",
+    "slots": []
+  },
+  "consult.fable": {
+    "en": "The plan you are signed in with is not known to include Fable, which would then be billed on top.",
+    "slots": []
+  },
+  "consult.failed": {
+    "en": "It could not answer: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "consult.folder": {
+    "en": "This question names what is in a folder on this computer, so it stays here.",
+    "slots": []
+  },
+  "consult.gone": {
+    "en": "That question is not open any more.",
+    "slots": []
+  },
+  "consult.late": {
+    "en": {
+      "one": "It took longer than {n} second, so it was stopped. How long to wait is in Settings.",
+      "other": "It took longer than {n} seconds, so it was stopped. How long to wait is in Settings."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "consult.local_only": {
+    "en": "Local-only is on in Settings, so no question leaves this computer.",
+    "slots": []
+  },
+  "consult.local_project": {
+    "en": "This runs on a model on this computer, so its questions stay here.",
+    "slots": []
+  },
+  "consult.nobody": {
+    "en": "Nobody else can be asked here yet. Settings, Engine, says what each one needs.",
+    "slots": []
+  },
+  "consult.nobody_on": {
+    "en": "Switch on who may be asked first.",
+    "slots": []
+  },
+  "consult.none": {
+    "en": "There is no such question to the others.",
+    "slots": []
+  },
+  "consult.not_offered": {
+    "en": "{model} is not among the models this maker offers you here.",
+    "slots": [
+      "model"
+    ]
+  },
+  "consult.nothing_new": {
+    "en": "It offered no answer of its own.",
+    "slots": []
+  },
+  "consult.off": {
+    "en": "You have not switched this one on.",
+    "slots": []
+  },
+  "consult.other_model": {
+    "en": "{answered} answered, not {asked}, so this does not count.",
+    "slots": [
+      "answered",
+      "asked"
+    ]
+  },
+  "consult.own_question": {
+    "en": "Ask your own question in at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
+  "consult.plan_low": {
+    "en": "Your {plan} plan is nearly used up, and this takes a little more of it.",
+    "slots": [
+      "plan"
+    ]
+  },
+  "consult.unread": {
+    "en": "Its answer could not be read as one of the choices.",
+    "slots": []
+  },
   "count.access": {
     "en": {
       "one": "{n} access",
@@ -2885,6 +2979,10 @@
   },
   "retention.what.cards": {
     "en": "signature cards",
+    "slots": []
+  },
+  "retention.what.consults": {
+    "en": "questions put to other models, with their answers",
     "slots": []
   },
   "retention.what.drafts": {

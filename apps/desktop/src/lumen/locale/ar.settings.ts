@@ -568,6 +568,7 @@ export const settings = {
   "settings.costs.surface.report": "تقرير",
   "settings.costs.surface.routine": "مهمة دورية",
   "settings.costs.surface.replay": "إعادة تشغيل",
+  "settings.costs.surface.consult": "سؤال نماذج أخرى",
   "settings.costs.about.lead": "يُسجَّل كل اتصال إلى المحرك في دفتر الحسابات، مع رموزه وتكلفته والمدة التي استغرقها.",
   "settings.costs.about.est": "التكاليف بالأسعار المعلنة. وحين لا يبلغ المحرك عن أي رموز، تكون التكلفة تقديرية ويُشار إليها بكلمة «تقديرًا».",
   "settings.costs.about.plan": "الاتصال ضمن اشتراكك لا يُحتسب لكل اتصال. وحين يذكر المحرك ما كان سيكلّفه بالأسعار المعلنة، يظهر ذلك منفصلًا بوصفه قيمة استخدام الاشتراك. أما الاتصال على هذا الحاسوب فلا يكلّف شيئًا.",

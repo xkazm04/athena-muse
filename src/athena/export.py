@@ -112,6 +112,8 @@ TABLES: dict[str, dict[str, str]] = {
     # A design in Think lab and every round of it (ADR 0101): the person's sentence, answers and points.
     "labs": {},
     "lab_rounds": {},
+    # The questions put to other makers' models (ADR NEXT-co): what was sent, and what each said.
+    "consults": {},
 }
 
 #: Tables kept out on purpose, and why.

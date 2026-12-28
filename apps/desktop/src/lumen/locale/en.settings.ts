@@ -504,6 +504,7 @@ export const settings = {
   "settings.costs.surface.report": "a report",
   "settings.costs.surface.routine": "a routine",
   "settings.costs.surface.replay": "a replay",
+  "settings.costs.surface.consult": "asking other models",
   "settings.costs.about.lead": "Every call to an engine is kept in the ledger, with its tokens, its cost and how long it took.",
   "settings.costs.about.est": "Costs are at list prices. Where the engine reported no tokens, the cost is an estimate and marked est.",
   "settings.costs.about.plan": "A call on your plan is not billed per call. Where the engine says what it would cost at list prices, that is shown apart, as what the plan use is worth. A call on this computer costs nothing.",

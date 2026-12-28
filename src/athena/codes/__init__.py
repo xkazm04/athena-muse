@@ -36,6 +36,7 @@ from athena.codes import (
     cards,
     character,
     common,
+    consult,
     detail,
     develop,
     engines,
@@ -76,6 +77,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "standing": standing.CODES,
     "lab": lab.CODES,
     "partner": partner.CODES,
+    "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }
 

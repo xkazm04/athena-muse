@@ -39,6 +39,7 @@ from athena.browser import routes as routes_browser
 from athena.buildup import routes as routes_buildup
 from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
+from athena.consult import routes as routes_consult
 from athena.contracts import VERSION
 from athena.develop import routes as routes_develop
 from athena.drafts import routes as routes_drafts
@@ -146,6 +147,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_lab.routes(daemon),  # ADR 0101: Think lab, a large design from one sentence
+        *routes_consult.routes(daemon),  # ADR NEXT-co: a question put to other makers' models
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
         *need_asks.routes(daemon),  # panel: a question's own thread

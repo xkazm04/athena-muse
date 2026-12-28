@@ -284,6 +284,9 @@ CATALOGUE: tuple[Param, ...] = (
     ),
     Param("lab_pictures", "Draw a picture for each area of a design", "flag", True),
     Param("lab_pictures_max", "Pictures drawn for one design, at most", "number", 40.0, 0, 200, "pictures"),
+    # A question put to other makers' models (ADR NEXT-co, consult.md): read by consult/seats.py and run.py.
+    Param("consult_seats", "Makers asked about one question, at most", "number", 3.0, 1, 5, "makers"),
+    Param("consult_wait_s", "Wait for another maker's answer this long", "number", 90.0, 20, 600, "seconds"),
     # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",

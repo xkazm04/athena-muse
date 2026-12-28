@@ -257,6 +257,10 @@ CREATE TABLE IF NOT EXISTS lab_rounds (
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
 CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
+CREATE TABLE IF NOT EXISTS consults (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, surface TEXT NOT NULL, ref TEXT NOT NULL,
+  body TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS consults_ref ON consults (surface, ref, started);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -357,6 +361,9 @@ DEVELOP_TABLES = ("develop_state",)
 RUN_TABLES = ("agent_runs",)
 #: A design worked on in Think lab and every round of it (ADR 0101), by `space_id`: erased with the space.
 LAB_TABLES = ("labs", "lab_rounds")
+#: The questions the person put to other makers' models, and what they said (ADR NEXT-co): erased with the
+#: space. One asked in a build-up that is not signed yet has no project ("") until it is.
+CONSULT_TABLES = ("consults",)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

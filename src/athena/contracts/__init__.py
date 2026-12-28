@@ -13,6 +13,7 @@ from athena.contracts.base import *
 from athena.contracts.buildup import *
 from athena.contracts.character import *
 from athena.contracts.chores import *
+from athena.contracts.consult import *
 from athena.contracts.conversation import *
 from athena.contracts.engines import *
 from athena.contracts.events import *

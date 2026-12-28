@@ -211,6 +211,13 @@ ROUTES = {
     "lab_think": "/labs/{id}/think",
     "lab_stop": "/labs/{id}/stop",
     "lab_rounds": "/labs/{id}/rounds",
+    # a question put to other makers' models (ADR NEXT-co)
+    "consults": "/consults",
+    "consult": "/consults/{id}",
+    "consult_stop": "/consults/{id}/stop",
+    "consult_take": "/consults/{id}/take",
+    "consult_makers": "/consult/makers",
+    "consult_maker": "/consult/makers/{maker}",
     # after delivery (ADR 0081)
     "space_outcome": "/spaces/{id}/outcome",
     "space_develop": "/spaces/{id}/develop",

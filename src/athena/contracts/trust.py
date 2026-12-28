@@ -33,7 +33,9 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay", "run"]
+Surface = Literal[
+    "turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay", "run", "consult"
+]
 ActionName = Literal[
     "recall",
     "remember",
