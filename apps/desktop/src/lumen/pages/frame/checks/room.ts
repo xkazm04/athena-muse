@@ -53,7 +53,7 @@ export async function openRoom(eye: Eye, body: Partial<PageShowBody>, size: Size
       waiting.get(Number(m.said.no))?.(m.said);
       waiting.delete(Number(m.said.no));
     } else if (m.type !== "alive" && m.type !== "press") heard.push(m);
-  });
+  }, undefined, () => (up(false), end()));
   const end = () => {
     line.end();
     frame.remove();

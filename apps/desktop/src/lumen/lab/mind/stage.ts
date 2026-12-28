@@ -20,6 +20,8 @@ export const MID = 0.56;
 export interface Intent {
   /** It stays where it is on the screen. */
   keep?: string;
+  /** The one it is about: until that stands on the map there is nowhere to go. */
+  to?: string;
   /** Where the camera goes instead, told where it would be; null leaves it there. */
   fly?: (to: Laid, stays: Camera) => Camera | null;
 }
@@ -42,7 +44,7 @@ interface Drawn {
   grows: boolean;
 }
 
-const lifted = (z: number) => ({ area: Math.max(1, Math.min(4, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
+const lifted = (z: number) => ({ area: Math.max(1, Math.min(5.6, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
 const thickAt = (z: number) => Math.max(1, Math.min(3, Math.round((6 * 0.62) / z) / 6));
 
 export function useDrawn(now: Drawn) {
@@ -52,6 +54,8 @@ export function useDrawn(now: Drawn) {
   const pos = useRef(new Map<string, Spot>());
   const there = useRef<ReadonlySet<string>>(new Set());
   const intent = useRef<Intent | null>(null);
+  /** What the camera is on its way to. */
+  const going = useRef<Intent | null>(null);
   const thick = useRef(1);
   const heard = useRef(new Set<() => void>());
   const flying = useRef(0);
@@ -138,14 +142,19 @@ export function useDrawn(now: Drawn) {
       return s.x + s.w > i.left && s.x < size.w - i.right && s.y + s.h > i.top && s.y < size.h - i.bottom;
     };
     const keeps = last.current.holds.find(inSight);
-    const want = intent.current ?? (keeps ? { keep: keeps } : null);
-    intent.current = null;
+    // it was still on its way when something made room once more: it goes on to the same place
+    const goes = flying.current && !taken.current ? going.current : null;
+    const want = intent.current ?? goes ?? (keeps ? { keep: keeps } : null);
+    // the way to it is still being unfolded
+    const early = want?.to && !at.has(want.to) ? want : null;
+    intent.current = early;
+    going.current = want?.fly && !early ? want : null;
     let c1 = c0;
     if (c0 && want?.keep && at.has(want.keep)) {
       const [a, b] = [from.get(want.keep)!, at.get(want.keep)!];
       c1 = { ...c0, x: c0.x + b.x - a.x, y: c0.y + b.y - a.y };
     }
-    if (c1 && want?.fly) c1 = want.fly(laid, c1) ?? c1;
+    if (c1 && want?.fly && !early) c1 = want.fly(laid, c1) ?? c1;
     halt();
     taken.current = false;
     const set = (e: number) => {
@@ -178,6 +187,10 @@ export function useDrawn(now: Drawn) {
     () => ({
       /** What the camera and the pressed one do with the next arrangement. */
       next: (to: Intent) => void (intent.current = to),
+      /** Puts everything where it stands: for names that were not drawn yet when that was reckoned. */
+      put: () => write(),
+      /** Whether the camera is on its way somewhere by that, or about to be. */
+      bound: (): boolean => !!intent.current?.fly || (!!flying.current && !!going.current && !taken.current),
       /** Where everything stands now, also on its way. */
       standing: (): ReadonlyMap<string, Placed> => new Map([...last.current.laid.at].map(([id, p]) => [id, { ...p, ...(pos.current.get(id) ?? {}) }])),
       watch: (h: () => void) => {

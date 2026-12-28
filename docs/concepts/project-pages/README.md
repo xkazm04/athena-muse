@@ -1,7 +1,7 @@
 # Project pages: the open question
 
 State of 28 December 2026. A project's page is the largest gap in the app: what is under it is built, how it looks and
-what it is good for is not solved. This page holds what is settled, what was tried and turned down, and what the next
+what it is good for is not solved; since the evening of that day there is a chosen direction for the first view. This page holds what is settled, what was tried and turned down, and what the next
 design has to answer, so that somebody can think about it without the history.
 
 ## What a project is
@@ -30,7 +30,25 @@ What went wrong in how we worked: every sample project was a few days old, so an
 judged its own kind of work gave round 2 seven and eight of ten; three rounds were made before the owner saw one.
 The texts in `src/athena/pages/` (`DESIGNING.md`, `USING.md`, `EXAMPLES.md`, `LOOKING.md`) still teach round 2.
 
-## What the next design has to answer
+## Chosen direction, not yet reached by Athena herself
+Three models each designed the same two projects, 4 to 5 months old with about 250 records, without seeing each other's
+work. The owner chose one for the **first view**; the pages that open from it are good enough for now. Both were drawn by hand
+of a model for one case each. Whether Athena draws a project she has never seen this well is the open question.
+
+From top to bottom, the first view is:
+1. **The project's own places by name** in one quiet line at the top (for a house: schedule, money, decisions, orders, people, diary).
+2. **A scene on Home's lit line:** the thing itself, drawn in fine lines. It is this project's own and stays for its whole life, so that
+   somebody who comes back sees at the same place what is different.
+3. **One or two large facts beside it**, those the person wants to protect: the day of moving in, the limit of the money.
+4. **The months under the line, each with its one consequence**, the present one marked. A month opens what happened in it.
+5. **Three quiet parts:** what is the person's to decide, with its last day; what comes, with who and when; what changed since the
+   last visit.
+6. **A line for writing** at the foot.
+
+Amber is for what waits for the person or has gone over a limit they set. As a project ages the places stay and the contents move:
+on day 1 a limit and a date with blanks between them, on day 200 a history under each month.
+
+## What the design has to answer
 1. **Coming back after nine days:** what does the person see before pressing anything? What moved, what is late, what waits
    for them, what is next?
 2. **Every day, every week, once a month:** which act is quicker here than in a notes app or a table? If none, there is no page.
@@ -50,7 +68,8 @@ small shop, a season of a sports club.
 - `apps/desktop/src/lumen/home/`: the standard. Its colours are `--lm-mt-*` in `lumen/theme/palettes.css`.
 - `node scripts/look.mjs home` takes a picture of Home on invented data; `node scripts/frame.mjs` drives the closed frame.
 
-## Open before a page of hers may run
-A second reader broke the frame in three places on 28 December 2026: a page can take hold of the private line and forge a press,
-it can freeze the window with a very large or very frequent message, and Alt+click on a link it draws downloads a file. The trial's
-checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.
+## What a second reader found in the frame
+On 28 December 2026 a second reader broke the frame in three places: a page could take hold of the private line and forge a press,
+freeze the window with a very large or very frequent message, and send something out by a link pressed with Alt. All three are
+mended ([ADR 0170](../../adr/0170-a-page-runs-in-a-closed-frame.md)); what a flood of messages still costs is written there. The
+trial's checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.

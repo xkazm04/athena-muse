@@ -177,6 +177,8 @@ interface OptionsProps {
   ask: LabAsk;
   /** The answer on its way; nothing else is taken meanwhile. */
   picked: string | null;
+  /** The one that is meant: what it would do is shown until another is, or the question is left. */
+  meant: string | null;
   waits: boolean;
   onOver: (option: string | null) => void;
   onPick: (e: MouseEvent, option: LabOption) => void;
@@ -184,11 +186,14 @@ interface OptionsProps {
   onLater: () => void;
 }
 /** Her question's answers, under the question. Why she asks stands in her panel: here one sees what each would do. */
-export function Options({ ask, picked, waits, onOver, onPick, onOwn, onLater }: OptionsProps) {
+export function Options({ ask, picked, meant, waits, onOver, onPick, onOwn, onLater }: OptionsProps) {
+  const left = useRef(onOver);
+  left.current = onOver;
+  useEffect(() => () => left.current(null), []);
   return (
     <div className="lm-mind-note" data-panel="" data-asks="" role="group" aria-label={ask.ask}>
       {ask.options.map((o) => (
-        <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} onPointerEnter={() => onOver(o.id)} onPointerLeave={() => onOver(null)} onFocus={() => onOver(o.id)} onBlur={() => onOver(null)}>
+        <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
           <b dir="auto">{o.label}</b>
           <span dir="auto">{o.says}</span>
           {ask.advise === o.id && (

@@ -9,13 +9,13 @@
 // `open` and drive the page: `page.eval`, `page.click(x, y)`, `page.move`, `page.drag`, `page.key`, `page.type`,
 // `page.wheel`, `page.shot(file)`.
 
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { address, up } from "./lab_try.mjs";
-import { Page, endAll, sleep, startBrowser } from "./stage.mjs";
+import { Page, closeBrowser, endAll, forget, sleep, startBrowser } from "./stage.mjs";
 
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, Delete: 46, Backspace: 8, F2: 113, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, " ": 32 };
 
@@ -101,15 +101,10 @@ export async function open({ data, size = [1440, 900], theme = "dark", ports, la
     await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   };
   const end = async () => {
-    // asked to close it lets go of its folder; ended by force it holds it a while
-    await Promise.race([browser.send("Browser.close").catch(() => null), sleep(3000)]);
+    await closeBrowser(browser);
     endAll();
     await sleep(500);
-    try {
-      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    } catch {
-      console.log(`left behind: ${base}`);
-    }
+    await forget(base);
   };
   return { d, page, go, said, end };
 }

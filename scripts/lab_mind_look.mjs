@@ -7,13 +7,13 @@
 // At each depth, with one decision read, with her question open and each of its answers pointed at, it counts words that lie on each other, words drawn larger than their place
 // was counted, and letters under 13 px. All of it has to be 0. `--pace` moves the ground and counts pictures a second.
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { hands } from "./lab_try_look.mjs";
-import { Page, ROOT, endAll, freePort, sleep, start, startBrowser } from "./stage.mjs";
+import { Page, ROOT, closeBrowser, endAll, forget, freePort, sleep, start, startBrowser } from "./stage.mjs";
 
 /** The bench page in a window of its own; `said` is what the page complained of. */
 export async function open({ size = [1440, 900], port } = {}) {
@@ -31,15 +31,9 @@ export async function open({ size = [1440, 900], port } = {}) {
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") said.push(m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 400));
   });
   const end = async () => {
-    // asked to close it lets go of its folder; ended by force it holds it a while
-    await Promise.race([browser.send("Browser.close").catch(() => null), sleep(3000)]);
-    await sleep(600);
+    await closeBrowser(browser);
     endAll();
-    try {
-      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    } catch (e) {
-      console.warn(`left behind: ${base} (${e.code})`);
-    }
+    await forget(base);
   };
   return { page, url, said, end };
 }
@@ -79,8 +73,9 @@ const COUNT = `(() => {
   }
   // where the map brings one, no words stand under a bar
   const barred = [];
-  const cut = [...new Set(words.filter((w) => w.l < 0 || w.r > innerWidth || w.t < 0 || w.b > innerHeight).map((w) => w.of))];
-  for (const bar of document.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])")) { const b = bar.getBoundingClientRect(); for (const w of words) if (w.l < b.right && b.left < w.r && w.t < b.bottom && b.top < w.b) barred.push(w.of); }
+  // where not all of it finds room, the middle and her question do
+  const cut = [...new Set(words.filter((w) => /^(heart|ask:)/.test(w.of)).filter((w) => w.l < 0 || w.r > innerWidth || w.t < 0 || w.b > innerHeight).map((w) => w.of))];
+  for (const bar of document.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])")) { const b = bar.getBoundingClientRect(); for (const w of words) if (w.l >= 0 && w.r <= innerWidth && w.t >= 0 && w.b <= innerHeight && w.l < b.right && b.left < w.r && w.t < b.bottom && b.top < w.b) barred.push(w.of); }
   // what is folded away must not shine through
   const ghosts = [...document.querySelectorAll("[data-twig][data-gone]")].filter((n) => +getComputedStyle(n).opacity > 0.01).map((n) => n.dataset.twig);
   const over = [];
@@ -131,6 +126,19 @@ for (const size of v.size ?? ["1440x900"]) {
               await sleep(250);
             }
           }
+          // eight decisions of different areas, seen from afar: their names lie on nothing, and are large enough
+          await page.eval(`[...document.querySelectorAll(".lm-mind-row button")][2].click()`);
+          await sleep(900);
+          await page.eval(`(() => { const { lab, lead } = window.bench; const ids = lab.areas.flatMap((a) => lab.points.filter((p) => p.area === a.id).slice(-1)).slice(0, 8).map((p) => p.id); lead().begin("hers"); lead().show(ids, "near"); })()`);
+          await page.until(`document.querySelector(".lm-mind-lit[data-on]")`);
+          await sleep(1800);
+          await page.until(`document.querySelector(".lm-mind-lit[data-on]")`);
+          if (v.shots) writeFileSync(join(out, `${name}-lit.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+          const lit = await page.eval(`(() => { const box = (e) => e.getBoundingClientRect(); const names = [...document.querySelectorAll(".lm-mind-lit span:not([hidden])")]; const all = [...names, ...document.querySelectorAll('[data-twig]:is([data-kind="area"], [data-kind="heart"]) > .lm-mind-name')]; const hits = names.flatMap((n) => all.filter((m) => m !== n).filter((m) => { const [a, b] = [box(n), box(m)]; return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map((m) => n.textContent + " / " + m.textContent)); const areas = [...document.querySelectorAll('[data-kind="area"] > .lm-mind-name')].map((e) => parseFloat(getComputedStyle(e).fontSize) * box(e).height / e.offsetHeight); return { marks: document.querySelectorAll(".lm-mind-lit i").length, names: names.length, hits, area: +Math.min(...areas).toFixed(1), z: document.querySelector(".lm-mind-words output").textContent }; })()`);
+          bad += lit.hits.length ? 1 : 0;
+          console.log(name, "eight lit from afar", JSON.stringify(lit));
+          await page.eval("window.bench.lead().back()");
+          await sleep(900);
           if (v.pace) {
             await page.eval(DEPTH(3));
             await sleep(700);

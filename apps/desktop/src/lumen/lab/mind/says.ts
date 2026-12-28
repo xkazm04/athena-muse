@@ -1,30 +1,36 @@
-// What she says about the ground, in a sentence: the same words are read at the bottom of it and heard by a screen reader.
+// What an answer would do, in a sentence that names what it is about: each name is the way there.
 
-import type { Lab, LabAsk } from "../../../lib/contract";
-import { andList, comma } from "../../locale/format";
-import { isolated, t } from "../../locale/t";
-import { nameOf } from "../model";
+import { comma } from "../../locale/format";
+import { t } from "../../locale/t";
 import type { Would } from "../views/would";
 
-/** What an answer would do. */
-export function wouldSay(would: Would): string {
-  const n = { areas: would.areas.length, adds: would.adds.length, changes: would.changes.size, moves: would.moves.size, outs: would.outs.size, clashes: would.clashes.length, again: would.again.length };
-  const said = (Object.keys(n) as (keyof typeof n)[]).flatMap((k) => (n[k] ? [t(`lab.says.would.${k}`, { n: n[k] })] : []));
-  for (const k of would.also) said.push(t(`lab.says.would.${k}`));
-  return said.length ? said.join(" ") : t("lab.says.would.none");
-}
+/** Words, and between them the names one can go to. */
+export type Words = readonly (string | { id: string; name: string })[];
 
 /** Names said one after the other before the rest is a number. */
-const NAMED = 4;
-/** Things by their names; of many the first ones and how many more. */
-export function namesSay(lab: Lab, ids: readonly string[]): string {
-  const names = ids.flatMap((id) => nameOf(lab, id) ?? []).map(isolated);
-  return names.length <= NAMED + 1 ? andList(names) : `${names.slice(0, NAMED).join(comma())} ${t("lab.says.more", { n: names.length - NAMED })}`;
-}
+const NAMED = 2;
+/** Stands in a sentence of the catalog where its names come. */
+const HERE = "\u0001";
 
-/** What is to be heard of the ground: what her question touches, what she would do all in all, and what she did by herself
- *  (`made`). What the person's own step brought is said by the stage. */
-export function heardOf(lab: Lab, { offered, ask, made }: { offered: Would | null; ask: LabAsk | null; made: readonly string[] }): string {
-  const [did, touches] = [namesSay(lab, made), ask ? namesSay(lab, ask.touches) : ""];
-  return [did && t("lab.says.heard.made", { names: did }), offered ? t("lab.says.heard.offer", { what: wouldSay(offered) }) : touches && t("lab.says.heard.asks", { names: touches })].filter(Boolean).join(" ");
+/** `nameOf` says what stands on the map under an id. */
+export function wouldSay(would: Would, nameOf: (id: string) => string | undefined): Words {
+  const out: (string | { id: string; name: string })[] = [];
+  const says = (sentence: string, ids: readonly string[]) => {
+    const named = ids.flatMap((id) => (nameOf(id) ? [{ id, name: nameOf(id)! }] : []));
+    // one more than that is said as well: "and 1 more" is no shorter
+    const shown = named.length > NAMED + 1 ? named.slice(0, NAMED) : named;
+    const [before = "", after = ""] = sentence.split(HERE);
+    out.push(before, ...shown.flatMap((n, i) => (i ? [comma(), n] : [n])), shown.length < named.length ? ` ${t("lab.says.more", { n: named.length - shown.length })}` : "", `${after} `);
+  };
+  for (const a of would.areas) {
+    const n = would.adds.filter((x) => x.area === a.id).length;
+    says(n ? t("lab.says.would.area", { name: HERE, n }) : t("lab.says.would.area.bare", { name: HERE }), [a.id]);
+  }
+  const fresh = new Set(would.areas.map((a) => a.id));
+  const adds = would.adds.filter((a) => !fresh.has(a.area)).map((a) => a.id);
+  for (const [key, ids] of [["adds", adds], ["changes", [...would.changes.keys()]], ["moves", [...would.moves.keys()]], ["outs", [...would.outs]]] as const) if (ids.length) says(t(`lab.says.would.${key}`, { names: HERE }), ids);
+  if (would.clashes.length) out.push(`${t("lab.says.would.clashes", { n: would.clashes.length })} `);
+  if (would.again.length) out.push(`${t("lab.says.would.again", { n: would.again.length })} `);
+  for (const k of would.also) out.push(`${t(`lab.says.would.${k}`)} `);
+  return out.length ? out.filter((x) => x !== "") : [t("lab.says.would.none")];
 }

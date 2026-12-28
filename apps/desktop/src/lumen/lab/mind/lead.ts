@@ -9,7 +9,9 @@ export type Whose = "hers" | "theirs";
 export interface Lead {
   /** Once for each answer or wish, before anything else. */
   begin(whose: Whose): void;
-  /** Unfolds the way as far as needed, goes there and lights them; what is in sight is only lit. None: the light goes out. */
+  /** Unfolds the way as far as needed, goes there and lights them; what is in sight is only lit. In several
+   *  areas that do not fit together they are seen from afar, by a mark and up to six names. None: the light goes out, and
+   *  with "whole" all of it is seen. */
   show(ids: readonly string[], near: Near): void;
   depth(d: 1 | 2 | 3): void;
   zoom(by: 1 | -1): void;

@@ -23,6 +23,7 @@ export interface ViewProps {
   ask: LabAsk | null;
   /** Her question can be answered on the view itself: what is pointed at, the answer, the person's own words, not now. */
   answering: string | null;
+  over: string | null;
   onOver: (option: string | null) => void;
   onAnswer: (e: MouseEvent, option: LabOption) => void;
   onOwn: () => void;

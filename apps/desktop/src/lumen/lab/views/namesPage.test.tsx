@@ -1,7 +1,7 @@
 // The names behind a number, in the window over a simulated daemon: every one of them is there, each can be
 // answered where it stands, and the way back leads to where the list was opened.
 
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { AppEvent, Lab, LabPoint, SpaceSummary } from "../../../lib/contract";
@@ -11,6 +11,7 @@ import { useLocalPrefs } from "../../prefs";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
+import { onAPage } from "../mind/testing/page";
 import { resetLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
 import { LABS } from "../testing/variants";
@@ -20,6 +21,7 @@ vi.mock("../../../lib/windows");
 vi.mock("../../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/quiet")).quietDaemon(await real()));
 
+onAPage();
 const draft = (p: LabPoint, i: number): LabPoint => (i < 5 ? { ...p, state: "draft", origin: "athena" } : { ...p, state: "kept" });
 const design: Lab = { ...LABS.first, points: LABS.first.points.map(draft), asks: [askFor("one", "a_creatures")], doing: [], last: undefined };
 const drafts = design.points.slice(0, 5).map((p) => p.name);
@@ -44,7 +46,10 @@ beforeEach(async () => {
   await openShell(`#p/${space.id}/use`, { spaces: [space] });
   await act(async () => undefined);
   await press("Canvas");
+  await waitFor(() => expect(document.querySelector("[data-twig]")).toBeTruthy(), { timeout: 15_000 });
+  // on the map they are gone through one after the other; the list of them is one press further
   await press(/drafts wait for you/);
+  await press("All of them");
 });
 afterEach(() => {
   cleanup();

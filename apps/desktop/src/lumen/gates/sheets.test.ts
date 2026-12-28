@@ -8,7 +8,7 @@
 // - a class is given its looks by one part of the app only: every sheet is on the page at once, so the same name in
 //   two parts lays the one over the other;
 // - logical properties only, so the frame mirrors whole under a right-to-left locale.
-// The canvas of a design (lab/map) is a world with a scale of its own: its letters are px of that world, set inline by a
+// The canvas of a design (lab/mind) is a world with a scale of its own: its letters are px of that world, set inline by a
 // look, and `left` places things in it, since it grows to the right in every language. There the smallest size on the
 // screen is the rule: nothing is written that is smaller than READABLE at the zoom it is seen at.
 import { readFileSync, readdirSync, statSync } from "node:fs";

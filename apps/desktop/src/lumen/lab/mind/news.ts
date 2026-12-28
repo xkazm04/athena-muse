@@ -41,8 +41,8 @@ interface Asked {
   /** The person did something to it: it is no news to them. */
   meant: string | null;
   sees: (id: string) => boolean;
-  /** It came or has other words. `go`: nobody has a hand on the map, and it may be gone to. */
-  came: (ids: readonly string[], go: boolean) => void;
+  /** It came or has other words. `go`: nobody has a hand on the map, and it may be gone to. `taken`: they took her at her word. */
+  came: (ids: readonly string[], go: boolean, taken: boolean) => void;
 }
 export interface News {
   /** What nobody saw yet. */
@@ -67,7 +67,7 @@ export function useNews({ lab, under, meant, sees, came }: Asked): News {
     const here = new Set([...lab.points, ...lab.areas, ...lab.ideas].map((r) => r.id));
     setUnseen((had) => new Set([...had].filter((id) => here.has(id)).concat(own ? [] : ids)));
     setMade(step === "page" || step === "draft" ? ids : []);
-    if (ids.length && !own) told.current.came(ids, !under && !busy());
+    if (ids.length && !own) told.current.came(ids, !under && (step === "answer" || !busy()), step === "answer");
   }, [lab, under, busy]);
 
   const looks = unseen.size > 0 && !under;

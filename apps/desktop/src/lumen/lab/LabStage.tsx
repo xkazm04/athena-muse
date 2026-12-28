@@ -12,6 +12,7 @@ import { AreaPage } from "./AreaPage";
 import { Canvas } from "./Canvas";
 import type { Room } from "./fit";
 import { Foot } from "./Foot";
+import { walk } from "./mind/walk";
 import { LooksPage } from "./LooksPage";
 import { ALL, OUT, areaOf, ideaOf, intoFrom, levelKey, marksOf, outOf, pictured, standing, type Level } from "./model";
 import type { PictureLoader } from "./Picture";
@@ -134,10 +135,11 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
   // ---------- the question's panel ----------
   const [open, setOpen] = useState<boolean | null>(start);
   const [besideFits, setBesideFits] = useState(true);
-  // the cards need the whole width for their names; on the map her question has its own branch, and the map the width
+  // the cards need the whole width for their names; on the map her question has its own branch, and the map the width.
+  // Before anything is drawn there is no such branch, and she asks in her panel
   const view = useView((s) => s.view);
   const cards = view === "cards";
-  const docked = !!panel && (open ?? (cards && (besideFits || stays)));
+  const docked = !!panel && (open ?? (lab.areas.length ? cards && (besideFits || stays) : true));
   const roomOf = (width: number): Room | null => (size.width && size.height > 0 && width > 0 ? { width, height: size.height } : null);
   const beside = roomOf(size.width - DOCK - size.gap);
   const room = docked ? beside : roomOf(size.width);
@@ -374,6 +376,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
                 marks={marks}
                 ask={ask}
                 answering={picked}
+                over={over ?? null}
                 onOver={onOver ?? NOBODY}
                 onAnswer={onPick ?? NOBODY}
                 onOwn={() => {
@@ -462,7 +465,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           onDrafts={setDrafts}
           held={held}
           again={again.size}
-          onList={cards ? undefined : list}
+          onList={cards ? undefined : (of) => walk(of) === false && list(of)}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

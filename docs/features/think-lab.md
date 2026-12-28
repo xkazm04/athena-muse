@@ -101,86 +101,69 @@ every change, and still reads.
   last one failed. A tool that fails three times in a row, or once for a reason that stands (not signed in), is
   not asked again until `think`. A search that cannot be made is never shown as one that found nothing.
 
-## The canvas
+## The map
 
-A design opens on a canvas without borders (`lab/views/CanvasView.tsx` over `lab/map` and `canvas`); "List" under it shows
-the cards one after another. The ground fills the whole stage and goes on under her question and under the line below:
-both only say how much of it is free (`insets`), so opening and closing the panel moves nothing. How it looks is a
-part of its own (`lab/map/looks`): three are built, `LOOK` in `looks/index.ts` names the one that is worn, and in the
-try-out all three can be put on at once with the design, its places and the zoom kept.
+A design opens as a mind map (`lab/views/CanvasView.tsx` over `lab/mind` and `canvas`, ADR 0175); "List" under it shows the
+cards one after another. The middle is the design, its areas stand on two sides, and on each branch hangs what rests on it. A
+decision hangs on the one of its own area that most others rest on (of two alike on the older one); what else it rests on is
+drawn as a dashed line while it is read. The map reaches from side to side of the window, on one ground with the bar and the dock.
 
-**Places.** Everything stands where it stood last. What a person puts somewhere is a `spot`; the rest is `settled`, written
-by the window when the canvas rests, for one look. Neither is a round and neither is told to her. What is new gets the
-nearest free place beside what it belongs to (`map/stand.ts`); only when there is none does the same area make way, and
-never something a person put there. The whole is arranged when a design is seen for the first time and by "Tidy up".
+**What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two that carry it, "Main decisions" all that
+hang right on it, "Everything" the rest. A number at a branch says how many more there are, and unfolds it; the others make
+room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
+areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight.
 
-**One Undo** (`lab/ground.ts`): a move, a tidying and a change of the design are steps of one row, in the order they
-happened. Ctrl+Z takes the newest, Ctrl+Shift+Z puts it back. The daemon can put back one change of the design, the last
-that was taken; moves have no such end. The row lives as long as the window shows the design.
+**Places** (`lab/ground.ts`). An area keeps its side, a dragged branch its distance from what it hangs on, and folds stay as they
+were left. "Tidy up" takes sides and distances back. It is kept beside the design (`places.py`), is no round, and is not told to her.
+
+**One Undo**: a move, a tidying and a change of the design are steps of one row, in the order they happened. Ctrl+Z takes the
+newest, Ctrl+Shift+Z puts it back. The daemon can put back one change of the design, the last that was taken; moves have no
+such end. The row lives as long as the window shows the design.
 
 | By hand | |
 |---|---|
-| Drag a card | it goes with what hangs under it; with Alt alone; guides draw it into line, with Ctrl they do not |
-| Drag an area's name, or the rim of the middle | the whole area, or the middle |
-| Let go over another area or its name | it belongs there; said before one lets go |
-| Alt, and let go on another decision | it rests on that one, a line is shown first |
-| Press a card, an area's name | what it is tied to is lit and named, and a bar stands at it: Read, Keep, Leave out, Ask Athena about it, and the rest |
-| Shift and a press, or a frame drawn with Shift | several, with a bar of their own; also the way to another area by the keyboard |
-| Double click on the ground, on a card | a new thought in the nearest area; its words |
-| Arrows, Enter, F2, Ctrl+F, Ctrl+A, Escape | go to the next card, pick it and then read it, reword, find, pick the whole area, let go |
+| Press a decision's name | it is read where it stands, with what it rests on and what one can do with it |
+| Press an area's name, or a number | its branch unfolds, or folds |
+| Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
+| Alt, and let go on another decision | it rests on that one |
+| "Add to it", or Insert | a new thought on that branch; from the middle a new area |
+| "Find", or Ctrl+F | what fits stays lit; Enter unfolds the way to the next one and goes there, Escape gives the view back |
+| Arrows, Enter, Space, F2, Escape | along the branches as they lie on the screen, read, unfold, other words, close; Shift with an arrow moves |
 
-Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. The page
-of a card opens beside it (`PAGE` in `LabStage.tsx`), on the side where the card is not: one column, the decision first and
-what it rests on beneath it, and two only where both have a line of 48 letters (`readingIn`, `Page.tsx`).
+Whatever is done stands there at once and is put back, with the words that were typed, when the daemon refuses it. Words nobody
+kept yet are never left behind unasked. For a screen reader the map is a tree with levels, and says what is open.
 
-**Names.** A card too small to be read is a sheet of its colour; names in letters of the screen's own size are laid over the
-cards (`map/names.ts`). In a look that is `calm` (Branches) an area says at most one, inside its own row and over nothing of
-another area: what asks to be looked at (look again, a clash, her question), else its heaviest decision. With more than eight
-areas in the window (`FEW`) only what asks has one; nearer, fewer areas are in it. The card under the pointer or the keyboard
-says its name at once, with those of the nearest three it is tied to (`NEAREST`) and the number of the rest. The other looks
-name the heaviest of each area and all that is lit, and the number of those without room. More than three cards to look at in
-one area are one number at its name. The canvas has no key: a draft and an idea are dashed, and say so where cards are read.
+**Colours.** Each area has one of ten hues for good (`HUES` in `lab/changes.py`). A new one takes the first that no living area
+has, then the one worn least. Amber means that something waits for the person, and nothing else does.
 
-**Read from right to left** the ground is seen as in a mirror: `canvas/camera.ts` turns it at the border between world and
-screen, so places are the same in every language. What is drawn in the world through `slots` and holds words has to stand in
-`.lm-lm-upright`. With letters at 130 % names over the design grow and a card is read from a nearer distance on.
-**With fingers** one moves the ground, two zoom, and one that rests on a card (0.45 s) picks it and can then carry it.
+**Read from right to left** the map is seen as in a mirror: `canvas/camera.ts` turns it at the border between world and screen,
+so sides and distances are the same in every language, and words are turned back.
 
-Not there: tying two decisions with the keyboard, and more than one change of the design put back after an Undo.
+### What she says on the map
 
-### What she says on the canvas
+- **Her question** is a branch of the area it touches first, or of the middle; pressed, its answers hang under it. Her panel is
+  folded and opens at "A question for you"; what she asks about then moves into the part that is free. While nothing is drawn
+  yet the panel is open, since there is no branch to ask on.
+- **An answer that is pointed at** is marked, and stays the one that is meant until another is. What would come hangs where it
+  would, what would change, go or move says so at its name, and a folded branch it touches opens for that long. A line at the
+  top says it with the names ("Opens the area Ready-made program, 3 decisions"), and each name leads there. The camera moves
+  by itself only once the answer is given: to what came.
+- **Asked first**, each part has its own Take and Leave where it would stand. What has no place on the map is answered in the list.
+- **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody touched
+  the map for four seconds and nobody writes. There is a way back.
+- **Looking again, clashes and drafts** are gone through one after the other from the line under the map (`mind/walk.ts`). Each
+  stop says why one is there, with the words before and now. What the person's last step caused comes first; Undo brings one back
+  and the walk returns to it; "All of them" opens the list.
+- **Ideas** are a quiet branch at the end of their area.
+- **From nothing** the person's own sentence stands on the empty ground, and with the first answer the design grows out of the middle.
 
-What Athena says stands on the ground it is about (`lab/views/canvas/says.ts`, drawn through the canvas's three slots). All
-of it takes free ground of its own (`free.ts`): the design's own cards never move for it, and nothing of hers lies over a
-card, a name or another part. The names the canvas lays over a design from far away are reckoned with too (`far.ts`).
+### Leading
 
-- **Her question** is a card with its words from 40 % on, and from further away one sign with its word. "Show me where" in
-  the panel flies to it with what it touches; Escape and "Back" return to the view one had, unless a hand moved the ground.
-- **An answer pointed at** shows what it would do: what comes as a dashed card, other words on the card itself, what goes
-  crossed out, what to look at again with its tab, a new clash as a red tie with its reason. What is too far away to be read
-  says its name beside it where there is room; without room it is only counted in the sentence. What lies outside the window
-  is said at its edge, where that covers nothing or the least there is (`outside.ts`). One sentence counts all of it.
-  Once the answer is given, what was a ghost becomes real exactly there: its place is written into the settled places of the look.
-- **Asked first**, every part stands on the ground at once with its own Take and Leave, and is the same thing as its line in
-  the list. A part without room at its ghost, or without a place on the ground (the order, how it looks), is said and
-  answered in the list. A button takes no press for 0.7 s after it came under a pointer that lay still.
-- **What she did by herself** is lit until it was seen for two seconds, and gone to only when none of it is in sight, nobody
-  touched anything for four seconds and nobody writes. There is a way back.
-- **Looking again, clashes and drafts** are gone through one after the other on the ground, from the line under the design
-  (`walk.ts`, `Stops.tsx`). The view goes to each; the card beside it names every reason with the words before and now, and
-  has "It still holds", "Change it" and "Next". What the person's last step caused comes first. Undo brings one back and the
-  walk returns to it; Escape ends it where one is, and never throws typed words away.
-- **From nothing** the person's own sentence stands in the middle of the ground; with the first answer the design grows out
-  of it in 1.2 s (`grow.tsx`), and stands at once where motion is reduced.
-- **Heard**: a screen reader is told what her question touches, what an answer would do as it is pointed at, and by name what
-  she did by herself, once.
-
-At rest only her question's sign speaks from far away, and what she asks to be answered part by part; what she did is light. In
-a `calm` look her sentence is never written over the branches: without free ground it stands at the bottom, or the list has it.
-
-`node scripts/lab_says_walk.mjs` walks all of it with a real mouse and keys over a throwaway daemon and the scripted engine.
-`node scripts/lab_says_look.mjs OUT` counts on the four invented designs what lies over what, what moved and which letters
-are too small; with `--offer 0` for what she would change. Both fail when something is wrong.
+`mind/lead.ts` is the way for whoever moves the map without a hand on it. `useLead` holds it while a map stands. `begin` says whose
+leading it is, once for each answer or wish; `show` unfolds the way, goes there and lights the names. Several that do not fit
+together are seen from afar, each by a mark and the first six by name (`mind/Lit.tsx`). What was unfolded for her is not kept until
+the person reads, folds, moves, adds or changes something there. `held` is true once a hand or a key moved the map, or while words
+stand unsaved. `back` returns to the view and the folds from before, and leaves what the person changed meanwhile.
 
 ## Where to, in words
 
@@ -219,8 +202,7 @@ What each means is said under the box the first time it is pressed (kept on this
 would change stands above her question (`lab/Offer.tsx`): her sentence, and a line for each part with a sign, its
 name, and for changed words the old beside the new. An answered line stays as done until the next step of another
 kind, and the keyboard goes to the next line, never onto its button. Over six lines the list scrolls inside.
-A part pointed at is lit on the canvas, where it stands with its own Take and Leave. While parts wait the panel does not make itself small
-for the names on the cards.
+On the map each part has its own Take and Leave where it would stand.
 
 ## What she prepares
 
@@ -381,11 +363,12 @@ them are each a change of its own, and "without" with a point's name takes that 
 
 ## How it was verified
 
-- The canvas: `apps/desktop/src/lumen/lab/map/*.test.*`, `lab/ground.test.ts`, `views/canvasView.test.tsx`,
-  `canvas/*.test.*`. `node scripts/lab_walk.mjs` goes through it with a real mouse and keys on the scripted engine, twelve
-  steps from opening to opening again, and holds that everything stands where it was (`--look`, `--size`, `--theme`,
-  `--lang ar`, `--large`). `node scripts/canvas_look.mjs OUT` counts on four designs what lies over what, letters under 12 px
-  and names that cannot be read, takes the picture, and measures the frames while the ground moves.
+- The map: `apps/desktop/src/lumen/lab/mind/*.test.ts` (random designs in random states of folding: no two words on each other),
+  `views/canvasView.test.tsx`, `lab/ground.test.ts`, `gates/worn.test.ts` (her light). `node scripts/lab_walk.mjs` goes through it
+  with a real mouse and keys on the scripted engine, from opening over a drag, the keyboard, the drafts and a question answered on
+  the map to looking again (`--size`, `--theme`, `--lang ar`, `--large`). `node scripts/lab_mind_look.mjs OUT` counts on four
+  invented designs, at each depth, while reading and with each answer pointed at: words on each other, too wide, under 13 px or
+  under a bar; `--pace` counts the pictures a second.
 - `tests/test_lab_changes.py`: the door, and taking rounds back over random rounds.
 - `tests/test_lab_session.py`: every rule above on its own; and random steps of every kind (questions,
   answers, questions put away, drafts, keeps, ideas, undos, the daemon made again), where each undo gives the
