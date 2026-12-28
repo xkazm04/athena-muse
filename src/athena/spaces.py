@@ -53,6 +53,7 @@ from athena.store import (
     LAB_TABLES,
     LINK_TABLES,
     OPEN_TABLES,
+    PAGE_TABLES,
     PEOPLE_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
@@ -713,6 +714,7 @@ class Spaces:
                 *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 *LAB_TABLES,  # ADR 0101: its design and every round of it
+                *PAGE_TABLES,  # its own page: kinds, versions, changes and what was put in
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):

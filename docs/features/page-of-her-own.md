@@ -18,5 +18,9 @@ handed over, and changed by words.
   by its page alone, and stays on this computer in a shared project.
 - What a plan, a signature, a grant or a file gained is left out where it is not known: a plan made before this
   has no `own`, and a file nobody asked her to read has no `reading`.
+- What a project keeps lies in eight tables (`store.PAGE_TABLES`): erased with the project, carried by an export. No name
+  of a field is taken for a secret there, since a baker keeps cookies.
+- Forgetting a source takes what only it said out of the changes that kept it, and a version of the page whose code
+  holds such words is gone (`pages/forget.py`). A choice of the project's own ("not asked yet") is no such word.
 - Its settings are rows of `usage/params.py` (`page_*`, `fill_*`, `trade_asks`), and what it costs has its own words on
   the costs page.

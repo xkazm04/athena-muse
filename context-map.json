@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 45,
-    "files": 2025
+    "files": 2028
   },
   "groups": [
     {
@@ -894,7 +894,10 @@
         "src/athena/contracts/fill.py",
         "src/athena/contracts/own.py",
         "src/athena/contracts/pages.py",
-        "tests/test_pages_contract.py"
+        "src/athena/pages/__init__.py",
+        "src/athena/pages/forget.py",
+        "tests/test_pages_contract.py",
+        "tests/test_pages_tables.py"
       ],
       "entry_points": [
         "src/athena/pages/run.py"
