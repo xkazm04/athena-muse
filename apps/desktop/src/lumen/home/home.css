@@ -337,7 +337,7 @@
   inset-inline: 0;
   inset-block-start: var(--lm-home-ly);
   inline-size: min(660px, 64vw);
-  max-block-size: calc(100% - var(--lm-home-ly) - var(--lm-dock) - 12px);
+  max-block-size: calc(100% - var(--lm-home-ly) - var(--lm-dock) + 28px);
   margin-inline: auto;
   padding-block: 20px;
   padding-inline: 24px 46px;
@@ -363,10 +363,50 @@
   }
 }
 
-/* in a sheet the pages of the talk take the room there is */
-[data-lumen] .lm-hreply__all {
+/* it hangs down to the field, where the suggestions would stand */
+[data-lumen][data-home]:has(.lm-home[data-says]) .lm-ask:focus-within .lm-suggest {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* what she offers is in sight, however long her words are and however low the window */
+[data-lumen] .lm-hreply .lm-tk-begin {
+  position: sticky;
+  inset-block-end: 8px;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  padding-block: 6px;
+  padding-inline: 14px 8px;
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-hreply .lm-tk-begin > button {
+  flex: none;
+}
+
+@media (max-height: 820px) {
+  [data-lumen] .lm-hreply {
+    padding-block: 10px;
+  }
+
+  [data-lumen] .lm-hreply :is(.lm-tk-x, .lm-tk-her) {
+    gap: 5px;
+  }
+
+  [data-lumen] .lm-hreply .lm-tk-you {
+    padding-block: 4px;
+  }
+
+  [data-lumen] .lm-hreply .lm-tk-begin {
+    inset-block-end: 2px;
+    padding-block: 3px;
+  }
+}
+
+/* the way to the whole talk begins where her words do */
+[data-lumen] .lm-hreply .lm-hreply__all {
+  margin-inline-start: -4px;
   margin-block-start: 14px;
-  font-size: var(--lm-fs-meta);
 }
 
 /* she is right above it: her small mark says it a second time */
