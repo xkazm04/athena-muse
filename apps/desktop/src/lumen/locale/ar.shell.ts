@@ -38,7 +38,7 @@ export const shell = {
   "chip.look.label": "المظهر: {name}",
   "chip.look.title": "المظهر: {name}. ترتديه كل الصفحات",
   "chip.pages": "الصفحات",
-  "chip.pages.title": "الصفحات التي لم تجد مكانها في Lumen بعد",
+  "chip.pages.title": "كل الصفحات إلى جانب مشاريعك",
   "pop.close": "إغلاق",
 
   // replies
@@ -64,7 +64,7 @@ export const shell = {
 
   // the pages beside the projects
   "pages.head": "الصفحات",
-  "pages.sub": "الصفحات إلى جانب مشاريعك: توائمك وأجهزتك والإعدادات.",
+  "pages.sub": "الصفحات إلى جانب مشاريعك: ما تحفظه Athena، وما تستطيع القيام به، وكيف ضُبطت.",
   "pages.twins": "التوائم",
   "pages.devices": "الأجهزة",
   "pages.settings": "الإعدادات",

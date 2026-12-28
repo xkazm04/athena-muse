@@ -25,6 +25,8 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     if host is None:
         return []
     host.look = daemon.settings.look  # the hello carries the look, and only that
+    daemon.usage.across.join(host, daemon)  # ADR 0118: to a computer, what each can think with
+    daemon.friends.join(host, daemon)  # ADR 0118: to a computer, which person's key is theirs
     host.add_routes(peer_replicate.peer_routes(host, daemon.memory))
     remote_turns = peer_remote.RemoteTurns()
     host.add_routes(peer_remote.peer_routes(host, daemon, remote_turns))

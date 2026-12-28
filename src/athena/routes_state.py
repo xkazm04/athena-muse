@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import clock, composer, delivery, pending, retention, rulebook, wake
+from athena import clock, composer, delivery, home, pending, retention, rulebook, wake
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -114,6 +114,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         created = spaces.create(await _body(request))
         events.publish({"type": "space_changed", "space_id": created["id"]})
         return JSONResponse(created, status_code=201)
+
+    async def home_view(request: Request) -> Response:
+        asked = (request.query_params.get(name) for name in ("since", "seen"))
+        return JSONResponse(await run_in_threadpool(home.view, daemon, *asked))
 
     async def space_item(request: Request) -> Response:
         space_id = request.path_params["id"]
@@ -406,6 +410,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/draft", space_draft, methods=["GET", "POST"]),
         Route("/spaces/{id}/pending", space_pending, methods=["GET"]),
         Route("/status", status, methods=["GET"]),
+        Route(ROUTES["home"], home_view, methods=["GET"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),

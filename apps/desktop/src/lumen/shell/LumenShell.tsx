@@ -35,6 +35,11 @@ import { Bubble } from "./Voice";
 import { LookChip } from "./Look";
 import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
+import { Her } from "../her/Her";
+import { Company } from "../around/Company";
+import { Ways } from "../around/Ways";
+import { Distance } from "../home/Distance";
+import { useHomeKind } from "../home/kind";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -42,6 +47,9 @@ import "./sheet.css";
 import { LAYOUT_VARS } from "../theme/layout";
 
 const SETUP_FIRST = "engine";
+
+/** What the bar has at home, the same elements every time: they do not draw the bar again. */
+const AT_HOME = { middle: <Distance />, before: <Ways />, after: <Company /> };
 
 /** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
 type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" | "lab" | "avatar" }>;
@@ -244,8 +252,14 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
 
   // Every place wears the light the person chose (ADR 0108); a page whose look names a palette wears its own.
   const { palette } = prefs;
-  // A page that shows her words itself has no floating reply over it: that one rests in the corner there.
-  const reply = ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
+  // Home is one of several for now (home/kind.ts); the living ones have the window for themselves
+  const homeKind = useHomeKind((s) => s.kind);
+  const home = stage === "home" && homeKind !== "panels" ? homeKind : undefined;
+  // what stands around her opened over one home, not over the next
+  useEffect(() => void closePop(), [home]);
+  // A page that shows her words itself has no floating reply over it: that one rests in the corner there. At home they
+  // hang from her line (home/Reply.tsx), wherever they stand elsewhere.
+  const reply = home ? "float" : ownWords && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
     () => ({ project, phase, stage, step, palette, locale, reply }),
     [project, phase, stage, step, palette, locale, reply],
@@ -314,7 +328,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
   const Stage = owner?.Component;
   // A place draws its own reading, missing and refused states; a phase needs its project first.
   const showStage = setup || inSettings || building || twins || !!place || !!project;
-  const whole = (design || !!owner?.whole) && showStage;
+  const whole = (design || !!owner?.whole || !!home) && showStage;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -325,6 +339,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {...(project ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
+        data-home={home}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places wear the person's own colour
         // and the light of her form instead (ADR 0122).
@@ -351,9 +366,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           key={`bar:${locale}`}
           project={once ? null : project}
           stage={stage}
-          reply={prefs.reply}
+          reply={home ? "float" : prefs.reply}
+          middle={home ? AT_HOME.middle : null}
+          before={home ? AT_HOME.before : null}
+          after={home ? AT_HOME.after : null}
           palette={palette}
-          form={prefs.form}
           seal={seal}
           blueprint={owner?.blueprint ?? "none"}
           onBlueprintKey={pressBlueprint}
@@ -371,6 +388,8 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
             )}
           </div>
         </main>
+        {/* she is in every place but the setup, which has her own mark on it */}
+        {setup ? null : <Her palette={project?.character?.palette ?? palette} />}
         <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
           <defs>
             <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">
@@ -387,11 +406,11 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
           <i className="lm-lens__core" />
           <span ref={captionRef} className="lm-caption" />
         </div>
-        {reply === "float" ? <Bubble /> : null}
+        {reply === "float" ? <Bubble slotted={!!home} /> : null}
         {/* where her words are the page's own the dock's corner keeps no second copy of them (UI night: her
             words twice) */}
         {/* on her own page the window is hers from edge to edge: what hangs from her line stands where the dock is */}
-        {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} />}
+        {stage === "avatar" ? null : <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={ownWords && reply === "corner" ? "float" : reply} her={setup ? undefined : home ? "home" : "corner"} />}
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
         <WindowControls />

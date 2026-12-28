@@ -4,6 +4,8 @@
  * measured, physical coordinates in Voice.tsx, so nothing here anchors them. */
 
 [data-lumen] .lm-dock {
+  /* its own row also where the stage is the window */
+  grid-row: 3;
   position: relative;
   z-index: var(--lm-z-dock);
   display: grid;
@@ -320,6 +322,31 @@
 
 [data-lumen] .lm-bubble[data-folded] .lm-rest {
   display: none;
+}
+
+/* She is there herself, in the corner (her/Corner.tsx): her words need neither her mark nor her name, and at rest
+ * no box either, because they stand on her line. */
+[data-lumen] .lm-bubble[data-her] :is(.lm-seal, .lm-who > span:first-child),
+[data-lumen] .lm-bubble[data-her] .lm-who:not(:has(button, .lm-who__sim, .lm-who__doing)) {
+  display: none;
+}
+
+[data-lumen] .lm-bubble[data-her][data-folded] {
+  padding-block: 0 5px;
+  padding-inline: 0 26px;
+  border-color: transparent;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+[data-lumen] .lm-bubble[data-her][data-folded] .lm-line {
+  max-block-size: calc(var(--lm-rest-h, 96px) - 6px);
+}
+
+[data-lumen] .lm-bubble[data-her][data-folded] .lm-bx {
+  inset-block-start: -2px;
+  inset-inline-end: 0;
 }
 
 @keyframes lm-fold {

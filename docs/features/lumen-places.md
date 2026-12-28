@@ -12,9 +12,10 @@ grid, with the same head, layers (L1 a panel and its column, L2 one record), pro
 Every panel says when it reads, when there is nothing, and a refusal in the daemon's words with Try
 again. A place's blueprint chip says nothing on it was composed for the person.
 
-- **Home** (`#home`). The head says what waits on the person's signature. First the talk with her that
-  belongs to no project (below), and beside it the six newest projects with Start a project, Think lab and
-  All projects, and what waits, opening the signing sheet. Under them the needs not kept; her book with
+- **Home as panels** (`#home`, "Panels"): one of the four kinds of [Home](home.md). The head says what waits on the
+  person's signature. First the talk with her that belongs to no project (below), and beside it the six newest
+  projects with Start a project, Think lab and All projects, and what waits, opening the signing sheet. Under them
+  the needs not kept; her book with
   what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
   a place of its own.
 - **The talk on Home** ([the conversation outside any project](partner.md), ADR 0119). What is typed or

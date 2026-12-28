@@ -43,7 +43,7 @@ describe("events were missed", () => {
     for (const read of [api.spaces, api.ledger, api.engine, api.settings]) expect(read).toHaveBeenCalled();
     expect(api.cards).toHaveBeenCalledWith("waiting");
     expect(api.spaceSites).toHaveBeenCalledWith("spc_a");
-    expect(useMain.getState()).toMatchObject({ resynced: 1, cardsRev: 1, memoryRev: 1, turnDone: { n: 1 }, appsChanged: { n: 1 } });
+    expect(useMain.getState()).toMatchObject({ resynced: 1, cardsRev: 1, waysRev: 1, friendsRev: 1, memoryRev: 1, turnDone: { n: 1 }, appsChanged: { n: 1 } });
   });
 });
 

@@ -258,6 +258,24 @@ def test_a_turn_pushes_the_expiry_out_and_the_days_are_a_setting(client: TestCli
     assert listed["expires"] < clock.iso(clock.now() + timedelta(days=2))
 
 
+def test_a_need_begun_while_the_sweep_reads_is_left_alone(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The list of needs sweeps first, and the person may start one just then, from another window."""
+    first = lifecycle.start(daemon, "Plan our wedding")["id"]
+    read, begun = daemon.store.query, list[str]()
+
+    def meanwhile(sql: str, params: tuple[Any, ...] = ()) -> Any:
+        rows = read(sql, params)
+        if not begun:
+            begun.append("")
+            begun[0] = lifecycle.start(daemon, "Plan a trip")["id"]
+        return rows
+
+    monkeypatch.setattr(daemon.store, "query", meanwhile)
+    assert {need["id"] for need in lifecycle.listed(daemon)} == {first, *begun}
+
+
 def test_forget_now_erases_it_and_only_a_need(client: TestClient, daemon: Daemon) -> None:
     need = _need(client, "Draft a note")
     project = daemon.spaces.create({"name": "Tea"})["id"]

@@ -47,7 +47,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-01T09:10:16Z"
+            "last_at": "2026-09-01T09:10:28Z"
           }
         ],
         "week": {
@@ -67,16 +67,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Chase the overdue invoice from Harbor Bakery",
             "state": "resolved",
             "beats": [],
-            "created": "2026-09-01T09:09:42Z",
+            "created": "2026-09-01T09:09:54Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-            "last_at": "2026-09-01T09:10:19Z",
+            "last_at": "2026-09-01T09:10:31Z",
             "id": "ms_00000000004f",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Harbor, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-09-01T09:09:46Z",
+                "at": "2026-09-01T09:09:58Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -88,13 +88,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-01T09:09:53Z",
+                "at": "2026-09-01T09:10:05Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-01T09:09:59Z",
+                "at": "2026-09-01T09:10:11Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -109,13 +109,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-                "at": "2026-09-01T09:10:06Z",
+                "at": "2026-09-01T09:10:18Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-01T09:10:12Z",
+                "at": "2026-09-01T09:10:24Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -411,7 +411,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "created": "2026-09-01T09:00:02Z",
         "updated": "2026-10-29T11:20:41Z",
-        "since": "2026-09-01T09:10:22Z"
+        "since": "2026-09-01T09:10:34Z"
       },
       {
         "id": "tw_00000000005d",
@@ -431,8 +431,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-09-15T09:07:10Z",
-              "until": "2026-09-16T09:07:10Z",
+              "granted": "2026-09-15T09:07:19Z",
+              "until": "2026-09-16T09:07:19Z",
               "sends": 10,
               "left": 10
             }
@@ -444,14 +444,14 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-09-15T09:07:12Z",
-              "until": "2026-09-16T09:07:12Z",
+              "granted": "2026-09-15T09:07:21Z",
+              "until": "2026-09-16T09:07:21Z",
               "sends": 10,
               "left": 10
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-15T09:10:16Z"
+            "last_at": "2026-09-15T09:10:28Z"
           }
         ],
         "week": {},
@@ -467,16 +467,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Dispute the extra club days in September with Brightside Club",
             "state": "resolved",
             "beats": [],
-            "created": "2026-09-15T09:09:42Z",
+            "created": "2026-09-15T09:09:54Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-            "last_at": "2026-09-15T09:10:19Z",
+            "last_at": "2026-09-15T09:10:31Z",
             "id": "ms_000000000084",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Brightside, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-09-15T09:09:46Z",
+                "at": "2026-09-15T09:09:58Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -488,13 +488,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-15T09:09:53Z",
+                "at": "2026-09-15T09:10:05Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-15T09:09:59Z",
+                "at": "2026-09-15T09:10:11Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -509,13 +509,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-                "at": "2026-09-15T09:10:06Z",
+                "at": "2026-09-15T09:10:18Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-15T09:10:12Z",
+                "at": "2026-09-15T09:10:24Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -530,7 +530,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting": [],
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
-        "since": "2026-09-15T09:10:22Z",
+        "since": "2026-09-15T09:10:34Z",
         "paused_because": "You paused it.",
         "paused_because_code": {
           "code": "twins.paused.you",
@@ -555,8 +555,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-10-29T16:02:11Z",
-              "until": "2026-10-30T16:02:11Z",
+              "granted": "2026-10-29T16:02:20Z",
+              "until": "2026-10-30T16:02:20Z",
               "sends": 10,
               "left": 10
             }
@@ -568,8 +568,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-10-29T16:02:13Z",
-              "until": "2026-10-30T16:02:13Z",
+              "granted": "2026-10-29T16:02:22Z",
+              "until": "2026-10-30T16:02:22Z",
               "sends": 10,
               "left": 10
             },
@@ -583,7 +583,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "missions": [],
         "waiting": [],
         "created": "2026-10-29T15:58:02Z",
-        "updated": "2026-10-29T16:03:17Z"
+        "updated": "2026-10-29T16:03:29Z"
       }
     ],
     "stats": {
@@ -635,7 +635,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-01T09:10:16Z"
+            "last_at": "2026-09-01T09:10:28Z"
           }
         ],
         "week": {
@@ -655,16 +655,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Chase the overdue invoice from Harbor Bakery",
             "state": "resolved",
             "beats": [],
-            "created": "2026-09-01T09:09:42Z",
+            "created": "2026-09-01T09:09:54Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-            "last_at": "2026-09-01T09:10:19Z",
+            "last_at": "2026-09-01T09:10:31Z",
             "id": "ms_00000000004f",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Harbor, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-09-01T09:09:46Z",
+                "at": "2026-09-01T09:09:58Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -676,13 +676,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-01T09:09:53Z",
+                "at": "2026-09-01T09:10:05Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-01T09:09:59Z",
+                "at": "2026-09-01T09:10:11Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -697,13 +697,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-                "at": "2026-09-01T09:10:06Z",
+                "at": "2026-09-01T09:10:18Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-01T09:10:12Z",
+                "at": "2026-09-01T09:10:24Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -999,7 +999,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "created": "2026-09-01T09:00:02Z",
         "updated": "2026-10-29T11:20:41Z",
-        "since": "2026-09-01T09:10:22Z"
+        "since": "2026-09-01T09:10:34Z"
       },
       {
         "id": "tw_00000000005d",
@@ -1019,8 +1019,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-09-15T09:07:10Z",
-              "until": "2026-09-16T09:07:10Z",
+              "granted": "2026-09-15T09:07:19Z",
+              "until": "2026-09-16T09:07:19Z",
               "sends": 10,
               "left": 10
             }
@@ -1032,14 +1032,14 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-09-15T09:07:12Z",
-              "until": "2026-09-16T09:07:12Z",
+              "granted": "2026-09-15T09:07:21Z",
+              "until": "2026-09-16T09:07:21Z",
               "sends": 10,
               "left": 10
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-15T09:10:16Z"
+            "last_at": "2026-09-15T09:10:28Z"
           }
         ],
         "week": {},
@@ -1055,16 +1055,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Dispute the extra club days in September with Brightside Club",
             "state": "resolved",
             "beats": [],
-            "created": "2026-09-15T09:09:42Z",
+            "created": "2026-09-15T09:09:54Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-            "last_at": "2026-09-15T09:10:19Z",
+            "last_at": "2026-09-15T09:10:31Z",
             "id": "ms_000000000084",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Brightside, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-09-15T09:09:46Z",
+                "at": "2026-09-15T09:09:58Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -1076,13 +1076,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-15T09:09:53Z",
+                "at": "2026-09-15T09:10:05Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-15T09:09:59Z",
+                "at": "2026-09-15T09:10:11Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -1097,13 +1097,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-                "at": "2026-09-15T09:10:06Z",
+                "at": "2026-09-15T09:10:18Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-15T09:10:12Z",
+                "at": "2026-09-15T09:10:24Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -1118,7 +1118,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting": [],
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
-        "since": "2026-09-15T09:10:22Z",
+        "since": "2026-09-15T09:10:34Z",
         "paused_because": "You paused it.",
         "paused_because_code": {
           "code": "twins.paused.you",
@@ -1143,8 +1143,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-10-29T16:02:11Z",
-              "until": "2026-10-30T16:02:11Z",
+              "granted": "2026-10-29T16:02:20Z",
+              "until": "2026-10-30T16:02:20Z",
               "sends": 10,
               "left": 10
             }
@@ -1156,8 +1156,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-10-29T16:02:13Z",
-              "until": "2026-10-30T16:02:13Z",
+              "granted": "2026-10-29T16:02:22Z",
+              "until": "2026-10-30T16:02:22Z",
               "sends": 10,
               "left": 10
             },
@@ -1296,7 +1296,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           "scope": "the pages you picked, and its practice page",
           "health": "stale",
-          "last_at": "2026-09-01T09:10:16Z"
+          "last_at": "2026-09-01T09:10:28Z"
         }
       ],
       "week": {
@@ -1316,16 +1316,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "goal": "Chase the overdue invoice from Harbor Bakery",
           "state": "resolved",
           "beats": [],
-          "created": "2026-09-01T09:09:42Z",
+          "created": "2026-09-01T09:09:54Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-          "last_at": "2026-09-01T09:10:19Z",
+          "last_at": "2026-09-01T09:10:31Z",
           "id": "ms_00000000004f",
           "turns": [
             {
               "side": "twin",
               "text": "(Simulated) Hi Harbor, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-09-01T09:09:46Z",
+              "at": "2026-09-01T09:09:58Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -1337,13 +1337,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-09-01T09:09:53Z",
+              "at": "2026-09-01T09:10:05Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-09-01T09:09:59Z",
+              "at": "2026-09-01T09:10:11Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -1358,13 +1358,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-              "at": "2026-09-01T09:10:06Z",
+              "at": "2026-09-01T09:10:18Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-              "at": "2026-09-01T09:10:12Z",
+              "at": "2026-09-01T09:10:24Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -1660,7 +1660,7 @@ export const TWIN_FIXTURE: TwinFixture = {
       ],
       "created": "2026-09-01T09:00:02Z",
       "updated": "2026-10-29T11:20:41Z",
-      "since": "2026-09-01T09:10:22Z",
+      "since": "2026-09-01T09:10:34Z",
       "pieces": [
         {
           "id": "p_purpose",
@@ -2216,16 +2216,16 @@ export const TWIN_FIXTURE: TwinFixture = {
         "goal": "Chase the overdue invoice from Harbor Bakery",
         "state": "resolved",
         "beats": [],
-        "created": "2026-09-01T09:09:42Z",
+        "created": "2026-09-01T09:09:54Z",
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-        "last_at": "2026-09-01T09:10:19Z",
+        "last_at": "2026-09-01T09:10:31Z",
         "id": "ms_00000000004f",
         "turns": [
           {
             "side": "twin",
             "text": "(Simulated) Hi Harbor, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-            "at": "2026-09-01T09:09:46Z",
+            "at": "2026-09-01T09:09:58Z",
             "kind": "first_message",
             "confidence": 84,
             "risks": [],
@@ -2237,13 +2237,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-            "at": "2026-09-01T09:09:53Z",
+            "at": "2026-09-01T09:10:05Z",
             "id": "t2"
           },
           {
             "side": "twin",
             "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-            "at": "2026-09-01T09:09:59Z",
+            "at": "2026-09-01T09:10:11Z",
             "kind": "reply",
             "confidence": 77,
             "risks": [
@@ -2258,13 +2258,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-            "at": "2026-09-01T09:10:06Z",
+            "at": "2026-09-01T09:10:18Z",
             "id": "t4"
           },
           {
             "side": "twin",
             "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-            "at": "2026-09-01T09:10:12Z",
+            "at": "2026-09-01T09:10:24Z",
             "kind": "reply",
             "confidence": 91,
             "risks": [],
@@ -2294,8 +2294,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "reply": "auto"
           },
           "grant": {
-            "granted": "2026-09-15T09:07:10Z",
-            "until": "2026-09-16T09:07:10Z",
+            "granted": "2026-09-15T09:07:19Z",
+            "until": "2026-09-16T09:07:19Z",
             "sends": 10,
             "left": 10
           }
@@ -2307,14 +2307,14 @@ export const TWIN_FIXTURE: TwinFixture = {
           "autonomy": "auto",
           "bar": 60,
           "grant": {
-            "granted": "2026-09-15T09:07:12Z",
-            "until": "2026-09-16T09:07:12Z",
+            "granted": "2026-09-15T09:07:21Z",
+            "until": "2026-09-16T09:07:21Z",
             "sends": 10,
             "left": 10
           },
           "scope": "the pages you picked, and its practice page",
           "health": "stale",
-          "last_at": "2026-09-15T09:10:16Z"
+          "last_at": "2026-09-15T09:10:28Z"
         }
       ],
       "week": {},
@@ -2330,16 +2330,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "goal": "Dispute the extra club days in September with Brightside Club",
           "state": "resolved",
           "beats": [],
-          "created": "2026-09-15T09:09:42Z",
+          "created": "2026-09-15T09:09:54Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-          "last_at": "2026-09-15T09:10:19Z",
+          "last_at": "2026-09-15T09:10:31Z",
           "id": "ms_000000000084",
           "turns": [
             {
               "side": "twin",
               "text": "(Simulated) Hi Brightside, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-09-15T09:09:46Z",
+              "at": "2026-09-15T09:09:58Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -2351,13 +2351,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-09-15T09:09:53Z",
+              "at": "2026-09-15T09:10:05Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-09-15T09:09:59Z",
+              "at": "2026-09-15T09:10:11Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -2372,13 +2372,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-              "at": "2026-09-15T09:10:06Z",
+              "at": "2026-09-15T09:10:18Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-              "at": "2026-09-15T09:10:12Z",
+              "at": "2026-09-15T09:10:24Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -2393,7 +2393,7 @@ export const TWIN_FIXTURE: TwinFixture = {
       "waiting": [],
       "created": "2026-09-15T09:00:02Z",
       "updated": "2026-10-26T19:30:01Z",
-      "since": "2026-09-15T09:10:22Z",
+      "since": "2026-09-15T09:10:34Z",
       "paused_because": "You paused it.",
       "paused_because_code": {
         "code": "twins.paused.you",
@@ -2954,16 +2954,16 @@ export const TWIN_FIXTURE: TwinFixture = {
         "goal": "Dispute the extra club days in September with Brightside Club",
         "state": "resolved",
         "beats": [],
-        "created": "2026-09-15T09:09:42Z",
+        "created": "2026-09-15T09:09:54Z",
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-        "last_at": "2026-09-15T09:10:19Z",
+        "last_at": "2026-09-15T09:10:31Z",
         "id": "ms_000000000084",
         "turns": [
           {
             "side": "twin",
             "text": "(Simulated) Hi Brightside, I've had 'your track' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'your track' with a full visualizer and a credit to you?\n\ncheers",
-            "at": "2026-09-15T09:09:46Z",
+            "at": "2026-09-15T09:09:58Z",
             "kind": "first_message",
             "confidence": 84,
             "risks": [],
@@ -2975,13 +2975,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-            "at": "2026-09-15T09:09:53Z",
+            "at": "2026-09-15T09:10:05Z",
             "id": "t2"
           },
           {
             "side": "twin",
             "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-            "at": "2026-09-15T09:09:59Z",
+            "at": "2026-09-15T09:10:11Z",
             "kind": "reply",
             "confidence": 77,
             "risks": [
@@ -2996,13 +2996,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-            "at": "2026-09-15T09:10:06Z",
+            "at": "2026-09-15T09:10:18Z",
             "id": "t4"
           },
           {
             "side": "twin",
             "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-            "at": "2026-09-15T09:10:12Z",
+            "at": "2026-09-15T09:10:24Z",
             "kind": "reply",
             "confidence": 91,
             "risks": [],
@@ -3361,7 +3361,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:58:09Z",
+          "updated": "2026-10-29T15:58:10Z",
           "pieces": [
             {
               "id": "p_name",
@@ -3707,7 +3707,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:58:37Z",
+          "updated": "2026-10-29T15:58:39Z",
           "pieces": [
             {
               "id": "p_name",
@@ -3925,7 +3925,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:58:33Z",
+          "updated": "2026-10-29T15:58:34Z",
           "pieces": [
             {
               "id": "p_name",
@@ -4256,7 +4256,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:59:04Z",
+          "updated": "2026-10-29T15:59:07Z",
           "pieces": [
             {
               "id": "p_name",
@@ -4647,7 +4647,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:59:33Z",
+          "updated": "2026-10-29T15:59:37Z",
           "pieces": [
             {
               "id": "p_name",
@@ -5050,7 +5050,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:59:29Z",
+          "updated": "2026-10-29T15:59:32Z",
           "pieces": [
             {
               "id": "p_name",
@@ -5599,7 +5599,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:00:00Z",
+          "updated": "2026-10-29T16:00:05Z",
           "pieces": [
             {
               "id": "p_name",
@@ -6018,7 +6018,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T15:59:56Z",
+          "updated": "2026-10-29T16:00:00Z",
           "pieces": [
             {
               "id": "p_name",
@@ -6533,7 +6533,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:00:27Z",
+          "updated": "2026-10-29T16:00:33Z",
           "pieces": [
             {
               "id": "p_name",
@@ -7112,7 +7112,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:00:54Z",
+          "updated": "2026-10-29T16:01:01Z",
           "pieces": [
             {
               "id": "p_name",
@@ -7602,7 +7602,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:00:50Z",
+          "updated": "2026-10-29T16:00:56Z",
           "pieces": [
             {
               "id": "p_name",
@@ -8214,7 +8214,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:01:21Z",
+          "updated": "2026-10-29T16:01:29Z",
           "pieces": [
             {
               "id": "p_name",
@@ -8748,7 +8748,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:01:17Z",
+          "updated": "2026-10-29T16:01:24Z",
           "pieces": [
             {
               "id": "p_name",
@@ -9377,7 +9377,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:01:48Z",
+          "updated": "2026-10-29T16:01:57Z",
           "pieces": [
             {
               "id": "p_name",
@@ -9919,7 +9919,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:01:44Z",
+          "updated": "2026-10-29T16:01:52Z",
           "pieces": [
             {
               "id": "p_name",
@@ -10532,8 +10532,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -10545,8 +10545,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -10560,7 +10560,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:02:18Z",
+          "updated": "2026-10-29T16:02:28Z",
           "pieces": [
             {
               "id": "p_name",
@@ -11114,8 +11114,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -11127,8 +11127,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -11142,7 +11142,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:02:14Z",
+          "updated": "2026-10-29T16:02:23Z",
           "pieces": [
             {
               "id": "p_name",
@@ -11798,8 +11798,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -11811,8 +11811,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -11826,7 +11826,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:02:48Z",
+          "updated": "2026-10-29T16:02:59Z",
           "pieces": [
             {
               "id": "p_name",
@@ -12403,8 +12403,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -12416,8 +12416,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -12431,7 +12431,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:02:44Z",
+          "updated": "2026-10-29T16:02:54Z",
           "pieces": [
             {
               "id": "p_name",
@@ -13120,8 +13120,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -13133,8 +13133,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -13148,7 +13148,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:03:17Z",
+          "updated": "2026-10-29T16:03:29Z",
           "pieces": [
             {
               "id": "p_name",
@@ -13723,8 +13723,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -13736,8 +13736,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -13751,7 +13751,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "missions": [],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:03:11Z",
+          "updated": "2026-10-29T16:03:22Z",
           "pieces": [
             {
               "id": "p_name",
@@ -14422,8 +14422,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-10-29T16:02:11Z",
-              "until": "2026-10-30T16:02:11Z",
+              "granted": "2026-10-29T16:02:20Z",
+              "until": "2026-10-30T16:02:20Z",
               "sends": 10,
               "left": 10
             }
@@ -14435,8 +14435,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-10-29T16:02:13Z",
-              "until": "2026-10-30T16:02:13Z",
+              "granted": "2026-10-29T16:02:22Z",
+              "until": "2026-10-30T16:02:22Z",
               "sends": 10,
               "left": 10
             },
@@ -15168,8 +15168,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "reply": "auto"
                 },
                 "grant": {
-                  "granted": "2026-10-29T16:02:11Z",
-                  "until": "2026-10-30T16:02:11Z",
+                  "granted": "2026-10-29T16:02:20Z",
+                  "until": "2026-10-30T16:02:20Z",
                   "sends": 10,
                   "left": 10
                 }
@@ -15181,8 +15181,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "autonomy": "auto",
                 "bar": 60,
                 "grant": {
-                  "granted": "2026-10-29T16:02:13Z",
-                  "until": "2026-10-30T16:02:13Z",
+                  "granted": "2026-10-29T16:02:22Z",
+                  "until": "2026-10-30T16:02:22Z",
                   "sends": 10,
                   "left": 10
                 },
@@ -15917,8 +15917,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "reply": "auto"
                 },
                 "grant": {
-                  "granted": "2026-10-29T16:02:11Z",
-                  "until": "2026-10-30T16:02:11Z",
+                  "granted": "2026-10-29T16:02:20Z",
+                  "until": "2026-10-30T16:02:20Z",
                   "sends": 10,
                   "left": 10
                 }
@@ -15930,8 +15930,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "autonomy": "auto",
                 "bar": 60,
                 "grant": {
-                  "granted": "2026-10-29T16:02:13Z",
-                  "until": "2026-10-30T16:02:13Z",
+                  "granted": "2026-10-29T16:02:22Z",
+                  "until": "2026-10-30T16:02:22Z",
                   "sends": 10,
                   "left": 10
                 },
@@ -16665,8 +16665,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "reply": "auto"
             },
             "grant": {
-              "granted": "2026-10-29T16:02:11Z",
-              "until": "2026-10-30T16:02:11Z",
+              "granted": "2026-10-29T16:02:20Z",
+              "until": "2026-10-30T16:02:20Z",
               "sends": 10,
               "left": 10
             }
@@ -16678,8 +16678,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "autonomy": "auto",
             "bar": 60,
             "grant": {
-              "granted": "2026-10-29T16:02:13Z",
-              "until": "2026-10-30T16:02:13Z",
+              "granted": "2026-10-29T16:02:22Z",
+              "until": "2026-10-30T16:02:22Z",
               "sends": 10,
               "left": 10
             },
@@ -17473,8 +17473,8 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "reply": "auto"
               },
               "grant": {
-                "granted": "2026-10-29T16:02:11Z",
-                "until": "2026-10-30T16:02:11Z",
+                "granted": "2026-10-29T16:02:20Z",
+                "until": "2026-10-30T16:02:20Z",
                 "sends": 10,
                 "left": 10
               }
@@ -17486,8 +17486,8 @@ export const TWIN_FIXTURE: TwinFixture = {
               "autonomy": "auto",
               "bar": 60,
               "grant": {
-                "granted": "2026-10-29T16:02:13Z",
-                "until": "2026-10-30T16:02:13Z",
+                "granted": "2026-10-29T16:02:22Z",
+                "until": "2026-10-30T16:02:22Z",
                 "sends": 10,
                 "left": 10
               },
@@ -18179,8 +18179,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "reply": "auto"
           },
           "grant": {
-            "granted": "2026-10-29T16:02:11Z",
-            "until": "2026-10-30T16:02:11Z",
+            "granted": "2026-10-29T16:02:20Z",
+            "until": "2026-10-30T16:02:20Z",
             "sends": 10,
             "left": 10
           }
@@ -18192,8 +18192,8 @@ export const TWIN_FIXTURE: TwinFixture = {
           "autonomy": "auto",
           "bar": 60,
           "grant": {
-            "granted": "2026-10-29T16:02:13Z",
-            "until": "2026-10-30T16:02:13Z",
+            "granted": "2026-10-29T16:02:22Z",
+            "until": "2026-10-30T16:02:22Z",
             "sends": 10,
             "left": 10
           },

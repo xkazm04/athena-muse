@@ -93,9 +93,23 @@ export const wordsDir = (text: string | null | undefined): "auto" | undefined =>
 /** First-strong isolate and its pop (Unicode bidi, FSI and PDI): invisible, they keep a slot's direction its own. */
 export const ISOLATE = ["\u2068", "\u2069"] as const;
 
+/** Its sibling for words that are known to read right to left. */
+export const RLI = "\u2067";
+const PART = /[\u2066-\u2068][^\u2066-\u2069]*\u2069/g;
+
+/** Words in their own direction inside a sentence that reads right to left. First-strong does not look into an isolate:
+ *  a line put together out of isolated parts alone ("Tuesday", "4 PM") would show it no letter and read left to right,
+ *  the hour before the day. Only this layer isolates, so such a line is the reader's own. */
+function isolate(text: string): string {
+  let [bare, before] = [text, ""];
+  while (bare !== before) [before, bare] = [bare, bare.replace(PART, "")];
+  const own = bare !== text && !/\p{L}/u.test(bare);
+  return `${own ? RLI : ISOLATE[0]}${text}${ISOLATE[1]}`;
+}
+
 /** Words joined into a line of the reader's own (" · reason"), kept in their own direction under a
  *  right-to-left locale, as a slot is; as they are otherwise, so one text node still reads whole. */
-export const isolated = (text: string): string => (dirOf(getLocale()) === "rtl" ? `${ISOLATE[0]}${text}${ISOLATE[1]}` : text);
+export const isolated = (text: string): string => (dirOf(getLocale()) === "rtl" ? isolate(text) : text);
 /** A slot with a letter in it, or a sum ("$0.02"); a figure already written as text ("3.5", "1,250") needs no isolate. */
 const WHOLE = /\p{L}|^\p{Sc}/u;
 /** A sum in a sentence of the catalog. After an Arabic letter its sign would stand behind the figure. */
@@ -107,14 +121,14 @@ const SUM = /\$\d+(?:[.,]\d+)*/g;
  * instead of jumping to the sentence's other end. So does a sum of money, in a slot or in the sentence itself.
  */
 function fill(message: string, vars: Vars | undefined, locale: Locale): string {
-  const isolate = dirOf(locale) === "rtl";
-  const text = isolate ? message.replace(SUM, `${ISOLATE[0]}$&${ISOLATE[1]}`) : message;
+  const rtl = dirOf(locale) === "rtl";
+  const text = rtl ? message.replace(SUM, `${ISOLATE[0]}$&${ISOLATE[1]}`) : message;
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const v = vars[name];
     if (v === undefined) return whole;
     if (typeof v === "number") return new Intl.NumberFormat(intlLocale(locale)).format(v);
-    return isolate && WHOLE.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
+    return rtl && WHOLE.test(v) ? isolate(v) : v;
   });
 }
 

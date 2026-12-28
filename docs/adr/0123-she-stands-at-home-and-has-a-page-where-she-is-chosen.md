@@ -1,6 +1,7 @@
 # 0123 - She stands at home, and has a page where she is chosen
 
-Status: accepted
+Status: accepted; points 1 and 2 (her portrait in the bar on home, and its keeper) gave way to
+[0116](0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md): on home she stands large, the seal is in the bar
 Date: 2026-12-27
 
 ## Context

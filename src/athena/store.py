@@ -5,12 +5,15 @@ the spans the daemon could not run its checks in."""
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+
+log = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
 
@@ -152,6 +155,7 @@ CREATE TABLE IF NOT EXISTS receipts (
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
+CREATE INDEX IF NOT EXISTS receipts_at ON receipts (at, outcome, actor, space_id);
 CREATE TABLE IF NOT EXISTS operations (
   key TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL, card_id TEXT,
   grant_id TEXT, digest TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
@@ -252,6 +256,7 @@ CREATE TABLE IF NOT EXISTS lab_rounds (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, n INTEGER NOT NULL, rev INTEGER NOT NULL,
   source TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS lab_rounds_n ON lab_rounds (space_id, n);
+CREATE INDEX IF NOT EXISTS lab_rounds_created ON lab_rounds (created, space_id, source);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -445,10 +450,14 @@ _ADDED = (
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
 
-#: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.
+#: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written; and
+#: with `receipts_at` and `lab_rounds_created`, all that Home counts of the days, so that no row is read for
+#: them (docs/features/home.md has what they save and what they cost).
 _LATE = (
     "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
     "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
+    "CREATE INDEX IF NOT EXISTS turns_created ON turns (created, space_id, app)",
+    "CREATE INDEX IF NOT EXISTS records_created ON records (created, space_id, by, origin_ref)",
 )
 
 #: The first people tables (wire 1) are told by this one, which wire 2 does not have. No release carried
@@ -475,6 +484,22 @@ END;
 #: its words from the index's pages instead of leaving them until a merge. An index with it set is not
 #: readable by an older FTS5 once a row was deleted, so it is set only from this version on.
 FTS_SECURE_DELETE = (3, 42, 0)
+
+
+def readable[R, T](what: str, rows: Iterable[R], read: Callable[[R], T | None]) -> list[T]:
+    """What `read` makes of each row, without those it makes nothing of. One it cannot read is left out too,
+    and the kind of its error logged, never its words: for a read over every project, which one broken row
+    must not take down."""
+    out: list[T] = []
+    for r in rows:
+        try:
+            made = read(r)
+        except Exception as e:
+            log.warning("%s could not be read and was left out (%s)", what, type(e).__name__)
+        else:
+            if made is not None:
+                out.append(made)
+    return out
 
 
 class Store:
@@ -546,6 +571,14 @@ class Store:
             self._depth -= 1
             if outer:
                 self._db.execute("COMMIT")
+
+    @contextmanager
+    def still(self) -> Iterator[None]:
+        """Holds the lock over several reads, so that they are of one moment: nothing the daemon writes falls
+        between them. No transaction, and no other lock taken inside; only short reads, since a turn that is
+        running waits to write."""
+        with self._lock:
+            yield
 
     def query(self, sql: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         with self._lock:

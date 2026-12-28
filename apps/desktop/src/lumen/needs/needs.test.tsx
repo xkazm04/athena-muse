@@ -7,6 +7,8 @@ import * as api from "../../lib/api";
 import type { OutlineSlot, Roadmap, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { useMain } from "../../main/store";
+import { useHomeKind } from "../home/kind";
+import { homeIs } from "../home/testing/homes";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useComing, useTurn } from "../shell/turn";
@@ -74,6 +76,7 @@ const click = (el: Element) => act(async () => void fireEvent.click(el));
 beforeEach(() => {
   localStorage.clear();
   useLocalPrefs.getState().reread();
+  useHomeKind.getState().reread();
   resetShell();
   resetVoice();
   resetTurn();
@@ -112,6 +115,7 @@ describe("a need on home", () => {
 
   it("lists the needs not kept, each with when it goes, and keeps one from there", async () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: { ...need, life: undefined, expires: undefined } });
+    homeIs("panels");
     await open("#home");
     const list = panel("Needs you have not kept");
     expect(within(list).getByText("Price my flat")).toBeTruthy();

@@ -3,7 +3,7 @@
 // screen, so that nothing stands still meanwhile. In each of them one thing waits for its date and is the person's
 // own: the sun, what two rings share, the living room, the line under a word.
 
-import type { PictureOf } from "../types";
+import type { DrawPoint, PictureOf, ReliefPoint, Sheet } from "../types";
 import { drawWord, whenWordComes } from "./relief-word";
 import { clamp, smooth } from "./springs";
 
@@ -13,11 +13,11 @@ export interface Relief {
   /** Four numbers for each point, from the lowest row up: how high it stands (1 = half the picture), how much
    *  of it is there, how bright it is, and 1 where it is the person's. */
   points: Float32Array;
+  /** Light falls on it from before it (Sheet.before). */
+  before: boolean;
 }
 
-export type ReliefPoint = [height: number, there: number, bright: number, yours: number];
-/** x from -ASPECT to ASPECT, y from -1 at the bottom to 1. Nothing is there unless it is said. */
-export type DrawPoint = (x: number, y: number, out: ReliefPoint, column: number, row: number) => void;
+export type { DrawPoint, ReliefPoint };
 
 export const COLUMNS = 760;
 export const ROWS = 460;
@@ -200,22 +200,32 @@ const DRAWN: Readonly<Record<Drawn, DrawPoint>> = { japan: drawJapan, wedding: d
 export const pointOf = (of: Drawn): DrawPoint => DRAWN[of];
 export const DRAWINGS = Object.keys(DRAWN) as Drawn[];
 
+/** The picture of a wish. `word`: what stands up out of the lines when it has none of its own. */
+export const sheetOf = (of: PictureOf, word: string): Sheet =>
+  of === "own" ? { key: `own ${word}`, draw: () => drawWord(word), when: (again) => whenWordComes(word, again) } : { key: of, draw: () => DRAWN[of] };
+
+interface Work {
+  draw: DrawPoint;
+  columns: number;
+  rows: number;
+  points: Float32Array;
+  row: number;
+  before: boolean;
+}
+
 /** Works out the picture that was asked for last. */
 export class Reliefs {
   private asked = "";
-  private work: { draw: DrawPoint; points: Float32Array; row: number } | null = null;
+  private work: Work | null = null;
 
-  /** `word`: what stands up out of the lines when a wish has no picture of its own. */
-  ask(of: PictureOf, word: string): void {
-    const key = of === "own" ? `own ${word}` : of;
+  ask({ key, draw, columns = COLUMNS, rows = ROWS, before = false, when }: Sheet): void {
     if (key === this.asked) return;
     this.asked = key;
     const begin = () => {
-      if (this.asked !== key) return;
-      this.work = { draw: of === "own" ? drawWord(word) : DRAWN[of], points: new Float32Array(COLUMNS * ROWS * 4), row: 0 };
+      if (this.asked === key) this.work = { draw: draw(), columns, rows, points: new Float32Array(columns * rows * 4), row: 0, before };
     };
     begin();
-    if (of === "own") whenWordComes(word, begin);
+    when?.(begin);
   }
 
   /** Goes on for about so many ms. The picture, once, when it is done. */
@@ -223,10 +233,10 @@ export class Reliefs {
     const { work } = this;
     if (!work) return null;
     const until = performance.now() + ms;
-    while (work.row < ROWS && performance.now() < until) drawRow(work.draw, work.points, work.row++);
-    if (work.row < ROWS) return null;
+    while (work.row < work.rows && performance.now() < until) drawRow(work, work.row++);
+    if (work.row < work.rows) return null;
     this.work = null;
-    return { width: COLUMNS, height: ROWS, points: work.points };
+    return { width: work.columns, height: work.rows, points: work.points, before: work.before };
   }
 
   get busy(): boolean {
@@ -239,12 +249,13 @@ export class Reliefs {
   }
 }
 
-function drawRow(draw: DrawPoint, points: Float32Array, row: number): void {
+function drawRow({ draw, columns, rows, points }: Work, row: number): void {
   const out: ReliefPoint = [0, 0, 0, 0];
-  const y = ((row + 0.5) / ROWS) * 2 - 1;
-  for (let column = 0; column < COLUMNS; column++) {
+  const y = ((row + 0.5) / rows) * 2 - 1;
+  const aspect = columns / rows;
+  for (let column = 0; column < columns; column++) {
     out[0] = out[1] = out[2] = out[3] = 0;
-    draw((((column + 0.5) / COLUMNS) * 2 - 1) * ASPECT, y, out, column, row);
-    points.set(out, (row * COLUMNS + column) * 4);
+    draw((((column + 0.5) / columns) * 2 - 1) * aspect, y, out, column, row);
+    points.set(out, (row * columns + column) * 4);
   }
 }

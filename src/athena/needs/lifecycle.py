@@ -90,17 +90,26 @@ def touch(daemon: Daemon, space_id: str) -> None:
     )
 
 
-def _restamp(daemon: Daemon) -> None:
-    """Each need's expiry from when it was last talked to and the days as they are set now, so a change
-    of the setting reaches the needs already there."""
+def expiries(daemon: Daemon) -> dict[str, datetime]:
+    """When each need is forgotten: from when it was last talked to, by the days as they are set now."""
     rows = daemon.store.query(
-        "SELECT s.id, s.expires, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), "
-        "s.created) AS talked FROM spaces s WHERE s.life = 'once'"
+        "SELECT s.id, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), s.created)"
+        " AS talked FROM spaces s WHERE s.life = 'once'"
     )
-    for r in rows:
-        talked = clock.parse_iso(r["talked"])
-        if talked is not None and (due := _until(daemon, talked)) != r["expires"]:
-            daemon.store.run("UPDATE spaces SET expires = ? WHERE id = ?", (due, r["id"]))
+    days = timedelta(days=Params(daemon.settings).number("need_keep_days"))
+    return {r["id"]: talked + days for r in rows if (talked := clock.parse_iso(r["talked"])) is not None}
+
+
+def _restamp(daemon: Daemon) -> None:
+    """Each need's expiry as it is now (`expiries`), so a change of the setting reaches the needs already
+    there."""
+    kept = {
+        r["id"]: r["expires"]
+        for r in daemon.store.query("SELECT id, expires FROM spaces WHERE life = 'once'")
+    }
+    for space_id, at in expiries(daemon).items():
+        if (due := clock.iso(at)) != kept.get(space_id):  # one begun between the two reads is not in it
+            daemon.store.run("UPDATE spaces SET expires = ? WHERE id = ?", (due, space_id))
 
 
 def listed(daemon: Daemon) -> list[SpaceSummary]:

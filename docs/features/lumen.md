@@ -18,7 +18,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
   the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: the twins, devices and Settings; beside Setup, her own page.
+  (only on the setup) and Pages: every place that is not one project (projects, her book, memory, the chores,
+  Think lab, the twins, devices, Settings); beside Setup, [her own page](#her-page). On [Home](home.md) the kinds of Home stand in the middle instead, with
+  [what is left, the devices and the friends](home.md#what-the-bar-says) beside them.
 - **The window's frame (ADR 0124).** The main window has no title bar of the system's. Minimise, fill the screen and close
   stand at the end of the bar, of the first meeting's top strip and of the page shown while the service starts; the strip
   moves the window and a double click on it fills the screen. macOS keeps its own frame.
@@ -64,7 +66,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
   line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
-  with the whole reply as a tooltip. Her lens and caption
+  with the whole reply as a tooltip. She stands at the start of the dock herself
+  ([her corner](home.md#her-corner-on-every-other-page)): a floating reply that looks at nothing stands above her, and
+  replies at rest or in the corner stand on her line. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
@@ -592,7 +596,7 @@ one costs as much as a seen one. So:
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
-  and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  and keyboard focus; `#lumen` and a project that is gone; the Pages menu with every place in it
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
   of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet

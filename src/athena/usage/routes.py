@@ -48,6 +48,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return await answer(work)
 
+    async def across(_: Request) -> Response:
+        return await answer(lambda: usage.across.view(daemon))
+
     async def history(request: Request) -> Response:
         asked = request.query_params
         try:
@@ -106,6 +109,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     return [
         Route(ROUTES["usage"], view, methods=["GET"]),
         Route(ROUTES["usage_refresh"], refresh, methods=["POST"]),
+        Route(ROUTES["usage_across"], across, methods=["GET"]),
         Route(ROUTES["usage_history"], history, methods=["GET"]),
         Route(ROUTES["usage_settings"], settings, methods=["GET", "POST"]),
         Route(ROUTES["usage_accounts"], accounts, methods=["GET", "POST"]),

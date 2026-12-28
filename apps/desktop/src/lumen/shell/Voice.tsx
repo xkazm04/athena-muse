@@ -122,10 +122,11 @@ interface Place {
 
 /**
  * Beside the point she looks at (after it in the reading direction, before it, below, above: the first
- * place that fits between the bar and the question box and lets the tail reach the lens), else above the
- * question box with no tail. While the sheet is open the bubble keeps to the sheet's start side. A reply at
- * rest (`folded`) stands in the dock's first cell (`rest`: its start and the question box's bottom), where it
- * covers no panel; with no such cell, just above the question box.
+ * place that fits between the bar and the question box and lets the tail reach the lens), else above her where
+ * she stands in the corner (`her`), its tail to her; without her above the question box with no tail. While the
+ * sheet is open the bubble keeps to the sheet's start side. A reply at rest (`folded`) stands in the dock's
+ * first cell (`rest`: its start and its foot), where it covers no panel; with no such cell, just above the
+ * question box.
  */
 export function placeBubble(
   frame: { w: number },
@@ -135,6 +136,7 @@ export function placeBubble(
   folded: boolean,
   rtl = false,
   rest?: { x: number; bottom: number },
+  her?: { x: number; y: number; w: number },
 ): Place {
   const { w, h } = bubble;
   const { top, bottom, end } = bounds;
@@ -162,10 +164,15 @@ export function placeBubble(
       return { x, y, side, tail };
     }
   }
+  if (her && !folded) {
+    const x = cl(rtl ? her.x + her.w - w : her.x, 20, end - w);
+    return { x, y: Math.max(top, her.y - 13 - h), side: "b", tail: cl(her.x + her.w / 2 - x, 22, w - 22) };
+  }
   return { x: Math.min(frame.w / 2 - w / 2, end - w), y: bottom + (folded ? 8 : 0) - h, side: "none", tail: 0 };
 }
 
-export function Bubble() {
+/** `slotted`: only where the stage has a place for it; put away there, it is gone (home/Reply.tsx). */
+export function Bubble({ slotted = false }: { slotted?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLElement>(null);
   const full = useVoice((s) => s.full);
@@ -214,13 +221,19 @@ export function Bubble() {
       const ask = frame.querySelector("[data-lm-ask]")?.getBoundingClientRect();
       const sheet = sheetOpen ? frame.querySelector("[data-lm-sheet]")?.getBoundingClientRect() : undefined;
       const rtl = dirOf(getLocale()) === "rtl";
-      // At rest: the dock's first cell, as wide as it is and as tall as the dock above the question box's foot.
-      const cell = isFolded ? frame.querySelector(".lm-dock__voice")?.getBoundingClientRect() : undefined;
+      // She stands in the corner: her words come from her, and at rest they stand on her line.
+      const corner = frame.querySelector(".lm-hc__her")?.getBoundingClientRect();
+      const her = corner?.width ? { x: corner.left - f.left, y: corner.top - f.top, w: corner.width } : undefined;
+      el.toggleAttribute("data-her", !!her);
+      // At rest: the dock's first cell, beside her when she is there, and as tall as the dock above the
+      // question box's foot.
+      const cell = isFolded ? (frame.querySelector(".lm-hc__side") ?? frame.querySelector(".lm-dock__voice"))?.getBoundingClientRect() : undefined;
       const dock = isFolded ? frame.querySelector("[data-lm-dock]")?.getBoundingClientRect() : undefined;
-      const rest = cell && dock && ask && cell.width > 0 ? { x: cell.left - f.left, bottom: ask.bottom - f.top } : undefined;
-      if (rest && cell && dock && ask) {
+      const foot = frame.querySelector(".lm-hc__line")?.getBoundingClientRect().top ?? ask?.bottom;
+      const rest = cell && dock && foot && cell.width > 0 ? { x: cell.left - f.left, bottom: foot - f.top } : undefined;
+      if (rest && cell && dock && foot) {
         el.style.setProperty("--lm-rest-w", `${Math.round(cell.width)}px`);
-        el.style.setProperty("--lm-rest-h", `${Math.round(ask.bottom - dock.top - 6)}px`);
+        el.style.setProperty("--lm-rest-h", `${Math.round(foot - dock.top - 6)}px`);
       } else {
         el.style.removeProperty("--lm-rest-w");
         el.style.removeProperty("--lm-rest-h");
@@ -238,6 +251,7 @@ export function Bubble() {
         isFolded,
         rtl,
         rest,
+        her,
       );
       el.style.left = `${p.x}px`;
       el.style.top = `${p.y}px`;
@@ -258,7 +272,7 @@ export function Bubble() {
   });
 
   if (slot) return empty ? null : createPortal(<VoiceBody />, slot);
-  if (empty) return null;
+  if (empty || slotted) return null;
   return (
     <div
       ref={ref}

@@ -13,6 +13,7 @@ import { addRef, dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet
 import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
+import { Corner as HerCorner, How } from "../her/Corner";
 import type { ReplyPlacement } from "../prefs";
 import { useHear } from "../voice/hold";
 import { ConversationSwitch, HearStrip, Mic } from "../voice/Mic";
@@ -322,10 +323,13 @@ export function clock(iso: string): string {
   return clockOf(iso);
 }
 
-export const Dock = memo(forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement }>(function Dock({ project, reply }, handle) {
+/** `her`: she stands at the start of the dock (her/Corner.tsx), and what she says in the corner stands beside her; or
+ *  she is at home, and only how she is stands there. */
+export const Dock = memo(forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement; her?: "corner" | "home" }>(function Dock({ project, reply, her }, handle) {
+  const words = reply === "corner" ? <Corner /> : null;
   return (
     <footer className="lm-dock" data-lm-dock="">
-      <div className="lm-dock__voice">{reply === "corner" ? <Corner /> : null}</div>
+      <div className="lm-dock__voice">{her === "corner" ? <HerCorner>{words}</HerCorner> : her ? <How /> : words}</div>
       <Ask ref={handle} project={project} />
       <SigCard project={project} />
     </footer>

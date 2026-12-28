@@ -186,26 +186,6 @@
   letter-spacing: -0.01em;
 }
 
-/* On home she stands where the seal does elsewhere, as high as the bar and the head together: the name of the
- * app, the kicker and the question stand beside her (avatar/portrait.css). */
-[data-lumen] .lm-bar__her {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: var(--lm-gutter);
-  display: block;
-  border-radius: 50%;
-  color: inherit;
-}
-
-[data-lumen] .lm-bar__her:focus-visible {
-  outline-offset: 3px;
-  border-radius: 50%;
-}
-
-[data-lumen][data-stage="home"] :is(.lm-brand, .lm-head) {
-  margin-inline-start: calc(var(--lm-her-high) + 18px);
-}
-
 [data-lumen] .lm-seal {
   position: relative;
   display: inline-grid;
@@ -370,6 +350,12 @@
 /* where the projects stand, while nothing stands there (her page) */
 [data-lumen] .lm-bar__free {
   flex: 1 1 0;
+}
+
+/* Its two sides are one row with its middle; at home the middle is the window's, and each side has the same room
+ * (around/around.css). */
+[data-lumen] .lm-bar__side {
+  display: contents;
 }
 
 [data-lumen] .lm-status {
@@ -836,10 +822,10 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* On her page the stage is the window. While a page changes, the browser places what is in the stage by the stage and
+/* On her page and on a home that has the window for itself the stage is the window. While a page changes, the browser places what is in the stage by the stage and
  * not by the window (motion/passage.tsx): with both the same, she does not jump. It stands here and not with her page,
  * whose sheet comes a moment later the first time. */
-[data-lumen][data-stage="avatar"] .lm-stage {
+[data-lumen]:is([data-stage="avatar"], [data-home]) .lm-stage {
   position: fixed;
   inset: 0;
 }

@@ -173,7 +173,8 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   written.
 - **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
   reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
-  line that starts with a Latin name still reads right to left.
+  line that starts with a Latin name still reads right to left. So does a line put together out of isolated
+  parts alone ("tomorrow, 4:16 PM"): FSI does not look into an isolate, and would set the hour before the day.
 
 ### The survey: each field and its code
 
@@ -305,6 +306,8 @@ every file) passed before this was committed.
 | Blueprint / Replies / Look / Pages (chips) | المخطط / الردود / المظهر / الصفحات |
 | Pearl / Dune (looks; Lumen stays Latin) | لؤلؤ / كثبان |
 | question box / the dock | خانة السؤال / الشريط السفلي |
+| One thing / Today / Everything / Panels (Home) | أمر واحد / اليوم / كل شيء / اللوحات |
+| asleep (a project) | نائم |
 | Ask Athena | اسأل Athena |
 | signature / sign / signed | التوقيع / يوقّع / موقَّع |
 | Hold to sign | اضغط مطولًا للتوقيع |
@@ -431,3 +434,6 @@ every file) passed before this was committed.
   - The older frame is gone, so home's line and the Pages menu's say where the twins, devices and
     Settings are (each on a page of its own), in English and Arabic; an empty Use points to the
     project's own page («صفحته» in the steps), not a classic one.
+- **Home** (2026-12-27, `ar.home.ts`) is new and unread by a native speaker. She speaks of herself in the first person, and
+  of what waits as بانتظارك. Worth a look: the names of the kinds (أمر واحد، اليوم، كل شيء، اللوحات), a project asleep
+  (نائم), the words for how she is (تستمع، تعمل، تتحدث، لا يمكن الوصول إليها), and مساء الخير for the afternoon as well.

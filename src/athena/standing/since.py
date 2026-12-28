@@ -7,6 +7,7 @@ shown (`until`, the `at` of the answer on screen), never back and never past now
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -18,6 +19,7 @@ from athena.records.kinds import instant
 from athena.report.compute import due_by
 from athena.routines import marks
 from athena.routines.marks import digest_of
+from athena.store import readable
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -136,6 +138,12 @@ def _blind_of(daemon: Daemon, routine_id: str, name: str) -> list[ChangeItem]:
     return []
 
 
+def _new(run: dict[str, Any]) -> int:
+    """What a finished run found that was not known: all it kept, for a kind that does not count apart; what
+    was there at a schedule's first look is its starting point."""
+    return int(run.get("new", 0 if run.get("start") else run["kept"]))
+
+
 def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
     """What one routine's runs since the mark come to: how it stands now when that needs saying, and
     what it found while it worked, however it stands."""
@@ -144,7 +152,7 @@ def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
     if not telling:
         return []
     last = telling[-1]
-    new = sum(r.get("new", 0 if r.get("start") else r["kept"]) for r in worked)
+    new = sum(_new(r) for r in worked)
     out: list[ChangeItem] = [
         _change(r.get("ended") or r["started"], "run", name, said("standing.since.start", n=r["found"]))
         for r in worked
@@ -198,17 +206,63 @@ def _came_due(daemon: Daemon, space_id: str, after: datetime, now: datetime) -> 
     return out
 
 
-def new_finds(daemon: Daemon, space_id: str | None = None) -> dict[str, int]:
-    """New finds and changed figures since each project was last looked at, in one read for every project
-    or one; a project with none is not in it."""
+@dataclass(frozen=True)
+class Found:
+    """New finds and changed figures told as one: whose they are, how many, and when the newest came."""
+
+    space_id: str
+    name: str  # the routine's; "" for a whole project
+    n: int
+    at: str
+    newest: str = ""  # what was found last, by its own name; "" where nothing says it
+
+
+def unseen(daemon: Daemon, space_id: str | None = None) -> list[Found]:
+    """New finds and changed figures since each project was last looked at, in one read for every project or
+    one; a project with none is not in it."""
     where, params = ("WHERE s.id = ?", (space_id,)) if space_id is not None else ("", ())
     news = "COALESCE(json_extract(r.body, '$.new'), 0) + COALESCE(json_extract(r.body, '$.changed'), 0)"
     rows = daemon.store.query(
-        f"SELECT s.id AS space_id, SUM({news}) AS n FROM routine_runs r JOIN spaces s ON s.id = r.space_id"
-        f" AND COALESCE(r.ended, r.started) > COALESCE(s.seen_at, s.created) {where} GROUP BY s.id",
+        "SELECT space_id, SUM(news) AS n, MAX(CASE WHEN news > 0 THEN at END) AS at FROM"
+        " (SELECT s.id AS space_id, COALESCE(r.ended, r.started) AS at,"
+        f" CASE WHEN json_valid(r.body) THEN {news} ELSE 0 END AS news"
+        " FROM routine_runs r JOIN spaces s ON s.id = r.space_id"
+        f" AND COALESCE(r.ended, r.started) > COALESCE(s.seen_at, s.created) {where}) GROUP BY space_id",
         params,
     )
-    return {r["space_id"]: int(r["n"]) for r in rows if r["n"]}
+    return [Found(r["space_id"], "", int(r["n"]), r["at"]) for r in rows if r["n"]]
+
+
+def new_finds(daemon: Daemon, space_id: str | None = None) -> dict[str, int]:
+    """How many each project has of them (`unseen`); a project with none is not in it."""
+    return {found.space_id: found.n for found in unseen(daemon, space_id)}
+
+
+def found_since(daemon: Daemon, since: str) -> list[Found]:
+    """What each routine found or saw change in its runs that ended at `since` or after it, seen by the person
+    or not, in one read for every project; one that found nothing is not in it. A run that cannot be read is
+    left out and logged."""
+    rows = daemon.store.query(
+        "SELECT r.routine_id, t.space_id, t.name, COALESCE(r.ended, r.started) AS at, r.body"
+        " FROM routine_runs r JOIN routines t ON t.id = r.routine_id"
+        f" WHERE COALESCE(r.ended, r.started) >= ? AND r.outcome IN ({', '.join('?' * len(WORKED))})",
+        (since, *WORKED),
+    )
+
+    def read(r: Any) -> tuple[str, Found] | None:
+        run = json.loads(r["body"])
+        n = _new(run) + int(run.get("changed", 0))
+        found = Found(r["space_id"], r["name"], n, r["at"], str(run.get("newest", "")))
+        return (r["routine_id"], found) if n else None
+
+    out: dict[str, Found] = {}
+    for routine_id, found in readable("what a routine found", rows, read):
+        was = out.get(routine_id)
+        if was is not None:
+            last = found if found.at >= was.at else was
+            found = replace(last, n=found.n + was.n)
+        out[routine_id] = found
+    return list(out.values())
 
 
 def since(daemon: Daemon, space_id: str) -> SinceAnswer:

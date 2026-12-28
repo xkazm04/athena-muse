@@ -87,6 +87,7 @@ class Window:
 class Reading:
     windows: tuple[Window, ...]
     plan: str | None = None
+    account: str | None = None  # whose plan it is, as the program names it; never kept as it is
 
 
 class LocalOnly(threading.Event):
@@ -184,6 +185,15 @@ def name_of(value: object, most: int = SHOWN_MAX) -> str | None:
     if not isinstance(value, str) or not value.strip() or not value.isprintable():
         return None
     return value.strip()[:most]
+
+
+def window_label(ident: str) -> str:
+    """Plain words for a window, from its id."""
+    if ident.startswith("week:"):
+        return f"This week on {ident.removeprefix('week:').capitalize()}"
+    if ident.startswith("window:"):
+        return f"Each {_length(int(ident.removeprefix('window:')))}"
+    return {"session": "This session", "week": "This week"}[ident]
 
 
 # --- Claude -----------------------------------------------------------------------------------------------
@@ -404,7 +414,8 @@ def parse_codex(answer: dict[str, Any] | None) -> Reading:
             windows.setdefault(window.id, window)
     if not windows:
         raise ReadFailure("unreadable", CODEX_UNREADABLE)
-    return Reading(tuple(windows.values()), name_of(limits.get("planType")))
+    account = name_of(result.get("accountId")) if isinstance(result, dict) else None
+    return Reading(tuple(windows.values()), name_of(limits.get("planType")), account)
 
 
 def _number(value: object) -> float | None:
@@ -424,10 +435,8 @@ def _codex_window(raw: object) -> Window | None:
         with contextlib.suppress(OverflowError, ValueError, OSError):
             resets_at = datetime.fromtimestamp(resets, UTC)
     mins = int(minutes)
-    ident, label = {300: ("session", "This session"), 10080: ("week", "This week")}.get(
-        mins, (f"window:{mins}", f"Each {_length(mins)}")
-    )
-    return Window(ident, label, min(100.0, used), mins * 60, resets_at)
+    ident = {300: "session", 10080: "week"}.get(mins, f"window:{mins}")
+    return Window(ident, window_label(ident), min(100.0, used), mins * 60, resets_at)
 
 
 def _length(minutes: int) -> str:

@@ -10,7 +10,7 @@ from athena import contracts
 from athena.people import wire
 from contract_kit import TS, _py_keys, _ts_interface_keys, _ts_union
 
-ENUMS = ("EnvelopeType", "PeopleRole", "MemberState", "RefusalError", "SyncState")
+ENUMS = ("EnvelopeType", "PeopleRole", "MemberState", "RefusalError", "SyncState", "FriendState")
 ANSWERS = (
     "Envelope",
     "Refusal",
@@ -32,6 +32,9 @@ ANSWERS = (
     "ProjectsAnswer",
     "ReceivedReport",
     "ReceivedReports",
+    "FriendProject",
+    "FriendItem",
+    "FriendsAnswer",
     "BundleAnswer",
     "InboxAnswer",
 )
@@ -66,6 +69,8 @@ ANSWERED: dict[tuple[str, str], str] = {
     ("POST", "people_requests"): "RecordItem",
     ("POST", "people_bundle_export"): "BundleAnswer",
     ("POST", "people_bundle_import"): "BundleAnswer",
+    ("GET", "people_friends"): "FriendsAnswer",
+    ("POST", "people_friends_ask"): "FriendsAnswer",
 }
 
 

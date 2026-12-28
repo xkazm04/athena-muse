@@ -22,6 +22,7 @@ while the first one is still running loses the race ("already decided").
 
 from __future__ import annotations
 
+import builtins
 import json
 import logging
 import sqlite3
@@ -49,7 +50,7 @@ from athena.operations import (
     digest,
 )
 from athena.receipts import ACTING, BROKE, Acting, Receipts
-from athena.store import Store
+from athena.store import Store, readable
 
 log = logging.getLogger(__name__)
 
@@ -573,6 +574,12 @@ class Gate:
         else:
             rows = self._store.query("SELECT * FROM cards WHERE state = ? ORDER BY rowid DESC", (state,))
         return [_card(r) for r in rows]
+
+    def waiting(self) -> builtins.list[Card]:
+        """Every card that waits, in every project, the oldest first. One whose row cannot be read is left
+        out and logged."""
+        rows = self._store.query("SELECT * FROM cards WHERE state = 'waiting' ORDER BY rowid")
+        return readable("a waiting card", rows, _card)
 
 
 def _edit(card: Card, edited: str) -> dict[str, Any]:
