@@ -825,6 +825,11 @@ export const codes = {
   "codes.fill.stopped.engine": "It stopped here: {reason} What is in stays.",
   "codes.fill.stopped.failed": "Something went wrong on the way. What is in stays.",
   "codes.fill.cut": { one: "{n} file is long, and only its first part was read into the page.", other: "{n} files are long, and only their first part was read into the page." },
+  // pages
+  "codes.pages.run.engine": "The page is not finished: {reason}",
+  "codes.pages.run.failed": "The page is not finished: something went wrong on the way.",
+  "codes.pages.run.broken": "The page Athena wrote did not open as it should, so it is not shown.",
+  "codes.pages.run.untried": "The page could not be tried on this computer just now, so it is not shown yet.",
   // consult
   "codes.consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
   "codes.consult.local_project": "This runs on a model on this computer, so its questions stay here.",

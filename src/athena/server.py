@@ -57,6 +57,7 @@ from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
 from athena.pages import routes as routes_pages
+from athena.pages import run as pages
 from athena.partner import routes as routes_partner
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
@@ -233,6 +234,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(pages.shutdown, daemon)  # the writing of a page goes on next time
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             daemon.awake.close()  # the computer sleeps again as it always did

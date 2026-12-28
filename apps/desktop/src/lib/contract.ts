@@ -444,6 +444,8 @@ export type PageKind = "picture";
 export interface PageVersion {
   n: number;
   kind: PageKind;
+  /** its scene is there: it may come after the page is shown */
+  drawn?: true;
   /** the folder under pages/looks whose sheet it wears, for pages of that look only */
   look?: string;
   day: string;
@@ -533,6 +535,40 @@ export interface PageRecord {
   /** what it held before, the oldest first, at most OWN_WAS_MAX */
   was?: PageWas[];
 }
+/** Where the writing of a page stands: there from the signature on, and kept when it has ended. */
+export interface PageRun {
+  id: string;
+  /** `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`. */
+  step: "waiting" | "writing" | "trying" | "mending" | "done" | "stopped" | "failed";
+  n?: number;
+  /** nobody knows yet whether it opens (`PageCheckedBody.first`) */
+  first?: true;
+  /**
+   * The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
+   * nothing is open and nothing waits.
+   */
+  ready?: number;
+  /** until it can be used, then until she is through; none: longer than it took so far */
+  minutes?: number;
+  /** no window has tried it for a while: it goes on once one is open */
+  waits?: true;
+  /** the change under which a mended page took the place last, for its Undo */
+  line?: number;
+  simulated?: true;
+}
+/** A page that is being written, whichever project the person looks at. */
+export interface PageAtWork {
+  space_id: string;
+  language: string;
+  /** the version in use, 0 for the plain view */
+  shown: number;
+  run: PageRun;
+}
+
+/** POST /pages/runs */
+export interface PagesAtWork {
+  runs: PageAtWork[];
+}
 
 export interface PageView {
   space_id: string;
@@ -549,6 +585,7 @@ export interface PageView {
   records?: PageRecord[];
   version?: PageVersion;
   new?: PageVersion;
+  run?: PageRun;
   says?: PageSays;
   /** day and hour of its first page: what lay before is neither late nor missed */
   began?: string;
@@ -677,8 +714,13 @@ export interface PageLived {
   words: string;
   leaves: string[];
 }
-/** Comes when it was looked at, and once more when it was used. */
+/** Comes when it was opened, when it was looked at, and once more when it was used. */
 export interface PageCheckedBody {
+  /**
+   * Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
+   * are right.
+   */
+  first?: PageFinding[];
   found?: PageFinding[];
   days?: PageLived[];
   used?: PageFinding[];
@@ -9646,6 +9688,7 @@ export const ROUTES = {
   space_page_find: "/spaces/{id}/page/find",
   space_page_show: "/spaces/{id}/page/show",
   page_shown: "/pages/show/{ticket}",
+  pages_at_work: "/pages/runs",
   space_page_take: "/spaces/{id}/page/take",
   space_fill: "/spaces/{id}/fill",
   space_fill_stop: "/spaces/{id}/fill/stop",

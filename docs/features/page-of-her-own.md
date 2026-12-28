@@ -18,7 +18,7 @@ handed over, and changed by words.
   by its page alone, and stays on this computer in a shared project.
 - What a plan, a signature, a grant or a file gained is left out where it is not known: a plan made before this
   has no `own`, and a file nobody asked her to read has no `reading`.
-- What a project keeps lies in eight tables (`store.PAGE_TABLES`): erased with the project, carried by an export. No name
+- What a project keeps lies in ten tables (`store.PAGE_TABLES`): erased with the project, carried by an export. No name
   of a field is taken for a secret there, since a baker keeps cookies.
 - Forgetting a source takes what only it said out of the changes that kept it, and a version of the page whose code
   holds such words is gone (`pages/forget.py`). A choice of the project's own ("not asked yet") is no such word.
@@ -29,7 +29,10 @@ handed over, and changed by words.
   invented student (`pages/kept.py`), marked `simulated`. `git grep -n "W1\.[0-9]" src/athena` lists who builds which;
   `routes_planned.PLANNED` keeps a line for each such route until then. The routes are real: `pages/routes.py` reads each
   body whole, by its shape in the contract, before anything answers.
-- `pages/run.py` alone calls the steps, in the order its head gives. A step is handed a `calls.Call`: the engine, the
+- `pages/run.py` alone calls the steps, from the signature on, and keeps the run after each of them in `page_runs`
+  (`pages/runs.py`). While the window tries a page nothing runs here; `POST /pages/runs` tells every window what there is to
+  try and goes on with what the app was closed on. Why it goes this way:
+  [ADR 0179](../adr/0179-a-page-is-shown-as-soon-as-it-opens-and-mended-behind-it.md). A step is handed a `calls.Call`: the engine, the
   run's limit, its clock and Stop. One model writes (`calls.WRITER`), another reads and mends (`calls.READER`).
 - A file the person brings is written to disk as it comes and kept once all of it is there (`POST /spaces/{id}/files`).
 - The window's other parts lie in `lumen/pages/` with their final props and draw nothing; no place shows them. While no version

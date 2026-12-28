@@ -85,6 +85,7 @@ PageKind = Literal["picture"]
 class PageVersion(TypedDict):
     n: int
     kind: PageKind
+    drawn: NotRequired[Literal[True]]  # its scene is there: it may come after the page is shown
     look: NotRequired[str]  # the folder under pages/looks whose sheet it wears, for pages of that look only
     day: str
     by: PageBy
@@ -153,6 +154,38 @@ class PageRecord(TypedDict):
     was: NotRequired[list[PageWas]]  # what it held before, the oldest first, at most OWN_WAS_MAX
 
 
+#: Where the writing of a page stands: there from the signature on, and kept when it has ended.
+class PageRun(TypedDict):
+    id: str
+    #: `trying` is the window's part: it opens version `n`, unseen, and tells `space_page_checked`.
+    step: Literal["waiting", "writing", "trying", "mending", "done", "stopped", "failed"]
+    n: NotRequired[int]
+    first: NotRequired[Literal[True]]  # nobody knows yet whether it opens (`PageCheckedBody.first`)
+    #: The version that may take the place of what is shown (`space_page_use`), as soon as nobody types there,
+    #: nothing is open and nothing waits.
+    ready: NotRequired[int]
+    minutes: NotRequired[
+        int
+    ]  # until it can be used, then until she is through; none: longer than it took so far
+    waits: NotRequired[Literal[True]]  # no window has tried it for a while: it goes on once one is open
+    line: NotRequired[int]  # the change under which a mended page took the place last, for its Undo
+    simulated: NotRequired[Literal[True]]
+
+
+#: A page that is being written, whichever project the person looks at.
+class PageAtWork(TypedDict):
+    space_id: str
+    language: str
+    shown: int  # the version in use, 0 for the plain view
+    run: PageRun
+
+
+class PagesAtWork(TypedDict):
+    """POST /pages/runs"""
+
+    runs: list[PageAtWork]
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -165,6 +198,7 @@ class PageView(TypedDict):
     records: NotRequired[list[PageRecord]]
     version: NotRequired[PageVersion]
     new: NotRequired[PageVersion]
+    run: NotRequired[PageRun]
     says: NotRequired[PageSays]
     began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
     reason: NotRequired[str]
@@ -278,8 +312,11 @@ class PageLived(TypedDict):
     leaves: list[str]
 
 
-#: Comes when it was looked at, and once more when it was used.
+#: Comes when it was opened, when it was looked at, and once more when it was used.
 class PageCheckedBody(TypedDict):
+    #: Whether it can be shown at all: it opens, nothing is thrown, every place comes up, the signed figures
+    #: are right.
+    first: NotRequired[list[PageFinding]]
     found: NotRequired[list[PageFinding]]
     days: NotRequired[list[PageLived]]
     used: NotRequired[list[PageFinding]]

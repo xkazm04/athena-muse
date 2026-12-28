@@ -22,7 +22,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.own import figures, kinds, past, rules
-from athena.pages import compose, plain, versions, visits
+from athena.pages import compose, plain, runs, versions, visits
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -53,6 +53,8 @@ def view(daemon: Daemon, space_id: str) -> PageView:
         every = versions.every(daemon, space_id)
         used = next((v for v in every if v["used"]), None)
         began = versions.began(daemon, space_id)
+        writes = runs.get(daemon.store, space_id)
+        took = runs.took(daemon.store) if writes else {}
     now = counted(own, records)
     out: PageView = {
         "space_id": space_id,
@@ -70,6 +72,8 @@ def view(daemon: Daemon, space_id: str) -> PageView:
         out["new"] = every[0]
     if began:
         out["began"] = began
+    if writes:
+        runs.told(out, writes, used["n"] if used else 0, took)
     return out
 
 

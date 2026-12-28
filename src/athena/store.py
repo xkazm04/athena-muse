@@ -317,6 +317,8 @@ CREATE TABLE IF NOT EXISTS page_changes (
 CREATE TABLE IF NOT EXISTS page_visits (
   space_id TEXT PRIMARY KEY, seen TEXT NOT NULL, turn INTEGER NOT NULL, before_day TEXT NOT NULL,
   before_turn INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS page_runs (
+  space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, started TEXT NOT NULL, ended TEXT);
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
@@ -432,8 +434,8 @@ CONSULT_TABLES = ("consults",)
 #: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
 #: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
 #: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), what is being put
-#: in, and when they were last on it (`page_visits`). All by `space_id`: erased with the space. The records
-#: themselves are rows of `records`, kind `own`.
+#: in, when they were last on it (`page_visits`), and how far the writing of it came (`page_runs`).
+#: All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
 PAGE_TABLES = (
     "own_sets",
     "own_kinds",
@@ -444,6 +446,7 @@ PAGE_TABLES = (
     "page_changes",
     "fills",
     "page_visits",
+    "page_runs",
 )
 
 #: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
@@ -560,6 +563,7 @@ _ADDED = (
     ("pages", "drawings", "TEXT"),  # name -> code, JSON
     ("pages", "lines", "TEXT"),  # her words on it, each with what it rests on (`PageLine`), JSON
     ("pages", "made", "TEXT"),  # day and hour
+    ("pages", "dropped", "INTEGER"),  # 1: a try that did not open or a mend that made it worse; never shown
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )

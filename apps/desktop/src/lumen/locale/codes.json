@@ -2839,6 +2839,24 @@
       "what"
     ]
   },
+  "pages.run.broken": {
+    "en": "The page Athena wrote did not open as it should, so it is not shown.",
+    "slots": []
+  },
+  "pages.run.engine": {
+    "en": "The page is not finished: {reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "pages.run.failed": {
+    "en": "The page is not finished: something went wrong on the way.",
+    "slots": []
+  },
+  "pages.run.untried": {
+    "en": "The page could not be tried on this computer just now, so it is not shown yet.",
+    "slots": []
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []
