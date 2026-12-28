@@ -89,7 +89,7 @@ class OwnValue(TypedDict):
 class OwnSource(TypedDict):
     origin: str
     day: str
-    at: NotRequired[str]  # the place in the file it was read from (`FilePart.at`)
+    at: NotRequired[str]  # the place in the file it was read from (`FilePart.at`), or in the talk
 
 
 #: The body of a row of kind `own`; the key of the row is `<of>:<key>` ("exam:pharma").

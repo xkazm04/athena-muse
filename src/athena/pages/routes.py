@@ -18,6 +18,7 @@ from athena.contracts import (
     FILE_MAX_BYTES,
     ROUTES,
     FileItem,
+    FillSureBody,
     PageActBody,
     PageCarryBody,
     PageCheckedBody,
@@ -155,6 +156,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body_of(bodies.read, request, NoBody)
         return answer(fill.stop, space_id)
 
+    def fill_sure(request: Request) -> Response:
+        space_id = open_(request)
+        return answer(fill.settle, space_id, body_of(bodies.read, request, FillSureBody))
+
     async def bring(request: Request) -> Response:
         """A file the person let go over the page: its bytes as the body, written as they come, never held
         whole in memory, and kept only once all of them are there."""
@@ -201,5 +206,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_take", taken, "POST"),
         at("space_fill", filling, "GET", "POST"),
         at("space_fill_stop", fill_stop, "POST"),
+        at("space_fill_sure", fill_sure, "POST"),
         at("space_files", bring, "POST"),
     ]

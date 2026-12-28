@@ -807,6 +807,12 @@ export const codes = {
   "codes.own.why.divided": "It would be divided by nothing.",
   "codes.own.why.rule": "It cannot be worked out as it is written.",
   "codes.own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
+  // fill
+  "codes.fill.part.none": "Nothing was said about this yet.",
+  "codes.fill.stopped.closed": "Athena was closed before this was done. What is in stays.",
+  "codes.fill.stopped.engine": "It stopped here: {reason} What is in stays.",
+  "codes.fill.stopped.failed": "Something went wrong on the way. What is in stays.",
+  "codes.fill.cut": { one: "{n} file is long, and only its first part was read into the page.", other: "{n} files are long, and only their first part was read into the page." },
   // consult
   "codes.consult.local_only": "Local-only is on in Settings, so no question leaves this computer.",
   "codes.consult.local_project": "This runs on a model on this computer, so its questions stay here.",

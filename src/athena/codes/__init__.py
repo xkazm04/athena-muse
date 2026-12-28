@@ -42,6 +42,7 @@ from athena.codes import (
     develop,
     engines,
     files,
+    fill,
     lab,
     needs,
     openwork,
@@ -85,6 +86,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "data": data.CODES,  # a data folder this Athena does not open
     "partner": partner.CODES,
     "own": own.CODES,
+    "fill": fill.CODES,  # how filling a page went
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
 }
