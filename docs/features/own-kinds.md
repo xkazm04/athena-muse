@@ -5,6 +5,25 @@ counts are rules, each beside a sentence the person can sign, so a figure or a l
 three weeks, whatever is entered in between, and says what it leaves out. Under way: the page that shows it is
 [a page of her own](page-of-her-own.md); until that is built nobody sees it.
 
+## What is kept
+
+- **The set** (`OwnSet`: kinds, values, figures, lists, readings) is kept whole, with a revision that grows by one
+  (`own/sets.py`). `own/check.py` says a line for each thing that cannot hold: a field that is not there, a choice nobody
+  can make, crowns added to euros. Adding is free. Dropping something that is kept is refused with the number of
+  records; it can be `retired` or renamed (`was`). An older set still reads what was kept since.
+- **A record** (`own/kinds.py`) is made of all its revisions (`own/past.py`): what it holds, which fields nobody told
+  (`guessed`), where each came from (`source`, `sources`), and what it held before (`was`, at most 40: the first, the newest,
+  and how it stood each time a total was told). Many rows of one press are one change.
+- What does not belong in a field is refused and nothing of the press is kept: "about ten" where a number is, 30 February, a
+  link to nobody.
+- A field that keeps somebody safe (`careful`) is never changed or emptied by a call of hers once it holds something.
+- An answer to what came of a day that has passed is asked for once, "no" too.
+- Taking a line back (`kinds.back`) puts records and set where they were, with the day and the place they had. What came
+  since and holds something stays, retired.
+- Forgetting a file takes its words out of every revision written after it too; what stood in a field before the file
+  changed it stands there again.
+- They stay on this computer in a shared project.
+
 ## The rules
 
 - **They are written twice, on purpose.** `pages/frame/rules.js` stands in the page, which asks for any day at once;
@@ -22,3 +41,5 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
   5,000 records. Three such projects, on 28 December 2026 with all sixteen processors at 99 to 100 %: 23 to 40 ms in
   the daemon and 13 to 19 ms in the page's file under node (medians of 31 runs each); the quickest runs 19 to 30 ms
   and 10 to 15 ms.
+
+The decision behind it: [NEXT-ow](../adr/NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md).

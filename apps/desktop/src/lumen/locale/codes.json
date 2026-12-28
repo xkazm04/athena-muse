@@ -2213,6 +2213,38 @@
     "en": "The roadmap changed since you read it. Read it again.",
     "slots": []
   },
+  "own.careful": {
+    "en": "“{name}” keeps somebody safe, so only the person changes it.",
+    "slots": [
+      "name"
+    ]
+  },
+  "own.holds.field": {
+    "en": {
+      "one": "{n} record still holds something under “{name}”, so it stays.",
+      "other": "{n} records still hold something under “{name}”, so it stays."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "own.holds.kind": {
+    "en": {
+      "one": "{n} of “{name}” is still kept, so it stays.",
+      "other": "{n} of “{name}” are still kept, so it stays."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "own.holds.value": {
+    "en": "“{name}” still holds something, so it stays.",
+    "slots": [
+      "name"
+    ]
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []

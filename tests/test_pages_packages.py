@@ -71,7 +71,6 @@ def kiln(key: str, pieces: int) -> PageRecord:
     }
 
 
-@waits("W1.2", "every project keeps the kept project's kinds")
 def test_a_project_keeps_exactly_what_it_needs(daemon: Daemon) -> None:
     space = project(daemon, "Pottery")
     kinds.put_set(daemon, space, kilns(), by="athena", words="What a firing is")

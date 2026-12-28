@@ -452,6 +452,8 @@ _ADDED = (
     ("memory_trash", "read", "TEXT"),  # a deleted row keeps every column (memory._COLUMNS)
     ("records", "origin_kind", "TEXT"),  # ADR 0042: where a revision came from (OriginKind)
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
+    # a row of kind `own`: the line of `page_changes` it was written under; -n: line n was taken back
+    ("records", "change", "INTEGER"),
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not

@@ -1009,4 +1009,8 @@ export const codes = {
   "codes.partner.hand.closed": "{name} مغلق أمام هذه المحادثة، فلم يُسلَّم شيء.",
   "codes.partner.focus.running": "ما زال ردّها في الطريق؛ حدّد موضوعه حين يصل.",
   "codes.partner.focus.closed": "هذا المشروع مغلق أمام هذه المحادثة.",
+  "codes.own.holds.field": { zero: "لا شيء محفوظ تحت «{name}»، لكنه يبقى.", one: "ما زال سجل واحد يحفظ شيئًا تحت «{name}»، لذلك يبقى.", two: "ما زال سجلان يحفظان شيئًا تحت «{name}»، لذلك يبقى.", few: "ما زالت {n} سجلات تحفظ شيئًا تحت «{name}»، لذلك يبقى.", many: "ما زال {n} سجلًا يحفظ شيئًا تحت «{name}»، لذلك يبقى.", other: "ما زال {n} سجل يحفظ شيئًا تحت «{name}»، لذلك يبقى." },
+  "codes.own.holds.kind": { zero: "لا شيء محفوظ من «{name}»، لكنه يبقى.", one: "ما زال واحد من «{name}» محفوظًا، لذلك يبقى.", two: "ما زال اثنان من «{name}» محفوظين، لذلك يبقى.", few: "ما زالت {n} من «{name}» محفوظة، لذلك يبقى.", many: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى.", other: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى." },
+  "codes.own.holds.value": "ما زال «{name}» يحفظ شيئًا، لذلك يبقى.",
+  "codes.own.careful": "«{name}» يحفظ سلامة شخص ما، لذلك لا يغيّره إلا صاحب المشروع.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

@@ -227,10 +227,12 @@ export interface OwnBody {
   guessed?: string[];
   /** a guess that is usual in the trade: field -> where it is usual */
   usual?: Record<string, string>;
-  /** field -> where it came from; written by the store alone */
+  /** field -> where it came from, each of them; the store alone writes it */
   sources?: Record<string, OwnSource>;
   /** the day its passed day was answered for, whatever the answer; `passed` skips it */
   asked?: string;
+  /** how it was counted while it had no name (`PageRow.was`) */
+  was?: Record<string, unknown>;
   /** taken out: shown nowhere, every revision stays, Undo brings it back */
   gone?: true;
 }
@@ -265,8 +267,8 @@ export interface OwnOrder {
   /** a field or a path */
   by: string;
   down?: true;
-  /** these before the others, in this order */
-  first?: string[];
+  /** these before the others, in this order; true of a yes_no */
+  first?: (string | boolean)[];
 }
 /** Who or what is on it, in which order; every reader takes it from here. */
 export interface OwnList {

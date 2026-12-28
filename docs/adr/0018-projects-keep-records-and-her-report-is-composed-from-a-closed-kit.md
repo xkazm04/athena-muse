@@ -10,7 +10,8 @@ The business channel ([concept](../concepts/business-channel/README.md)) needs t
 ## Decision
 
 - **Records are one append-only table.** A change is a new revision of the same `(space, kind, key)`, and an unchanged body appends nothing.
-- **Kinds are a catalog in code**, not declared per project.
+- **Kinds are a catalog in code**, not declared per project. (Reversed on this point by
+  [NEXT-ow](NEXT-ow-a-project-keeps-kinds-of-its-own-as-data.md): a project may keep kinds of its own beside the catalog.)
   - Each kind is a body validator, a key rule and a description.
   - A project lists the kinds it keeps (`spaces.kinds`). The stage's business branch (Phase 4) picks them from the catalog.
   - v1 has the music channel's eight kinds.

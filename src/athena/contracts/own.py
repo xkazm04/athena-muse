@@ -97,8 +97,11 @@ class OwnBody(TypedDict):
     fields: dict[str, Any]
     guessed: NotRequired[list[str]]  # the fields nobody told her; a record that has one is a draft
     usual: NotRequired[dict[str, str]]  # a guess that is usual in the trade: field -> where it is usual
-    sources: NotRequired[dict[str, OwnSource]]  # field -> where it came from; written by the store alone
+    sources: NotRequired[
+        dict[str, OwnSource]
+    ]  # field -> where it came from, each of them; the store alone writes it
     asked: NotRequired[str]  # the day its passed day was answered for, whatever the answer; `passed` skips it
+    was: NotRequired[dict[str, Any]]  # how it was counted while it had no name (`PageRow.was`)
     gone: NotRequired[Literal[True]]  # taken out: shown nowhere, every revision stays, Undo brings it back
 
 
@@ -128,7 +131,7 @@ class OwnFigure(TypedDict):
 class OwnOrder(TypedDict):
     by: str  # a field or a path
     down: NotRequired[Literal[True]]
-    first: NotRequired[list[str]]  # these before the others, in this order
+    first: NotRequired[list[str | bool]]  # these before the others, in this order; true of a yes_no
 
 
 #: Who or what is on it, in which order; every reader takes it from here.
