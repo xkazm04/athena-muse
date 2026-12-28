@@ -23,7 +23,6 @@ import { across, devices, friend, friends, gpt, HERE, inHours, key, local, pc, p
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 interface Around {

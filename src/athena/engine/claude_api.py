@@ -75,7 +75,6 @@ FREE_BEFORE_OUTPUT = ("cyber", "cryptanalysis", "general_harms")
 CHARS_PER_TOKEN = 4
 #: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
 SAID_MAX = 32
-REFUSED = ending.Told("engines.answer.refused.claude").reason
 WHO = "Anthropic"
 
 

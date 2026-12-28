@@ -17,7 +17,6 @@ from __future__ import annotations
 import base64
 import contextlib
 import json
-import logging
 import os
 import stat
 import tempfile
@@ -28,8 +27,6 @@ from typing import Any
 
 from athena.openwork.reader import redact
 from athena.runs.git import Git, GitError, _is_link, delete_tree
-
-log = logging.getLogger(__name__)
 
 #: What is named of what was put back: how many, and how long each.
 NAMES_MAX, NAME_CHARS = 40, 200

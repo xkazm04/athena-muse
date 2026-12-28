@@ -105,9 +105,3 @@ export function tuned(character: Character, change: Partial<CharacterAxes> & { h
   delete next.why;
   return next;
 }
-
-/** Whether a character still wears its preset as the table has it, its palette too. */
-export function asPreset(character: Character): boolean {
-  const def = CHARACTER_PRESETS[character.preset];
-  return AXES.every((a) => def.axes[a] === character[a]) && def.hue === character.hue && def.palette === character.palette;
-}

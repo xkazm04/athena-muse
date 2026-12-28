@@ -11,7 +11,6 @@ export const develop = {
   "develop.toUse": "العودة إلى الاستخدام",
   "develop.est": "تقديري",
   "develop.simulated": "محاكاة",
-  "develop.planned": "مخطط له",
   "develop.basis.buildup": "من بنائه",
   "develop.basis.history": "من تاريخه",
   "develop.basis.buildup.from": "يتبع اقتراح Athena ما أجبت به عن مرحلة ما بعد التسليم حين بُني المشروع.",

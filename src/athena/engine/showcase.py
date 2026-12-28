@@ -68,10 +68,6 @@ def stat(id_: str, title: str, binding: dict[str, Any], span: int, **config: Any
     return {"id": id_, "kind": "stat", "title": title, "span": span, "binding": binding, "config": config}
 
 
-def last(metric: str) -> dict[str, Any]:
-    return {**_stat(metric), "agg": "last", "field": "value"}
-
-
 def total(metric: str) -> dict[str, Any]:
     return {**_stat(metric), "agg": "sum", "field": "value"}
 

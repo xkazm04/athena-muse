@@ -38,5 +38,3 @@ import { around } from "./en.around";
 export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar } as const;
 
 export type MessageKey = keyof typeof en;
-/** One English entry: plain words, or a form per plural category with "other" always. */
-export type Entry = string | { one?: string; other: string };

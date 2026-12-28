@@ -23,7 +23,6 @@ import { openShell, type MainState } from "../../testing/shell";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const space = (over: Partial<SpaceSummary> = {}) => aProject({ name: "Taxes", brief: "File the year's return\nKeep the receipts", updated: "2026-12-10T10:00:00Z", counts: { episodes: 2, facts: 3 }, ...over });

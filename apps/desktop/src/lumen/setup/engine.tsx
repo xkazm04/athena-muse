@@ -32,7 +32,7 @@ import {
   type Provider,
 } from "./daemon";
 import { Brand, Glyph } from "./marks";
-import { answer, currentStep, decideRest, lm, sleep, speak, useRun } from "./run";
+import { answer, decideRest, lm, sleep, speak, useRun } from "./run";
 import { line } from "../voice/lines";
 import { Icon } from "../shell/parts";
 import { engineName } from "../settings/engine";
@@ -791,9 +791,6 @@ export function enginePhase(): PhaseDef {
     ],
   };
 }
-
-/** The question on screen in the engine phase, for the summary's "Change" and tests. */
-export const engineCurrent = () => currentStep(enginePhase());
 
 // ---------- the blueprint's engine parts: two rows each; the rest opens on click ----------
 

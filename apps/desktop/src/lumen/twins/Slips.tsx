@@ -12,7 +12,7 @@ import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { openSheet, sign } from "../shell/state";
 import { ConnectForm } from "./connect";
-import { sayToTwin, useConverse } from "./converse";
+import { sayToTwin } from "./converse";
 import { byHand, channelName, day, isWeb, levelName } from "./format";
 import { Chip, Problem } from "./parts";
 import { change, keepTwin } from "./store";
@@ -373,9 +373,4 @@ function MemorySlip({ twin }: { twin: TwinDetail }) {
       </Foot>
     </div>
   );
-}
-
-/** Her question's busy line, for a slip's panel. */
-export function useSlipBusy(): boolean {
-  return useConverse((s) => s.busy);
 }

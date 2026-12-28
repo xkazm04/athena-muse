@@ -5,7 +5,6 @@ import type { Block, BlockValue, Card, SpaceSummary } from "../../lib/contract";
 
 /** A project's three phases, in the stepper's order (DESIGN.md "The journey"). */
 export type Phase = "build" | "use" | "develop";
-export const PHASES: readonly Phase[] = ["build", "use", "develop"];
 
 /** A place in Lumen that is not a project's phase (ADR 0099): home, every project, a project's own page,
  *  memory, her book, the chores, Think lab (a design stands on that stage too, at its project's address) and

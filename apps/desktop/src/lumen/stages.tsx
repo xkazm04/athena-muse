@@ -14,9 +14,6 @@ import { SetupStage, setupSteps } from "./setup/SetupStage";
 import { registerTwins } from "./twins/register";
 import { registerUse } from "./use/register";
 
-/** The setup's own steps, in its order (DESIGN.md "First run"). */
-export const SETUP_STEPS = ["engine", "tone", "twin", "ready"] as const;
-
 export function registerShellStages(): void {
   registerUse();
   registerBuildStage();

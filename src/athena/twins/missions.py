@@ -187,19 +187,6 @@ def _held(mission_id: str, *, wait: bool) -> Iterator[bool]:
 # --- reading the conversation ----------------------------------------------------------------------
 
 
-def account_of(daemon: Daemon, ln: Line = GMAIL) -> str:
-    return ln.account(daemon)
-
-
-def is_mine(message: ThreadMessage, account: str, ln: Line = GMAIL) -> bool:
-    return ln.is_mine(message, account)
-
-
-def party(raw: str, ln: Line = GMAIL) -> tuple[str, str]:
-    """(name or address, address) of the first person a header names (a member id on Slack)."""
-    return ln.party(raw)
-
-
 def sent_at(message: ThreadMessage) -> str:
     """When a message was sent, as ISO time: an email's Date header, or Outlook's and Slack's own time."""
     try:
@@ -829,11 +816,6 @@ def _found_alone(
         daemon.gate.operations.end(key, "confirmed")
         daemon.receipts.insert(receipt)
         daemon.twins.save("missions", twin_id, space_id, mission["id"], mission)
-
-
-def in_thread(messages: list[ThreadMessage], key: str, ln: Line = GMAIL) -> dict[str, str] | None:
-    """The message of the conversation that carries this idempotency key, as a sent reference."""
-    return ln.in_thread(messages, key)
 
 
 def _in_sent(

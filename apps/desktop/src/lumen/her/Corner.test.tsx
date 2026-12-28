@@ -22,7 +22,6 @@ import { herIn } from "./testing/quiet";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const open = async (hash: string, over: MainState = {}) => openShell(hash, { spaces: [cafe, flat], ...over });

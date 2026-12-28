@@ -22,13 +22,6 @@ const ROOM_WORD: Readonly<Record<Room, MessageKey>> = {
   full: "settings.devices.room.full",
 };
 
-/** The room as a screen reader says it, where a lone "tight" after a dot would be read as noise. */
-const ROOM_SAID: Readonly<Record<Room, MessageKey>> = {
-  ok: "settings.devices.room.said.ok",
-  tight: "settings.devices.room.said.tight",
-  full: "settings.devices.room.said.full",
-};
-
 /**
  * The lines at which the gate holds background work (`athena/vitals/__init__.py`): a bar at one is drawn
  * in the warning hue. Not the 85% slot line: between the two the room is "tight" (no further task fits)
@@ -50,11 +43,6 @@ export function roomWord(vitals: Vitals | null | undefined): string | null {
 export function withRoom(caption: string, vitals: Vitals | null | undefined): string {
   const room = roomWord(vitals);
   return room ? t("settings.devices.withRoom", { caption, room }) : caption;
-}
-
-/** The same, for an accessible name or a sentence: "room is tight"; nothing when unknown. */
-export function roomSaid(vitals: Vitals | null | undefined): string | null {
-  return vitals?.room ? t(ROOM_SAID[vitals.room]) : null;
 }
 
 const pct = (n: number) => `${Math.round(n)}%`;

@@ -361,7 +361,6 @@ export const use = {
   "use.range.readings": "القراءات",
 
   // a distribution
-  "use.bins.line": "معظمها بين {low} و{high}",
   "use.bins.lead": {
     zero: "لا قراءات لتوزيعها على فئات متساوية عددها {bins}.",
     one: "قراءة واحدة موزعة على فئات متساوية عددها {bins}.",

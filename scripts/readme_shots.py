@@ -87,7 +87,7 @@ def free_port() -> int:
 def seed_channel(daemon: Any) -> str:
     """The music channel: records, the report arranged, a conversation played through the turn loop."""
     from spread_fixture import Clock, StandIn, arrange, script
-    from spread_fixture import seed as channel
+    from business_fixture import seed as channel
 
     from athena import clock
     from athena.turn import execute, run_turn

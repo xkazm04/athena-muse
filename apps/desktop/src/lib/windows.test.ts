@@ -19,7 +19,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ listen: (event: string, fn: Heard) => listen(event, fn) }) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (command: string) => (bus.sent.push(`invoke ${command}`), bus.made()) }));
 
-import { ASK_EVENT, handToAthena, onHanded, onSetupStart, startSetupInAthena } from "./windows";
+import { SETUP_EVENT, onSetupStart, startSetupInAthena } from "./windows";
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
@@ -34,21 +34,18 @@ afterEach(() => {
 
 describe("handing something to her window", () => {
   it("waits for a window just made until its page listens, and hands it over once", async () => {
-    const took: string[] = [];
     let answered = false;
-    const handed = handToAthena("Read my lease").then((ok) => (answered = ok));
+    const handed = startSetupInAthena().then((ok) => (answered = ok));
     await settled();
     expect(bus.sent[0]).toBe("invoke show_athena");
     expect(answered).toBe(false); // nothing listens yet
-    expect(bus.sent).not.toContain(`athena ${ASK_EVENT}`);
+    expect(bus.sent).not.toContain(`athena ${SETUP_EVENT}`);
 
-    await onSetupStart(() => took.push("setup")); // it hears something else first
-    await settled();
-    expect(answered).toBe(false);
-    await onHanded((text) => took.push(text));
+    const begun = vi.fn();
+    await onSetupStart(begun);
     await handed;
     expect(answered).toBe(true);
-    expect(took).toEqual(["Read my lease"]);
+    expect(begun).toHaveBeenCalledTimes(1);
   });
 
   it("hands it at once to one that listens already", async () => {
@@ -66,6 +63,6 @@ describe("handing something to her window", () => {
     await late;
     expect(bus.listeners).toHaveLength(0);
     delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
-    expect(await handToAthena("Hello")).toBe(false);
+    expect(await startSetupInAthena()).toBe(false);
   });
 });

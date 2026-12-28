@@ -264,8 +264,8 @@ and the stored choice is shown again.
   ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
-  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
-  backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
+  and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule.
+  Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
 - **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the
   window's one voice store, `lumen/voice/status.ts`. The old shell's

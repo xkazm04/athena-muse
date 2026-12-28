@@ -206,10 +206,3 @@ export function thread(a: Element | string, b: Element | string, { from, to, flo
 export function clearThreads(all = false): void {
   els?.threads.querySelectorAll(all ? "g" : "g:not([data-keep])").forEach((g) => g.remove());
 }
-
-export function resetAttention(): void {
-  moving?.cancel();
-  moving = null;
-  at = { x: 700, y: 420 };
-  useAim.setState({ aim: null });
-}

@@ -69,10 +69,6 @@ def _last(daemon: Daemon, twin_id: str) -> dict[str, Any] | None:
     return rows[-1] if rows else None
 
 
-def forget(daemon: Daemon, twin_id: str) -> None:
-    daemon.twins.drop("previews", twin_id)
-
-
 def preview(daemon: Daemon, engine: Engine, twin_id: str) -> TwinPreview:
     """The kept preview, or a new one (one engine call) when the voice changed since."""
     row = daemon.twins.row(twin_id)

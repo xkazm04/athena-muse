@@ -16,7 +16,7 @@ import {
   WAITING,
   waitsWords,
 } from "./model";
-import { PHASE, SHOWS, nextPhase, phaseOf, type Phase } from "./phase";
+import { SHOWS, phaseOf, type Phase } from "./phase";
 
 let n = 0;
 const person = (text: string): Turn => ({ id: `t${++n}`, space_id: "s", role: "person", text, created: "2026-11-03T10:00:00Z" });
@@ -193,20 +193,11 @@ describe("the keymap", () => {
 });
 
 describe("the page being written", () => {
-  it("asks, writes, then settles into the book; a page that cannot be read back fails and can try again", () => {
-    expect(nextPhase("ask", "send")).toBe("writing");
-    expect(nextPhase("writing", "settle")).toBe("ask");
-    expect(nextPhase("writing", "fail")).toBe("failed");
-    expect(nextPhase("failed", "retry")).toBe("writing");
-    expect(nextPhase("failed", "again")).toBe("ask");
-    expect(nextPhase("ask", "settle")).toBe("ask");
-  });
-
   it("reads the store, and every phase shows one way out", () => {
     expect(phaseOf({ streaming: true, live: null })).toBe("writing");
     expect(phaseOf({ streaming: false, live: { parts: [], done: false, started: 0, error: "x" } })).toBe("failed");
     expect(phaseOf({ streaming: false, live: null })).toBe("ask");
-    for (const p of Object.keys(PHASE) as Phase[]) {
+    for (const p of Object.keys(SHOWS) as Phase[]) {
       const s = SHOWS[p];
       expect([s.composer, s.stop, s.retry].filter(Boolean)).toHaveLength(1);
     }

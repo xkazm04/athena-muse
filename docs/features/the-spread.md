@@ -45,9 +45,8 @@ moments, formats, the bookmark's target, the keymap, the page-being-written tabl
 elsewhere, project switches, the look's switches, the stopped page, Stop, settled equals live, report parts,
 legacy turns, inert HTML, keys and the still leaf), `tests/test_turn_moments.py`
 (moments and length from a pinned clock, the stopped turn kept and left out of the model's history, older rows
-unchanged, plain tool lines, the elsewhere route). The open book's main-window tests went with it (ADR 0099). The
-preview harness (`/preview.html?spread=open|folded`, fixture from `scripts/spread_fixture.py`; `shell` and the
-open book's back pages went with the main window's book) was measured against the prototype with the contest's style contract:
+unchanged, plain tool lines, the elsewhere route). The open book's main-window tests went with it (ADR 0099). The book
+was measured against the prototype on a preview page, since removed, with the contest's style contract:
 at 1280 x 800 and 1920 x 1080, 25 roles, the only deviations are the ribbon tabs' widths (one more tab, "What it
 cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narrower inside her window's coat.
 

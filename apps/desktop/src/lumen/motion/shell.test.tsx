@@ -19,7 +19,6 @@ import { moves, pictures, plays, written } from "./testing/plays";
 vi.mock("motion/mini", () => import("./testing/plays"));
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 tidy();

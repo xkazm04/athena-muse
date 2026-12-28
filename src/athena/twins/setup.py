@@ -59,7 +59,6 @@ LABELS: dict[ConnectorKind, str] = {
 SPEAKING: tuple[ConnectorKind, ...] = ("gmail", "outlook", "slack")
 #: The web channels (business Phase 2): no account to connect, it speaks through her browser and
 #: every message waits for the person's signature. Inked when the person confirms the piece.
-WEB_KINDS: tuple[ChannelKind, ...] = ("mail_web", "bio", "comment")
 WEB_LABELS: dict[ChannelKind, str] = {"mail_web": "Business mail", "bio": "Bio links", "comment": "Comments"}
 #: The channels the person sends every message on themselves (ADR 0097): no account to connect, the
 #: twin learns from a chat they exported. Inked when a chat is dropped in.

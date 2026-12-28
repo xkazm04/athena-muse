@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf } from "../../main/store";
-import { dateFormat, dollarsOf, numberFormat, relativeFormat } from "../locale/format";
+import { dateFormat, dollarsOf, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 
 /** One read: under way, answered, or refused in the daemon's own words. */
@@ -106,11 +106,6 @@ export function stamp(iso: string | undefined): string {
 export function usd(n: number): string {
   if (n > 0 && n < 0.0001) return dollarsOf("<$0.0001");
   return dollarsOf(`$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`);
-}
-
-/** A whole number in the reader's locale (Western digits under Arabic too, as the locale track decided). */
-export function num(n: number): string {
-  return numberFormat().format(n);
 }
 
 /** The first line of a text with words on it. */

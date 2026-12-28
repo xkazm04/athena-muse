@@ -77,7 +77,6 @@ __all__ = [
     "FIREWALL_RULE",
     "GATED",
     "NOT_HERE",
-    "PROBE_STATES",
     "READS",
     "SETUP_LISTEN_S",
     "SETUP_OPENING",
@@ -110,7 +109,6 @@ WINGET_ARGV: tuple[str, ...] = (
     "--accept-source-agreements",
     "--accept-package-agreements",
 )
-PROBE_STATES: tuple[str, ...] = ("no_overlay", "logged_out", "peer_unreachable", "athena_asleep", "ok")
 READS: tuple[str, ...] = ("overlay_status", "list_overlay_peers", "probe_peer")
 GATED: tuple[str, ...] = ("install_overlay", "overlay_login", "firewall_allow", "open_pairing")
 PEER_LIMIT = 20

@@ -17,7 +17,6 @@ export const setup = {
   "setup.optional": "Optional",
   "setup.summary": "Summary",
   "setup.firstRun": "First run",
-  "setup.and": "and",
 
   // the question card
   "setup.nOf": "{n} of {of}",
@@ -166,7 +165,6 @@ export const setup = {
   "setup.engine.cell.key.sub": "Pay per use",
   "setup.engine.cell.local": "Local model",
   "setup.engine.cell.noKey": "No key kept yet: you add it next.",
-  "setup.engine.local": "A model on this computer",
   "setup.engine.local.sub": "For work that should never leave this computer",
   "setup.engine.local.row": "Here",
   "setup.engine.local.model": "Runs on this computer · {model}",

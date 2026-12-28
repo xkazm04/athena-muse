@@ -114,7 +114,8 @@ def test_a_twins_dials_never_reach_her_instructions(daemon: Daemon) -> None:
     before = system(daemon, space)
     for dial in ("warmth", "length", "directness"):
         daemon.twins.save("dials", twin_id, space, dial, {"value": 5, "source": "you"})
-    daemon.conversation.erase_space(space)  # the same history, so only the dials differ
+    # The same history, so only the dials differ.
+    daemon.store.run("DELETE FROM turns WHERE space_id = ?", (space,))
     daemon.store.run("DELETE FROM memory WHERE space_id = ?", (space,))
     assert system(daemon, space) == before
 

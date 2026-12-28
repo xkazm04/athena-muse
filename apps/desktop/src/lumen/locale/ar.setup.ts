@@ -17,7 +17,6 @@ export const setup = {
   "setup.optional": "اختياري",
   "setup.summary": "الملخص",
   "setup.firstRun": "التشغيل الأول",
-  "setup.and": "و",
 
   // the question card
   "setup.nOf": "{n} من {of}",
@@ -167,7 +166,6 @@ export const setup = {
   "setup.engine.cell.key.sub": "الدفع حسب الاستخدام",
   "setup.engine.cell.local": "نموذج محلي",
   "setup.engine.cell.noKey": "لا يوجد مفتاح محفوظ بعد: تضيفه في الخطوة التالية.",
-  "setup.engine.local": "نموذج على هذا الحاسوب",
   "setup.engine.local.sub": "للعمل الذي لا ينبغي أن يغادر هذا الكمبيوتر",
   "setup.engine.local.row": "هنا",
   "setup.engine.local.model": "يعمل على هذا الكمبيوتر · {model}",

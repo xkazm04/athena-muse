@@ -67,7 +67,6 @@ SCALES = {
     "sensitivity": (0, 2),
 }
 KINDS: tuple[QuestionKind, ...] = typing.get_args(QuestionKind)
-REQUIRED_TEXT = ("ask", "why", "because")
 
 #: Connected accounts, and the sources each one reads: a mail source from a mailbox, any other source
 #: from an account its words name.

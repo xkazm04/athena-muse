@@ -24,7 +24,6 @@ import { openShell } from "../../testing/shell";
 
 vi.mock("../../lib/api", async (real) => (await import("../../testing/quiet")).quietAll(await real(), "isNotBuilt"));
 vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 vi.mock("../../lib/daemon", async (real) => (await import("../../testing/quiet")).quietDaemon(await real()));
 
 const channel = (kind: TwinChannel["kind"], over: Partial<TwinChannel> = {}): TwinChannel => ({ kind, account: kind === "slack" ? "alex" : "alex@low-tide.example", status: "connected", autonomy: "assist", bar: 80, ...over });

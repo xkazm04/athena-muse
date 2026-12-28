@@ -24,8 +24,6 @@ export const ROWS = 460;
 export const ASPECT = COLUMNS / ROWS;
 
 const mix = (a: number, b: number, share: number) => a + (b - a) * share;
-/** Where a point of the drawing is in the picture, as `Stage.on` takes it: from the left, from the top. */
-export const placeIn = (x: number, y: number): readonly [number, number] => [(x / ASPECT + 1) / 2, (1 - y) / 2];
 
 // ---------- two weeks in Japan: a mountain in the mist, its reflection, and a sun that waits for a date ----------
 

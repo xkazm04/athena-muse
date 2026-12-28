@@ -17,7 +17,6 @@ from athena.engine import EngineError, Usage
 from athena.engine.cli import CliCall, OpLineEngine, Reply, child_env
 from athena.engine.oplines import system_text, transcript
 
-DEFAULT_MODEL = "muse-spark-1.3"
 NOT_SIGNED_IN = "not logged in"
 
 
