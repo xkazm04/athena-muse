@@ -90,11 +90,11 @@ export function speakable(text: string): { text: string; heldBack: boolean } {
   return { text: out, heldBack: held };
 }
 
-/** The sentences of a text as the daemon counts them (lab/plain.py): not after a number, not before a small letter. */
+/** The sentences of a text as the daemon counts them (lab/plain.py): not after a number or a title ("Dr. Hallam"), not before a small letter. */
 export function wholeSentences(text: string): string[] {
   const out: string[] = [];
   let from = 0;
-  for (const m of text.matchAll(/(?:(?<![\d.])\.|[!?…])+["'”’»)]*(?=\s+[^\sa-z]|\s*$)|[。？！؟]/g)) {
+  for (const m of text.matchAll(/(?:(?<![\d.])(?<!\b(?:Dr|MUDr|Mr|Mrs|Ms|Prof|Ing|Mgr|St|Nr|vs|e\.g|i\.e))\.|[!?…])+["'”’»)]*(?=\s+[^\sa-z]|\s*$)|[。？！؟]/g)) {
     out.push(text.slice(from, m.index + m[0].length).trim());
     from = m.index + m[0].length;
   }
