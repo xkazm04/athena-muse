@@ -13,6 +13,7 @@ import { useUnplugged } from "../standing/Awake";
 import { useStanding } from "../standing/state";
 import { useWhole } from "../use/whole";
 import { choice, numberOf, setting, type RoadmapHandle } from "./data";
+import { Helping } from "./helping";
 import { inOrder, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
@@ -222,7 +223,7 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
 
 /** A setup command or check that did not pass: whether it failed before the agent did anything, and the end
  *  of what it printed, folded (`told`: the run's reason says the first already). Those are the command's own words, shown as plain text and nothing else. */
-function FailedCommand({ check, told }: { check: RunCheck; told: boolean }) {
+export function FailedCommand({ check, told }: { check: RunCheck; told: boolean }) {
   return (
     <div className="ow-failed">
       {check.already && !told ? <p className="ow-warn">{t("openwork.runs.already", { command: isolated(check.command) })}</p> : null}
@@ -423,7 +424,7 @@ const oneLines = (commands: string[]) =>
 
 /** The roadmap's setup or checks, to change: each command whole, with its removal, and a line for one more.
  *  `own`: the checks may be the project's own tests while no command is named (ADR 0105). */
-function Commands({
+export function Commands({
   legend,
   none,
   add,
@@ -531,7 +532,7 @@ export function HowSummary({ plan, plans = false }: { plan: Roadmap; plans?: boo
 }
 
 /** L1: the same, to change. */
-export function HowControls({ plan, handle, closed }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean }) {
+export function HowControls({ space, plan, handle, closed, settings }: { space: string; plan: Roadmap; handle: RoadmapHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
   const off = closed || handle.saving;
   const toggle = (agent: CodingAgent) => void handle.save({ agents: plan.agents.includes(agent) ? plan.agents.filter((a) => a !== agent) : [...plan.agents, agent] }, true);
   return (
@@ -590,6 +591,7 @@ export function HowControls({ plan, handle, closed }: { plan: Roadmap; handle: R
       </fieldset>
       <Commands legend={t("openwork.how.setup")} none={t("openwork.how.setup.none")} add={t("openwork.how.setup.add")} commands={plan.setup} off={off} closed={closed} save={(setup) => handle.save({ setup }, true)} />
       <Commands legend={t("openwork.how.checks")} none={t("openwork.how.checks.none")} add={t("openwork.how.checks.add")} commands={plan.checks} own={plan.folder ? { on: !!plan.own_tests, set: (own_tests) => void handle.save({ own_tests }, true) } : undefined} off={off} closed={closed} save={(checks) => handle.save({ checks }, true)} />
+      {plan.folder ? <Helping space={space} closed={closed} settings={settings} /> : null}
     </div>
   );
 }

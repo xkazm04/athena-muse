@@ -22,6 +22,7 @@ import { meeting } from "./en.meeting";
 import { talk } from "./en.talk";
 import { partner } from "./en.partner";
 import { openwork } from "./en.openwork";
+import { swarm } from "./en.swarm";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { use } from "./en.use";
@@ -44,7 +45,7 @@ import { say } from "./en.say";
 import { interview } from "./en.interview";
 import { fill } from "./en.fill";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...swarm, ...threads, ...character, ...gaps, ...decision, ...detail, ...overview, ...service, ...lab, ...meeting, ...home, ...around, ...partner, ...codes, ...avatar,
   // a page of her own (wave 1)
   ...frame, ...bring, ...pages, ...say, ...interview, ...fill, ...consult, ...talk } as const;
 

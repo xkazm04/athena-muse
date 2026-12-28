@@ -12,6 +12,7 @@ import "./journey/archetypes/matrix.css";
 import "./journey/archetypes/pipeline.css";
 import "./journey/kinds/calibrate.css";
 import "./openwork/openwork.css";
+import "./openwork/swarm.css";
 import "./voice/voice.css";
 import "./consult/consult.css";
 import "./journey/journey.css";
