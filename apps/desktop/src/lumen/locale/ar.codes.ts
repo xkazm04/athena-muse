@@ -1330,4 +1330,5 @@ export const codes = {
   "codes.swarms.over.unanswered": "بلا إجابة: {names}.",
   "codes.swarms.over.broken": "ما بُني لا يجتاز فحوص المشروع، فلم يُسلَّم شيء.",
   "codes.swarms.over.part": "لم يُسلَّم ما يلي لأن الفحوص لا تنجح معه: {names}.",
+  "codes.people.unopened": "المشاركة متوقفة: المفتاح الذي يعرف به الآخرون نسخة Athena هذه موجود هنا، لكنه لا يُفتح إلا على الحاسوب وفي الحساب اللذين أُنشئ فيهما. بقي كما هو، ولم يُنشأ مفتاح جديد.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

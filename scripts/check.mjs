@@ -1,8 +1,10 @@
-// Docs gate: every relative markdown link resolves, and no text file names a path on someone's machine.
+// Docs gate: every relative markdown link resolves, no text file names a path on someone's machine, and every file
+// that declares Athena's version declares the same one (scripts/release/version.mjs).
 // It reads what git tracks or would add, so ignored folders and other checkouts are left alone.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, resolve } from "node:path";
+import { differing } from "./release/version.mjs";
 
 /** A folder whose pages quote another project's links. */
 const QUOTED = /(^|\/)reference\//;
@@ -33,6 +35,8 @@ for (const f of files) {
     if (!existsSync(resolve(dirname(f), t))) bad.push(`${f}: broken link ${t}`);
   }
 }
+// a repository that is not this one (the gate's own tests) has no version to hold together
+if (existsSync("apps/desktop/src-tauri/tauri.conf.json")) bad.push(...differing(process.cwd()));
 console.log(`${pages} markdown files and ${texts} text files checked`);
 if (bad.length) {
   console.error(bad.join("\n"));

@@ -77,6 +77,8 @@ DAEMON_ENV = (
     "ATHENA_EXTRA_ORIGINS",
     "ATHENA_DATA_DIR",
     "ATHENA_SHELL_EXE",
+    "ATHENA_IDENTITY",
+    "ATHENA_PACKAGED",
 )
 
 #: Proxies and certificate stores, which httpx and urllib read from the environment. Windows treats
@@ -106,6 +108,7 @@ KEPT: dict[str, str] = {
     "SYSTEMROOT": "the operating system's own folder, where its command shell is (runs/box)",
     "LOCALAPPDATA": "the operating system's own folder, read to find an installed program",
     "APPDATA": "the operating system's own folder, the bridge's default place of Athena's data (link_bridge)",
+    "SYSTEMROOT": "the operating system's own folder, where the browser is opened from (in_browser)",
     "XDG_DATA_HOME": "the same on Linux; no test starts the bridge without naming a folder",
 }
 

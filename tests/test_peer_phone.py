@@ -32,6 +32,9 @@ class NoSeal:
     def unseal(self, name: str) -> str | None:
         return None
 
+    def holds(self, name: str) -> bool:
+        return False
+
     def destroy(self, name: str) -> None: ...
 
 

@@ -1373,6 +1373,25 @@ export interface SettingsView {
   /** Projects that may be open at once (the usage setting `projects_max`); closed ones do not count. */
   projects_max: number;
 }
+/**
+ * How this copy stands against the newest release. `development`: it runs from the source, so nothing is
+ * asked. `off`: the setting `update_check` is off. `local_only`: Local-only keeps it all on this computer.
+ * `unread`: nothing was asked yet. `failed`: the last question got no usable answer.
+ */
+export type UpdateState = "development" | "off" | "local_only" | "unread" | "current" | "newer" | "failed";
+
+/** GET /updates and POST /updates/check. A field without a value is left out, never null. */
+export interface UpdateView {
+  /** the version that is running */
+  version: string;
+  state: UpdateState;
+  /** The newest release read, `X.Y.Z`; with `newer`, and with `current` unless no version is out at all. */
+  latest?: string;
+  /** that release's own page; only with `newer` */
+  url?: string;
+  /** when an answer was last asked for, whether or not one came */
+  checked_at?: string;
+}
 
 // === src/athena/contracts/character.py
 // Group `conversation`: a page's character, the look a need's page takes.
@@ -9403,6 +9422,9 @@ export const ROUTES = {
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",
+  // is a newer version out; GET answers what is known and asks nobody, the second asks now
+  updates: "/updates",
+  updates_check: "/updates/check",
   settings_engine: "/settings/engine",
   settings_local_only: "/settings/local-only",
   space_engine: "/spaces/{id}/engine",

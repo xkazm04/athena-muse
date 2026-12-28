@@ -9,6 +9,7 @@ export const service = {
   "service.retry": "Try again",
   "service.reconnecting": "Reconnecting to Athena. What you see may be out of date.",
   "service.why.folder": "Athena could not prepare her data folder.",
+  "service.why.runtime": "A part of Athena that came with the installer is missing or does not start. Install Athena again; what you have with her stays.",
   "service.why.spawn": "Athena's background service could not start. Is uv installed and on the path?",
   "service.why.exited": "Athena's background service stopped at start.",
   "service.why.stopped": "Athena's background service stopped and did not stay up when started again.",

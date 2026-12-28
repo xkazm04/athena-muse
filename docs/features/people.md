@@ -14,6 +14,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **Another person's words are outside words.** What a member writes enters Athena's turns fenced and tainted: she never keeps a fact or signs a card because of it. She is told that a project is shared and with how many, never with whom.
 - **Who is there.** While Home is open it says how many friends' Athenas are online, and who. A friend is anyone this Athena exchanges parcels with directly. Nothing says what they do.
 - **Leaving, removing, coming back.** Removal stops sending at once and tells the owner, in counts, what the person already holds. A new invitation lets someone back in and catches them up. A removal the owner forgot with a restored backup wins once anyone brings it back, also over a later yes: it is said again to everyone, the one removed too.
+- **Its key is never replaced.** The others know this Athena by one key, which opens only on the computer and in the account it was made in. When the data folder is somewhere else, sharing is off and every page of it says why, the key stays as it is, and the rest of Athena works. Back in its place, sharing goes on with the same key, and what was removed or declined meanwhile is said to the others ([ADR 0185](../adr/0185-a-key-that-does-not-open-is-never-replaced.md), `tests/test_people_unopened.py`).
 
 ## How it works
 

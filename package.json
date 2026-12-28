@@ -1,7 +1,7 @@
 {
   "name": "athena-muse",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Athena on Muse - a personal AI agent as a desktop app",
   "scripts": {

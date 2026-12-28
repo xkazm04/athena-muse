@@ -59,8 +59,8 @@ export async function openExternal(url: string): Promise<void> {
     window.open(url, "_blank", "noopener");
     return;
   }
-  const { openUrl } = await import("@tauri-apps/plugin-opener");
-  await openUrl(url);
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_link", { url });
 }
 
 /** The event that tells her window to open the setup conversation (ADR 0017). */

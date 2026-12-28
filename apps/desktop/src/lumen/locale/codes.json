@@ -3164,6 +3164,10 @@
       "name"
     ]
   },
+  "people.unopened": {
+    "en": "Sharing is off: the key others know this Athena by is here, but it opens only on the computer and in the account it was made in. It was kept as it is, and no new one was made.",
+    "slots": []
+  },
   "pictures.generate.failed": {
     "en": "The picture was not drawn: {why}",
     "slots": [

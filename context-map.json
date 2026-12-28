@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 48,
-    "files": 2283
+    "files": 2298
   },
   "groups": [
     {
@@ -116,6 +116,7 @@
       "file_paths": [
         "scripts/partner_focus.py",
         "src/athena/codes/partner.py",
+        "src/athena/codes/people.py",
         "src/athena/contracts/partner.py",
         "src/athena/partner/__init__.py",
         "src/athena/partner/balance.py",
@@ -2145,6 +2146,7 @@
         "tests/test_people_simulator.py",
         "tests/test_people_streams.py",
         "tests/test_people_sync.py",
+        "tests/test_people_unopened.py",
         "tests/test_vitals_gate.py",
         "tests/test_vitals_probe.py",
         "tests/test_vitals_service.py"
@@ -2257,6 +2259,7 @@
         "src/athena/manner.py",
         "src/athena/person.py",
         "src/athena/routes_settings.py",
+        "src/athena/updates.py",
         "src/athena/settings.py",
         "src/athena/tone.py",
         "tests/settings_kit.py",
@@ -2265,7 +2268,8 @@
         "tests/test_settings.py",
         "tests/test_settings_look_locale_tone.py",
         "tests/test_settings_person.py",
-        "tests/test_settings_tone.py"
+        "tests/test_settings_tone.py",
+        "tests/test_updates.py"
       ],
       "entry_points": [
         "src/athena/settings.py",
@@ -2337,6 +2341,7 @@
         "apps/desktop/src/lumen/settings/testing/look.ts",
         "apps/desktop/src/lumen/settings/testing/option.ts",
         "apps/desktop/src/lumen/settings/types.ts",
+        "apps/desktop/src/lumen/settings/version.tsx",
         "apps/desktop/src/lumen/settings/voice.tsx"
       ],
       "entry_points": [
@@ -2854,6 +2859,9 @@
         "apps/desktop/src/lumen/prefs.ts",
         "apps/desktop/src/lumen/sheets.ts",
         "apps/desktop/src/lumen/shell/Bar.tsx",
+        "apps/desktop/src/lumen/shell/UpdateLine.tsx",
+        "apps/desktop/src/lumen/shell/updates.test.tsx",
+        "apps/desktop/src/lumen/shell/updates.ts",
         "apps/desktop/src/lumen/shell/Dock.tsx",
         "apps/desktop/src/lumen/shell/Head.tsx",
         "apps/desktop/src/lumen/shell/Look.tsx",
@@ -3344,14 +3352,16 @@
       "name": "desktop-host",
       "group": "platform",
       "category": "config",
-      "description": "The Tauri shell: starts and stops the daemon, tray, browser tabs and hands, capabilities; the build, dev modes and repo gates.",
+      "description": "The Tauri shell: starts and stops the daemon, tray, browser tabs and hands, capabilities; the build, the installers and their acceptance ladder, dev modes and repo gates.",
       "keywords": [
         "tauri",
         "rust",
         "tray",
         "process lifecycle",
         "capabilities",
-        "ci"
+        "ci",
+        "installer",
+        "release"
       ],
       "file_paths": [
         "apps/desktop/eslint.config.js",
@@ -3378,11 +3388,14 @@
         "apps/desktop/src-tauri/src/daemon.rs",
         "apps/desktop/src-tauri/src/hands.js",
         "apps/desktop/src-tauri/src/lib.rs",
+        "apps/desktop/src-tauri/src/links.rs",
         "apps/desktop/src-tauri/src/main.rs",
         "apps/desktop/src-tauri/src/pages.rs",
         "apps/desktop/src-tauri/src/tray.rs",
         "apps/desktop/src-tauri/tauri.conf.json",
         "apps/desktop/src-tauri/tauri.inspect.conf.json",
+        "apps/desktop/src-tauri/tauri.release.conf.json",
+        "apps/desktop/src-tauri/windows/hooks.nsh",
         "apps/desktop/tsconfig.json",
         "apps/desktop/vite.config.ts",
         "apps/desktop/vite.inspect.config.mjs",
@@ -3393,8 +3406,21 @@
         "scripts/gates.mjs",
         "scripts/preflight.mjs",
         "scripts/readme_shots.py",
+        "scripts/release/accept.mjs",
+        "scripts/release/build.mjs",
+        "scripts/release/cells.mjs",
+        "scripts/release/notices.mjs",
+        "scripts/release/pe.mjs",
+        "scripts/release/pins.json",
+        "scripts/release/runtime.mjs",
+        "scripts/release/sign.mjs",
+        "scripts/release/vendored.json",
+        "scripts/release/version.mjs",
+        "scripts/release/windows.mjs",
         "scripts/scale_fixture.py",
         "scripts/showcase_fixture.py",
+        "src/athena/identity.py",
+        "src/athena/in_browser.py",
         "tests/conftest.py",
         "tests/fixtures/usage_claude.json",
         "tests/fixtures/usage_claude_signed_out.json",
@@ -3414,6 +3440,7 @@
         "tests/test_overview.py",
         "tests/test_pictures.py",
         "tests/test_projects_used.py",
+        "tests/test_release_tools.py",
         "tests/test_scale_fixture.py",
         "tests/test_showcase.py",
         "tests/test_web_read.py"

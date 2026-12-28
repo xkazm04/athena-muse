@@ -171,7 +171,9 @@ class Tasks:
             return backstop.Ran(1, NO_SUCH_TASK)
         if verb == "/Delete":
             self.xml = None
-        return backstop.Ran(0)
+        # Windows 11 ends the lines of an entry it prints with one carriage return too many
+        said = self.xml.replace("\n", "\r\r\n") if self.xml and "/XML" in args else ""
+        return backstop.Ran(0, out=said)
 
     def verbs(self) -> list[str]:
         return [c[0] for c in self.calls]

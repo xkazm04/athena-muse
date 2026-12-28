@@ -132,6 +132,7 @@ UNASKED: dict[str, str] = {
     "athena.voice.install.fetch_https": "her own voice's files, pinned by their sums",
     "athena.web._robots": "asks a site whether it may be read",
     "athena.web.fetch": _ITS_CALLER,
+    "athena.updates._ask": "GitHub's public list of her own releases, for no project (ADR 0184)",
 }
 
 

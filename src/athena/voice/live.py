@@ -8,8 +8,8 @@ names, once the whole part is as it was downloaded. No sound comes here.
 They have a folder of their own beside the voice's (`FOLDER`). Every daemon sweeps out of the voice's what it
 does not know, so an older Athena started on the same data folder would delete them there.
 
-Her quick voice has no public address yet, so it is not offered and its download is refused. Where its files
-are there all the same (`scripts/live_files.py` puts them there) it works like any other part.
+A part with a file that has no public address is not offered and its download is refused. Where its files are
+there all the same (`scripts/live_files.py` puts them there) it works like any other part.
 """
 
 from __future__ import annotations

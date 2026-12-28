@@ -28,8 +28,9 @@ find speech, judge a pause and write words down are small enough to run inside a
    checked by its hash.
 5. **A download starts when the person says so, with its size said first:** 88 MB for her ears. She never starts one by
    herself, also not when she is asked to choose.
-6. **What has no public address is not offered.** Her quick voice (99 MB) has none yet: its download is refused with the
-   reason, and nothing on the page speaks of it. Where its files are there (`scripts/live_files.py` puts them there for
+6. **What has no public address is not offered**: its download is refused with the reason, and nothing on the page speaks
+   of it. *Amended 2026-12-28:* her quick voice (99 MB) has one now, a release of this repository that holds files alone
+   (`scripts/release/voice.mjs`). It comes with her ears, after one yes to a card that names the size of both. Where its files are there (`scripts/live_files.py` puts them there for
    trying) it works.
 7. **They have a folder of their own, `voice-live`, beside the voice's.** Every daemon sweeps what it does not know out of
    the voice's folder, so an older Athena on the same data folder would delete them there.

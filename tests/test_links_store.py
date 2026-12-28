@@ -199,7 +199,7 @@ def test_the_settings_to_paste_start_the_bridge_and_hold_no_secret(tmp_path: Pat
         assert set(desktop) == {"command", "args"} and codex["tool_timeout_sec"] == 600
         for entry in (desktop, codex):
             assert Path(entry["command"]).is_file()
-            assert entry["args"][:5] == ["-P", "-m", "athena.link_bridge", "--link", link_id]
+            assert entry["args"][:5] == ["-I", "-m", "athena.link_bridge", "--link", link_id]
             assert Path(entry["args"][6]) == (tmp_path / "data é 'x'").resolve()
         assert token.partition(".")[2] not in json.dumps(got) and '"t"' not in json.dumps(got)
     finally:

@@ -43,6 +43,34 @@ describe("her ears", () => {
     expect(room.said).not.toContain("ear.ready");
   });
 
+  it("bring her quick voice with them, and the card names the size of both", async () => {
+    const room = await begun({ ears: "away" });
+    room.daemon.tellLive({ ...room.daemon.live_, voice: { ...room.daemon.live_.voice, offered: true } });
+    await room.asked("ears");
+    expect(card(room, "yes")!.sub).toContain("176");
+    await room.press("yes");
+    await room.asked("name");
+    expect(room.daemon.told("installLive")).toEqual([
+      { part: "ears", size_mb: 92 },
+      { part: "voice", size_mb: 84 },
+    ]);
+  });
+
+  it("come alone on a computer too small for both", async () => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 4, configurable: true });
+    try {
+      const room = await begun({ ears: "away" });
+      room.daemon.tellLive({ ...room.daemon.live_, voice: { ...room.daemon.live_.voice, offered: true } });
+      await room.asked("ears");
+      expect(card(room, "yes")!.sub).toContain("92");
+      await room.press("yes");
+      await room.asked("name");
+      expect(room.daemon.told("installLive")).toEqual([{ part: "ears", size_mb: 92 }]);
+    } finally {
+      Reflect.deleteProperty(navigator, "deviceMemory");
+    }
+  });
+
   it("are a question with a size in it whenever they are not here yet, whoever asks for them", async () => {
     const room = await begun({ ears: "away", kept: known });
     await room.asked("light");
