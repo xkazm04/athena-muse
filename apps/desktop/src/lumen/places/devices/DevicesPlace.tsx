@@ -25,6 +25,8 @@ const WORDS = 104;
 const HIGH = 0.4;
 const NAME = 124;
 const WHY = 316;
+/** The line one writes on is so wide at most (shell/dock.css), in the middle: words that may be long stand beside it. */
+const ASK = 600;
 /** So many letters have the room of a name, in one line. */
 const LETTERS = 12.5;
 /** So much of the letters' growth a name's room follows: it breaks into another line for the rest. */
@@ -106,7 +108,7 @@ export function DevicesPlace() {
         high: Math.max(LEAST, Math.min(h * HIGH, ly - said - CLEAR)),
         under: ly - hy - CLEAR,
         name,
-        said: stopped ? Math.min(w * 0.26, WHY * grow) : name * 1.3,
+        said: stopped ? Math.min(w * 0.26, WHY * grow, (w - ASK) / 2 - edge - 16) : name * 1.3,
         mirror,
       }),
     [things, w, h, ly, said, ex, ry, hy, edge, name, grow, stopped, mirror],
@@ -220,7 +222,7 @@ function Stop({ of, at, page, told }: { of: Stopped; at: { x: number; w: number 
   const kinds = of.kind ? [of.kind] : (["phone", "pc"] as const);
   return (
     <section className="lm-dl-stop" aria-label={t(titleOf(of.kind))} style={{ left: at.x, inlineSize: at.w }}>
-      <b>{t(!told || !of.kind ? titleOf(of.kind) : of.kind === "phone" ? "devices.add.phone.title" : "devices.add.pc.title")}</b>
+      {told && !of.kind ? null : <b>{t(!told ? titleOf(of.kind) : of.kind === "phone" ? "devices.add.phone.title" : "devices.add.pc.title")}</b>}
       <p>{of.failure.words}</p>
       <div className="lm-dl-deeds">
         {kinds.map((kind) => (
