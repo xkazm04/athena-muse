@@ -1,6 +1,6 @@
 # 0117 - Home is one place seen from three distances
 
-Status: proposed
+Status: accepted
 Date: 2026-12-27
 
 ## Context
@@ -22,7 +22,7 @@ needs me, what about today, and where does everything stand. An answer to one of
    person's, cool and amber. Going from one to the other moves the camera and nothing else, and she never leaves her seat.
 3. **What looks like information is information.** The place of a dot is an hour, the height of a hill is how much was done
    on a day, a bead is one thing that waits. What cannot be told is left out, never made up; how much was left out is said.
-4. **All of them stand side by side behind a switch until the owner has chosen,** with the page of panels as a fourth. It
+4. **All of them stand side by side behind a switch,** with the page of panels as a fourth. It
    stands in the middle of the bar; the keys 1 to 4 do the same, and the wheel goes nearer and further. *Today* is the one
    that opens until another is chosen. The choice is kept on this computer.
 5. **New is what they have not been told.** Their last moment here is kept on this computer. A hand or a key on any page
@@ -37,9 +37,9 @@ needs me, what about today, and where does everything stand. An answer to one of
 
 ## Consequences
 
-- To be decided by the owner: one of them, or all three as the three distances of one Home. The second is what this design
-  was made for; then the switch stays and the panels go.
-- If one is chosen, the others leave with their own files: *One thing* with `Near.tsx`, `emblems.ts` and `near.css`, *Today*
+- Decided by the owner on 28 December 2026: all four stay in the code, the panels too for now. Each is to be developed on
+  its own, its features thought through again and its design adjusted.
+- Should one be dropped later, it leaves with its own files: *One thing* with `Near.tsx`, `emblems.ts` and `near.css`, *Today*
   with `Today.tsx`, `dial.ts` and `today.css`, *Everything* with `Far.tsx`, `ridge.ts`, `land.ts` and `far.css`.
 - The panels were the only way to every project, her book, memory and the chores. The Pages menu has them now.
 - A build-up that was broken off is not told at home. It stands on the page with every project.

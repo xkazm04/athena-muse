@@ -8,7 +8,7 @@ Built 2026-12-27. Decisions: ADRs [0115](../adr/0115-home-is-read-at-one-moment-
 (what the daemon reads), [0116](../adr/0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md)
 (she in the app), [0117](../adr/0117-home-is-one-place-seen-from-three-distances.md) (Home itself) and
 [0118](../adr/0118-the-bar-at-home-says-what-is-left-which-computers-are-on-and-which-friends-are-there.md) (its bar).
-0117 is proposed: four kinds of Home stand side by side until the owner has chosen.
+Four kinds of Home stand side by side; all of them stay, and each is to be developed on its own (owner, 28 December 2026).
 
 ## What it does
 
@@ -289,7 +289,7 @@ three years. Claude Code and Codex are not started for it, and nothing connects 
 
 In the window:
 
-- **Which of them stays** is the owner's to decide (ADR 0117).
+- **Each of the four** still needs its features thought through again and its design adjusted (ADR 0117).
 - **The last visit is kept on each computer.** What was seen on one is still new on a paired one.
 - **A build-up that was broken off** is not told. It stands on the page with every project.
 - **Her small window** (400 × 620) has no picture of her.
