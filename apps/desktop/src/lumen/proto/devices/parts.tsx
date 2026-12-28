@@ -1,0 +1,638 @@
+// What the three versions of Devices share (ADR NEXT-sp): the page's state, the answer to a device that asks, a device
+// added with her in place, doing it by hand once that failed, and the facts and acts of one device. Each version lays
+// them out and pictures them its own way. The acts are those of Settings (settings/devices/store.ts).
+
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GRANTS, type DeviceKind, type DevicesView } from "../../../lib/fleet";
+import { useMain } from "../../../main/store";
+import { useNow } from "../../home/now";
+import { t, useLocale } from "../../locale/t";
+import { groupCode, isLive, joinPicks, msLeft, WINDOW_MS } from "../../settings/devices/pairing";
+import { QrSvg, qrPicture } from "../../settings/devices/QrSvg";
+import { isArmed, startDevices, useDevices } from "../../settings/devices/store";
+import { joinWords } from "../../settings/devices/words";
+import { useAskHandler, useStageHead } from "../../shell/api";
+import { focusPanel, openSheet, unfocus, useLayers } from "../../shell/state";
+import { failedThere, farOf, MILES, useAdding } from "./adding";
+import { type Device, devicesOf, mayOf } from "./model";
+import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
+
+/** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
+const LAYER = "pp-devices";
+
+/** What is open over the page. */
+export type At = { what: "device"; key: string } | { what: "add"; kind: DeviceKind };
+
+export interface Page {
+  view: DevicesView | null;
+  problem: string | null;
+  now: number;
+  w: number;
+  h: number;
+  /** The page is read from right to left. */
+  mirror: boolean;
+  all: Device[];
+  at: At | null;
+  /** The device that is open. */
+  open: Device | null;
+  show(at: At): void;
+  close(): void;
+}
+
+function useWindow(): { w: number; h: number } {
+  const read = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [size, setSize] = useState(read);
+  useEffect(() => {
+    const again = () => setSize(read());
+    addEventListener("resize", again);
+    return () => removeEventListener("resize", again);
+  }, []);
+  return size;
+}
+
+export function usePage(): Page {
+  const view = useDevices((s) => s.view);
+  const problem = useDevices((s) => s.problem);
+  const now = useNow();
+  const size = useWindow();
+  const mirror = useLocale() === "ar";
+  const [at, setAt] = useState<At | null>(null);
+  const from = useRef<HTMLElement | null>(null);
+  const on = useLayers((s) => s.focused === LAYER);
+  useEffect(() => startDevices(), []);
+  useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("pp.devices.title")], title: t("pp.devices.title") }), []));
+
+  const show = useCallback((next: At) => {
+    const el = document.activeElement;
+    if (!useLayers.getState().focused) from.current = el instanceof HTMLElement ? el : null;
+    setAt(next);
+    focusPanel(LAYER);
+    if (next.what === "add") void useAdding.getState().begin(next.kind);
+  }, []);
+  const close = useCallback(() => unfocus(), []);
+
+  // however the layer closed, the page goes back to the devices, and the keyboard to where it came from
+  useEffect(() => {
+    if (on || !at) return;
+    setAt(null);
+    useAdding.getState().end();
+    const back = from.current;
+    requestAnimationFrame(() => (back?.isConnected ? back.focus({ preventScroll: true }) : undefined));
+  }, [on, at]);
+  useEffect(
+    () => () => {
+      if (useLayers.getState().focused === LAYER) unfocus();
+      useAdding.getState().end();
+    },
+    [],
+  );
+
+  const all = useMemo(() => devicesOf(view, now), [view, now]);
+  const open = at?.what === "device" ? (all.find((d) => d.key === at.key) ?? null) : null;
+  // it was removed, or let in: nothing is left to show of it here
+  useEffect(() => {
+    if (at?.what === "device" && view && !open) unfocus();
+  }, [at, view, open]);
+  return { view, problem, now, ...size, mirror, all, at: on ? at : null, open: on ? open : null, show, close };
+}
+
+/** Moves on every second while something runs down. */
+function useSecond(on: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
+    const tick = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(tick);
+  }, [on]);
+  return now;
+}
+
+export function Back({ onClick, children }: { onClick(): void; children?: ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
+  return (
+    <button ref={ref} type="button" className="lm-ppd-back" onClick={onClick}>
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M10 3 5 8l5 5" />
+      </svg>
+      {children ?? t("pp.devices.back")}
+    </button>
+  );
+}
+
+/** What is shown is as old as the last read that came through. */
+export function Stale() {
+  return (
+    <p className="lm-ppd-note">
+      {t("pp.devices.say.stale")}{" "}
+      <button type="button" className="lm-ppd-quiet" onClick={() => void useDevices.getState().load()}>
+        {t("pp.devices.again")}
+      </button>
+    </p>
+  );
+}
+
+/** Nothing was read yet, or it could not be. */
+export function Nothing({ page }: { page: Page }) {
+  return (
+    <div className="lm-ppd-head" role={page.problem ? "alert" : undefined}>
+      <h2>{t(page.problem ? "pp.devices.say.refused" : "pp.devices.say.reading")}</h2>
+      {page.problem ? (
+        <>
+          <p>{page.problem}</p>
+          <div className="lm-ppd-deeds">
+            <button type="button" className="lm-ppd-deed" data-main="" onClick={() => void useDevices.getState().load()}>
+              {t("pp.devices.again")}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------- it asks to be let in ----------
+
+/** What it may do, to be unticked, and yes or no. Yes wakes a moment after it was shown (store.ts ARM_MS). */
+export function Answer({ of }: { of: Device }) {
+  const row = of.pending!;
+  const id = row.pairing_id;
+  const seen = useDevices((s) => s.seenAt[id]);
+  const off = useDevices((s) => s.unticked[id]) ?? [];
+  const busy = useDevices((s) => !!s.busy[id]);
+  const error = useDevices((s) => s.errors[id]);
+  const [armed, setArmed] = useState(() => isArmed(seen, Date.now()));
+  useEffect(() => {
+    if (armed) return;
+    const soon = setInterval(() => setArmed(isArmed(seen, Date.now())), 200);
+    return () => clearInterval(soon);
+  }, [armed, seen]);
+  const asked = GRANTS.filter((g) => row.requested_grants.includes(g));
+  const none = asked.every((g) => off.includes(g));
+  const { answer, toggleGrant } = useDevices.getState();
+  return (
+    <div className="lm-ppd-answer">
+      <div className="lm-ppd-ticks" role="group" aria-label={t("pp.devices.ask.may")}>
+        {asked.map((g) => (
+          <button key={g} type="button" role="checkbox" aria-checked={!off.includes(g)} onClick={() => toggleGrant(id, g)}>
+            <Mark on={!off.includes(g)} />
+            {t(`pp.devices.may.${g}`)}
+          </button>
+        ))}
+      </div>
+      {row.replaces ? <p className="lm-ppd-note">{t("settings.devices.pending.replaces", { name: row.replaces.name })}</p> : null}
+      <div className="lm-ppd-deeds">
+        <button type="button" className="lm-ppd-deed" data-main="" disabled={busy || !armed || none} onClick={() => void answer(id, "approve")}>
+          {t(busy ? "pp.devices.ask.answering" : "pp.devices.ask.yes")}
+        </button>
+        <button type="button" className="lm-ppd-deed" disabled={busy} onClick={() => void answer(id, "decline")}>
+          {t("pp.devices.ask.no")}
+        </button>
+      </div>
+      {none ? <p className="lm-ppd-note">{t("settings.devices.pending.none")}</p> : null}
+      <Wrong words={error} />
+    </div>
+  );
+}
+
+function Mark({ on }: { on: boolean }) {
+  return (
+    <svg className="lm-ppd-mark" data-on={on || undefined} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <circle cx="10" cy="10" r="8.4" />
+      <path d={on ? "M6 10.4 9 13.2 14 7.4" : "M6.6 10h6.8"} />
+    </svg>
+  );
+}
+
+function Wrong({ words }: { words: string | null | undefined }) {
+  return words ? (
+    <p className="lm-ppd-note" data-wrong="" role="alert">
+      {words}
+    </p>
+  ) : null;
+}
+
+// ---------- one device, whole ----------
+
+/** What it may do, its room, what is shared, and since when: each a heading and a sentence. */
+export function Facts({ of, now }: { of: Device; now: number }) {
+  const may = mayOf(of);
+  if (of.standing === "asking")
+    return (
+      <section className="lm-ppd-fact">
+        <h3>{t("pp.devices.ask.may")}</h3>
+        <Answer of={of} />
+      </section>
+    );
+  return (
+    <>
+      {of.standing === "needs" ? <p className="lm-ppd-fact lm-ppd-yours">{needsWords(of)}</p> : null}
+      {may ? (
+        <section className="lm-ppd-fact">
+          <h3>{t("pp.devices.may")}</h3>
+          <ul className="lm-ppd-may">
+            {may.map(({ grant, may }) => (
+              <li key={grant} data-on={may || undefined}>
+                <Mark on={may} />
+                <span className="lm-ppd-hear">{t(may ? "pp.devices.may.yes" : "pp.devices.may.no")} </span>
+                {t(`pp.devices.may.${grant}`)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <Reach />
+      )}
+      <section className="lm-ppd-fact">
+        <h3>{t("pp.devices.room")}</h3>
+        <p>{roomWords(of)}</p>
+      </section>
+      <section className="lm-ppd-fact">
+        <h3>{t("pp.devices.share")}</h3>
+        <p>{shareWords(of, now)}</p>
+      </section>
+    </>
+  );
+}
+
+/** Whether phones reach her on this computer: only this computer has a say in it. */
+function Reach() {
+  const on = useDevices((s) => s.view?.beacon.on ?? false);
+  const busy = useDevices((s) => !!s.busy.beacon);
+  const error = useDevices((s) => s.errors.beacon);
+  return (
+    <section className="lm-ppd-fact">
+      <h3>{t("pp.devices.reach")}</h3>
+      <p>{t(on ? "pp.devices.reach.on" : "pp.devices.reach.off")}</p>
+      <button type="button" className="lm-ppd-quiet" disabled={busy} onClick={() => void useDevices.getState().setBeacon(!on)}>
+        {t(on ? "pp.devices.reach.stop" : "pp.devices.reach.let")}
+      </button>
+      <Wrong words={error} />
+    </section>
+  );
+}
+
+/** Its name and what can be done with it: renamed here when it is this computer, removed when it is another. */
+export function Acts({ of }: { of: Device }) {
+  const [doing, setDoing] = useState<"rename" | "remove" | null>(null);
+  const [name, setName] = useState(of.name);
+  const busy = useDevices((s) => !!s.busy[of.standing === "self" ? "rename" : of.key]);
+  const error = useDevices((s) => s.errors[of.standing === "self" ? "rename" : of.key]);
+  const go = useMain((s) => s.navigate);
+  if (of.standing === "asking") return null;
+  const self = of.standing === "self";
+  const rename = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    await useDevices.getState().rename(name.trim());
+    if (!useDevices.getState().errors.rename) setDoing(null);
+  };
+  const since = sinceWords(of);
+  return (
+    <div className="lm-ppd-acts">
+      {doing === "rename" ? (
+        <form className="lm-ppd-form" onSubmit={(e) => void rename(e)}>
+          <label>
+            <span>{t("pp.devices.rename.label")}</span>
+            <input value={name} maxLength={60} autoFocus dir="auto" onChange={(e) => setName(e.target.value)} />
+          </label>
+          <div className="lm-ppd-deeds">
+            <button type="submit" className="lm-ppd-deed" data-main="" disabled={busy || !name.trim()}>
+              {t("pp.devices.rename.save")}
+            </button>
+            <button type="button" className="lm-ppd-deed" onClick={() => setDoing(null)}>
+              {t("pp.devices.rename.cancel")}
+            </button>
+          </div>
+        </form>
+      ) : doing === "remove" ? (
+        <>
+          <p className="lm-ppd-yours">{t("pp.devices.remove.ask", { name: of.name })}</p>
+          <div className="lm-ppd-deeds">
+            <button type="button" className="lm-ppd-deed" data-main="" disabled={busy} onClick={() => void useDevices.getState().revoke(of.key)}>
+              {t(busy ? "pp.devices.remove.doing" : "pp.devices.remove.yes")}
+            </button>
+            <button type="button" className="lm-ppd-deed" autoFocus onClick={() => setDoing(null)}>
+              {t("pp.devices.remove.no")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="lm-ppd-deeds">
+          {self ? (
+            <button
+              type="button"
+              className="lm-ppd-deed"
+              onClick={() => {
+                setName(of.name);
+                setDoing("rename");
+              }}
+            >
+              {t("pp.devices.rename")}
+            </button>
+          ) : (
+            <button type="button" className="lm-ppd-deed" onClick={() => setDoing("remove")}>
+              {t("pp.devices.remove")}
+            </button>
+          )}
+          <button type="button" className="lm-ppd-quiet" onClick={() => go({ view: "settings", item: "devices" })}>
+            {t("pp.devices.more")}
+          </button>
+        </div>
+      )}
+      <Wrong words={error} />
+      {doing ? null : <p className="lm-ppd-note">{[since, self ? null : t("pp.devices.rename.there")].filter(Boolean).join(" · ")}</p>}
+    </div>
+  );
+}
+
+// ---------- one is added, with her ----------
+
+export interface Way {
+  kind: DeviceKind;
+  far: number;
+  /** It asks to be let in. */
+  asks: Device | null;
+  /** It is there. */
+  done: Device | null;
+}
+
+/** How far the device being added is, read from what she filed, what was signed and what the daemon lists. */
+export function useWay(page: Page): Way | null {
+  const { kind, step, known } = useAdding();
+  const opened = useDevices((s) => (kind ? s.opened[kind] : undefined));
+  const signed = useMain((s) => !!step && s.resolved.some((c) => c.id === step.id && c.state === "approved"));
+  const second = useSecond(!!opened);
+  if (!kind) return null;
+  const done = page.all.find((d) => d.peer?.kind === kind && !known.includes(d.key)) ?? null;
+  // the one that came through the door that was opened here, or one that this computer asked first
+  const asks = page.all.find((d) => d.pending?.kind === kind && (d.pending.pairing_id === opened?.pairing_id || d.pending.pair_back)) ?? null;
+  const door = !!opened && msLeft(opened, second) > 0;
+  const { far } = farOf({ step, signed, road: page.view?.overlay.state === "up", door, asks: !!asks, done: !!done });
+  return { kind, far, asks, done };
+}
+
+const onWindows = () => /windows/i.test(navigator.userAgent);
+
+/** Her words, her step, the code, the device that asks: whatever is next, and nothing beside it. */
+export function Adding({ page, way }: { page: Page; way: Way }) {
+  const { kind, said, busy, step, underway, failed, byHand } = useAdding();
+  const cards = useMain((s) => s.resolved);
+  const card = step ? cards.find((c) => c.id === step.id) : undefined;
+  const opened = useDevices((s) => s.opened[way.kind]);
+  const second = useSecond(!!opened);
+  const words = useRef<HTMLDivElement>(null);
+  const { signed, say, fail, again, hand } = useAdding.getState();
+  const there = failedThere(page.view);
+
+  // a signed step: she goes on once it did its work
+  const approved = card?.state === "approved";
+  useEffect(() => {
+    if (approved) void signed();
+  }, [approved, step?.id, signed]);
+  useEffect(() => {
+    if (there && !failed && !way.done) fail(there);
+  }, [there, failed, way.done, fail]);
+  // the newest of her words stay in sight
+  useEffect(() => void words.current?.scrollTo({ top: words.current.scrollHeight }), [said, step, failed]);
+
+  const talks = !failed && !way.done && !way.asks;
+  useAskHandler(
+    talks
+      ? (text) => {
+          if (busy) return "back";
+          void say(text);
+          return true;
+        }
+      : null,
+    talks ? t("pp.devices.add.answer") : null,
+  );
+
+  if (!kind) return null;
+  if (way.done)
+    return (
+      <div className="lm-ppd-adding">
+        <p className="lm-ppd-says">{t("pp.devices.add.done", { name: way.done.name })}</p>
+        <div className="lm-ppd-deeds">
+          <button type="button" className="lm-ppd-deed" data-main="" autoFocus onClick={page.close}>
+            {t("pp.devices.add.good")}
+          </button>
+        </div>
+      </div>
+    );
+  if (way.asks)
+    return (
+      <div className="lm-ppd-adding">
+        <p className="lm-ppd-says">{t(way.asks.pending?.pair_back ? "pp.devices.say.asksBack" : "pp.devices.say.asks", { name: way.asks.name })}</p>
+        <Answer key={way.asks.key} of={way.asks} />
+      </div>
+    );
+  if (byHand) return <ByHand page={page} kind={kind} />;
+  if (failed)
+    return (
+      <div className="lm-ppd-adding">
+        <p className="lm-ppd-says">{t("pp.devices.add.failed.title")}</p>
+        <p className="lm-ppd-why" role="alert">
+          {failed.words}
+        </p>
+        <div className="lm-ppd-deeds">
+          <button type="button" className="lm-ppd-deed" data-main="" onClick={() => void again()}>
+            {t("pp.devices.add.retry")}
+          </button>
+          <button type="button" className="lm-ppd-deed" onClick={hand}>
+            {t("pp.devices.add.hand")}
+          </button>
+        </div>
+      </div>
+    );
+
+  const live = isLive(opened, second, []);
+  const last = said.at(-1);
+  const goes = !!step && underway === step.id && approved && !busy && step.tool !== "open_pairing";
+  return (
+    <div className="lm-ppd-adding">
+      <div ref={words} className="lm-ppd-talk" aria-live="polite">
+        {said.slice(0, -1).map((x, i) => (
+          <p key={i} data-who={x.who} dir="auto">
+            <span className="lm-ppd-hear">{t(x.who === "you" ? "pp.devices.add.you" : "pp.devices.add.her")}: </span>
+            {x.text.trim()}
+          </p>
+        ))}
+        <p className="lm-ppd-says" data-who={last?.who ?? "her"} dir="auto">
+          {last?.text.trim() || t("pp.devices.add.thinking")}
+        </p>
+      </div>
+      {live && !busy ? <Code page={page} kind={kind} /> : null}
+      {step && !card && !busy ? (
+        <button type="button" className="lm-ppd-step" onClick={() => openSheet(step.id)}>
+          <small>{t("pp.devices.add.step")}</small>
+          <b>{stepWords(step.tool)}</b>
+          <span>{t("pp.devices.add.sign")}</span>
+        </button>
+      ) : null}
+      {goes ? <p className="lm-ppd-note">{t("pp.devices.add.underway")}</p> : null}
+      {card && card.state !== "approved" && !busy ? (
+        <div>
+          <p className="lm-ppd-note">{t("pp.devices.add.declined")}</p>
+          <div className="lm-ppd-deeds">
+            <button type="button" className="lm-ppd-deed" onClick={() => void again()}>
+              {t("pp.devices.add.askAgain")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <footer>
+        {onWindows() ? null : <p className="lm-ppd-note">{t("pp.devices.add.elsewhere")}</p>}
+        <button type="button" className="lm-ppd-quiet" onClick={() => fail({ by: "you", words: t("pp.devices.add.stuck.said") })}>
+          {t("pp.devices.add.stuck")}
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+/** The three miles of the way: what is behind is filled, where it is has a ring. */
+export function Miles({ way }: { way: Way }) {
+  const at = way.done ? 3 : way.asks ? 2 : way.far >= 0.5 ? 1 : 0;
+  return (
+    <ol className="lm-ppd-miles" aria-label={t("pp.devices.add.miles")}>
+      {MILES.map((m, i) => (
+        <li key={m} data-at={i < at ? "was" : i === at ? "is" : "comes"} aria-current={i === at ? "step" : undefined}>
+          <i aria-hidden="true" />
+          {t(`pp.devices.add.mile.${m}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const clockOf = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
+
+/** The way in, while its window lives: a phone scans it, a computer types it. The address is a key; it is drawn and never said. */
+function Code({ page, kind }: { page: Page; kind: DeviceKind }) {
+  const opened = useDevices((s) => s.opened[kind]);
+  const busy = useDevices((s) => !!s.busy[`pairing.${kind}`]);
+  const error = useDevices((s) => s.errors[`pairing.${kind}`]);
+  const now = useSecond(true);
+  const url = opened?.url ?? null;
+  const picture = useMemo(() => (url ? qrPicture(url) : null), [url]);
+  const left = opened ? msLeft(opened, now) : 0;
+  const mint = () => void useDevices.getState().openPairing(kind);
+  if (!opened || left <= 0)
+    return (
+      <div className="lm-ppd-code">
+        <p className="lm-ppd-note">{t(busy ? "pp.devices.code.making" : "pp.devices.code.over")}</p>
+        <button type="button" className="lm-ppd-deed" data-main="" disabled={busy} onClick={mint}>
+          {t("pp.devices.code.new")}
+        </button>
+        <Wrong words={error} />
+      </div>
+    );
+  const address = addressHere(page.view);
+  return (
+    <div className="lm-ppd-code">
+      {kind === "phone" && picture ? (
+        <span className="lm-ppd-qr">
+          <QrSvg picture={picture} label={t("settings.devices.qr")} />
+        </span>
+      ) : null}
+      <div>
+        <p>{t(kind === "pc" ? "pp.devices.code.type" : picture ? "pp.devices.code.scan" : "pp.devices.code.noRoad")}</p>
+        {kind === "pc" ? <strong dir="ltr">{groupCode(opened.code)}</strong> : null}
+        {kind === "pc" && address ? (
+          <p className="lm-ppd-note">
+            {t("pp.devices.code.address")} <bdi dir="ltr">{address}</bdi>
+          </p>
+        ) : null}
+        <span className="lm-ppd-left" role="timer">
+          <i aria-hidden="true" style={{ inlineSize: `${Math.min(100, (left / WINDOW_MS) * 100).toFixed(1)}%` }} />
+          {t("pp.devices.code.left", { time: clockOf(left) })}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Without her, once her way failed: this computer shows a code, or it types the other one's. */
+function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
+  const [side, setSide] = useState<"this" | "other" | null>(kind === "phone" ? "this" : null);
+  const { again } = useAdding.getState();
+  const live = useRef(false);
+  // a phone's code is made when it is asked for, and only if none lives
+  useEffect(() => {
+    if (side !== "this" || live.current) return;
+    live.current = true;
+    if (!isLive(useDevices.getState().opened[kind], Date.now(), [])) void useDevices.getState().openPairing(kind);
+  }, [side, kind]);
+  return (
+    <div className="lm-ppd-adding">
+      <p className="lm-ppd-says">{t(side === null ? "pp.devices.hand.which" : kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</p>
+      {side === null ? (
+        <div className="lm-ppd-deeds">
+          <button type="button" className="lm-ppd-deed" data-main="" onClick={() => setSide("this")}>
+            {t("pp.devices.hand.this")}
+          </button>
+          <button type="button" className="lm-ppd-deed" onClick={() => setSide("other")}>
+            {t("pp.devices.hand.other")}
+          </button>
+        </div>
+      ) : side === "this" ? (
+        <Code page={page} kind={kind} />
+      ) : (
+        <Join page={page} />
+      )}
+      <footer>
+        <button type="button" className="lm-ppd-quiet" onClick={() => void again()}>
+          {t("pp.devices.add.retry")}
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+function Join({ page }: { page: Page }) {
+  const overlay = useDevices((s) => s.overlay);
+  const busy = useDevices((s) => !!s.busy.join);
+  const error = useDevices((s) => s.errors.join);
+  const [address, setAddress] = useState("");
+  const [code, setCode] = useState("");
+  const { rows } = joinPicks(overlay);
+  const ask = (e: FormEvent) => {
+    e.preventDefault();
+    if (address.trim() && code.trim()) void useDevices.getState().join(address, code);
+  };
+  return (
+    <form className="lm-ppd-form" onSubmit={ask}>
+      {rows.length ? (
+        <div className="lm-ppd-deeds" role="group" aria-label={t("settings.devices.join.picksLabel")}>
+          {rows.map((r) => (
+            <button key={r.ip} type="button" className="lm-ppd-deed" aria-pressed={address === r.ip} onClick={() => setAddress(r.ip)}>
+              <bdi>{r.name}</bdi>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <label>
+        <span>{t("pp.devices.hand.address")}</span>
+        <input dir="ltr" value={address} autoComplete="off" spellCheck={false} onChange={(e) => setAddress(e.target.value)} />
+      </label>
+      <label>
+        <span>{t("pp.devices.hand.code")}</span>
+        <input dir="ltr" className="lm-ppd-codebox" value={code} maxLength={9} autoComplete="off" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+      </label>
+      <div className="lm-ppd-deeds">
+        <button type="submit" className="lm-ppd-deed" data-main="" disabled={busy || !address.trim() || !code.trim()}>
+          {t("pp.devices.hand.ask")}
+        </button>
+      </div>
+      {page.view?.joining.map((j) => (
+        <p key={j.join_id} className="lm-ppd-note">
+          {t("pp.devices.hand.asked", { name: j.name || j.address, state: joinWords(j.state) })}
+        </p>
+      ))}
+      <p className="lm-ppd-note">{t("pp.devices.hand.next")}</p>
+      <Wrong words={error} />
+    </form>
+  );
+}
