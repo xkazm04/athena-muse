@@ -26,6 +26,7 @@ from athena.codes import Said, phrase, said
 from athena.connectors._fence import shut, wrap_untrusted
 from athena.contracts import CATALOG, ActionName, Card, tool_event
 from athena.errors import ApiError
+from athena.receipts import note
 from athena.spaces import normalise_origin
 
 if TYPE_CHECKING:
@@ -49,6 +50,9 @@ SHELL_NAME: dict[str, str] = {"page_upload": "upload", "page_download": "downloa
 ON_A_TAB: frozenset[str] = PAGE_HANDS | frozenset(SHELL_NAME)
 #: The hands that change a page or send from it; the others only look.
 CHANGES: frozenset[str] = ON_A_TAB - {"page_read", "page_find", "page_wait", "page_scroll"}
+#: The hands that may have done their work when no answer comes back: a page that sends a form, or is busy
+#: with the click, often gives none. Handing the wheel over changes nothing by itself.
+MAY_HAVE_GONE: frozenset[str] = CHANGES - {"wheel_handoff"}
 NAMES: frozenset[str] = ON_A_TAB | frozenset({"page_open", "tabs_read", "file_list"})
 
 VALUE_MAX = 4000
@@ -390,7 +394,8 @@ def _filed(name: str, label: Said, card: Card) -> Dispatched:
 
 def execute(daemon: Daemon, card: Card) -> str:
     """Runs one signed browser card, on the tab and page load it was asked on. Raises ApiError in plain
-    words when nothing happened, so the card stays waiting."""
+    words when it did not go, so the card stays waiting. When the page was given it and no answer came,
+    nobody knows (ADR 0056): the receipt says `unknown` and the card that it may have happened."""
     action: ActionName = card["action"]
     args = card["args"]
     space_id = card["space_id"]
@@ -415,6 +420,11 @@ def execute(daemon: Daemon, card: Card) -> str:
         shell, hand, tab=int(args["tab"]), load=args.get("load"), url=args.get("url"), timeout=timeout
     )
     if not result.get("ok"):
+        if result.get("reason") == "timeout" and result.get("taken", True) and action in MAY_HAVE_GONE:
+            origin = str(args.get("origin") or args.get("url") or "")
+            why = said("cards.app.unanswered", where=urlsplit(origin).netloc or origin)
+            note(target=origin, outcome="unknown", reason=why.text)
+            raise daemon.gate.maybe(card["id"], why)
         raise ApiError("bad_request", _short(_said(result), 300))
     if action == "page_download":
         got = result.get("file") or {}
@@ -425,10 +435,10 @@ def execute(daemon: Daemon, card: Card) -> str:
             str(args.get("origin", "")),
         )
         return f"Saved {item['name']} ({item['size']:,} bytes) to the project's files as {item['id']}"
-    said = _said(result)
+    answer = _said(result)
     measured = result.get("measured")
     if isinstance(measured, dict):
-        said += f" in {measured.get('total_ms', '?')} ms"
+        answer += f" in {measured.get('total_ms', '?')} ms"
     if action in ("page_read", "page_find"):
-        return _short(_fence(str(args.get("origin", "")), said), OUTCOME_SHOWN)
-    return _short(said, OUTCOME_SHOWN)
+        return _short(_fence(str(args.get("origin", "")), answer), OUTCOME_SHOWN)
+    return _short(answer, OUTCOME_SHOWN)

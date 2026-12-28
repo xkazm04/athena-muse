@@ -1,4 +1,4 @@
-# 0134 - An upgrade copies the data first, and newer data is refused
+# 0174 - An upgrade copies the data first, and newer data is refused
 
 Status: accepted; amends [0058](0058-forget-holds.md)
 Date: 2026-12-28

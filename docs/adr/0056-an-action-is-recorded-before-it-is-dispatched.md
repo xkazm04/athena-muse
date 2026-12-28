@@ -2,6 +2,8 @@
 
 Status: accepted
 Amended: 2026-12-21 by [0064](0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md): a fourth checker, `remember`, finds a signed fact by a memory (kept or in the trash) carrying the card's id
+Amended: 2026-12-28: a signed page act that her browser took and the page never answered ends `unknown`, its card marked `interrupted`. It ended `failed` with no mark, so a second signature could do it twice unsaid
+Amended: 2026-12-28: a coding agent's run, its goal and its merge card are written together too. The checker of a signed merge also answers for a run that is done, however the branch has its work (a squash), and finishes what the signature began
 Date: 2026-12-21
 
 ## Context

@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Any
 from athena.apps.client import Reach
 from athena.apps.store import AppRow
 from athena.browser.actions import Dispatched
-from athena.clock import mint, now_iso
-from athena.codes import Said, said
+from athena.clock import mint
+from athena.codes import said
 from athena.connectors._fence import shut
 from athena.contracts import (
     APP_FILE_MAX_BYTES,
@@ -355,18 +355,11 @@ def execute(daemon: Daemon, card: Card) -> str:
     if reach == "not_reached":
         raise ApiError("bad_request", said("cards.app.unreached", where=entry.where, why=text))
     if reach == "no_answer":
-        raise _maybe(daemon, card, said("cards.app.unanswered", where=entry.where))
+        raise daemon.gate.maybe(card["id"], said("cards.app.unanswered", where=entry.where))
     if answer["is_error"]:
         why = said("cards.app.error", where=entry.where, said=text) if text else None
-        raise _maybe(daemon, card, why or said("cards.app.error.silent", where=entry.where))
+        raise daemon.gate.maybe(card["id"], why or said("cards.app.error.silent", where=entry.where))
     return f"Done. {entry.where} answered: {text}" if text else "Done."
-
-
-def _maybe(daemon: Daemon, card: Card, why: Said) -> ApiError:
-    """The problem of a run that may have happened: the card keeps that, so every window and her next
-    turn say it before it is signed again."""
-    daemon.gate.amend(card["id"], {"interrupted": {"at": now_iso(), "why": why.text}})
-    return ApiError("bad_request", why)
 
 
 # --- app_fetch -------------------------------------------------------------------------------------

@@ -12,6 +12,9 @@ ids of everything placed. Two copies whose heads agree hold the same envelopes. 
 number alone cannot tell: an install restored from a backup writes other envelopes under numbers it
 used before, and both are its author's own words, so both are kept, and a differing digest makes the
 two sides trade that author's stream again until they agree.
+
+A missing one may be nowhere any more: it was on its way when its author's computer was lost, and the
+backup is older. Only its author can know that, and closes the gap with empty envelopes (``fill``).
 """
 
 from __future__ import annotations
@@ -130,8 +133,28 @@ def write(
     return env
 
 
-def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
-    """Keep an envelope that came ahead of a missing one, with the owner's verdict on it. False when
+def fill(store: Store, keys: Keys, share_id: str, seq: int) -> None:
+    """This side's own envelope number ``seq`` came back to it, and the ones before it are lost: place empty
+    ones under their numbers, so that nobody waits for them. Should a lost one turn up after all, the two
+    under one number are kept, like any other two."""
+    with store.tx():
+        for n in range(head(store, share_id, keys.fingerprint).top + 1, seq):
+            env = envelope.make(keys, type="gone", share_id=share_id, seq=n, body={})
+            place(store, envelope.husk(env), "applied")
+
+
+def ahead(store: Store, share_id: str) -> list[sqlite3.Row]:
+    """The first envelope of each author that waits here for a missing one."""
+    return store.query(
+        "SELECT author_fp, MIN(seq) AS seq, envelope FROM people_log WHERE share_id = ? AND turn IS NULL "
+        "GROUP BY author_fp",
+        (share_id,),
+    )
+
+
+def hold(store: Store, env: Envelope, *, refused: bool, until: str | None = None) -> bool:
+    """Keep an envelope that came ahead of a missing one, with the owner's verdict on it, or one that has to
+    wait ``until`` this copy knows a person (their fingerprint, kept as the item it is about). False when
     ``HELD_MAX`` of its author's wait already: it is left for the next exchange, which starts from what
     is missing, so nobody can fill this computer with envelopes for a gap that never closes."""
     share_id, fp = env["share_id"], env["author_fp"]
@@ -144,7 +167,7 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
             return False
         db.execute(
             "INSERT OR IGNORE INTO people_log (envelope_id, share_id, author_fp, seq, type, state, turn, "
-            "item, envelope, received) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)",
+            "item, envelope, received) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)",
             (
                 env["id"],
                 share_id,
@@ -152,6 +175,7 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
                 env["seq"],
                 env["type"],
                 "held_refused" if refused else "held",
+                until,
                 envelope.dump(env),
                 clock.now_iso(),
             ),
@@ -160,12 +184,13 @@ def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
 
 
 def released(store: Store, share_id: str, author_fp: str) -> tuple[Envelope, bool] | None:
-    """The first held envelope of this author with nothing missing before it any more, and whether the
-    owner refused it."""
+    """The first held envelope of this author with nothing missing before it any more and nobody to wait
+    for, and whether the owner refused it."""
     rows = store.query(
         "SELECT envelope, state FROM people_log WHERE share_id = ? AND author_fp = ? AND turn IS NULL "
-        "AND seq <= ? ORDER BY seq, envelope_id LIMIT 1",
-        (share_id, author_fp, head(store, share_id, author_fp).top + 1),
+        "AND seq <= ? AND (item IS NULL OR item IN (SELECT fp FROM people_members WHERE share_id = ?)) "
+        "ORDER BY seq, envelope_id LIMIT 1",
+        (share_id, author_fp, head(store, share_id, author_fp).top + 1, share_id),
     )
     if not rows:
         return None

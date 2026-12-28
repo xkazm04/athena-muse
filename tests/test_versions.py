@@ -1,4 +1,4 @@
-"""The versions of a project's folder (ADR 0133), on real folders with the fake agent: what the person
+"""The versions of a project's folder (ADR 0173), on real folders with the fake agent: what the person
 changed by hand is kept, a piece goes on whatever stood in its way, and any version can be gone back to.
 Nothing here asks git for what a person would have to: `git` only sets a scene or looks at the end."""
 

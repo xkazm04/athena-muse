@@ -293,6 +293,9 @@ def _accepted(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
         f"First read this code with them and check they see the same: {code}"
     )
     args = {"share_id": share_id, "fp": fp, "name": body["name"], "role": role, "code": code}
+    for old in daemon.gate.list("waiting"):  # of a yes that is over: it may name another role
+        if old["action"] == "people_admit" and (old["args"]["share_id"], old["args"]["fp"]) == (share_id, fp):
+            daemon.gate.withdraw(old["id"], f"{body['name']} answered a newer invitation.")
     daemon.gate.file(space_id, "people_admit", args, label)
     return None
 
@@ -354,23 +357,35 @@ def on_declined(daemon: Daemon, card: Card) -> None:
 
 
 def _end(store: Store, keys: Keys, share_id: str, fp: str, why: str) -> None:
-    """The owner's stream says someone is no longer in, and they are told it ahead of its turn."""
+    """The owner's stream says someone is no longer in, and they are told it ahead of its turn. Someone who
+    left is told too: the leave may be older than their coming back, or lost to their own backup since."""
     with store.tx():
         body: dict[str, object] = {"fp": fp, "upto": log.head(store, share_id, fp).top, "why": why}
         env = log.write(store, keys, share_id, "remove", body)
         roster.on_remove(store, share_id, keys.fingerprint, body, env["seq"])
         links.stop(store, share_id, fp)
-        if why != "left":
-            links.tell(store, share_id, fp, env)
+        links.tell(store, share_id, fp, env)
 
 
-def on_returned(store: Store, keys: Keys, share_id: str, body: dict[str, Any]) -> None:
+def on_returned(store: Store, keys: Keys, share_id: str, body: dict[str, Any], seq: int) -> None:
     """The owner's own welcome came back to an owner put back from a backup, and names someone as in whom
-    the owner has out: say again that they are out, so the later word stands in every copy too."""
+    the owner has out: say again that they are out, so the later word stands in every copy too. The same
+    for someone it names as out whom the owner has in: that removal is forgotten here, and may be lost."""
     for m in body["members"]:
         found = roster.member(store, share_id, m["fp"])
         if m["state"] == "active" and found is not None and found["state"] in GONE:
             _end(store, keys, share_id, m["fp"], "left" if found["state"] == "left" else "removed")
+        elif m["state"] in GONE and found is not None and found["state"] == "active" and found["rank"] < seq:
+            _end(store, keys, share_id, m["fp"], "left" if m["state"] == "left" else "removed")
+
+
+def on_removal_returned(store: Store, keys: Keys, share_id: str, body: dict[str, Any], seq: int) -> None:
+    """The owner's own removal came back to an owner put back from a backup, and took effect: say it again
+    as the newest word, to everyone and to the one it is about. The others may have heard a later welcome,
+    and the one removed may have been let in again meanwhile, or never have been told."""
+    found = roster.member(store, share_id, str(body["fp"]))
+    if found is not None and found["state"] in GONE and found["rank"] == seq:
+        _end(store, keys, share_id, str(body["fp"]), "left" if found["state"] == "left" else "removed")
 
 
 def remove_member(store: Store, keys: Keys, share_id: str, fp: str) -> RemoveAnswer:

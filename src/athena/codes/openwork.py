@@ -55,7 +55,7 @@ CODES: dict[str, Entry] = {
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.no_work": "There is no earlier work of that goal to go on from.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
-    # GET and POST /spaces/{id}/versions (ADR 0133)
+    # GET and POST /spaces/{id}/versions (ADR 0173)
     "openwork.versions.kept": "What you changed is kept.",
     "openwork.versions.kept_as": "What you changed is kept, as version {version}.",
     "openwork.versions.nothing": "There was nothing of yours to keep.",

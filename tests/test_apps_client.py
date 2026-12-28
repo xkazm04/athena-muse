@@ -5,6 +5,7 @@ is reaped when unused and at shutdown, and a dead one is started again once."""
 from __future__ import annotations
 
 import json
+import sys
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -16,6 +17,7 @@ from athena.apps import client
 from athena.apps.client import AppClients, access_of
 from athena.apps.store import AppRow
 from athena.contracts import APP_IDLE_S
+from athena.engine.cli import STRIPPED_KEYS
 
 TOKEN = "tok_" + "s3cret" * 4
 
@@ -100,6 +102,20 @@ def child_of(clients: AppClients, app_id: str = "app_cli"):  # type: ignore[no-u
     slot = clients._stdio[app_id]
     assert slot.child is not None
     return slot.child.proc
+
+
+def test_a_started_app_gets_no_key_of_a_model_and_nothing_of_athenas(monkeypatch: pytest.MonkeyPatch) -> None:
+    kept = ("ATHENA_TOKEN", "ATHENA_DATA_DIR", *STRIPPED_KEYS, *client.PLAN_TOKENS)
+    for name in (*kept, "QUEUE_KEY"):
+        monkeypatch.setenv(name, "set-by-the-test")
+    child = client._spawn([sys.executable, "-c", "import json, os; print(json.dumps(sorted(os.environ)))"])
+    try:
+        names = set(json.loads(child.lines.get(timeout=30) or b"[]"))
+    finally:
+        client.end_tree(child.proc)
+    assert names.isdisjoint(kept)
+    assert "QUEUE_KEY" in names  # a key of its own, from the person's environment
+    assert "PATH" in {name.upper() for name in names}
 
 
 def test_an_unused_child_is_reaped_after_the_idle_time() -> None:

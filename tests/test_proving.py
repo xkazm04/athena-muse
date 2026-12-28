@@ -656,6 +656,25 @@ def test_the_judges_word_counts_only_with_a_line_of_the_answer() -> None:
     assert "the judge" not in reading.FORMS and "given" not in json.dumps(reading.FORMS)  # never the place
 
 
+def test_what_is_made_up_is_judged_beside_what_she_knew() -> None:
+    row = {
+        "messages": [
+            {"role": "system", "content": "He fights at three."},
+            {"role": "user", "content": "Why?"},
+        ],
+        "tools": [{"tool": "recall", "arguments": {}, "result": "It began in May."}],
+    }
+    seen: list[str] = []
+
+    def reader(messages: list[dict[str, str]]) -> str:
+        seen.append(messages[1]["content"])
+        return '{"kind": "unknown", "sentence": "x is so"}'
+
+    card = on("h1-two-homes")
+    assert reading.read_by(reader, "never", card, "?", "", "x is so", reading.knew(row))["kind"] == "unknown"
+    assert "He fights at three." in seen[0] and "It began in May." in seen[0]
+
+
 def test_a_needed_fact_is_followed_from_before_her_to_the_answer() -> None:
     card = on("w4-raise")
     holds, was = people.holds(card, 1), people.was(card, 1)
