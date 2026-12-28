@@ -8,6 +8,7 @@ import { applyLocale, setLocale, type Locale } from "../../../locale/t";
 import "../../../theme/palette";
 import "../../../../ui/look.css";
 import "../../../shell/frame.css";
+import "../frame.css";
 import { Frame, type FrameProps, type Proposal } from "../Frame";
 import { keepWindow } from "../guard";
 

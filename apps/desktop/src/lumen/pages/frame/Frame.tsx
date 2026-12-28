@@ -16,7 +16,6 @@ import { keepKeyboard, type Keyboard } from "./guard";
 import { lineTo, Presses, type Asked, type Heard, type Leaving, type Line, type What } from "./line";
 import { Careful, Leaves, PastOf, Propose } from "./Over";
 import { tryWalls, useWalls } from "./walls";
-import "./frame.css";
 
 /** What a page would like to send somebody: she shows it, and nothing leaves by itself. */
 export interface Proposal {
