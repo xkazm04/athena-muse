@@ -89,22 +89,22 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
         {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
         {drafts ? (
           <button type="button" className="lm-lab-foot__drafts" onPointerEnter={() => onDrafts(true)} onPointerLeave={() => onDrafts(false)} onFocus={() => onDrafts(true)} onBlur={() => onDrafts(false)} aria-pressed={onList ? undefined : held} title={onList ? undefined : t(held ? "lab.drafts.less" : "lab.drafts.all")} onClick={onList ? () => onList("drafts") : onHold}>
-            {t("lab.drafts", { n: drafts })}
+            <CutText className="lm-lab-foot__cut" text={t("lab.drafts", { n: drafts })} />
           </button>
         ) : null}
         {onList && again ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("again")}>
-            {t("lab.map.again", { n: again })}
+            <CutText className="lm-lab-foot__cut" text={t("lab.map.again", { n: again })} />
           </button>
         ) : null}
         {onList && lab.clashes.length ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={() => onList("clash")}>
-            {t("lab.line.clash", { n: lab.clashes.length })}
+            <CutText className="lm-lab-foot__cut" text={t("lab.line.clash", { n: lab.clashes.length })} />
           </button>
         ) : null}
         {lab.out.length && onOut ? (
           <button type="button" className="lm-lab-foot__drafts" onClick={onOut}>
-            {t("lab.taken", { n: lab.out.length })}
+            <CutText className="lm-lab-foot__cut" text={t("lab.taken", { n: lab.out.length })} />
           </button>
         ) : null}
       </div>

@@ -111,7 +111,8 @@ drawn as a dashed line while it is read. The map reaches from side to side of th
 **What is unfolded** (`mind/folds.ts`). "What carries it" shows of each area the two that carry it, "Main decisions" all that
 hang right on it, "Everything" the rest. A number at a branch says how many more there are, and unfolds it; the others make
 room in 460 ms while the pressed one stays where it is. It opens at 80 % or nearer. "Whole map" is the view from afar: the
-areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight.
+areas' names keep their size on the screen, the decisions leave. The small map shows where one is, and is gone when all is in sight,
+and on a low window while words lie under it.
 
 **Places** (`lab/ground.ts`). An area keeps its side, a dragged branch its distance from what it hangs on, and folds stay as they
 were left. "Tidy up" takes sides and distances back. It is kept beside the design (`places.py`), is no round, and is not told to her.
@@ -169,7 +170,7 @@ stand unsaved. `back` returns to the view and the folds from before, and leaves 
 
 The person types or says where to look, and the map goes there at once, without a model
 ([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)): "show me the money", "further out", "the
-whole map", "back", "next question", "the rest of care" (all that hangs on it), "main decisions", "everything", "open the hand basin", "read it", "close it", "what waits for me", "undo", and
+whole map", "back", "next question", "previous question" (what the last answer changed, else the view before), "the rest of care" (all that hangs on it), "main decisions", "everything", "open the hand basin", "read it", "close it", "what waits for me", "undo", and
 the same in Arabic. One line under the map says where it went, also to a screen reader. When two names fit equally both are
 shown, she asks which, and a name or "the second one" answers. A sentence that holds a thought too goes to her whole; where a
 name was understood, "Say it to Athena" sends her the words after all. Without a map on the screen the line says so.
@@ -184,11 +185,12 @@ right when each list was first run. No name, text or question of the four invent
 ## Where she leads
 
 Her answer to the person's words may carry `steps` (`LabRound.steps`, at most `LAB_STEPS_MAX`), one for each sentence: ids and
-`near`, `area` or `whole`. While her voice is on, the answer is read out and the map goes where each sentence is about as it begins
+`near`, `area` or `whole`. While her voice is on, such an answer is read out to its end and the map goes where each sentence is about as it begins
 ([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)). Without sound it goes to the first and,
 when one can have read that far, to the last; with reduced motion only to the first. The line under the map names the place, also
 to a screen reader, and holds Stop and Read again. A hand on the map or a wish ends her leading for that answer. While the panel is
-small her answer stands in writing above that line until the next step or its Close.
+small her answer stands in writing between the map and that line, on no words of the map, until the next step or its Close. An
+answer without steps is read as long as the person chose to hear her everywhere ("short": two sentences).
 
 Code: `lab/reading.py` (a step for each sentence), `lab/session.py` (`_shown`: only what stands in the design after the round),
 `lab/mind/leading.ts` (when which step is taken), `Led.tsx` (the line and her words), `voice/readout.ts` (`readSentences`). The scripted

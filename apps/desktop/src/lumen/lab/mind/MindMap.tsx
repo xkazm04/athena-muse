@@ -17,7 +17,7 @@ import { besides } from "../views/before";
 import type { ListOf } from "../views/names";
 import type { Would } from "../views/would";
 import { BADGE, arrange, boundsOf, type Laid, type Placed } from "./arrange";
-import { clearOf, inWindow } from "./clear";
+import { clearOf, inWindow, isLow } from "./clear";
 import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
 import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
 import { standsFor, withHers } from "./hers";
@@ -207,8 +207,8 @@ export function MindMap(props: MindMapProps) {
     if (!el) return c;
     const r = el.getBoundingClientRect();
     const bars = [...el.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small")]
-      // gone when all of it is in sight
-      .filter((e) => !(e.classList.contains("lm-mind-small") && inWindow(c, view, boundsOf(at.at.values()), insets))).flatMap((e) => {
+      // gone when all of it is in sight; on a low window it gives way itself
+      .filter((e) => !(e.classList.contains("lm-mind-small") && (isLow(view) || inWindow(c, view, boundsOf(at.at.values()), insets)))).flatMap((e) => {
         const [b, air] = [e.getBoundingClientRect(), e.tagName === "CANVAS" ? SOFT : 0];
         return b.width ? [{ x: b.x - r.x - air, y: b.y - r.y - air, w: b.width + 2 * air, h: b.height + 2 * air }] : [];
       });
@@ -1031,7 +1031,7 @@ export function MindMap(props: MindMapProps) {
       >
         {ready && (
           <>
-            <Small canvas={canvas} insets={insets} tree={tree} standing={map.standing} watch={map.watch} flip={flip} />
+            <Small root={root} canvas={canvas} insets={insets} tree={tree} standing={map.standing} watch={map.watch} flip={flip} />
             <Lit root={root} canvas={canvas} tree={tree} ids={spoken} standing={map.standing} watch={map.watch} />
             <Bars
               canvas={canvas}

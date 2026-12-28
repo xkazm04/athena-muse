@@ -11,6 +11,10 @@ const AIR = 4;
 
 const over = (a: Box, b: Box): boolean => a.x < b.x + b.w + AIR && b.x < a.x + a.w + AIR && a.y < b.y + b.h + AIR && b.y < a.y + a.h + AIR;
 
+/** Px of the map's own height under which its small map gives way to words, and is no bar to bring them out from under. */
+const LOW = 640;
+export const isLow = (v: View): boolean => v.size.h - v.insets.top - v.insets.bottom < LOW;
+
 const NONE: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 /** Whether that is in the window whole, bars or not. `edges`: what of the window is the page's own. */
 export function inWindow(c: Camera, v: View, box: Box, edges: Insets = NONE): boolean {

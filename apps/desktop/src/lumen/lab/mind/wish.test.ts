@@ -22,6 +22,26 @@ describe("the sentences", () => {
   });
 });
 
+it("the last ones taken in, and what only sounds like them", () => {
+  for (const [words, wish] of [
+    ["go back a step", "back"],
+    ["make it larger", "in"],
+    ["give me the full view", "whole"],
+    ["عودي خطوة", "back"],
+    ["اجعليها أكبر", "in"],
+    ["أعطيني العرض الكامل", "whole"],
+    ["Make it larger than the old oven", "-"],
+    ["Go back a step on the price", "-"],
+    ["The previous question was wrong", "-"],
+  ] as const)
+    expect([words, said("bakery", words)]).toEqual([words, wish]);
+  const one = LABS.bakery!.points[0]!.id;
+  for (const words of ["previous question", "السؤال السابق"]) {
+    expect(said("bakery", words, { ask: "k", answered: [one] })).toBe(`show near ${one}`);
+    expect(said("bakery", words)).toBe("back");
+  }
+});
+
 it("of the forty, what is still missed goes to her: no other place is shown for it", () => {
   const missed = FORTY.map(([design, words, wish]) => ({ words, wish, got: said(design, words) })).filter((r) => r.wish !== r.got);
   expect(missed.map((r) => r.words)).toEqual(["I'd like a look at the money", "get me the hand basin", "too close", "too far", "show me the bit about stolen machines"]);

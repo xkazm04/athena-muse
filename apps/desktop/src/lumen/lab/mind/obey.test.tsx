@@ -76,7 +76,7 @@ describe("a wish typed", () => {
   });
   it.each([
     ["further out", ["begin theirs", "zoom -1"], "Further away."],
-    ["the whole map", ["begin theirs", expect.stringMatching(/^show whole a_/), "show whole"], "The whole map."],
+    ["the whole map", ["begin theirs", "show whole"], "The whole map."],
     ["back", ["begin theirs", "back"], "Back where you were."],
     ["main decisions", ["begin theirs", "depth 2"], "Shown now: Main decisions."],
     ["open the hand basin", ["begin theirs", "read p_hand_basin"], "Open: No place without a hand basin."],

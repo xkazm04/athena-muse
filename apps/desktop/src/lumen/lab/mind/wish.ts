@@ -30,6 +30,8 @@ type Design = Pick<Lab, "areas" | "points" | "ideas" | "clashes" | "links" | "na
 export interface Around {
   /** Her question on show, by its id. */
   ask?: string | null;
+  /** What the answer to the question before it touched, where that was the last step. */
+  answered?: readonly string[];
   /** She has just asked which of these: a name alone answers it, and so does "the second". */
   which?: { ids: readonly string[]; read: boolean } | null;
 }
@@ -37,8 +39,8 @@ export interface Around {
 // ---------- what needs no name ----------
 
 const IN = phrases(`
-  in, closer, nearer, bigger, larger, a bit bigger, zoom in, zoom closer, zoom, further in, farther in, go in, come in, go closer, go nearer, move in, move closer, come closer, get closer, zoom in on it, magnify, enlarge the map, make the map bigger, the map bigger, make the letters bigger, bigger letters,
-  قربي, قرب, اقرب, اكبر, اقتربي, اقترب, تقريب, كبري, كبر, تكبير, كبري الخريطة, قربي الخريطة, الى الداخل, قربيها, كبريها
+  in, closer, nearer, bigger, larger, make it larger, a bit bigger, zoom in, zoom closer, zoom, further in, farther in, go in, come in, go closer, go nearer, move in, move closer, come closer, get closer, zoom in on it, magnify, enlarge the map, make the map bigger, the map bigger, make the letters bigger, bigger letters,
+  قربي, قرب, اقرب, اكبر, اقتربي, اقترب, تقريب, اجعليها اكبر, كبري, كبر, تكبير, كبري الخريطة, قربي الخريطة, الى الداخل, قربيها, كبريها
 `);
 const OUT = phrases(`
   out, zoom out, smaller, step back, take a step back, one step back, further out, farther out, further away, farther away, further, farther, go out, go further out, move further out, move further away, go further away, move away, further back, farther back, zoom back out, pull back, pull out, shrink the map, make the map smaller, the map smaller,
@@ -46,13 +48,13 @@ const OUT = phrases(`
 `);
 const WHOLE = phrases(`
   the whole map, whole map, show the whole map, show me the whole map, see the whole map, the entire map, show me the entire map, show the entire map, the full map, show me the full map, show the full map, all of the map, show me all of the map, the map, show me the map, show the map,
-  back to the overview, go back to the overview, back to the map, go back to the map, back to the whole map, go back to the whole map, go to the whole map, the whole thing, show me the whole thing, show the whole thing, see the whole thing, the full design, show me the full design, show the full design, the whole design, show me the whole design, show the whole design, see the whole design, the whole picture, whole picture, show me the whole picture, show the whole picture, see the whole picture, the full picture, show me the full picture, the big picture, show me the big picture, show the big picture, see the big picture,
+  back to the overview, go back to the overview, back to the map, go back to the map, back to the whole map, go back to the whole map, go to the whole map, the whole thing, show me the whole thing, show the whole thing, see the whole thing, the full design, show me the full design, show the full design, the whole design, show me the whole design, show the whole design, see the whole design, the whole picture, whole picture, show me the whole picture, show the whole picture, see the whole picture, the full picture, show me the full picture, the big picture, show me the big picture, show the big picture, see the big picture, the full view, full view, give me the full view, show me the full view, show the full view, the whole view, give me the whole view,
   the overview, overview, show me the overview, an overview, show me an overview, give me an overview, zoom all the way out, zoom right out, all the way out, zoom out all the way, zoom out completely, fit the map, fit it all, fit everything, see it all, show me it all, show it all, show me all of it, show all of it, all of it,
-  الخريطة كلها, كل الخريطة, الخريطة كاملة, الخريطة, اعرضي الخريطة, اعرضي الخريطة كلها, اعرضي كل الخريطة, اعرضي الخريطة كاملة, اريني الخريطة, اريني الخريطة كلها, اريني كل الخريطة, اريني الخريطة كاملة, التصميم كله, اريني التصميم كله, اعرضي التصميم كله, الصورة الكاملة, الصورة كلها, اريني الصورة كلها, كل الصورة, اريني الصورة الكاملة, نظرة عامة, اعطيني نظرة عامة, عودي الى الخريطة, ارجعي الى الخريطة
+  المشهد كله, اريني المشهد كله, العرض الكامل, اعطيني العرض الكامل, الخريطة كلها, كل الخريطة, الخريطة كاملة, الخريطة, اعرضي الخريطة, اعرضي الخريطة كلها, اعرضي كل الخريطة, اعرضي الخريطة كاملة, اريني الخريطة, اريني الخريطة كلها, اريني كل الخريطة, اريني الخريطة كاملة, التصميم كله, اريني التصميم كله, اعرضي التصميم كله, الصورة الكاملة, الصورة كلها, اريني الصورة كلها, كل الصورة, اريني الصورة الكاملة, نظرة عامة, اعطيني نظرة عامة, عودي الى الخريطة, ارجعي الى الخريطة
 `);
 const BACK = phrases(`
-  back, go back, get back, take me back, bring me back, back to where i was, go back to where i was, take me back to where i was, where i was, where was i, where i was before, back to where we were, go back to where we were, the previous view, previous view, back to the previous view, go back to the previous view, the last view, return to the last view, return to the previous view, back to the last view, back to before,
-  ارجعي, ارجع, رجوع, الرجوع, عودي, عد, عودة, ارجعيني, ارجعي بي, اعيديني, ارجعي الى حيث كنت, عودي الى حيث كنت, اعيديني الى حيث كنت, ارجعيني الى حيث كنت, حيث كنت, اين كنت
+  back, go back, go back a step, go back one step, back a step, back one step, get back, take me back, bring me back, back to where i was, go back to where i was, take me back to where i was, where i was, where was i, where i was before, back to where we were, go back to where we were, the previous view, previous view, back to the previous view, go back to the previous view, the last view, return to the last view, return to the previous view, back to the last view, back to before,
+  ارجعي, ارجع, رجوع, الرجوع, عودي, عد, عودة, ارجعيني, ارجعي بي, اعيديني, ارجعي الى حيث كنت, عودي الى حيث كنت, اعيديني الى حيث كنت, ارجعيني الى حيث كنت, حيث كنت, اين كنت, عودي خطوة, عد خطوة
 `);
 const DEPTH: readonly (readonly [Depth, Phrases])[] = [
   [
@@ -99,6 +101,10 @@ const UNDO = phrases(`
 /** Said alone it is where to look: her question. */
 const NEXT = phrases(`
   next question, the next question, your next question, what's the next question, what's your next question, on to the next question, go to the next question, next question please, your question, السؤال التالي, سؤالك التالي, الى السؤال التالي, ما السؤال التالي, ما هو السؤال التالي, سؤالك
+`);
+/** What came of the question answered last; where none was, the view before. */
+const PREVIOUS = phrases(`
+  previous question, the previous question, show me the previous question, go to the previous question, back to the previous question, go back to the previous question, the last question, show me the last question, السؤال السابق, اريني السؤال السابق, عودي الى السؤال السابق
 `);
 const HERS = phrases(`
   the next question, next question, your next question, السؤال التالي, سؤالك التالي,
@@ -287,6 +293,7 @@ export function wishOf(text: string, lab: Design, around: Around = {}): Wish | n
   if (is(UNDO)) return { as: "undo" };
   if (is(CLOSE)) return { as: "close" };
   if (around.ask && is(NEXT)) return { as: "show", ids: [askTwig({ id: around.ask })], near: "near" };
+  if (is(PREVIOUS)) return around.answered?.length ? to(lab, around.answered, "show") : { as: "back" };
   if (is(READ_IT)) return { as: "read", id: null };
   for (const [depth, list] of DEPTH) if (is(list)) return { as: "depth", depth };
   if (is(WAITS)) {

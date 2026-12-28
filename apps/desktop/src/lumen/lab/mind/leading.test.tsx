@@ -105,7 +105,7 @@ describe("read out", () => {
     expect(map.taken()).toEqual(["show near p_hand_basin"]);
     expect(line()).toBe("Here: No place without a hand basin.");
     await next();
-    expect(map.taken()).toEqual([expect.stringMatching(/^show whole a_/), "show whole"]);
+    expect(map.taken()).toEqual(["show whole"]);
     expect(line()).toBe("The whole map.");
     await next();
     expect(useReading.getState().phase).toBe("done");
@@ -170,6 +170,8 @@ describe("read out", () => {
   it("an answer without steps is read out, and can be stopped", async () => {
     await answers(undefined);
     expect(map.taken()).toEqual([]);
+    // "short" is what the person hears elsewhere too: two sentences, in one piece
+    expect(vi.mocked(api.say).mock.calls.map((c) => c[0])).toEqual(["It begins with the money. Then the basin."]);
     expect(document.querySelector("[data-leads]")?.textContent).toContain("Reading aloud");
     expect(screen.getByRole("button", { name: "Stop reading" })).toBeTruthy();
   });
@@ -210,7 +212,7 @@ describe("in silence", () => {
     await wait(1000);
     expect(map.taken()).toEqual([]);
     await wait(5000);
-    expect(map.taken()).toEqual([expect.stringMatching(/^show whole a_/), "show whole"]);
+    expect(map.taken()).toEqual(["show whole"]);
     expect(line()).toBe("The whole map.");
   });
   it("the hand wins here too", async () => {

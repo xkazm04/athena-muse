@@ -97,6 +97,8 @@ export interface LabStageProps {
   begin?: ReactNode;
   /** Under the canvas: what the panel says while it is open, and what it does not say at all. */
   brief?: (panel: boolean) => ReactNode;
+  /** Her answer in writing, over that line and under the map, while the panel that has it is small. */
+  answer?: ReactNode;
 }
 
 /** The size of the stage, of the line under the canvas and of the app's letters, as they change. */
@@ -127,7 +129,7 @@ function useSizes() {
   return { root, foot, em, face, size };
 }
 
-export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief }: LabStageProps) {
+export function LabStage({ lab, panel, pill, start = null, stays = false, onPanel, ask = lab.asks[0] ?? null, last: made = lab.last ?? null, before, offer = null, over = null, onOver, onPick, picked = null, waits = false, looked, picture, onKeep, onIdea, onAbout, onChange, onOwn, onLater, onPart, onUndo, onRedo, onBack, begin, brief, answer }: LabStageProps) {
   const locale = useLocale();
   const { root, foot, em, face, size } = useSizes();
   const turn = `${locale}:${size.floor}:${size.face}:${size.fonts}`;
@@ -453,6 +455,7 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
         ) : null}
       </div>
       <div ref={foot} className="lm-lab-under">
+        {docked ? null : answer}
         <Foot
           lab={lab}
           marks={marks}

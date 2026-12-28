@@ -158,12 +158,8 @@ function Design({ space }: { space: SpaceSummary }) {
         panel={has ? (fold, looks) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} onLooks={looks} picture={picture} /> : undefined}
         pill={(open) => <LabPill onOpen={open} />}
         begin={has ? null : <Now lab={lab} />}
-        brief={(panel) => (
-          <>
-            {panel ? null : <HerWords />}
-            {wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />}
-          </>
-        )}
+        brief={(panel) => (wished ? <Wished /> : leads ? <Leading /> : <LabNote panel={panel} drawn={has} />)}
+        answer={<HerWords />}
         onKeep={(ids, on) => void keep(ids, on)}
         onIdea={(idea, take) => void decide(idea, take)}
         onAbout={about}

@@ -396,6 +396,7 @@ export const lab = {
   "lab.wish.back": "عدت إلى حيث كنت.",
   "lab.wish.depth": "المعروض الآن: {what}.",
   "lab.wish.show": "هنا: {names}.",
+  "lab.wish.asked": "سؤالي",
   "lab.wish.which": "أيها: {names}؟",
   "lab.wish.read": "مفتوح: {name}.",
   "lab.wish.read.none": "ماذا أفتح؟ قل اسمه.",

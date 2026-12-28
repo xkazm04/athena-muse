@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEve
 import { createPortal } from "react-dom";
 import type { CanvasApi } from "../../canvas/Canvas";
 import { boundsOf, type Placed } from "./arrange";
-import { seen } from "../../canvas/camera";
+import { boxToScreen, seen } from "../../canvas/camera";
 import type { Box, Insets } from "../../canvas/types";
 import { t } from "../../locale/t";
 import { useAttention } from "../views/attention";
-import { inWindow } from "./clear";
+import { inWindow, isLow } from "./clear";
 import type { Depth } from "./folds";
 import type { Act } from "./Note";
 import type { Words } from "./says";
@@ -149,10 +149,31 @@ export function Finder({ insets, typed, count, nth, onType, onStep, onLeave, onS
 }
 
 const SMALL = { w: 168, h: 108, pad: 8 };
-/** Where one is; gone while all of it is in sight. `standing`: where everything stands at this moment. */
-export function Small({ canvas, insets, tree, standing, watch, flip }: { canvas: RefObject<CanvasApi>; insets: Insets; tree: Tree; standing: () => ReadonlyMap<string, Placed>; watch: (heard: () => void) => () => void; flip: boolean }) {
+/** Px round it that its soft edge takes, and px round a name where what belongs to it may stand. */
+const SOFT = 12;
+const ROUND = 60;
+/** Whether words of the map stand under it at this moment. */
+function onWords(small: HTMLElement, root: HTMLElement, canvas: CanvasApi, at: ReadonlyMap<string, Placed>): boolean {
+  const [s, r, view, camera] = [small.getBoundingClientRect(), root.getBoundingClientRect(), canvas.view(), canvas.camera()];
+  const near = (b: Box, by: number) => b.x < s.right + by && s.left - by < b.x + b.w && b.y < s.bottom + by && s.top - by < b.y + b.h;
+  for (const [id, p] of at) {
+    const b = boxToScreen(camera, view, p);
+    if (!near({ ...b, x: b.x + r.x, y: b.y + r.y }, ROUND)) continue;
+    for (const e of root.querySelectorAll(`[data-twig="${id}"]:not([data-gone]) > :is(.lm-mind-name, .lm-mind-about, .lm-mind-takes, .lm-mind-more, .lm-mind-note)`)) {
+      const w = e.getBoundingClientRect();
+      // what is too far away to be read is not there
+      if (w.width && near({ x: w.x, y: w.y, w: w.width, h: w.height }, SOFT) && [e, e.parentElement!].every((x) => getComputedStyle(x).opacity !== "0")) return true;
+    }
+  }
+  return false;
+}
+/** Where one is; gone while all of it is in sight, and on a low window while words stand under it: "Whole map" is in the bar.
+ *  `standing`: where everything stands at this moment. */
+export function Small({ root, canvas, insets, tree, standing, watch, flip }: { root: RefObject<HTMLElement>; canvas: RefObject<CanvasApi>; insets: Insets; tree: Tree; standing: () => ReadonlyMap<string, Placed>; watch: (heard: () => void) => () => void; flip: boolean }) {
   const el = useRef<HTMLCanvasElement>(null);
   const was = useRef<{ box: Box; k: number } | null>(null);
+  const held = useRef(false);
+  const again = useRef(() => {});
   useLayoutEffect(() => {
     const draw = () => {
       const [c, on] = [canvas.current, el.current];
@@ -160,7 +181,8 @@ export function Small({ canvas, insets, tree, standing, watch, flip }: { canvas:
       const at = standing();
       if (!c || !on || !at.size) return;
       const [box, view, camera] = [boundsOf(at.values()), c.view(), c.camera()];
-      const all = inWindow(camera, view, box, insets);
+      // while it is held it stays under the hand
+      const all = inWindow(camera, view, box, insets) || (!held.current && !!root.current && isLow(view) && onWords(on, root.current, c, at));
       on.toggleAttribute("data-idle", all);
       if (all || !pen) return;
       const ratio = window.devicePixelRatio || 1;
@@ -186,6 +208,7 @@ export function Small({ canvas, insets, tree, standing, watch, flip }: { canvas:
       const [l, t_] = [Math.max(box.x - (SMALL.pad - 1) / k, v.x), Math.max(box.y - (SMALL.pad - 1) / k, v.y)];
       pen.strokeRect(l, t_, Math.min(box.x + box.w + (SMALL.pad - 1) / k, v.x + v.w) - l, Math.min(box.y + box.h + (SMALL.pad - 1) / k, v.y + v.h) - t_);
     };
+    again.current = draw;
     draw();
     return watch(draw);
   });
@@ -204,7 +227,12 @@ export function Small({ canvas, insets, tree, standing, watch, flip }: { canvas:
       style={{ width: SMALL.w, height: SMALL.h, insetBlockEnd: insets.bottom + TAKEN.bottom, ...(flip ? { left: insets.left + EDGE } : { right: insets.right + EDGE }) }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        held.current = true;
         go(e);
+      }}
+      onLostPointerCapture={() => {
+        held.current = false;
+        again.current();
       }}
       onPointerMove={(e) => e.buttons === 1 && go(e)}
     />

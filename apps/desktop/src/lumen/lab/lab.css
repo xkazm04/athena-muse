@@ -912,10 +912,22 @@
   max-inline-size: 44em;
 }
 
+/* where the line has no room for all of it, each is cut a little and none lies on another */
 [data-lumen] .lm-lab-foot__drafts {
+  min-inline-size: 0;
   white-space: nowrap;
   font: inherit;
   color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-lab-foot__cut {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-lab-foot__now > .lm-lab-note:has(> button) {
+  min-inline-size: 13em;
 }
 
 [data-lumen] .lm-lab-foot__drafts:hover {
@@ -970,32 +982,24 @@
   white-space: nowrap;
 }
 
-/* her answer over the line, while the panel that has it is small */
-[data-lumen] .lm-lab-foot__now:has(> .lm-lab-her) {
-  position: relative;
-}
-
+/* her answer between the map and the line, while the panel that has it is small: the map ends above it, so it lies on nothing */
 [data-lumen] .lm-lab-her {
-  position: absolute;
-  inset-block-end: calc(100% + 10px);
-  inset-inline-start: 0;
-  z-index: var(--lm-z-in);
   display: flex;
   align-items: start;
   gap: 10px;
-  inline-size: max-content;
-  max-inline-size: min(34em, 60vw);
-  padding-block: 12px;
-  padding-inline: 16px 10px;
-  border: 1px solid var(--lm-line2);
-  border-radius: 14px;
-  background: var(--lm-mt-bg, var(--lm-bg));
+  padding-block: 10px 4px;
+  padding-inline: 14px;
   font: 450 var(--lm-fs-body) / 1.5 var(--lm-sans);
   color: var(--lm-ink);
 }
 
+[data-lumen] .lm-lab-her > p {
+  max-inline-size: 76em;
+}
+
 [data-lumen] .lm-lab-her > button {
   flex: none;
+  margin-block: -4px;
   inline-size: 28px;
   block-size: 28px;
   border-radius: 8px;

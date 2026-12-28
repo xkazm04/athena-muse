@@ -7,7 +7,7 @@ import { nameOf } from "../model";
 import { stepBack, useLab } from "../store";
 import { namesOf } from "../words";
 import { useLead } from "./lead";
-import { fromAfar, stopLeading } from "./leading";
+import { stopLeading } from "./leading";
 import { wishOf, type Around, type Wish } from "./wish";
 
 interface Line {
@@ -38,7 +38,7 @@ export function obey(text: string): boolean {
   const { lab, ask } = useLab.getState();
   if (!lab) return false;
   const { which, it } = useWished.getState();
-  const wish = wishOf(text, lab, { ask, which });
+  const wish = wishOf(text, lab, { ask, which, answered: lab.last?.ask ? lab.last.changed.map((c) => c.id).filter((id) => nameOf(lab, id)) : [] });
   if (!wish) return false;
   // where they want to look is not where she goes on
   stopLeading();
@@ -57,7 +57,7 @@ export function obey(text: string): boolean {
     return true;
   }
   /** `most`: the line has room for two names beside a question. */
-  const named = (ids: readonly string[], most?: number) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.map.sign.asked") : (nameOf(lab, id) ?? []))), most);
+  const named = (ids: readonly string[], most?: number) => namesOf(ids.flatMap((id) => (id.startsWith("ask:") ? t("lab.wish.asked") : (nameOf(lab, id) ?? []))), most);
   const go = (w: Exclude<Wish, { as: "undo" }>): void => {
     switch (w.as) {
       case "zoom":
@@ -66,7 +66,7 @@ export function obey(text: string): boolean {
         return line(t(w.by > 0 ? "lab.wish.in" : "lab.wish.out"), {}, null);
       case "whole":
         lead.begin("theirs");
-        fromAfar(lead, lab);
+        lead.show([], "whole");
         return line(t("lab.wish.whole"), {}, null);
       case "back":
         lead.begin("theirs");

@@ -108,6 +108,9 @@ export const STEPS = [
     "open",
     async (w) => {
       await w.to(LARGE);
+      // the first time the map's own code comes later than the page, on a busy computer much later
+      w.holds("the map is there", await w.until(() => w.count('[data-twig="heart"]'), 30000));
+      await w.rest();
       const { areas, points } = await w.lab();
       const now = await w.places();
       w.holds("every area is there", areas.every((a) => now[a.id]));
@@ -116,6 +119,53 @@ export const STEPS = [
       w.holds("the middle is in sight", await w.inSight(w.name("heart")));
       w.holds("and so is her question, whole", await w.inSight('[data-kind="ask"] > .lm-mind-name'));
       return `${Object.keys(now).length} names`;
+    },
+  ],
+  [
+    "where to in words, and where she leads",
+    async (w) => {
+      const { areas } = await w.lab();
+      const say = async (words) => {
+        await w.page.click(...(await w.page.at(ASK)));
+        await w.page.type(words);
+        await w.page.key("Enter");
+      };
+      // what can be read of the map, against her words, the line under it, the bars and the small map
+      const over = () => w.page.eval(`(() => {
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, e }; };
+        const map = box(document.querySelector(".lm-cv")), foot = box(document.querySelector(".lm-lab-under"));
+        const seen = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.opacity === "0" || s.visibility === "hidden" || s.display === "none") return false; } return true; };
+        const names = [...document.querySelectorAll("[data-twig]:not([data-gone]) > :is(.lm-mind-name, .lm-mind-about, .lm-mind-more:not([data-less]), .lm-mind-note), .lm-mind-lit span:not([hidden])")].filter(seen).map(box)
+          .map((b) => ({ ...b, l: Math.max(b.l, map.l), r: Math.min(b.r, map.r), t: Math.max(b.t, map.t), b: Math.min(b.b, map.b, foot.t) })).filter((b) => b.r - b.l > 1 && b.b - b.t > 1);
+        const on = [...document.querySelectorAll(".lm-lab-her, .lm-lab-note, .lm-mind-small:not([data-idle])")].filter(seen).map(box);
+        const hits = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+        const out = [];
+        on.forEach((a, i) => { for (const b of [...names, ...on.slice(i + 1)]) if (hits(a, b) && !a.e.contains(b.e) && !b.e.contains(a.e)) out.push(a.e.className + " / " + b.e.textContent.slice(0, 30)); });
+        for (const a of names.filter((n) => n.e.closest(".lm-mind-lit"))) for (const b of names) if (b !== a && hits(a, b)) out.push(a.e.textContent + " / " + b.e.textContent.slice(0, 30));
+        return out;
+      })()`);
+      await say(await w.t("lab.mind.whole"));
+      const all = await w.t("lab.wish.whole");
+      w.holds("the whole map, at once and without her", await w.until(async () => (await w.words(".lm-lab-note"))?.includes(all)), await w.words(".lm-lab-note"));
+      await w.rest();
+      w.holds("every area is in sight", (await Promise.all(areas.map((a) => w.inSight(w.name(a.id))))).every(Boolean));
+      w.holds("with nothing on words", !(await over()).length, await over());
+      await say((await w.page.eval("document.documentElement.lang")) === "ar" ? "جولة" : "Walk me through it");
+      w.holds("her answer stands there in writing", await w.until(() => w.count(".lm-lab-her"), 15000));
+      const found = new Set();
+      for (let i = 0; i < 9; i++) {
+        await sleep(700);
+        await w.rest();
+        for (const x of await over()) found.add(x);
+        if (w.shot && i % 4 === 0) await w.shot(`led-${i}`);
+      }
+      w.holds("and lies on no words, wherever she goes", !found.size, [...found]);
+      await w.page.eval(`document.querySelector(".lm-lab-her > button").click()`);
+      await w.press("lab.mind.depth.1");
+      await w.page.send("Page.reload");
+      await sleep(600);
+      await w.page.until(`document.querySelector('[data-twig="heart"]')?.style.transform`);
+      await w.rest();
     },
   ],
   [
@@ -381,6 +431,8 @@ export const STEPS = [
       await w.press("lab.map.again", ".lm-lab-foot", { n: rests.length });
       await w.page.until(`document.querySelector(".lm-mind-why")`);
       await w.rest();
+      const line = await w.page.eval(`(() => { const all = [...document.querySelectorAll(".lm-lab-foot__now button, .lm-lab-foot__now .lm-lab-foot__words, .lm-lab-foot__mind button")].filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([, b]) => b.width > 1); return all.flatMap(([x, a], i) => all.slice(i + 1).filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1).map(([y]) => x + " / " + y)); })()`);
+      w.holds("nothing in the line under the map lies on anything", !line.length, line);
       const why = await w.words(".lm-mind-why");
       w.holds("the reason names what changed", why.includes("Quite another beginning"), why);
       if (w.shot) await w.shot("again");

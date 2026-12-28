@@ -362,6 +362,7 @@ export const lab = {
   "lab.wish.back": "Back where you were.",
   "lab.wish.depth": "Shown now: {what}.",
   "lab.wish.show": "Here: {names}.",
+  "lab.wish.asked": "My question",
   "lab.wish.which": "Which one: {names}?",
   "lab.wish.read": "Open: {name}.",
   "lab.wish.read.none": "Which one shall I open? Say its name.",

@@ -49,9 +49,11 @@ one branch at a time gives both.
   what was pressed stays under the hand, and the order never changes.
 - A light behind words on a dark page lowers their contrast a little in the very middle. The limits above are what holds.
 - With more than ten areas two of them share a colour.
-- In a small window (1280x720) a large design opens with a name or two under the small map or the bar at the top: the title
-  and her question stay whole, and the branches stand closer than the small map is high. With an offer waiting, the offer is
-  whole and her question may be cut at the edge.
+- Where the map has less than 640 px of height (a window of 1280x720) its small map is gone while words lie under it, and back
+  when none do: the branches stand closer than it is high. "Whole map" in the bar shows where everything is.
+- In such a window a large design may open with one name under the bar at the top (one of the four that are looked at has it):
+  the title comes first. Where title and question do not both find room, the question is cut at the edge or stands below it,
+  and so it is with an offer waiting. "A question for you" under the map opens it.
 - Two windows on one design write the same folds and places; the one that rests last is kept.
 - The daemon can put back one change of the design after an Undo, the window any number of moves. So Ctrl+Shift+Z ends at the
   second change of the design in a row.
