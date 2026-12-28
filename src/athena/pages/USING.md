@@ -30,7 +30,9 @@ Answer with one JSON object and nothing else.
  },
  "opens": [
   {"view": "day", "from": "what is pressed on the first view", "answers": "the one question this view answers",
-   "picture": "its own layout, drawn for that question: not the same card made larger",
+   "says": "its one sentence, true today, which answers the question before anything is pressed",
+   "picture": "what is drawn across the whole window for that question, so that somebody could sketch it: not the card made larger, not a form, not a list of everything",
+   "writes": "what can be written here, and which press brings the field",
    "acts": ["..."], "opens": ["a view one step deeper, only when a day above needs it"]}
  ],
  "papers": [
@@ -77,6 +79,9 @@ column at the side, never a box laid over the page. Give each one the layout its
 person as what they carry, a choice as its two sides. **Four such views at the very most**, the
 deeper ones counted: each has to be thought through, and a fifth is usually the second half of one that is there. What only a rare day needs is
 a part of one of them.
+
+An opened view is where most pages fall apart: it becomes a form, or a list of all there is. So give it the same care as the first one. Say its
+sentence. See its picture. If you cannot say what is drawn there, the thing pressed should simply do its one act where it stands.
 
 ## What to ask
 

@@ -33,6 +33,10 @@ serves that or is not on it.
   one edge, in the middle of the height. When it holds a day, a table plan, the money, draw that across the whole room. A few lines
   in the upper corner of an empty window are neither. If a view would only say again what the card said, it is not a view: let
   the card do it.
+- **An opened view is read first and written in second.** It answers its question before anybody touches it. At rest there are words
+  and one or two buttons; a field, a menu or a date appears when somebody presses to write, one at a time. Five questions to ask are five
+  sentences in large type, not five forms. Twelve steps are twelve lines, and pressing one shows what can be done with it. A menu on every row is a spreadsheet.
+- **A day is chosen from days**: the three or four that make sense, as buttons ("Friday", "Sunday", "next week"), and only then a date field.
 - **One sees what holds now.** A choice that is already made looks made (`aria-pressed`), before anybody presses anything.
 - **The views of the walk and no others.** What would be a further one is a part of one that is there.
 - **What can be pressed looks it**: a surface that lifts, a clear edge. What cannot does not. Whatever opens says
@@ -83,6 +87,8 @@ serves that or is not on it.
 - Their words, their language. Say the day as they would: "tonight", "Tuesday", "in four days".
 - A button says what will happen: "Ask Jonas for Tuesday", never "Submit" or "OK".
 - The sentence, the picture and the button speak of the same thing. If the button acts on something else on the page, it stands there.
+- **What is offered can be done today.** Nobody can say on Monday that they walked on Wednesday. Before its day a thing says when it comes; on its day it
+  can be done; after it, it asks what became of it. Go through the page once for each of the three.
 - What is not known is said once, where it matters, with the way to settle it beside it.
 - **A figure never stands without its measure**: "€20 more than the €18,000 you want to spend", not "€20 too much". Of what, until when, out of how many.
 - Nothing is cut off, and no word is broken in the middle: a narrow column gets fewer columns beside it or smaller things in it, not a torn name. A long name wraps between its words. A long list shows the first few and one button that says how many more there are.

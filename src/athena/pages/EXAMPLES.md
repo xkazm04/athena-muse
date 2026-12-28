@@ -97,6 +97,9 @@ the stage they belong to.
 - Two edges carry the whole view. The left third is mostly empty, and that is why the sentence is heard.
 - The stage that is now stands in the light. What is over keeps its place and goes quiet, it does not disappear.
 - "Waits for the electrician" is a sort of its own: a dashed edge, because it is not in their hands.
+- **What opens is drawn for its own question.** The electrician will ask where the sockets go. So the stage opens as the wall itself, to scale, with every socket at its
+  height. One press says "yes, there". An undecided one is dashed and ends in a question mark. It could have been a table with four columns; nobody would have known where the hob is.
+- Beside the wall stand three things to get ready, as sentences. There is no empty field: "Add something" becomes one when it is pressed.
 
 ```html
 <style>
@@ -112,7 +115,19 @@ the stage they belong to.
 .stages [data-state="waits"] { box-shadow: none; outline: 1.5px dashed var(--rule-2); outline-offset: -2px }
 .stages p { color: var(--ink-2); font-size: var(--t-read); margin-block-start: 8px }
 .stages time { color: var(--ink-2); font-size: var(--t-read) }
-@media (max-width: 700px) { .two, .stages button { grid-template-columns: minmax(0, 1fr); gap: var(--s-3) } .stages button { gap: 6px } }
+.stage { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); grid-template-rows: auto minmax(min-content, 1fr); gap: var(--s-4) var(--s-5) }
+.stage > h1 { grid-column: 1 / -1 }
+.wall { position: relative; min-height: 420px; border-block-end: 2px solid var(--ink-2); background: linear-gradient(0deg, color-mix(in oklab, var(--amber) 13%, transparent), transparent 62%) }
+.wall > p { position: absolute; inset-inline: 0; inset-block-end: 36%; border-block-end: 2px solid var(--rule-2); color: var(--ink-2); font-size: var(--t-note); padding-block-end: 5px }
+.mark { position: absolute; width: auto; display: flex; align-items: center; gap: 11px; translate: 0 50% }
+.mark, .mark[aria-pressed="true"] { background: none; color: var(--ink) }
+.mark i { width: 30px; height: 30px; border-radius: 7px; border: 2px dashed var(--amber) }
+.mark[aria-pressed="true"] i { border-style: solid; background: var(--amber); box-shadow: 0 0 26px color-mix(in oklab, var(--amber) 45%, transparent) }
+.mark span span { display: block; color: var(--ink-2); font-weight: 400 }
+.ready { display: grid; gap: var(--s-3); align-content: center }
+.ready label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: baseline; font-size: var(--t-lead); min-height: var(--hand) }
+.ready :checked + span { color: var(--ink-2); text-decoration: line-through }
+@media (max-width: 700px) { .stage { grid-template-columns: minmax(0, 1fr) } .two, .stages button { grid-template-columns: minmax(0, 1fr); gap: var(--s-3) } .stages button { gap: 6px } }
 </style>
 <script>
 const { el } = athena, said = (d) => new Intl.DateTimeFormat(athena.language, { day: "numeric", month: "long" }).format(new Date(`${d}T12:00`));
@@ -124,7 +139,15 @@ athena.views({
         now && el("div", el("button", { "data-main": true, "data-opens": `stage:${now.key}` }, "What has to be ready"))),
       el("section", { class: "stages" }, all.map((s) => el("button", { "data-opens": `stage:${s.key}`, "data-state": s.state }, el("div", s.state === "now" ? el("h2", s.name) : s.name, s.state !== "over" && s.note && el("p", s.note)), el("time", s.state === "over" ? "done" : `until ${said(s.to_day)}`)))));
   },
-  stage(key) { const s = athena.get("stage", key); return s && el("section", { "data-opened": true }, el("h1", s.name), el("p", s.note)); },
+  stage(key) {
+    const s = athena.get("stage", key), marks = athena.list("socket", (m) => m.stage === key), open = marks.filter((m) => !m.decided).length, ready = athena.list("ready", (r) => r.stage === key), left = ready.filter((r) => !r.done).length;
+    const add = (e) => { e.preventDefault(); const text = e.target.elements.what.value.trim(); if (text) athena.put("ready", `own-${Date.now()}`, { stage: key, text, done: false }); };
+    return s && el("section", { class: "stage", "data-opened": true },
+      el("h1", open ? `${open === 1 ? "One socket has" : `${open} sockets have`} no place yet.` : left ? `${s.name}: ${left === 1 ? "one thing" : `${left} things`} to get ready.` : `${s.name}: nothing waits for you.`),
+      marks.length > 0 && el("div", { class: "wall" }, el("p", "Worktop, 90 cm"), marks.map((m) => el("button", { class: "mark", "data-bare": true, "aria-pressed": String(!!m.decided), style: { insetInlineStart: `${m.across / 3.6}%`, insetBlockEnd: `${m.up / 2.5}%` }, onclick: () => athena.put("socket", m.key, { decided: !m.decided }) }, el("i"), el("span", m.name, el("span", m.decided ? `${m.up} cm up` : `${m.up} cm up?`))))),
+      el("div", { class: "ready" }, el("h2", "To get ready"), ready.map((r) => el("label", el("input", { type: "checkbox", checked: !!r.done, onchange: () => athena.put("ready", r.key, { done: !r.done }) }), el("span", r.text))),
+        el("details", { id: "add" }, el("summary", "Add something"), el("form", { onsubmit: add }, el("input", { name: "what", "aria-label": "What has to be ready" }), el("button", "Add")))));
+  },
 }, { home: "The kitchen" });
 </script>
 ```

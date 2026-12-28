@@ -30,6 +30,8 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is
   typed and not yet given is kept by the frame, also through another view.
+- **Writing waits behind a press:** `el("details", { id: "add" }, el("summary", "Write something down"), el("form", { onsubmit }, field, button))`. The summary looks
+  like a button, the field takes its place, and after it was given it is a button again. The frame sees to the keys.
 - What a paper needs before it makes sense: offer it only then.
 - The plain elements are dressed: `button` (with `data-main` for the one next step, `data-quiet` for what matters less, `data-bare` for a
   surface of your own that is pressed), `input`, `select`, `table`, `h1` to `h3`, `small`. Style your own classes over them.
@@ -39,5 +41,6 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
 - On paper (`as: "print"`) the body stands on a white A4 sheet of 794 x 1123 px, its margins drawn, a foot with the name and day added for you. There: `--ink --ink-2 --rule --wash
   --accent --warn --bad` and the six colours of the sorts. Your `<style>` does not reach it: give styles on the elements.
 - The room: the window is 1440 x 768 on most screens, 1280 x 588 on a small one, 1920 x 948 on a large one, 420 wide on a phone. The first view does not
-  scroll at the first three. A long list inside an opened view may, in its own box. Use grid with `minmax(0, 1fr)`. Use `clamp()` and heights in
+  scroll at the first three. **An opened view may be longer than the window: then the whole view scrolls. Nothing inside a page ever scrolls by itself**, so no
+  `overflow: auto`, and no fixed height around words: rows are as tall as what they hold. Use grid with `minmax(0, 1fr)`. Use `clamp()` and heights in
   `%` and `fr` for the picture, and never a fixed height for the page. On the phone everything is one column and scrolls.
