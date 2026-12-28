@@ -123,7 +123,7 @@ such end. The row lives as long as the window shows the design.
 
 | By hand | |
 |---|---|
-| Press a decision's name | it is read where it stands, with what it rests on and what one can do with it |
+| Press a decision's name | it is read where it stands, with what it rests on and what one can do with it; in a low window its words scroll and the buttons stay |
 | Press an area's name, or a number | its branch unfolds, or folds |
 | Drag a name | the branch goes there with all that hangs on it; let go on another area's name it belongs there |
 | Alt, and let go on another decision | it rests on that one |

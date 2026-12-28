@@ -1,7 +1,7 @@
 // What hangs under a name while it is read, as Home's card does: what it says, what else it rests on and what else rests on
 // it, each a way there, and what the person can do with it. Or the field they write in.
 
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { LabAsk, LabOption } from "../../../lib/contract";
 import { isolated, t, type MessageKey } from "../../locale/t";
 import type { Side } from "../views/before";
@@ -9,6 +9,26 @@ import { useSettled } from "./settled";
 
 /** Px a note is wide at 100 %. */
 export const NOTE = 350;
+
+/** The words of a note: where they have no room they scroll, and what one can do stands still under them. */
+function Rolls({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [rolls, setRolls] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const look = () => setRolls(el.scrollHeight > el.clientHeight + 1);
+    look();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [children]);
+  // the wheel is the map's where nothing scrolls; where something does, the keyboard gets there too
+  return (
+    <div ref={ref} className="lm-mind-rolls" data-scroll={rolls ? "" : undefined} tabIndex={rolls ? 0 : undefined}>
+      {children}
+    </div>
+  );
+}
 
 export interface Tied {
   id: string;
@@ -62,36 +82,38 @@ export function Note({ name, text, on, by, acts, onGo, stop }: NoteProps) {
   const meant = useSettled(name);
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={stop ? [stop.head, name, ...stop.why].join(". ") : name} data-stop={stop ? "" : undefined}>
-      {stop && (
-        <div className="lm-mind-why">
-          <b>{stop.head}</b>
-          {stop.why.map((w) => (
-            <p key={w} dir="auto">
-              {w}
-            </p>
-          ))}
-          {stop.besides.length > 0 && (
-            <dl>
-              {stop.besides.map((s) => (
-                <Fragment key={`${s.of}/${s.is}`}>
-                  <dt>{t(SIDE[s.is])}</dt>
-                  <dd dir="auto">
-                    {s.words.map((w, i) => (
-                      <Fragment key={i}>
-                        {i ? " " : null}
-                        {w.own ? <b>{w.words}</b> : w.words}
-                      </Fragment>
-                    ))}
-                  </dd>
-                </Fragment>
-              ))}
-            </dl>
-          )}
-        </div>
-      )}
-      {text && <p dir="auto">{text}</p>}
-      {tiedList(t("lab.mind.on"), on, onGo)}
-      {tiedList(t("lab.mind.by"), by, onGo)}
+      <Rolls>
+        {stop && (
+          <div className="lm-mind-why">
+            <b>{stop.head}</b>
+            {stop.why.map((w) => (
+              <p key={w} dir="auto">
+                {w}
+              </p>
+            ))}
+            {stop.besides.length > 0 && (
+              <dl>
+                {stop.besides.map((s) => (
+                  <Fragment key={`${s.of}/${s.is}`}>
+                    <dt>{t(SIDE[s.is])}</dt>
+                    <dd dir="auto">
+                      {s.words.map((w, i) => (
+                        <Fragment key={i}>
+                          {i ? " " : null}
+                          {w.own ? <b>{w.words}</b> : w.words}
+                        </Fragment>
+                      ))}
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
+        {text && <p dir="auto">{text}</p>}
+        {tiedList(t("lab.mind.on"), on, onGo)}
+        {tiedList(t("lab.mind.by"), by, onGo)}
+      </Rolls>
       <div className="lm-mind-acts" role="group" aria-label={t("lab.map.acts", { name: isolated(name) })}>
         {(list?.of ?? acts).map((a, i) => (
           <button key={`${i}${a.word}`} type="button" data-first={a.first || undefined} aria-expanded={a.of ? a === list : undefined} onClick={(e) => (e.detail > 1 || !meant(e) ? undefined : a.of ? setList(a) : a.act?.())}>
@@ -151,8 +173,10 @@ export function Pen({ was, label, asking, typed, onKeep, onLeave, onDrop, onStay
   );
   return (
     <div className="lm-mind-note" data-panel="" role="group" aria-label={label} onKeyDown={keys}>
-      {field("name", was ? t("lab.map.name") : t("lab.map.write"), was ? 2 : 3)}
-      {was && field("text", t("lab.map.text"), 4)}
+      <Rolls>
+        {field("name", was ? t("lab.map.name") : t("lab.map.write"), was ? 2 : 3)}
+        {was && field("text", t("lab.map.text"), 4)}
+      </Rolls>
       <div className="lm-mind-acts" role={asking ? "alert" : undefined}>
         {asking && <span>{t("lab.map.lose")}</span>}
         <button type="button" data-first="" onClick={asking ? onDrop : onKeep}>
@@ -192,15 +216,17 @@ export function Options({ ask, picked, meant, waits, onOver, onPick, onOwn, onLa
   useEffect(() => () => left.current(null), []);
   return (
     <div className="lm-mind-note" data-panel="" data-asks="" role="group" aria-label={ask.ask}>
-      {ask.options.map((o) => (
-        <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
-          <b dir="auto">{o.label}</b>
-          <span dir="auto">{o.says}</span>
-          {ask.advise === o.id && (
-            <em title={ask.because}>{t("lab.advice")}</em>
-          )}
-        </button>
-      ))}
+      <Rolls>
+        {ask.options.map((o) => (
+          <button key={o.id} type="button" className="lm-mind-option" aria-pressed={picked === o.id || undefined} aria-disabled={waits || undefined} onClick={(e) => !waits && onPick(e, o)} data-meant={meant === o.id || undefined} onPointerEnter={() => onOver(o.id)} onFocus={() => onOver(o.id)}>
+            <b dir="auto">{o.label}</b>
+            <span dir="auto">{o.says}</span>
+            {ask.advise === o.id && (
+              <em title={ask.because}>{t("lab.advice")}</em>
+            )}
+          </button>
+        ))}
+      </Rolls>
       <div className="lm-mind-acts">
         <button type="button" aria-disabled={waits || undefined} onClick={() => !waits && onOwn()}>
           {t("decision.say.open")}

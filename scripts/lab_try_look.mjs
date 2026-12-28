@@ -9,13 +9,12 @@
 // `open` and drive the page: `page.eval`, `page.click(x, y)`, `page.move`, `page.drag`, `page.key`, `page.type`,
 // `page.wheel`, `page.shot(file)`.
 
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { address, up } from "./lab_try.mjs";
-import { Page, closeBrowser, endAll, forget, sleep, startBrowser } from "./stage.mjs";
+import { Page, closeBrowser, endAll, forget, sleep, startBrowser, throwaway } from "./stage.mjs";
 
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, Delete: 46, Backspace: 8, F2: 113, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, " ": 32 };
 
@@ -63,7 +62,7 @@ export function hands(page) {
 /** { d, page, go, end }: the app up on a copy of `data` (or the invented designs), and a page of it. `go(design,
  *  view)` opens one. `said` holds what the console complained about. */
 export async function open({ data, size = [1440, 900], theme = "dark", ports, lang = "en", large = false } = {}) {
-  const base = mkdtempSync(join(tmpdir(), "athena-lab-look-"));
+  const base = throwaway("athena-lab-look-");
   const folder = join(base, "data");
   if (data) cpSync(resolve(data), folder, { recursive: true });
   const d = await up({ data: folder, scripted: true, ports });
