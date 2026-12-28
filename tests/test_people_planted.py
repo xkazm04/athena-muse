@@ -19,7 +19,20 @@ import pytest
 
 from athena.people import inbound, items, links, members, roster, sync
 from orders_kit import Broken
-from people_world_kit import DOOR, EARLY, NO_LEAK, ONE_CARD, SAME, SAME_LOG, STAYS_OUT, World
+from people_world_kit import (
+    DOOR,
+    EARLY,
+    HONEST,
+    NO_LEAK,
+    NOTHING_WAITS,
+    ONE_CARD,
+    ONE_VERDICT,
+    SAME,
+    SAME_LOG,
+    SAME_PEOPLE,
+    STAYS_OUT,
+    World,
+)
 
 Plant = Callable[[pytest.MonkeyPatch], None]
 
@@ -72,7 +85,8 @@ def dropped_ahead(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch,
         inbound,
         "_one",
-        'if log.hold(store, env, refused=env["id"] in refused):\n            done.held += 1\n        return',
+        'if log.hold(store, env, refused=env["id"] in refused, until=until):\n'
+        "            done.held += 1\n        return",
         "return",
     )
 
@@ -113,6 +127,38 @@ def anyone_known(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
+def stranger_judged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner refuses for good a change to a record of someone whose welcome a backup cost them."""
+    plant(
+        monkeypatch,
+        inbound,
+        "_one",
+        "        log.hold(store, env, refused=False, until=until)\n",
+        "        _settle(copy, env, True, done)\n",
+    )
+
+
+def removal_kept_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The owner's forgotten removal comes back and takes effect with the owner, who tells nobody."""
+    plant(
+        monkeypatch,
+        inbound,
+        "_settle",
+        'members.on_removal_returned(store, copy.keys, copy.share_id, env["body"], env["seq"])',
+        "pass",
+    )
+
+
+def gap_kept_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What waits for a missing one is never shown to its author, who alone knows that a backup cost it."""
+    plant(monkeypatch, sync, "compose", "left = _ahead(store, row, peer, left, envelopes)\n", "pass\n")
+
+
+def says_up_to_date(monkeypatch: pytest.MonkeyPatch) -> None:
+    """How someone stands counts what is still to go to them, and not what this side waits for."""
+    plant(monkeypatch, sync, "standing", "unsent or files or ahead", "unsent or files")
+
+
 class Case(NamedTuple):
     bug: Plant
     rule: str
@@ -122,11 +168,15 @@ class Case(NamedTuple):
 CASES = (
     Case(welcome_read_outside, DOOR, 9),  # 3 of 12
     Case(yes_read_outside, ONE_CARD, 11),  # 5 of 12
-    Case(let_back_in, STAYS_OUT, 6),  # 5 of 12, one of them by NO_LEAK
-    Case(dropped_ahead, EARLY, 0),  # 10 of 12
-    Case(clock_alone, SAME, 11),  # 6 of 12
-    Case(numbers_alone, SAME_LOG, 8),  # 9 of 12, six of them by SAME
-    Case(anyone_known, NO_LEAK, 3),  # 11 of 12
+    Case(let_back_in, STAYS_OUT, 6),  # 3 of 12, one of them by SAME_PEOPLE
+    Case(dropped_ahead, EARLY, 0),  # 11 of 12
+    Case(clock_alone, SAME, 11),  # 11 of 12
+    Case(numbers_alone, SAME_LOG, 8),  # 12 of 12, four of them by SAME and five by SAME_PEOPLE
+    Case(anyone_known, NO_LEAK, 9),  # 7 of 12
+    Case(removal_kept_quiet, SAME_PEOPLE, 7),  # 1 of 12
+    Case(gap_kept_quiet, NOTHING_WAITS, 4),  # 3 of 12
+    Case(says_up_to_date, HONEST, 7),  # 11 of 12
+    Case(stranger_judged, ONE_VERDICT, 3),  # 1 of 12
 )
 
 

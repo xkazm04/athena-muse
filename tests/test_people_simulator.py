@@ -25,12 +25,12 @@ DEFAULT = "0:12"
 #: of the acts can turn a seed into another story: when one no longer meets its own, its test says so, and
 #: what the others met is in their output (``-rP``).
 MEETS = {
-    2: (kit.CRASHED, kit.LOST, kit.FILE_GOT),
-    5: (kit.RESTORED, kit.FILLED, kit.REMOVED, kit.CAME_BACK, kit.ONE_NUMBER, kit.WELCOME_BACK),
-    7: (kit.CUT_OFF, kit.TWO_WAYS_YES, kit.TWO_WAYS_WELCOME),
-    8: (kit.READ_LATE,),
-    9: (kit.READ_TWICE, kit.OUT_OF_ORDER, kit.REFUSED),
-    10: (kit.TWO_WAYS,),
+    0: (kit.RESTORED, kit.LOST, kit.REMOVED, kit.CAME_BACK, kit.REMOVAL_BACK),
+    3: (kit.FILE_GOT, kit.REFUSED, kit.NOT_KNOWN_YET),
+    4: (kit.READ_TWICE, kit.READ_LATE, kit.OUT_OF_ORDER, kit.FILLED, kit.GAP_CLOSED),
+    5: (kit.CUT_OFF, kit.ONE_NUMBER, kit.WELCOME_BACK),
+    7: (kit.TWO_WAYS_YES, kit.TWO_WAYS_WELCOME),
+    10: (kit.CRASHED, kit.TWO_WAYS),
 }
 
 

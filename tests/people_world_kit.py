@@ -18,7 +18,6 @@ import contextlib
 import json
 import random
 import secrets
-import shutil
 import sqlite3
 import threading
 from collections import Counter, defaultdict
@@ -47,6 +46,7 @@ TWICE = 0.15  # of the parcels heard, how many come by two ways at once
 SAME = "every copy holds the same"
 SAME_LOG = "every copy has the same envelopes"
 UP_TO_DATE = "everyone is told to be up to date"
+HONEST = "a copy that waits for an envelope does not say up to date"
 NOTHING_WAITS = "nothing waits for ever"
 NO_LEAK = "nothing written after a removal reaches the one removed"
 STAYS_OUT = "only a signed card lets someone back in"
@@ -54,6 +54,8 @@ STAYS_HOME = "what a site said stays home"
 EARLY = "what came early takes effect once the gap is closed"
 DOOR = "a parcel is taken or refused, and breaks nothing"
 ONE_CARD = "one yes asks the owner once"
+ONE_VERDICT = "what the owner took once is not refused later"
+SAME_PEOPLE = "every copy agrees on who is in"
 EVERYONE_IN = "whoever is invited again gets in"
 
 # --- the situations
@@ -75,6 +77,9 @@ TWO_WAYS_YES = "a yes by two ways at once"
 TWO_WAYS_WELCOME = "a first welcome by two ways at once"
 ONE_NUMBER = "two envelopes under one number"
 WELCOME_BACK = "the owner's forgotten welcome back, naming someone removed since"
+REMOVAL_BACK = "the owner's forgotten removal back, of someone in again or not known"
+GAP_CLOSED = "a gap only a lost disk left, closed by its author"
+NOT_KNOWN_YET = "a change to a record of someone the owner forgot"
 
 SITUATIONS = (
     RESTORED,
@@ -94,6 +99,9 @@ SITUATIONS = (
     TWO_WAYS_WELCOME,
     ONE_NUMBER,
     WELCOME_BACK,
+    REMOVAL_BACK,
+    GAP_CLOSED,
+    NOT_KNOWN_YET,
 )
 
 
@@ -212,7 +220,6 @@ class World:
     def __init__(self, seed: int, tmp: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         self.dice = random.Random(seed)
         self.ways = random.Random(f"{seed} ways")
-        self.tmp = tmp
         self.met: Counter[str] = Counter()
         self.told: list[str] = []  # the acts so far
         self._pin(random.Random(f"{seed} ids"), monkeypatch)
@@ -224,7 +231,8 @@ class World:
         self.count = 0
         self.made = 0  # bundles so far
         self.mail: list[Bundle] = []  # on their way
-        self.backups: dict[str, Path] = {}
+        self.backed_up: set[str] = set()
+        self.took: set[str] = set()  # envelopes the owner ever took, also before a backup was put back
         self.out: dict[str, set[str]] = {}  # name -> words written while they were not in
         self.away: set[str] = set()  # who left or was removed and is not back yet
         self.read: dict[str, dict[int, str]] = defaultdict(dict)  # name -> bundles read: number -> from
@@ -306,6 +314,11 @@ class World:
         )
         first_welcome = "notice" in p and roster.project(store, self.share) is None
         back = [e["id"] for e in fresh if side is self.owner and self._names_one_out(e)]
+        removal = [e["id"] for e in fresh if side is self.owner and self._puts_one_out(e)]
+        told = int(p["have"].get(side.fp, (0, ""))[0])
+        gap = log.head(store, self.share, side.fp).top + 1
+        lost = [e["id"] for e in fresh if e["author_fp"] == side.fp and e["seq"] > max(told, gap)]
+        strange = self._of_strangers(side)
         try:
             got, both = self._through(door, side, sealed)
         except Crash:
@@ -320,6 +333,9 @@ class World:
         self.met[REFUSED] += len(got.refused)
         self.met[ONE_NUMBER] += "ids" in p
         self.met[WELCOME_BACK] += any(log.placed(store, i) for i in back)
+        self.met[REMOVAL_BACK] += any(log.placed(store, i) for i in removal)
+        self.met[GAP_CLOSED] += any(log.placed(store, i) for i in lost)
+        self.met[NOT_KNOWN_YET] += len(strange - self._waiting(side))
         self.met[TWO_WAYS] += both and bool(got.placed or got.grew or first_welcome)
         self.met[TWO_WAYS_YES] += both and first_yes
         self.met[TWO_WAYS_WELCOME] += both and first_welcome
@@ -332,6 +348,9 @@ class World:
         taken = (was if side is self.owner else side.state(self.share)) == "active"
         if taken and not any(r["error"] == "unknown_member" for r in got.refused):
             self._nothing_dropped(side, p)
+        self._honest(side)
+        if side is self.owner:
+            self._one_verdict(waiting | {e["id"] for e in fresh})
         for person in Counter(c["args"]["fp"] for c in side.cards()).values():
             if person > 1:
                 raise Broken(ONE_CARD, f"{person} cards for one person")
@@ -358,6 +377,17 @@ class World:
         rows = side.store.query("SELECT envelope_id FROM people_log WHERE turn IS NULL")
         return {str(r["envelope_id"]) for r in rows}
 
+    def _of_strangers(self, side: Side) -> set[str]:
+        """What waits here for the welcome that names whose record it changes."""
+        rows = side.store.query("SELECT envelope_id FROM people_log WHERE turn IS NULL AND item IS NOT NULL")
+        return {str(r["envelope_id"]) for r in rows}
+
+    def _puts_one_out(self, e: Envelope) -> bool:
+        """Whether it is a removal the owner forgot, of someone they count in or have not heard of."""
+        if e["type"] != "remove" or "body" not in e:
+            return False
+        return roster.my_state(self.owner.store, self.share, str(e["body"]["fp"])) in ("active", None)
+
     def _names_one_out(self, e: Envelope) -> bool:
         """Whether it is a welcome the owner forgot, with someone in it who was removed since."""
         if e["type"] != "welcome" or "body" not in e:
@@ -370,17 +400,39 @@ class World:
 
     def _nothing_dropped(self, side: Side, p: Parcel) -> None:
         """Order does not matter: what came ahead of a missing one is there as soon as that one came. A parcel
-        with words of someone this side does not know yet is left out: those are not placed, but asked for
-        again."""
+        with words of someone this side does not know yet, or about their records, is left out: those are not
+        placed, but asked for again."""
         came = self.came[side.name]
         authors = {e["author_fp"] for e in p["envelopes"]} - {side.fp}
         for e in p["envelopes"]:
-            if e["author_fp"] in authors:
+            of = e.get("body", {}).get("of", e["author_fp"])
+            if e["author_fp"] in authors and roster.member(side.store, self.share, str(of)):
                 came[e["author_fp"]][e["seq"]].add(e["id"])
         for author in authors:
             following = came[author].get(log.head(side.store, self.share, author).top + 1, set())
             if any(not log.placed(side.store, i) for i in following):
                 raise Broken(EARLY, f"{side.name} was given it, and nothing is missing before it")
+
+    def _one_verdict(self, heard: set[str]) -> None:
+        marks = ", ".join("?" * len(heard))
+        rows = self.owner.store.query(
+            f"SELECT envelope_id, state FROM people_log WHERE turn IS NOT NULL AND envelope_id IN ({marks})",
+            tuple(heard),
+        )
+        refused = {str(r["envelope_id"]) for r in rows if r["state"] == "refused"}
+        if refused & self.took:
+            raise Broken(ONE_VERDICT, "a backup put back made the owner judge it anew")
+        self.took |= {str(r["envelope_id"]) for r in rows} - refused
+
+    def _honest(self, side: Side) -> None:
+        """The owner says it of the one whose envelope waits; a member hears everyone's from the owner."""
+        rows = side.store.query("SELECT DISTINCT author_fp FROM people_log WHERE turn IS NULL")
+        authors, row = {str(r["author_fp"]) for r in rows}, roster.project(side.store, self.share)
+        for peer in roster.spoken_to(side.store, row, side.fp) if row is not None and authors else ():
+            if side is self.owner and peer not in authors:
+                continue
+            if sync.standing(side.store, self.share, peer)[0] == "up_to_date":
+                raise Broken(HONEST, f"{side.name} says it of {self._at(peer).name}")
 
     # --- acts
 
@@ -553,22 +605,16 @@ class World:
         self._keep(self.dice.choice(self.sides))
 
     def _keep(self, side: Side) -> None:
-        side.store.checkpoint()
-        kept = self.tmp / f"backup-{side.name}"
-        shutil.rmtree(kept, ignore_errors=True)
-        shutil.copytree(side.root, kept)
-        self.backups[side.name] = kept
+        side.back_up()
+        self.backed_up.add(side.name)
 
     def restore(self) -> None:
-        if self.backups and self.dice.random() >= 0.5:
-            self._put_back(self.named(self.dice.choice(sorted(self.backups))))
+        if self.backed_up and self.dice.random() >= 0.5:
+            self._put_back(self.named(self.dice.choice(sorted(self.backed_up))))
 
     def _put_back(self, side: Side) -> None:
         had = log.heads(side.store, self.share)
-        side.close()
-        shutil.rmtree(side.root)
-        shutil.copytree(self.backups[side.name], side.root)
-        side.open()
+        side.put_back()
         self.met[RESTORED] += log.heads(side.store, self.share) != had  # it lost something it had
         self.read[side.name].clear()
         self.asked[side.name].clear()
@@ -578,20 +624,77 @@ class World:
             self.out.clear()  # it no longer knows whom it removed
 
     def owner_forgets(self) -> None:
-        """The owner lets someone in, is put back from a backup made just before, and removes somebody before
-        anyone brings back the words they forgot: a welcome that names the one removed."""
+        """The owner is put back from a backup made just before something the others heard of: they removed
+        someone; or they let someone in, and then somebody is removed before anyone brings the welcome back;
+        or, while there is somebody they never heard of, they let that one in and another changed their
+        words."""
         inside = [s for s in self.others if self.both_in(s)]
-        if len(inside) < 2 or len(inside) == len(self.others):
-            return
-        self._keep(self.owner)
+        ways = [self._forgets_a_removal] if len(inside) > 1 else []
+        if inside and len(inside) < len(self.others):
+            ways.append(self._forgets_a_welcome)
+        if inside and any(self.owner.state(self.share, s) is None for s in self.others):
+            ways = [self._forgets_whose_it_is]
+        if ways:
+            self._keep(self.owner)
+            self.dice.choice(ways)(inside)
+
+    def _forgets_a_removal(self, inside: list[Player]) -> None:
+        gone, hears = self.dice.sample(inside, 2)
+        self.put_out(gone)
+        exchange(hears, self.owner, self.share)
+        self._put_back(self.owner)
+
+    def _let_one_in(self) -> None:
         self.come()
         self._everyone_talks()
         self.let_in()
         self._everyone_talks()
+
+    def _forgets_a_welcome(self, inside: list[Player]) -> None:
+        self._let_one_in()
         self._put_back(self.owner)
         out = [s for s in inside if self.owner.state(self.share, s) == "active"]
         if out:
             self.put_out(self.dice.choice(out))
+
+    def _forgets_whose_it_is(self, inside: list[Player]) -> None:
+        new = next(s for s in self.others if self.owner.state(self.share, s) is None)
+        if new.state(self.share) is None:
+            say_yes(self.owner, new, self.share, self.role(new))
+        self._everyone_talks()
+        self.let_in()
+        self._everyone_talks()
+        by = [s for s in self.writers() if s in inside]
+        if new in self.writers() and by:
+            side, title = self.dice.choice(by), self.word(new)
+            body = {"title": title, "starts_at": DAY, "status": "planned", "key": "new"}
+            new.put(self.share, "event", body)
+            settle(self.share, self.owner, *self.others, rounds=2)
+            for r in [r for r in side.records(self.share, "event") if r["body"]["title"] == title]:
+                side.put(self.share, "event", {**r["body"], "title": self.word(side), "key": r["key"]})
+            self._everyone_talks()
+        self._put_back(self.owner)
+        for n in range(1, 5):  # numbers used again: what is past them comes before the welcome
+            self.owner.note(self.share, f"n{n}", self.word(self.owner))
+
+    def author_forgets(self) -> None:
+        """Someone writes twice, the first bundle is lost and the second read, and their computer is put back
+        from a backup made before both: nobody has the first any more."""
+        by, guest = self.dice.choice(self.writers()), self.member()
+        to = guest if by is self.owner else self.owner
+        if to is None:
+            return
+        self._keep(by)
+        for n in range(2):
+            by.note(self.share, f"n{self.dice.randint(1, 4)}", self.word(by))
+            if raw := by.bundle(to):
+                self.made += 1
+                bundle = Bundle(to, by, self.made, raw)
+                if n:
+                    self._read(bundle)
+                else:
+                    self.met[LOST] += self._news(bundle)
+        self._put_back(by)
 
     def go(self) -> None:
         side = self.member()
@@ -636,7 +739,7 @@ class World:
             + [self.talk] * 14
             + [self.post] * 3
             + [self.fetch] * 5
-            + [self.by_mail, self.owner_forgets]
+            + [self.by_mail, self.owner_forgets, self.author_forgets]
             + [self.from_a_site, self.drop_file, self.back_up, self.restore, self.go, self.come, self.let_in]
         )
 
@@ -674,12 +777,33 @@ class World:
         try:
             self.begin()
             self.play()
+            self.dice.choice((self.owner_forgets, self.author_forgets))()  # and nothing after it mends it
+            self.who_is_in()
             self.everyone_in()
             self.check()
         except Broken as e:
             raise Broken(e.rule, f"{e.words}; after {len(self.told)} acts, the last {self.told[-5:]}") from e
 
     # --- the end
+
+    def who_is_in(self) -> None:
+        """The network works now: everyone who is in agrees with the owner on who else is, and whoever is out
+        knows it. Whoever waits for the owner's card is neither in nor out yet, and the others hear of them
+        when it is signed. Not looked at: someone who goes by a word of the owner's with a later number than
+        the one that they are out, which an owner put back from a backup can cause (open)."""
+        for _ in range(2):
+            self._everyone_talks()
+        for side in self.others:
+            mine, said = (roster.member(s.store, self.share, side.fp) for s in (side, self.owner))
+            if mine is None or said is None or mine["rank"] > said["rank"]:
+                continue
+            if mine["state"] == "active" and said["state"] in roster.GONE:
+                raise Broken(SAME_PEOPLE, f"{side.name} is out at the owner, and was not told")
+        for side in [s for s in self.others if self.both_in(s)]:
+            for other in self.others:
+                here, there = side.state(self.share, other), self.owner.state(self.share, other)
+                if there != "pending" and (here == "active") != (there == "active"):
+                    raise Broken(SAME_PEOPLE, f"{other.name} is {here} at {side.name}, {there} at the owner")
 
     def everyone_in(self) -> None:
         for _ in range(12):
