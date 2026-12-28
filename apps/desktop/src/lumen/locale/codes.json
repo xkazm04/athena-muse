@@ -2035,6 +2035,24 @@
       "n"
     ]
   },
+  "devices.setup.not_installed": {
+    "en": {
+      "one": "Tailscale was to be installed, and after {n} minute it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again.",
+      "other": "Tailscale was to be installed, and after {n} minutes it is not here. Windows may have asked something nobody answered, or the download did not come through. Try that step again."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "devices.setup.not_signed_in": {
+    "en": {
+      "one": "The sign-in to Tailscale was started, and after {n} minute this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again.",
+      "other": "The sign-in to Tailscale was started, and after {n} minutes this computer is not signed in. Its page in the browser may still wait for you. If it is gone, try that step again."
+    },
+    "slots": [
+      "n"
+    ]
+  },
   "engines.answer.cut_off": {
     "en": "{who}'s answer was cut off before it finished",
     "slots": [
@@ -3145,6 +3163,42 @@
   },
   "pictures.unknown": {
     "en": "That picture is not kept here.",
+    "slots": []
+  },
+  "portfolio.journal.ahead": {
+    "en": "That day has not come yet",
+    "slots": []
+  },
+  "portfolio.journal.busy": {
+    "en": "She is writing a page just now",
+    "slots": []
+  },
+  "portfolio.journal.erased": {
+    "en": "Something of that day was erased or forgotten while she wrote. Try again.",
+    "slots": []
+  },
+  "portfolio.journal.nothing": {
+    "en": "Nothing happened on that day that she could write about",
+    "slots": []
+  },
+  "portfolio.journal.unreadable": {
+    "en": "What she wrote could not be used, so the page is as it was. Try again.",
+    "slots": []
+  },
+  "portfolio.reading.busy": {
+    "en": "She is reading it just now",
+    "slots": []
+  },
+  "portfolio.reading.need": {
+    "en": "Only a project is read, not a need",
+    "slots": []
+  },
+  "portfolio.reading.nothing": {
+    "en": "There is nothing in this project to read yet",
+    "slots": []
+  },
+  "portfolio.reading.unreadable": {
+    "en": "Her answer could not be used, so nothing here has changed. Try again.",
     "slots": []
   },
   "reads.done": {

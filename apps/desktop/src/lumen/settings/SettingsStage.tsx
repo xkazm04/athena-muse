@@ -14,41 +14,11 @@ import { useStageHead, usePrompts } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, unfocus, useLayers } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
-import { useAccountsItem } from "./accounts";
-import { useCostsItem } from "./costs";
-import { useDataItem } from "./data";
-import { useDevicesItem } from "./devices/item";
-import { useEngineItem } from "./engine";
 import { onSettingsEvent } from "./events";
-import { useLabItem } from "./lab";
-import { useLinksItem } from "./links";
-import { useLookItem } from "./look";
-import { useMannerItem } from "./manner";
+import { useItems } from "./items";
 import { StandingChip } from "./parts";
-import { usePeopleItem } from "./people/item";
-import { useSpendItem } from "./spend";
 import { ITEMS, isItem, type Item, type ItemDef } from "./types";
-import { useVoiceItem } from "./voice";
 import "./settings.css";
-
-/** Every item, in ITEMS' order. Hooks, so each item reads and follows its own part of the daemon. */
-function useItems(): ItemDef[] {
-  const items = [
-    useEngineItem(),
-    useSpendItem(),
-    useLookItem(),
-    useMannerItem(),
-    useVoiceItem(),
-    useAccountsItem(),
-    useLinksItem(),
-    useDevicesItem(),
-    usePeopleItem(),
-    useLabItem(),
-    useCostsItem(),
-    useDataItem(),
-  ];
-  return ITEMS.map((id) => items.find((i) => i.id === id)!);
-}
 
 /** An item as a panel: its glance at L0 and its controls once it has the stage. */
 function panelOf(def: ItemDef, focused: boolean): PanelDef {

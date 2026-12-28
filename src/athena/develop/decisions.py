@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from athena import clock
+from athena import clock, memory_told
 from athena.contracts import REVIEW_CARDS, Answer, BuildUp, KeepDecision, WorkspaceSpec
 from athena.develop import workspace
 from athena.memory import memory_sha
@@ -64,6 +64,8 @@ def forget(daemon: Daemon, space_id: str, buildup_id: str, questions: list[str])
         " SET body = excluded.body, updated = excluded.updated",
         (space_id, json.dumps(body), clock.now_iso()),
     )
+    with daemon.store.tx() as db:  # ADR NEXT-sp: her reading of the project was given them
+        memory_told.unread(daemon.store, db, space_id, clock.now_iso())
 
 
 def signed(daemon: Daemon, space_id: str) -> tuple[WorkspaceSpec | None, BuildUp | None]:

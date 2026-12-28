@@ -6,7 +6,9 @@ Codex were captured printing, with made-up figures, so neither is started. The o
 this process: their hello is made up here, no overlay is ever found, and so nothing listens. The friends have
 no address, so nothing goes out to them, and who of them is there is a list. What is written into the folder
 (the readings of the plans, an account, a project shared with a friend) does nothing by itself when the folder
-is opened another way: no plan is watched then, and a friend is known by file only."""
+is opened another way: no plan is watched then, and a friend is known by file only. What this computer's keys
+have spent is what the ledger says, which `home_ledger.py` fills from the figures here, and what the plans
+were used before now is in `home_readings.py`."""
 
 from __future__ import annotations
 
@@ -97,7 +99,7 @@ class Someone:
 class Around:
     claude: tuple[Plan, ...]  # the computer's own account first; the last one is in use
     codex: Plan | None = None
-    keys: tuple[dict[str, Any], ...] = ()
+    keys: tuple[dict[str, Any], ...] = ()  # this computer's: what `home_ledger.py` has them spend
     computers: tuple[Computer, ...] = ()
     friends: tuple[Someone, ...] = ()
 
@@ -141,6 +143,8 @@ def _read(limit: Limit, read: datetime, filled: datetime) -> dict[str, Any]:
         "read_at": clock.iso(read),
         "pace": ahead.pace,
     }
+    if ahead.unused_pct is not None:
+        out["unused_pct"] = round(ahead.unused_pct, 1)
     return out | ({"run_out_at": clock.iso(ahead.run_out_at)} if ahead.run_out_at is not None else {})
 
 
@@ -190,10 +194,10 @@ def years(filled: datetime) -> Around:
         ]
 
     def studio(now: datetime) -> list[dict[str, Any]]:
-        openai = _month_of(_key("openai", 41.2, 50.0, 47.0), now)
+        meta = _month_of(_key("meta", 2.35, 10.0, 2.7), now)
         return [
             _told("plan:muse_code", "muse_code", None, filled, now, state="unread"),
-            _told("key:openai", "openai_api", None, filled, now, spent=openai),
+            _told("key:meta", "muse", None, filled, now, spent=meta),
             _told("local", "local", None, filled, now, in_use=True, model="qwen3-coder-30b"),
         ]
 
@@ -201,7 +205,7 @@ def years(filled: datetime) -> Around:
     return Around(
         claude=(SPARE_PLAN, FULL_PLAN),
         codex=QUIET_GPT,
-        keys=(_key("anthropic", 4.1, None, 4.7), _key("meta", 1.2, 10.0, 1.4)),
+        keys=(_key("anthropic", 6.4, None, 7.2), _key("openai", 41.2, 50.0, 47.0)),
         computers=(
             Computer("Laptop", ways=laptop),
             Computer("Studio PC", ways=studio),
@@ -262,7 +266,7 @@ class Printed(Programs):
     def __init__(self, around: Around, filled: datetime) -> None:
         super().__init__(run=self.answer, launch=lambda _call, _closed: False)
         self.around, self.filled = around, filled
-        self.when: datetime | None = None  # another moment than now, for the readings of the last days
+        self.when: datetime | None = None  # another moment than now: when the life was filled
         self.said = {
             n: json.loads((CAPTURED / f"usage_{n}.json").read_text("utf-8")) for n in ("claude", "codex")
         }
@@ -310,7 +314,9 @@ class Printed(Programs):
 
 
 def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
-    """Both plans watched and read once an hour for the last day and a half, and Claude in use."""
+    """Both plans watched and read since long ago (`home_readings.py`), and Claude in use."""
+    import home_readings  # it stands beside this file, which a test loads by its path
+
     usage = daemon.usage
     programs = Printed(around, filled)
     usage.accounts.programs = programs
@@ -320,18 +326,25 @@ def _plans(daemon: Daemon, around: Around, filled: datetime) -> None:
     kept = usage.params.get
     watched = {"watch.claude_code": "on", "watch.codex": "on" if around.codex is not None else "off"}
     usage.params.get = lambda key: watched.get(key) or kept(key)  # type: ignore[method-assign]
-    for back in range(36, -1, -1):
-        programs.when = filled - back * HOUR
-        usage.plans.poll(daemon, force=True, now=programs.when)
+    programs.when = filled
+    home_readings.put(daemon, around, filled)
+    usage.plans.poll(daemon, force=True, now=filled)
     programs.when = None
     usage.acting.runs = lambda _daemon: {"claude_code": MODEL}  # type: ignore[method-assign]
     usage.acting.holding = lambda d, now=None: [  # type: ignore[method-assign]
         held for held in [usage.acting.hold(d, "claude_code", MODEL, now)] if held is not None
     ]
-    usage.money.view = lambda _daemon, now=None: [  # type: ignore[method-assign]
-        {"provider": k["provider"], "real": {"state": "no_key", "tried": False}}
-        | _month_of(k, now or clock.now())
-        for k in around.keys
+    # The ledger's own sums against a made-up budget, which the page can change. Whatever keys the person has
+    # here stay out of it: no seal of this computer is opened, and nobody is asked what they billed.
+    usage.money._seal = MemorySeal()
+    ours, summed = {k["provider"] for k in around.keys}, usage.money.view
+    for key in around.keys:
+        if "budget_usd" in key:
+            usage.params.set(f"budget_usd.{key['provider']}", key["budget_usd"])
+    usage.money.view = lambda daemon, now=None: [  # type: ignore[method-assign]
+        k | {"real": {"state": "no_key", "tried": False}}
+        for k in summed(daemon, now)
+        if k["provider"] in ours
     ]
 
 

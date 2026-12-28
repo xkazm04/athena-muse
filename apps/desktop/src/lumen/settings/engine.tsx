@@ -159,48 +159,62 @@ export function useEngineItem(): ItemDef {
 
 function EngineDetail() {
   const view = useMain((s) => s.settings);
+  if (!view) return null;
+  return (
+    <>
+      <EngineNow view={view} />
+      <EngineList />
+      <WhoElse />
+      <Keys />
+      <LocalOnly />
+    </>
+  );
+}
+
+function EngineNow({ view }: { view: SettingsView }) {
+  return (
+    <Section title={t("settings.engine.now")}>
+      <p className="lm-st-now">
+        <b>{engineName(view.engine)}</b>
+        {view.model && view.engine !== "scripted" ? <bdi className="lm-st-mono">{view.model}</bdi> : null}
+        <span>{engineFact(view).line}</span>
+      </p>
+      {view.blocked ? <p className="lm-st-warn">{t("settings.engine.blockedNote")}</p> : null}
+    </Section>
+  );
+}
+
+/** Every engine, each with a try before it is chosen. */
+export function EngineList() {
+  const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
   const writes = useWrites();
   const [open, setOpen] = useState<EngineId | null>(null);
   if (!view) return null;
-  const fact = engineFact(view);
   const choose = (id: EngineId, model?: string, override = false) =>
     void writes.run(`choose.${id}`, async () => {
       putSettings(await api.chooseEngine(id, override || undefined, model));
     });
   const options = ENGINE_ORDER.map((id) => optionOf(view, id)).filter((o): o is EngineOption => !!o);
   return (
-    <>
-      <Section title={t("settings.engine.now")}>
-        <p className="lm-st-now">
-          <b>{engineName(view.engine)}</b>
-          {view.model && view.engine !== "scripted" ? <bdi className="lm-st-mono">{view.model}</bdi> : null}
-          <span>{fact.line}</span>
-        </p>
-        {view.blocked ? <p className="lm-st-warn">{t("settings.engine.blockedNote")}</p> : null}
-      </Section>
-      <Section title={t("settings.engine.list")} hint={t("settings.engine.list.hint")}>
-        <ul className="lm-st-list">
-          {options.map((o) => (
-            <EngineRow
-              key={o.id}
-              option={o}
-              current={view.engine === o.id}
-              open={open === o.id}
-              onOpen={() => setOpen(open === o.id ? null : o.id)}
-              onChoose={(model, override) => choose(o.id, model, override)}
-              using={view.engine === o.id ? view.model : undefined}
-              kept={view.choice === o.id ? view.choice_model : undefined}
-              writes={writes}
-              keys={view.keys}
-            />
-          ))}
-        </ul>
-      </Section>
-      <WhoElse />
-      <Keys />
-      <LocalOnly />
-    </>
+    <Section title={t("settings.engine.list")} hint={t("settings.engine.list.hint")}>
+      <ul className="lm-st-list">
+        {options.map((o) => (
+          <EngineRow
+            key={o.id}
+            option={o}
+            current={view.engine === o.id}
+            open={open === o.id}
+            onOpen={() => setOpen(open === o.id ? null : o.id)}
+            onChoose={(model, override) => choose(o.id, model, override)}
+            using={view.engine === o.id ? view.model : undefined}
+            kept={view.choice === o.id ? view.choice_model : undefined}
+            writes={writes}
+            keys={view.keys}
+          />
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -415,7 +429,7 @@ function Try({ id, kept, model, onModel, option, keyKept }: { id: EngineId; kept
 }
 
 /** Each provider's key: where it rests, and add, replace or remove. The key itself is never shown. */
-function Keys() {
+export function Keys() {
   const view = useMain((s) => s.settings);
   const loadSettings = useMain((s) => s.loadSettings);
   const writes = useWrites();

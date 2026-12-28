@@ -1,7 +1,2136 @@
-/* The prototypes of this page (ADR NEXT-sp). Classes begin with lm-pp-projects. */
+/* The prototypes of the projects' page (ADR NEXT-sp): what the three versions share, and the talk about one project that
+ * opens over them. Paths, covers and the sky have their own parts below. Home's ground, sizes and colours hold: what is
+ * hers is cool, what is the person's is amber. */
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] {
+  --lm-pp-edge: max(26px, 5vw);
+  --lm-pp-ly: 38vh;
+  /* what is said in the talk is read from further away than a page */
+  --lm-fs-pp-talk: clamp(var(--fs-lg), calc(2.4vh + var(--fs-grow)), var(--fs-read-head));
+
+  user-select: none;
+}
+
+[data-lumen] .lm-pp-projects__name-of-page {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects__all {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(var(--lm-bar) + 10px) calc(var(--lm-dock) + 2px);
+  transition:
+    opacity 0.26s,
+    scale 0.4s var(--lm-home-ease),
+    visibility 0s;
+}
+
+/* one is open: the others step back and wait where they are */
+[data-lumen] [data-talks] > .lm-pp-projects__all {
+  opacity: 0;
+  scale: 0.985;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    scale 0.4s var(--lm-home-ease),
+    visibility 0s 0.2s;
+}
+
+/* ---------- what she says of all of them ---------- */
+
+[data-lumen] .lm-pp-projects__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px var(--lm-pp-edge) 12px;
+}
+
+/* two lines, also while only one is said: nothing below moves when something is looked for */
+[data-lumen] .lm-pp-projects__say {
+  min-inline-size: 0;
+  min-block-size: calc(var(--lm-fs-home-say) * 1.25 + var(--lm-fs-home-value) * 1.35 + 3px);
+}
+
+[data-lumen] .lm-pp-projects__sum {
+  margin: 0;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 430;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects__first {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  max-inline-size: 100%;
+  margin-block-start: 3px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects__first > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-pp-projects__first b {
+  font-weight: 560;
+}
+
+[data-lumen] .lm-pp-projects__first small {
+  flex: none;
+  margin-inline-start: 0.4em;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects__first:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects__refused, .lm-pp-projects__nothing) {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects__refused {
+  color: var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pp-projects__refused small {
+  font-size: inherit;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-talk .lm-pp-projects__refused {
+  margin-inline: var(--lm-pp-edge);
+}
+
+[data-lumen] .lm-pp-projects__nothing {
+  margin: auto;
+  font-size: var(--lm-fs-home-say);
+}
+
+[data-lumen] :is(.lm-pp-projects__moved, .lm-pp-projects__nothing, .lm-pp-projects-talk__read, .lm-pp-projects-talk__whose, .lm-pp-projects-talk__foot) button {
+  color: var(--lm-mt-cool);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+[data-lumen] .lm-pp-projects__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  padding-block-start: 1px;
+}
+
+/* a field is a line here, as the question box is */
+[data-lumen] .lm-pp-projects__find input {
+  inline-size: 13.5em;
+  padding: 7px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects__find input::placeholder {
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects__find input:focus {
+  border-color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-pp-projects__begin, .lm-pp-projects__quiet) {
+  padding: 7px 0;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects__begin::before {
+  content: "+ ";
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-pp-projects__begin, .lm-pp-projects__quiet):hover {
+  color: var(--lm-mt-ink);
+}
+
+/* ---------- what can be done, as on Home ---------- */
+
+[data-lumen] .lm-pp-projects__deed {
+  max-inline-size: 100%;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  font-size: var(--lm-fs-home-text);
+  font-weight: 540;
+  line-height: 1.25;
+  color: var(--lm-mt-ink);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s;
+}
+
+[data-lumen] .lm-pp-projects__deed:hover {
+  background: var(--lm-mt-glass2);
+}
+
+[data-lumen] .lm-pp-projects__deed[data-quiet] {
+  box-shadow: none;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects__deed[data-yours] {
+  color: var(--lm-mt-you);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+}
+
+[data-lumen] .lm-pp-projects__deed[data-yours]:hover {
+  background: var(--lm-mt-you);
+  color: var(--lm-mt-on-you);
+}
+
+[data-lumen] .lm-pp-projects__deed[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--lm-mt-cool) 18%, transparent);
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects__deed[aria-disabled] {
+  opacity: 0.5;
+}
+
+/* a press with the mouse leaves no ring; the keyboard's place is seen */
+[data-lumen] .lm-pp[data-lm-pp="projects"] :is(button, input, textarea, section, div):focus:not(:focus-visible) {
+  outline: none;
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] button:focus-visible {
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: 3px;
+}
+
+/* ---------- a project in small ---------- */
+
+[data-lumen] .lm-pp-projects__name small {
+  font-size: var(--lm-fs-label);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+}
+
+/* in one line the name gives way, and what stands behind it stays */
+[data-lumen] :is(.lm-pp-projects-one__words, .lm-pp-projects-three__project[data-says="name"] .lm-pp-projects-three__words) > .lm-pp-projects__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
+[data-lumen] .lm-pp-projects__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-pp-projects__name > small {
+  flex: none;
+}
+
+/* a bead says by its shape where the step stands: filled is done, a ring with a light in it is now, open is ahead */
+[data-lumen] .lm-pp[data-lm-pp="projects"] i[data-state] {
+  --lm-pp-bead: 8px;
+
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--lm-pp-bead);
+  block-size: var(--lm-pp-bead);
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] i[data-state="now"] {
+  --lm-pp-bead: 15px;
+
+  border: 2px solid var(--lm-mt-hot);
+  background: radial-gradient(circle, var(--lm-mt-hot) 0 2.6px, var(--lm-mt-bg) 3.4px);
+  box-shadow: 0 0 16px 2px color-mix(in srgb, var(--lm-mt-cool) 62%, transparent);
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] :is([data-waits], [data-life="waits"]) i[data-state="now"] {
+  border-color: var(--lm-mt-you);
+  background: var(--lm-mt-you);
+  box-shadow:
+    inset 0 0 0 2px var(--lm-mt-bg),
+    0 0 18px 3px color-mix(in srgb, var(--lm-mt-you) 58%, transparent);
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] i[data-state="ahead"] {
+  border: 1.5px solid color-mix(in srgb, var(--lm-mt-cool) 72%, transparent);
+  background: var(--lm-mt-bg);
+}
+
+/* it is over: the road is closed */
+[data-lumen] .lm-pp[data-lm-pp="projects"] i[data-state="over"] {
+  --lm-pp-bead: 11px;
+
+  border: 1.5px solid var(--lm-mt-cool);
+  background: radial-gradient(circle, var(--lm-mt-cool) 0 2px, var(--lm-mt-bg) 2.8px);
+}
+
+[data-lumen] .lm-pp[data-lm-pp="projects"] i[data-state="none"] {
+  background: var(--lm-mt-faint);
+}
+
+[data-lumen] .lm-pp-projects__road {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* ---------- the first one, reading, refused ---------- */
+
+[data-lumen] .lm-pp-projects__empty {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-pp-ly);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-inline: var(--lm-pp-edge);
+  text-align: center;
+}
+
+[data-lumen] .lm-pp-projects__empty .lm-pp-projects__road {
+  position: relative;
+  justify-content: space-between;
+  inline-size: min(46em, 70vw);
+  margin-block-end: 26px;
+}
+
+[data-lumen] .lm-pp-projects__empty .lm-pp-projects__road::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0 -30vw;
+  inset-block-start: 50%;
+  border-block-start: 2px dotted color-mix(in srgb, var(--lm-mt-cool) 55%, transparent);
+  mask-image: linear-gradient(90deg, var(--lm-mt-ink) 60%, transparent);
+}
+
+[data-lumen] .lm-pp-projects__empty .lm-pp-projects__road i {
+  position: relative;
+}
+
+[data-lumen] .lm-pp-projects__empty p {
+  margin: 0;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects__empty small {
+  max-inline-size: 36em;
+  margin-block-end: 10px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- one is carried to another group ---------- */
+
+[data-lumen] .lm-pp-projects__carried {
+  position: fixed;
+  z-index: var(--lm-z-bubble);
+  display: grid;
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: var(--lm-mt-glass2);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge), 0 18px 40px -14px var(--lm-mt-shade);
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+  translate: 14px 12px;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects__carried b {
+  font-weight: 560;
+}
+
+[data-lumen] .lm-pp-projects__carried small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp[data-carries] {
+  cursor: grabbing;
+}
+
+/* a low window: the road stands higher, so that what waits has its room */
+@media (height <= 800px) {
+  [data-lumen] .lm-pp[data-lm-pp="projects"] {
+    --lm-pp-ly: 32vh;
+  }
+}
+
+/* words that run against the page stand at its side (frame.css), and the sign that they are cut hangs out over their
+   edge: it has room there */
+[data-lumen]:dir(rtl) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(ltr),
+[data-lumen]:dir(ltr) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(rtl) {
+  margin-inline-end: -1.1em;
+  padding-inline-end: 1.1em;
+}
+
+/* ================= Paths ================= */
+
+[data-lumen] .lm-pp-projects-one {
+  --lm-pp-now: color-mix(in srgb, var(--lm-mt-hot) 17%, transparent);
+  --lm-pp-row: clamp(3px, 0.62vh, 11px);
+
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 14px calc(100% - 26px), transparent);
+}
+
+[data-lumen] .lm-pp-projects-one__bands,
+[data-lumen] .lm-pp-projects-one__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] :is(.lm-pp-projects-one__band, .lm-pp-projects-one__head) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(8.5em, 15%) minmax(0, 1fr);
+  padding-inline: var(--lm-pp-edge);
+}
+
+[data-lumen] .lm-pp-projects-one__head {
+  padding-block-start: 6px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.2;
+}
+
+[data-lumen] .lm-pp-projects-one__head b {
+  font-weight: 540;
+  color: var(--lm-mt-hot);
+  translate: -7px 0;
+}
+
+[data-lumen] .lm-pp-projects-one__band {
+  padding-block-end: clamp(5px, 0.95vh, 16px);
+  transition: background-color 0.25s;
+}
+
+[data-lumen] .lm-pp-projects-one__band[data-takes] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lm-mt-you) 16%, transparent), transparent 70%);
+}
+
+/* the name of a kind stands on the line its projects come from, with the number of those that lie folded in it */
+[data-lumen] .lm-pp-projects-one__kind {
+  position: relative;
+  display: flex;
+  align-items: last baseline;
+  align-content: end;
+  gap: 10px;
+  align-self: stretch;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  padding-block: var(--lm-pp-row) 6px;
+  padding-inline-end: 28px;
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-one__kind small {
+  flex: none;
+  align-self: flex-end;
+  padding-block-end: 0.3em;
+  font-size: var(--lm-fs-body);
+  line-height: 1.2;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__kind b {
+  align-self: flex-end;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 470;
+  line-height: 1.12;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-one__kind:not(:disabled):hover :is(b, small) {
+  color: var(--lm-mt-hot);
+}
+
+/* it comes from the edge of the window: nobody knows where it began */
+[data-lumen] .lm-pp-projects-one__kind::after {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--lm-pp-edge) * -1) 0;
+  inset-block-end: 0;
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 70%);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-pp-projects-one__kind:dir(rtl)::after {
+  background: linear-gradient(270deg, transparent, var(--lm-mt-cool) 70%);
+}
+
+[data-lumen] .lm-pp-projects-one__band[data-bare] .lm-pp-projects-one__kind {
+  justify-self: start;
+  padding-inline-end: 0;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-one__band[data-bare] .lm-pp-projects-one__kind::after {
+  opacity: 0.25;
+}
+
+[data-lumen] .lm-pp-projects-one__wires {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--lm-pp-edge) + max(8.5em, (100% - 2 * var(--lm-pp-edge)) * 0.15) - 40px);
+  inline-size: 40px;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-projects-one__wires path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+/* the first of them stands on the same line as the name */
+[data-lumen] .lm-pp-projects-one__rows {
+  display: contents;
+}
+
+[data-lumen] .lm-pp-projects-one__rows > li {
+  display: grid;
+  grid-column: 2;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pp-projects-one__rows > li {
+  animation: lm-pp-projects-runs 0.75s var(--lm-home-ease) calc(var(--lm-i) * 38ms) backwards;
+}
+
+/* a road is drawn from where it came */
+@keyframes lm-pp-projects-runs {
+  from {
+    opacity: 0;
+    clip-path: inset(-20px 100% -20px 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-20px 0 -20px 0);
+  }
+}
+
+[data-lumen] .lm-pp-projects-one__path {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.4em minmax(0, 1fr);
+  align-items: stretch;
+  inline-size: 100%;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-one__words {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-inline-size: 0;
+  padding-block: var(--lm-pp-row) 7px;
+  padding-inline-end: 12px;
+}
+
+[data-lumen] .lm-pp-projects-one__words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-pp-projects-one__words .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-one__stand {
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+/* the road as far as it is walked */
+[data-lumen] :is(.lm-pp-projects-one__words, .lm-pp-projects-one__done)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1.5px;
+  background: var(--lm-mt-cool);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-pp-projects-one__done::after {
+  block-size: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lm-mt-cool) 55%, transparent), var(--lm-mt-cool) 45%, var(--lm-mt-hot));
+}
+
+[data-lumen] .lm-pp-projects-one__done[data-none]::after {
+  block-size: 1.5px;
+  background: var(--lm-mt-cool);
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-pp-projects-one__done:not([data-none]):dir(rtl)::after {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--lm-mt-cool) 55%, transparent), var(--lm-mt-cool) 45%, var(--lm-mt-hot));
+}
+
+[data-lumen] .lm-pp-projects-one__done {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 9px;
+  padding-inline-end: 15px;
+}
+
+[data-lumen] .lm-pp-projects-one__done i {
+  position: relative;
+  z-index: var(--lm-z-in);
+  margin-block-end: -3px;
+  box-shadow: 0 0 0 2.5px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-one__road {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+/* and what is not walked yet */
+[data-lumen] .lm-pp-projects-one__road::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0 calc(var(--lm-pp-edge) * -1);
+  inset-block-end: -0.5px;
+  border-block-end: 2px dotted color-mix(in srgb, var(--lm-mt-cool) 62%, transparent);
+  mask-image: linear-gradient(90deg, var(--lm-mt-ink) 55%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-one__road:dir(rtl)::after {
+  mask-image: linear-gradient(270deg, var(--lm-mt-ink) 55%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-one__road:is([data-none], [data-over])::after {
+  display: none;
+}
+
+[data-lumen] .lm-pp-projects-one__step {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  align-content: end;
+  min-inline-size: 0;
+  max-inline-size: 13.5em;
+  padding-block-end: 7px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"] {
+  flex: 1.35 1 0;
+  min-inline-size: min-content;
+  max-inline-size: 18em;
+  padding-inline-start: 14px;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-one__step > :is(span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* where the others are only beads, the free room beside them is the next one's */
+[data-lumen] .lm-pp-projects-one__step[data-state="ahead"]:has(+ .lm-pp-projects-one__more) {
+  flex-grow: 1.7;
+  max-inline-size: 18em;
+}
+
+/* its name, and what she says, take a second line before they are cut */
+[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) :is(.lm-pp-projects-one__step > span, .lm-pp-projects-one__stand) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap: pretty;
+  white-space: normal;
+}
+
+[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step > span {
+  -webkit-line-clamp: 3;
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"] > small {
+  overflow: visible;
+}
+
+[data-lumen] .lm-pp-projects-one__step small {
+  font-size: var(--lm-fs-body);
+  line-height: 1.35;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"] small {
+  font-weight: 540;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-one__step[data-state="now"] small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-one__step i {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-inline-start: 0;
+  inset-block-end: calc(var(--lm-pp-bead) / -2 + 0.5px);
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"] i {
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"]:dir(rtl) i {
+  translate: 50% 0;
+}
+
+/* now is the same place in every one of them, and light stands there */
+[data-lumen] .lm-pp-projects-one__step[data-state="now"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: -17px 0;
+  inline-size: 1px;
+  background: var(--lm-pp-now);
+}
+
+[data-lumen] .lm-pp-projects-one__bands {
+  position: relative;
+}
+
+[data-lumen] .lm-pp-projects-one__more {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+[data-lumen] .lm-pp-projects-one__more i {
+  position: relative;
+  z-index: var(--lm-z-in);
+  margin-block-end: -3.5px;
+}
+
+/* what sleeps and what is over is a thin line of one row */
+[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__words {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding-block-end: 5px;
+}
+
+[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects__name {
+  font-weight: 480;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) :is(.lm-pp-projects-one__words, .lm-pp-projects-one__done)::after {
+  opacity: 0.3;
+}
+
+[data-lumen] .lm-pp-projects-one__path[data-life="asleep"] i[data-state="now"] {
+  border-color: var(--lm-mt-cool);
+  background: var(--lm-mt-bg);
+  box-shadow: none;
+}
+
+[data-lumen] .lm-pp-projects-one__path:is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step {
+  padding-block-end: 5px;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-one__path:is(:hover, :focus-visible) :is(.lm-pp-projects__name, .lm-pp-projects-one__stand) {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-one__path:is(:hover, :focus-visible) .lm-pp-projects-one__words::after {
+  background: var(--lm-mt-hot);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-projects-one__foot {
+  margin: 8px 0 22px;
+  text-align: center;
+}
+
+/* ================= Covers ================= */
+
+/* the sheet says the colours, the picture takes them from here */
+[data-lumen] .lm-pp-projects__flower {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  color: var(--lm-project, var(--lm-mt-cool));
+  fill: var(--lm-mt-hot);
+  stroke: var(--lm-mt-you);
+  outline: 0 none var(--lm-mt-bg);
+}
+
+/* every kind is seen at once: how tall a flower may be for that is measured (Two.tsx) */
+[data-lumen] .lm-pp-projects-two {
+  --lm-pp-tall: 120px;
+
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+[data-lumen] .lm-pp-projects-two[data-more] {
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 10px calc(100% - 26px), transparent);
+}
+
+[data-lumen] .lm-pp-projects-two :is(ul, li) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pp-projects-two ul {
+  display: flex;
+}
+
+[data-lumen] .lm-pp-projects-two ul.lm-pp-projects-two__shelves {
+  flex-wrap: wrap;
+  gap: clamp(4px, 1vh, 16px) clamp(22px, 2.3vw, 56px);
+  padding: 2px var(--lm-pp-edge) 4px;
+}
+
+/* while it is measured nothing moves */
+[data-lumen] .lm-pp-projects-two[data-fits] .lm-pp-projects-two__stage > span {
+  transition: none;
+}
+
+[data-lumen] .lm-pp-projects-two[data-reads] .lm-pp-projects-two__shelf {
+  flex-grow: 0;
+}
+
+[data-lumen] .lm-pp-projects-two__shelf {
+  position: relative;
+  flex: 1 0 auto;
+  animation: lm-pp-projects-comes 0.6s var(--lm-home-ease) calc(var(--lm-i) * 45ms) backwards;
+}
+
+[data-lumen] .lm-pp-projects-two__shelf h2 {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 470;
+  line-height: 1.15;
+  letter-spacing: -0.014em;
+  white-space: nowrap;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-two__shelf > ul {
+  position: relative;
+  gap: 12px;
+}
+
+/* the shelf is a line of light; the next one on it goes on where this one ends */
+[data-lumen] .lm-pp-projects-two__shelf > ul::before {
+  content: "";
+  position: absolute;
+  inset-inline: -28px;
+  inset-block-start: var(--lm-pp-tall);
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 12% 88%, transparent);
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-pp-projects-two__shelf[data-takes] h2 {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-two__shelf[data-takes] > ul::before {
+  background: var(--lm-mt-you);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-projects-two__cover {
+  --lm-pp-size: var(--lm-pp-tall);
+  --lm-pp-large: calc(var(--lm-pp-tall) * 1.24);
+
+  position: relative;
+  display: grid;
+  align-content: start;
+  inline-size: max(12.2em, var(--lm-pp-tall) + 5.6em);
+  font-size: var(--lm-fs-home-text);
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-two__cover[data-life="moves"] {
+  --lm-pp-size: calc(var(--lm-pp-tall) * 0.76);
+  --lm-pp-large: calc(var(--lm-pp-tall) * 1.1);
+
+  inline-size: max(9.6em, var(--lm-pp-size) + 5.6em);
+}
+
+[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"] {
+  --lm-pp-size: clamp(36px, calc(var(--lm-pp-tall) * 0.46), 60px);
+  --lm-pp-large: calc(var(--lm-pp-tall) * 0.95);
+
+  inline-size: 6.4em;
+}
+
+[data-lumen] .lm-pp-projects-two__cover[data-small] {
+  inline-size: var(--lm-pp-size);
+}
+
+[data-lumen] .lm-pp-projects-two__stage {
+  position: relative;
+  block-size: var(--lm-pp-tall);
+}
+
+/* it grows where it stands, over what is beside it, and moves nothing */
+[data-lumen] .lm-pp-projects-two__stage > span {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: var(--lm-pp-size);
+  border-radius: 50%;
+  transition:
+    inline-size 0.28s var(--lm-home-ease),
+    margin 0.28s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects-two__stage > span {
+  inline-size: var(--lm-pp-large);
+  margin-inline-start: calc((var(--lm-pp-size) - var(--lm-pp-large)) / 2);
+  background: radial-gradient(closest-side, var(--lm-mt-bg) 86%, transparent);
+}
+
+/* what waits stands in its own light */
+[data-lumen] .lm-pp-projects-two__cover[data-life="waits"] .lm-pp-projects-two__stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -2px;
+  block-size: 2.5px;
+  background: linear-gradient(90deg, var(--lm-mt-you) 60%, transparent);
+  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--lm-mt-you) 45%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"]:not(:hover, :focus-visible) .lm-pp-projects__flower {
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-pp-projects-two__words {
+  display: grid;
+  gap: 0 6px;
+  padding-block-start: 7px;
+  line-height: 1.3;
+}
+
+[data-lumen] .lm-pp-projects-two__cover .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  line-height: 1.22;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-two__cover:not([data-life="waits"]) .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-text);
+}
+
+[data-lumen] .lm-pp-projects-two__cover[data-life="asleep"]:not([data-small]) .lm-pp-projects__name {
+  font-weight: 480;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects__name {
+  color: var(--lm-mt-hot);
+}
+
+/* what stood in brackets behind the name is said whole or not at all */
+[data-lumen] [data-says="name"] > .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+  block-size: 1.32em;
+  overflow: hidden;
+  line-height: 1.32;
+}
+
+[data-lumen] .lm-pp-projects-two__words > small {
+  font-size: var(--lm-fs-body);
+  font-weight: 540;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-two__words > small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is([data-life="asleep"], [data-life="over"]) .lm-pp-projects-two__words > small {
+  font-weight: 400;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-two__stand {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-body);
+  line-height: 1.32;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] [data-lean="line"] .lm-pp-projects-two__stand {
+  -webkit-line-clamp: 1;
+}
+
+[data-lumen] [data-lean="none"] .lm-pp-projects-two__cover:not([data-small], :hover, :focus-visible) .lm-pp-projects-two__stand {
+  display: none;
+}
+
+/* what stood in brackets behind the name of one that waits stands beside its flower */
+[data-lumen] .lm-pp-projects-two__stage > small {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-start: calc(var(--lm-pp-size) + 4px);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+/* and over the small one of one that sleeps */
+[data-lumen] [data-life="asleep"] > .lm-pp-projects-two__stage > small {
+  inset-block-end: calc(var(--lm-pp-size) + 1px);
+  inset-inline-start: 0;
+}
+
+[data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects-two__stand {
+  -webkit-line-clamp: 5;
+}
+
+/* what is small or shows its back says all of it to the hand and to the keyboard, under the shelf */
+[data-lumen] [data-small] > .lm-pp-projects-two__words {
+  position: absolute;
+  inset-block-start: calc(var(--lm-pp-tall) + 8px);
+  inset-inline-start: var(--lm-pp-shift, 0);
+  inline-size: 15em;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: linear-gradient(var(--lm-mt-glass2), var(--lm-mt-glass2)), var(--lm-mt-bg);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  display: none;
+  animation: lm-pp-projects-comes 0.18s ease backwards;
+}
+
+[data-lumen] [data-small]:is(:hover, :focus-visible) > .lm-pp-projects-two__words {
+  display: grid;
+}
+
+/* where the page ends under it, over it */
+[data-lumen] [data-small][data-up] > .lm-pp-projects-two__words {
+  inset-block: auto calc(100% + 14px);
+}
+
+/* what is over: its back, with its name on it */
+[data-lumen] .lm-pp-projects-two ul.lm-pp-projects-two__spines {
+  gap: 3px;
+}
+
+[data-lumen] .lm-pp-projects-two__spine {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 23px;
+  block-size: var(--lm-pp-tall);
+  border-inline-start: 2px solid color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 75%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 18%, transparent), transparent);
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.3;
+  text-align: start;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-two__back {
+  display: block;
+  box-sizing: border-box;
+  inline-size: var(--lm-pp-tall);
+  padding-inline: 5px 3px;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font-size: var(--lm-fs-meta);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-two__spine:is(:hover, :focus-visible) {
+  z-index: var(--lm-z-in);
+  background: color-mix(in srgb, var(--lm-project, var(--lm-mt-cool)) 38%, var(--lm-mt-bg));
+  color: var(--lm-mt-hot);
+}
+
+/* ================= the sky ================= */
+
+[data-lumen] .lm-pp-projects-three {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .lm-pp-projects-three[data-tall] {
+  overflow: hidden auto;
+  inset-block-end: calc(100% - var(--lm-pp-sky-line));
+  scrollbar-width: thin;
+}
+
+[data-lumen] .lm-pp-projects-three__all {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+/* the line she stands on is there before she is */
+[data-lumen] .lm-pp-projects-three::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--lm-pp-sky-line);
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 20% 80%, transparent);
+  opacity: 0.4;
+}
+
+/* her sentence and the ways stand over the sky */
+[data-lumen] [data-version="three"] .lm-pp-projects__head {
+  position: relative;
+  z-index: var(--lm-z-in);
+  pointer-events: none;
+}
+
+[data-lumen] [data-version="three"] .lm-pp-projects__head :is(button, input) {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-pp-projects-three__lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: lm-pp-projects-comes 0.7s ease 0.45s backwards;
+}
+
+[data-lumen] .lm-pp-projects-three__lines path {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1;
+  opacity: 0.3;
+}
+
+[data-lumen] :is(.lm-pp-projects-three__part, .lm-pp-projects-three__name, .lm-pp-projects-three__project) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transition:
+    translate 0.85s var(--lm-home-ease),
+    opacity 0.4s,
+    visibility 0s;
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-gone] > * {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    translate 0.85s var(--lm-home-ease),
+    opacity 0.35s,
+    visibility 0s 0.4s;
+}
+
+[data-lumen] .lm-pp-projects-three__part[data-takes] {
+  border-radius: 24px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lm-mt-you) 22%, transparent), transparent);
+}
+
+[data-lumen] .lm-pp-projects-three__name {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-three__name b {
+  overflow: hidden;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 470;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-near] .lm-pp-projects-three__name b {
+  font-size: var(--lm-fs-home-thing);
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-three__name small {
+  flex: none;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-three__name:is(:hover, :focus-visible) b {
+  color: var(--lm-mt-hot);
+}
+
+/* a star stands on its point, and its words beside it */
+[data-lumen] .lm-pp-projects-three__project {
+  --lm-pp-star: 38px;
+
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: calc(var(--lm-pp-star) / -2);
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-three__star {
+  flex: none;
+  inline-size: var(--lm-pp-star);
+  block-size: var(--lm-pp-star);
+  overflow: visible;
+  opacity: var(--lm-pp-light);
+  transition: scale 0.25s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pp-projects-three__project:hover .lm-pp-projects-three__star {
+  scale: 1.16;
+}
+
+[data-lumen] .lm-pp-projects-three__star [data-state] {
+  fill: none;
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+[data-lumen] .lm-pp-projects-three__star [data-state="now"] {
+  stroke: var(--lm-mt-hot);
+  stroke-width: 2.8;
+}
+
+[data-lumen] .lm-pp-projects-three__star [data-state="ahead"] {
+  stroke-dasharray: 0.1 3.6;
+}
+
+[data-lumen] .lm-pp-projects-three__core {
+  r: 4.5px;
+  fill: var(--lm-mt-hot);
+  filter: drop-shadow(0 0 5px var(--lm-mt-cool));
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-three__core {
+  r: 7px;
+  fill: var(--lm-mt-you);
+  filter: drop-shadow(0 0 7px var(--lm-mt-you));
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-three__star {
+  opacity: 1;
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-three__star [data-state="now"] {
+  stroke: var(--lm-mt-you);
+}
+
+[data-lumen] [data-life="asleep"] .lm-pp-projects-three__core {
+  r: 3.6px;
+  fill: var(--lm-mt-cool);
+}
+
+/* what is over shines on, closed */
+[data-lumen] [data-life="over"] .lm-pp-projects-three__core {
+  r: 3px;
+  fill: var(--lm-mt-bg);
+  stroke: var(--lm-mt-cool);
+  stroke-width: 1.4;
+  filter: none;
+}
+
+[data-lumen] .lm-pp-projects-three__project:not([data-says]) {
+  --lm-pp-star: 27px;
+}
+
+[data-lumen] .lm-pp-projects-three__project:not([data-says], :hover) [data-state="ahead"] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-pp-projects-three__words {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: var(--lm-pp-wide);
+  line-height: 1.28;
+  animation: lm-pp-projects-comes 0.5s ease backwards;
+}
+
+[data-lumen] [data-says="name"] .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-three__words .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-value);
+  font-weight: 560;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-three__words > small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] [data-life="waits"] .lm-pp-projects-three__words > small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-three__stand {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-three__project:is([data-life="waits"], [data-life="moves"])[data-says="all"] .lm-pp-projects__name {
+  font-size: var(--lm-fs-home-say);
+  font-weight: 500;
+  letter-spacing: -0.014em;
+}
+
+[data-lumen] .lm-pp-projects-three__project:is([data-life="waits"], [data-life="moves"])[data-says="all"] {
+  --lm-pp-star: 58px;
+
+  gap: 12px;
+}
+
+[data-lumen] .lm-pp-projects-three__project:is(:hover, :focus-visible) .lm-pp-projects__name {
+  color: var(--lm-mt-hot);
+}
+
+/* one that is only light says its name when the hand or the keyboard is on its kind, and the other kinds step back */
+[data-lumen] .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects-three__words {
+  padding-inline-end: 8px;
+  opacity: 0;
+  visibility: hidden;
+  text-shadow: 0 0 6px var(--lm-mt-bg), 0 0 12px var(--lm-mt-bg);
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--lm-fs-body);
+  font-weight: 480;
+}
+
+[data-lumen] .lm-pp-projects-three__group:is(:hover, :has(:focus-visible)) .lm-pp-projects-three__project:not([data-says]) .lm-pp-projects-three__words {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-lumen] .lm-pp-projects-three__group:is(:hover, :has(:focus-visible)) {
+  z-index: var(--lm-z-in);
+}
+
+/* where they stand close, what is said under a name goes beside it for as long */
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] > .lm-pp-projects-three__words {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  max-inline-size: var(--lm-pp-free);
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name {
+  flex: none;
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name > small {
+  display: none;
+}
+
+[data-lumen] .lm-pp-projects-three__group {
+  position: relative;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-pp-projects-three:not([data-near]) .lm-pp-projects-three__all:has(.lm-pp-projects-three__group:hover, .lm-pp-projects-three__group :focus-visible) .lm-pp-projects-three__group:not(:hover, :has(:focus-visible)) {
+  opacity: 0.42;
+}
+
+[data-lumen] .lm-pp-projects-three__ways {
+  position: absolute;
+  inset-block-start: calc(var(--lm-pp-sky-line) + 5px);
+  inset-inline: var(--lm-pp-edge);
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--lm-fs-home-text);
+}
+
+[data-lumen] .lm-pp-projects-three__ways button {
+  padding: 5px 0;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-three__ways button:hover {
+  color: var(--lm-mt-hot);
+}
+
+/* her hair flies to the left whichever way the page is read, so she stands there */
+[data-lumen] .lm-pp-projects-talk[data-seated] .lm-pp-projects-talk__portrait:dir(rtl) {
+  order: 3;
+}
+
+/* ================= the talk about one ================= */
+
+[data-lumen] .lm-pp-projects-talk {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-in);
+  outline: none;
+  animation: lm-pp-projects-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+@keyframes lm-pp-projects-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-lumen] .lm-pp-projects-talk__ways {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bar) + 8px);
+  inset-inline: var(--lm-pp-edge);
+  z-index: var(--lm-z-in);
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--lm-fs-home-text);
+}
+
+[data-lumen] .lm-pp-projects-talk__ways button {
+  padding: 6px 8px;
+  margin-inline: -8px;
+  color: var(--lm-mt-dim);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-projects-talk__ways > span {
+  display: flex;
+  gap: 22px;
+}
+
+[data-lumen] .lm-pp-projects-talk__ways button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk__one {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block-end: calc(var(--lm-dock) + 6px);
+  animation: lm-pp-projects-comes 0.5s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pp-projects-talk__above {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: clamp(20px, 3vw, 48px);
+  box-sizing: border-box;
+  min-block-size: var(--lm-pp-ly);
+  padding: calc(var(--lm-bar) + 44px) var(--lm-pp-edge) clamp(14px, 2.6vh, 30px);
+}
+
+[data-lumen] .lm-pp-projects-talk__portrait {
+  flex: none;
+  align-self: flex-end;
+  inline-size: clamp(130px, 21vh, 230px);
+}
+
+[data-lumen] .lm-pp-projects-talk__hers {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pp-projects-talk__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0 0 7px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-talk__facts button {
+  color: var(--lm-mt-cool);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-pp-projects-talk__facts button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk h2 {
+  margin: 0;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-talk h2 small {
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lm-mt-dim);
+}
+
+/* she speaks first, and larger than anything else */
+[data-lumen] .lm-pp-projects-talk__stand {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-home-thing);
+  font-weight: 440;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk__stand p {
+  margin: 0;
+}
+
+[data-lumen] .lm-pp-projects-talk__stand p + p {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-talk__whose {
+  margin: 6px 0 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- the road, in words ---------- */
+
+[data-lumen] .lm-pp-projects-talk__way {
+  position: relative;
+  flex: none;
+  padding-inline: var(--lm-pp-edge);
+}
+
+[data-lumen] .lm-pp-projects-talk__way:not([data-fixes]) .lm-pp-projects-talk__whose {
+  position: absolute;
+  inset-block-start: 11px;
+  inset-inline-end: var(--lm-pp-edge);
+}
+
+[data-lumen] .lm-pp-projects-talk__way:not([data-fixes]) ol {
+  padding-inline-end: 9em;
+}
+
+/* it comes from one edge of the window and goes on to the other */
+[data-lumen] .lm-pp-projects-talk__way::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1px;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 9%);
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-pp-projects-talk__way ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pp-projects-talk__way li {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  align-content: start;
+  min-inline-size: 0;
+  max-inline-size: 20em;
+  padding-block-start: 17px;
+  padding-inline-end: 18px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.32;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li:last-child {
+  max-inline-size: none;
+}
+
+[data-lumen] .lm-pp-projects-talk__way li > span {
+  text-wrap: balance;
+}
+
+/* the line from one step to the next is the ground, with the road on it */
+[data-lumen] .lm-pp-projects-talk__way li::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1.5px;
+  block-size: 3px;
+  background: linear-gradient(90deg, var(--lm-mt-cool), var(--lm-mt-hot));
+}
+
+[data-lumen] .lm-pp-projects-talk__way:not([data-over]) li:is([data-state="now"], [data-state="ahead"])::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--lm-mt-cool) 80%, transparent) 1.2px, transparent 1.6px) 0 50% / 8px 3px, var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li:last-child::before {
+  inset-inline-end: calc(var(--lm-pp-edge) * -1 - 11em);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-over] li:last-child::before {
+  background: linear-gradient(90deg, var(--lm-mt-hot), transparent);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li i[data-state],
+[data-lumen] .lm-pp-projects-talk__way li > i {
+  position: absolute;
+}
+
+[data-lumen] .lm-pp-projects-talk__way li :is(i, button > i) {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(var(--lm-pp-bead) / -2);
+  box-sizing: border-box;
+  inline-size: var(--lm-pp-bead);
+  block-size: var(--lm-pp-bead);
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-pp-projects-talk__way li {
+  --lm-pp-bead: 12px;
+}
+
+[data-lumen] .lm-pp-projects-talk__way li[data-state="now"] {
+  --lm-pp-bead: 22px;
+
+  padding-block-start: 19px;
+  font-weight: 560;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li i {
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li[data-state="now"] i {
+  border: 2.5px solid var(--lm-mt-hot);
+  background: radial-gradient(circle, var(--lm-mt-hot) 0 4px, var(--lm-mt-bg) 5px);
+  box-shadow: 0 0 26px 4px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-waits] li[data-state="now"] i {
+  border-color: var(--lm-mt-you);
+  background: radial-gradient(circle, var(--lm-mt-you) 0 5px, var(--lm-mt-bg) 6px);
+  box-shadow: 0 0 28px 5px color-mix(in srgb, var(--lm-mt-you) 52%, transparent);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li[data-state="ahead"] i {
+  border: 2px solid color-mix(in srgb, var(--lm-mt-cool) 80%, transparent);
+  background: var(--lm-mt-bg);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li small {
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li[data-state="now"] small {
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-waits] li[data-state="now"] small {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-none] > p:first-child {
+  margin: 0;
+  padding-block-start: 16px;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-dim);
+}
+
+/* ---------- written over by the person ---------- */
+
+[data-lumen] .lm-pp-projects-talk__way[data-fixes] {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-fixes] li > button:not(.lm-pp-projects__deed) {
+  position: absolute;
+  inset-inline-start: -10px;
+  inset-block-start: -17px;
+  inline-size: 34px;
+  block-size: 34px;
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-fixes] li > button:not(.lm-pp-projects__deed) i {
+  inset-inline-start: 10px;
+  inset-block-start: calc(17px - var(--lm-pp-bead) / 2);
+}
+
+[data-lumen] .lm-pp-projects-talk__way[data-fixes] li > button:hover i {
+  scale: 1.25;
+}
+
+[data-lumen] .lm-pp-projects-talk__way textarea {
+  inline-size: 100%;
+  margin-block-start: 4px;
+  padding: 6px 9px;
+  resize: none;
+  border: 0;
+  border-radius: 9px;
+  outline: none;
+  background: var(--lm-mt-glass);
+  box-shadow: inset 0 0 0 1px var(--lm-mt-edge);
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-talk__way textarea:focus {
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-talk__way li[data-add] {
+  flex: none;
+  padding-inline-end: 0;
+}
+
+[data-lumen] .lm-pp-projects-talk__deeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+/* ---------- where it belongs ---------- */
+
+[data-lumen] .lm-pp-projects-talk__kinds {
+  display: grid;
+  gap: 12px;
+  max-inline-size: 76em;
+}
+
+[data-lumen] .lm-pp-projects-talk__kinds > p {
+  margin: 0;
+  font-size: var(--lm-fs-home-say);
+  line-height: 1.25;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk__kinds > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-lumen] .lm-pp-projects-talk__kinds form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+[data-lumen] .lm-pp-projects-talk__kinds input {
+  inline-size: 16em;
+  padding: 7px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--lm-mt-faint);
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-value);
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-talk__kinds input:focus {
+  border-color: var(--lm-mt-you);
+}
+
+/* ---------- the talk has the room: the road is its line, and the name stands over it in one row ---------- */
+
+[data-lumen] [data-room] .lm-pp-projects-talk__above {
+  align-items: center;
+  min-block-size: 0;
+  padding-block: calc(var(--lm-bar) + 42px) 16px;
+}
+
+[data-lumen] .lm-pp-projects-talk[data-seated] [data-room] .lm-pp-projects-talk__above {
+  align-items: flex-end;
+  min-block-size: 22vh;
+}
+
+[data-lumen] [data-room] .lm-pp-projects-talk__portrait {
+  align-self: center;
+  inline-size: 58px;
+}
+
+[data-lumen] .lm-pp-projects-talk[data-seated] [data-room] .lm-pp-projects-talk__portrait {
+  inline-size: clamp(84px, 13vh, 150px);
+}
+
+[data-lumen] [data-room] .lm-pp-projects-talk__hers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 22px;
+}
+
+[data-lumen] [data-room] .lm-pp-projects-talk__facts {
+  order: 2;
+  margin: 0;
+}
+
+[data-lumen] [data-room] .lm-pp-projects-talk__way li {
+  padding-block: 0;
+  min-block-size: 14px;
+}
+
+/* the words of the steps are still there for who hears the page, and the hand has them as a title */
+[data-lumen] [data-room] .lm-pp-projects-talk__way :is(li > span, li > small, .lm-pp-projects-talk__whose, p) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- below the line: the talk, and beside it what waits, what happened and what comes ---------- */
+
+[data-lumen] .lm-pp-projects-talk__below {
+  display: flex;
+  flex: 1 1 0;
+  gap: clamp(32px, 5vw, 88px);
+  min-block-size: 0;
+  padding: clamp(12px, 2.4vh, 28px) var(--lm-pp-edge) 8px;
+}
+
+[data-lumen] .lm-pp-projects-talk__beside {
+  display: flex;
+  flex: 0 1 29.5em;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 17em;
+  padding-block-end: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(var(--lm-mt-ink) calc(100% - 18px), transparent);
+}
+
+[data-lumen] .lm-pp-projects-talk__beside:empty {
+  display: none;
+}
+
+[data-lumen] .lm-pp-projects-talk__beside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits li > button {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  inline-size: 100%;
+  padding-block: 4px 9px;
+  padding-inline: 17px 8px;
+  font-size: var(--lm-fs-home-value);
+  line-height: 1.32;
+  text-align: start;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits li > button::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 7px 12px;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-talk__waits li > button > span:first-child {
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-projects-talk__waits b {
+  font-weight: 560;
+  overflow-wrap: anywhere;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-talk__waits li > button > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits em {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits :is(small, em) {
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits small {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-talk__waits em {
+  font-size: var(--lm-fs-body);
+  font-style: normal;
+  color: var(--lm-mt-cool);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits button:hover :is(b, em) {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-projects-talk__waits li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 0 12px;
+  padding-inline-start: 17px;
+}
+
+[data-lumen] .lm-pp-projects-talk__moments {
+  display: grid;
+  gap: 14px;
+}
+
+[data-lumen] .lm-pp-projects-talk__moments h3 {
+  margin: 0 0 4px;
+  font-family: inherit;
+  font-size: var(--lm-fs-home-text);
+  font-weight: 400;
+  line-height: 1.32;
+  color: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-projects-talk__moments ul {
+  display: grid;
+  gap: 6px;
+}
+
+[data-lumen] .lm-pp-projects-talk__moments li {
+  display: grid;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.36;
+}
+
+[data-lumen] .lm-pp-projects-talk__moments time {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] :is(.lm-pp-projects-talk__moments, .lm-pp-projects-talk__answers) time::first-letter {
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-pp-projects-talk__answers {
+  flex: 1;
+  min-inline-size: 0;
+  max-inline-size: 46em;
+  margin-block-start: -12px;
+  padding-block: 12px 18px;
+  padding-inline-end: 14px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 12px calc(100% - 18px), transparent);
+  outline-offset: 4px;
+  font-size: var(--lm-fs-pp-talk);
+  line-height: 1.42;
+  user-select: text;
+}
+
+[data-lumen] .lm-pp-projects-talk__answers article + article {
+  margin-block-start: 20px;
+}
+
+[data-lumen] .lm-pp-projects-talk__answers article:not([data-was]) {
+  animation: lm-pp-projects-comes 0.4s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pp-projects-talk__answers time {
+  display: block;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+/* while it is the last word it stands in full light, and steps back when the talk goes on */
+[data-lumen] .lm-pp-projects-talk__answers [data-was]:not(:only-child) {
+  opacity: 0.66;
+}
+
+[data-lumen] .lm-pp-projects-talk__answers .lm-pp-projects-talk__stand {
+  margin: 0;
+  font-size: var(--lm-fs-pp-talk);
+  font-weight: 420;
+  line-height: 1.42;
+  letter-spacing: 0;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-projects-talk__none {
+  margin: 0;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] [data-was] + .lm-pp-projects-talk__none {
+  margin-block-start: 20px;
+}
+
+[data-lumen] .lm-pp-projects-talk__asked {
+  margin: 4px 0 6px;
+  font-weight: 540;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] :is(.lm-pp-projects-talk__note, .lm-pp-projects-talk__foot) {
+  display: flex;
+  gap: 16px;
+  margin: 6px 0 0;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-projects-talk__asks {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: var(--lm-pp-edge);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] .lm-pp[data-lm-pp="projects"] {
+  [data-lumen] .lm-pp[data-lm-pp="projects"],
+  [data-lumen] :is(.lm-pp-projects-talk, .lm-pp-projects-talk__one, .lm-pp-projects-talk__answers article, .lm-pp-projects-one__rows > li, .lm-pp-projects-two__shelf, .lm-pp-projects-three__lines, .lm-pp-projects-three__words) {
     animation: none;
+  }
+
+  [data-lumen] :is(.lm-pp-projects__all, .lm-pp-projects__deed, .lm-pp-projects__begin, .lm-pp-projects-two__stage > span, .lm-pp-projects-two__words, .lm-pp-projects-three__group, .lm-pp-projects-three__words, .lm-pp-projects-three__star, .lm-pp-projects-three__part, .lm-pp-projects-three__name, .lm-pp-projects-three__project) {
+    transition: none;
   }
 }

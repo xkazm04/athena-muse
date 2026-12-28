@@ -37,6 +37,7 @@ export function onSettingsEvent(e: AppEvent): void {
     case "turn_done":
       reread(useLedger);
       reread(useSpend);
+      reread(useLabSettings); // she may have changed one of them (`usage_set`)
       return;
     case "settings":
       // A key saved or removed, or local-only switched, changes what an account or a voice can do.

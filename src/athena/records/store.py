@@ -39,7 +39,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Protocol, cast
 
-from athena import copies, regions
+from athena import clock, copies, memory_told, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
@@ -736,6 +736,8 @@ class Records:
             if self.on_forgotten is not None:
                 self.on_forgotten(space_id, origin)
             if gone:
+                memory_told.unread(self._store, db, space_id, clock.now_iso())  # ADR NEXT-sp
+            if gone:
                 copies.owe(self._store.data)
         if gone:
             self._store.gone_for_good()  # the log and the copies held its words too
@@ -776,6 +778,8 @@ class Records:
             ).rowcount
             if gone and tell and self.on_removed is not None:
                 self.on_removed(space_id, kind, key)
+            if gone:  # ADR NEXT-sp: her reading of the project was given it
+                memory_told.unread(self._store, db, space_id, clock.now_iso())
         if not gone:
             return False
         self._appended(space_id, kind)

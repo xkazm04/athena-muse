@@ -15,7 +15,7 @@ import { Field, Glance, Options, Refused, Section } from "./parts";
 import { useWrites } from "./reads";
 import type { ItemDef } from "./types";
 
-const CHECKINS: Record<MannerCheckins, [MessageKey, MessageKey]> = {
+export const CHECKINS: Record<MannerCheckins, [MessageKey, MessageKey]> = {
   off: ["settings.manner.checkins.off", "settings.manner.checkins.off.hint"],
   sometimes: ["settings.manner.checkins.sometimes", "settings.manner.checkins.sometimes.hint"],
   often: ["settings.manner.checkins.often", "settings.manner.checkins.often.hint"],
@@ -44,6 +44,18 @@ export function useMannerItem(): ItemDef {
 }
 
 function MannerDetail() {
+  if (!useMain((s) => s.settings)) return null;
+  return (
+    <>
+      <Style />
+      <CheckIns />
+      <Name />
+    </>
+  );
+}
+
+/** How she writes: one of the ready ones or four dials, with a sample before anything is kept. */
+export function Style() {
   const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
   const writes = useWrites();
@@ -59,76 +71,82 @@ function MannerDetail() {
     });
   const preset = presetOf(d);
   return (
-    <>
-      <Section title={t("settings.manner.style")} hint={t("settings.manner.style.hint")}>
-        <Options
-          label={t("settings.manner.style")}
-          value={preset?.id ?? "own"}
-          cols={3}
-          options={[
-            ...PRESETS.map((p) => ({ value: p.id, label: t(p.name), hint: toneWords(p.d) })),
-            ...(preset ? [] : [{ value: "own", label: t("setup.tone.p.own"), hint: toneWords(d) }]),
-          ]}
-          onChoose={(id) => {
-            const p = PRESETS.find((x) => x.id === id);
-            if (p) setDraft({ ...p.d });
-          }}
-        />
-        <div className="lm-st-dials">
-          {DIALS.map(({ k, label, words }) => (
-            <label key={k} className="lm-st-dial">
-              <span>{t(label)}</span>
-              <em>{t(words[d[k]]!)}</em>
-              <input
-                className="lm-st-range"
-                type="range"
-                min={0}
-                max={TONE_DIAL_MAX}
-                step={1}
-                value={d[k]}
-                aria-valuetext={t(words[d[k]]!)}
-                onChange={(e) => setDraft({ ...d, [k]: Number(e.target.value) })}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="lm-st-sample" aria-live="polite">
-          <small>{t("settings.manner.sample", { situation: t("setup.tone.situation") })}</small>
-          <p>{reply(d)}</p>
-        </div>
-        <div className="lm-st-acts">
-          <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!changed || writes.busy === "dials"} onClick={keep}>
-            {writes.busy === "dials" ? t("settings.saving") : t("settings.manner.keep")}
-          </button>
-          <button type="button" className="lm-btn lm-st-mini" disabled={!changed} onClick={() => setDraft(null)}>
-            {t("settings.manner.putBack")}
-          </button>
-          {changed ? <span className="lm-st-hint">{t("settings.manner.unsaved")}</span> : null}
-        </div>
-        <Refused reason={writes.refused.dials} what={t("settings.manner.style")} />
-      </Section>
-      <Section title={t("settings.manner.checkins")} hint={t("settings.manner.checkins.hint")}>
-        <Options
-          label={t("settings.manner.checkins")}
-          value={view.manner.checkins}
-          cols={3}
-          busy={writes.busy === "checkins"}
-          options={(Object.keys(CHECKINS) as MannerCheckins[]).map((v) => ({ value: v, label: t(CHECKINS[v][0]), hint: t(CHECKINS[v][1]) }))}
-          onChoose={(v) =>
-            void writes.run("checkins", async () => {
-              putSettings(await api.setManner({ checkins: v }));
-            })
-          }
-        />
-        <Refused reason={writes.refused.checkins} what={t("settings.manner.checkins")} />
-      </Section>
-      <Name />
-    </>
+    <Section title={t("settings.manner.style")} hint={t("settings.manner.style.hint")}>
+      <Options
+        label={t("settings.manner.style")}
+        value={preset?.id ?? "own"}
+        cols={3}
+        options={[
+          ...PRESETS.map((p) => ({ value: p.id, label: t(p.name), hint: toneWords(p.d) })),
+          ...(preset ? [] : [{ value: "own", label: t("setup.tone.p.own"), hint: toneWords(d) }]),
+        ]}
+        onChoose={(id) => {
+          const p = PRESETS.find((x) => x.id === id);
+          if (p) setDraft({ ...p.d });
+        }}
+      />
+      <div className="lm-st-dials">
+        {DIALS.map(({ k, label, words }) => (
+          <label key={k} className="lm-st-dial">
+            <span>{t(label)}</span>
+            <em>{t(words[d[k]]!)}</em>
+            <input
+              className="lm-st-range"
+              type="range"
+              min={0}
+              max={TONE_DIAL_MAX}
+              step={1}
+              value={d[k]}
+              aria-valuetext={t(words[d[k]]!)}
+              onChange={(e) => setDraft({ ...d, [k]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="lm-st-sample" aria-live="polite">
+        <small>{t("settings.manner.sample", { situation: t("setup.tone.situation") })}</small>
+        <p>{reply(d)}</p>
+      </div>
+      <div className="lm-st-acts">
+        <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!changed || writes.busy === "dials"} onClick={keep}>
+          {writes.busy === "dials" ? t("settings.saving") : t("settings.manner.keep")}
+        </button>
+        <button type="button" className="lm-btn lm-st-mini" disabled={!changed} onClick={() => setDraft(null)}>
+          {t("settings.manner.putBack")}
+        </button>
+        {changed ? <span className="lm-st-hint">{t("settings.manner.unsaved")}</span> : null}
+      </div>
+      <Refused reason={writes.refused.dials} what={t("settings.manner.style")} />
+    </Section>
+  );
+}
+
+function CheckIns() {
+  const view = useMain((s) => s.settings);
+  const putSettings = useMain((s) => s.putSettings);
+  const writes = useWrites();
+  if (!view) return null;
+  return (
+    <Section title={t("settings.manner.checkins")} hint={t("settings.manner.checkins.hint")}>
+      <Options
+        label={t("settings.manner.checkins")}
+        value={view.manner.checkins}
+        cols={3}
+        busy={writes.busy === "checkins"}
+        options={(Object.keys(CHECKINS) as MannerCheckins[]).map((v) => ({ value: v, label: t(CHECKINS[v][0]), hint: t(CHECKINS[v][1]) }))}
+        onChoose={(v) =>
+          void writes.run("checkins", async () => {
+            putSettings(await api.setManner({ checkins: v }));
+          })
+        }
+      />
+      <Refused reason={writes.refused.checkins} what={t("settings.manner.checkins")} />
+    </Section>
   );
 }
 
 /** The name they gave in the first meeting, or give here. An empty one takes it away. */
-function Name() {
+export function Name() {
   const kept = useMain((s) => s.settings?.person?.name) ?? "";
   const putSettings = useMain((s) => s.putSettings);
   const writes = useWrites();
