@@ -1138,3 +1138,525 @@
 [data-lumen] .lm-pp-book-pages > button:hover {
   color: var(--lm-mt-hot);
 }
+
+/* ================================================================================================ the river */
+
+[data-lumen] .lm-pp-book-head {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-top) + 14px);
+  inset-inline: var(--lm-bk-edge);
+  display: grid;
+  gap: 4px;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-book-head > p {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  font-size: var(--lm-fs-home-text);
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-head button {
+  pointer-events: auto;
+}
+
+[data-lumen] .lm-pp-book-head > nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 clamp(22px, 2.6vw, 48px);
+}
+
+[data-lumen] .lm-pp-book-head > nav button {
+  position: relative;
+  padding-block: 4px 6px;
+  font-size: var(--lm-fs-home-say);
+  font-weight: 450;
+  line-height: 1.25;
+  letter-spacing: -0.014em;
+  color: var(--lm-mt-cool);
+  transition: color 0.2s;
+}
+
+[data-lumen] .lm-pp-book-head > nav button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  block-size: 1px;
+  background: currentcolor;
+  opacity: 0.4;
+}
+
+[data-lumen] .lm-pp-book-head > nav button[data-yours] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-head > nav button:hover {
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] .lm-pp-book-field {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 90px) calc(var(--lm-bk-foot) + var(--lm-bk-stones));
+  inset-inline: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  mask-image: linear-gradient(90deg, transparent, var(--lm-mask) 5% 97%, transparent);
+}
+
+[data-lumen] .lm-pp-book-field:active {
+  cursor: grabbing;
+}
+
+/* its places are those of the window */
+[data-lumen] .lm-pp-book-days {
+  position: absolute;
+  inset-block: calc(-1 * (var(--lm-bk-top) + 90px)) 0;
+  inset-inline: 0;
+  will-change: transform;
+}
+
+/* the line: it is drawn up to today, and what comes is not drawn yet */
+[data-lumen] .lm-pp-book-river {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-line) - var(--lm-bk-top) - 90px);
+  inset-inline: 0;
+  block-size: 1.5px;
+  background: var(--lm-mt-cool);
+  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--lm-mt-cool) 40%, transparent);
+  opacity: 0.85;
+  translate: 0 -50%;
+  mask-image: linear-gradient(90deg, var(--lm-mask) 82%, color-mix(in srgb, var(--lm-mask) 25%, transparent));
+}
+
+[data-lumen] .lm-pp-book-river:dir(rtl) {
+  mask-image: linear-gradient(270deg, var(--lm-mask) 82%, color-mix(in srgb, var(--lm-mask) 25%, transparent));
+}
+
+[data-lumen] .lm-pp-book-crest {
+  position: absolute;
+  overflow: visible;
+  mask-image: linear-gradient(var(--lm-mask), color-mix(in srgb, var(--lm-mask) 40%, transparent));
+  pointer-events: none;
+}
+
+[data-lumen] .lm-pp-book-crest path {
+  fill: color-mix(in srgb, var(--lm-mt-cool) 24%, transparent);
+  stroke: none;
+}
+
+/* a day: a column that is pressed anywhere */
+[data-lumen] .lm-pp-book-col {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 90px) 0;
+  outline: none;
+}
+
+[data-lumen] .lm-pp-book-col::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 50% auto;
+  inline-size: 1px;
+  background: linear-gradient(transparent, var(--lm-mt-hot) 30% 70%, transparent);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) {
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible)::before {
+  opacity: 0.6;
+}
+
+/* the keyboard is on a day: its light has the ring, not the whole column */
+[data-lumen] .lm-pp-book .lm-pp-book-col:focus-visible {
+  outline: none;
+}
+
+[data-lumen] .lm-pp-book-col:focus-visible > .lm-pp-book-light {
+  outline: 2px solid var(--lm-mt-you);
+  outline-offset: 5px;
+}
+
+[data-lumen] .lm-pp-book-stack {
+  position: absolute;
+  inset-block: 0 calc(100% - var(--lm-bk-line) + var(--lm-bk-top) + 90px);
+  inset-inline: 0;
+}
+
+/* kinds by shape: a look is a point, a night's work a moon, a step into the world an arrow's head, her memory a drop */
+[data-lumen] .lm-pp-book-stack i {
+  position: absolute;
+  inset-inline-start: calc(50% - 3px);
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+}
+
+[data-lumen] .lm-pp-book-stack i[data-kind="run"] {
+  inset-inline-start: calc(50% - 5.5px);
+  inline-size: 11px;
+  block-size: 11px;
+  background: radial-gradient(circle at 74% 28%, transparent 4.6px, var(--lm-mt-hot) 5.2px);
+}
+
+[data-lumen] .lm-pp-book-stack i[data-kind="action"] {
+  inset-inline-start: calc(50% - 4px);
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 0;
+  background: var(--lm-mt-hot);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+[data-lumen] .lm-pp-book-stack i[data-kind="memory"] {
+  border-start-end-radius: 0;
+  rotate: -45deg;
+}
+
+[data-lumen] .lm-pp-book-stack i[data-kind="memory"]:dir(rtl) {
+  rotate: 45deg;
+}
+
+[data-lumen] .lm-pp-book-stack i[data-outcome="failed"] {
+  inset-inline-start: calc(50% - 4px);
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  clip-path: none;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-bad);
+}
+
+[data-lumen] .lm-pp-book-stack i[data-outcome="waiting"] {
+  inset-inline-start: calc(50% - 4px);
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+/* a page is a light on the line */
+[data-lumen] .lm-pp-book-light {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-line) - var(--lm-bk-top) - 90px);
+  inset-inline-start: 50%;
+  inline-size: 5px;
+  block-size: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: var(--lm-mt-cool);
+  opacity: 0.55;
+  transition: scale 0.25s var(--lm-home-ease);
+}
+
+[data-lumen] :is([data-page], .lm-pp-book-hours) > .lm-pp-book-light {
+  inline-size: 11px;
+  block-size: 11px;
+  margin: -5.5px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 0 3px var(--lm-mt-bg), 0 0 18px 5px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) > .lm-pp-book-light {
+  scale: 1.35;
+}
+
+[data-lumen] .lm-pp-book-date {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inset-block-start: calc(var(--lm-bk-line) - var(--lm-bk-top) - 90px + 11px);
+  inset-inline-start: 50%;
+  padding-inline: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--lm-mt-hot);
+  opacity: 0;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-pp-book-date:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-pp-book-date[data-always] {
+  color: var(--lm-mt-dim);
+  opacity: 1;
+}
+
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) > .lm-pp-book-date {
+  color: var(--lm-mt-hot);
+  opacity: 1;
+}
+
+/* the name of a day that is looked at takes the room of one that always stands beside it */
+[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col > .lm-pp-book-date,
+[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col + .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col + .lm-pp-book-col > .lm-pp-book-date,
+[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col + .lm-pp-book-col + .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
+[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col + .lm-pp-book-col + .lm-pp-book-col > .lm-pp-book-date {
+  opacity: 0;
+}
+
+/* words beside a day hang on a thread from it */
+[data-lumen] .lm-pp-book-days > p {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  padding-inline-start: 9px;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.32;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+[data-lumen] .lm-pp-book-days > p[data-out] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-pp-book-days > p::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: currentcolor;
+  opacity: 0.38;
+}
+
+[data-lumen] .lm-pp-book-days > p > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-pp-book-told {
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-told[data-outcome="waiting"] {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-told::before {
+  inset-block-start: 4px;
+  block-size: calc(var(--lm-bk-stem) - 4px);
+}
+
+[data-lumen] .lm-pp-book-lies {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-lies::before {
+  inset-block-end: 4px;
+  block-size: calc(var(--lm-bk-stem) + 32px);
+}
+
+[data-lumen] .lm-pp-book-drop {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-line) + 7px);
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: -3px;
+  border-radius: 50%;
+  background: var(--lm-mt-you);
+}
+
+/* the stones on the bed */
+[data-lumen] .lm-pp-book-stones {
+  position: absolute;
+  inset-block-end: var(--lm-bk-foot);
+  inset-inline: var(--lm-bk-edge);
+  block-size: var(--lm-bk-stones);
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.4vw, 44px);
+}
+
+[data-lumen] .lm-pp-book-stones li {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pp-book-stones li:has(> [data-next]) {
+  flex: none;
+}
+
+[data-lumen] .lm-pp-book-stones li > button:not(.lm-pp-book-do) {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  text-align: start;
+  font-size: var(--lm-fs-home-text);
+  line-height: 1.34;
+  color: var(--lm-mt-ink);
+}
+
+[data-lumen] .lm-pp-book-stones li i {
+  inline-size: 34px;
+  block-size: 21px;
+  border-radius: 50% / 64% 64% 36% 36%;
+  background: linear-gradient(color-mix(in srgb, var(--lm-mt-you) 88%, var(--lm-mt-hot)), color-mix(in srgb, var(--lm-mt-you) 48%, var(--lm-mt-bg)));
+}
+
+/* the next one is not laid yet */
+[data-lumen] .lm-pp-book-stones [data-next] {
+  white-space: nowrap;
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-stones [data-next] i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-stones li:nth-child(even) i {
+  border-radius: 50% / 54% 54% 46% 46%;
+}
+
+[data-lumen] .lm-pp-book-stones li > button:hover {
+  color: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-first {
+  position: absolute;
+  inset-block-start: calc(var(--lm-bk-line) - 150px);
+  inset-inline: var(--lm-bk-edge);
+  display: grid;
+  gap: 8px;
+  max-inline-size: 38em;
+  font-size: var(--lm-fs-book-page);
+  line-height: 1.45;
+}
+
+/* near to a day, and one of the four whole: it opens out of the line */
+[data-lumen] .lm-pp-book[data-v="three"] > :is(.lm-pp-book-near, .lm-pp-book-whole) {
+  position: absolute;
+  inset-block: calc(var(--lm-bk-top) + 8px) calc(var(--lm-bk-foot) + 8px);
+  inset-inline: var(--lm-bk-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  outline: none;
+  animation: lm-pp-book-opens 0.5s var(--lm-home-ease) backwards;
+}
+
+[data-lumen] .lm-pp-book[data-v="three"] > .lm-pp-book-whole {
+  inset-inline: max(var(--lm-bk-edge), (100vw - 980px) / 2);
+}
+
+@keyframes lm-pp-book-opens {
+  from {
+    opacity: 0;
+    clip-path: inset(48% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+[data-lumen] .lm-pp-book-near > header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 24px;
+}
+
+[data-lumen] .lm-pp-book-near > header > .lm-pp-book-do {
+  justify-self: start;
+}
+
+[data-lumen] .lm-pp-book-near > header > nav {
+  display: flex;
+  justify-content: end;
+  gap: 24px;
+}
+
+/* the same line, a day long */
+[data-lumen] .lm-pp-book-hours {
+  position: relative;
+  flex: none;
+  block-size: 138px;
+}
+
+[data-lumen] .lm-pp-book-hours::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 25px;
+  inset-inline: calc(-1 * var(--lm-bk-edge));
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--lm-mt-cool) 8% 92%, transparent);
+  box-shadow: 0 0 18px 1px color-mix(in srgb, var(--lm-mt-cool) 34%, transparent);
+}
+
+[data-lumen] .lm-pp-book-hours > * {
+  position: absolute;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-pp-book-hours > :dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .lm-pp-book-hours > span {
+  block-size: 20px;
+  transition: scale 0.2s var(--lm-home-ease);
+}
+
+[data-lumen] .lm-pp-book-hours > span[data-lit] {
+  scale: 1.6;
+}
+
+[data-lumen] .lm-pp-book-hours > small {
+  inset-block-end: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.3;
+  color: var(--lm-mt-dim);
+}
+
+[data-lumen] .lm-pp-book-hours > .lm-pp-book-light {
+  inset-block: auto 20.5px;
+  margin: 0;
+}
+
+[data-lumen] .lm-pp-book-hours > [data-now] {
+  inset-block-end: 18px;
+  inline-size: 1.5px;
+  block-size: 16px;
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-day2 {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(30px, 5vw, 90px);
+  min-block-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-pp-book-turning, .lm-pp-book-spread[data-turned] > .lm-pp-book-side > *) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-pp-book-wires g, .lm-pp-book-theme, .lm-pp-book-whole, .lm-pp-book[data-v="three"] > :is(.lm-pp-book-near, .lm-pp-book-whole)) {
+    animation: none;
+  }
+
+  [data-lumen] :is(.lm-pp-book-do, .lm-pp-book-open, .lm-pp-book-line li > button > i) {
+    transition: none;
+  }
+}
