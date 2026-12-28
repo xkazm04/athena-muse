@@ -36,8 +36,14 @@
 
   // ---- the private line -------------------------------------------------------------------------------------------
   const line = new MessageChannel(), post = own(MessagePort.prototype.postMessage, line.port1);
-  let ids = 0;
-  const send = (type, data = {}) => { const id = ++ids; post({ id, type, ...data }); return id; };
+  let ids = 0, troubles = 0, troubled = 0;
+  // A text, so that the window knows how long it is before it reads it. The message has no ancestor: `toJSON` on one would let
+  // her code write another in its place. Of errors twenty a second are enough.
+  const send = (type, data = {}) => {
+    const id = ++ids;
+    if (type === "error" || type === "unpressed") { const t = nowMs(); if (t - troubled > 1000) { troubled = t; troubles = 0; } if (++troubles > 20) return id; }
+    post(stringify({ __proto__: null, id, type, ...data })); return id;
+  };
   if (framed) up.postMessage({ athena: 1, type: "door", bridge: 1 }, "*", [line.port2]);
   addEventListener("message", (e) => e.stopImmediatePropagation(), true); // nobody writes to a page past the line
   addEventListener("error", (e) => send("error", { words: String(e.message ?? "").slice(0, 300) }), true);

@@ -49,14 +49,14 @@ async function open(more: Partial<FrameProps> = {}) {
   let id = 0, n = 0;
   const say = async (m: object) => {
     await act(async () => {
-      c.port1.postMessage({ id: ++id, ...m });
+      c.port1.postMessage(JSON.stringify({ id: ++id, ...m }));
       await new Promise((done) => setTimeout(done, 30));
     });
     return id;
   };
   const press = async (m: object) => (await say({ type: "press", n: ++n }), say({ ...m, press: n }));
   const answers = () => told.filter((t) => t.type === "answer");
-  return { props, view, frame, say, press, told, answers };
+  return { props, view, port: c.port1, frame, say, press, told, answers };
 }
 const put = { type: "act", put: [{ kind: "exam", key: "law", fields: { done: 8 } }] };
 
@@ -108,6 +108,18 @@ describe("the frame", () => {
     await say({ ...put, press: 50 });
     expect(props.onAct).toHaveBeenCalledTimes(1);
     theirs.remove();
+  });
+  it("closes a page that does not stop calling, and opens it again only when asked", async () => {
+    const { port, view } = await open();
+    await act(async () => {
+      for (let i = 0; i < 1000; i++) port.postMessage('{"id":1,"type":"alive"}');
+      await new Promise((done) => setTimeout(done, 60));
+    });
+    expect(screen.getByRole("alert").textContent).toContain("called Athena without a pause");
+    expect(view.container.querySelector("iframe")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(view.container.querySelector("iframe")?.getAttribute("src")).toContain("design."));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
   it("says why something was not kept, and the page takes it back", async () => {
     const { press, answers } = await open({ onAct: vi.fn().mockRejectedValue(new DaemonError(409, "conflict" as never, "a later entry changed the same")) });

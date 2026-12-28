@@ -4,6 +4,7 @@
 // press the browser vouches for, and what would leave is shown on a card of the window's own (Over.tsx).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
+import { flushSync } from "react-dom";
 import * as api from "../../../lib/api";
 import { DaemonError } from "../../../lib/daemon";
 import type { OwnSet, PageActBody, PageActed, PageChange, PageRecord, PageShowBody, PageTakeBody, PageVersion, PageWord } from "../../../lib/contract";
@@ -71,7 +72,7 @@ export const Frame: FC<FrameProps> = (props) => {
   const box = useRef<HTMLDivElement>(null), at = useRef<HTMLIFrameElement>(null);
   const line = useRef<Line | null>(null), keyboard = useRef<Keyboard | null>(null);
   const [round, setRound] = useState(0);
-  const [state, setState] = useState<"opening" | "open" | "closed">("opening");
+  const [state, setState] = useState<"opening" | "open" | "closed" | "flooded">("opening");
   const [why, setWhy] = useState("");
   const [note, setNote] = useState("");
   const [cards, setCards] = useState<Card[]>([]);
@@ -144,6 +145,14 @@ export const Frame: FC<FrameProps> = (props) => {
       } else setNote(t("frame.again"));
       setRound((r) => r + 1); // a frame and an address of its own: the process that loops goes with the old one
     };
+    const flooded = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(door);
+      alive?.end();
+      // its frame goes with it, and now: a page that is still there goes on calling
+      flushSync(() => (setCards([]), setState("flooded")));
+    };
     const wish = async (m: Heard & { press: number }, go: () => void) => {
       if (await presses.take(m.press, "wish")) go();
       else {
@@ -204,7 +213,7 @@ export const Frame: FC<FrameProps> = (props) => {
       alive = pulse(stuck);
       setState("open");
       for (const f of waiting.current.splice(0)) mine.send({ type: "carried", ...f });
-    });
+    }, flooded);
     line.current = mine;
     const keys = keepKeyboard(frame, (yours) => mine.send({ type: "yours", yours }));
     keyboard.current = keys;
@@ -281,8 +290,8 @@ export const Frame: FC<FrameProps> = (props) => {
 
   const turned = document.documentElement.dir === "rtl";
   return (
-    <div ref={box} className="lm-page" data-state={mayOpen ? state : "closed"} data-locale={locale}>
-      {mayOpen ? (
+    <div ref={box} className="lm-page" data-state={mayOpen && state !== "flooded" ? state : "closed"} data-locale={locale}>
+      {mayOpen && state === "flooded" ? null : mayOpen ? (
         <iframe
           key={`${space}:${n}:${show.trial ?? ""}:${show.later ?? ""}:${round}`}
           ref={at}
@@ -302,10 +311,10 @@ export const Frame: FC<FrameProps> = (props) => {
         </p>
       )}
       {mayOpen && state === "opening" ? <p className="lm-page__opening" role="status">{t("frame.opening")}</p> : null}
-      {mayOpen && state === "closed" ? (
+      {mayOpen && (state === "closed" || state === "flooded") ? (
         <div className="lm-page__shut" role="alert">
-          <p>{t("frame.unopened", { reason: why })}</p>
-          <button type="button" className="lm-btn" onClick={() => setRound((r) => r + 1)}>
+          <p>{state === "flooded" ? t("frame.flooded") : t("frame.unopened", { reason: why })}</p>
+          <button type="button" className="lm-btn" onClick={() => (setState("opening"), setRound((r) => r + 1))}>
             {t("frame.retry")}
           </button>
         </div>

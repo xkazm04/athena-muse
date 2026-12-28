@@ -58,6 +58,10 @@ export const PRESS_MS = 60_000;
 const VOUCH_MS = 250;
 /** The most a page may say at once: a table to take away. */
 const SAID_MAX = 1_500_000;
+/** More than this in a second is no page at work: it is closed. A page that is used says a dozen things a second at most. */
+export const MANY = 400;
+/** So many messages past the open line, ever: a page has no use for one, and one may be of any size. */
+export const PAST_LINE = 3;
 const ROWS_MAX = 5000;
 const REF = /^[a-z][a-z0-9_]{0,60}:[^\p{Cc}]{1,200}$/u;
 const DAY = /^\d{4}-\d\d-\d\d$/;
@@ -188,21 +192,43 @@ export interface Line {
 }
 
 /** Opens the line of the page in `frame`: the first door it opens, and no second one. */
-export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, onDoor: () => void = () => {}): Line {
-  let port: MessagePort | null = null;
+export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, onDoor: () => void = () => {}, onFlood: () => void = () => {}): Line {
+  let port: MessagePort | null = null, from = 0, many = 0, past = 0;
+  const end = () => {
+    window.removeEventListener("message", door);
+    if (port) {
+      port.onmessage = null;
+      port.close();
+    }
+  };
+  /** Whether one more is too many; then the line is shut, and nothing that still comes is looked at. */
+  const floods = (aside = false) => {
+    const now = performance.now();
+    if (now - from > 1000) [from, many] = [now, 0];
+    if (aside) past++;
+    if (++many <= MANY && past <= PAST_LINE) return false;
+    end();
+    onFlood();
+    return true;
+  };
   const door = (e: MessageEvent) => {
-    if (e.source === null || e.source !== frame.contentWindow || port || e.origin !== "null") return;
+    if (e.source === null || e.source !== frame.contentWindow) return;
+    // once the line is open a page has nothing to say here: it is counted, and its words are not even unpacked
+    if (floods(!!port) || port || e.origin !== "null") return;
     const [first] = e.ports;
     if (!isRaw(e.data) || e.data.athena !== 1 || e.data.type !== "door" || e.data.bridge !== 1 || !first) return;
     port = first;
     port.onmessage = (m) => {
-      let small = false;
+      if (floods()) return;
+      const said: unknown = m.data;
+      if (typeof said !== "string" || said.length > SAID_MAX) return; // its length first: nothing is read that is too long
+      let what: unknown = null;
       try {
-        small = JSON.stringify(m.data).length <= SAID_MAX;
+        what = JSON.parse(said);
       } catch {
-        /* not something a page of ours says */
+        return; // not something the bridge says
       }
-      const heard = small ? read(m.data) : null;
+      const heard = read(what);
       if (heard) hear(heard);
     };
     onDoor();
@@ -210,12 +236,6 @@ export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, o
   window.addEventListener("message", door);
   return {
     send: (told) => port?.postMessage(told),
-    end: () => {
-      window.removeEventListener("message", door);
-      if (port) {
-        port.onmessage = null;
-        port.close();
-      }
-    },
+    end,
   };
 }

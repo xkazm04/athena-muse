@@ -19,6 +19,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - **The keyboard** (`guard.ts`) goes back to where it was when a page takes it without a press or Tab, and a letter that went
   astray goes with it. Enter never does.
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
+- **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
+  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the

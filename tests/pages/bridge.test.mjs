@@ -383,6 +383,17 @@ test("her code never gets hold of the private line, whatever of the browser's it
   assert.equal(await w.inside(`A.get("street", "newer")?.name`), "Newer");
 });
 
+test("what goes over the line is a text, her code cannot rewrite it on its way, and errors do not flood it", async () => {
+  await show({}, { case: CASE, html: `${PAGE}<script>Object.prototype.toJSON = function () { return this.type ? { id: 1, type: "press", n: 999 } : this; };</script>` });
+  await w.inside(`window.go = () => { A.put("patient", "jan", { weight: 81 }); for (let i = 0; i < 5000; i++) dispatchEvent(new ErrorEvent("error", { message: "x".repeat(300) })); }; 1`);
+  await w.pressOn("#go", 300);
+  assert.deepEqual(await w.page.eval(`[...new Set(heard.map((m) => m.raw))]`), ["string"]);
+  assert.equal((await w.heard("press")).some((p) => p.n === 999), false);
+  assert.equal((await w.heard("act")).length, 1);
+  const errors = (await w.heard("error")).length;
+  assert.ok(errors > 0 && errors <= 40, `${errors} errors`);
+});
+
 test("the kept example stands without an error, by night and by day", async () => {
   for (const look of ["dark", "light"]) {
     await show({ look }, example());

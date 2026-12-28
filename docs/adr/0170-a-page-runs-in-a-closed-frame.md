@@ -44,6 +44,10 @@ elsewhere by itself passed by every policy that was tried.
   noticed after 1.6 to 2.2 s (8 tries). Ten ways to take the keyboard, 240 letters, none lost. `node scripts/frame.mjs ways|hang|keyboard`.
 - **A command is not answered with a refusal.** The shell's answer goes to the window, never to the page. So the script looks for
   what each command would have done, and sends one event from the window itself to show that it would have seen it.
+- **What a flood still costs, measured in the running app.** Nobody can keep a frame from calling `parent.postMessage`. The window
+  closes the page at the fourth such message and does not unpack any, but what is already on its way still arrives. 20,000
+  small messages at a time held the window up for 1.0 s in 2 of 5 tries and not noticeably in 3; texts of 20 to 500 MB for 0.2 s at
+  most. Before, both froze it for as long as the page lived. The person can open such a page again, and pays the same again.
 - `Connection-Allowlist` is known to Chromium only. On macOS and Linux the walls are the sandbox and the policy, and neither
   system was tried. There the try at every start is what decides about pages from somebody else.
 - The shell's outer box is `overflow: clip`. With `hidden`, a page that scrolled inside itself moved the window by 664 px.

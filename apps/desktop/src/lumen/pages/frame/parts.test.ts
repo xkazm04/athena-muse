@@ -10,7 +10,7 @@ import { hangs, pulse, SILENT_MS } from "./alive";
 import { MARKS } from "./door";
 import { calendarFile, tableFile } from "./files";
 import { keepKeyboard, keepWindow, typeInto } from "./guard";
-import { lineTo, Presses, read, type Heard } from "./line";
+import { lineTo, MANY, Presses, read, type Heard } from "./line";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -70,11 +70,51 @@ describe("the private line", () => {
     const heard: Heard[] = [];
     const line = lineTo(mine, (m) => heard.push(m));
     const stranger = door(other), open = door(mine, { origin: "http://localhost" }), port = door(mine), second = door(mine);
-    for (const [n, p] of [stranger, open, port, second].entries()) p.postMessage({ id: n, type: "alive" });
-    port.postMessage({ id: 9, type: "nothing we know" });
+    for (const [n, p] of [stranger, open, port, second].entries()) p.postMessage(JSON.stringify({ id: n, type: "alive" }));
+    port.postMessage(JSON.stringify({ id: 9, type: "nothing we know" }));
     await vi.waitFor(() => expect(heard).toEqual([{ type: "alive", id: 2 }]));
     line.end();
     for (const p of [stranger, open, port, second]) p.close();
+  });
+  it("takes texts only, looks at how long one is before it is read, and never writes out what came", async () => {
+    const mine = document.createElement("iframe");
+    document.body.append(mine);
+    const heard: Heard[] = [], line = lineTo(mine, (m) => heard.push(m)), port = door(mine);
+    const written = vi.spyOn(JSON, "stringify"), parsed = vi.spyOn(JSON, "parse");
+    const wide: unknown[] = [];
+    wide.length = 60_000_000;
+    port.postMessage({ id: 1, type: "alive", wide });
+    port.postMessage(`{"id":2,"type":"alive","x":"${"x".repeat(2_000_000)}"}`);
+    port.postMessage("{not a message");
+    port.postMessage('{"id":3,"type":"alive"}');
+    await vi.waitFor(() => expect(heard).toEqual([{ type: "alive", id: 3 }]));
+    expect(written).not.toHaveBeenCalled();
+    expect(parsed).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+    line.end();
+    port.close();
+  });
+  it("closes on a page that says too much, on the line or past it, and does not look at what came past it", async () => {
+    for (const past of [false, true]) {
+      const mine = document.createElement("iframe"), flood = vi.fn(), hear = vi.fn();
+      document.body.append(mine);
+      const line = lineTo(mine, hear, undefined, flood), port = door(mine);
+      const data = vi.fn(() => ({}));
+      for (let i = 0; i < 1000; i++) {
+        if (past) {
+          const e = new MessageEvent("message", { origin: "null", source: mine.contentWindow });
+          Object.defineProperty(e, "data", { get: data });
+          window.dispatchEvent(e);
+        } else port.postMessage('{"id":1,"type":"alive"}');
+      }
+      await vi.waitFor(() => expect(flood).toHaveBeenCalledTimes(1));
+      await new Promise((done) => setTimeout(done, 20));
+      expect(data).not.toHaveBeenCalled();
+      expect(hear.mock.calls.length).toBeLessThanOrEqual(MANY);
+      expect(flood).toHaveBeenCalledTimes(1);
+      line.end();
+      port.close();
+    }
   });
 });
 
