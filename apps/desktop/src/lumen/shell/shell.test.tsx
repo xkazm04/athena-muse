@@ -524,7 +524,7 @@ describe("Lumen in the booted app", () => {
     const shown = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, sel, body]) => sel!.includes(".lm-proj__nm") && /display:\s*block/.test(body!))
       .flatMap(([, sel]) => sel!.split(/,\s*\n/).map((x) => x.trim()));
-    for (const dots of [".lm-rail[data-compact]", '[data-reply="header"]']) {
+    for (const dots of [".lm-proj[data-dot]", '[data-reply="header"]']) {
       expect(shown.some((sel) => sel.includes(dots) && sel.includes(":hover") && sel.includes(":focus-visible")), dots).toBe(true);
     }
   });

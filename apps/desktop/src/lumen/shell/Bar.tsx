@@ -3,7 +3,7 @@
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
 // is on the stage, as in the prototype), her page beside Setup, and Pages: every place that is not one project.
 
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { byUse, isClosed, useMain } from "../../main/store";
@@ -13,15 +13,13 @@ import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { inOtherLight } from "../motion/light";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
-import { useCompact } from "./fit";
+import { useDots } from "./fit";
 import { Icon, Seal, type SealState } from "./parts";
 import { Pop } from "./Pop";
+import { keepRail, readRail, settled } from "./rail";
 import { closePop, setBlueprint, togglePop, useLayers, usePop } from "./state";
 import { PLACE_KEYS, type StageKey } from "./types";
 import { Island } from "./Voice";
-
-/** How many projects stand in the rail before the rest go to "More". */
-export const RAIL_MAX = 5;
 
 const REPLY_WORDS: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
   float: ["replies.float", "replies.float.sub"],
@@ -136,17 +134,25 @@ function Projects({ project }: { project: SpaceSummary | null }) {
   const setActive = useMain((s) => s.setActive);
   const open = usePop((s) => s.open === "projects");
   const openId = project?.id ?? null;
-  // The open project always stands in the rail; the other open ones fill it, the last used first, and the
-  // rest go to More. A closed one stands here only while it is the one on screen.
-  const ordered = [...spaces].sort(byUse);
-  const rest = ordered.filter((s) => s.id !== openId && !isClosed(s));
-  const shown = new Set([...(openId ? [openId] : []), ...rest.map((s) => s.id)].slice(0, RAIL_MAX));
-  const order = ordered.filter((s) => shown.has(s.id));
-  const more = rest.filter((s) => !shown.has(s.id));
-  // The other projects' names step aside only when the rail would not fit whole (their dots stay).
+  // The open project always stands in the rail, each project keeping its place there (rail.ts); the rest go to
+  // More, the last used first. A closed one stands here only while it is the one on screen.
+  const places = useRef<string[] | null>(null);
+  const { order, more } = useMemo(() => {
+    const may = [...spaces].sort(byUse).filter((s) => s.id === openId || !isClosed(s));
+    const ids = settled((places.current ??= readRail()), openId, may.map((s) => s.id));
+    return { order: ids.map((id) => may.find((s) => s.id === id)!), more: may.filter((s) => !ids.includes(s.id)) };
+  }, [spaces, openId]);
+  const rows = order.map((s) => s.id).join();
+  useEffect(() => {
+    if (spacesLoad !== "ready") return; // before the list is there nothing is known of who left
+    places.current = rows ? rows.split(",") : [];
+    keepRail(places.current);
+  }, [rows, spacesLoad]);
+  // Names give way one at a time from the end, only as many as the bar has no room for (their dots stay).
   const nav = useRef<HTMLElement>(null);
   const rail = useRef<HTMLDivElement>(null);
-  const compact = useCompact(nav, rail, order.map((s) => s.id).join(",") + (openId ?? ""));
+  const key = JSON.stringify([order.map((s) => [s.id, s.name, s.pending?.total, s.phase]), openId, more.length, useLocale()]);
+  const dots = useDots(nav, rail, key);
   const go = (s: SpaceSummary) => {
     closePop();
     if (s.id === openId) return;
@@ -156,7 +162,7 @@ function Projects({ project }: { project: SpaceSummary | null }) {
   };
   return (
     <nav ref={nav} className="lm-projects" aria-label={t("bar.projects")}>
-      <div ref={rail} className="lm-rail" data-compact={compact ? "" : undefined}>
+      <div ref={rail} className="lm-rail">
         {order.map((s) => (
           <button
             key={s.id}
@@ -166,6 +172,8 @@ function Projects({ project }: { project: SpaceSummary | null }) {
             title={s.brief ? `${s.name} · ${s.brief}` : s.name}
             aria-label={s.pending?.total ? t("use.bar.waiting", { name: s.name, n: s.pending.total }) : s.name}
             data-hue=""
+            data-rail={s.id}
+            data-dot={dots.has(s.id) ? "" : undefined}
             style={{ "--lm-hue": s.hue } as CSSProperties}
             onClick={() => go(s)}
           >
