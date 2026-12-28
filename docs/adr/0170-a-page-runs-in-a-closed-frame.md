@@ -32,9 +32,9 @@ elsewhere by itself passed by every policy that was tried.
    read by its shape. Records, the authority of the bridge and Undo stay outside. A change counts once per press, and only when the
    browser vouches in the window that somebody pressed **and the keyboard is at the page since then**. The browser's word alone is for the
    whole window: a press on Athena's own box counted for the page until a second reader tried it. They had taken the line too: the
-   bridge called a function of the browser while the event of the line was running, and her code sat in that function. One case is
-   left if the line were ever taken again: a press on the window, and within 5 s the pointer over the page while it pulls the
-   keyboard to itself.
+   bridge called a function of the browser while the event of the line was running, and her code sat in that function. Where
+   the keyboard is, only the window's own `blur` and `focus` tell: `activeElement` goes on naming its field after a press on the page.
+   One case is left if the line were ever taken again: within 5 s after a press on the window the page pulls the keyboard to itself.
 6. **The app tries its own walls at every start**, with five ways against two ports of this computer that the shell listens at. If one
    arrives, or if it could not be tried, no page from somebody else is opened and the person is told why.
 7. **A page that hangs is noticed by silence** (1.75 s) and opened again. The second time within ten minutes the version before stands. A page process over

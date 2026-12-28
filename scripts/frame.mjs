@@ -7,6 +7,7 @@
 //   node scripts/frame.mjs hang       an endless loop: how soon it is noticed, whether the window lives, what stands then
 //   node scripts/frame.mjs memory     a page that fills buffers
 //   node scripts/frame.mjs keyboard   ten ways to take the keyboard, twelve letters each
+//   node scripts/frame.mjs press      a real press on the page counts, also after one on Athena's box; one on the box does not
 //   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
@@ -460,7 +461,31 @@ async function pictures() {
   return true;
 }
 
-const RUNS = { ways, walls, hang, memory, keyboard, still, drop, pictures };
+/** Only the running app shows this: a unit test does not have the browser's own way with two frames and one keyboard. */
+async function press() {
+  const s = await startApp();
+  const { w } = s, found = {};
+  const html = `<button id="b" style="position:fixed;left:20px;top:80px;width:200px;height:60px">Press</button><script>let n = 0; document.getElementById("b").onclick = () => athena.put("exam", "law", { done: ++n });</script>`;
+  await look(s, { case: example().case, html });
+  const at = (sel, dx, dy) => w.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + ${dx}, r.y + ${dy}]; })()`);
+  const box = await at("#question", 30, 15), button = await at(".lm-page iframe", 100, 110);
+  const step = async (name, wanted, go) => {
+    const before = await w.run("stood.acts.length");
+    await go();
+    await sleep(900);
+    found[name] = { wanted, kept: (await w.run("stood.acts.length")) - before };
+    console.log(name.padEnd(44), `${found[name].kept} kept, ${wanted} wanted`);
+  };
+  await step("the first press", 1, () => w.press(...button));
+  await step("the next one", 1, () => w.press(...button));
+  await step("on Athena's box, then at once on the page", 1, async () => (await w.press(...box), await w.press(...button)));
+  await step("typed in the box, then twice on the page", 2, async () => (await w.press(...box), await w.key("a"), await sleep(500), await w.press(...button), await sleep(900), await w.press(...button)));
+  await step("on the box alone", 0, () => w.press(...box));
+  written({ version: s.version, found });
+  return Object.values(found).every((f) => f.kept === f.wanted);
+}
+
+const RUNS = { ways, walls, hang, memory, keyboard, press, still, drop, pictures };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

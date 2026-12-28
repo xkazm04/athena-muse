@@ -3,8 +3,8 @@
 
 import { typingIn } from "../../../ui/keys";
 
-/** A letter that went astray is on its way for a moment after the frame lost the keyboard again. */
-const ASTRAY_MS = 300;
+/** What the page heard is on its way for a moment after the frame lost the keyboard again: a letter that went astray, a press. */
+const ON_ITS_WAY_MS = 300;
 /** No hand types faster than this, in letters a second. */
 const LETTERS = 40;
 /** So long after Tab the keyboard may go into the page. */
@@ -55,20 +55,35 @@ export interface Keyboard {
  * come to by Tab, false when the person is at something of the window's again.
  */
 export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean) => void): Keyboard {
-  let tabbed = -1e9, pressed = -1e9, came = -1e9, went = -1e9, letters: number[] = [], over = false, last: Element | null = null;
+  let tabbed = -1e9, pressed = -1e9, came = -1e9, went = -1e9, letters: number[] = [], over = false, blurred = false, there = false, last: Element | null = null;
   const now = () => performance.now();
   const key = (e: KeyboardEvent) => {
     if (e.key === "Tab" || e.key === "F6") tabbed = now();
   };
+  /** The keyboard is in the frame. `activeElement` alone does not say so: it goes on naming the window's own field when the page
+   *  took the keyboard, or was pressed on, while that field had it. That the window lost it and this document has it, does. */
+  const atPage = () => there || document.activeElement === frame;
+  const arrived = () => {
+    if (there || !(blurred && document.hasFocus()) && document.activeElement !== frame) return;
+    there = true;
+    came = now();
+  };
+  const left = () => {
+    if (atPage()) went = now();
+    there = blurred = false;
+  };
   const press = () => {
     pressed = now();
-    if (document.activeElement === frame) frame.blur(); // also where what was pressed leaves the keyboard where it is
+    if (atPage()) {
+      frame.blur(); // also where what was pressed leaves the keyboard where it is
+      window.focus();
+    }
+    left();
   };
   const enter = () => (over = true);
   const leave = () => (over = false);
   const focus = (e: FocusEvent) => {
     if (!(e.target instanceof Element) || e.target === frame) return;
-    if (came > went) went = now();
     last = e.target;
     onYours(false);
   };
@@ -76,30 +91,33 @@ export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean)
     if (document.activeElement !== frame) return;
     if (now() - tabbed <= TAB_MS) return onYours(true);
     if (over && !whatever) return; // the page says itself when a letter comes to it without a press
-    went = now();
-    frame.blur();
+    frame.blur(); // whether it came back is for the window's own `focus` to say: the browser does not always do it
     if (last?.isConnected && last instanceof HTMLElement) last.focus({ preventScroll: true });
   };
   const blur = () => {
-    if (document.activeElement === frame) came = now();
+    blurred = true;
+    arrived();
     back();
-    setTimeout(back, 0, false);
+    // the window hears that it lost the keyboard before the frame counts as having it
+    setTimeout(() => (arrived(), back()), 0);
   };
   window.addEventListener("keydown", key, true);
   window.addEventListener("pointerdown", press, true);
   window.addEventListener("focusin", focus, true);
+  window.addEventListener("focus", left);
   window.addEventListener("blur", blur);
   frame.addEventListener("pointerenter", enter);
   frame.addEventListener("pointerleave", leave);
-  if (document.activeElement === frame) came = now();
+  arrived();
   if (document.activeElement && document.activeElement !== frame) last = document.activeElement;
-  const hers = () => document.activeElement === frame && came > pressed;
+  const lately = () => atPage() || now() - went < ON_ITS_WAY_MS;
+  const hers = () => (arrived(), came > pressed && lately());
   return {
     hers,
     stray: (k) => {
       const at = now();
       letters = letters.filter((t) => at - t < 1000);
-      if (letters.length >= LETTERS || !(hers() || (came > -1e9 && at - went < ASTRAY_MS)) || !(navigator.userActivation?.isActive ?? false)) return;
+      if (letters.length >= LETTERS || !lately() || !(navigator.userActivation?.isActive ?? false)) return;
       letters.push(at);
       if (typingIn(last)) typeInto(last, k);
       back(true);
@@ -111,6 +129,7 @@ export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean)
       window.removeEventListener("keydown", key, true);
       window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("focusin", focus, true);
+      window.removeEventListener("focus", left);
       window.removeEventListener("blur", blur);
       frame.removeEventListener("pointerenter", enter);
       frame.removeEventListener("pointerleave", leave);

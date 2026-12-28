@@ -37,7 +37,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 ## To try it
 
-- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|drop|still|pictures`: the running app under a name and a folder of its own.
+- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|drop|still|pictures`: the running app under a name and a folder of its own.
   Build the shell once before (`cargo build` in `src-tauri`). What it found lies in `runs/frame/`.
 - `node --test tests/pages/bridge.test.mjs tests/pages/walls.test.mjs`: the bridge and the walls in a headless browser. The second takes a
   wall down and shows that the try hears it.

@@ -157,7 +157,8 @@ describe("whose the keyboard is", () => {
     const box = document.createElement("input"), frame = document.createElement("iframe");
     document.body.append(box, frame);
     const yours = vi.fn(), k = keepKeyboard(frame, yours);
-    const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")));
+    // the browser tells the window itself too when it has the keyboard again
+    const taken = () => (frame.focus(), window.dispatchEvent(new Event("blur")), document.activeElement !== frame && window.dispatchEvent(new Event("focus")));
     return { box, frame, yours, k, taken };
   };
   it("goes back to where it was when the page takes it, and a letter that went astray with it", () => {
@@ -176,6 +177,38 @@ describe("whose the keyboard is", () => {
     expect(box.value).toBe("wher");
     k.end();
   });
+  it("loses no letter where the browser says first that the window lost the keyboard, and then who has it", async () => {
+    const { box, frame, k } = setUp();
+    box.focus();
+    window.dispatchEvent(new Event("blur")); // the box still counts as the one that has it
+    frame.focus();
+    k.stray("a");
+    expect(box.value).toBe("a");
+    expect(document.activeElement).toBe(box);
+    window.dispatchEvent(new Event("blur"));
+    frame.focus();
+    await new Promise((done) => setTimeout(done, 5));
+    expect(document.activeElement).toBe(box);
+    k.stray("b"); // on its way while the keyboard went back
+    expect(box.value).toBe("ab");
+    k.end();
+  });
+  it("is the page's also where the window goes on naming its own field, and not after a press on the window", () => {
+    const { box, frame, k } = setUp();
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    vi.spyOn(window, "focus").mockImplementation(() => {});
+    box.focus();
+    expect(k.hers()).toBe(false);
+    frame.dispatchEvent(new Event("pointerenter"));
+    window.dispatchEvent(new Event("blur"));
+    expect([document.activeElement, k.hers()]).toEqual([box, true]);
+    k.stray("a");
+    expect(box.value).toBe("a");
+    box.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(k.hers()).toBe(false);
+    k.end();
+    vi.restoreAllMocks();
+  });
   it("types nothing that came without a key: long after, with nothing pressed, or faster than a hand", () => {
     const { box, k, taken } = setUp();
     let at = performance.now();
@@ -188,8 +221,10 @@ describe("whose the keyboard is", () => {
     taken();
     active = false;
     k.stray("x");
+    at += 1000;
     expect(box.value).toBe("");
     active = true;
+    taken();
     for (let i = 0; i < 200; i++) k.stray("x");
     expect(box.value.length).toBeLessThanOrEqual(40);
     clock.mockRestore();
