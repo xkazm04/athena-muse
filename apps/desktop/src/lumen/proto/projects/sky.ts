@@ -5,6 +5,7 @@
 import { OVAL } from "../../meeting/stage/camera";
 import type { Stand } from "../../her/scene";
 import { frameOf } from "../../home/poses";
+import { inLetters } from "../../theme/letters";
 import type { Group, Item } from "./model";
 
 export interface Box {
@@ -29,12 +30,16 @@ export interface Part {
   stars: Star[];
   /** The line from star to star, by their number in `stars`: where it goes on over the words, it rises over them. */
   line: { to: number; over: boolean }[];
+  /** Its stars stand closer than their words are high: while the lights say their names, the others say all in one line. */
+  tight?: boolean;
 }
 
 /** The line she stands on, of the window's height. */
 const LINE = 0.872;
 /** What she says of all of them stands so far down below the bar, as a share of the window's height. */
 const SAID = 0.105;
+/** But never less than its two lines and a space need. */
+const SAID_PX = 78;
 /** She is this many times as high as half of her oval (home/poses.ts). */
 const TALL = 2.355;
 /** What moves of her takes more: up to the crown, and to her left and her right, of that half. */
@@ -54,13 +59,13 @@ const ROWS = 3;
 
 export const edgeOf = (w: number) => Math.max(26, w * 0.05);
 export const lineOf = (h: number) => Math.round(h * LINE) + 0.5;
-export const topOf = (h: number) => frameOf(h).bar + h * SAID;
+export const topOf = (h: number) => frameOf(h).bar + Math.max(h * SAID, inLetters(SAID_PX));
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export type Near = "sky" | "group" | "talk";
-/** Half of her oval from each distance. */
-const herHalf = (near: Near, w: number, h: number, ly: number) => (near === "sky" ? Math.min(h * 0.08, w * 0.055) : near === "group" ? Math.min(h * 0.22, w * 0.115) : Math.min((ly - frameOf(h).bar - 30) / CROWN, w * 0.07));
+/** Half of her oval from each distance; under the whole sky she leaves larger letters their room. */
+const herHalf = (near: Near, w: number, h: number, ly: number) => (near === "sky" ? Math.min(h * 0.08, w * 0.055) / inLetters(1) : near === "group" ? Math.min(h * 0.22, w * 0.115) : Math.min((ly - frameOf(h).bar - 30) / CROWN, w * 0.07));
 
 /** How she stands: in the middle under the sky, at the side of a group, and on the road of one project (`ly`, its line).
  *  Her hair flies to the left, so she is at the left whichever way the page is read. */
@@ -128,12 +133,15 @@ export function chance(of: string): number {
 }
 
 /** The part of a box its name has, the height of a star with a name, and the least of one that is only light: its name
- *  is said beside it when the group is pointed at. */
+ *  is said beside it when the group is pointed at. These heights hold letters, so they grow with them. */
 const HEAD = 0.27;
 const NAMED_PX = 38;
 const LIGHT_PX = 24;
 /** Where the lights stand from the side of their part, in turn: a line through them is no row. */
 const WANDER = [0.05, 0.24, 0.12, 0.31];
+/** The words of a star begin so far from its point, and end so far before the next part. */
+const WORDS_PX = 24;
+const FREE_PX = 8;
 
 /** One group from afar: those that need the person or move have their names, and where none does, the one used last; the
  *  others are only light. Every star has a height of its own, so the names of all of them can be said at once. */
@@ -141,21 +149,25 @@ export function farPart(group: Group, box: Box, all = false): Part {
   const room = box.h * (1 - HEAD);
   const speaks = (i: Item) => all || i.life === "waits" || i.life === "moves";
   const loud = group.items.filter(speaks);
-  const least = NAMED_PX + (group.items.length - 1) * LIGHT_PX;
-  const most = Math.max(1, 1 + Math.floor(Math.max(0, room - least) / (NAMED_PX - LIGHT_PX)));
+  const [high1, high0] = [inLetters(NAMED_PX), inLetters(LIGHT_PX)];
+  const least = high1 + (group.items.length - 1) * high0;
+  const most = Math.max(1, 1 + Math.floor(Math.max(0, room - least) / (high1 - high0)));
   const named = (loud.length ? loud : group.items).slice(0, loud.length ? most : 1);
   const rest = group.items.filter((i) => !named.includes(i));
-  const need = named.length * NAMED_PX + rest.length * LIGHT_PX;
+  const need = named.length * high1 + rest.length * high0;
   const by = clamp(room / need, 0, 1.25);
   let y = box.y + box.h * HEAD;
+  let was = 0;
   const stars = [...named, ...rest].map((i, k): Star => {
     const says = k < named.length;
-    const high = (says ? NAMED_PX : LIGHT_PX) * by;
-    const x = box.x + 16 + (says ? (k % 2 ? 0.05 : 0) * box.w : WANDER[(k - named.length) % WANDER.length]! * box.w) + chance(i.id) * box.w * 0.05;
+    const high = (says ? high1 : high0) * by;
+    // the first light stands under the star before it, so that its ring does not lie on the words of that one
+    const x = k === named.length && k ? was + chance(i.id) * 5 : box.x + 16 + (says ? (k % 2 ? 0.05 : 0) : WANDER[(k - named.length) % WANDER.length]!) * box.w + chance(i.id) * box.w * 0.05;
+    was = x;
     y += high;
-    return { id: i.id, x, y: y - high / 2, says: says ? "name" : "", w: says ? box.x + box.w - x - 20 : 0 };
+    return { id: i.id, x, y: y - high / 2, says: says ? "name" : "", w: says ? box.x + box.w - x - WORDS_PX - FREE_PX : 0 };
   });
-  return { name: group.name, box, stars, line: stars.map((_, to) => ({ to, over: false })) };
+  return { name: group.name, box, stars, line: stars.map((_, to) => ({ to, over: false })), tight: by < 1 && rest.length > 0 };
 }
 
 /** The room a group has when it is near: beside her, from below its name to the line. She is at the left of the window,
@@ -184,9 +196,10 @@ export function nearPart(group: Group, box: Box): Part {
     : loud.length
       ? [{ items: loud, x: 0, w: 0.9, least: ALL_PX }]
       : [quiet.slice(0, Math.ceil(quiet.length / 2)), quiet.slice(Math.ceil(quiet.length / 2))].map((items, k) => ({ items, x: k * 0.5, w: 0.48, least: LESS_PX }));
-  const need = Math.max(...columns.map((c) => c.items.length * c.least));
+  const need = Math.max(...columns.map((c) => c.items.length * inLetters(c.least)));
   const room = Math.max(box.h - head, need);
-  const stars = columns.flatMap(({ items, x, w, least }) => {
+  const stars = columns.flatMap(({ items, x, w, ...c }) => {
+    const least = inLetters(c.least);
     const step = clamp(room / Math.max(1, items.length), least, least * 1.55);
     const from = head + (room - step * items.length) * 0.3;
     return items.map((i, k): Star => {

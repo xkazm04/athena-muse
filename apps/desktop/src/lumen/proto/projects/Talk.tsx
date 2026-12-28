@@ -147,9 +147,8 @@ export function Talk({ item, from, view, now, mirror, portrait, seated, onLine, 
               <Kinds item={item} onDone={() => setFixes(null)} />
             ) : (
               <>
-                <h2 dir="auto" data-flies="name">
-                  {item.name}
-                  {item.mark ? <small> {item.mark}</small> : null}
+                <h2 data-flies="name">
+                  <span dir="auto">{item.name}</span> {item.mark ? <small dir="auto">{item.mark}</small> : null}
                 </h2>
                 {talks ? null : <Opening item={item} now={now} first={first} />}
               </>
@@ -421,9 +420,11 @@ function Waits({ item, lines }: { item: Item; lines: readonly Line[] }) {
       {lines.map((x) => (
         <li key={x.key}>
           <button type="button" onClick={x.go}>
-            <span>{x.kind}</span>
             <span>
-              <b dir="auto">{x.name}</b> {x.since ? <small>{x.since}</small> : null} <em>{x.deed}</em>
+              {x.kind} {x.since ? <small>{x.since}</small> : null} <em>{x.deed}</em>
+            </span>
+            <span>
+              <b dir="auto">{x.name}</b>
             </span>
           </button>
           {x.options.length ? (

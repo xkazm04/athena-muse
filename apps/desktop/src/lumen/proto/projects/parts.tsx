@@ -310,8 +310,7 @@ const DREAM: readonly ReadingStep[] = [{ text: "", state: "now" }, ...Array.from
 export function Name({ item, flies }: { item: Pick<Item, "name" | "mark">; flies?: boolean }) {
   return (
     <span className="lm-pp-projects__name" data-flies={flies ? "name" : undefined}>
-      <span dir="auto">{item.name}</span>
-      {item.mark ? <small dir="auto"> {item.mark}</small> : null}
+      <span dir="auto">{item.name}</span> {item.mark ? <small dir="auto">{item.mark}</small> : null}
     </span>
   );
 }

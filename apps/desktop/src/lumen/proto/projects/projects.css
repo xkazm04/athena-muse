@@ -6,7 +6,7 @@
   --lm-pp-edge: max(26px, 5vw);
   --lm-pp-ly: 38vh;
   /* what is said in the talk is read from further away than a page */
-  --lm-fs-pp-talk: clamp(var(--fs-lg), 2.4vh, var(--fs-read-head));
+  --lm-fs-pp-talk: clamp(var(--fs-lg), calc(2.4vh + var(--fs-grow)), var(--fs-read-head));
 
   user-select: none;
 }
@@ -397,6 +397,21 @@
   cursor: grabbing;
 }
 
+/* a low window: the road stands higher, so that what waits has its room */
+@media (height <= 800px) {
+  [data-lumen] .lm-pp[data-lm-pp="projects"] {
+    --lm-pp-ly: 32vh;
+  }
+}
+
+/* words that run against the page stand at its side (frame.css), and the sign that they are cut hangs out over their
+   edge: it has room there */
+[data-lumen]:dir(rtl) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(ltr),
+[data-lumen]:dir(ltr) :is(.lm-pp-projects-one__stand, .lm-pp-projects-one__step > span, .lm-pp-projects-two__stand, .lm-pp-projects-three__stand):dir(rtl) {
+  margin-inline-end: -1.1em;
+  padding-inline-end: 1.1em;
+}
+
 /* ================= Paths ================= */
 
 [data-lumen] .lm-pp-projects-one {
@@ -457,7 +472,7 @@
   flex-wrap: nowrap;
   min-inline-size: 0;
   padding-block: var(--lm-pp-row) 6px;
-  padding-inline-end: 40px;
+  padding-inline-end: 28px;
   text-align: start;
 }
 
@@ -675,6 +690,7 @@
 
 [data-lumen] .lm-pp-projects-one__step[data-state="now"] {
   flex: 1.35 1 0;
+  min-inline-size: min-content;
   max-inline-size: 18em;
   padding-inline-start: 14px;
   color: var(--lm-mt-ink);
@@ -685,13 +701,27 @@
   text-overflow: ellipsis;
 }
 
-/* its name takes a second line before it is cut */
-[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step > span {
+/* where the others are only beads, the free room beside them is the next one's */
+[data-lumen] .lm-pp-projects-one__step[data-state="ahead"]:has(+ .lm-pp-projects-one__more) {
+  flex-grow: 1.7;
+  max-inline-size: 18em;
+}
+
+/* its name, and what she says, take a second line before they are cut */
+[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) :is(.lm-pp-projects-one__step > span, .lm-pp-projects-one__stand) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  text-wrap: balance;
+  text-wrap: pretty;
   white-space: normal;
+}
+
+[data-lumen] .lm-pp-projects-one__path:not([data-life="asleep"], [data-life="over"]) .lm-pp-projects-one__step > span {
+  -webkit-line-clamp: 3;
+}
+
+[data-lumen] .lm-pp-projects-one__step[data-state="now"] > small {
+  overflow: visible;
 }
 
 [data-lumen] .lm-pp-projects-one__step small {
@@ -836,6 +866,11 @@
   padding: 2px var(--lm-pp-edge) 4px;
 }
 
+/* while it is measured nothing moves */
+[data-lumen] .lm-pp-projects-two[data-fits] .lm-pp-projects-two__stage > span {
+  transition: none;
+}
+
 [data-lumen] .lm-pp-projects-two[data-reads] .lm-pp-projects-two__shelf {
   flex-grow: 0;
 }
@@ -889,7 +924,7 @@
   position: relative;
   display: grid;
   align-content: start;
-  inline-size: 12.2em;
+  inline-size: max(12.2em, var(--lm-pp-tall) + 5.6em);
   font-size: var(--lm-fs-home-text);
   text-align: start;
 }
@@ -898,7 +933,7 @@
   --lm-pp-size: calc(var(--lm-pp-tall) * 0.76);
   --lm-pp-large: calc(var(--lm-pp-tall) * 1.1);
 
-  inline-size: 9.6em;
+  inline-size: max(9.6em, var(--lm-pp-size) + 5.6em);
 }
 
 [data-lumen] .lm-pp-projects-two__cover[data-life="asleep"] {
@@ -982,9 +1017,10 @@
 }
 
 /* what stood in brackets behind the name is said whole or not at all */
-[data-lumen] :is([data-life="waits"] .lm-pp-projects-two__words, .lm-pp-projects-three__words) > small {
+[data-lumen] [data-says="name"] > .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 0.3em;
   block-size: 1.32em;
   overflow: hidden;
@@ -1016,10 +1052,29 @@
   color: var(--lm-mt-dim);
 }
 
-@media (height <= 800px) {
-  [data-lumen] .lm-pp-projects-two__stand {
-    -webkit-line-clamp: 1;
-  }
+[data-lumen] [data-lean="line"] .lm-pp-projects-two__stand {
+  -webkit-line-clamp: 1;
+}
+
+[data-lumen] [data-lean="none"] .lm-pp-projects-two__cover:not([data-small], :hover, :focus-visible) .lm-pp-projects-two__stand {
+  display: none;
+}
+
+/* what stood in brackets behind the name of one that waits stands beside its flower */
+[data-lumen] .lm-pp-projects-two__stage > small {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-start: calc(var(--lm-pp-size) + 4px);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lm-mt-dim);
+}
+
+/* and over the small one of one that sleeps */
+[data-lumen] [data-life="asleep"] > .lm-pp-projects-two__stage > small {
+  inset-block-end: calc(var(--lm-pp-size) + 1px);
+  inset-inline-start: 0;
 }
 
 [data-lumen] .lm-pp-projects-two__cover:is(:hover, :focus-visible) .lm-pp-projects-two__stand {
@@ -1289,12 +1344,12 @@
 [data-lumen] .lm-pp-projects-three__words {
   display: grid;
   min-inline-size: 0;
+  max-inline-size: var(--lm-pp-wide);
   line-height: 1.28;
   animation: lm-pp-projects-comes 0.5s ease backwards;
 }
 
-[data-lumen] .lm-pp-projects-three__words > small,
-[data-lumen] [data-says="name"] .lm-pp-projects-three__words > .lm-pp-projects__name {
+[data-lumen] [data-says="name"] .lm-pp-projects-three__words > :is(small, .lm-pp-projects__name) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1366,26 +1421,38 @@
   z-index: var(--lm-z-in);
 }
 
+/* where they stand close, what is said under a name goes beside it for as long */
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] > .lm-pp-projects-three__words {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  max-inline-size: var(--lm-pp-free);
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name {
+  flex: none;
+}
+
+[data-lumen] .lm-pp-projects-three__group[data-tight]:is(:hover, :has(:focus-visible)) [data-says="name"] .lm-pp-projects__name > small {
+  display: none;
+}
+
 [data-lumen] .lm-pp-projects-three__group {
   position: relative;
   transition: opacity 0.25s;
 }
 
-[data-lumen] .lm-pp-projects-three:not([data-near]) .lm-pp-projects-three__all:has(.lm-pp-projects-three__group:is(:hover, :has(:focus-visible))) .lm-pp-projects-three__group:not(:hover, :has(:focus-visible)) {
+[data-lumen] .lm-pp-projects-three:not([data-near]) .lm-pp-projects-three__all:has(.lm-pp-projects-three__group:hover, .lm-pp-projects-three__group :focus-visible) .lm-pp-projects-three__group:not(:hover, :has(:focus-visible)) {
   opacity: 0.42;
 }
 
 [data-lumen] .lm-pp-projects-three__ways {
   position: absolute;
   inset-block-start: calc(var(--lm-pp-sky-line) + 5px);
-  inset-inline: 36% var(--lm-pp-edge);
+  inset-inline: var(--lm-pp-edge);
   display: flex;
   justify-content: space-between;
   font-size: var(--lm-fs-home-text);
-}
-
-[data-lumen] .lm-pp-projects-three__ways:dir(rtl) {
-  inset-inline: var(--lm-pp-edge) 36%;
 }
 
 [data-lumen] .lm-pp-projects-three__ways button {
@@ -1852,7 +1919,7 @@
 
 [data-lumen] .lm-pp-projects-talk__beside {
   display: flex;
-  flex: 0 1 27em;
+  flex: 0 1 29.5em;
   flex-direction: column;
   gap: 16px;
   min-inline-size: 17em;
@@ -1906,8 +1973,15 @@
   color: var(--lm-mt-ink);
 }
 
-[data-lumen] .lm-pp-projects-talk__waits :is(b, small) {
-  margin-inline-end: 8px;
+[data-lumen] .lm-pp-projects-talk__waits li > button > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+[data-lumen] .lm-pp-projects-talk__waits em {
+  margin-inline-start: auto;
 }
 
 [data-lumen] .lm-pp-projects-talk__waits :is(small, em) {
@@ -1977,11 +2051,13 @@
   flex: 1;
   min-inline-size: 0;
   max-inline-size: 46em;
-  padding-block-end: 14px;
+  margin-block-start: -12px;
+  padding-block: 12px 18px;
   padding-inline-end: 14px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, var(--lm-mt-ink) 12px calc(100% - 18px), transparent);
   outline-offset: 4px;
   font-size: var(--lm-fs-pp-talk);
   line-height: 1.42;

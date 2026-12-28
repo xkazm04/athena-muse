@@ -5,6 +5,7 @@
 
 import { type CSSProperties, type RefObject, type SyntheticEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Flower } from "./Engraved";
+import { inLetters, onLetters } from "../../theme/letters";
 import { hueOf } from "./hue";
 import type { Group, Item } from "./model";
 import { type Board, heardOf, Name, Portfolio, useCarries } from "./parts";
@@ -22,6 +23,8 @@ export default function Two() {
 const TALL_MOST = 220;
 const TALL_LEAST = 56;
 const TALL_STEP = 6;
+/** Where the least of them do not fit, her sentences go down to one line, and then are left for who points at one. */
+const LEAN = ["", "line", "none"];
 
 /** Which row each of these widths goes into: the first one with room for it, so that a wide kind leaves no hole that a
  *  narrow one after it could fill. */
@@ -60,19 +63,27 @@ function useFit(ref: RefObject<HTMLElement>, groups: readonly Group[]): readonly
       setRows(Object.fromEntries(groups.map((g, i) => [g.name, at[i]!])));
     };
     fit();
-    if (typeof ResizeObserver === "undefined") return;
+    const undo = onLetters(() => ((was = ""), fit()));
+    if (typeof ResizeObserver === "undefined") return undo;
     const watch = new ResizeObserver(fit);
     watch.observe(el);
-    return () => watch.disconnect();
+    return () => (undo(), watch.disconnect());
   }, [ref, groups]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    for (let tall = TALL_MOST; ; tall = Math.max(TALL_LEAST, tall - TALL_STEP)) {
-      el.style.setProperty("--lm-pp-tall", `${tall}px`);
-      if (el.scrollHeight <= el.clientHeight || tall === TALL_LEAST) break;
+    const fits = () => el.scrollHeight <= el.clientHeight;
+    el.setAttribute("data-fits", "");
+    for (const lean of LEAN) {
+      el.dataset.lean = lean;
+      for (let tall = TALL_MOST; ; tall = Math.max(TALL_LEAST, tall - TALL_STEP)) {
+        el.style.setProperty("--lm-pp-tall", `${tall}px`);
+        if (fits() || tall === TALL_LEAST) break;
+      }
+      if (fits()) break;
     }
-    el.toggleAttribute("data-more", el.scrollHeight > el.clientHeight);
+    el.toggleAttribute("data-more", !fits());
+    el.removeAttribute("data-fits");
   }, [ref, rows]);
   return useMemo(() => [...groups].sort((a, b) => (rows[a.name] ?? 0) - (rows[b.name] ?? 0)), [groups, rows]);
 }
@@ -98,9 +109,9 @@ const UNDER_PX = 150;
 function shift(e: SyntheticEvent<HTMLElement>): void {
   const box = e.currentTarget.getBoundingClientRect();
   const free = getComputedStyle(e.currentTarget).direction === "rtl" ? box.right : innerWidth - box.left;
-  e.currentTarget.style.setProperty("--lm-pp-shift", `${Math.min(0, free - SAYS_PX)}px`);
+  e.currentTarget.style.setProperty("--lm-pp-shift", `${Math.min(0, free - inLetters(SAYS_PX))}px`);
   const end = e.currentTarget.closest(".lm-pp-projects-two")?.getBoundingClientRect().bottom ?? 0;
-  e.currentTarget.toggleAttribute("data-up", box.bottom + UNDER_PX > end);
+  e.currentTarget.toggleAttribute("data-up", box.bottom + inLetters(UNDER_PX) > end);
 }
 
 function Shelf({ group, board, at }: { group: Group; board: Board; at: number }) {
@@ -151,21 +162,26 @@ function Cover({ item, board, group, small }: { item: Item; board: Board; group:
         <span data-flies="portrait">
           <Flower item={item} />
         </span>
+        {small || !item.mark ? null : (
+          <small>
+            <bdi>{item.mark}</bdi>
+          </small>
+        )}
       </span>
       <span className="lm-pp-projects-two__words">
-        <Words item={item} how={how} says={small || item.life === "waits"} />
+        <Words item={item} how={how} says={small || item.life === "waits"} marked={small} />
       </span>
     </button>
   );
 }
 
 /** Its name, how it stands with what stood in brackets, and her sentence where there is a reason to read it. */
-function Words({ item, how, says }: { item: Item; how: string; says: boolean }) {
+function Words({ item, how, says, marked = true }: { item: Item; how: string; says: boolean; marked?: boolean }) {
   return (
     <>
       <Name item={{ name: item.name, mark: "" }} flies />
       <small>
-        <span>{how}</span> <bdi>{item.mark}</bdi>
+        {how} {marked ? <bdi>{item.mark}</bdi> : null}
       </small>
       {says ? (
         <span className="lm-pp-projects-two__stand" dir={item.stand ? "auto" : undefined}>

@@ -1,5 +1,5 @@
 // The sky has a place for every group, and no name lies over another one or over her.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { SpaceSummary } from "../../../lib/contract";
 import { aProject } from "../../../testing/made";
 import { at, NOW } from "../../home/testing/homes";
@@ -54,6 +54,21 @@ describe("the sky from afar", () => {
           expect(s.x).toBeLessThan(box.x + box.w * 0.5);
         }
       }
+  });
+});
+
+describe("with the largest letters", () => {
+  afterEach(() => document.documentElement.style.removeProperty("--fs-md"));
+
+  it("begins lower, keeps its three rows and gives a named star the height of its larger words", () => {
+    const small = topOf(720);
+    document.documentElement.style.setProperty("--fs-md", "19px");
+    expect(topOf(720)).toBeGreaterThan(small);
+    const boxes = partsFor(11, 1280, 720);
+    expect(new Set(boxes.map((b) => Math.round(b.h))).size).toBe(1);
+    expect(boxes[0]!.h).toBeGreaterThan(110);
+    const [one, two] = farPart(group(waiting("a"), waiting("b")), { x: 0, y: 0, w: 280, h: 200 }).stars;
+    expect(two!.y - one!.y).toBeGreaterThanOrEqual(38 * (19 / 15));
   });
 });
 

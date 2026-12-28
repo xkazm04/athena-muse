@@ -3,10 +3,11 @@
 // what needs the person or moves has its name; going nearer, with the wheel, a press or the keys, a group fills the sky
 // and says all of it; nearer still is one project, and the talk about it.
 
-import { type CSSProperties, type PointerEvent, useMemo, useRef, useState, type WheelEvent } from "react";
+import { type CSSProperties, type PointerEvent, useEffect, useMemo, useReducer, useRef, useState, type WheelEvent } from "react";
 import { Seat } from "../../her/Seat";
 import { useHer } from "../../her/store";
 import { t } from "../../locale/t";
+import { onLetters } from "../../theme/letters";
 import { useSeated } from "../Switch";
 import type { Group, Item } from "./model";
 import { type Board, heardOf, Name, Portfolio, useCarries } from "./parts";
@@ -57,12 +58,17 @@ function Her({ board: { w, h, opened, line }, near }: { board: Board; near: bool
 
 function Sky({ board, near, onNear, onGo }: { board: Board; near: string | null; onNear: (name: string | null) => void; onGo: (by: 1 | -1) => void }) {
   const { groups, w, h, mirror, finds } = board;
+  const [letters, grew] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => onLetters(grew), []);
   const parts = useMemo(() => {
     const boxes = partsFor(groups.length, w, h, mirror);
     return groups.map((g, i) => farPart(g, boxes[i]!, finds));
-  }, [groups, w, h, mirror, finds]);
+    // `letters`: the heights hold them
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, w, h, mirror, finds, letters]);
   const open = finds ? undefined : groups.find((g) => g.name === near);
-  const close = useMemo(() => open && nearPart(open, nearBox(w, h, mirror)), [open, w, h, mirror]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const close = useMemo(() => open && nearPart(open, nearBox(w, h, mirror)), [open, w, h, mirror, letters]);
   const middle = open && parts[groups.indexOf(open)]!.box;
   // what is not near goes out of the sky, away from what comes
   const away = (x: number, y: number): [number, number] => (middle ? [x + (x - middle.x - middle.w / 2) * AWAY, y + (y - middle.y - middle.h / 2) * AWAY] : [x, y]);
@@ -128,7 +134,7 @@ function Constellation({ group, part, board, near, gone, away, onNear }: { group
   const name = groupWord(group.name);
   const stars = new Map(part.stars.map((s) => [s.id, s]));
   return (
-    <section className="lm-pp-projects-three__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} aria-label={name}>
+    <section className="lm-pp-projects-three__group" data-near={near ? "" : undefined} data-gone={gone ? "" : undefined} data-tight={part.tight ? "" : undefined} aria-label={name}>
       <span className="lm-pp-projects-three__part" data-group={group.name || undefined} style={{ ...placed(x, y, mirror), inlineSize: box.w, blockSize: box.h }} />
       <button type="button" className="lm-pp-projects-three__name" data-group={group.name || undefined} disabled={gone} aria-expanded={near} aria-label={near ? t("pp.projects.sky.back") : t("pp.projects.sky.near", { name, n: group.items.length })} style={{ ...placed(x, y, mirror), maxInlineSize: box.w - 14 }} onClick={onNear}>
         <b dir="auto">{name}</b>
@@ -145,7 +151,10 @@ function Constellation({ group, part, board, near, gone, away, onNear }: { group
 
 function Project({ item, star, at, board, group, gone }: { item: Item; star: Star; at: CSSProperties; board: Board; group: string; gone: boolean }) {
   const carry = useCarries();
-  const how = [waitWord(item), newWord(item)].filter(Boolean).join(" · ") || lifeWord(item, board.now);
+  const news = [waitWord(item), newWord(item)].filter(Boolean);
+  const how = news.join(" · ") || lifeWord(item, board.now);
+  // what stood in brackets behind the name stands behind the shorter of the two lines, where it has room
+  const above = item.name.length * BOLD < how.length;
   return (
     <button
       type="button"
@@ -160,11 +169,11 @@ function Project({ item, star, at, board, group, gone }: { item: Item; star: Sta
       {...carry(item, group)}
     >
       <Light item={item} />
-      <span className="lm-pp-projects-three__words" style={{ maxInlineSize: star.w || board.w - star.x - EDGE_PX }}>
-        <Name item={star.says !== "all" ? { name: item.name, mark: "" } : item} flies />
+      <span className="lm-pp-projects-three__words" style={{ "--lm-pp-wide": `${star.w || board.w - star.x - EDGE_PX}px`, "--lm-pp-free": `${board.w - star.x - EDGE_PX}px` } as CSSProperties}>
+        <Name item={star.says === "all" || (star.says && above) ? item : { name: item.name, mark: "" }} flies />
         {star.says ? (
           <small>
-            <span>{how}</span> {star.says === "name" ? <bdi>{item.mark}</bdi> : null}
+            {news.length > 1 ? news.map((x, i) => <span key={x}>{i ? `· ${x}` : x} </span>) : <span>{how}</span>} {star.says === "name" && !above ? <bdi>{item.mark}</bdi> : null}
           </small>
         ) : null}
         {star.says === "all" && item.life !== "over" && item.life !== "asleep" ? (
@@ -177,6 +186,8 @@ function Project({ item, star, at, board, group, gone }: { item: Item; star: Sta
   );
 }
 
+/** A letter of a name is about so much wider than one of the line under it. */
+const BOLD = 1.12;
 /** From one step of a ring to the next, in degrees. */
 const GAP = 16;
 /** A star, and round it its road: a whole arc is done, the bright one is now, a dotted one is ahead. */
