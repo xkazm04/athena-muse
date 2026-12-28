@@ -316,6 +316,11 @@ class Pair:
             bases = [work.base] if self.dice.random() < 0.7 else [work.base, work.head]
             self.real.drop_empty_branch(self.top, work.branch, *(b.real for b in bases))
             self.stand.drop_empty_branch(self.at, work.branch, *(b.stand for b in bases))
+            merged = self.dice.choice(
+                [work.base, work.head]
+            )  # the branch of merged work, or one with more on it
+            self.real.drop_branch(self.top, work.branch, merged.real)
+            self.stand.drop_branch(self.at, work.branch, merged.stand)
             self.both(
                 "the branch is there",
                 lambda: self.real.tip_of(self.top, work.branch),
@@ -388,6 +393,30 @@ class Pair:
                 self.stand.paths(self.at, one.stand, trees[1], "--diff-filter=d"),
             )
             self.joins(one, other, both=True)
+        else:
+            self.same(
+                "the files in which the two meet",
+                self.real.clash(self.top, one.real, other.real),
+                self.stand.clash(self.at, one.stand, other.stand),
+            )
+
+    def asks_what_differs(self) -> None:
+        one, other = self.dice.choice(self.known), self.dice.choice(self.known)
+        found = [
+            [git.places(top, a, b, file) for file in git.differing(top, a, b)]
+            for git, top, a, b in (
+                (self.real, self.top, one.real, other.real),
+                (self.stand, self.at, one.stand, other.stand),
+            )
+        ]
+        kept = [[(f.path, f.how, f.added, f.removed) for f in files] for files in found]
+        self.same("the files that differ, and by how much", *kept)
+        there = self.same(
+            "the files of a commit",
+            *(self.real.held(self.top, one.real), self.stand.held(self.at, one.stand)),
+        )
+        for _, sha, _ in there.values():
+            self.same("what a file holds", self.real.blob(self.top, sha), self.stand.blob(self.at, sha))
 
     def asks_how_much(self) -> None:
         one, other = self.dice.choice(self.known), self.dice.choice(self.known)
@@ -417,7 +446,7 @@ class Pair:
         moves = [self.commits_more, self.commits_anew, self.starts, self.starts, self.works_on, self.signs]
         moves += [self.signs, self.by_hand, self.by_hand, self.takes_off, self.checks, self.drops]
         asks = [self.asks_what_both_hold, self.asks_if_inside, self.asks_if_merged, self.asks_together]
-        asks += [self.asks_together, self.asks_how_much, self.asks_a_copy]
+        asks += [self.asks_together, self.asks_what_differs, self.asks_how_much, self.asks_a_copy]
         for _ in range(STEPS):
             move = self.dice.choice(moves)
             self.told.append(move.__name__)  # told if it breaks in the middle

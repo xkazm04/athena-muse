@@ -1153,7 +1153,7 @@ class Runs:
         run = self._table().get(str(card["args"].get("run", "")))
         if run is not None and run.status == "done":  # it had got that far, however the branch has the work
             self._merged(run)
-            return said("runs.merged", branch=run.place["base_branch"]).text
+            return said("runs.merged").text
         if run is None or not run.place.get("head") or not Path(run.place["repo"]).is_dir():
             return None
         if not self._git().merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"]):
@@ -1974,7 +1974,7 @@ class Runs:
         for card in daemon.gate.list("waiting"):  # the newest first
             run = table.get(str(card["args"].get("run", ""))) if card["action"] == "run_merge" else None
             if run is not None and run.status == "done":
-                daemon.gate.settle(card["id"], said("runs.merged", branch=run.place["base_branch"]).text)
+                daemon.gate.settle(card["id"], said("runs.merged").text)
                 log.warning("the card of a merged run was ended")
                 continue
             if run is None or run.status != "review" or run.body.get("card") == card["id"]:

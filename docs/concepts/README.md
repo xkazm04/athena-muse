@@ -7,6 +7,7 @@ Build from a feature page or from something alive, never from history.
 
 | Folder | What it is | State |
 |---|---|---|
+| [project-pages](project-pages/README.md) | How a project's own page should look and what it is good for: what is settled, two rounds that were turned down, the questions | **alive**: the largest gap in the app |
 | [athenas](athenas/README.md) | The contract, the viewer and the notes for her forms as living beings | **alive**: the forms themselves are in the app (`apps/desktop/public/athenas/`), the contract they keep is here ([ADR 0109](../adr/0109-who-she-is-on-the-screen-is-a-setting-and-her-light-may-follow-the-clock.md)) |
 | [next-gen-ui](next-gen-ui/README.md) | Lumen: the prototype, the build-up's framework and 50 golden paths | **alive** as a test set: `golden/` feeds the golden walks ([golden-walks](../features/golden-walks.md)). The window itself is **built** ([lumen](../features/lumen.md)) |
 | [personal-agent](personal-agent/index.html) | The target: what Athena should be, with a gap list against the code | **alive** as the target; its gap list is a reading of one day. [ADR 0029](../adr/0029-the-desktop-owns-delegation.md) is still proposed |

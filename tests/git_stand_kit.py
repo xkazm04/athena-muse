@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from athena.contracts import RunChanged
-from athena.runs.git import _MOVED, Copy, Git, GitError, delete_tree
+from athena.runs.git import _MOVED, Copy, Git, GitError, Lines, delete_tree
 
 #: A commit's or a tree's files, by path, in order.
 Files = tuple[tuple[str, str], ...]
@@ -145,6 +145,7 @@ class StandGit(Git):
         self.refs: dict[str, str] = {}
         self.out = branch  # the branch checked out
         self.copies: dict[Path, Tree] = {}
+        self.blobs: dict[str, bytes] = {}
         self.unanswered: list[str] = []
         #: Called with a few words before anything in the repository changes: a test's process may die here.
         self.before: Callable[[str], None] = lambda what: None
@@ -299,15 +300,18 @@ class StandGit(Git):
                         ready.append(parent)
         return out[::-1]
 
-    def _three(self, base: Files, ours: Files, theirs: Files, *, below: bool = False) -> Files | None:
+    def _three(
+        self, base: Files, ours: Files, theirs: Files, *, below: bool = False, met: list[str] | None = None
+    ) -> Files | None:
         """A merge file by file. `below`: of what two commits have in common, where a conflict is written
-        into the file and matters only if the merge above looks at it."""
+        into the file and matters only if the merge above looks at it. `met` is given every file in which the
+        two meet."""
         was, one, other = dict(base), dict(ours), dict(theirs)
         for side in (one, other):
             if _renamed(was, side):
                 self._cannot("a merge where a file may have been renamed")
         out: dict[str, str] = {}
-        for path in {*was, *one, *other}:
+        for path in sorted({*was, *one, *other}):
             b, o, t = was.get(path), one.get(path), other.get(path)
             if o == t or b == t:
                 now = o
@@ -318,6 +322,9 @@ class StandGit(Git):
             else:
                 now = None if o is None or t is None else merged_text(b or "", o, t)
                 if now is None:
+                    if met is not None:
+                        met.append(path)
+                        continue
                     if not below:
                         return None
                     now = _BOTH
@@ -473,11 +480,60 @@ class StandGit(Git):
         self.trees[tree_id(files)] = files
         return tree_id(files)
 
+    def clash(self, top: Path, ours: str, theirs: str, base: str | None = None) -> list[str]:
+        one, other = self._find(ours), self._find(theirs)
+        if one is None or other is None:
+            return []  # git answers as it does to a conflict, and names no file
+        if base is not None:
+            one = self._new(self.commits[one].files, (self._sha(base),))
+        met: list[str] = []
+        common = self._common(self._bases(one, other))
+        self._three(common, self.commits[one].files, self.commits[other].files, met=met)
+        return met
+
+    def held(self, top: Path, ref: str) -> dict[str, tuple[str, str, int]]:
+        out = {}
+        for path, text in self._files(ref):
+            data = text.encode()
+            sha = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+            self.blobs[sha] = data
+            out[path] = ("100644", sha, len(data))
+        return out
+
+    def blob(self, top: Path, sha: str) -> bytes:
+        return self.blobs[sha]
+
+    def differing(self, top: Path, old: str, new: str | None, only: list[str] | None = None) -> list[Lines]:
+        if new is None:
+            self._cannot("git diff with what is on disk")
+        was, now = self.files(old), self.files(new)
+        out = []
+        for path in self.paths(top, old, new):
+            if only and path not in only:
+                continue
+            how = "A" if path not in was else "D" if path not in now else "M"
+            hunks = _hunks(*(held.get(path, "").splitlines(keepends=True) for held in (was, now)))
+            added, removed = sum(h[3] - h[2] for h in hunks), sum(h[1] - h[0] for h in hunks)
+            out.append(Lines(path, how, added, removed))
+        return out
+
+    def places(self, top: Path, old: str, new: str | None, one: Lines) -> Lines:
+        if new is None:
+            self._cannot("git diff with what is on disk")
+        was, now = (self.files(ref).get(one.path, "").splitlines(keepends=True) for ref in (old, new))
+        parts = []
+        for i1, i2, j1, j2 in _hunks(was, now):
+            gone, came = (tuple(text.rstrip("\r\n") for text in side) for side in (was[i1:i2], now[j1:j2]))
+            parts.append(
+                (j1 + 1 if came else j1, gone, came)
+            )  # where only lines went git names the one before
+        return replace(one, parts=tuple(parts))
+
     def commit_of(self, top: Path, tree: str, parents: list[str], message: str) -> str:
         return self._new(self._files(tree), tuple(dict.fromkeys(self._sha(p) for p in parents)))
 
-    def in_the_way(self, top: Path, paths: list[str]) -> str | None:
-        return None
+    def in_the_way(self, top: Path, paths: list[str]) -> list[str]:
+        return []
 
     def merge(self, top: Path, sha: str, message: str) -> None:
         tip, new = self.refs[self.out], self._sha(sha)
@@ -511,6 +567,11 @@ class StandGit(Git):
     def drop_empty_branch(self, top: Path, branch: str, *bases: str) -> None:
         if self.refs.get(branch) in bases and not self._is_out(branch):
             self.before("an empty branch goes")
+            del self.refs[branch]
+
+    def drop_branch(self, top: Path, branch: str, sha: str) -> None:
+        if self.refs.get(branch) == self._find(sha) is not None:
+            self.before("the branch of merged work goes")
             del self.refs[branch]
 
     # --- what `Git` is asked: a working copy ---------------------------------------------------------
