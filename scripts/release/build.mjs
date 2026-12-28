@@ -6,7 +6,7 @@
 // (path, size, SHA-256, machine type) and the record of the build (commit, tools, times, signed or not). It publishes
 // nothing. Both cells may be built side by side.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -112,6 +112,10 @@ async function build(arch) {
   const notice = join(stage, "THIRD-PARTY-NOTICES.txt");
   writeFileSync(notice, notices(arch, runtime));
 
+  // Cargo keeps the same file under a second name for the next build. A signature is written into a file, and must not
+  // reach that one: a later build with nothing to sign with would ship it, and call itself unsigned.
+  copyFileSync(program, `${program}.own`);
+  renameSync(`${program}.own`, program);
   const programs = [program, ...Object.keys(machines).map((f) => join(runtime, f))];
   const signed = await timed("signing", async () => sign(programs));
   const tree = treeOf(runtime, machines, program, notice);
