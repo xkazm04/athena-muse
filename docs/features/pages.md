@@ -8,15 +8,22 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   within 30 seconds. The daemon composes the page (`pages/compose.py`: look, fonts, rules, bridge, records, then her code) and the
   shell hands it over only with every closing header on it (ADR 0170).
 - **The frame** (`lumen/pages/frame/Frame.tsx`): no origin, no network, no camera, no clipboard. One private line, read by its shape
-  (`line.ts`). A press is good for one act and one wish within 60 seconds.
+  (`line.ts`). A press is good for one act and one wish within 60 seconds, and counts only while the keyboard is at the page
+  (`Keyboard.hers`): a press on Athena's own box is none of the page's. The window itself says which careful fields an act touches.
 - **The bridge** (`pages/frame/bridge.js`) is all a page knows of Athena. Its head lists what a page may call. It is version 1: a
-  change of a name costs every page ever written.
+  change of a name costs every page ever written. What comes over the line is looked at after its event, never within it: until
+  then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.
 - **The keyboard** (`guard.ts`) goes back to where it was when a page takes it without a press or Tab, and a letter that went
   astray goes with it. Enter never does.
 - **A page that hangs** (`alive.ts`) is opened again; the second time within ten minutes `onStuck` asks for the version before.
+- **A page that calls without a pause** is closed (`line.ts`: 400 messages a second on the line, or more than 3 past it) and opens
+  again only when the person asks. The line carries texts, and one over 1.5 million letters is not read.
+- **The window's own requests** (`pages::keep_in`): the app, its protocols and the service, nobody else. A new
+  address the main window needs has to be named in `pages::ours`. The browser saves a blob of the window (`pages::saves`, used by
+  `saveFile` in Settings) and nothing else.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
@@ -31,7 +38,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 ## To try it
 
-- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|drop|still|pictures`: the running app under a name and a folder of its own.
+- `node scripts/frame.mjs ways|walls|hang|memory|keyboard|press|save|drop|still|pictures`: the running app under a name and a folder of its own.
   Build the shell once before (`cargo build` in `src-tauri`). What it found lies in `runs/frame/`.
 - `node --test tests/pages/bridge.test.mjs tests/pages/walls.test.mjs`: the bridge and the walls in a headless browser. The second takes a
   wall down and shows that the try hears it.
@@ -46,4 +53,6 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 - A page with many controls may not be walked to its end in 45 seconds; of rows alike, and of buttons with one name, one is pressed.
 - What can be dragged counts as reachable by keyboard when anything on its own row can be pressed. Whether that moves it is not looked at.
 - The marks and lists of a kind nobody wrote down yet are looked at on records the trial makes up (`show.MADE`).
+- A page can hold 1 GB in Blobs without being ended: the browser keeps them outside the page's process, and the watch looks at that
+  process alone.
 - Not tried: macOS, Linux, a touch screen, a screen reader.

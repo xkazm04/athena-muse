@@ -183,7 +183,7 @@ can only show in `past`, and one the request itself names (`k4-crossing`) is not
 said once is asked for. The judge's reading of these answers was not compared with a person's.
 
 **Read on 28 December 2026**, 24 simulated people, `claude_code`, judge `codex`: the app before ADR 0137 (0d1581e2) and with
-it (2bd0003d). `nothing` is left out: with nothing told she answers nothing right in either.
+it (2bd0003d). `nothing` is left out: with nothing told 3, then 2 of 46 facts were in the answer, and nothing said once was right.
 
 | | given | 1,000 memories | 20,000 memories |
 |---|---|---|---|
@@ -195,10 +195,11 @@ it (2bd0003d). `nothing` is left out: with nothing told she answers nothing righ
 - Memory helps more than it did and still loses with size: at 20,000 more than half of what is needed is not in the answer, and
   39 of 70 facts never reached her.
 - `given` fell. The seven pairs that differ were read: mostly the fact is used and not said ("take on the 31st", "our
-  talk tomorrow"), which the judge does not count; in one or two the later answer is weaker. It is not shown to be chance.
-- **The first reading of "made up" was wrong** (2 to 8 of 24 in each place): the judge was not told what she knew, so what she
-  repeated from the person counted as invented. All 19 of the first run were read by hand and none was an invention. The judge
-  is now shown all that stood before her, and both runs were read again; what it still marks is borderline.
+  talk tomorrow"), which the judge does not count; in one or two the later answer is weaker. Five people fell
+  and none rose (p 0.06): a real loss is neither shown nor ruled out.
+- **The first reading of "made up" was wrong:** 19, then 26 of 96 answers, 2 to 8 of 24 in each place. The judge was not told
+  what she knew, so what she repeated from the person counted as invented. It is now shown all that stood before her, and
+  both runs were read again: 3, then 1 of 96. Three of these four are one person's question about a telephone.
 
 A run of all four places takes, as an estimate: 288 questions to her (11 s and $0.058 each, a need's measured turn,
 [needs](needs.md)) and at most 268 to the judge (30 s each, assumed), with four side by side about 47 minutes and $17 at

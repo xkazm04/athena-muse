@@ -50,7 +50,8 @@ small shop, a season of a sports club.
 - `apps/desktop/src/lumen/home/`: the standard. Its colours are `--lm-mt-*` in `lumen/theme/palettes.css`.
 - `node scripts/look.mjs home` takes a picture of Home on invented data; `node scripts/frame.mjs` drives the closed frame.
 
-## Open before a page of hers may run
-A second reader broke the frame in three places on 28 December 2026: a page can take hold of the private line and forge a press,
-it can freeze the window with a very large or very frequent message, and Alt+click on a link it draws downloads a file. The trial's
-checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.
+## What a second reader found in the frame
+On 28 December 2026 a second reader broke the frame in three places: a page could take hold of the private line and forge a press,
+freeze the window with a very large or very frequent message, and send something out by a link pressed with Alt. All three are
+mended ([ADR 0170](../../adr/0170-a-page-runs-in-a-closed-frame.md)); what a flood of messages still costs is written there. The
+trial's checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.

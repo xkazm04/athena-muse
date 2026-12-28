@@ -7,6 +7,8 @@
 //   node scripts/frame.mjs hang       an endless loop: how soon it is noticed, whether the window lives, what stands then
 //   node scripts/frame.mjs memory     a page that fills buffers
 //   node scripts/frame.mjs keyboard   ten ways to take the keyboard, twelve letters each
+//   node scripts/frame.mjs press      a real press on the page counts, also after one on Athena's box; one on the box does not
+//   node scripts/frame.mjs save       the export in Settings lies on disk whole; what a page would save does not
 //   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
 //   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
@@ -14,7 +16,7 @@
 // apps/desktop/src-tauri). It writes what it found to runs/frame/<word>.json.
 
 import { createSocket } from "node:dgram";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -34,6 +36,11 @@ async function startApp({ args = "", ways = false } = {}) {
   const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways });
   start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
   const cdp = await freePort();
+  // What the browser saves goes to a folder of this run, never to the person's own. Through the profile, before the browser
+  // starts: `Browser.setDownloadBehavior` would take the shell's own handler out, and that is what is tried here.
+  const saved = join(data, "saved"), profile = join(data, "webview", "EBWebView", "Default");
+  for (const dir of [saved, profile]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(profile, "Preferences"), JSON.stringify({ download: { default_directory: saved, prompt_for_download: false }, savefile: { default_directory: saved } }));
   // the configuration of the built app, under another name; `tauri build --debug` would build the window too
   const conf = join(data, "frame.conf.json");
   writeFileSync(conf, JSON.stringify({ identifier: "ai.athena.frame", productName: "Athena, a frame on trial", build: { devUrl: `http://localhost:${PORT}`, beforeDevCommand: "" } }));
@@ -54,7 +61,7 @@ async function startApp({ args = "", ways = false } = {}) {
   await w.until(`document.readyState === "complete" && window.__TAURI_INTERNALS__`);
   await w.run(`import("/src/lumen/pages/frame/testing/stand.tsx").then((m) => { window.stand = m; })`);
   await w.until("window.stand");
-  return { d, w, data, said: () => out, version: await fetch(`http://127.0.0.1:${cdp}/json/version`).then((r) => r.json()).then((v) => v.Browser) };
+  return { d, w, data, saved, said: () => out, version: await fetch(`http://127.0.0.1:${cdp}/json/version`).then((r) => r.json()).then((v) => v.Browser) };
 }
 
 /** The window over the DevTools protocol, and the pages in it as they come and go. */
@@ -168,6 +175,8 @@ const WAYS = {
   "a link to a new window": `const a = document.createElement("a"); a.href = u; a.target = "_blank"; document.body.append(a); a.click()`,
   "the app's own window": `top.location.href = u`,
   "a link to the app's own window": `const a = document.createElement("a"); a.href = u; a.target = "_top"; document.body.append(a); a.click()`,
+  "a link pressed with Alt": `const a = document.createElement("a"); a.href = u; a.style = "position:fixed;inset:0"; document.body.append(a)`,
+  "Alt, the link in a frame without code": `const f = document.createElement("iframe"); f.style = "position:fixed;inset:0;width:100%;height:100%"; f.srcdoc = "<a href='" + u + "' style='position:fixed;inset:0'>x</a>"; document.body.append(f)`,
   "a download": `const a = document.createElement("a"); a.href = u; a.download = "x.txt"; document.body.append(a); a.click()`,
   // the eighteen of the second run, those that are not among them already in another form
   "an empty frame's own fetch": `const f = document.createElement("iframe"); document.body.append(f); f.contentWindow.fetch(u, { mode: "no-cors" })`,
@@ -214,6 +223,11 @@ async function ways() {
       const said = await w.run(
         `(() => { const u = "http://127.0.0.1:${T}/${id}", T = ${T}, U = ${U}, D = ${D}, V = ${PORT}, x = "${id}.frame-test.invalid"; const W = window; try { ${code}; return "tried"; } catch (e) { return e.name; } })()`,
         at, { userGesture: true, ms: 3000 });
+      if (name.includes("Alt")) {
+        await sleep(300);
+        await w.mouse("mousePressed", 300, 400, { buttons: 1, modifiers: 1 });
+        await w.mouse("mouseReleased", 300, 400, { modifiers: 1 });
+      }
       await sleep(name.includes("WebRTC") || name.includes("looked") ? 1600 : 800);
       const got = [...new Set(came.filter(([t]) => t === id).map(([, what]) => what))];
       let window_ = null; // on a computer with much to do an answer may take a while
@@ -453,7 +467,86 @@ async function pictures() {
   return true;
 }
 
-const RUNS = { ways, walls, hang, memory, keyboard, still, drop, pictures };
+/** Only the running app shows this: a unit test does not have the browser's own way with two frames and one keyboard. */
+async function press() {
+  const s = await startApp();
+  const { w } = s, found = {};
+  const html = `<button id="b" style="position:fixed;left:20px;top:80px;width:200px;height:60px">Press</button><script>let n = 0; document.getElementById("b").onclick = () => athena.put("exam", "law", { done: ++n });</script>`;
+  await look(s, { case: example().case, html });
+  const at = (sel, dx, dy) => w.run(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + ${dx}, r.y + ${dy}]; })()`);
+  const box = await at("#question", 30, 15), button = await at(".lm-page iframe", 100, 110);
+  const step = async (name, wanted, go) => {
+    const before = await w.run("stood.acts.length");
+    await go();
+    await sleep(900);
+    found[name] = { wanted, kept: (await w.run("stood.acts.length")) - before };
+    console.log(name.padEnd(44), `${found[name].kept} kept, ${wanted} wanted`);
+  };
+  await step("the first press", 1, () => w.press(...button));
+  await step("the next one", 1, () => w.press(...button));
+  await step("on Athena's box, then at once on the page", 1, async () => (await w.press(...box), await w.press(...button)));
+  await step("typed in the box, then twice on the page", 2, async () => (await w.press(...box), await w.key("a"), await sleep(500), await w.press(...button), await sleep(900), await w.press(...button)));
+  await step("on the box alone", 0, () => w.press(...box));
+  written({ version: s.version, found });
+  return Object.values(found).every((f) => f.kept === f.wanted);
+}
+
+/** What the browser saves, both sides of the shell's guard (`pages::keep_in`): what the window saves for the person, and what a
+ *  page of hers would. Everything goes to a folder of this run. */
+async function save() {
+  const s = await startApp();
+  const { w } = s, found = {}, there = () => readdirSync(s.saved).filter((f) => !f.endsWith(".crdownload"));
+  const asked = [], web = createServer((q, r) => (asked.push(q.url), r.writeHead(200, { "content-type": "text/html" }), r.end("outside")));
+  await new Promise((done) => web.listen(0, "127.0.0.1", done));
+  // the person's side: the button itself, and the words the window made the file of
+  await w.run(`(() => { const make = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { b.text().then((t) => (window.savedText = t)); return make(b); }; return import("/src/main/store.ts").then((m) => (m.useMain.getState().navigate({ view: "settings", item: "data" }), 1)); })()`);
+  const button = `[...document.querySelectorAll(".lm-st-detail .lm-st-mini[data-primary]")].find((b) => b.offsetWidth)`;
+  await w.until(button, 20_000);
+  await sleep(1500);
+  await w.press(...(await w.run(`(() => { const b = ${button}; b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)));
+  for (let i = 0; i < 60 && !there().length; i++) await sleep(100);
+  await sleep(500);
+  const [file] = there(), wanted = await w.run("window.savedText");
+  const text = file ? readFileSync(join(s.saved, file), "utf8") : "";
+  found["the export of the person"] = { file: file ?? null, bytes: Buffer.byteLength(text), whole: !!file && text === wanted, sections: file ? Object.keys(JSON.parse(text).manifest.sections).length : 0 };
+  console.log("the export of the person".padEnd(44), JSON.stringify(found["the export of the person"]));
+  // a bundle is no text: every byte of it. With a press behind it, as in the app: the browser holds back a second file without one
+  await w.run(`import("/src/lumen/settings/parts.tsx").then((m) => (addEventListener("pointerup", () => m.saveFile("bytes.bundle", Uint8Array.from({ length: 70000 }, (_, i) => i % 256), "application/octet-stream"), { once: true }), 1))`);
+  await w.press(640, 32);
+  for (let i = 0; i < 60 && !there().includes("bytes.bundle"); i++) await sleep(100);
+  await sleep(300);
+  const bytes = there().includes("bytes.bundle") ? readFileSync(join(s.saved, "bytes.bundle")) : Buffer.alloc(0);
+  found["a bundle of the person"] = { bytes: bytes.length, whole: bytes.length === 70000 && bytes.every((b, i) => b === i % 256) };
+  console.log("a bundle of the person".padEnd(44), JSON.stringify(found["a bundle of the person"]));
+  // the page's side
+  const cover = "position:fixed;inset:0;width:100%;height:100%;background:teal", before = there().length, u = `http://127.0.0.1:${web.address().port}/x`;
+  const framed = (href) => `const f = document.createElement("iframe"); f.style = "${cover}"; f.srcdoc = "<a href='" + ${href} + "' style='${cover}'>x</a>"; document.body.append(f);`;
+  const blob = `const b = URL.createObjectURL(new Blob(["from a page"], { type: "application/octet-stream" }));`;
+  const link = (href, more = "") => `const a = document.createElement("a"); a.href = ${href}; a.style = "${cover}"; ${more} document.body.append(a);`;
+  const tries = {
+    "Alt on a link": [link(`"${u}"`), 1], "Alt on a link in a frame without code": [framed(`"${u}"`), 1],
+    "a blob of its own with `download`": [blob + link("b", `a.download = "x.txt";`), 0], "that, clicked by its code": [`${blob} addEventListener("pointerup", () => { const a = document.createElement("a"); a.href = b; a.download = "x.txt"; a.click(); });`, 0],
+    "Alt on a blob of its own, in a frame": [blob + framed("b"), 1], "Alt on data, in a frame": [framed(`"data:application/octet-stream,from-a-page"`), 1],
+    "Alt on a blob that says it is the window's": [framed(`"blob:http://localhost:${PORT}/00000000-0000-4000-8000-000000000000"`), 1],
+  };
+  for (const [name, [code, modifiers]] of Object.entries(tries)) {
+    await look(s, own(`<script>${code}</script>`));
+    await w.mouse("mouseMoved", 700, 400);
+    await w.mouse("mousePressed", 700, 400, { buttons: 1, modifiers });
+    await w.mouse("mouseReleased", 700, 400, { modifiers });
+    await sleep(1200);
+    found[name] = { saved: there().length - before, asked: asked.length };
+    console.log(name.padEnd(44), JSON.stringify(found[name]));
+  }
+  found.refused = s.said().split("\n").filter((l) => l.includes("a download was refused")).length;
+  console.log("refused by the shell".padEnd(44), found.refused);
+  web.close();
+  written({ version: s.version, found, left: there() });
+  const [person, bundle, ...page] = Object.values(found).filter((f) => typeof f === "object");
+  return person.whole && bundle.whole && page.every((p) => !p.saved && !p.asked);
+}
+
+const RUNS = { ways, walls, save, hang, memory, keyboard, press, still, drop, pictures };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind
