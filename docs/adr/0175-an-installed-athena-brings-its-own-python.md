@@ -23,6 +23,8 @@ start the bridge as a module of it. A program frozen into one file breaks both.
 4. **An upgrade never mixes two versions.** The installer ends what runs from its own folder, by the program's full path, and then
    renames `runtime/` in one step. Windows refuses that while a file in it is open, and then nothing has been changed. Tauri's
    template would lay the files over the old ones and, when silent, pass over the ones it cannot write.
+   Ending a program ends what it started, and Windows makes a browser the child of the program that opened a page. So the window and
+   the service open a page through a program that is gone a moment later: the person's browser is never hers to end.
 5. **What was built is not what is accepted.** The build checks its parts: processor by header, no path of the building computer, a
    licence for each. The installer is accepted by a ladder that installs it, uses it, upgrades it and removes it. A rung that could
    not be tried is no pass, and an x64 installer climbed on an ARM64 computer is called verified-under-emulation.

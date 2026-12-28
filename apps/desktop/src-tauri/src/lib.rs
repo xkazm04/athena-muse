@@ -3,6 +3,7 @@
 
 mod browser;
 mod daemon;
+mod links;
 mod pages;
 mod tray;
 
@@ -89,6 +90,9 @@ async fn show_athena(app: AppHandle) {
 }
 
 pub fn run() {
+    if links::opened() {
+        return;
+    }
     let shared = daemon::new_shared();
     let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
@@ -104,7 +108,6 @@ pub fn run() {
     }
 
     let app = pages::door(builder)
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -121,6 +124,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             daemon_info,
             daemon_retry,
+            links::open_link,
             toggle_athena,
             show_athena,
             browser::browser_reply,

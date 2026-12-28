@@ -32,6 +32,26 @@ export const runningFrom = (folder) =>
     .filter((p) => under(p.ExecutablePath, folder))
     .map((p) => ({ pid: p.ProcessId, parent: p.ParentProcessId, path: p.ExecutablePath }));
 
+/** Whether a process still runs. */
+export const isRunning = (pid) => asked(`@(Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })`).length > 0;
+
+/** The programs a process came from, the nearest first: its parent, the parent of that, as far as they still run. */
+export function cameFrom(pid) {
+  const all = new Map(asked("@(Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId)").map((p) => [p.ProcessId, p.ParentProcessId]));
+  const line = [];
+  for (let at = all.get(pid); at && all.has(at) && !line.includes(at); at = all.get(at)) line.push(at);
+  return line;
+}
+
+/** The process at the other end of a loopback connection, by its own port. */
+export function callerAt(port) {
+  for (const line of system("netstat.exe", ["-ano", "-p", "TCP"]).out.split(/\r?\n/)) {
+    const [, local, , ...rest] = line.trim().split(/\s+/);
+    if (local === `127.0.0.1:${port}`) return Number(rest.at(-1));
+  }
+  return null;
+}
+
 /** The title of the window a process shows, or null when it shows none. */
 export const windowOf = (pid) => asked(`@(Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.MainWindowTitle })`)[0] ?? null;
 

@@ -88,7 +88,7 @@ jobs:
         run: |
           $setup = @(Get-ChildItem runs/release -Recurse -Filter "Athena-*-windows-${{ matrix.arch }}-setup.exe")
           if ($setup.Count -ne 1) { throw "expected one installer, found $($setup.Count)" }
-          node scripts/release/accept.mjs $setup[0].FullName
+          node scripts/release/accept.mjs $setup[0].FullName --browser
       - name: Into the draft
         env:
           GH_TOKEN: ${{ github.token }}

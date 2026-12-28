@@ -38,14 +38,13 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-import webbrowser
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
-from athena import clock
+from athena import clock, in_browser
 from athena.connectors import health
 from athena.connectors.health import is_quota_refusal, refresh_is_terminal
 from athena.connectors.oauth import FlowManager, OAuthFlow
@@ -331,7 +330,7 @@ class Vault:
                 self._seal = select_seal(self.root / "sealed", prefer=seal_preference)
             except SealUnavailable:
                 self._seal = None
-        self._open_browser = open_browser or (lambda url: webbrowser.open(url))
+        self._open_browser = open_browser or in_browser.show
         self._lock = threading.RLock()
         #: One refresh at a time per connector; a caller with a stale token waits for it.
         self._refresh_guards: dict[str, threading.Lock] = {}

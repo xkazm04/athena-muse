@@ -1,24 +1,27 @@
 // The acceptance ladder: an installer is tried on this computer, from an empty folder to nothing left behind, and
 // every rung says what it found (docs/features/packaging.md, ADR 0175).
 //
-//   node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--spoil <name>] [--report <file>]
+//   node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--spoil <name>] [--report <file>]
 //
 // The installer's manifest lies beside it, as the build leaves it. A rung is ok, FAILED, or COULD NOT VERIFY when it
 // could not be tried; only a ladder with every rung ok ends with 0. Everything happens in a folder of its own with a
 // data folder and a browser profile of its own, and is taken away again whatever happens. It refuses to run where an
 // Athena is installed: the entry in Windows' list of apps is one per person, not one per folder.
 //
+// `--browser` adds the rung in which Athena opens a web page: it leaves a tab in the browser of whoever runs it.
+//
 // `--spoil` breaks one thing the ladder is there to see, to show that it does: a run with it must fail.
 
 import { spawn } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { createServer as createPages } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { IDENTITY, PROGRAM, filesIn, hostArch, readJson, sha256, sizeOf } from "./cells.mjs";
 import { machineOf } from "./pe.mjs";
-import { TASK, found, hasTask, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
+import { TASK, callerAt, cameFrom, found, hasTask, isRunning, listenerAt, runningFrom, sleep, system, traces, windowOf } from "./windows.mjs";
 
 /** An installer or uninstaller that takes longer has stopped at something. */
 const INSTALL_MS = 10 * 60_000;
@@ -30,7 +33,7 @@ const READ_MS = 60_000;
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { "upgrade-from": { type: "string" }, spoil: { type: "string" }, report: { type: "string" } },
+  options: { "upgrade-from": { type: "string" }, browser: { type: "boolean" }, spoil: { type: "string" }, report: { type: "string" } },
 });
 
 /** What `--spoil` can break, each done to the installed tree right after the first installation, or where it is named. */
@@ -57,7 +60,7 @@ function usage(words) {
   process.exit(2);
 }
 if (process.platform !== "win32") usage("the ladder is for Windows");
-if (positionals.length !== 1) usage("node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--spoil <name>] [--report <file>]");
+if (positionals.length !== 1) usage("node scripts/release/accept.mjs <installer> [--upgrade-from <older installer>] [--browser] [--spoil <name>] [--report <file>]");
 if (opt.spoil && !Object.hasOwn(SPOILS, opt.spoil) && !SPOILS_LATER.includes(opt.spoil)) usage(`--spoil takes ${[...Object.keys(SPOILS), ...SPOILS_LATER].join(", ")}`);
 
 /** An installer with the manifest that lies beside it. */
@@ -194,9 +197,11 @@ async function inPage(door, expression) {
 
 let app = null;
 let service = null;
+let door = 0;
+let browser = null;
 /** Starts the installed program as a double click does, except that it finds nothing on its path but Windows. */
 async function start() {
-  const door = await freePort();
+  door = await freePort();
   const windows = process.env.SystemRoot ?? "C:\\Windows";
   const bare = Object.fromEntries(Object.entries(env).filter(([k]) => !/^path$/i.test(k)));
   // the program's own data folder does not move the browser's: that one lies under the person's local data, by the
@@ -228,6 +233,31 @@ async function close() {
   await until("the end of everything that runs from the install folder", GONE_MS, () => runningFrom(at).filter((p) => p.pid !== bridge?.pid).length === 0);
   app = null;
   return "nothing of the app runs on";
+}
+
+/** A link in the window, as a click on it: the page is asked for by a browser, and that is no child of Athena's, or
+ *  the installer would end it with her, and itself when it was started from there. */
+async function opensPage() {
+  let caller = null;
+  const pages = createPages((ask, answer) => {
+    caller ??= callerAt(ask.socket.remotePort);
+    answer.setHeader("Content-Type", "text/html");
+    answer.end("<title>Athena's ladder</title><p>Athena's acceptance ladder opened this page. It can be closed.");
+  });
+  await new Promise((done) => pages.listen(0, "127.0.0.1", done));
+  try {
+    const url = `http://127.0.0.1:${pages.address().port}/`;
+    const said = await inPage(door, `window.__TAURI_INTERNALS__.invoke("open_link", { url: ${JSON.stringify(url)} }).then(() => "opened", (e) => String(e))`);
+    must(said === "opened", `the window said: ${said}`);
+    browser = await until("a browser that asks for the page", START_MS, () => caller);
+    await until("a browser that is on its own", 15_000, () => !cameFrom(browser).includes(app.pid)).catch(() => {
+      throw new Error(`the browser (process ${browser}) is Athena's child, and would be ended with her`);
+    });
+    return `process ${browser} asked for it, and is not hers`;
+  } finally {
+    pages.closeAllConnections();
+    pages.close();
+  }
 }
 
 const asking = async (path, options = {}) => {
@@ -358,6 +388,9 @@ async function climb() {
     must(!wrong.length, several(wrong));
   });
 
+  const opens = "a page she opens is in a browser that is not hers";
+  if (opt.browser) await rung(opens, [starts], opensPage);
+
   const over = first === now ? "installs again over a running copy" : `installs over a running ${first.version}`;
   await rung(over, [starts], async () => {
     must(runningFrom(at).length >= 2, "nothing runs to install over");
@@ -370,6 +403,7 @@ async function climb() {
     const on = runningFrom(at).filter((p) => old.includes(p.pid));
     must(!on.length, `the older one still runs: ${several(on.map((p) => p.path))}`);
     app = bridge = null;
+    if (browser) must(isRunning(browser), "the browser with the page went with it");
     return "what ran was ended, and nothing of the older one is left";
   });
   await rung("the tree is the new manifest's", [over], () => tree(now));

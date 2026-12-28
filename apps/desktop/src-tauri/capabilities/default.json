@@ -13,11 +13,11 @@
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister",
     "global-shortcut:allow-is-registered",
-    "opener:allow-open-url",
     "notification:allow-is-permission-granted",
     "notification:allow-request-permission",
     "notification:allow-notify",
     "allow-daemon-info",
+    "allow-open-link",
     "allow-toggle-athena",
     "allow-show-athena"
   ]

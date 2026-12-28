@@ -34,6 +34,9 @@ not tried. Installers are unsigned, so Windows warns when one is opened, and the
   open, it says so and changes nothing. What was pasted into Claude Desktop or ChatGPT goes on working, because the
   folder stays; the other app starts the bridge again when it is opened the next time. Installed anew into another
   folder, Athena has another path, and the settings are pasted once more.
+- **A page Athena opens** (the download of a newer version, a sign-in) is in a browser that is not her child
+  (`links.rs`, `in_browser.py`). The installer ends Athena with everything she started, and would otherwise end the browser
+  and itself when it is started from there.
 - **Removing it** takes the program, the shortcuts, the entry in the list of apps, and the Task Scheduler entry when it
   starts this copy. What the person has with Athena stays, unless they tick the uninstaller's own box to delete it.
 - **When a part is missing** the starting screen says that something that came with the installer is not there and to
@@ -71,6 +74,8 @@ an older version gone; started again with the data there; closed, with nothing l
 held file; the Task Scheduler entry of another program left alone; uninstalled; nothing left in Windows; the data as it was.
 
 - `--upgrade-from <older installer>` begins with an older version (its manifest beside it).
+- `--browser` adds a rung: a link in the window is opened, the browser that asks for the page is no child of Athena's, and
+  it still runs after the installation over her. It leaves a tab open, so only the workflow asks for it.
 - `--report <file>` writes the rungs as JSON.
 - `--spoil <name>` breaks one thing on purpose; that run must fail.
 - It refuses where an Athena is installed or something of one is left, and takes away everything it made, also when a
