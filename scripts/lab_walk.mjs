@@ -91,6 +91,17 @@ function walker(app) {
       if (!b || b.x < map.x || b.y < map.y || b.x + b.w > map.x + map.w || b.y + b.h > foot.y + 2) return false;
       return page.eval(`(() => { const r = ${JSON.stringify(b)}; return ![...document.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])")].some((e) => { const b = e.getBoundingClientRect(); return r.x < b.right && b.left < r.x + r.w && r.y < b.bottom && b.top < r.y + r.h; }); })()`);
     },
+    /** What of the open note is not where a hand and an eye reach it: its name under the bar at the top, every button over the line. */
+    outOfReach: () =>
+      page.eval(`(() => {
+        const note = document.querySelector(".lm-mind-note");
+        if (!note) return ["no note is open"];
+        const name = note.closest("[data-twig]").querySelector(":scope > .lm-mind-name");
+        const [bar, foot] = [document.querySelector(".lm-mind-bar:not(.lm-mind-said)").getBoundingClientRect(), document.querySelector(".lm-lab-under").getBoundingClientRect()];
+        const out = (e) => { const b = e.getBoundingClientRect(); return b.top < bar.bottom - 1 || b.bottom > foot.top + 1 || b.left < 0 || b.right > innerWidth; };
+        const covered = (e) => { const b = e.getBoundingClientRect(); const at = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !e.contains(at); };
+        return [name, ...note.querySelectorAll(".lm-mind-acts > button")].filter((e) => out(e) || covered(e)).map((e) => e.textContent);
+      })()`),
     onIt: () => page.eval(`document.activeElement?.closest("[data-twig]")?.dataset.twig ?? null`),
     key: async (key, how = 0) => {
       await page.key(key, how);
@@ -226,6 +237,7 @@ export const STEPS = [
       const text = await w.words(`[data-twig="${one}"] > .lm-mind-note`);
       w.holds("it is read where it stands", !!text, text);
       w.holds("its name is in sight, whole", await w.inSight(w.name(one)));
+      w.holds("and every button of its note", !(await w.outOfReach()).length, await w.outOfReach());
       await w.key("Escape");
       w.holds("closed, with the keyboard on its name", !(await w.count(".lm-mind-note")) && (await w.onIt()) === one);
       w.one = one;
@@ -268,6 +280,33 @@ export const STEPS = [
     },
   ],
   [
+    "read a long one",
+    async (w) => {
+      const long = Array.from({ length: 5 }, (_, i) => `Sentence ${i + 1} of many says how the lamp is lit in the evening, who climbs the stairs, and what is written down after it.`).join(" ");
+      const one = (await w.lab()).points.find((p) => p.name === "A lantern to take along");
+      await w.told("/hand", { changes: [{ do: "point_change", id: one.id, text: long }] });
+      await w.page.eval(`document.querySelector('[data-twig="${one.id}"] > [role="treeitem"]').focus()`);
+      await w.key("Enter");
+      await w.until(async () => (await w.words(".lm-mind-note"))?.includes("Sentence 5"));
+      await w.rest();
+      w.holds("its name and every button are in sight", !(await w.outOfReach()).length, await w.outOfReach());
+      const scrolls = await w.count(".lm-mind-rolls[data-scroll]");
+      if (scrolls) {
+        const zoom = await w.words(".lm-mind-words output");
+        await w.page.wheel(...(await w.middle(".lm-mind-rolls")), 2000);
+        w.holds("its words scroll to their end, and the map does not move", (await w.until(() => w.page.eval(`(() => { const e = document.querySelector(".lm-mind-rolls"); return e.scrollTop > 0 && e.scrollTop + e.clientHeight >= e.scrollHeight - 2; })()`))) && zoom === (await w.words(".lm-mind-words output")));
+      }
+      if (w.shot) await w.shot("long");
+      await w.press("lab.map.move", ".lm-mind-note");
+      await sleep(300);
+      await w.rest();
+      w.holds("and so they are with a list among them", !(await w.outOfReach()).length, await w.outOfReach());
+      if (w.shot) await w.shot("list");
+      await w.key("Escape");
+      return scrolls ? "it scrolls" : "all of it has room";
+    },
+  ],
+  [
     "find one",
     async (w) => {
       await w.page.key("f", CTRL);
@@ -293,6 +332,7 @@ export const STEPS = [
       await w.rest();
       const id = await w.page.eval(`document.querySelector(".lm-mind-why").closest("[data-twig]").dataset.twig`);
       w.holds("the first is open, and its name in sight", await w.inSight(w.name(id)));
+      w.holds("with every button", !(await w.outOfReach()).length, await w.outOfReach());
       if (w.shot) await w.shot("draft");
       // what has just slid under a resting pointer takes no press for a while
       await sleep(800);
@@ -359,6 +399,7 @@ export const STEPS = [
       await w.page.click(...(await w.middle('[data-kind="ask"]:not([data-gone]) > .lm-mind-name')));
       await w.rest();
       w.holds("her question is in sight with its answers", await w.inSight(".lm-mind-note"));
+      w.holds("and with what one says instead", !(await w.outOfReach()).length, await w.outOfReach());
       const rounds = (await w.lab()).rounds;
       const at = await w.middle(".lm-mind-option:nth-child(2) > b");
       const question = await w.middle('[data-kind="ask"]:not([data-gone]) > .lm-mind-name');
@@ -437,6 +478,7 @@ export const STEPS = [
       w.holds("the reason names what changed", why.includes("Quite another beginning"), why);
       if (w.shot) await w.shot("again");
       for (const _ of rests) {
+        w.holds("every button is in sight", !(await w.outOfReach()).length, await w.outOfReach());
         await w.press("lab.says.walk.holds", ".lm-mind-note");
         await sleep(400);
         await w.rest();

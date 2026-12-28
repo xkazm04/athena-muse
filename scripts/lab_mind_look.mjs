@@ -7,13 +7,12 @@
 // At each depth, with one decision read, with her question open and each of its answers pointed at, it counts words that lie on each other, words drawn larger than their place
 // was counted, and letters under 13 px. All of it has to be 0. `--pace` moves the ground and counts pictures a second.
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { hands } from "./lab_try_look.mjs";
-import { Page, ROOT, closeBrowser, endAll, forget, freePort, sleep, start, startBrowser } from "./stage.mjs";
+import { Page, ROOT, closeBrowser, endAll, forget, freePort, sleep, start, startBrowser, throwaway } from "./stage.mjs";
 
 /** The bench page in a window of its own; `said` is what the page complained of. */
 export async function open({ size = [1440, 900], port } = {}) {
@@ -21,7 +20,7 @@ export async function open({ size = [1440, 900], port } = {}) {
   start(process.execPath, [join(ROOT, "apps/desktop/node_modules/vite/bin/vite.js"), "--port", String(at), "--strictPort"], { cwd: join(ROOT, "apps/desktop") });
   const url = `http://localhost:${at}/bench/says.html`;
   for (let i = 0; i < 300 && !(await fetch(url).then((r) => r.ok, () => false)); i++) await sleep(100);
-  const base = mkdtempSync(join(tmpdir(), "athena-mind-look-"));
+  const base = throwaway("athena-mind-look-");
   const browser = await startBrowser(join(base, "browser"));
   const page = hands(await Page.open(browser, { size }));
   const said = [];

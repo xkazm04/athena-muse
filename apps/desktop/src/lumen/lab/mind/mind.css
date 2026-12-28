@@ -304,8 +304,11 @@
 /* ---------- what hangs under a name that is read ---------- */
 [data-lumen] .lm-mind-note {
   position: relative;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   inline-size: 350px;
+  max-block-size: var(--lm-mind-most, none);
   margin-block-start: 4px;
   padding: 15px 18px 16px;
   border-end-start-radius: 16px;
@@ -316,6 +319,27 @@
   color: color-mix(in srgb, var(--lm-mt-ink) 88%, transparent);
   cursor: default;
   user-select: text;
+}
+/* the words scroll where the window is too low for all of them; what one can do stands under them, always in sight */
+[data-lumen] .lm-mind-rolls {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  margin-inline: -18px;
+  padding-inline: 18px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+[data-lumen] .lm-mind-rolls:focus-visible {
+  outline: 2px solid var(--lm-mt-cool);
+  outline-offset: -2px;
+}
+[data-lumen] .lm-mind-rolls[data-scroll] + .lm-mind-acts {
+  margin-block-start: 0;
+  margin-inline: -18px;
+  padding-block-start: 10px;
+  padding-inline: 18px;
+  border-block-start: 1px solid var(--lm-mt-edge);
 }
 [data-lumen] .lm-mind-note::before {
   content: "";
@@ -333,7 +357,7 @@
   background: linear-gradient(90deg, transparent, var(--lm-mt-you) 14% 86%, transparent);
   box-shadow: 0 0 14px 0 color-mix(in srgb, var(--lm-mt-you) 60%, transparent);
 }
-[data-lumen] .lm-mind .lm-mind-note > .lm-mind-option {
+[data-lumen] .lm-mind .lm-mind-note .lm-mind-option {
   display: block;
   inline-size: 100%;
   margin-block-start: 10px;
@@ -361,13 +385,13 @@
   color: var(--lm-mt-hot);
 }
 /* the one whose doing is shown on the map */
-[data-lumen] .lm-mind .lm-mind-note > .lm-mind-option[data-meant] {
+[data-lumen] .lm-mind .lm-mind-note .lm-mind-option[data-meant] {
   inline-size: calc(100% + 26px);
   margin-inline: -13px;
   padding-inline: 13px;
   background: linear-gradient(var(--lm-mt-hot), var(--lm-mt-hot)) 0 0 / 2px 100% no-repeat, var(--lm-mt-glass2);
 }
-[data-lumen] .lm-mind .lm-mind-note > .lm-mind-option[data-meant]:dir(rtl) {
+[data-lumen] .lm-mind .lm-mind-note .lm-mind-option[data-meant]:dir(rtl) {
   background-position: 100% 0, 0 0;
 }
 [data-lumen] .lm-mind-why {
@@ -397,7 +421,7 @@
   font-size: var(--lm-fs-lead);
   color: var(--lm-mt-dim);
 }
-[data-lumen] .lm-mind-note > p {
+[data-lumen] .lm-mind-rolls > p {
   margin: 0;
   text-wrap: pretty;
 }
@@ -433,6 +457,7 @@
 }
 [data-lumen] .lm-mind-acts {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: 4px 18px;
   margin-block-start: 14px;

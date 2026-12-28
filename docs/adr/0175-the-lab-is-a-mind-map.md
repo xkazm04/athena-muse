@@ -51,6 +51,9 @@ one branch at a time gives both.
 - With more than ten areas two of them share a colour.
 - Where the map has less than 640 px of height (a window of 1280x720) its small map is gone while words lie under it, and back
   when none do: the branches stand closer than it is high. "Whole map" in the bar shows where everything is.
+- An open note, and her question with its answers, is never higher than what is free between the bar and the line at 100 %. Its
+  words scroll in it and its buttons stand still under them; the map moves so that its name is under the bar and no button
+  under the line. A wheel over words that scroll is theirs and not the map's.
 - In such a window a large design may open with one name under the bar at the top (one of the four that are looked at has it):
   the title comes first. Where title and question do not both find room, the question is cut at the edge or stands below it,
   and so it is with an offer waiting. "A question for you" under the map opens it.

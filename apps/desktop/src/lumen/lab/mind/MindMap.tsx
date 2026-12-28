@@ -1,7 +1,7 @@
 // The design as a map that grows outwards as one presses: the middle, its areas on two sides, and on each branch what rests
 // on it. Pressing a name reads it where it stands, a number unfolds, a drag moves a branch with all that hangs on it.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { Lab, LabAsk, LabOfferPart, LabOption } from "../../../lib/contract";
 import { Canvas, type CanvasApi, type Grab } from "../../canvas/Canvas";
 import { boxToScreen, bring, fit } from "../../canvas/camera";
@@ -40,6 +40,8 @@ export const READABLE = 0.8;
 const READS = { stays: 0.9, goes: 1 };
 /** Px on the screen kept free round what was unfolded, and round what is read. */
 const PAD = 14;
+/** Px a note keeps at least, however low the window. */
+const LEAST = 150;
 /** Px an arrow with Shift moves a branch. */
 const NUDGE = 16;
 /** Px round the small map in which its ground fades. */
@@ -170,15 +172,18 @@ export function MindMap(props: MindMapProps) {
   }, [words, read, high]);
   const laid = useMemo(() => arrange(tree, folds, sizes, offs), [tree, folds, sizes, offs]);
   const waits = !!open && high === null;
+  /** Px between the bars, and what of it is left under the open name: more its note never takes, so its buttons stay in sight. */
+  const [tall, setTall] = useState(0);
   useLayoutEffect(() => {
-    const el = root.current?.querySelector<HTMLElement>(".lm-mind-note");
-    if (!el || !key) return;
-    const say = () => setNote((n) => (n?.key === key && Math.abs(n.h - el.offsetHeight) < 1 ? n : { key, h: el.offsetHeight }));
+    const el = root.current!;
+    const say = () => setTall(el.clientHeight);
     say();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(say);
     ro?.observe(el);
     return () => ro?.disconnect();
-  }, [key, ready]);
+  }, []);
+  const room = tall - free.top - free.bottom - 2 * PAD;
+  const most = tall && read ? Math.max(LEAST, Math.floor(room / READS.goes - (words.get(read)?.th ?? 0) - 4)) : null;
   /** Nobody has done anything yet: letters that come late may still change where one begins. */
   const untouched = useRef(true);
   const map = useDrawn({ root, canvas, tree, folds, sizes, laid, open: read, flip, still: calm, waits, holds: untouched.current ? [] : [read, ask && askTwig(ask), HEART], grows: grew });
@@ -258,15 +263,55 @@ export function MindMap(props: MindMapProps) {
     const twig = now.current.tree.twigs.get(o.id);
     return o.as === "words" && twig ? { name: twig.name, text: twig.text } : { name: "", text: "" };
   };
+  /** What is read is whole between the bars, its buttons too, before anything is brought out from under a bar. */
+  const wholeIn = (c: Camera, view: View, p: Placed): Box => (inside(c, view, p, 0) ? p : nameBox(p));
   const goes = useCallback((id: string): Intent["fly"] => (at, c) => {
     const p = at.at.get(id);
     const view = canvas.current!.view();
     // it is in sight already: it only comes out from under a bar
-    if (p && c.z >= READS.stays && inside(c, view, p)) return clear(c, { ...at, at: new Map([[id, p]]) }, [nameBox(p)]);
+    if (p && c.z >= READS.stays && inside(c, view, p)) return clear(c, { ...at, at: new Map([[id, p]]) }, [wholeIn(c, view, p)]);
     if (!p) return null;
-    // of what is higher than the window its beginning
-    return clear(bring(middleOf(p, Math.max(READS.goes, c.z)), view, p, PAD), at, [nameBox(p)], undefined, p);
+    // no nearer than all of it has room; of what is higher even then its beginning
+    const z = Math.max(READS.goes, Math.min(c.z, (view.size.h - view.insets.top - view.insets.bottom - 2 * PAD) / p.h));
+    const to = bring(middleOf(p, z), view, p, PAD);
+    return clear(to, at, [wholeIn(to, view, p)], undefined, p);
   }, [clear]);
+  /** The same place, moved only as far as all of what is read takes. */
+  const stays = useCallback((id: string): Intent["fly"] => (at, c) => {
+    const p = at.at.get(id);
+    const view = canvas.current!.view();
+    if (!p || inside(c, view, p, 0)) return null;
+    const to = bring(c, view, p, PAD);
+    return clear(to, at, [wholeIn(to, view, p)], undefined, p);
+  }, [clear]);
+  useLayoutEffect(() => {
+    const el = root.current?.querySelector<HTMLElement>(".lm-mind-note");
+    if (!el || !key || !read) return;
+    let was = 0;
+    const say = () => {
+      const h = el.offsetHeight;
+      // a list came under the buttons, or the window grew lower: they are in sight again
+      if (was && Math.abs(was - h) >= 1) map.next({ keep: read, to: read, fly: stays(read) });
+      was = h;
+      setNote((n) => (n?.key === key && Math.abs(n.h - h) < 1 ? n : { key, h }));
+    };
+    say();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(say);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [key, read, ready, map, stays]);
+  const roomWas = useRef(room);
+  useEffect(() => {
+    const less = room < roomWas.current;
+    roomWas.current = room;
+    const [c, id] = [canvas.current, now.current.open?.id];
+    const p = id && now.current.laid.at.get(id);
+    // only what stood in sight until now: what the person moved out of it stays there
+    if (!less || !c || !p || waits || !inside(c.camera(), c.view(), nameBox(p), 0)) return;
+    const to = stays(id)!(now.current.laid, c.camera());
+    if (to) c.fly(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when there is less room, and not when anything else changes
+  }, [room]);
   /** Opens this one and no other; words nobody kept yet are asked for first. */
   const turnTo = useCallback((to: Open | null, sure = false): boolean => {
     const from = now.current.open;
@@ -1009,7 +1054,7 @@ export function MindMap(props: MindMapProps) {
     return () => api?.(null);
   }, [api, ready, goTo]);
   return (
-    <div ref={root} className="lm-mind" data-drafts={drafts || undefined} onPointerDownCapture={touched} onWheelCapture={touched} onClickCapture={(e) => (e.target as Element).closest("button") && takes()} onInputCapture={takes}>
+    <div ref={root} className="lm-mind" style={{ "--lm-mind-most": most === null ? undefined : `${most}px` } as CSSProperties} data-drafts={drafts || undefined} onPointerDownCapture={touched} onWheelCapture={touched} onClickCapture={(e) => (e.target as Element).closest("button") && takes()} onInputCapture={takes}>
       <Canvas
         ref={taken}
         label={lab.name}
