@@ -15,7 +15,7 @@ import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { useStanding } from "../standing/state";
-import { ASKING, CHAPTER_RUNS, DRAFTING, FAILED, FINISHING, HANDED, PAUSED, PLAN, RESEARCH, STOPPED, WORKING } from "./swarm.fixtures";
+import { ASKING, CHAPTER_RUNS, DRAFTING, FAILED, FINISHING, HANDED, PAUSED, PLAN, STOPPED, WORKING } from "./swarm.fixtures";
 import { accepted, pieceUse, rangeOf, shownOf, swarmOf, withoutPiece } from "./swarms";
 
 vi.mock("../../lib/api");
@@ -450,18 +450,6 @@ describe("when it is over", () => {
   it("says why a draft came to nothing", async () => {
     const swarm = await openOver(FAILED);
     expect(swarm.getByRole("status").textContent).toBe("It did not work. She could not write a plan that holds together.");
-  });
-
-  it("leads from findings to the project's memory", async () => {
-    await open([PLAN, RESEARCH]);
-    const navigate = vi.fn();
-    act(() => useMain.setState({ navigate }));
-    await press(await within(panel("Runs")).findByRole("button", { name: "Open the swarm" }));
-    await press(within(panel("Swarm")).getByRole("button", { name: `Show the swarm ${RESEARCH.title}` }));
-    const swarm = within(panel("Swarm"));
-    expect(swarm.getByText("3 findings are kept, marked as from the web.")).toBeTruthy();
-    await press(swarm.getByRole("button", { name: "Look at the project's memory" }));
-    expect(navigate).toHaveBeenCalledWith({ view: "memory", id: "spc_shop" });
   });
 });
 

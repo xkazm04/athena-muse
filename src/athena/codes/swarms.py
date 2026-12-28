@@ -14,7 +14,8 @@ CODES: dict[str, Entry] = {
     "swarms.simulated": (
         "Athena is simulated now, so nobody could read what agents make. Choose an engine in Settings first."
     ),
-    "swarms.no_research": "A swarm works on a goal of a project with a folder. Questions come later.",
+    "swarms.no_research": "With a folder, a swarm works on a goal of the roadmap, never a question.",
+    "swarms.question_words": "Write your question in at most {high} characters.",
     "swarms.there": "This project has a swarm already. Finish it, stop it or drop its plan first.",
     "swarms.closed": "This project is closed.",
     "swarms.draft_failed": "She could not draft the plan: {why}",
@@ -29,6 +30,11 @@ CODES: dict[str, Entry] = {
     "swarms.plan.pieces": "A plan has at least one piece and at most {high}.",
     "swarms.plan.chapter_title": "Each chapter needs a title.",
     "swarms.plan.chapter_empty": 'Nothing is built in the chapter "{chapter}".',
+    "swarms.plan.chapter_unasked": 'Nothing is asked in the chapter "{chapter}".',
+    "swarms.plan.question_long": (
+        '"{piece}" is too long. A question has at most {high} characters, and when it is answered {done}.'
+    ),
+    "swarms.plan.question_only": '"{piece}" has to be a question that names no files and waits for nothing.',
     "swarms.plan.words": "Each piece needs a title, and words for when it is done.",
     "swarms.plan.area_none": '"{piece}" has to name what it may change: 1 to {high} files or folders.',
     "swarms.plan.area": '"{piece}" names a place that is not inside the project: {path}',
@@ -75,6 +81,18 @@ CODES: dict[str, Entry] = {
     "swarms.try.unsure": "The reviewer could not tell whether it is right.",
     "swarms.try.conflict": "It does not go together with what came in meanwhile.",
     "swarms.try.together": "With what came in meanwhile it does not hold. {why}",
+    # what an agent claims to have found, and why it is not kept
+    "swarms.claim.none": "It found nothing it could show.",
+    "swarms.claim.long": 'Not kept, because it is longer than {high} characters: "{claim}"',
+    "swarms.claim.quote": (
+        'Not kept, because the words it quotes are not {low} to {high} characters long: "{claim}"'
+    ),
+    "swarms.claim.not_public": 'Not kept, because {url} is not a public address: "{claim}"',
+    "swarms.claim.no_page": 'Not kept, because {url} could not be read ({why}): "{claim}"',
+    "swarms.claim.not_there": 'Not kept, because the words it quotes are not on {url}: "{claim}"',
+    "swarms.claim.not_kept": 'Not kept: "{claim}" {why}',
+    "swarms.claim.not_carried": 'Not kept, because the quoted words do not say it: "{claim}"',
+    "swarms.claim.more": ("One more is not kept.", "{n} more are not kept."),
     # what she decided, and why
     "swarms.why.widen": "It needed {files} too, which no other piece holds.",
     "swarms.why.mend": "The chapter's checks did not pass: {command}",
@@ -84,6 +102,7 @@ CODES: dict[str, Entry] = {
     # a piece that did not come
     "swarms.piece.left_out": "You left it out.",
     "swarms.piece.with_it": "It needed a piece that was dropped.",
+    "swarms.piece.narrower": "Narrower questions took its place.",
     "swarms.piece.not_reached": "It was not finished before the end.",
     # what she asks
     "swarms.ask": '"{piece}" does not work out. {why}',
@@ -98,6 +117,8 @@ CODES: dict[str, Entry] = {
     "swarms.over.minutes_max": "The {n} minutes you allowed are used.",
     "swarms.over.tries_max": "The {n} tries you allowed are used.",
     "swarms.over.none": "No piece was finished, so there is nothing to hand over.",
+    "swarms.over.no_answer": "Nothing was found that stands on a public page, so there is nothing to keep.",
+    "swarms.over.unanswered": "Without an answer: {names}.",
     "swarms.over.broken": "What was built does not pass the project's checks, so nothing is handed over.",
     "swarms.over.part": "Not handed over, because the checks do not pass with it: {names}.",
 }

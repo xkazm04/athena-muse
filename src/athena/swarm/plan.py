@@ -240,14 +240,16 @@ def chapters_from(raw: Any, had: Iterable[SwarmChapter]) -> list[SwarmChapter]:
     return out
 
 
-def pieces_from(raw: Any, had: Iterable[SwarmPiece]) -> list[SwarmPiece]:
+def pieces_from(
+    raw: Any, had: Iterable[SwarmPiece], kinds: Collection[PieceKind] = _KINDS
+) -> list[SwarmPiece]:
     known, out = {p["id"] for p in had}, []
     for one in _list(raw, PIECES_MAX, dict):
         pid = one.get("id") or mint(PIECE)
         if one.get("id") and pid not in known:
             raise _bad("no such piece")
         known.discard(pid)
-        if one.get("kind") not in _KINDS:
+        if one.get("kind") not in kinds:
             raise ApiError("bad_request", said("swarms.plan.kind"))
         areas = [_text(a, 300) for a in _list(one.get("area"), AREA_MAX, str)]
         out.append(
@@ -453,18 +455,39 @@ def by_engine(
             parts += [f"\nFile {doc.named}:", wrap_untrusted(doc.text, "file")]
     for path, text in asked.named:
         parts += [f"\nFile {path}, which the goal names:", wrap_untrusted(text, "file")]
-    system = _rules(asked.test_with, asked.attempts_max)
+    return drafted(
+        daemon,
+        engine,
+        space_id,
+        (_rules(asked.test_with, asked.attempts_max), "\n".join(parts)),
+        lambda text: read(first_object(text, "pieces"), asked.goal["title"]),
+        lambda found: faults(found.pieces, found.chapters, asked.attempts_max),
+        spent,
+    )
+
+
+def drafted(
+    daemon: Daemon,
+    engine: Engine,
+    space_id: str,
+    told: tuple[str, str],
+    read: Callable[[str], Plan | None],
+    faults: Callable[[Plan], list[Said]],
+    spent: Callable[[Called], None],
+) -> Plan:
+    """A plan of either kind out of one call, `told` its system and its user part, and of one repair."""
+    system, user = told
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system = f"{system}\n\n{words}"
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system},
-        {"role": "user", "content": "\n".join(parts)},
+        {"role": "user", "content": user},
     ]
     for attempt in range(REPAIRS + 1):
         called = call_measured(daemon, engine, space_id, messages, "design", "swarm:plan")
         spent(called)
-        found = read(first_object(called.text, "pieces"), asked.goal["title"])
-        wrong = faults(found.pieces, found.chapters, asked.attempts_max) if found is not None else []
+        found = read(called.text)
+        wrong = faults(found) if found is not None else []
         if found is not None and not wrong:
             return found
         if attempt < REPAIRS:

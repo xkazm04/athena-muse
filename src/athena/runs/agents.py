@@ -37,6 +37,8 @@ from athena.usage.readers import ask
 #: The agent's last words, as a run keeps them.
 SUMMARY_MAX = 2000
 ERROR_MAX = 300
+#: Its last words whole, for a caller that reads them (`Result.answer`).
+ANSWER_MAX = 60_000
 #: What a run's environment says when the daemon itself was started from inside Claude Code.
 _NESTED = frozenset(
     {
@@ -134,6 +136,7 @@ class Job:
     own_tests: bool = False  # no command is agreed: the project's own tests are (ADR 0105)
     place: box.Place | None = None  # where contained work stands; None is not contained, or not on Windows
     network: bool = False  # a contained command may reach the network: setup alone
+    looks_up: bool = False  # it answers a question in an empty folder, with its provider's own web search
 
 
 @dataclass(frozen=True)
@@ -159,6 +162,7 @@ class Result:
     error: str | None = None
     used: Used | None = None
     answered: bool = False  # it said how it ended
+    answer: str = ""  # its last words, not cut as `summary` is
     warned: str = field(default="", repr=False)
 
 
@@ -331,6 +335,9 @@ CODEX_SETTINGS = (
 )
 
 
+#: And those one that looks something up has no use for: what a page tells it to run cannot be run.
+CODEX_LOOKS_OFF = ("shell_tool", "unified_exec", "shell_snapshot", "view_image")
+
 #: How the shell inside gets a command as it was written: from a variable, read once nothing else is.
 CHECK_VARIABLE = "ATHENA_COMMAND"
 _CHECK_SCRIPT = (
@@ -387,7 +394,12 @@ class Codex(Agent):
             env = box.offline(box.env(env, place))
         argv = [*program, "exec", "--ephemeral", "--ignore-user-config", "--strict-config", *how]
         argv += ["--json", "--color", "never", "--model", job.model]
-        for name in CODEX_OFF:
+        off: tuple[str, ...] = CODEX_OFF
+        if job.looks_up:
+            argv.append("--skip-git-repo-check")  # its folder is empty and no repository
+            off += CODEX_LOOKS_OFF
+            settings = [codex.SEARCH_ON if s == codex.SEARCH_OFF else s for s in settings]
+        for name in off:
             argv += ["--disable", name]
         for setting in settings:
             argv += ["-c", setting]
@@ -425,7 +437,8 @@ class Codex(Agent):
         if kind == "item.completed":
             item = event.get("item") or {}
             if item.get("type") == "agent_message" and str(item.get("text") or "").strip():
-                result.summary = str(item["text"]).strip()[:SUMMARY_MAX]  # the last is the final answer
+                result.answer = str(item["text"]).strip()[:ANSWER_MAX]  # the last is the final answer
+                result.summary = result.answer[:SUMMARY_MAX]
         elif kind == "turn.completed":
             result.answered = True
             raw = event.get("usage") or {}

@@ -15,9 +15,10 @@ import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import { runTurn } from "../shell/turn";
 import type { PanelDef } from "../shell/types";
-import { useRoadmap, type RoadmapHandle } from "./data";
+import { usePlans, useRoadmap, type RoadmapHandle } from "./data";
 import { planned, undropped, withStatus } from "./model";
 import { RoadmapBody } from "./roadmap";
+import { useSwarmPanel } from "./swarm";
 import { withTheWay } from "./view";
 import "./openwork.css";
 
@@ -96,12 +97,16 @@ export function OwnWork({ project }: { project: SpaceSummary }) {
     title: t("openwork.own.plan.title"),
     sub: t("openwork.own.plan.sub"),
     span: kept ? 3 : 4,
-    rows: 2,
     ...(plan ? { state: "ready" as const } : roadmapState(handle, plan, asking, draft)),
     body: plan ? <PlanBody plan={plan} handle={handle} closed={closed} onWork={work} /> : undefined,
   };
 
-  const panels = kept ? [roadmap, planPanel, { ...kept, id: "kept-answer", span: 3, rows: 2 }] : [roadmap, planPanel];
+  // what several agents look up side by side: asked and followed under the plan, read in a panel of its own
+  const [plansLoad] = usePlans();
+  const swarm = useSwarmPanel({ project, plan, closed, settings: plansLoad.state === "ready" ? plansLoad.data.settings : undefined });
+  const questions: PanelDef[] = swarm.questions ? [{ ...swarm.questions, span: kept ? 3 : 4 }, swarm.panel] : [];
+
+  const panels = kept ? [roadmap, planPanel, { ...kept, id: "kept-answer", span: 3, rows: 2 }, ...questions] : [roadmap, planPanel, ...questions];
   return <PanelGrid panels={panels} label={t("openwork.own.panels")} rows={2} />;
 }
 

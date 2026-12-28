@@ -11,7 +11,7 @@ import { said } from "../locale/said";
 import { dirOf, getLocale, isolated, t } from "../locale/t";
 import type { SignItem } from "../shell/types";
 import { Commands } from "./panels";
-import { MILLION, pieceNamed, rangeOf, type LimitKey } from "./swarms";
+import { looksUp, MILLION, pieceNamed, rangeOf, type LimitKey } from "./swarms";
 
 /** Where the names of the test files go in a command (`Swarm.test_with`). */
 export const FILES = "{files}";
@@ -24,8 +24,11 @@ export const tokenWords = (n: number): string => numberFormat({ notation: "compa
 /** The names of the pieces it waits for, the ones that are still in the plan. */
 export const afterNames = (s: Swarm, p: SwarmPiece): string[] => p.after.flatMap((id) => pieceNamed(s, id)?.title ?? []);
 
+/** How many agents take a piece at once, and what becomes of what they bring. */
+export const attemptWords = (p: SwarmPiece): string => t(p.kind === "look_up" ? "swarm.piece.attempts.lookUp" : "swarm.piece.attempts", { n: p.attempts });
+
 /** What keeps an agent in, by what the plan has them do. */
-export const boxWords = (s: Swarm): string => t(s.pieces.length && s.pieces.every((p) => p.kind === "look_up") ? "swarm.sandbox.lookUp" : "swarm.sandbox");
+export const boxWords = (s: Swarm): string => t(looksUp(s) ? "swarm.sandbox.lookUp" : "swarm.sandbox");
 
 export type Change = (body: SwarmPlanBody) => Promise<boolean>;
 
@@ -107,7 +110,7 @@ export function Limits({ swarm, settings, fixed, busy, change }: { swarm: Swarm;
 
 /** The ways to run a test file, each whole, to change as the checks of a run are. */
 export function TestWays({ swarm, fixed, busy, change }: { swarm: Swarm; fixed: boolean; busy: boolean; change: Change }) {
-  if (!swarm.pieces.some((p) => p.kind !== "look_up")) return null; // a question has no test to run
+  if (looksUp(swarm)) return null; // a question has no test to run
   return (
     <section className="ow-stack">
       <Commands
@@ -126,6 +129,7 @@ export function TestWays({ swarm, fixed, busy, change }: { swarm: Swarm; fixed: 
 
 /** The paired computers, each to take in or leave out, with why one cannot. */
 export function Computers({ swarm, fixed, busy, change }: { swarm: Swarm; fixed: boolean; busy: boolean; change: Change }) {
+  if (looksUp(swarm)) return null; // a paired computer takes no question
   const chosen = swarm.devices.filter((d) => d.chosen).map((d) => d.id);
   const toggle = (id: string) => void change({ devices: chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id] });
   return (
@@ -167,7 +171,7 @@ const pieceText = (s: Swarm, p: SwarmPiece): string => {
     t("swarm.sign.doneWhen", { done: p.done_when }),
     ...(p.area.length ? [t("swarm.sign.area", { files: p.area.map(isolated).join(comma()) })] : []),
     ...(after.length ? [t("swarm.sign.after", { names: after.map(isolated).join(comma()) })] : []),
-    ...(p.attempts > 1 ? [t("swarm.piece.attempts", { n: p.attempts })] : []),
+    ...(p.attempts > 1 ? [attemptWords(p)] : []),
   ].join("\n");
 };
 
@@ -180,7 +184,7 @@ export function planItem(s: Swarm, about: { project: string; goal?: string; simu
   ]);
   const rest = s.pieces.filter((p) => !s.chapters.some((c) => c.id === p.chapter));
   const agents = [t("swarm.sign.agents.here", { n: s.limits.workers }), ...s.devices.filter((d) => d.chosen).map((d) => t("swarm.sign.agents.there", { n: d.workers, name: d.name }))];
-  const looks = s.pieces.length > 0 && s.pieces.every((p) => p.kind === "look_up");
+  const looks = looksUp(s);
   return {
     id: planSignId(s),
     title: t("swarm.sign.title", { title: s.title }),
@@ -198,9 +202,9 @@ export function planItem(s: Swarm, about: { project: string; goal?: string; simu
     ],
     checks: [
       { text: boxWords(s) },
-      { text: t("swarm.sign.yours") },
-      { text: t("swarm.sign.may") },
-      { text: t("swarm.sign.provider"), warn: true },
+      { text: t(looks ? "swarm.sign.yours.lookUp" : "swarm.sign.yours") },
+      { text: t(looks ? "swarm.sign.may.lookUp" : "swarm.sign.may") },
+      { text: t(looks ? "swarm.sign.provider.lookUp" : "swarm.sign.provider"), warn: true },
       ...(s.devices.some((d) => d.chosen) ? [{ text: t("swarm.computers.sent"), warn: true }] : []),
       ...(about.simulated ? [{ text: t("swarm.sign.byRule") }] : []),
     ],

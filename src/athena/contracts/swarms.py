@@ -27,7 +27,8 @@ class SwarmReview(TypedDict):
 
 
 class SwarmTry(TypedDict):
-    """One agent's go at a piece. Of several for one piece at most one is joined."""
+    """One agent's go at a piece. Of several for one piece at most one is joined, of a `look_up` all that
+    are accepted."""
 
     id: str
     agent: CodingAgent
@@ -38,9 +39,9 @@ class SwarmTry(TypedDict):
     used: NotRequired[RunUsed]
     checks: NotRequired[list[RunCheck]]
     review: NotRequired[SwarmReview]
-    reason: NotRequired[str]  # why it failed, was lost or stopped, in Athena's words
+    reason: NotRequired[str]  # why it failed, was lost or stopped; of a `look_up`: what was not kept
     reason_code: NotRequired[Phrase]
-    joined: NotRequired[bool]  # its work is in the swarm's branch
+    joined: NotRequired[bool]  # its work, or its claims, are in
 
 
 class SwarmPiece(TypedDict):
@@ -50,7 +51,7 @@ class SwarmPiece(TypedDict):
     done_when: str
     area: list[str]  # the folders and files it may change, from the repository's top; empty for `look_up`
     after: list[str]  # the pieces joined before it starts
-    attempts: int  # how many agents try it at once, the best is kept; 1 is the usual
+    attempts: int  # how many agents try it at once; the best is kept, of a `look_up` all; 1 is usual
     chapter: str  # a SwarmChapter's id
     status: PieceStatus
     tries: list[SwarmTry]

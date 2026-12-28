@@ -9,7 +9,7 @@ import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago } from "../places/load";
 import { FailedCommand } from "./panels";
-import { afterNames, tokenWords } from "./swarmplan";
+import { afterNames, attemptWords, tokenWords } from "./swarmplan";
 import { going, pieceUse, tokensOf } from "./swarms";
 
 /** Which colour a piece's or a try's word has, among those a goal and a run have. */
@@ -48,7 +48,7 @@ export function PieceRow({ swarm, piece, edit }: { swarm: Swarm; piece: SwarmPie
       <p className="ow-meta">
         {[
           t(`swarm.kind.${piece.kind}`),
-          piece.attempts > 1 ? t("swarm.piece.attempts", { n: piece.attempts }) : "",
+          piece.attempts > 1 ? attemptWords(piece) : "",
           tries ? t("swarm.piece.tries", { n: tries }) : "",
           use ? t(use.whole ? "swarm.use.piece" : "swarm.use.piece.atLeast", { tokens: tokenWords(use.tokens) }) : "",
         ]
@@ -70,7 +70,7 @@ export function PieceRow({ swarm, piece, edit }: { swarm: Swarm; piece: SwarmPie
             {tries ? (
               <ol className="ow-tries">
                 {piece.tries.map((x, i) => (
-                  <TryRow key={x.id} swarm={swarm} one={x} n={i + 1} />
+                  <TryRow key={x.id} swarm={swarm} one={x} n={i + 1} looksUp={piece.kind === "look_up"} />
                 ))}
               </ol>
             ) : (
@@ -167,7 +167,7 @@ function PieceForm({ piece, busy, save, close }: { piece: SwarmPiece; busy: bool
   );
 }
 
-function TryRow({ swarm, one, n }: { swarm: Swarm; one: SwarmTry; n: number }) {
+function TryRow({ swarm, one, n, looksUp }: { swarm: Swarm; one: SwarmTry; n: number; looksUp: boolean }) {
   const where = one.device ? t("swarm.try.on", { name: swarm.devices.find((d) => d.id === one.device)?.name ?? t("swarm.try.unpaired") }) : t("swarm.try.here");
   const took = one.ended ? Math.round((Date.parse(one.ended) - Date.parse(one.started)) / 60_000) : undefined;
   const checks = one.checks ?? [];
@@ -194,7 +194,7 @@ function TryRow({ swarm, one, n }: { swarm: Swarm; one: SwarmTry; n: number }) {
       </p>
       {one.joined ? <p className="ow-line">{t("swarm.try.in")}</p> : null}
       {one.reason ? (
-        <p className="ow-warn" dir="auto">
+        <p className={one.status === "passed" ? "ow-meta" : "ow-warn"} dir="auto">
           {said(one.reason, one.reason_code)}
         </p>
       ) : null}
@@ -218,7 +218,7 @@ function TryRow({ swarm, one, n }: { swarm: Swarm; one: SwarmTry; n: number }) {
           <p className={review.verdict === "accept" ? "ow-line" : "ow-warn"}>{t(`swarm.review.${review.verdict}`)}</p>
           {review.remarks ? (
             <figure className="ow-remarks">
-              <figcaption className="ow-meta">{t("swarm.review")}</figcaption>
+              <figcaption className="ow-meta">{t(looksUp ? "swarm.review.lookUp" : "swarm.review")}</figcaption>
               <blockquote>
                 <p dir="auto">{review.remarks}</p>
               </blockquote>

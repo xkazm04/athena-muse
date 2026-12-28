@@ -9666,7 +9666,10 @@ export interface SwarmReview {
   remarks: string;
 }
 
-/** One agent's go at a piece. Of several for one piece at most one is joined. */
+/**
+ * One agent's go at a piece. Of several for one piece at most one is joined, of a `look_up` all that
+ * are accepted.
+ */
 export interface SwarmTry {
   id: string;
   agent: CodingAgent;
@@ -9678,10 +9681,10 @@ export interface SwarmTry {
   used?: RunUsed;
   checks?: RunCheck[];
   review?: SwarmReview;
-  /** why it failed, was lost or stopped, in Athena's words */
+  /** why it failed, was lost or stopped; of a `look_up`: what was not kept */
   reason?: string;
   reason_code?: Phrase;
-  /** its work is in the swarm's branch */
+  /** its work, or its claims, are in */
   joined?: boolean;
 }
 
@@ -9695,7 +9698,7 @@ export interface SwarmPiece {
   area: string[];
   /** the pieces joined before it starts */
   after: string[];
-  /** how many agents try it at once, the best is kept; 1 is the usual */
+  /** how many agents try it at once; the best is kept, of a `look_up` all; 1 is usual */
   attempts: number;
   /** a SwarmChapter's id */
   chapter: string;

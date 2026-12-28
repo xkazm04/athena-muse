@@ -27,8 +27,10 @@ from athena.calls import Called, call_measured
 from athena.codes import Said, said
 from athena.contracts import (
     GoalStatus,
+    PieceKind,
     RunCheck,
     Swarm,
+    SwarmChapter,
     SwarmDevice,
     SwarmPiece,
     Swarms,
@@ -45,14 +47,15 @@ from athena.openwork import store as openwork
 from athena.openwork.facts import cut, is_test, own_tests
 from athena.runs.brief import branch_name
 from athena.runs.git import Git, GitError
-from athena.runs.line import Start
 from athena.runs.service import COMMIT_CHARS, PlanUse
 from athena.runs.store import Run, RunTable
 from athena.swarm import away, by_file, here, join, judge, plan, replan, row
 from athena.swarm.hands import Bench, Hands, Order, Outcome, Room
 from athena.swarm.join import Join
 from athena.swarm.moves import HERE, Move, State, next_moves
+from athena.swarm.research import Research
 from athena.swarm.store import GOES, LIVE, OPEN, Kept, SwarmTable
+from athena.swarm.ways import Way
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -98,7 +101,12 @@ RUNNER: Callable[[Callable[[], None]], None] = lambda work: threading.Thread(  #
 
 
 class Conductor:
-    """See the module. `tools` and `use` are given by a test; `alone`: no loop of its own starts."""
+    """See the module. `tools` and `use` are given by a test; `alone`: no loop of its own starts.
+
+    What a swarm does with what its agents bring is its `Way`: this class is itself the one of a swarm that
+    builds, and `Research` the one of a question."""
+
+    kinds: tuple[PieceKind, ...] = ("yardstick", "build")
 
     def __init__(
         self,
@@ -121,6 +129,7 @@ class Conductor:
         self._wake = (threading.Event(), threading.Event())
         self._loops: list[threading.Thread] = []
         self._closing = False
+        self._research = Research(self)
 
     # --- the daemon's life ----------------------------------------------------------------------------
 
@@ -197,7 +206,7 @@ class Conductor:
     def view(self, space_id: str) -> Swarms:
         if not self._need().spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        why = said("swarms.busy") if self.going() else self.why_not(space_id)
+        why = said("swarms.busy") if self.going() else self._way_in(space_id).why_not(space_id)
         out: Swarms = {"swarms": [k.wire() for k in self._table().of_space(space_id)], "able": why is None}
         if why is not None:
             out["reason"], out["reason_code"] = why.text, why.code
@@ -216,19 +225,34 @@ class Conductor:
             return said("runs.not_adopted")
         if not folder.is_dir():
             return said("runs.merge_no_folder")
+        return self.able(fresh=fresh)
+
+    def able(self, *, fresh: bool = False) -> Said | None:
         if fresh or self._able is None or clock.awake_s() - self._able[0] > ABLE_S:
             self._able = (clock.awake_s(), self._hands().bench.able(fresh=fresh))
         return self._able[1]
 
-    def draft(self, space_id: str, body: dict[str, Any]) -> Swarm:
-        """A plan for a goal of the roadmap, drafted in the background."""
-        daemon = self._need()
+    def _way_in(self, space_id: str) -> Way:
+        """What a new swarm of a project does: one without a folder has nothing to build in."""
+        return self if openwork.folder_of(self._need(), space_id) is not None else self._research
+
+    def _way(self, kept: Kept) -> Way:
+        return self if kept.body["goal"] else self._research
+
+    def asked(self, space_id: str, body: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]]:
         if body.get("question") is not None:
             raise ApiError("bad_request", said("swarms.no_research"))
-        admit(daemon, space_id, "no agent runs in it")
-        if (why := self.why_not(space_id)) is not None:
-            raise ApiError("engine_unavailable", why)
         goal = self._goal_of(space_id, str(body.get("goal") or ""))
+        return goal["id"], goal["title"], {}
+
+    def draft(self, space_id: str, body: dict[str, Any]) -> Swarm:
+        """A plan for a goal of the roadmap, or for a question, drafted in the background."""
+        daemon = self._need()
+        admit(daemon, space_id, "no agent runs in it")
+        way = self._way_in(space_id)
+        if (why := way.why_not(space_id)) is not None:
+            raise ApiError("engine_unavailable", why)
+        goal, title, place = way.asked(space_id, body)
         with self._lock, daemon.store.tx():
             if any(k.status in OPEN for k in self._table().of_space(space_id)):
                 raise ApiError("bad_request", said("swarms.there"))
@@ -238,8 +262,8 @@ class Conductor:
                 "drafting",
                 clock.now_iso(),
                 {
-                    "goal": goal["id"],
-                    "title": goal["title"],
+                    "goal": goal,
+                    "title": title,
                     "pieces": [],
                     "chapters": [],
                     "limits": plan.limits_of(daemon, []),
@@ -248,6 +272,7 @@ class Conductor:
                     "rev": 0,
                     "decisions": [],
                 },
+                place,
             )
             self._table().insert(kept)
         self._tell(space_id)
@@ -267,15 +292,16 @@ class Conductor:
         with self._change(swarm_id) as kept:
             if kept.status != "to_sign":
                 raise ApiError("bad_request", said("swarms.not_open"))
+            way = self._way(kept)
             kept.body["rev"] += 1
             kept.body.pop("reason", None)
             kept.body.pop("reason_code", None)
             if "chapters" in body:
                 kept.body["chapters"] = plan.chapters_from(body["chapters"], kept.body["chapters"])
             if "pieces" in body:
-                kept.body["pieces"] = plan.pieces_from(body["pieces"], kept.pieces)
+                kept.body["pieces"] = plan.pieces_from(body["pieces"], kept.pieces, way.kinds)
             if {"chapters", "pieces"} & body.keys():
-                if wrong := plan.faults(kept.pieces, kept.body["chapters"], most):
+                if wrong := way.faults(kept.pieces, kept.body["chapters"], most):
                     raise ApiError("bad_request", wrong[0])
                 kept.body["limits"] = plan.within_range(kept.body["limits"], kept.pieces, tries)
             if "limits" in body:
@@ -298,7 +324,8 @@ class Conductor:
         if before.status != "to_sign":
             raise ApiError("bad_request", said("swarms.not_open"))
         admit(daemon, before.space_id, "no agent runs in it")
-        if (why := self.why_not(before.space_id, fresh=True)) is not None:
+        way = self._way(before)
+        if (why := way.why_not(before.space_id, fresh=True)) is not None:
             raise ApiError("engine_unavailable", why)
         try:
             self._reads(before.space_id)
@@ -308,22 +335,17 @@ class Conductor:
         read = {d["id"]: d["workers"] for d in before.body["devices"]}
         for device in devices:  # as many as the person read, however many it has room for by now
             device["workers"] = read.get(device["id"], device["workers"])
-        with daemon.runs.at_folder(before.space_id) as (git, top):
-            try:
-                branch, start = daemon.runs.start_of(git, top, before.space_id)
-            except GitError as e:
-                raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
-            self._signed(before, rev, branch, start, top, devices)
+        with way.ground(before) as ground:
+            self._signed(before, rev, ground, devices)
         self._known.add(swarm_id)
         openwork.announce(daemon, before.space_id)
         self._nudge()
         return self.get(swarm_id).wire()
 
-    def _signed(
-        self, before: Kept, rev: int, branch: str, start: Start, top: Path, devices: list[SwarmDevice]
-    ) -> None:
+    def _signed(self, before: Kept, rev: int, ground: dict[str, Any], devices: list[SwarmDevice]) -> None:
         daemon = self._need()
         with self._change(before.id) as kept:
+            way = self._way(kept)
             if self._closing:
                 raise ApiError("space_busy", said("runs.closing"))
             if kept.status != "to_sign":
@@ -334,35 +356,58 @@ class Conductor:
                 raise ApiError("space_busy", said("swarms.busy"))
             if daemon.runs.working():
                 raise ApiError("space_busy", said("swarms.run_works"))
-            goal = self._goal_of(kept.space_id, str(kept.body["goal"]))
+            more = way.takes(kept)
             most = self._number("swarm_attempts_max")
-            if wrong := plan.faults(kept.pieces, kept.body["chapters"], most):
+            if wrong := way.faults(kept.pieces, kept.body["chapters"], most):
                 raise ApiError("bad_request", wrong[0])
             tries = self._number("swarm_tries")
             plan.limits_from(kept.body["limits"], kept.pieces, tries)
-            if not kept.body["test_with"]:
-                raise ApiError("bad_request", said("swarms.no_test_with", slot=by_file.FILES))
             kept.body["devices"], kept.body["signed"] = devices, clock.now_iso()
             kept.status = "working"
             kept.place = {
                 "own_tokens": kept.place.get("own_tokens", 0),
-                "repo": str(top),
-                "base": start.at,
-                "tip": start.tip,
-                "base_branch": branch,
-                "builds_on": [run.id for run in start.on],
-                "left_out": [run.id for run in start.without],
-                "was": goal["status"],
-                "asked": {"title": goal["title"], "done_when": goal["done_when"]},
-                "branch": branch_name(f"swarm {goal['title']}", kept.id),
-                "head": start.at,
+                **ground,
+                **more,
                 "joins": [],
                 "rounds": tries,
                 "tries": {},
                 "pieces": {},
                 "checked": {},
             }
-            openwork.move_goal(daemon, kept.space_id, goal["id"], "running")
+
+    @contextlib.contextmanager
+    def ground(self, kept: Kept) -> Iterator[dict[str, Any]]:
+        daemon = self._need()
+        with daemon.runs.at_folder(kept.space_id) as (git, top):
+            try:
+                branch, start = daemon.runs.start_of(git, top, kept.space_id)
+            except GitError as e:
+                raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
+            yield {
+                "repo": str(top),
+                "base": start.at,
+                "tip": start.tip,
+                "base_branch": branch,
+                "builds_on": [run.id for run in start.on],
+                "left_out": [run.id for run in start.without],
+                "head": start.at,
+            }
+
+    def takes(self, kept: Kept) -> dict[str, Any]:
+        goal = self._goal_of(kept.space_id, str(kept.body["goal"]))
+        if not kept.body["test_with"]:
+            raise ApiError("bad_request", said("swarms.no_test_with", slot=by_file.FILES))
+        openwork.move_goal(self._need(), kept.space_id, goal["id"], "running")
+        return {
+            "was": goal["status"],
+            "asked": {"title": goal["title"], "done_when": goal["done_when"]},
+            "branch": branch_name(f"swarm {goal['title']}", kept.id),
+        }
+
+    def faults(
+        self, pieces: Sequence[SwarmPiece], chapters: Sequence[SwarmChapter], attempts_max: int
+    ) -> list[Said]:
+        return plan.faults(pieces, chapters, attempts_max)
 
     def stop(self, swarm_id: str, *, hand_over: bool) -> Swarm:
         """The person's Stop. What is joined is handed over or dropped, as they say; nothing goes on. A plan
@@ -429,31 +474,8 @@ class Conductor:
         ways: list[str] = []
         why = said("swarms.draft_broke")
         try:
-            git, top = daemon.runs.folder(kept.space_id)
-            folder = openwork.folder_of(daemon, kept.space_id) or top
-            road = openwork.roadmap(daemon, kept.space_id)
-            goal = self._goal_of(kept.space_id, str(kept.body["goal"]))
-            if folder.resolve() == Path(top).resolve():  # a test file is named from the repository's top
-                ways = list(by_file.test_with(road, folder, []))[: plan.TEST_WITH_MAX]
-            from athena.buildup import adopt  # here: it is built on modules that are built on the daemon
-
-            files = list(git.held(top, "HEAD"))
-            asked = plan.Asked(
-                goal,
-                next((p for p in road["priorities"] if p["id"] == goal["priority"]), None),
-                files,
-                reader.read(folder.resolve(strict=True), adopt.limits(daemon)),
-                ways,
-                self._number("swarm_attempts_max"),
-                plan.named_in(goal, files, Path(top).resolve()),
-            )
             engine = engine_for(daemon, kept.space_id)
-            if engine.simulated:
-                found = plan.by_rule(asked)
-            else:
-                found = plan.by_engine(
-                    daemon, engine, kept.space_id, asked, lambda called: self._spent(swarm_id, called)
-                )
+            found, ways = self._way(kept).drafted(kept, engine, lambda called: self._spent(swarm_id, called))
         except EngineError as e:
             why = said("swarms.draft_failed", why=e.reason)
         except ApiError as e:
@@ -480,6 +502,32 @@ class Conductor:
                 "rev": kept.body["rev"] + 1,
             }
 
+    def drafted(
+        self, kept: Kept, engine: Engine, spent: Callable[[Called], None]
+    ) -> tuple[plan.Plan, list[str]]:
+        daemon, ways = self._need(), list[str]()
+        git, top = daemon.runs.folder(kept.space_id)
+        folder = openwork.folder_of(daemon, kept.space_id) or top
+        road = openwork.roadmap(daemon, kept.space_id)
+        goal = self._goal_of(kept.space_id, str(kept.body["goal"]))
+        if folder.resolve() == Path(top).resolve():  # a test file is named from the repository's top
+            ways = list(by_file.test_with(road, folder, []))[: plan.TEST_WITH_MAX]
+        from athena.buildup import adopt  # here: it is built on modules that are built on the daemon
+
+        files = list(git.held(top, "HEAD"))
+        asked = plan.Asked(
+            goal,
+            next((p for p in road["priorities"] if p["id"] == goal["priority"]), None),
+            files,
+            reader.read(folder.resolve(strict=True), adopt.limits(daemon)),
+            ways,
+            self._number("swarm_attempts_max"),
+            plan.named_in(goal, files, Path(top).resolve()),
+        )
+        if engine.simulated:
+            return plan.by_rule(asked), ways
+        return plan.by_engine(daemon, engine, kept.space_id, asked, spent), ways
+
     def _goal_of(self, space_id: str, goal_id: str) -> Any:
         daemon = self._need()
         goal = next((g for g in openwork.roadmap(daemon, space_id)["goals"] if g["id"] == goal_id), None)
@@ -492,9 +540,10 @@ class Conductor:
         return goal
 
     def _devices(self, space_id: str, chosen: set[str]) -> list[SwarmDevice]:
-        """The paired computers that may be sent work, as they stand now."""
+        """The paired computers that may be sent work, as they stand now. It is work on a repository:
+        a question is none of theirs."""
         peers, tools = self._need().peers, self._hands()
-        if peers is None:
+        if peers is None or openwork.folder_of(self._need(), space_id) is None:
             return []
         out: list[SwarmDevice] = []
         for peer in peers.registry.rows():
@@ -732,9 +781,7 @@ class Conductor:
     def _ask_after(self, kept: Kept) -> None:
         """After a restart: what stands of the tries that were out. One nobody knows is lost; one that still
         works is listened to again."""
-        git, top = self._git(kept)
-        with contextlib.suppress(GitError):
-            self._ref(git, top, kept)
+        self._way(kept).opened(kept)
         by_device: dict[str, dict[str, TryStatus | Outcome]] = {}
         for one in kept.running():
             device = kept.held[one["id"]]["device"]
@@ -833,18 +880,19 @@ class Conductor:
             self._pause(swarm_id, why, desk=True)
 
     def _settle(self, kept: Kept, stop: threading.Event) -> bool:
+        way = self._way(kept)
         if kept.status == "finishing":
-            return self._hand_over(kept, stop)
+            return way.hand_over(kept, stop)
         judging = next((p for p in kept.pieces if p["status"] == "judging"), None)
         if judging is not None:
             unread = any(row.to_judge(kept, t) for t in judging["tries"])  # a lost one was heard after all
             if kept.about(judging["id"]).get("think") and not unread:
-                self._think(kept, judging)
+                way.think_over(kept, judging)
             else:
-                self._judge(kept, judging, stop)
+                way.settle_piece(kept, judging, stop)
             return True
         if (due := row.due(kept)) is not None:
-            self._check_chapter(kept, due, stop)
+            way.settle_chapter(kept, due, stop)
             return True
         if all(p["status"] in ("joined", "dropped") for p in kept.pieces) and not kept.running():
             with self._change(kept.id) as now:
@@ -853,13 +901,18 @@ class Conductor:
             return True
         return False
 
-    def _judge(self, kept: Kept, piece: SwarmPiece, stop: threading.Event) -> None:
+    def opened(self, kept: Kept) -> None:
+        git, top = self._git(kept)
+        with contextlib.suppress(GitError):
+            self._ref(git, top, kept)
+
+    def settle_piece(self, kept: Kept, piece: SwarmPiece, stop: threading.Event) -> None:
         sight = self._sight(kept, stop)
         tries = [t for t in piece["tries"] if row.to_judge(kept, t)]
         seen = [self._look(kept, piece, one, sight) for one in tries]
         good = [one for one in seen if one.why is None]
         if len(good) > 1:
-            ask = self._asking(kept)
+            ask = self.asking(kept)
             order = judge.rank(ask, kept.goal_words(), piece, [one.patch for one in good])
             good = [good[at] for at in order]
         for one in good:
@@ -911,7 +964,7 @@ class Conductor:
         if seen.why is None:
             built = row.built_after(kept, piece)
             found = judge.review(
-                self._asking(kept),
+                self.asking(kept),
                 kept.goal_words(),
                 piece,
                 seen.patch,
@@ -1021,7 +1074,7 @@ class Conductor:
             row.unchecked(now, mine["chapter"])
         self._ref(sight.git, sight.top, self.get(kept.id))
 
-    def _think(self, kept: Kept, piece: SwarmPiece) -> None:
+    def think_over(self, kept: Kept, piece: SwarmPiece) -> None:
         """A piece that failed as often as it may: she reads why, once, and changes the plan or asks."""
         engine = self._reads(kept.space_id)
         git, top = self._git(kept)
@@ -1030,14 +1083,14 @@ class Conductor:
         texts = [
             f"{f}:\n{git.blob(top, there[f][1]).decode('utf-8', 'replace')}" for f in files if f in there
         ]
-        found = replan.ask(self._asking(kept, engine), kept, piece, "\n\n".join(texts))
+        found = replan.ask(self.asking(kept, engine), kept, piece, "\n\n".join(texts))
         with self._change(kept.id) as now:
             mine = row.goes_on(self._goes(now), kept, piece["id"])
             row.change_plan(now, mine, found, self._number("swarm_attempts_max"))
 
     # --- chapters -------------------------------------------------------------------------------------
 
-    def _check_chapter(self, kept: Kept, chapter: str, stop: threading.Event, *, last: bool = False) -> None:
+    def settle_chapter(self, kept: Kept, chapter: str, stop: threading.Event, *, last: bool = False) -> None:
         """The project's whole checks on what a chapter comes to, with those before it and nothing after.
         What they find that was not so before the swarm gets a piece that mends it."""
         sight = self._sight(kept, stop)
@@ -1125,11 +1178,11 @@ class Conductor:
             return True
         return False
 
-    def _hand_over(self, kept: Kept, stop: threading.Event) -> bool:
+    def hand_over(self, kept: Kept, stop: threading.Event) -> bool:
         """Lays what is joined out in chapters, each checked by itself, and files them as finished runs."""
         with_work = row.with_work(kept)
         if (due := next((c for c in with_work if c not in kept.place["checked"]), None)) is not None:
-            self._check_chapter(kept, due, stop, last=True)
+            self.settle_chapter(kept, due, stop, last=True)
             return True
         if self._take_out(kept, self._sight(kept, stop)):
             return True
@@ -1218,10 +1271,7 @@ class Conductor:
         none = not row.with_work(kept)
         with self._change(kept.id) as now:
             self._goes(now)
-            why = row.said_of(now.place["over"] or {})
-            own = said("swarms.over.none" if none else "swarms.over.broken")
-            stopped = why is not None and why.code["code"] in ("swarms.stopped", "swarms.over.answer")
-            row.over(now, "stopped" if stopped else "failed", own if why is None else row.both(why, own))
+            stopped = row.over_empty(now, said("swarms.over.none" if none else "swarms.over.broken"))
             self._goal(now, now.place["was"] if stopped else "failed")
         if none:
             git, top = self._git(kept)
@@ -1254,17 +1304,23 @@ class Conductor:
             else:
                 drops = not joins or (not hand_over and why.code["code"] == "swarms.stopped")
                 row.over(kept, "stopped", why)
-                self._goal(kept, kept.place["was"])
+                self._way(kept).let_go(kept)
         self._cut_off(swarm_id)
         if drops:
-            git, top = self._git(kept)
-            with contextlib.suppress(GitError):
-                git.drop_branch(top, kept.place["branch"], kept.place["head"])
+            self._way(kept).drop(kept)
         if kept.status == "stopped":
             self._forget(swarm_id)
             openwork.announce(self._need(), kept.space_id)
         self._not_before = 0.0
         self._nudge()
+
+    def let_go(self, kept: Kept) -> None:
+        self._goal(kept, kept.place["was"])
+
+    def drop(self, kept: Kept) -> None:
+        git, top = self._git(kept)
+        with contextlib.suppress(GitError):
+            git.drop_branch(top, kept.place["branch"], kept.place["head"])
 
     def _stop_try(self, device: str, try_id: str) -> None:
         try:
@@ -1326,7 +1382,7 @@ class Conductor:
     def _live(self) -> Kept | None:
         return next(iter(self._table().standing()), None) if self._daemon is not None else None
 
-    def _asking(self, kept: Kept, engine: Engine | None = None) -> judge.Ask:
+    def asking(self, kept: Kept, engine: Engine | None = None) -> judge.Ask:
         """One call after another with no tools, its tokens counted into the swarm's."""
         engine = engine or self._reads(kept.space_id)
 

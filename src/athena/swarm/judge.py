@@ -180,7 +180,7 @@ def _parts(patch: str) -> list[str]:
     return [part for part in out if part.strip()]
 
 
-def _asked(goal: str, piece: SwarmPiece, build: SwarmPiece | None = None) -> str:
+def asked(goal: str, piece: SwarmPiece, build: SwarmPiece | None = None) -> str:
     words = f"The whole goal: {goal}\nThis piece: {piece['title']}\nDone when: {piece['done_when']}"
     if build is not None:
         words += f"\nThe tests are for this piece: {build['title']}\nIt is done when: {build['done_when']}"
@@ -188,20 +188,21 @@ def _asked(goal: str, piece: SwarmPiece, build: SwarmPiece | None = None) -> str
     return wrap_untrusted(words, "asked")
 
 
-def _one(ask: Ask, system: str, user: str) -> SwarmReview:
+def verdict(ask: Ask, system: str, user: str) -> tuple[SwarmReview, dict[str, Any]]:
+    """What the other reader answered, and its whole answer for what else was asked in it."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     for _ in range(REPAIRS + 1):
         text = ask(messages, "swarm:review")
         found = first_object(text, "verdict")
         if isinstance(found, dict) and found.get("verdict") in get_args(SwarmVerdict):
             remarks = cut(redact(str(found.get("remarks") or "")), REMARKS_CHARS)
-            return {"verdict": cast("SwarmVerdict", found["verdict"]), "remarks": remarks}
+            return {"verdict": cast("SwarmVerdict", found["verdict"]), "remarks": remarks}, found
         messages = [
             *messages,
             {"role": "assistant", "content": text},
             {"role": "user", "content": "Answer with the one JSON object in the shape asked, only."},
         ]
-    return {"verdict": "unsure", "remarks": ""}
+    return {"verdict": "unsure", "remarks": ""}, {}
 
 
 def review(
@@ -215,10 +216,10 @@ def review(
 ) -> SwarmReview | Said:
     """What the other reader says of a change, read whole; why it cannot be. `build`: what a yardstick's tests
     are for; `wrong`: why they are written anew; `before`: what the last one was sent back for."""
-    asked = _asked(goal, piece, build)
+    told = asked(goal, piece, build)
     if wrong:
         about = "The tests that were there were judged wrong, and these replace them. What was wrong:"
-        asked += f"\n{about}\n{wrap_untrusted(redact(wrong), 'wrong')}"
+        told += f"\n{about}\n{wrap_untrusted(redact(wrong), 'wrong')}"
     parts = _parts(patch)
     if len(parts) > PARTS_MAX:
         return said("swarms.try.too_large")
@@ -227,12 +228,13 @@ def review(
             "The version before this one was sent back. Look first whether what was asked for then is done; "
             "what you find beyond it sends this one back only if it is a fault by that measure. Asked for:"
         )
-        asked += f"\n{about}\n{wrap_untrusted(before, 'remarks')}"
+        told += f"\n{about}\n{wrap_untrusted(before, 'remarks')}"
     system = _TESTS if piece["kind"] == "yardstick" else _BUILD
     found: list[SwarmReview] = []
     for n, part in enumerate(parts, 1):
         of = f"\nThis is part {n} of {len(parts)} of the change; judge this part." if len(parts) > 1 else ""
-        found.append(_one(ask, system, f"{asked}{of}\n{wrap_untrusted(part, 'change')}"))
+        user = f"{told}{of}\n{wrap_untrusted(part, 'change')}"
+        found.append(verdict(ask, system, user)[0])
         if found[-1]["verdict"] == "again":
             break
     worst = next((v for v in ("again", "unsure") if any(r["verdict"] == v for r in found)), None)
@@ -264,7 +266,7 @@ def rank(
     )
     messages = [
         {"role": "system", "content": system},
-        {"role": "user", "content": "\n\n".join([_asked(goal, piece), *shown])},
+        {"role": "user", "content": "\n\n".join([asked(goal, piece), *shown])},
     ]
     found = first_object(ask(messages, "swarm:rank"), "best")
     best = names.get(str(found.get("best")).strip().upper()) if isinstance(found, dict) else None

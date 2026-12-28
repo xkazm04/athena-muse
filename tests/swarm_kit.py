@@ -340,6 +340,13 @@ class SwarmWorld(RunsWorld):
     live through a restart; `looks`: each other event in the middle of a look at work too."""
 
     tables = (*TABLES, "swarms")
+    engine: type[Model] = Model
+    hands: type[Agents] = Agents
+    ways: Sequence[str] = (WAY,)
+
+    def asks(self) -> dict[str, Any]:
+        """What the swarm is drafted for, in the window's words."""
+        return {"goal": "g1"}
 
     def __init__(
         self,
@@ -366,7 +373,7 @@ class SwarmWorld(RunsWorld):
         self.time = 0.0
         self.told: list[str] = []  # what a play let happen
         self.used = 10.0
-        self.model = Model(plan or PLAN, *([thought] if thought else []))
+        self.model = self.engine(plan or PLAN, *([thought] if thought else []))
         self.tried: frozenset[str] = frozenset()  # the trees the project's own check ran on
         self._quiet: dict[Hashable, set[str]] = {}
         super().__init__(
@@ -374,13 +381,14 @@ class SwarmWorld(RunsWorld):
         )
         self._params(swarm_workers=workers, swarm_tries=3)
         swarms = self.daemon.swarms
-        self.id = swarms.draft(self.space, {"goal": "g1"})["id"]
+        asked = self.asks()
+        self.id = swarms.draft(self.space, asked)["id"]
         drafted = swarms.get(self.id)
         assert drafted.status == "to_sign", drafted.body.get("reason")
         swarms.change(
             self.id,
             {
-                "test_with": [WAY],
+                "test_with": list(self.ways),
                 "devices": [PEER] if away else [],
                 "limits": {
                     **drafted.body["limits"],
@@ -404,7 +412,7 @@ class SwarmWorld(RunsWorld):
         super()._stand_in(patch)
         git = self.git
         self.bench = Bench(git.files)
-        self.here, self.there = (Agents(git.commit_elsewhere, self.bench) for _ in range(2))
+        self.here, self.there = (self.hands(git.commit_elsewhere, self.bench) for _ in range(2))
         self.there.free = 1
         tools = Tools(self.here, self.bench, lambda peer: self.there)
         devices = [{"id": PEER, "name": "Laptop", "ready": True, "workers": 1, "chosen": True}]
@@ -621,6 +629,7 @@ class SwarmWorld(RunsWorld):
         if (
             live
             and known
+            and "branch" in kept.place  # a question has none
             and self.git.refs.get(kept.place["branch"], kept.place["base"]) != kept.place["head"]
         ):
             raise Broken(BRANCH, "it stands somewhere else")
@@ -714,7 +723,7 @@ class SwarmWorld(RunsWorld):
     def met(self) -> Iterable[str]:
         kept, met = self.swarm(), set(self.now.met)
         tries = [(p, t) for p in kept.pieces for t in p["tries"]]
-        handed = [c for c in kept.body["chapters"] if "run" in c]
+        handed = [c for c in kept.body["chapters"] if "run" in c or "findings" in c]
         situations = {
             SIDE_BY_SIDE: len(kept.running()) > 1,
             SENT_BACK: any(t["status"] == "failed" for _, t in tries),
@@ -795,9 +804,11 @@ def _sorted(value: Any) -> Any:
 
 
 @contextlib.contextmanager
-def swarm_world(folder: Path, patch: pytest.MonkeyPatch, **more: Any) -> Iterator[SwarmWorld]:
+def swarm_world(
+    folder: Path, patch: pytest.MonkeyPatch, world: type[SwarmWorld] = SwarmWorld, **more: Any
+) -> Iterator[SwarmWorld]:
     with patch.context() as own:
-        made = SwarmWorld(folder, own, **more)
+        made = world(folder, own, **more)
         try:
             yield made
         finally:

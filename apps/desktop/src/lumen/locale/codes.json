@@ -2988,6 +2988,60 @@
       "what"
     ]
   },
+  "pages.answered": {
+    "en": "the site answered {status}",
+    "slots": [
+      "status"
+    ]
+  },
+  "pages.enough": {
+    "en": "{most} pages were read already",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.large": {
+    "en": "it is larger than {most} bytes",
+    "slots": [
+      "most"
+    ]
+  },
+  "pages.no_address": {
+    "en": "there is no address",
+    "slots": []
+  },
+  "pages.no_page": {
+    "en": "it is not a page ({kind})",
+    "slots": [
+      "kind"
+    ]
+  },
+  "pages.not_public": {
+    "en": "its host is not a public address",
+    "slots": []
+  },
+  "pages.redirects": {
+    "en": "it redirected too many times",
+    "slots": []
+  },
+  "pages.robots": {
+    "en": "its robots.txt does not let this app read it",
+    "slots": []
+  },
+  "pages.scheme": {
+    "en": "only http and https addresses are read",
+    "slots": []
+  },
+  "pages.signs_in": {
+    "en": "an address that signs in is not read",
+    "slots": []
+  },
+  "pages.unreached": {
+    "en": "it could not be reached ({why})",
+    "slots": [
+      "why"
+    ]
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []
@@ -4228,7 +4282,7 @@
     "slots": []
   },
   "sandbox.no_questions": {
-    "en": "Agents do not look up questions here yet.",
+    "en": "A question is looked up in an empty folder, never in a project's.",
     "slots": []
   },
   "sandbox.no_room": {
@@ -4580,6 +4634,69 @@
     "en": "The plan changed since you read it. Look at it again before you sign.",
     "slots": []
   },
+  "swarms.claim.long": {
+    "en": "Not kept, because it is longer than {high} characters: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high"
+    ]
+  },
+  "swarms.claim.more": {
+    "en": {
+      "one": "One more is not kept.",
+      "other": "{n} more are not kept."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "swarms.claim.no_page": {
+    "en": "Not kept, because {url} could not be read ({why}): \"{claim}\"",
+    "slots": [
+      "claim",
+      "url",
+      "why"
+    ]
+  },
+  "swarms.claim.none": {
+    "en": "It found nothing it could show.",
+    "slots": []
+  },
+  "swarms.claim.not_carried": {
+    "en": "Not kept, because the quoted words do not say it: \"{claim}\"",
+    "slots": [
+      "claim"
+    ]
+  },
+  "swarms.claim.not_kept": {
+    "en": "Not kept: \"{claim}\" {why}",
+    "slots": [
+      "claim",
+      "why"
+    ]
+  },
+  "swarms.claim.not_public": {
+    "en": "Not kept, because {url} is not a public address: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.not_there": {
+    "en": "Not kept, because the words it quotes are not on {url}: \"{claim}\"",
+    "slots": [
+      "claim",
+      "url"
+    ]
+  },
+  "swarms.claim.quote": {
+    "en": "Not kept, because the words it quotes are not {low} to {high} characters long: \"{claim}\"",
+    "slots": [
+      "claim",
+      "high",
+      "low"
+    ]
+  },
   "swarms.closed": {
     "en": "This project is closed.",
     "slots": []
@@ -4655,7 +4772,7 @@
     ]
   },
   "swarms.no_research": {
-    "en": "A swarm works on a goal of a project with a folder. Questions come later.",
+    "en": "With a folder, a swarm works on a goal of the roadmap, never a question.",
     "slots": []
   },
   "swarms.no_room": {
@@ -4690,6 +4807,10 @@
       "n"
     ]
   },
+  "swarms.over.no_answer": {
+    "en": "Nothing was found that stands on a public page, so there is nothing to keep.",
+    "slots": []
+  },
   "swarms.over.none": {
     "en": "No piece was finished, so there is nothing to hand over.",
     "slots": []
@@ -4712,8 +4833,18 @@
       "n"
     ]
   },
+  "swarms.over.unanswered": {
+    "en": "Without an answer: {names}.",
+    "slots": [
+      "names"
+    ]
+  },
   "swarms.piece.left_out": {
     "en": "You left it out.",
+    "slots": []
+  },
+  "swarms.piece.narrower": {
+    "en": "Narrower questions took its place.",
     "slots": []
   },
   "swarms.piece.not_reached": {
@@ -4774,6 +4905,12 @@
     "en": "Each chapter needs a title.",
     "slots": []
   },
+  "swarms.plan.chapter_unasked": {
+    "en": "Nothing is asked in the chapter \"{chapter}\".",
+    "slots": [
+      "chapter"
+    ]
+  },
   "swarms.plan.chapters": {
     "en": "A plan has {low} to {high} chapters.",
     "slots": [
@@ -4803,6 +4940,20 @@
       "high"
     ]
   },
+  "swarms.plan.question_long": {
+    "en": "\"{piece}\" is too long. A question has at most {high} characters, and when it is answered {done}.",
+    "slots": [
+      "done",
+      "high",
+      "piece"
+    ]
+  },
+  "swarms.plan.question_only": {
+    "en": "\"{piece}\" has to be a question that names no files and waits for nothing.",
+    "slots": [
+      "piece"
+    ]
+  },
   "swarms.plan.round": {
     "en": "Some pieces wait for each other, so none of them could start.",
     "slots": []
@@ -4822,6 +4973,12 @@
     "slots": [
       "line",
       "pct"
+    ]
+  },
+  "swarms.question_words": {
+    "en": "Write your question in at most {high} characters.",
+    "slots": [
+      "high"
     ]
   },
   "swarms.run_works": {
