@@ -208,12 +208,10 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
     return (ledger?.rows ?? []).filter((r) => engines.has(r.engine)).map((r) => Date.parse(r.ts)).filter((at) => at > axis.from && at <= now);
   }, [ledger, ways, axis.from, now]);
   const start = Math.min(axis.left, names.from);
+  const across = Math.max(axis.right, names.from + names.wide) - start;
   return (
     <section className="lm-monitoring__half" data-half={half} aria-labelledby={`${id}-title`}>
-      <header className="lm-monitoring__halfname" style={{ insetInlineStart: start, inlineSize: Math.max(axis.right, names.from + names.wide) - start, insetBlockStart: ly + CALLS }}>
-        <h2 id={`${id}-title`}>{t(`monitoring.half.${half}`)}</h2>
-        {ways.length ? <Sum half={half} ways={ways} now={now} /> : null}
-      </header>
+      <HalfName id={`${id}-title`} half={half} ways={ways} now={now} fit={`${across} ${grown} ${fonts}`} style={{ insetInlineStart: start, inlineSize: across, insetBlockStart: ly + CALLS }} />
       {ways.length ? (
         <>
           <svg className="lm-monitoring__time" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -229,7 +227,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
           </svg>
           <ul ref={list} className="lm-monitoring__lanelist" aria-label={t(`monitoring.half.${half}`)}>
             {shown.map((way, i) => (
-              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: Math.max(axis.right, names.from + names.wide) - start + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
+              <Row key={way.id} way={way} scale={scale} now={now} i={i} last={i > 0 && i === shown.length - 1} tight={tight[i]!} shared={called.indexOf(calledOf(way)) !== called.lastIndexOf(calledOf(way))} style={{ insetInlineStart: start - 12, inlineSize: across + 24, insetBlockStart: tops[i]!, blockSize: highs[i]! }} names={{ from: names.from - start + 12, wide: names.wide }} />
             ))}
           </ul>
           <Days scale={scale} axis={axis} grown={grown} under={under + 6} />
@@ -240,7 +238,7 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
           ) : null}
         </>
       ) : (
-        <p className="lm-monitoring__invite" style={{ insetInlineStart: start, inlineSize: Math.max(axis.right, names.from + names.wide) - start, insetBlockStart: top + 10 }}>
+        <p className="lm-monitoring__invite" style={{ insetInlineStart: start, inlineSize: across, insetBlockStart: top + 10 }}>
           <span>{t(`monitoring.half.${half}.empty`)}</span>
           <a className="lm-monitoring__link" data-yours="" href="#settings/engine">
             {t(`monitoring.half.${half}.add`)}
@@ -251,13 +249,32 @@ function Half({ half, ways, scale, now, mirror, w, h, grown, ly, top, bottom, ax
   );
 }
 
+/** What a half is called, and its one sum. Where there is no room for all of that, the sum leaves out what the month will
+ *  come to: each lane still tells it. `fit`: what the room depends on. */
+function HalfName({ id, half, ways, now, fit, style }: { id: string; half: HalfKey; ways: UsageWay[]; now: number; fit: string; style: CSSProperties }) {
+  const ref = useRef<HTMLElement>(null);
+  const [brief, setBrief] = useState(false);
+  const bill = billWord(billOf(ways));
+  useLayoutEffect(() => setBrief(false), [fit, bill]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !brief && el.scrollWidth > el.clientWidth + 1) setBrief(true);
+  }, [brief, fit, bill]);
+  return (
+    <header ref={ref} className="lm-monitoring__halfname" style={style}>
+      <h2 id={id}>{t(`monitoring.half.${half}`)}</h2>
+      {ways.length ? <Sum half={half} ways={ways} now={now} brief={brief} /> : null}
+    </header>
+  );
+}
+
 /** The one sum of a half; it leads to where the money went. */
-function Sum({ half, ways, now }: { half: HalfKey; ways: UsageWay[]; now: number }) {
+function Sum({ half, ways, now, brief }: { half: HalfKey; ways: UsageWay[]; now: number; brief: boolean }) {
   const ledger = useWatch((s) => s.ledger);
   if (half === "key")
     return (
       <Door to={{ kind: "went", of: "billed" }} door="went:key" className="lm-monitoring__link">
-        {billWord(billOf(ways))}
+        {billWord({ ...billOf(ways), ...(brief ? { ahead: null } : {}) })}
       </Door>
     );
   if (!ledger) return null;
@@ -288,7 +305,7 @@ function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps
   // the figure is of the limit that is drawn, which is not always the one that ends first
   const { figure, of } = share ? { figure: shareWord(1 - share.used), of: t("monitoring.left") } : figureOf(way, now);
   const [need, tell] = [needWord(way, now), tellOf(way, now)];
-  const tells = <Devices way={way} shared={shared} />;
+  const tells = <Devices way={way} shared={shared} tight={tight} />;
   const needed = need ? <span className="lm-monitoring__need">{need}</span> : null;
   return (
     <li data-room={way.room} data-lit={lit(way) ? "" : undefined} data-idle={idle(way, now) ? "" : undefined} style={{ ...style, "--lm-i": i } as CSSProperties}>
@@ -322,12 +339,12 @@ function Row({ way, scale, now, i, last, tight, shared, style, names }: RowProps
 }
 
 /** The devices at work on it now. One of another computer says whose it is, also when nobody uses it, and so does one of
- *  this computer that has a namesake. */
-function Devices({ way, shared }: { way: UsageWay; shared: boolean }) {
+ *  this computer that has a namesake. In one line there is room for the idle one only where it tells two apart. */
+function Devices({ way, shared, tight }: { way: UsageWay; shared: boolean; tight: boolean }) {
   const at = way.on.filter((o) => o.online && o.in_use);
   const here = hereOn(way);
   const on = at.length ? at : here ? (shared ? [here] : []) : way.on.slice(0, 1);
-  if (!on.length) return null;
+  if (!on.length || (tight && !shared && !at.length)) return null;
   return (
     <strong>
       <i className="lm-monitoring__dot" data-lit={at.length ? "" : undefined} />
@@ -336,13 +353,15 @@ function Devices({ way, shared }: { way: UsageWay; shared: boolean }) {
   );
 }
 
-/** Px a day wants to have its name under the lanes. Arabic has no short names of months. */
-const NAMED = { en: 58, ar: 76 };
+/** Px a day wants to have its name under the lanes. */
+const NAMED = 58;
 
 function Days({ scale, axis, grown, under }: { scale: ScaleKey; axis: Axis; grown: number; under: number }) {
-  const day = scale === "day" ? dateFormat({ hour: "numeric" }) : dateFormat({ day: "numeric", month: "short" });
+  // Arabic has no short names of months
+  const month = useLocale() === "ar" ? "numeric" : "short";
+  const day = scale === "day" ? dateFormat({ hour: "numeric" }) : dateFormat({ day: "numeric", month });
   const night = dateFormat({ weekday: "short" });
-  const room = NAMED[useLocale()] * grown;
+  const room = NAMED * grown;
   return (
     <ol className="lm-monitoring__days" aria-hidden="true" style={{ insetBlockStart: under }}>
       {namedOf(scale, axis, room).map((at) => {
