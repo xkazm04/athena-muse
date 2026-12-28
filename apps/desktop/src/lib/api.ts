@@ -478,6 +478,9 @@ export const fileRead = (id: string, fileId: string, from: { at?: string; start?
 /** Reads a file, or reads again one that could not be read whole. */
 export const readFileAgain = (id: string, fileId: string) =>
   request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }));
+/** How a file writes its days with slashes, by the person's word: the day first or the month. */
+export const setFileDays = (id: string, fileId: string, days: "day_first" | "month_first") =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }) + query({ days }));
 /** What she may read in this project by a signed card (ADR NEXT-in), and taking one of them back. */
 export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
 export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>

@@ -7136,6 +7136,20 @@ export interface FileItem {
   unread?: string;
   /** the same, a sentence each */
   unread_code?: Phrase[];
+  /** the card that waits for a yes before an engine looks at its pictures */
+  ask?: string;
+  /** only when a day in it can be read in two ways */
+  days?: FileDays;
+}
+
+/**
+ * How the days written with slashes in a file are read: by the person's word, by another day of the same
+ * file, or not yet (`ask`). The day itself always stays as it is printed.
+ */
+export interface FileDays {
+  order: "ask" | "day_first" | "month_first";
+  /** the first that can be read in two ways: "05/06/2026" */
+  shown: string;
 }
 
 /** Where a part stands in its file, as a window words it. A place names what its kind of file has. */
@@ -7166,6 +7180,8 @@ export interface FilePart {
   at: string;
   place: FilePlace;
   text: string;
+  /** what a second reading of the picture has for this line, where it differs */
+  other?: string;
   /** a table's line: the column and the words of each */
   cells?: string[][];
 }

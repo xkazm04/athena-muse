@@ -259,6 +259,10 @@ def sign(daemon: Daemon, card: Card) -> str:
             "signed = excluded.signed, gone = NULL",
             (space_id, source.kind, source.ref, source.name, now_iso()),
         )
+    if source.kind == "picture":
+        from athena.intake import reading
+
+        reading.agreed(daemon, space_id)
     return said("reads.done", what=source.name).text
 
 

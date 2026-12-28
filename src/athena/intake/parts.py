@@ -22,6 +22,8 @@ PARTS_MAX = 1_000_000
 UNPACKED_MAX = 600_000_000
 #: Characters of one part; a longer line is cut into several at the same place.
 PART_MAX = 8000
+#: Pictures of one file that are looked at, each a call of its own; the rest are named.
+PICTURES_MAX = 20
 #: How many places one sentence about the unread names; the rest are counted.
 NAMED_MAX = 8
 
@@ -51,6 +53,7 @@ class Sink:
         self.folder = folder  # this reading's own, where an attachment or a picture is put
         self._within: list[str] = []  # the attachment being read, the outermost first
         self._prefix = ""
+        self.pictures = 0
         self.chars = 0
         self.parts = 0
 
@@ -82,11 +85,19 @@ class Sink:
         else:
             self._line("unread", {"code": code, "values": values})
 
-    def picture(self, at: str, place: dict[str, Any], name: str) -> None:
-        """A page or a picture without text of its own, kept as `name` for an engine to look at."""
+    def room(self) -> bool:
+        """Whether one more picture of this file is looked at."""
+        return self.pictures < PICTURES_MAX
+
+    def picture(self, at: str, place: dict[str, Any], data: bytes, mime: str) -> None:
+        """A page or a picture without text of its own, kept for an engine to look at. `at` begins the names
+        of its lines."""
+        self.pictures += 1
+        name = f"look{self.pictures}"
+        (self.folder / name).write_bytes(data)
         if self._within:
             place = {**place, "within": list(self._within)}
-        self._line("picture", {"at": self._prefix + at, "place": place, "name": name})
+        self._line("picture", {"at": self._prefix + at, "place": place, "name": name, "mime": mime})
 
     @contextmanager
     def inside(self, prefix: str, name: str) -> Iterator[None]:

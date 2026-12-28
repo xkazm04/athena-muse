@@ -32,7 +32,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def read(request: Request) -> Response:
         space_id, file_id = there(request), str(request.path_params["file_id"])
         if request.method == "POST":
-            return JSONResponse(await run_in_threadpool(again, space_id, file_id))
+            days = request.query_params.get("days")
+            return JSONResponse(await run_in_threadpool(again, space_id, file_id, days))
         asked = request.query_params
         start, limit = number(asked.get("start"), 0), number(asked.get("limit"), reading.SHOWN_MAX)
         found = await run_in_threadpool(
@@ -40,9 +41,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         )
         return JSONResponse(found)
 
-    def again(space_id: str, file_id: str) -> FileItem:
+    def again(space_id: str, file_id: str, days: str | None) -> FileItem:
         admission.admit(daemon, space_id, "nothing is read for it")
-        return reading.begin(daemon, space_id, daemon.files.get(space_id, file_id))
+        if days is not None:
+            return reading.order_days(daemon, space_id, file_id, days)
+        item = daemon.files.get(space_id, file_id)
+        reading.ask_again(daemon, space_id, item)
+        return reading.begin(daemon, space_id, item)
 
     return [
         Route(ROUTES["space_reads"], reads, methods=["GET", "DELETE"]),

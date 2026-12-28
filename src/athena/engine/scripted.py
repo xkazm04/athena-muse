@@ -531,6 +531,15 @@ class ScriptedEngine:
     def probe(self) -> Probe:
         return {"ok": True, "model": "scripted", "latency_ms": 0}
 
+    def see(self, picture: bytes, mime: str, system: str, words: str) -> Iterator[TextDelta | Usage]:
+        """The words an invented picture carries in itself (a PNG's `says`), or one line that says it is
+        simulated. It looks at nothing."""
+        head, carried, rest = picture.partition(b"iTXtsays\0\0\0\0\0")
+        size = int.from_bytes(head[-4:], "big") - 9  # the length of what follows "says" and its five marks
+        text = rest[:size].decode("utf-8", "replace") if carried else "Picture: a simulated reading"
+        yield TextDelta(text)
+        yield Usage(input_tokens=1600, output_tokens=_words(text))
+
     def threads_for(self, sentence: str) -> bool:
         """Whether a need begun with these words is answered in threads (ADR NEXT-e): only where a play
         of them was captured on a real model."""

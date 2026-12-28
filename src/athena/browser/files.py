@@ -26,6 +26,12 @@ NAME_MAX = 120
 #: Media types a platform's table may not know (Windows' has no .webp), read before it.
 KNOWN_MIME = {".webp": "image/webp", ".avif": "image/avif"}
 
+#: A file's row, and the card that asks about its pictures while it still waits.
+_ROWS = (
+    "SELECT files.*, (SELECT id FROM cards WHERE cards.id = files.ask AND cards.state = 'waiting') AS asking "
+    "FROM files "
+)
+
 log = logging.getLogger(__name__)
 
 
@@ -52,6 +58,10 @@ def _item(r: object) -> FileItem:
     if row["unread"]:
         item["unread_code"] = json.loads(row["unread"])
         item["unread"] = " ".join(english(p) for p in item["unread_code"])
+    if row["asking"]:
+        item["ask"] = row["asking"]
+    if row["days"]:
+        item["days"] = json.loads(row["days"])
     return item
 
 
@@ -111,7 +121,7 @@ class Files:
         else:
             root.mkdir(parents=True, exist_ok=True)
             shutil.move(str(source), target)
-        found = self._store.query("SELECT * FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha))
+        found = self._store.query(_ROWS + "WHERE space_id = ? AND sha256 = ?", (space_id, sha))
         if found:
             return _item(found[0])
         clean = _clean_name(name)
@@ -135,16 +145,14 @@ class Files:
         return item
 
     def get(self, space_id: str, file_id: str) -> FileItem:
-        rows = self._store.query("SELECT * FROM files WHERE id = ? AND space_id = ?", (file_id, space_id))
+        rows = self._store.query(_ROWS + "WHERE id = ? AND space_id = ?", (file_id, space_id))
         if not rows:
             raise ApiError("unknown_ref", "there is no such file in this project")
         return _item(rows[0])
 
     def unshared(self, space_id: str) -> list[FileItem]:
         """The files a shared project has not considered sending yet, in the order kept (ADR 0070)."""
-        rows = self._store.query(
-            "SELECT * FROM files WHERE space_id = ? AND shared IS NULL ORDER BY rowid", (space_id,)
-        )
+        rows = self._store.query(_ROWS + "WHERE space_id = ? AND shared IS NULL ORDER BY rowid", (space_id,))
         return [_item(r) for r in rows]
 
     def considered(self, file_id: str) -> None:
@@ -157,7 +165,7 @@ class Files:
         return root / item["sha256"]
 
     def list(self, space_id: str) -> list[FileItem]:
-        rows = self._store.query("SELECT * FROM files WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
+        rows = self._store.query(_ROWS + "WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
         return [_item(r) for r in rows]
 
     def remove(self, space_id: str, file_id: str) -> FileItem:

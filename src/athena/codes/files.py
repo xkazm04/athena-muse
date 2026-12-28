@@ -22,6 +22,26 @@ CODES: dict[str, Entry] = {
     "files.unread.empty": "There are no words in it.",
     "files.unread.gone": "The file is no longer on this computer.",
     "files.unread.picture": "It is a picture, and she has not looked at it.",
+    "files.unread.picture_kind": (
+        "She cannot look at this kind of picture. Save it as a JPEG or a PNG and bring that."
+    ),
+    "files.unread.picture_large": "This picture is too large to look at. Save it smaller and bring that.",
+    "files.unread.asks": (
+        "{n} picture in it waits for your yes before {engine} looks at it.",
+        "{n} pictures in it wait for your yes before {engine} looks at them.",
+    ),
+    "files.unread.no_eyes": (
+        "{engine} cannot look at pictures here. Claude can: choose it and read the file again."
+    ),
+    "files.unread.look_failed": "Its pictures were not looked at: {why}",
+    "files.unread.smudged": (
+        "{n} line on its pictures has a word that could not be read.",
+        "{n} lines on its pictures have a word that could not be read.",
+    ),
+    "files.unread.differs": (
+        "She read {n} line twice and it came out differently: look at the paper.",
+        "She read {n} lines twice and they came out differently: look at the paper.",
+    ),
     "files.unread.pictures": (
         "{n} picture in it was not looked at.",
         "{n} pictures in it were not looked at.",

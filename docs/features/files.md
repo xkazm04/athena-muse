@@ -22,6 +22,21 @@
 - `scripts/files_time.py` measures it. With the computer fully busy (2026-12-28, 7 runs each, median): 100 pages 2.0 s, a table
   of 20,000 lines and 6 columns 2.6 s, the same as .csv 1.5 s, one line of text 0.3 s.
 
+## Photos and scans
+
+- A photo (JPEG, PNG, WebP, GIF), or a page of a PDF without words of its own, is read by the engine the project runs on, once
+  a card was signed: one for a project and an engine. Until then the file says how many of its pictures wait, and
+  signing reads them. Up to 20 pictures a file; the rest are named by their pages.
+- What is sent: the picture alone, upright, grey and at most 1,568 pixels long when it had to be drawn anew. What the
+  camera wrote beside a photo (where and when it was taken) is taken off a JPEG first. The call is on the ledger as `reading_file` and held to the limits before.
+- `Engine.see` is an optional ability like `search`: Claude Code and the Claude API have it, the scripted engine reads what an
+  invented picture carries. Any other says so. **Neither real engine has been asked yet**; the forms are held by tests.
+- Pictures inside a Word file or beside the words of a page (a logo, a chart) are counted and not looked at.
+- **Read twice** (`intake.look.READ_TWICE`) is built and off. `scripts/papers_twice.py --engine claude_code` measures on twenty
+  invented papers what a second reading finds and what it costs.
+- **A day written 05/06/2026 stays as it is printed.** When another day in the file settles the order (25/06/2026) the file
+  says so (`FileItem.days`); else the person is asked once, and a call is told to copy it as printed.
+
 ## What was not signed is not read
 
 - Every place that reads for a project asks `admission.may_read(daemon, space_id, Source(kind, ref))` at the moment it

@@ -58,8 +58,13 @@ def any_file(path: Path, name: str, out: Sink, depth: int = 0) -> None:
             office.read(f, out)
     elif head.startswith(_OLD_OFFICE):
         raise Unreadable(_old(path))
-    elif is_picture(head):
-        raise Unreadable("files.unread.picture")
+    elif kind := is_picture(head):
+        if not out.room():
+            raise Unreadable("files.unread.picture")
+        from athena.intake import draw
+
+        data, mime = draw.photo(path, kind)
+        out.picture("i", {}, data, mime)
     elif head.startswith(b"{\\rtf"):
         raise Unreadable("files.unread.save_as")
     elif _is_mail(head, suffix):

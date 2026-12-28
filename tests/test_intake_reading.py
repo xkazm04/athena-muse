@@ -28,6 +28,11 @@ def disk(tmp_path: Path) -> Iterator[Daemon]:
     daemon.store.close()
 
 
+@pytest.fixture(autouse=True)
+def _scripted(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ATHENA_ENGINE", "scripted")
+
+
 @pytest.fixture
 def space(disk: Daemon) -> str:
     return disk.spaces.create({"name": "Exams"})["id"]
@@ -161,7 +166,7 @@ OLD = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(600)
         ),
         ("many.zip", kit.zipped({"a.txt": "x"}), "archive"),
         ("sound.mp3", bytes(range(256)) * 9, "kind"),
-        ("photo.png", kit.png(), "picture"),
+        ("photo.bmp", b"BM" + bytes(60), "picture_kind"),
         ("empty.docx", kit.docx(""), "empty"),
     ],
 )
@@ -171,12 +176,13 @@ def test_what_cannot_be_read_says_why(disk: Daemon, space: str, name: str, data:
     assert item["unread"][0].isupper()  # a sentence for a person
 
 
-def test_pages_that_are_pictures_are_named_by_number(disk: Daemon, space: str) -> None:
-    scan = (20, 28, b"\x90" * 560)
-    data = kit.pdf([["Words of the first page"], [], [], ["and the fourth"]], scans={2: scan, 3: scan})
+def test_pages_that_are_pictures_past_the_limit_are_named_by_number(disk: Daemon, space: str) -> None:
+    pages = {n: kit.SCAN for n in range(2, parts.PICTURES_MAX + 4)}
+    data = kit.pdf([["Words of the first page"], *([[]] * len(pages)), ["and the last"]], scans=pages)
     item, found = read(disk, space, "half.pdf", data)
-    assert item["reading"] == "partly" and set(by_place(found)) == {"p1.1", "p4.1"}
-    assert item["unread_code"] == [{"code": "files.unread.scans", "values": {"n": 2, "pages": ["2-3"]}}]
+    assert item["reading"] == "partly" and set(by_place(found)) == {"p1.1", f"p{len(pages) + 2}.1"}
+    assert unread(item) == ["asks", "scans"]
+    assert item["unread_code"][1]["values"] == {"n": 2, "pages": ["22-23"]}
 
 
 # --- one that would fill the computer ---------------------------------------------------------------------

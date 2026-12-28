@@ -13,6 +13,7 @@ from typing import Any
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
 
+from athena.intake import draw
 from athena.intake.parts import NAMED_MAX, PAGES_MAX, Sink, Unreadable
 
 #: A page with fewer letters than this and a picture on it is a scan with a line of the scanner's on it.
@@ -77,7 +78,7 @@ def read(path: Path, out: Sink) -> None:
     try:
         pages = len(doc)
         broken: list[int] = []
-        looked: list[int] = []  # pages that are a picture of a page
+        looked: list[int] = []  # pages that are a picture, past those that are looked at
         pictures = 0
         for i in range(min(pages, PAGES_MAX)):
             n = i + 1
@@ -91,12 +92,14 @@ def read(path: Path, out: Sink) -> None:
                 continue
             written = _written_on(page, n, out)
             words = sum(1 for c in text if not c.isspace())
-            if _garbled(text) or (words < WORDS_MIN and large):
-                looked.append(n)
+            scan = _garbled(text) or (words < WORDS_MIN and large > 0)
+            if scan or (not words and not written and _drawn(page)):
+                if out.room():
+                    out.picture(f"p{n}.i", {"page": n}, draw.page(page), "image/png")
+                else:
+                    looked.append(n)
             else:
                 pictures += large
-                if not words and not written and _drawn(page):
-                    looked.append(n)
             if not _garbled(text):
                 lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
                 for m, line in enumerate((x for x in lines if x.strip()), 1):

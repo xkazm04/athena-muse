@@ -16,14 +16,21 @@ import sqlite3
 import sys
 import threading
 from collections import deque
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from athena import admission, clock
+from athena import engine as engine_mod
 from athena.browser.files import space_dir
 from athena.codes import phrase
 from athena.contracts import FileItem, FilePart, FileRead, Phrase
+from athena.engine import Engine, EngineError
 from athena.errors import ApiError
+from athena.intake import look
+from athena.intake.compare import Days, DaysSeen
+from athena.intake.parts import PART_MAX
+from athena.keys import KeyStore
 from athena.runs.process import Program, watched
 
 if TYPE_CHECKING:
@@ -42,6 +49,14 @@ _WORKER = Path(__file__).with_name("worker.py")
 _CELL = re.compile(r"(.*s\d+!)[A-Z]{1,3}(\d+)\Z")
 
 log = logging.getLogger(__name__)
+
+
+#: What a call is told of days with slashes, after the fence: it is Athena's word and not the file's.
+_DAYS_SAID = {
+    "ask": "\nDays with slashes in this file can be read in two ways. Copy them as printed, and ask.",
+    "day_first": "\nDays with slashes in this file have the day first.",
+    "month_first": "\nDays with slashes in this file have the month first.",
+}
 
 
 class Told(NamedTuple):
@@ -111,7 +126,7 @@ class Desk:
             except Exception:  # one file never keeps the others from being read
                 log.exception("intake: %s could not be read", file_id)
                 with contextlib.suppress(sqlite3.Error):
-                    _settle(daemon, space_id, file_id, 0, [phrase("files.unread.ended")])
+                    _settle(daemon, space_id, file_id, _Made(0, [phrase("files.unread.ended")]))
 
 
 def begin(daemon: Daemon, space_id: str, item: FileItem) -> FileItem:
@@ -149,7 +164,7 @@ def _read(daemon: Daemon, space_id: str, file_id: str, stop: threading.Event) ->
         return  # the project was closed since: it waits there
     source, target = daemon.files.path(item), _kept(daemon, space_id, file_id)
     if not source.is_file():
-        _settle(daemon, space_id, file_id, 0, [phrase("files.unread.gone")])
+        _settle(daemon, space_id, file_id, _Made(0, [phrase("files.unread.gone")]))
         return
     folder = target.with_suffix(".part")
     folder.mkdir(parents=True, exist_ok=True)
@@ -157,10 +172,12 @@ def _read(daemon: Daemon, space_id: str, file_id: str, stop: threading.Event) ->
         why = _run(item, source, folder, stop)
         if stop.is_set():
             return  # left out, or the app is closing: it waits
-        total, unread = _sorted(folder / "parts.jsonl", target, why)
+        made = _sorted(folder / "parts.jsonl", target, why, _Looking(daemon, space_id, folder, stop))
+        if stop.is_set():
+            return
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    _settle(daemon, space_id, file_id, total, unread)
+    _settle(daemon, space_id, file_id, made)
 
 
 def _run(item: FileItem, source: Path, folder: Path, stop: threading.Event) -> str:
@@ -183,31 +200,103 @@ def _run(item: FileItem, source: Path, folder: Path, stop: threading.Event) -> s
     return watch.why or ""
 
 
-def _sorted(found: Path, target: Path, why: str) -> tuple[int, list[Phrase]]:
-    """The parts into their place, and what could not be read as phrases. A line cut off where the reader
-    was ended is left out."""
+class _Made(NamedTuple):
+    """What came of reading one file."""
+
+    total: int
+    unread: list[Phrase]
+    ask: str = ""
+    days: Days | None = None
+
+
+class _Looking:
+    """The pictures of one file, looked at in the order they stand in it. The first that cannot be ends the
+    looking: the next would fail the same way."""
+
+    def __init__(self, daemon: Daemon, space_id: str, folder: Path, stop: threading.Event) -> None:
+        self._daemon, self._space, self._folder, self._stop = daemon, space_id, folder, stop
+        self._engine: Engine | None = None
+        self.count = 0  # how many the file has, known before the first is looked at
+        self.ask = ""
+        self._ended: Phrase | None = None
+        self._smudged = self._differs = 0
+
+    def lines(self, found: dict[str, Any]) -> Iterator[FilePart]:
+        if self._ended is not None or self._stop.is_set():
+            return
+        try:
+            if self._engine is None:
+                self._engine = look.ready(self._daemon, self._space, self.count)
+            picture = (self._folder / found["name"]).read_bytes()
+            seen = look.look(self._daemon, self._engine, self._space, picture, found["mime"], self._stop)
+        except look.NotLooked as e:
+            self._ended, self.ask = e.why, e.ask
+            return
+        except EngineError as e:
+            self._ended = look.failed(e)
+            return
+        for n, line in enumerate(seen.lines):
+            self._smudged += look.SMUDGE in line
+            part: dict[str, Any] = {"at": f"{found['at']}{n + 1}", "place": {**found["place"], "line": n + 1}}
+            part["text"] = line[:PART_MAX]
+            if n in seen.other:
+                self._differs += 1
+                part["other"] = seen.other[n][:PART_MAX]
+            yield cast("FilePart", part)
+
+    def said(self) -> list[Phrase]:
+        out = [self._ended] if self._ended is not None else []
+        if self._smudged:
+            out.append(phrase("files.unread.smudged", n=self._smudged))
+        if self._differs:
+            out.append(phrase("files.unread.differs", n=self._differs))
+        return out
+
+
+def _found(path: Path) -> Iterator[tuple[str, Any, str]]:
+    """What the reader wrote: the kind, the value, and the value as it was written. A line cut off where the
+    reader was ended is left out."""
+    if not path.is_file():
+        return
+    with path.open(encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.endswith("}\n"):
+                kind, _, value = line[2:-2].partition('":')
+                yield kind, json.loads(value), value
+
+
+def _sorted(found: Path, target: Path, why: str, looking: _Looking) -> _Made:
+    """The parts into their place, the pictures looked at where they stand, and what could not be read as
+    phrases."""
     total, whole = 0, False
     unread: list[Phrase] = []
+    days = DaysSeen()
+    looking.count = sum(1 for kind, _, _ in _found(found) if kind == "picture")
     fresh = target.with_suffix(".new")
     with fresh.open("w", encoding="utf-8", newline="\n") as out:
-        if found.is_file():
-            with found.open(encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    if line.startswith('{"part":') and line.endswith("}\n"):
-                        out.write(line[8:-2] + "\n")
-                        total += 1
-                    elif line.startswith('{"unread":') and line.endswith("}\n"):
-                        unread.append(_worded(json.loads(line)["unread"]))
-                    elif line.startswith('{"end":'):
-                        whole = True
+        for kind, value, line in _found(found):
+            if kind == "part":
+                out.write(line + "\n")
+                days.look(value["text"])
+                total += 1
+            elif kind == "unread":
+                unread.append(_worded(value))
+            elif kind == "picture":
+                for part in looking.lines(value):
+                    out.write(json.dumps(part, ensure_ascii=False, separators=(",", ":")) + "\n")
+                    days.look(part["text"])
+                    total += 1
+            elif kind == "end":
+                whole = True
     fresh.replace(target)
+    unread = [*looking.said(), *unread]
     if not whole and why == "timeout":  # one that ended as its time did was read whole
         unread.append(phrase("files.unread.time", seconds=int(SECONDS_MAX)))
     elif not whole:
         unread.append(phrase("files.unread.ended"))
     if not total and not unread:
         unread.append(phrase("files.unread.empty"))
-    return total, unread[:UNREAD_MAX]
+    return _Made(total, unread[:UNREAD_MAX], looking.ask, days.found())
 
 
 def _worded(raw: dict[str, Any]) -> Phrase:
@@ -217,16 +306,45 @@ def _worded(raw: dict[str, Any]) -> Phrase:
     return said
 
 
-def _settle(daemon: Daemon, space_id: str, file_id: str, total: int, unread: list[Phrase]) -> None:
-    reading = "read" if not unread else "partly" if total else "cannot"
+def _settle(daemon: Daemon, space_id: str, file_id: str, made: _Made) -> None:
+    reading = "read" if not made.unread else "partly" if made.total else "cannot"
+    unread = json.dumps(made.unread) if made.unread else None
+    days = json.dumps(made.days._asdict()) if made.days is not None else None
     left = daemon.store.run(
-        "UPDATE files SET reading = ?, unread = ? WHERE id = ? AND space_id = ?",
-        (reading, json.dumps(unread) if unread else None, file_id, space_id),
+        # what the person said of its days outlives another reading
+        "UPDATE files SET reading = ?, unread = ?, ask = ?, days = CASE WHEN ? IS NULL OR days IS NULL "
+        "THEN ? ELSE days END WHERE id = ? AND space_id = ?",
+        (reading, unread, made.ask or None, days, days, file_id, space_id),
     )
     if left:
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
     else:
         _kept(daemon, space_id, file_id).unlink(missing_ok=True)  # left out while it was read
+
+
+def agreed(daemon: Daemon, space_id: str) -> None:
+    """They agreed that an engine looks at pictures here: the files that waited for it are read again."""
+    waited = ("files.unread.asks", "files.unread.no_eyes", "reads.gone")
+    for item in daemon.files.list(space_id):
+        if any(p["code"] in waited for p in item.get("unread_code", [])):
+            begin(daemon, space_id, item)
+
+
+def ask_again(daemon: Daemon, space_id: str, item: FileItem) -> None:
+    """The person wants its pictures looked at after they had taken that back: the card is filed anew."""
+    if any(p["code"] == "reads.gone" for p in item.get("unread_code", [])):
+        engine = engine_mod.for_daemon(daemon, KeyStore(daemon.data_dir), space_id=space_id)
+        admission.ask(daemon, space_id, look.source(engine.id))
+
+
+def order_days(daemon: Daemon, space_id: str, file_id: str, order: str) -> FileItem:
+    """The person says how a file writes its days: the day first, or the month."""
+    item = daemon.files.get(space_id, file_id)
+    if order not in ("day_first", "month_first") or "days" not in item:
+        raise ApiError("bad_request", "send day_first or month_first for a file with such a day")
+    days = {**item["days"], "order": order}
+    daemon.store.run("UPDATE files SET days = ? WHERE id = ?", (json.dumps(days), file_id))
+    return daemon.files.get(space_id, file_id)
 
 
 # --- what was read -----------------------------------------------------------------------------------
@@ -294,4 +412,5 @@ def told(daemon: Daemon, space_id: str, file_id: str, *, start: int = 0, chars: 
         lines.append(line)
         size += len(line)
         until += 1
-    return Told(wrap_untrusted("\n".join(lines), "file"), until, total)
+    said = _DAYS_SAID[item["days"]["order"]] if "days" in item else ""
+    return Told(wrap_untrusted("\n".join(lines), "file") + said, until, total)

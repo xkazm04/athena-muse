@@ -446,6 +446,16 @@ class FileItem(TypedDict):
     reading: NotRequired[Literal["waiting", "read", "partly", "cannot"]]
     unread: NotRequired[str]  # partly, cannot: what she could not read, in plain words
     unread_code: NotRequired[list[Phrase]]  # the same, a sentence each
+    ask: NotRequired[str]  # the card that waits for a yes before an engine looks at its pictures
+    days: NotRequired[FileDays]  # only when a day in it can be read in two ways
+
+
+class FileDays(TypedDict):
+    """How the days written with slashes in a file are read: by the person's word, by another day of the same
+    file, or not yet (`ask`). The day itself always stays as it is printed."""
+
+    order: Literal["ask", "day_first", "month_first"]
+    shown: str  # the first that can be read in two ways: "05/06/2026"
 
 
 class FilePlace(TypedDict):
@@ -472,6 +482,7 @@ class FilePart(TypedDict):
     at: str
     place: FilePlace
     text: str
+    other: NotRequired[str]  # what a second reading of the picture has for this line, where it differs
     cells: NotRequired[list[list[str]]]  # a table's line: the column and the words of each
 
 

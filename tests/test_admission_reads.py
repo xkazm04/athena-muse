@@ -18,7 +18,6 @@ from athena.contracts import AccessGrant
 from athena.errors import ApiError
 from athena.partner import looks
 from athena.routines.context import Partial, RunContext
-from athena.turn import execute
 from athena.usage.params import Params
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "athena"
@@ -198,7 +197,6 @@ def test_a_signature_lets_it_in_and_it_can_be_taken_back(client: TestClient, dae
     assert card["action"] == "source_read" and "Gmail" in card["label"]
     assert admission.ask(daemon, space, MAIL)["id"] == card["id"]  # asked once, however often it is wanted
     assert code(daemon, space, MAIL) == "reads.unsigned.account"  # asking is no signature
-    daemon.gate.executor = lambda c: execute(daemon, c)
     daemon.gate.resolve(card["id"], "approve")
     assert code(daemon, space, MAIL) == ""
     assert code(daemon, other, MAIL) == "reads.unsigned.account"  # it is this project's alone

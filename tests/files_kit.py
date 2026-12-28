@@ -294,6 +294,10 @@ def locked_pdf() -> bytes:
     return _objects(pages, locked)
 
 
+#: A page that is one grey picture, for `scans`.
+SCAN = (20, 28, b"\x90" * 560)
+
+
 # --- mail and pictures ----------------------------------------------------------------------------------
 
 
@@ -320,3 +324,30 @@ def png(wide: int = 8, high: int = 8, says: str = "") -> bytes:
     if says:
         out += chunk(b"iTXt", b"says\0\0\0\0\0" + says.encode())
     return out + chunk(b"IDAT", zlib.compress((b"\0" + b"\x80" * wide) * high)) + chunk(b"IEND", b"")
+
+
+def jpeg(wide: int, high: int, held: int = 1) -> bytes:
+    """A photo of any size, its upper half grey and its lower half white. `held`: how the camera was
+    held, as it writes it (6: on its side)."""
+
+    def part(mark: int, data: bytes) -> bytes:
+        return bytes([0xFF, mark]) + struct.pack(">H", len(data) + 2) + data
+
+    exif = b"Exif\0\0MM\0*\0\0\0\x08" + struct.pack(">HHHIHHI", 1, 0x0112, 3, 1, held, 0, 0)
+    same = bytes([1]) + bytes(15) + b"\0"  # one code, "0": nothing more
+    change = bytes([1, 1]) + bytes(14) + b"\0\x0a"  # "0": as before, "10": lighter by the ten bits after it
+    across, down = -(-wide // 8), -(-high // 8)
+    upper = across * (down // 2)
+    bits = "00" * upper + "10" + "1" * 10 + "0" + "00" * (across * down - upper - 1)
+    bits += "1" * (-len(bits) % 8)
+    drawn = int(bits, 2).to_bytes(len(bits) // 8).replace(b"\xff", b"\xff\0")
+    return (
+        b"\xff\xd8"
+        + part(0xE1, exif)
+        + part(0xDB, b"\0" + b"\1" * 64)
+        + part(0xC0, struct.pack(">BHHBBBB", 8, high, wide, 1, 1, 0x11, 0))
+        + part(0xC4, b"\x00" + change + b"\x10" + same)
+        + part(0xDA, b"\1\1\0\0\x3f\0")
+        + drawn
+        + b"\xff\xd9"
+    )

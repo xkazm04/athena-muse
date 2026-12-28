@@ -424,6 +424,8 @@ TWIN_TABLES = (
 _ADDED = (
     ("files", "reading", "TEXT"),  # ADR NEXT-in: how far she has read it; NULL when nobody asked her to
     ("files", "unread", "TEXT"),  # what she could not read of it, as phrases
+    ("files", "ask", "TEXT"),  # the card that asks whether an engine may look at its pictures
+    ("files", "days", "TEXT"),  # how its days with slashes are read (`FileDays`)
     ("drafts", "expected", "TEXT"),
     ("drafts", "views", "TEXT"),
     ("drafts", "ask", "TEXT"),
