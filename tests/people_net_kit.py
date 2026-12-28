@@ -20,7 +20,7 @@ from athena.connectors.seal import MemorySeal
 from athena.contracts import Card
 from athena.peer.listener import PeerHost
 from athena.peer.overlay import Overlay
-from athena.people import roster
+from athena.people import delivery, roster
 from athena.people.keys import Keys, b64, unb64
 from athena.server import create_app
 from contract_kit import _py_keys
@@ -96,6 +96,12 @@ class Person:
         assert 200 <= answer.status_code < 300, answer.text
         return answer.json()
 
+    def by_hand(self) -> None:
+        """Nothing goes out by itself from here on: only what the test carries or asks for."""
+        running = delivery.deliverer_of(self.daemon)
+        assert running is not None
+        running.close()
+
     def get(self, path: str) -> Any:
         return self._ok(self.client.get(path))
 
@@ -169,7 +175,8 @@ def shared(owner: Person, *names: str, project: str = "Album") -> tuple[str, str
 
 
 def join_by_bundles(owner: Person, guest: Person, share: str, name: str = "Ada") -> None:
-    """Invite, import, accept and the owner's signed card, with every envelope carried as a file."""
+    """Invite, import, accept and the owner's signed card, with every envelope carried as a file. Two who
+    can reach each other are ``by_hand`` first, or their own delivery is there before the file."""
     made = owner.post("/people/invites", {"share_id": share, "role": "contributor"})
     offer = typed("OfferItem", guest.post("/people/offers/import", {"envelope": made["envelope"]}))
     assert offer["state"] == "invited"

@@ -15,7 +15,6 @@ import pytest
 from athena import clock
 from athena.contracts import FriendItem, FriendsAnswer
 from athena.people import delivery, friends, links, members, roster, streams
-from athena.people.friends import Friends
 from peer_kit import Two, two
 from people_net_kit import Person, join_by_bundles, people, shared, typed
 
@@ -44,24 +43,26 @@ def later(monkeypatch: pytest.MonkeyPatch) -> Clock:
 
 @pytest.fixture
 def pair(people: Callable[..., Person], later: Clock) -> Iterator[tuple[Person, Person, str]]:
-    """Olga, and Ada who is in her project. Each knows the other's address, and nothing is delivered any more
-    by itself: only what a test asks for goes between them."""
-    olga, ada = people("olga"), people("ada")
+    """Olga, and Ada who is in her project. Each knows the other's address, and nothing is delivered by
+    itself: only what a test asks for goes between them."""
+    olga, ada = by_hand(people("olga"), people("ada"))
     _, share = shared(olga, "Lumen")
     join_by_bundles(olga, ada, share)
-    alone(olga, ada)
+    listening(olga, ada)
     yield olga, ada, share
 
 
-def alone(*people: Person) -> None:
+def by_hand(*people: Person) -> tuple[Person, ...]:
     for person in people:
-        running = delivery.deliverer_of(person.daemon)
-        assert running is not None and person.host is not None
-        running.close()
+        person.by_hand()
+    return people
+
+
+def listening(*people: Person) -> None:
+    for person in people:
+        assert person.host is not None
         person.host.reconcile()
         assert person.host.bound is not None
-    for person in people:  # as after a start, once the last parcel in hand arrived
-        person.daemon.friends = Friends()
 
 
 def seen(answer: FriendsAnswer) -> dict[str, FriendItem]:
@@ -186,11 +187,11 @@ def test_one_who_does_not_answer_holds_up_nobody(
     people: Callable[..., Person], later: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(friends, "ASK_S", 0.4)
-    olga, ada, xu = people("olga"), people("ada"), people("xu")
+    olga, ada, xu = by_hand(people("olga"), people("ada"), people("xu"))
     _, share = shared(olga)
     join_by_bundles(olga, ada, share)
     join_by_bundles(olga, xu, share, "Xu")
-    alone(olga, ada, xu)
+    listening(olga, ada, xu)
     with socket.create_server(("127.0.0.1", 0)) as deaf:  # takes the call and says nothing
         olga.store.run(
             "UPDATE people_members SET reach = ? WHERE fp = ?", (f"127.0.0.1:{deaf.getsockname()[1]}", ada.fp)
@@ -251,6 +252,8 @@ def test_a_friend_that_refuses_is_named_so_and_left_to_the_delivery(
     pair: tuple[Person, Person, str], later: Clock, calls: list[str]
 ) -> None:
     olga, ada, share = pair
+    assert ada.host is not None
+    ada.host.beacon = True  # her listener stays up, though she shares nothing any more
     ada.store.run("DELETE FROM people_projects")
     ada.store.run("DELETE FROM people_offers")
     assert ask(olga)["Ada"]["state"] == "refused" and len(calls) == 1
