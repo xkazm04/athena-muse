@@ -27,7 +27,8 @@ def fields(own: OwnSet) -> dict[str, list[str]]:
         else:
             _where(kinds, x["kind"], x.get("where"), found)
             for order in x.get("order", []):
-                _path(kinds, x["kind"], order["by"], found)
+                for path in _many(order["by"]):
+                    _path(kinds, x["kind"], path, found)
     for k in own["kinds"]:
         if k["key"] in found and "passed" in k:
             found[k["key"]] |= {k["passed"]["day"], k["passed"]["field"]} & kinds[k["key"]].keys()
@@ -66,7 +67,9 @@ def _where(
     for c in where if isinstance(where, list) else []:
         if isinstance(c, dict):
             _where(kinds, kind, c.get("any"), found)
-            _path(kinds, kind, c.get("field"), found)
+            days = [c[ask] for ask in ("before", "after") if isinstance(c.get(ask), dict)]
+            for path in (p for x in (c, *days) for p in _many(x.get("field"))):
+                _path(kinds, kind, path, found)
 
 
 def _path(
