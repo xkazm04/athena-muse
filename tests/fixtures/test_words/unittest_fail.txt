@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_a (test_fail.T.test_a)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\work\un\test_fail.py", line 6, in test_a
+    self.assertEqual(1 + 1, 3)
+AssertionError: 2 != 3
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

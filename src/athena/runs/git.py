@@ -457,6 +457,12 @@ class Git:
                 out.append(Lines(parts[2], how.get(parts[2], "M"), added, removed))
         return out
 
+    def patch(self, top: Path, old: str, new: str, around: int = 8) -> str:
+        """What changed between two commits as git writes it, `around` lines beside each change. A rename is
+        one file gone and one come."""
+        how = ["--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", f"--unified={around}"]
+        return self._out(["diff", *how, old, new, "--"], cwd=top)
+
     def places(self, top: Path, old: str, new: str | None, one: Lines) -> Lines:
         """`one` of `differing` with the places it differs in."""
         args = ["diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv", old]
