@@ -2,8 +2,8 @@
 
 from typing import Any, Literal, NotRequired, TypedDict
 
-from athena.contracts.base import Phrase
-from athena.contracts.own import OwnFigureValue, OwnListed, OwnSet, OwnSource
+from athena.contracts.base import ChangeWay, Phrase
+from athena.contracts.own import OwnFieldType, OwnFigureValue, OwnListed, OwnSet, OwnSource
 
 PAGE_BYTES_MAX = 200_000
 PAGE_BRIDGE = 1
@@ -186,6 +186,38 @@ class PagesAtWork(TypedDict):
     runs: list[PageAtWork]
 
 
+#: One field of what she would change, as it stands and as it would. A side that holds nothing is left out.
+class PagePartField(TypedDict):
+    label: str
+    type: OwnFieldType
+    unit: NotRequired[str]
+    before: NotRequired[Any]  # a link is given by the name of what it points to
+    after: NotRequired[Any]
+    draft: NotRequired[Literal[True]]  # nobody told her: it would stand there as her draft
+
+
+#: One thing she would do, taken or left by itself.
+class PagePart(TypedDict):
+    id: str
+    #: `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown.
+    does: Literal["new", "change", "out", "stand", "page"]
+    of: NotRequired[str]  # "kind:key"
+    name: str  # what the record is called; "" for the page itself
+    fields: NotRequired[list[PagePartField]]
+    lines: NotRequired[list[str]]  # `stand`: what is new to keep or to count, a line each
+    needs: NotRequired[list[str]]  # taken with it: this one cannot stand without those
+
+
+#: What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
+#: time: the next takes its place.
+class PageProposal(TypedDict):
+    id: str
+    day: str
+    words: str  # what the person had typed; "" when it follows from an entry
+    say: str
+    parts: list[PagePart]
+
+
 class PageView(TypedDict):
     space_id: str
     state: PageState
@@ -200,6 +232,10 @@ class PageView(TypedDict):
     new: NotRequired[PageVersion]
     run: NotRequired[PageRun]
     says: NotRequired[PageSays]
+    change_mode: NotRequired[ChangeWay]  # left out: `do`, she changes it at once
+    proposal: NotRequired[PageProposal]
+    #: So long the person has entered nothing when an entry is carried on; left out: it is not.
+    carry_ms: NotRequired[int]
     began: NotRequired[str]  # day and hour of its first page: what lay before is neither late nor missed
     reason: NotRequired[str]
     reason_code: NotRequired[Phrase]
@@ -253,6 +289,7 @@ class PageCarried(TypedDict):
     figures: list[OwnFigureValue]
     lists: list[OwnListed]
     passed: list[str]
+    proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed
 
 
 #: One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
@@ -284,8 +321,24 @@ class PageSaid(TypedDict):
     stands: list[str]  # the keys of kinds, values, figures and lists that changed
     offers: list[PageOffer]
     change: NotRequired[int]
-    page: NotRequired[int]  # the new version
+    page: NotRequired[int]  # the new version: the window tries it before it takes the place
+    proposal: NotRequired[PageProposal]  # the person is asked first: nothing was changed
     cost_usd: NotRequired[float]
+
+
+class PageModeBody(TypedDict):
+    """POST /spaces/{id}/page/mode"""
+
+    change_mode: ChangeWay
+
+
+#: Parts of the proposal by their ids; both empty puts all of it away.
+class PageProposalBody(TypedDict):
+    """POST /spaces/{id}/page/proposal"""
+
+    id: str
+    take: list[str]
+    leave: list[str]
 
 
 #: `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is.

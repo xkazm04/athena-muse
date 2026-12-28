@@ -2791,6 +2791,10 @@
       "name"
     ]
   },
+  "own.say.busy": {
+    "en": "Athena is still reading what came before. Your words stay here.",
+    "slots": []
+  },
   "own.undo.after": {
     "en": "Something changed the same after it. Take that back first.",
     "slots": []

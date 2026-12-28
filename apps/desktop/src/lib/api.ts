@@ -313,6 +313,7 @@ import type {
   PageCheckedBody,
   PageSaid,
   PageSays,
+  PageModeBody,
   PageShowBody,
   PageTakeBody,
   PageFound,
@@ -1116,6 +1117,9 @@ export const stopPage = (id: string) => request<PageView>("POST", path(ROUTES.sp
 /** What was typed under the page; `about`: what the person had pointed at. Answers after seconds: a model reads it. */
 export const sayOnPage = (id: string, words: string, about?: string[]) =>
   request<PageSaid>("POST", path(ROUTES.space_page_say, { id }), about?.length ? { words, about } : { words });
+/** Whether she changes this page at once or shows it first. */
+export const changePageMode = (id: string, way: PageModeBody["change_mode"]) =>
+  request<PageView>("POST", path(ROUTES.space_page_mode, { id }), { change_mode: way } satisfies PageModeBody);
 export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("POST", path(ROUTES.space_page_act, { id }), body);
 /** What the entries just made change elsewhere; without `change` when nothing else does. */
 export const carryOnPage = (id: string, changes: number[]) =>

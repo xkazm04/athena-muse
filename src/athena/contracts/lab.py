@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
-from athena.contracts.base import Phrase
+from athena.contracts.base import ChangeWay, Phrase
 from athena.contracts.records import PictureRef
 
 # --- Think lab (ADR 0101, docs/features/think-lab.md) -------------------------------------------------
@@ -37,10 +37,6 @@ LabAskKind = Literal["choice", "clash", "order", "look", "tool"]
 #: themselves where it stands, without a model; `again`: what was just taken back stands again; `offer`: the
 #: person took or left parts of what she would change.
 LabSourceOf = Literal["answer", "words", "hand", "draft", "idea", "keep", "undo", "again", "page", "offer"]
-#: How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
-#: parts.
-#: No word of the lab alone: a project's pages will have the same two.
-ChangeWay = Literal["do", "ask"]
 #: One decision to read, a branch with what hangs on it, or all of it from afar.
 LabNear = Literal["near", "area", "whole"]
 #: `shaken`: kept, and it rested on something that was taken out.

@@ -22,7 +22,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.own import figures, kinds, past, rules
-from athena.pages import compose, plain, runs, versions, visits
+from athena.pages import box, compose, plain, runs, versions, visits
 from athena.pages.stand import spared
 
 if TYPE_CHECKING:
@@ -74,6 +74,7 @@ def view(daemon: Daemon, space_id: str) -> PageView:
         out["began"] = began
     if writes:
         runs.told(out, writes, used["n"] if used else 0, took)
+    box.told(daemon, space_id, out)
     return out
 
 

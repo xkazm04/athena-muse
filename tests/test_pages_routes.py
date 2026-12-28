@@ -30,6 +30,7 @@ TAKEN: dict[str, tuple[str, dict[str, Any] | None]] = {
     "space_page_stop": ("POST", {}),
     "space_page_say": ("POST", {"words": "The law exam moved to the 14th", "about": ["exam:law"]}),
     "space_page_act": ("POST", ACT),
+    "space_page_mode": ("POST", {"change_mode": "ask"}),
     "space_page_carry": ("POST", {"changes": [1]}),
     "space_page_says": ("POST", {}),
     "space_page_changes": ("GET", None),

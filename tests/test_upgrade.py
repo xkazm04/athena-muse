@@ -147,6 +147,7 @@ def test_the_tables_of_a_page_of_her_own_reach_older_data_and_are_in_the_next_co
         "fills",
         "page_visits",
         "page_runs",
+        "page_boxes",
     )
     assert pages == PAGE_TABLES and set(pages) <= NAMES
     Store(old / "athena.db").close()

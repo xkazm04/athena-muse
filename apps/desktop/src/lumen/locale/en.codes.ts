@@ -812,6 +812,7 @@ export const codes = {
   "codes.own.why.divided": "It would be divided by nothing.",
   "codes.own.why.rule": "It cannot be worked out as it is written.",
   "codes.own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
+  "codes.own.say.busy": "Athena is still reading what came before. Your words stay here.",
   "codes.own.act.promise": "The page may not change this.",
   "codes.own.act.old": "The page has changed meanwhile. Open it again.",
   "codes.own.act.taken": "There was one of that name already. Undo brings it back.",

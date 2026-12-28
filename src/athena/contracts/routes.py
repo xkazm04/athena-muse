@@ -279,6 +279,8 @@ ROUTES = {
     "space_page_write": "/spaces/{id}/page/write",
     "space_page_stop": "/spaces/{id}/page/stop",
     "space_page_say": "/spaces/{id}/page/say",
+    "space_page_mode": "/spaces/{id}/page/mode",
+    "space_page_proposal": "/spaces/{id}/page/proposal",
     "space_page_act": "/spaces/{id}/page/act",
     "space_page_carry": "/spaces/{id}/page/carry",
     "space_page_says": "/spaces/{id}/page/says",

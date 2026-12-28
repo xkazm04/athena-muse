@@ -126,6 +126,11 @@ export interface ExportLeftOut {
  * it grows (asked again only if it changed).
  */
 export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
+/**
+ * How she changes what the two of them make, a design in Think lab or a project's page: `do` at once, with
+ * one step back; `ask` shows it first, in parts.
+ */
+export type ChangeWay = "do" | "ask";
 
 // === src/athena/contracts/own.py
 // What a project keeps that is its own: kinds, values, figures, lists. One field a line, for the
@@ -569,6 +574,44 @@ export interface PageAtWork {
 export interface PagesAtWork {
   runs: PageAtWork[];
 }
+/** One field of what she would change, as it stands and as it would. A side that holds nothing is left out. */
+export interface PagePartField {
+  label: string;
+  type: OwnFieldType;
+  unit?: string;
+  /** a link is given by the name of what it points to */
+  before?: unknown;
+  after?: unknown;
+  /** nobody told her: it would stand there as her draft */
+  draft?: true;
+}
+/** One thing she would do, taken or left by itself. */
+export interface PagePart {
+  id: string;
+  /** `stand`: what the page keeps and counts; `page`: the page itself, tried before it is shown. */
+  does: "new" | "change" | "out" | "stand" | "page";
+  /** "kind:key" */
+  of?: string;
+  /** what the record is called; "" for the page itself */
+  name: string;
+  fields?: PagePartField[];
+  /** `stand`: what is new to keep or to count, a line each */
+  lines?: string[];
+  /** taken with it: this one cannot stand without those */
+  needs?: string[];
+}
+/**
+ * What she would change while the person wants to be asked first. Nothing of it stands on the page. One at a
+ * time: the next takes its place.
+ */
+export interface PageProposal {
+  id: string;
+  day: string;
+  /** what the person had typed; "" when it follows from an entry */
+  words: string;
+  say: string;
+  parts: PagePart[];
+}
 
 export interface PageView {
   space_id: string;
@@ -587,6 +630,11 @@ export interface PageView {
   new?: PageVersion;
   run?: PageRun;
   says?: PageSays;
+  /** left out: `do`, she changes it at once */
+  change_mode?: ChangeWay;
+  proposal?: PageProposal;
+  /** So long the person has entered nothing when an entry is carried on; left out: it is not. */
+  carry_ms?: number;
   /** day and hour of its first page: what lay before is neither late nor missed */
   began?: string;
   reason?: string;
@@ -651,6 +699,8 @@ export interface PageCarried {
   figures: OwnFigureValue[];
   lists: OwnListed[];
   passed: string[];
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
 }
 /**
  * One line of what was done to the page or its records. `of`: hers was carried on from these; taking one
@@ -687,9 +737,25 @@ export interface PageSaid {
   stands: string[];
   offers: PageOffer[];
   change?: number;
-  /** the new version */
+  /** the new version: the window tries it before it takes the place */
   page?: number;
+  /** the person is asked first: nothing was changed */
+  proposal?: PageProposal;
   cost_usd?: number;
+}
+
+/** POST /spaces/{id}/page/mode */
+export interface PageModeBody {
+  change_mode: ChangeWay;
+}
+/**
+ * Parts of the proposal by their ids; both empty puts all of it away.
+ * POST /spaces/{id}/page/proposal
+ */
+export interface PageProposalBody {
+  id: string;
+  take: string[];
+  leave: string[];
 }
 /** `odd`: names of a hundred letters, markup, line breaks, a sum in a name, "about ten" where a number is. */
 export type PageTrial = "empty" | "one" | "many" | "drafts" | "gaps" | "odd";
@@ -8597,12 +8663,6 @@ export type LabSourceOf =
   | "again"
   | "page"
   | "offer";
-/**
- * How she changes what the two of them make: `do` at once, with one step back; `ask` shows it first, in
- * parts.
- * No word of the lab alone: a project's pages will have the same two.
- */
-export type ChangeWay = "do" | "ask";
 /** One decision to read, a branch with what hangs on it, or all of it from afar. */
 export type LabNear = "near" | "area" | "whole";
 /** `shaken`: kept, and it rested on something that was taken out. */
@@ -9677,6 +9737,8 @@ export const ROUTES = {
   space_page_write: "/spaces/{id}/page/write",
   space_page_stop: "/spaces/{id}/page/stop",
   space_page_say: "/spaces/{id}/page/say",
+  space_page_mode: "/spaces/{id}/page/mode",
+  space_page_proposal: "/spaces/{id}/page/proposal",
   space_page_act: "/spaces/{id}/page/act",
   space_page_carry: "/spaces/{id}/page/carry",
   space_page_says: "/spaces/{id}/page/says",

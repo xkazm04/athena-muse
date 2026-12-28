@@ -16,6 +16,7 @@ vi.mock("./frame/Frame", async () => {
   const { useEffect } = await import("react");
   return { Frame: (props: FrameProps) => (useEffect(() => void shown.opened++, []), (shown.now = props), <div data-testid="hers" />) };
 });
+vi.mock("./Say", () => ({ Say: () => null }));
 vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "pearl" }) }));
 
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"]; records: PageRecord[] };

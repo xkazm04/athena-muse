@@ -13,6 +13,7 @@ import { Find } from "./Find";
 import { Frame } from "./frame/Frame";
 import { usePageHere } from "./here";
 import { Plain } from "./Plain";
+import { Say } from "./Say";
 
 export interface PageProps {
   space: string;
@@ -156,6 +157,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
           <Find space={space} onOpen={(to) => stands && setGo({ to })} onClose={() => setFinds(false)} plain={!version || !stands} />
         </div>
       ) : null}
+      <Say space={space} view={view} onView={onView} />
       <p className="lm-own__said" role="status" hidden={!said}>
         {said ? <span dir="auto">{said.words}</span> : null}
         {said?.undo ? <button type="button" onClick={() => void undo(said.undo)}>{t("frame.own.undo")}</button> : null}

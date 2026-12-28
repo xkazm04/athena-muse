@@ -1114,6 +1114,7 @@ export const codes = {
   "codes.own.why.divided": "سيُقسم على لا شيء.",
   "codes.own.why.rule": "لا يمكن حسابه كما هو مكتوب.",
   "codes.own.careful": "«{name}» يحفظ سلامة شخص ما، لذلك لا يغيّره إلا صاحب المشروع.",
+  "codes.own.say.busy": "ما زالت Athena تقرأ ما سبق. كلماتك تبقى هنا.",
   "codes.own.act.promise": "لا يجوز للصفحة أن تغيّر هذا.",
   "codes.own.act.old": "تغيّرت الصفحة في هذه الأثناء. افتحها من جديد.",
   "codes.own.act.taken": "كان هناك شيء بهذا الاسم من قبل. التراجع يعيده.",

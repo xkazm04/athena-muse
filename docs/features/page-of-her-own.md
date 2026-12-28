@@ -18,7 +18,7 @@ handed over, and changed by words.
   by its page alone, and stays on this computer in a shared project.
 - What a plan, a signature, a grant or a file gained is left out where it is not known: a plan made before this
   has no `own`, and a file nobody asked her to read has no `reading`.
-- What a project keeps lies in ten tables (`store.PAGE_TABLES`): erased with the project, carried by an export. No name
+- What a project keeps lies in eleven tables (`store.PAGE_TABLES`): erased with the project, carried by an export. No name
   of a field is taken for a secret there, since a baker keeps cookies.
 - Forgetting a source takes what only it said out of the changes that kept it, and a version of the page whose code
   holds such words is gone (`pages/forget.py`). A choice of the project's own ("not asked yet") is no such word.
@@ -67,3 +67,10 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   amount out of the records typed in, no sum of its own.
 - The larger model writes and mends (`page_model`, `page_mender`: both `reader` in `calls.py`); the smaller one goes on putting in the
   records, for which it was measured.
+
+## What is typed under it
+
+- Two small buttons at the box say how she changes this page: at once with one Undo (the way it begins), or shown first and taken
+  part by part (`PageView.change_mode`, `POST /spaces/{id}/page/mode`). Each page remembers its own, and the buttons are the ones of
+  Think lab (`lumen/shell/Way.tsx`). A signature is asked for either way, and a press of the person is never asked about.
+- `pages/box.py` keeps this in `page_boxes`, with what waits for a yes, what was left, and what was said last.
