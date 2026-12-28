@@ -39,6 +39,8 @@ export const told = (w: Wish | null): string => {
       return `depth ${w.depth}`;
     case "show":
       return `show ${w.near} ${[...w.ids].sort().join(" ")}`;
+    case "rest":
+      return `rest ${w.id} ${w.ids.length}`;
     case "which":
       return `which ${[...w.ids].sort().join(" ")}`;
     case "read":
@@ -313,4 +315,77 @@ export const FRESH: readonly Row[] = [
   ["makhbaz", "أريني كم يكلف الفرن", "-"],
   ["makhbaz", "اذهبي إلى البنك أولًا", "-"],
   ["makhbaz", "لا أريد قرضًا", "-"],
+];
+
+/** The Director's own, which the grammar had not seen: 15 of their 25 wishes were understood and none of their 25 thoughts was taken
+ *  for one. These are the wishes that were missed and taken in after that, and their like in Arabic. */
+export const DIRECTOR: readonly Row[] = [
+  ["bakery", "whole picture", "whole"],
+  ["bakery", "bigger", "in"],
+  ["bakery", "step back", "out"],
+  ["bakery", "next question", "show near ask:k"],
+  ["train", "focus on the passengers", "show area a_passengers"],
+  ["school", "okay now the vote", "show area a_vote"],
+  ["clinic", "show me the rest of care", "rest a_care 4"],
+  ["bakery", "what about the money", "-"],
+  ["clinic", "can you show me what happens when the line is down", "-"],
+  ["makhbaz", "الصورة كلها", "whole"],
+  ["makhbaz", "أكبر", "in"],
+  ["makhbaz", "خطوة إلى الوراء", "out"],
+  ["makhbaz", "السؤال التالي", "show near ask:k"],
+  ["makhbaz", "ركزي على المال", "show area a_money"],
+  ["makhbaz", "والآن العمل الليلي", "show area a_nights"],
+  ["makhbaz", "أريني باقي المال", "rest a_money 3"],
+  ["school", "Now the vote is lost", "-"],
+  ["bakery", "Now the oven is broken", "-"],
+  ["bakery", "Now we need a baker", "-"],
+  ["bakery", "The next question is the rent", "-"],
+  ["bakery", "Focus on rolls, not on cakes", "-"],
+  ["bakery", "We need a bigger oven", "-"],
+  ["bakery", "Step back from the lease", "-"],
+];
+
+/** Forty wishes written after that: 20 of them were right when they were first run, and that figure stands in ADR 0176. The plain
+ *  ones among the missed were taken in then. */
+export const FORTY: readonly Row[] = [
+  ["bakery", "swing over to the station shop", "show area a_station"],
+  ["bakery", "I'd like a look at the money", "show area a_money"],
+  ["bakery", "show me where the money is", "show area a_money"],
+  ["bakery", "get me the hand basin", "show near p_hand_basin"],
+  ["bakery", "pop open the job ad", "read p_ad_says_nights"],
+  ["bakery", "go closer to the night work", "show area a_nights"],
+  ["bakery", "display possible loss", "show area a_loss"],
+  ["bakery", "read the notice day to me", "read p_notice_day"],
+  ["bakery", "come in a bit", "in"],
+  ["bakery", "zoom in a little more please", "in"],
+  ["bakery", "too close", "out"],
+  ["bakery", "too far", "in"],
+  ["bakery", "zoom right out", "whole"],
+  ["bakery", "show the full design", "whole"],
+  ["bakery", "take me back please", "back"],
+  ["bakery", "return to the last view", "back"],
+  ["bakery", "give me the main decisions", "depth 2"],
+  ["bakery", "show me every single decision", "depth 3"],
+  ["bakery", "hide the small stuff", "depth 1"],
+  ["bakery", "read this one to me", "read it"],
+  ["bakery", "shut that", "close"],
+  ["bakery", "what else is waiting for me", "waits"],
+  ["bakery", "do you need anything from me", "waits"],
+  ["bakery", "undo my last change", "undo"],
+  ["clinic", "show me everything about patient data", "rest a_patient_data 15"],
+  ["clinic", "next, emergency slots", "show area a_emergency"],
+  ["clinic", "where are the walk-ins", "show area a_walk_ins"],
+  ["clinic", "show me the bit about stolen machines", "show near p_stolen_machine"],
+  ["school", "let us see the comparison", "show area a_comparison"],
+  ["school", "show me buses and the vote", "show whole a_limits a_vote"],
+  ["school", "open up the claims", "show area a_claims"],
+  ["train", "take us to the journey", "show area a_journey"],
+  ["train", "show me making the game", "show area a_making"],
+  ["train", "and now the dining car please", "show area a_dining_car"],
+  ["makhbaz", "أريد أن أرى الخسارة الممكنة", "show area a_loss"],
+  ["makhbaz", "خذيني إلى المال لو سمحت", "show area a_money"],
+  ["makhbaz", "صغّري الخريطة", "out"],
+  ["makhbaz", "أعيديني إلى حيث كنت", "back"],
+  ["makhbaz", "افتحي محل المحطة", "show area a_station"],
+  ["makhbaz", "هل ينتظرني شيء؟", "waits"],
 ];

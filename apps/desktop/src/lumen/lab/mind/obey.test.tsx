@@ -3,14 +3,16 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
-import type { AppEvent, Lab, SpaceSummary } from "../../../lib/contract";
+import type { AppEvent, Lab, SpaceSummary, VoiceStatus } from "../../../lib/contract";
 import * as daemon from "../../../lib/daemon";
 import { openShell } from "../../../testing/shell";
 import { setLocale } from "../../locale/t";
 import { resetShell } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
+import { GOES_MS } from "../../voice/goes";
 import { useHear } from "../../voice/hold";
+import { useVoiceStatus } from "../../voice/status";
 import { move, useGround } from "../ground";
 import { keep, resetLab, useLab } from "../store";
 import { askFor, FakeLab } from "../testing/fake";
@@ -26,6 +28,8 @@ vi.mock("../../../lib/daemon", async (real) => (await import("../../../testing/q
 const lab: Lab = { ...DESIGNS.bakery!, asks: [askFor("one", "a_money", "p_reserve")], doing: [], last: undefined };
 const space: SpaceSummary = { id: lab.space_id, name: lab.name, brief: lab.sentence, apps: [], hue: 205, created: "2026-12-26T09:00:00Z", updated: "2026-12-26T09:00:00Z", counts: { episodes: 0, facts: 0 }, lab: true };
 let map: StandIn;
+const speaking = () =>
+  useVoiceStatus.setState({ loaded: true, status: { hear: { engine: "device", state: "ready" }, speak: { engine: "device", state: "ready" }, voices: [] } as unknown as VoiceStatus });
 
 beforeEach(async () => {
   show("cards");
@@ -44,7 +48,9 @@ beforeEach(async () => {
   useLead.setState({ lead: map });
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
+  useVoiceStatus.setState({ status: null, loaded: false });
   useLead.setState({ lead: null });
   setLocale("en");
   vi.restoreAllMocks();
@@ -130,14 +136,76 @@ describe("heard", () => {
     expect(map.taken()).toEqual(["begin theirs", "show area a_money"]);
     expect(box().value).toBe("");
   });
-  it("undo, and a thought, wait in the box to be read first", async () => {
+  it("undo is done at once and says what it took back", async () => {
+    await act(async () => void (await keep(["p_reserve"], true)));
     await hear("Undo that.");
-    expect(box().value).toBe("Undo that.");
-    expect(line()).toBeUndefined();
+    expect(api.undoInLab).toHaveBeenCalledTimes(1);
+    expect(box().value).toBe("");
+    expect(document.querySelector(".lm-lab-told")?.textContent).toMatch(/^.*Taken back/);
+    await hear("Undo that.");
+    expect(line()).toBe("There is nothing to take back.");
+  });
+  it("a thought waits in the box while her voice is off", async () => {
+    vi.useFakeTimers();
     await hear("The money is too tight.");
-    expect(box().value).toBe("Undo that. The money is too tight.");
-    expect(map.taken()).toEqual([]);
+    await act(async () => void vi.advanceTimersByTime(GOES_MS * 3));
+    expect(box().value).toBe("The money is too tight.");
+    expect(document.querySelector('[data-phase="goes"]')).toBeNull();
     expect(api.sayInLab).not.toHaveBeenCalled();
+  });
+  describe("while her voice is on", () => {
+    beforeEach(() => {
+      act(() => speaking());
+      vi.useFakeTimers();
+    });
+    const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+    it("a thought stands in the box for two seconds and goes", async () => {
+      await hear("The money is too tight.");
+      expect(box().value).toBe("The money is too tight.");
+      expect(document.querySelector('[data-phase="goes"]')?.textContent).toContain("Esc keeps it here");
+      await wait(GOES_MS - 1);
+      expect(api.sayInLab).not.toHaveBeenCalled();
+      await wait(1);
+      expect(vi.mocked(api.sayInLab).mock.calls.map((c) => c[1])).toEqual([{ text: "The money is too tight." }]);
+      expect(box().value).toBe("");
+    });
+    it.each<[string, () => void]>([
+      ["Escape", () => fireEvent.keyDown(box(), { key: "Escape", code: "Escape" })],
+      ["a key", () => fireEvent.keyDown(box(), { key: "a", code: "KeyA" })],
+      ["words put in", () => fireEvent.change(box(), { target: { value: "The money is too tight. Or not." } })],
+      ["a press on the box", () => fireEvent.pointerDown(box())],
+      ["its button", () => fireEvent.click(screen.getByRole("button", { name: "Keep it here" }))],
+    ])("%s keeps it there", async (_, does) => {
+      await hear("The money is too tight.");
+      await act(async () => does());
+      await wait(GOES_MS * 3);
+      expect(api.sayInLab).not.toHaveBeenCalled();
+      expect(box().value).toMatch(/^The money is too tight\./);
+      expect(document.querySelector('[data-phase="goes"]')).toBeNull();
+    });
+    it("talking on waits for the rest, and both go together", async () => {
+      await hear("The money is too tight.");
+      await act(async () => useHear.setState({ phase: "listening" }));
+      await wait(GOES_MS * 2);
+      expect(api.sayInLab).not.toHaveBeenCalled();
+      await act(async () => useHear.setState((s) => ({ phase: "idle", heard: { text: "I would rent.", seq: s.heard.seq + 1 } })));
+      await wait(GOES_MS);
+      expect(vi.mocked(api.sayInLab).mock.calls[0]?.[1]).toEqual({ text: "The money is too tight. I would rent." });
+    });
+    it("a hold that brought nothing leaves it there", async () => {
+      await hear("The money is too tight.");
+      await act(async () => useHear.setState({ phase: "listening" }));
+      await act(async () => useHear.setState({ phase: "idle" }));
+      await wait(GOES_MS * 2);
+      expect(api.sayInLab).not.toHaveBeenCalled();
+    });
+    it("what follows typed words waits with them", async () => {
+      fireEvent.change(box(), { target: { value: "I wonder:" } });
+      await hear("is the money too tight?");
+      await wait(GOES_MS * 2);
+      expect(box().value).toBe("I wonder: is the money too tight?");
+      expect(api.sayInLab).not.toHaveBeenCalled();
+    });
   });
   it("what follows words in the box belongs to them", async () => {
     fireEvent.change(box(), { target: { value: "I wonder:" } });

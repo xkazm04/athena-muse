@@ -32,14 +32,13 @@ useLab.subscribe((s, was) => {
 
 const DEPTHS: Record<1 | 2 | 3, MessageKey> = { 1: "lab.mind.depth.1", 2: "lab.mind.depth.2", 3: "lab.mind.depth.3" };
 
-/** Does what the words wish of the map, or answers false: then they are for Athena. `heard`: they were spoken and nobody has
- *  read them yet, so they may move the map and nothing else (ADR 0096). */
-export function obey(text: string, heard = false): boolean {
+/** Does what the words wish of the map, or answers false: then they are for Athena. */
+export function obey(text: string): boolean {
   const { lab, ask } = useLab.getState();
   if (!lab) return false;
   const { which, it } = useWished.getState();
   const wish = wishOf(text, lab, { ask, which });
-  if (!wish || (heard && wish.as === "undo")) return false;
+  if (!wish) return false;
   const line = (said: string, more: Partial<WishedState> = {}, words: string | null = text) => useWished.setState({ line: { words, said }, which: null, ...more });
   if (wish.as === "undo") {
     // a step of the design is told, with the way forward again, where every other one is
@@ -80,6 +79,10 @@ export function obey(text: string, heard = false): boolean {
         lead.begin("theirs");
         lead.show(w.ids, w.near);
         return line(t("lab.wish.show", { names: named(w.ids) }), { it: w.ids.length === 1 ? w.ids[0]! : null });
+      case "rest":
+        lead.begin("theirs");
+        lead.show(w.ids, "area");
+        return line(t("lab.wish.show", { names: named([w.id]) }), { it: w.id });
       case "which":
         lead.begin("theirs");
         lead.show(w.ids, w.near);

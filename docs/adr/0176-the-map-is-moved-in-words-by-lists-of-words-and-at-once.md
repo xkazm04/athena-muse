@@ -18,11 +18,22 @@ design. ADR 0069 and ADR 0096 say that heard words go into the box and are not s
 3. **Names are the design's own.** A whole name comes before a part of one, an area before a decision, a decision before an
    idea. Those that fit equally are all shown, and she asks which.
 4. **Nothing in it changes the design, except `undo`**, which takes the same step as the button and says what it took back.
-5. **Heard, a wish to look is done at once** and does not stand in the box, since it changes nothing and `back` undoes it.
-   Everything else heard waits in the box, `undo` too: ADR 0096 holds for whatever does more than look. Heard after words
-   that stand in the box already, it belongs to them.
-6. **A mistake costs one click.** Where a name was understood, the line that says what is shown offers the same words to
+5. **Heard, a wish is done at once** and does not stand in the box, `undo` too: it says what it took back, and Redo stands
+   beside it. Heard after words that stand in the box already, it belongs to them.
+6. **In the lab other heard words go by themselves while her voice is on**, two seconds after they stand in the box. Escape,
+   any typing, or a press on the box keeps them there; talking on waits for the rest. While her voice is off they wait to be
+   sent. This changes ADR 0096 for the lab alone: everywhere else heard words wait, and nothing is ever signed by talking.
+   With "Ask me first" what they would change is still only offered.
+7. **A mistake costs one click.** Where a name was understood, the line that says what is shown offers the same words to
    Athena.
+
+## How well it understands
+
+Measured on sentences written before the grammar had seen them, run once and counted before anything was mended. Of 50 by
+another writer: 15 of 25 wishes understood, none of 25 thoughts taken for a wish. After that was mended, of 40 new wishes:
+**20 of 40**. The 20 missed went to Athena whole, but for one that asked which of three was meant. The plain ones among them
+were taken in afterwards, so that list says nothing about the grammar as it is now. Someone who talks freely should expect
+about every second wish to take the slow way. No thought in any of the lists is taken for a wish.
 
 ## Consequences
 

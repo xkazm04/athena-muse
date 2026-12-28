@@ -26,6 +26,7 @@ import { picturesOf } from "./pictures";
 import { choose, LabNote, LabPanel, LabPill, Now } from "./Panel";
 import { answerOffer, askOf, beginLab, closeLab, decide, hand, keep, loadLabs, looked, onLabEvent, openLab, panels, putAway, say, stepAhead, stepBack, useLab, useLabs, write } from "./store";
 import { WayPair } from "./Way";
+import { canRead } from "../voice/readout";
 import { lookedWords } from "./words";
 import "./lab.css";
 
@@ -78,7 +79,8 @@ function Design({ space }: { space: SpaceSummary }) {
     const { ids, names } = aboutOf(now, refs);
     return (await say(withRefs(text, names), ids)) || "back";
   }, t("lab.ask.hint"));
-  useHeardHandler((text) => obey(text, true));
+  // heard, a thought goes by itself while she speaks too: the two of them talk (ADR 0176)
+  useHeardHandler((text, alone) => (alone && obey(text)) || (canRead() && !useLab.getState().saying ? "goes" : false));
   const wished = useWished((s) => s.line !== null);
 
   const picture = useMemo<PictureLoader>(() => picturesOf((ref) => api.spacePicture(id, ref.src.split("/").pop() ?? "")), [id]);

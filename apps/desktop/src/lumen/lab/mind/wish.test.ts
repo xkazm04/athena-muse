@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ar } from "../../locale/ar";
 import { en } from "../../locale/en";
 import { aLab, aPoint, DESIGNS } from "./testing/designs";
-import { FIRST, FRESH, LABS, SECOND, told } from "./testing/wishes";
+import { DIRECTOR, FIRST, FORTY, FRESH, LABS, SECOND, told } from "./testing/wishes";
 import { nearOf, waitingIn, wishOf, type Around } from "./wish";
 
 const said = (design: string, words: string, around: Around = { ask: "k" }) => told(wishOf(words, LABS[design]!, around));
@@ -11,7 +11,7 @@ const said = (design: string, words: string, around: Around = { ask: "k" }) => t
 const MISSED = new Set(["Show the lamps"]);
 
 describe("the sentences", () => {
-  const all = [...FIRST, ...SECOND, ...FRESH];
+  const all = [...FIRST, ...SECOND, ...FRESH, ...DIRECTOR];
   it("are many, and half of them are no wish", () => {
     expect(all.length).toBeGreaterThanOrEqual(120);
     expect(all.filter((r) => r[2] === "-").length * 2).toBeGreaterThanOrEqual(all.length);
@@ -20,6 +20,12 @@ describe("the sentences", () => {
   it("misses what it is known to miss, and no more is hidden", () => {
     for (const [design, words, wish] of all.filter((r) => MISSED.has(r[1]))) expect(said(design, words)).not.toBe(wish);
   });
+});
+
+it("of the forty, what is still missed goes to her: no other place is shown for it", () => {
+  const missed = FORTY.map(([design, words, wish]) => ({ words, wish, got: said(design, words) })).filter((r) => r.wish !== r.got);
+  expect(missed.map((r) => r.words)).toEqual(["I'd like a look at the money", "get me the hand basin", "too close", "too far", "show me the bit about stolen machines"]);
+  expect(missed.filter((r) => r.got !== "-")).toEqual([]);
 });
 
 describe("what a design says is no wish", () => {

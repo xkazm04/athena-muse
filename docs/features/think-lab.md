@@ -186,11 +186,13 @@ are too small; with `--offer 0` for what she would change. Both fail when someth
 
 The person types or says where to look, and the map goes there at once, without a model
 ([ADR 0176](../adr/0176-the-map-is-moved-in-words-by-lists-of-words-and-at-once.md)): "show me the money", "further out", "the
-whole map", "back", "main decisions", "everything", "open the hand basin", "read it", "close it", "what waits for me", "undo", and
+whole map", "back", "next question", "the rest of care" (all that hangs on it), "main decisions", "everything", "open the hand basin", "read it", "close it", "what waits for me", "undo", and
 the same in Arabic. One line under the map says where it went, also to a screen reader. When two names fit equally both are
 shown, she asks which, and a name or "the second one" answers. A sentence that holds a thought too goes to her whole; where a
-name was understood, "Say it to Athena" sends her the words after all. Heard words that only look are done at once; all others,
-"undo" too, wait in the question box. Without a map on the screen the line says so.
+name was understood, "Say it to Athena" sends her the words after all. Without a map on the screen the line says so.
+
+Heard, a wish is done at once, "undo" too. Other heard words stand in the question box, and while her voice is on they go to her
+by themselves after two seconds (`voice/goes.tsx`); Escape, any typing or a press on the box keeps them there.
 
 Code: `lab/mind/wish.ts` (what a sentence means), `obey.ts` (doing it, over `Lead` in `lead.ts`, which the map sets while it
 stands), `Wished.tsx` (the line). Invented sentences, not heard from people, are in `lab/mind/testing/wishes.ts` with how many were

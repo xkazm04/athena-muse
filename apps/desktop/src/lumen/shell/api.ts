@@ -135,7 +135,7 @@ export function useAskHandler(fn: AskHandler | null, hint: string | null = null)
 export function useHeardHandler(fn: HeardHandler): void {
   const ref = useLatest(fn);
   useEffect(() => {
-    useStageHooks.setState({ heard: (text) => ref.current(text) });
+    useStageHooks.setState({ heard: (text, alone) => ref.current(text, alone) });
     return () => useStageHooks.setState({ heard: null });
   }, [ref]);
 }
