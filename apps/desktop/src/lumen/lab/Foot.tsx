@@ -2,11 +2,12 @@
 // right now, each said in its own mark, or what belongs to the point pointed at. Nothing is said when
 // nothing is marked. A line too long for its place gives way to a shorter one, never to dots.
 
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import type { Lab } from "../../lib/contract";
 import { t } from "../locale/t";
 import { CutText } from "../shell/parts";
 import type { Marks } from "./model";
+import { useAttention } from "./views/attention";
 import { doingWords, tiesWords } from "./words";
 
 interface Mark {
@@ -65,8 +66,10 @@ export interface FootProps {
 
 export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, held, onHold, again = 0, onList, onOut, said, pill, view, plain }: FootProps) {
   const drafts = marks.drafts.size;
+  const place = useCallback((foot: HTMLElement | null) => useAttention.setState({ foot }), []);
   const line = useMemo<Mark[][]>(() => {
-    if (quiet) return [];
+    // the map says all of it itself, where it is
+    if (quiet || plain) return [];
     if (pointed) {
       const [all, few] = [tiesWords(lab, pointed), tiesWords(lab, pointed, 1)];
       const each = (words: string[]) => words.map((w, i) => ({ key: `${i}`, words: w }));
@@ -80,7 +83,7 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
     return now.length ? [now, short(false), short(true), ...few.map((_, i) => few.slice(0, few.length - i)), []] : [];
   }, [lab, marks, offered, pointed, quiet, plain, onList]);
   return (
-    <div className="lm-lab-foot">
+    <div className={`lm-lab-foot${plain ? " lm-mind-words" : ""}`} data-plain={plain || undefined}>
       <div className="lm-lab-foot__now">
         {view}
         {said !== undefined ? said : lab.doing.length && !empty ? <Said text={doingWords(lab, lab.doing[0]!)} /> : null}
@@ -105,7 +108,7 @@ export function Foot({ lab, marks, offered, pointed, empty, quiet, onDrafts, hel
           </button>
         ) : null}
       </div>
-      <Line tries={line} />
+      {plain ? <div ref={place} className="lm-lab-foot__mind" /> : <Line tries={line} />}
       {pill ? <div className="lm-lab-foot__pill">{pill}</div> : null}
     </div>
   );

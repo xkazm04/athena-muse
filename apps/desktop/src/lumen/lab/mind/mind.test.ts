@@ -7,10 +7,11 @@ import type { Box } from "../../canvas/types";
 import { DESIGNS, aLab, aPoint, anyLab, between, chance } from "./testing/designs";
 import { piecesOf } from "../text";
 import { arrange, type Sizes } from "./arrange";
-import { CARRY, atDepth, canFold, hidden, openTo, press, shown, there, worn, type Depth, type Folds } from "./folds";
+import { CARRY, atDepth, canFold, hidden, openTo, press, shown, there, worn, type Depth, type Folds, sameFolds, withOpen } from "./folds";
 import { evenly, sizesOf } from "./size";
 import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
 
+const SAY = { draft: "draft", idea: "idea" };
 const half = (text: string) => text.length / 2;
 const ALL = Object.entries(DESIGNS);
 const link = (point: string, on: string) => ({ point, on, why: "" });
@@ -41,7 +42,7 @@ describe("the tree of a design", () => {
     const lab = { ...aLab(), order: { sentence: [{ words: "of people", areas: ["b"] }], under: [] } } as Lab;
     expect(treeOf(lab).areas).toEqual(["b", "a"]);
   });
-  it("puts her question first in the area of what it touches, and leaves one that touches nothing to whoever draws it", () => {
+  it("puts her question first in the area of what it touches, and one that touches nothing on the middle", () => {
     const lab = DESIGNS.clinic!;
     const ask = lab.asks.find((a) => a.touches.length)!;
     const tree = treeOf(lab, ask);
@@ -49,7 +50,9 @@ describe("the tree of a design", () => {
     expect(at.up).toBe(lab.points.find((p) => p.id === ask.touches[0])!.area);
     expect(tree.twigs.get(at.up!)!.kids[0]).toBe(at.id);
     expect(tree.twigs.get(at.up!)!.below).toBe(treeOf(lab).twigs.get(at.up!)!.below);
-    expect(treeOf(lab, { ...ask, touches: [] } as LabAsk).twigs.size).toBe(treeOf(lab).twigs.size);
+    const alone = treeOf(lab, { ...ask, touches: [] } as LabAsk);
+    expect(alone.twigs.get(askTwig(ask))!.up).toBe(HEART);
+    expect(alone.twigs.size).toBe(treeOf(lab).twigs.size + 1);
   });
   it("keeps an area on its side when others grow", () => {
     const r = chance(3);
@@ -64,14 +67,28 @@ describe("the tree of a design", () => {
   });
 });
 
+describe("what she unfolded", () => {
+  const lab = aLab({ points: ["x", "y"].map((id) => aPoint(id, "a")), links: [link("y", "x")] });
+  const tree = treeOf(lab);
+  it("lies over what is kept, and adds nothing where all is there", () => {
+    const kept = atDepth(1);
+    const over = withOpen(tree, kept, ["x", "gone"]);
+    expect([there(tree, kept).includes("y"), there(tree, over).includes("y")]).toEqual([false, true]);
+    expect(kept.own.size).toBe(0);
+    expect(withOpen(tree, atDepth(3), ["x"])).toEqual(atDepth(3));
+    expect(sameFolds(over, { depth: 1, own: new Map([["x", 2]]) })).toBe(true);
+    expect(sameFolds(over, kept)).toBe(false);
+  });
+});
+
 describe("what is unfolded", () => {
   const tree = treeOf(DESIGNS.clinic!, DESIGNS.clinic!.asks[0]);
   it("opens with what carries each area, and says how many more there are", () => {
     const folds = atDepth(1);
-    const ofAll = [...tree.twigs.values()].filter((t) => t.kind === "one" || t.kind === "sub").length;
+    const ofAll = [...tree.twigs.values()].filter((t) => ["one", "sub", "idea"].includes(t.kind)).length;
     const seen = there(tree, folds);
     for (const a of tree.areas) expect(shown(tree, folds, a).filter((k) => tree.twigs.get(k)!.kind !== "ask").length).toBeLessThanOrEqual(CARRY);
-    expect(seen.reduce((n, id) => n + (id === HEART ? 0 : hidden(tree, folds, id)), 0) + seen.filter((id) => ["one", "sub"].includes(tree.twigs.get(id)!.kind)).length).toBe(ofAll);
+    expect(seen.reduce((n, id) => n + (id === HEART ? 0 : hidden(tree, folds, id)), 0) + seen.filter((id) => ["one", "sub", "idea"].includes(tree.twigs.get(id)!.kind)).length).toBe(ofAll);
     expect(there(tree, atDepth(3))).toHaveLength(tree.twigs.size);
   });
   it("shows her question however far it is folded", () => {
@@ -104,9 +121,9 @@ describe("the size of words", () => {
   });
   it("keeps room for the word that says it is a draft, and grows with the person's letters", () => {
     const lab = aLab({ points: [aPoint("p", "a"), aPoint("q", "a", { state: "draft" })] });
-    const sizes = sizesOf(treeOf(lab), half, "draft");
+    const sizes = sizesOf(treeOf(lab), half, SAY);
     expect(sizes.get("q")!.tw).toBeGreaterThan(sizes.get("p")!.tw + 40);
-    expect(sizesOf(treeOf(lab), half, "draft", 1.3).get("p")!.th).toBeGreaterThan(sizes.get("p")!.th * 1.25);
+    expect(sizesOf(treeOf(lab), half, SAY, 1.3).get("p")!.th).toBeGreaterThan(sizes.get("p")!.th * 1.25);
   });
 });
 
@@ -137,7 +154,7 @@ describe("where everything stands", () => {
     for (const letters of [1, 1.3])
       for (const ask of [null, ...lab.asks]) {
         const tree = treeOf(lab, ask);
-        const sizes = sizesOf(tree, half, "draft", letters);
+        const sizes = sizesOf(tree, half, SAY, letters);
         for (const depth of [1, 2, 3] as const) expect(overlaps(tree, atDepth(depth), sizes)).toEqual([]);
         for (let i = 0; i < 25; i++) expect(overlaps(tree, ...anyhow(r, tree, sizes))).toEqual([]);
       }
@@ -146,19 +163,19 @@ describe("where everything stands", () => {
     const r = chance(5);
     for (let i = 0; i < 150; i++) {
       const tree = treeOf(anyLab(r, Math.floor(r() * 60)));
-      expect(overlaps(tree, ...anyhow(r, tree, sizesOf(tree, half, "draft")))).toEqual([]);
+      expect(overlaps(tree, ...anyhow(r, tree, sizesOf(tree, half, SAY)))).toEqual([]);
     }
   });
   it("what the person dragged takes along all that hangs on it, and nothing else", () => {
     const tree = treeOf(DESIGNS.bakery!);
-    const sizes = sizesOf(tree, half, "draft");
+    const sizes = sizesOf(tree, half, SAY);
     const area = tree.areas[1]!;
     const [was, now] = [arrange(tree, atDepth(3), sizes).at, arrange(tree, atDepth(3), sizes, new Map([[area, { x: 40, y: -25 }]])).at];
     for (const [id, p] of now) expect([p.x - was.get(id)!.x, p.y - was.get(id)!.y].map(Math.round)).toEqual(tree.twigs.get(id)!.area === area ? [40, -25] : [0, 0]);
   });
   it.each(ALL)("the branches of %s leave the middle side by side", (_, lab) => {
     const tree = treeOf(lab);
-    const { at, roots } = arrange(tree, atDepth(1), sizesOf(tree, half, "draft"));
+    const { at, roots } = arrange(tree, atDepth(1), sizesOf(tree, half, SAY));
     expect([...roots.keys()].sort()).toEqual([...tree.areas].sort());
     for (const rise of [1, -1]) {
       const row = [...roots.values()].filter((x) => x.rise === rise).sort((a, b) => a.x - b.x);
@@ -168,6 +185,6 @@ describe("where everything stands", () => {
   });
   it("a design with nothing in it is its middle", () => {
     const tree = treeOf(aLab({ areas: [] }));
-    expect([...arrange(tree, atDepth(1), sizesOf(tree, half, "draft")).at.keys()]).toEqual([HEART]);
+    expect([...arrange(tree, atDepth(1), sizesOf(tree, half, SAY)).at.keys()]).toEqual([HEART]);
   });
 });

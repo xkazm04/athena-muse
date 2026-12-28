@@ -262,8 +262,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
         live.current = to;
         return moved();
       }
-      const begun = performance.now();
+      // from the first picture on: on a busy computer nothing of the way is jumped over
+      let begun = 0;
       const step = (now: number) => {
+        begun ||= now;
         const t = (now - begun) / way.ms;
         live.current = way.at(t);
         slides.current = now;

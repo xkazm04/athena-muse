@@ -1,7 +1,7 @@
 // What of a design's tree is unfolded. One of three depths holds for all of it, and what somebody pressed holds before it, so
 // that a decision that comes later stands as its place is folded. Pure.
 
-import { HEART, wayIn, type Tree, type Twig } from "./tree";
+import { HEART, stays, wayIn, type Tree, type Twig } from "./tree";
 
 /** What carries it, the main decisions, everything. */
 export type Depth = 1 | 2 | 3;
@@ -20,20 +20,20 @@ export const worn = ({ depth, own }: Folds): Depth => (depth === 3 && own.size ?
 
 const showsOf = ({ depth, own }: Folds, t: Twig): Shows => (t.kind === "heart" ? 2 : (own.get(t.id) ?? (depth === 3 ? 2 : t.kind === "area" ? depth : 0)));
 
-/** What hangs right on it and is there now. Her question is always. */
+/** What hangs right on it and is there now. Her question is always, and what would come. */
 export function shown(tree: Tree, folds: Folds, id: string): readonly string[] {
   const t = tree.twigs.get(id)!;
   const shows = showsOf(folds, t);
   if (shows === 2) return t.kids;
   let n = shows === 1 ? CARRY : 0;
-  return t.kids.filter((k) => tree.twigs.get(k)!.kind === "ask" || n-- > 0);
+  return t.kids.filter((k) => stays(tree.twigs.get(k)!) || n-- > 0);
 }
 /** How many decisions one press would bring nearer: all that hang on what is not there. */
 export function hidden(tree: Tree, folds: Folds, id: string): number {
   const there = new Set(shown(tree, folds, id));
   return tree.twigs.get(id)!.kids.reduce((n, k) => (there.has(k) ? n : n + 1 + tree.twigs.get(k)!.below), 0);
 }
-export const canFold = (tree: Tree, id: string): boolean => id !== HEART && tree.twigs.get(id)!.kids.some((k) => tree.twigs.get(k)!.kind !== "ask");
+export const canFold = (tree: Tree, id: string): boolean => id !== HEART && tree.twigs.get(id)!.kids.some((k) => !stays(tree.twigs.get(k)!));
 
 /** Everything that is there, from the middle outwards. */
 export function there(tree: Tree, folds: Folds): string[] {
@@ -73,3 +73,10 @@ export function openTo(tree: Tree, folds: Folds, ids: Iterable<string>): { folds
   }
   return { folds: at, opened };
 }
+
+/** The same with these branches open as well: what she unfolded lies over what is kept, and is not kept itself. */
+export function withOpen(tree: Tree, folds: Folds, ids: Iterable<string>): Folds {
+  const more = [...ids].filter((id) => tree.twigs.has(id) && showsOf(folds, tree.twigs.get(id)!) !== 2);
+  return more.length ? { ...folds, own: new Map([...folds.own, ...more.map((id) => [id, 2] as const)]) } : folds;
+}
+export const sameFolds = (a: Folds, b: Folds): boolean => a === b || (a.depth === b.depth && a.own.size === b.own.size && [...a.own].every(([id, n]) => b.own.get(id) === n));

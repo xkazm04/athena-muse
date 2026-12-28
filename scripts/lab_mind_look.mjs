@@ -1,9 +1,10 @@
 // The mind map of the lab (apps/desktop/bench/says.html) on the four invented designs, looked at and measured in a real
 // window with her panel beside it: no daemon, no model.
 //
-//   node scripts/lab_mind_look.mjs OUT [--design clinic] [--light night] [--size 1440x900] [--lang ar] [--shots] [--pace]
+//   node scripts/lab_mind_look.mjs OUT [--design clinic] [--light night] [--size 1440x900] [--lang ar] [--with panel] [--with offer=0] [--with clash]
+//        [--shots] [--pace]
 //
-// At each depth, and with one decision read, it counts words that lie on each other, words drawn larger than their place
+// At each depth, with one decision read, with her question open and each of its answers pointed at, it counts words that lie on each other, words drawn larger than their place
 // was counted, and letters under 13 px. All of it has to be 0. `--pace` moves the ground and counts pictures a second.
 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -47,7 +48,7 @@ async function looks() {
 const many = { type: "string", multiple: true };
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
-  options: { design: many, light: many, size: many, lang: many, port: { type: "string", default: "1450" }, shots: { type: "boolean" }, pace: { type: "boolean" } },
+  options: { design: many, light: many, size: many, lang: many, with: many, port: { type: "string", default: "1450" }, shots: { type: "boolean" }, pace: { type: "boolean" } },
 });
 const out = resolve(positionals[0] ?? "runs/lab-mind");
 mkdirSync(out, { recursive: true });
@@ -58,7 +59,7 @@ const COUNT = `(() => {
   const z = document.querySelector(".lm-cv__world").getBoundingClientRect && +/scale\\((?:-[\\d.]+, )?([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
   const words = [], wide = [], small = [];
   for (const n of document.querySelectorAll("[data-twig]:not([data-gone])")) {
-    const parts = [n.querySelector(":scope > .lm-mind-name"), n.querySelector(":scope > .lm-mind-about"), n.querySelector(":scope > .lm-mind-more:not([data-less])"), n.querySelector(":scope > .lm-mind-note")].filter(Boolean);
+    const parts = [n.querySelector(":scope > .lm-mind-name"), n.querySelector(":scope > .lm-mind-about"), n.querySelector(":scope > .lm-mind-takes"), n.querySelector(":scope > .lm-mind-more:not([data-less])"), n.querySelector(":scope > .lm-mind-note")].filter(Boolean);
     for (const e of parts) {
       let r;
       if (e.className === "lm-mind-note") r = e.getBoundingClientRect();
@@ -78,14 +79,15 @@ const COUNT = `(() => {
   }
   // where the map brings one, no words stand under a bar
   const barred = [];
-  for (const bar of document.querySelectorAll(".lm-mind-bar")) { const b = bar.getBoundingClientRect(); for (const w of words) if (w.l < b.right && b.left < w.r && w.t < b.bottom && b.top < w.b) barred.push(w.of); }
+  const cut = [...new Set(words.filter((w) => w.l < 0 || w.r > innerWidth || w.t < 0 || w.b > innerHeight).map((w) => w.of))];
+  for (const bar of document.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small:not([data-idle])")) { const b = bar.getBoundingClientRect(); for (const w of words) if (w.l < b.right && b.left < w.r && w.t < b.bottom && b.top < w.b) barred.push(w.of); }
   // what is folded away must not shine through
   const ghosts = [...document.querySelectorAll("[data-twig][data-gone]")].filter((n) => +getComputedStyle(n).opacity > 0.01).map((n) => n.dataset.twig);
   const over = [];
   words.forEach((a, i) => { for (const b of words.slice(i + 1)) if (a.of !== b.of && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) over.push(a.of + " / " + b.of); });
-  return { z: +z.toFixed(2), there: new Set(words.map((w) => w.of)).size, over, wide, small, ghosts, barred };
+  return { z: +z.toFixed(2), there: new Set(words.map((w) => w.of)).size, over, wide, small, ghosts, barred, cut };
 })()`;
-const DEPTH = (d) => `document.querySelectorAll(".lm-mind-bar[data-foot] button")[${d - 1}].click()`;
+const DEPTH = (d) => `document.querySelectorAll(".lm-mind-row button")[${d - 1}].click()`;
 
 let bad = 0;
 for (const size of v.size ?? ["1440x900"]) {
@@ -94,17 +96,17 @@ for (const size of v.size ?? ["1440x900"]) {
     for (const lang of v.lang ?? ["en"])
       for (const design of v.design ?? ["clinic", "bakery", "train", "school"])
         for (const light of v.light ?? ["night"]) {
-          await page.send("Page.navigate", { url: `http://localhost:${v.port}/bench/says.html?${new URLSearchParams({ design, light, lang })}` });
+          await page.send("Page.navigate", { url: `http://localhost:${v.port}/bench/says.html?${new URLSearchParams({ design, light, lang })}${(v.with ?? []).map((w) => `&${w}`).join("")}` });
           await page.until(`document.querySelector(".lm-mind .lm-cv[data-distance]") && window.bench?.lab`).catch(() => Promise.reject(new Error(`nothing was drawn:\n${said.join("\n")}`)));
           await page.eval("document.fonts.ready.then(() => true)");
           await sleep(700);
-          const name = [design, light, size, lang].join("-");
+          const name = [design, light, size, lang, ...(v.with ?? [])].join("-");
           // until nothing moves any more: a busy computer takes longer than the 460 ms
           const still = () => page.eval(`new Promise((done) => { const at = () => [...document.querySelectorAll("[data-twig]")].map((e) => e.style.transform).join() + document.querySelector(".lm-cv__world").style.transform; let was = "", same = 0; const look = () => { const now = at(); same = now === was ? same + 1 : 0; was = now; same > 12 ? done(true) : requestAnimationFrame(look); }; look(); })`);
           const look = async (at) => {
             await still();
             const c = await page.eval(COUNT);
-            const wrong = c.over.length + c.wide.length + c.small.length + c.ghosts.length + c.barred.length;
+            const wrong = c.over.length + c.wide.length + c.small.length + c.ghosts.length + (/opens|depth/.test(at) ? c.barred.length : 0) + (at === "opens" ? c.cut.length : 0);
             if (wrong) bad++;
             console.log(name, at, wrong ? JSON.stringify(c) : `${c.there} there at ${c.z}, nothing on anything`);
             if (v.shots) await page.shot(join(out, `${name}-${at}.png`));
@@ -118,6 +120,17 @@ for (const size of v.size ?? ["1440x900"]) {
           await page.eval(`document.querySelector('[data-kind="one"]:not([data-gone]) > .lm-mind-name').click()`);
           await sleep(650);
           await look("read");
+          const point = (i, on) => `(() => { const o = document.querySelectorAll(".lm-mind-option")[${i}]; o?.dispatchEvent(new PointerEvent("pointer${on ? "over" : "out"}", { bubbles: true })); return !!o; })()`;
+          if (await page.eval(`(() => { const a = document.querySelector('[data-kind="ask"]:not([data-gone]) > .lm-mind-name'); a?.click(); return !!a; })()`)) {
+            await sleep(650);
+            await look("asks");
+            for (let i = 0; await page.eval(point(i, true)); i++) {
+              await sleep(700);
+              await look(`answer-${i}`);
+              await page.eval(point(i, false));
+              await sleep(250);
+            }
+          }
           if (v.pace) {
             await page.eval(DEPTH(3));
             await sleep(700);

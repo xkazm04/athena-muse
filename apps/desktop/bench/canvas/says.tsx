@@ -1,9 +1,12 @@
 // Think lab's stage on the canvas with her panel beside it, on the four invented designs: no daemon, no model. For
 // looking at what she says on the ground and measuring it. In the address: `design`, `light` (night, dusk, day),
 // `lang` (ar), `offer` (she asks first: the question's option of that number as an offer), `begun` (a design nothing is
-// drawn of yet). `window.bench` answers with an option, or moves on to another question.
+// drawn of yet), `panel` (her panel open),
+// `clash`, `again`, `her` (the form she wears). `window.bench` answers with an option, or moves on to another question.
 
 import "../../src/theme/base.css";
+import { worn } from "../../src/lumen/avatar/worn";
+import type { AthenaForm } from "../../src/lumen/meeting/types";
 import "../../src/lumen/theme/palette";
 import "../../src/lumen/shell/frame.css";
 import "../../src/lumen/shell/stage.css";
@@ -12,7 +15,7 @@ import { createRoot } from "react-dom/client";
 import type { Lab, LabAsk, LabChange, LabOfferPart, LabOption } from "../../src/lib/contract";
 import { useGround } from "../../src/lumen/lab/ground";
 import { LabStage } from "../../src/lumen/lab/LabStage";
-import { LabPanel } from "../../src/lumen/lab/Panel";
+import { LabPanel, LabPill } from "../../src/lumen/lab/Panel";
 import { askOf, useLab } from "../../src/lumen/lab/store";
 import { reachOf } from "../../src/lumen/lab/views/reach";
 import { useView } from "../../src/lumen/lab/views/Switch";
@@ -66,7 +69,10 @@ function Stage() {
       over={over}
       onOver={setOver}
       onChange={async () => null}
+      onPick={(_, o) => take(ask!.options.indexOf(o))}
       onKeep={() => undefined}
+      start={asked.has("panel") ? true : null}
+      pill={(open) => <LabPill onOpen={open} />}
       panel={(fold) => <LabPanel onClose={fold} over={over} onOver={setOver} onOffer={setPart} />}
     />
   );
@@ -79,6 +85,14 @@ function reworded(lab: Lab): { lab: Lab; rounds: unknown[] } {
   const said = { name: `${of.name}, but later`, text: `${of.text} Not before the autumn, once the first month was looked at.` };
   const round = { n: lab.rounds + 1, source: "hand", at: new Date().toISOString(), changed: [{ id: of.id, what: "changed", was: { name: of.name, text: of.text } }] };
   return { lab: { ...lab, rev: lab.rev + 1, rounds: round.n, last: round, points: lab.points.map((p) => (p.id === of.id ? { ...p, ...said } : p)) } as unknown as Lab, rounds: [round] };
+}
+
+/** Takes the option of that number of the question on show. */
+function take(i: number) {
+  const { lab: now, ask: id } = useLab.getState();
+  const ask = askOf(now!, id)!;
+  const next = after(now!, ask, ask.options[i]!);
+  useLab.setState({ lab: next, ask: next.asks[0]?.id ?? null, told: { round: next.last!, before: now! } });
 }
 
 async function begin() {
@@ -102,20 +116,15 @@ async function begin() {
       lab: start,
       state: useLab,
       ask: (i: number) => useLab.setState({ ask: lab.asks[i]!.id }),
-      /** Takes the option of that number of the question on show. */
-      take: (i: number) => {
-        const { lab: now, ask: id } = useLab.getState();
-        const ask = askOf(now!, id)!;
-        const next = after(now!, ask, ask.options[i]!);
-        useLab.setState({ lab: next, ask: next.asks[0]?.id ?? null, told: { round: next.last!, before: now! } });
-      },
+      take,
       grown: () => useLab.setState({ lab: { ...lab, rev: start.rev + 1 }, ask: lab.asks[0]!.id }),
     },
   });
   // nobody moved anything yet
   useGround.setState({ ready: true });
+  const wears = worn({ palette: PALETTE[(asked.get("light") as keyof typeof PALETTE | null) ?? "night"], form: (asked.get("her") as AthenaForm | null) ?? "first", accent: "own" });
   createRoot(document.querySelector("#root")!).render(
-    <div data-lumen="" data-palette={PALETTE[(asked.get("light") as keyof typeof PALETTE | null) ?? "night"]} style={{ position: "fixed", inset: 0, display: "grid", gridTemplateRows: "minmax(0, 1fr)", padding: 12, background: "var(--lm-bg)", color: "var(--lm-ink)", font: "400 14px var(--lm-sans)" }}>
+    <div data-lumen="" {...wears} style={{ ...wears.style, position: "fixed", inset: 0, display: "grid", gridTemplateRows: "minmax(0, 1fr)", padding: 12, background: "var(--lm-bg)", color: "var(--lm-ink)", font: "400 14px var(--lm-sans)" }}>
       <Stage />
     </div>,
   );

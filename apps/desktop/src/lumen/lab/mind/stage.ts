@@ -4,6 +4,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import type { CanvasApi } from "../../canvas/Canvas";
+import { boxToScreen } from "../../canvas/camera";
 import type { Camera, Spot } from "../../canvas/types";
 import type { Laid, Placed, Sizes } from "./arrange";
 import { branchOf, tieOf, type Stood } from "./curve";
@@ -35,6 +36,10 @@ interface Drawn {
   still: boolean;
   /** Not yet: the size of what has opened is not known. */
   waits: boolean;
+  /** Where nobody pressed anything: the first of these that is in sight stays where it is. */
+  holds: readonly (string | null)[];
+  /** The first words there were stand in the middle, and the design grows out of them. */
+  grows: boolean;
 }
 
 const lifted = (z: number) => ({ area: Math.max(1, Math.min(4, 0.56 / z)), heart: Math.max(1, Math.min(1.7, 0.45 / z)) });
@@ -121,12 +126,20 @@ export function useDrawn(now: Drawn) {
       const had = there.current.has(id) ? pos.current.get(id) : undefined;
       const of = up ? pos.current.get(up) : undefined;
       // what comes grows out of the end of what it hangs on
-      from.set(id, had ?? (of && there.current.has(up!) ? { x: of.x + (tree.twigs.get(id)!.side > 0 ? at.get(up!)!.w : -p.w), y: of.y } : { x: p.x, y: p.y }));
+      const begins = !there.current.size && last.current.grows;
+      from.set(id, begins ? { x: -p.w / 2, y: -p.th / 2 } : had ?? (of && there.current.has(up!) ? { x: of.x + (tree.twigs.get(id)!.side > 0 ? at.get(up!)!.w : -p.w), y: of.y } : { x: p.x, y: p.y }));
     }
     there.current = new Set(at.keys());
-    const want = intent.current;
-    intent.current = null;
     const c0 = c?.camera();
+    const inSight = (id: string | null): id is string => {
+      const p = id && at.has(id) && from.get(id);
+      if (!p || !c || !c0) return false;
+      const [s, { size, insets: i }] = [boxToScreen(c0, c.view(), { ...p, w: at.get(id)!.tw, h: at.get(id)!.th }), c.view()];
+      return s.x + s.w > i.left && s.x < size.w - i.right && s.y + s.h > i.top && s.y < size.h - i.bottom;
+    };
+    const keeps = last.current.holds.find(inSight);
+    const want = intent.current ?? (keeps ? { keep: keeps } : null);
+    intent.current = null;
     let c1 = c0;
     if (c0 && want?.keep && at.has(want.keep)) {
       const [a, b] = [from.get(want.keep)!, at.get(want.keep)!];
