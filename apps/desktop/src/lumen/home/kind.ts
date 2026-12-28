@@ -11,12 +11,14 @@ export type HomeKind = Living | "panels";
 export const HOMES: readonly HomeKind[] = ["near", "day", "far", "panels"];
 export const DEFAULT_HOME: HomeKind = "day";
 const KEY = "athena.home.kind";
+/** The living home that was open last, beside the panels: the way back to her. */
+const LIVING_KEY = "athena.home.living";
 
 const isKind = (v: unknown): v is HomeKind => (HOMES as readonly unknown[]).includes(v);
 
-function kept(): HomeKind {
+function kept(key = KEY): HomeKind {
   try {
-    const v = window.localStorage.getItem(localKey(KEY));
+    const v = window.localStorage.getItem(localKey(key));
     return isKind(v) ? v : DEFAULT_HOME;
   } catch {
     return DEFAULT_HOME;
@@ -32,6 +34,12 @@ export function keepPlace(last: boolean): void {
   const gone = pressed && !pressed.isConnected;
   if (gone || last) pressed = null;
   if (gone && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('.lm-dist [aria-pressed="true"]')?.focus();
+}
+
+/** From the panels to where she is: the living home they used last. */
+export function toHer(): void {
+  const last = kept(LIVING_KEY);
+  useHomeKind.getState().choose(last === "panels" ? DEFAULT_HOME : last);
 }
 
 interface Chosen {
@@ -50,6 +58,7 @@ export const useHomeKind = create<Chosen>()((set) => ({
     set({ kind, thing: thing ?? null });
     try {
       window.localStorage.setItem(localKey(KEY), kind);
+      if (kind !== "panels") window.localStorage.setItem(localKey(LIVING_KEY), kind);
     } catch {
       // storage blocked: it holds for this session only
     }

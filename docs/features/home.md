@@ -148,7 +148,7 @@ form and the light the person chose. The line of the first meeting begins there.
 
 - **She shows how she is, in light and in a word:** resting, listening, working, speaking, stuck. The number on her is how
   much waits, the same as at Home. A screen reader hears all of it as the button's name.
-- **A click leads home. Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
+- **A click leads home,** from the panels to the kind of Home the person used last. **Held down, she listens,** like the microphone in the dock: let go, and what was heard is written into
   the field. Nothing is sent by it.
 - **Her replies come from her.** A floating one stands above her, and at rest on her line. With replies in the header or in
   the corner they stand there, as chosen.
