@@ -138,6 +138,15 @@ for (const name of Object.keys(PIECES))
     assert.deepEqual(seen.found.filter((f) => f.ok === "not_tried"), []);
     assert.deepEqual(wrong(await tried("use")), []);
   });
+test("two values given with one press may hold the same word", async () => {
+  const kase = structuredClone(example().case);
+  kase.own.values.push({ key: "room", label: "The room", type: "words" }, { key: "seat", label: "The seat", type: "words" });
+  kase.promise.changes.value = [...(kase.promise.changes.value ?? []), "room", "seat"];
+  d.lay({ case: kase, html: `<h1>Where</h1><form id="f"><label>Room <input name="room"></label> <label>Seat <input name="seat"></label> <button>Keep it</button></form><p id="n" role="status"></p><script>
+document.getElementById("f").onsubmit = (e) => { e.preventDefault(); const v = (n) => e.target.elements[n].value; for (const n of ["room", "seat"]) if (v(n)) athena.set(n, v(n)); document.getElementById("n").textContent = "Kept."; };
+</script>` });
+  assert.equal((await tried("use")).found.find((f) => f.check === "double").ok, "yes");
+});
 test("a name out of the records that the code asks for is found too", async () => {
   lay(["const list =", 'const first = () => athena.list("exam").find((e) => e.name === "Law for pharmacists"); const list =']);
   assert.match((await fault("look", "typed_in")).line ?? "", /Law for pharmacists/);

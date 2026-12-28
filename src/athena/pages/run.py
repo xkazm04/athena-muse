@@ -249,7 +249,9 @@ def _faults(found: Iterable[PageFinding]) -> dict[str, int]:
         if f["ok"] == "no":
             named, _, more = f.get("line", "").partition(" | and ")
             rest = more.removesuffix(" more")
-            out[f["check"]] = named.count(" | ") + 1 + (int(rest) if rest.isdigit() else 0)
+            count = named.count(" | ") + 1 + (int(rest) if rest.isdigit() else 0)
+            # `walk` names one fault again on every way to it: who got further would look worse
+            out[f["check"]] = 1 if f["check"] == "walk" else count
     return out
 
 

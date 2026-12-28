@@ -221,8 +221,8 @@
   const moved = (a, b) => ({ changed: [...b.keys()].filter((id) => a.has(id) && a.get(id) !== b.get(id)), made: [...b.keys()].filter((id) => !a.has(id)), gone: [...a.keys()].filter((id) => !b.has(id)) });
   /** The choices of a record that were changed, in words. */
   const chosen = (before, of) => { const r = In.rows().get(of), kind = In.set.kinds.find((k) => k.key === r?.kind), old = new Map(JSON.parse(before.get(of) ?? "[]")); return (kind?.fields ?? []).filter((f) => f.type === "choice" && r.fields[f.key] && r.fields[f.key] !== old.get(f.key)).map((f) => `${f.label ?? f.key}: ${r.fields[f.key]}`); };
-  /** New records of one kind that are the same in every word. */
-  const twins = (made, now) => made.filter((id, i) => made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
+  /** New records of one kind that are the same in every word; two values are two things, whatever they hold. */
+  const twins = (made, now) => made.filter((id, i) => !id.startsWith("value:") && made.slice(0, i).some((o) => o.split(":")[0] === id.split(":")[0] && now.get(o) === now.get(id))).map((id) => short(titleOf(In.rows().get(id)) || id, 40));
   /** The fields that are written together, and what stands beside them: their form, or the nearest box that holds a button too. */
   const group = (e) => { let a = e.form ?? e.parentElement; for (let i = 0; !e.form && i < 4 && a && a !== document.body && !a.querySelector("button,select"); i++) a = a.parentElement; return a ?? document.body; };
   const put = (e, w) => {

@@ -300,8 +300,9 @@
   inset: 0;
   z-index: var(--lm-z-texture);
   overflow: clip;
-  /* in sight for the browser, which gives what is hidden no time, and for nobody else */
-  opacity: 0;
+  /* less than one step of light, so nobody sees it. At 0 the browser draws it 1.5 times a second instead of 60 (WebView2,
+     December 2026): every check is slow, and calls faded and unmarked what was only not drawn yet */
+  opacity: 0.004;
   pointer-events: none;
 }
 

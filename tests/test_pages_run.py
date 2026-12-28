@@ -246,6 +246,7 @@ def test_what_failed_and_was_not_tried_again_has_not_become_right() -> None:
     assert run.better([{"check": "figures", "ok": "not_tried"}, *yes("cut")], old)
     assert not run.better([{"check": "figures", "ok": "not_tried"}, no("cut")], old)
     assert run.better([no("cut")], [no("cut"), no("figures")])
+    assert run.better([no("cut"), no("walk", "a | b | c")], [no("cut", "a | b"), no("walk")])
     assert run.better([no("cut"), no("focus")], [*old, {"check": "focus", "ok": "not_tried"}])
     assert run.better([no("cut", "a | b | and 3 more")], [no("cut", "a | b | and 4 more")])
 
