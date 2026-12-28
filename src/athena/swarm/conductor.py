@@ -685,6 +685,8 @@ class Conductor:
                     "remarks": about.get("remarks", []),
                     "minutes": self._number("run_max_minutes"),
                 }
+                if device == HERE and len(move.devices) == 1 and (work := row.begun(kept, piece)):
+                    told["begun"] = list(work)
                 kept.held[try_id] = {
                     "device": device,
                     "base": kept.place["head"],
@@ -915,6 +917,7 @@ class Conductor:
                 seen.patch,
                 built,
                 kept.about(piece["id"]).get("correcting", ""),
+                row.asked_before(piece, one["id"]),
             )
             if isinstance(found, Said):
                 seen.why = found
@@ -995,6 +998,7 @@ class Conductor:
             mine["status"] = "joined"
             row.too_late(now, mine)
             about = now.about(mine["id"])
+            about.pop("begun", None)
             about.pop("remarks", None)
             now.place["joins"].append(
                 Join(

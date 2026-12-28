@@ -31,7 +31,7 @@ from athena.runs.git import Git
 from athena.runs.output import ran_tests, tail
 from athena.runs.service import PlanUse
 from athena.runs.store import Run
-from athena.swarm import conductor, judge, plan, replan
+from athena.swarm import areas, conductor, judge, plan, replan
 from athena.swarm.conductor import Conductor, Tools
 from athena.swarm.hands import Heard, Order, Outcome, Room
 from athena.swarm.store import ACTIVE, LIVE, Kept, SwarmTable
@@ -627,7 +627,7 @@ class SwarmWorld(RunsWorld):
         busy = [p for p in kept.pieces if p["status"] in ("working", "judging")]
         for n, one in enumerate(busy):
             for other in busy[n + 1 :]:
-                if plan.overlap(one["area"], other["area"]):
+                if areas.overlap(one["area"], other["area"]):
                     raise Broken(APART, f"{one['title']} and {other['title']} are both worked on")
 
     def _check_work(self, kept: Kept) -> None:

@@ -24,7 +24,7 @@ from athena.contracts import (
 )
 from athena.openwork import store as openwork
 from athena.openwork.facts import cut, is_test
-from athena.swarm import judge, plan, replan
+from athena.swarm import areas, judge, plan, replan
 from athena.swarm.hands import Order, Outcome
 from athena.swarm.store import GOES, Kept
 
@@ -195,6 +195,7 @@ def went_wrong(kept: Kept, piece_id: str, seen: Sequence[Seen]) -> None:
             if not check["ok"] and piece["kind"] == "build" and check.get("tail"):
                 remarks.append(f"{check['command']} printed:\n{check['tail'][-TAIL_CHARS:]}")
     about["remarks"] = [*about.get("told", []), *dict.fromkeys(remarks)]
+    about["begun"] = seen[0].id if len(seen) == 1 else None  # of several nobody says which to go on with
     about["rounds"] = about.get("rounds", 0) + 1
     if about["rounds"] < kept.place["rounds"]:
         piece["status"] = "waiting"
@@ -212,6 +213,7 @@ def change_plan(kept: Kept, piece: SwarmPiece, found: replan.Change, attempts_ma
     """Makes what she chose, when it is a plan and fits in what is left; else the person is asked."""
     about = kept.about(piece["id"])
     about.pop("think", None)
+    about.pop("begun", None)  # whatever she chose, it is another way
     about["thought"] = True
     left = kept.body["limits"]["tries_max"] - kept.used()["tries"]
     own = own_yardsticks(kept, piece)
@@ -431,7 +433,7 @@ def nobodys(kept: Kept, piece_id: str, path: str) -> bool:
     if any(path in files for files in yardsticks(kept).values()):
         return False
     return not any(
-        p["id"] != piece_id and p["status"] not in ("joined", "dropped") and plan.within(path, p["area"])
+        p["id"] != piece_id and p["status"] not in ("joined", "dropped") and areas.within(path, p["area"])
         for p in kept.pieces
     )
 
@@ -499,6 +501,23 @@ def done_words(kept: Kept, piece: SwarmPiece) -> str:
     return "\n".join([*out, "", "The whole goal, of which only your piece is yours:", kept.goal_words()])
 
 
+def begun(kept: Kept, piece: SwarmPiece) -> tuple[str, str] | None:
+    """The work that was sent back, for the next try to go on with: its commit and what that stands on."""
+    facts = kept.held.get(kept.about(piece["id"]).get("begun") or "", {})
+    head = (facts.get("outcome") or {}).get("head")
+    return (head, facts["base"]) if head else None
+
+
+def asked_before(piece: SwarmPiece, try_id: str) -> str:
+    """What the reader asked for when the version before this one was sent back."""
+    for one in reversed([t for t in piece["tries"] if t["id"] != try_id]):
+        if one["status"] == "passed":
+            break
+        if one.get("review", {}).get("remarks"):
+            return one["review"]["remarks"]
+    return ""
+
+
 def order(kept: Kept, try_id: str) -> Order:
     facts = kept.held[try_id]
     told = facts["order"]
@@ -516,6 +535,7 @@ def order(kept: Kept, try_id: str) -> Order:
         test_with=tuple(told["test_with"]),
         remarks=tuple(told["remarks"]),
         minutes=told["minutes"],
+        begun=(told["begun"][0], told["begun"][1]) if told.get("begun") else None,
     )
 
 

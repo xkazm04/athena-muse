@@ -28,6 +28,9 @@ class Order:
     test_with: tuple[str, ...] = ()
     remarks: tuple[str, ...] = ()
     minutes: int = 30
+    #: The commit of the try that was sent back, and the base that one had: its files stand in the copy from
+    #: the start. On this computer alone; a paired one begins anew.
+    begun: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True)

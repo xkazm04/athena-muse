@@ -141,6 +141,42 @@ def test_a_test_that_became_a_folder_is_put_back_too(kit: Kit) -> None:
     assert (copy.root / "test_double.py").read_text(encoding="utf-8") == WANTS
 
 
+def test_a_try_goes_on_with_the_files_of_the_one_before(kit: Kit) -> None:
+    plays(
+        kit,
+        files={
+            "calc.py": "def double(n):\n    return 1\n",
+            "part/more.py": "MORE = 1\n",
+            "loose.py": "x = 1\n",
+        },
+    )
+    before = tried(kit, area=("calc.py", "part"))
+    assert before.status == "failed" and before.head is not None
+    base = git(kit.repo, "rev-parse", "HEAD")
+    (kit.repo / "README.md").write_text("# Another base\n", encoding="utf-8", newline="\n")
+    git(kit.repo, "commit", "-qam", "meanwhile")
+    plays(kit, files={"calc.py": GOOD})
+    ear = Ear()
+    again = order(kit, "swt_2", area=("calc.py", "part"), begun=(before.head, base), remarks=("Wrong.",))
+    HereHands(kit.daemon).start(again, ear)
+    came = ear.outcome("swt_2")
+    assert came.status == "passed" and came.head is not None
+    assert git(kit.repo, "rev-parse", f"{came.head}^") == git(kit.repo, "rev-parse", "HEAD")
+    # its own files, not what lay outside its area, on the base as it is now
+    assert git(kit.repo, "show", "--name-only", "--format=", came.head).split() == ["calc.py", "part/more.py"]
+
+
+def test_what_the_try_before_took_out_is_out(kit: Kit) -> None:
+    (kit.repo / "old.py").write_text("OLD = 1\n", encoding="utf-8")
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-qm", "old")
+    hands, base = Git(kit.data / "no-hooks"), git(kit.repo, "rev-parse", "HEAD")
+    head = hands.commit_of(kit.repo, hands.tree_with(kit.repo, base, {"old.py": None}), [base], "out")
+    copy = hands.add_look(kit.repo, kit.data / "copy", base)
+    assert hands.take_over(copy, base, head, lambda p: p != "calc.py") == ["old.py"]
+    assert not (copy.root / "old.py").exists()
+
+
 def test_a_yardstick_has_to_fail_now(kit: Kit) -> None:
     plays(kit, files={"test_half.py": WANTS.replace("double", "half")})
     came = tried(kit, kind="yardstick", area=("test_half.py",))

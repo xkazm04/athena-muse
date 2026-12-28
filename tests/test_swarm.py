@@ -202,6 +202,26 @@ def test_an_unsure_reviewer_is_no_pass(made: World, monkeypatch: pytest.MonkeyPa
     assert len(world.model.seen) == 1 + 1 + judge.REPAIRS  # the plan, the review, and asked once more
 
 
+def test_the_next_try_goes_on_with_what_was_sent_back(made: World) -> None:
+    world = made(*RED, GIVE, "b1 1 ends: sloppy", LOOK, GIVE, rounds=2)
+    first, second = [o for o in world.here.orders if o.title == "b1"]
+    assert first.begun is None and second.begun == (world.here.said[first.id].head, first.base)
+    after(world, "b1 2 ends: sloppy", LOOK)
+    one, two = [m for m in world.model.told(judge.REVIEW) if "This piece: b1" in m]
+    assert "Tidy it up." in two and "Tidy it up." not in one  # what was asked for is looked at first
+    # she thought about it and says another way: that one begins anew
+    world.model.thought = {"do": "again", "why": "Another way."}
+    after(world, LOOK, GIVE)
+    third = world.here.orders[-1]
+    assert third.title == "b1" and third.id != second.id and third.begun is None
+
+
+def test_of_several_that_were_sent_back_none_is_gone_on_with(made: World) -> None:
+    world = _three(made)
+    after(world, "b1 1 ends: sloppy", "b1 2 ends: sloppy", "b1 3 ends: sloppy", LOOK, GIVE)
+    assert [o.begun for o in world.here.orders if o.title == "b1"] == [None] * 6
+
+
 # --- several at one piece -----------------------------------------------------------------------------------
 
 

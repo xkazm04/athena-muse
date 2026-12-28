@@ -11,7 +11,7 @@ import pytest
 from athena.contracts import Goal, SwarmPiece
 from athena.errors import ApiError
 from athena.openwork.reader import Repo
-from athena.swarm import plan, replan
+from athena.swarm import areas, plan, replan
 from athena.swarm.moves import State, next_moves
 from athena.swarm.store import Kept
 from swarm_kit import PLAN, piece, planned
@@ -68,14 +68,14 @@ def test_a_plan_has_two_to_six_chapters(chapters: int) -> None:
     ["../other", "/etc", "C:\\Windows", "src/../../x", ".git/hooks", "a/.GIT/config", "", "a:b", "src/*"],
 )
 def test_an_area_lies_inside_the_repository(path: str) -> None:
-    assert plan.area_of(path) is None
+    assert areas.area_of(path) is None
     assert "area" in codes(planned(*({**p, "area": [path]} for p in PLAN["pieces"])))
 
 
 def test_areas_meet_where_a_file_could_be_in_both() -> None:
-    assert plan.overlap(["src/a"], ["src/a/b.py"]) and plan.overlap(["SRC/A.py"], ["src/a.py"])
-    assert not plan.overlap(["src/a"], ["src/ab.py"])
-    assert plan.within("src/a/b.py", ["src/a"]) and not plan.within("src/ab.py", ["src/a"])
+    assert areas.overlap(["src/a"], ["src/a/b.py"]) and areas.overlap(["SRC/A.py"], ["src/a.py"])
+    assert not areas.overlap(["src/a"], ["src/ab.py"])
+    assert areas.within("src/a/b.py", ["src/a"]) and not areas.within("src/ab.py", ["src/a"])
 
 
 def test_a_test_file_goes_into_a_command_only_under_a_plain_name() -> None:
@@ -210,13 +210,13 @@ def test_whatever_the_state_what_starts_keeps_every_limit() -> None:
         spent = state.used["tokens"] + state.used["held"]
         assert not agents or spent + len(agents) * state.share <= state.limits["tokens_max"]
         assert not agents or state.used["minutes"] < state.limits["minutes_max"]
-        areas = [p["area"] for p in state.pieces if p["status"] in ("working", "judging")]
+        taken = [p["area"] for p in state.pieces if p["status"] in ("working", "judging")]
         for move in found.now:
             one = by_id[move.piece]
             assert one["status"] == "waiting" and all(by_id[a]["status"] == "joined" for a in one["after"])
-            assert not any(plan.overlap(one["area"], area) for area in areas)
+            assert not any(areas.overlap(one["area"], area) for area in taken)
             assert 1 <= len(move.devices) <= one["attempts"]
-            areas.append(one["area"])
+            taken.append(one["area"])
     assert started > 500 and held == {"", "tokens_max", "minutes_max", "tries_max", "room"}
 
 

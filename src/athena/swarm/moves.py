@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from athena.contracts import SwarmLimits, SwarmPiece, SwarmUsed
-from athena.swarm import plan
+from athena.swarm import areas
 
 #: This computer, among the devices.
 HERE = ""
@@ -46,7 +46,7 @@ def next_moves(state: State) -> Moves:
     for p in state.pieces:
         if p["status"] != "waiting" or not joined.issuperset(p["after"]):
             continue
-        if any(plan.overlap(p["area"], area) for area in at_work):
+        if any(areas.overlap(p["area"], area) for area in at_work):
             continue
         if state.used["minutes"] >= state.limits["minutes_max"]:
             return Moves(tuple(out), "minutes_max")

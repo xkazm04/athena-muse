@@ -38,6 +38,7 @@ from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
 from athena.runs.process import Program, watched
 from athena.runs.service import SLEPT_S, _came_to, _inside, _model, _place, _Ran
 from athena.swarm import brief as words
+from athena.swarm.areas import within
 from athena.swarm.hands import Heard, Order, Outcome, Room
 from athena.usage.readers import LocalOnly
 
@@ -291,6 +292,11 @@ class _Desk:
             now("working")
             tests = [path for path in order.tests if is_test(path)]
             commands = _commands(order.test_with, tests)
+            if order.begun is not None:
+                head, base = order.begun
+                at.git.take_over(
+                    at.copy, base, head, lambda p: within(p, order.area) and p not in order.tests
+                )
             at.job = replace(at.job, brief=words.brief(order, commands, at.job.setup), checks=commands)
             why = self._agent(at, result, order.minutes)
             if live.stop.is_set():

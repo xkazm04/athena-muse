@@ -15,7 +15,7 @@ from athena.contracts import SwarmChange, SwarmPiece
 from athena.openwork.facts import cut
 from athena.openwork.reader import redact
 from athena.openwork.store import TITLE_MAX
-from athena.swarm import plan
+from athena.swarm import areas, plan
 from athena.swarm.judge import Ask
 from athena.swarm.store import Kept
 
@@ -111,7 +111,7 @@ def with_parts(
             cut(str(part.get("done_when") or ""), plan.DONE_MAX),
         )
         first = plan.piece(plan.new_id(), "yardstick", title, done, [tests], before, 1, piece["chapter"])
-        places = [plan.area_of(str(a)) or str(a) for a in area]
+        places = [areas.area_of(str(a)) or str(a) for a in area]
         new += [
             first,
             plan.piece(
@@ -126,5 +126,5 @@ def with_parts(
     mending = {p["id"] for p in out if kept.about(p["id"]).get("mends")}
     if plan.faults(open_, kept.body["chapters"], attempts_max, mending):
         return None
-    inside = all(plan.within(a, piece["area"]) for p in builds for a in p["area"])
+    inside = all(areas.within(a, piece["area"]) for p in builds for a in p["area"])
     return ("split" if inside else "add"), out

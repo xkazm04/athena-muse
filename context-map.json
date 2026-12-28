@@ -1551,6 +1551,7 @@
         "src/athena/swarm/helping.py",
         "src/athena/swarm/jobs.py",
         "src/athena/swarm/join.py",
+        "src/athena/swarm/areas.py",
         "src/athena/swarm/judge.py",
         "src/athena/swarm/moves.py",
         "src/athena/swarm/plan.py",

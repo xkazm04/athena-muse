@@ -99,6 +99,12 @@ def brief(order: Order, commands: Sequence[str], setup: Sequence[str]) -> str:
     lines += KINDS[order.kind](order, commands)
     if order.remarks:
         lines += _remarks(order.remarks)
+    if order.begun is not None:
+        lines += [
+            "",
+            "What that try had made stands in your copy already. Keep what is right in it, mend what the "
+            "remarks name, and write anew what does not hold. All of it is yours to answer for.",
+        ]
     if setup:
         lines += ["", "These commands have been run here already, to set the copy up:", *_listed(setup)]
     return "\n".join([*lines, "", "Rules:", *_listed(_RULES)]) + "\n"

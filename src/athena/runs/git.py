@@ -731,6 +731,18 @@ class Git:
         back = ["--literal-pathspecs", "checkout", "-q", ref, *listed]
         self._out(back, cwd=copy.root, copy=copy, feed="\0".join(paths))
 
+    def take_over(self, copy: Copy, base: str, head: str, may: Callable[[str], bool]) -> list[str]:
+        """Puts what `head` changed since `base` into the copy: plain files, and only those that `may`."""
+        was, now = self.held(copy.root, base), self.held(copy.root, head)
+        moved = [p for p in sorted({*was, *now}) if was.get(p) != now.get(p) and may(p)]
+        there = [p for p in moved if p in now and now[p][0] in ("100644", "100755")]
+        self.restore(copy, head, there)
+        gone = [p for p in moved if p not in now]
+        self._unlinked(copy, gone)
+        for path in gone:
+            (copy.root / path).unlink(missing_ok=True)
+        return [*there, *gone]
+
     def move_branch(self, top: Path, branch: str, sha: str) -> None:
         """Moves a branch whose copy is gone. Git refuses it for one that is checked out anywhere."""
         self._out(["branch", "-f", branch, sha], cwd=top)
