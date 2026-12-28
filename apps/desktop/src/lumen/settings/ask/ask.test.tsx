@@ -16,7 +16,7 @@ import { useLabSettings } from "../lab";
 import { useLinks } from "../links";
 import { option } from "../testing/option";
 import { type Item, ITEMS } from "../types";
-import { resetShell } from "../../shell/state";
+import { resetShell, usePoint } from "../../shell/state";
 import { resetTurn } from "../../shell/turn";
 import { resetVoice } from "../../shell/words";
 import { resetVoiceStatus } from "../../voice/status";
@@ -206,6 +206,31 @@ describe("everything there is", () => {
     expect(document.body.textContent).not.toContain("Four dials set how she writes");
     await press(how);
     expect(document.body.textContent).toContain("Four dials set how she writes");
+  });
+});
+
+describe("pointing at something for the question to her", () => {
+  /** Presses the crosshair of the dock, then the thing: what the question names after it. */
+  const pointAt = async (el: Element | null) => {
+    await press(screen.getByRole("button", { name: "Point at something on the stage" }));
+    await press(el as HTMLElement);
+    expect(usePoint.getState().pointing).toBe(false);
+    return usePoint.getState().refs.map((r) => r.label);
+  };
+
+  it("names a part, a setting, one with the page to itself and an answer, and opens or changes none of them", async () => {
+    await open();
+    expect(await pointAt(within(map()).getByRole("button", { name: /^Nights/ }))).toEqual(["Nights"]);
+    expect(window.location.hash).toBe("#settings");
+    await press(within(map()).getByRole("button", { name: /^Nights/ }));
+    expect(await pointAt(within(row("night_max_runs")).getByRole("button", { name: /^More/ }))).toContain("Runs of agents in one night, at most");
+    await press(screen.getByRole("button", { name: "Back" }));
+    await type(field(), "limits and budgets");
+    expect(await pointAt(await screen.findByRole("switch", { name: "Tell you about limits and budgets" }))).toContain("Tell you about limits and budgets");
+    expect(api.setUsageSetting).not.toHaveBeenCalled();
+    cleanup();
+    await open("#settings/links");
+    expect(await pointAt(document.querySelector(".lm-set-one"))).toContain("Connected apps");
   });
 });
 

@@ -99,7 +99,7 @@ export function Everything({ controls, lit, deep }: { controls: readonly Control
             <ul hidden={lit !== null}>
               {shelves.map((s) => (
                 <li key={s.topic} data-s={calls(s) ? "needs" : unusual(s.controls).length ? "own" : undefined}>
-                  <button type="button" onClick={(e) => deep.open({ group: g, topic: s.topic }, e.currentTarget)} {...points(g, shelfLine(s))}>
+                  <button type="button" data-ref={topicName(g, s.topic)} onClick={(e) => deep.open({ group: g, topic: s.topic }, e.currentTarget)} {...points(g, shelfLine(s))}>
                     {topicName(g, s.topic)}
                   </button>
                 </li>

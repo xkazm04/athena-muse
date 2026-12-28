@@ -298,7 +298,7 @@ export function Usual({ c }: { c: Control }) {
 
 function Row({ c, onOpen, change, told }: { c: Control; onOpen: (c: Control) => void; change?: Change; told?: boolean }) {
   return (
-    <li className="lm-set-row" data-id={c.id} data-told={told || undefined} data-needs={c.needs?.standing} data-own={c.usual !== undefined || undefined} data-way={c.way.kind}>
+    <li className="lm-set-row" data-id={c.id} data-ref={c.title} data-told={told || undefined} data-needs={c.needs?.standing} data-own={c.usual !== undefined || undefined} data-way={c.way.kind}>
       <div className="lm-set-row__what">
         <b dir="auto">{c.title}</b>
         {c.needs ? <small data-needs="">{c.needs.why}</small> : c.hint ? <small dir="auto">{c.hint}</small> : null}
@@ -520,7 +520,7 @@ export function About({ items }: { items: readonly ItemDef[] }) {
 export function OneThing({ c, deep, items }: { c: Control; deep: Deep; items: readonly ItemDef[] }) {
   return (
     <Whole id={c.id} title={c.title} sub={c.hint ?? groupName(c.group)} deep={deep}>
-      <div className="lm-set-one">
+      <div className="lm-set-one" data-ref={c.title}>
         <Live c={c} wide />
         <Usual c={c} />
         <About key={c.id} items={items.filter((i) => i.id === c.item)} />

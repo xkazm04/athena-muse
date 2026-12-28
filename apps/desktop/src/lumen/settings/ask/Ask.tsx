@@ -147,7 +147,7 @@ function Page({ s, lately, deep, question, ask }: { s: ReturnType<typeof useSett
           </>
         ) : best ? (
           <div className="lm-set-found">
-            <div key={best.id} className="lm-set-best" ref={answer}>
+            <div key={best.id} className="lm-set-best" ref={answer} data-ref={best.title}>
               <h2 dir="auto">{best.title}</h2>
               <p>{best.needs?.why ?? best.hint ?? groupName(best.group)}</p>
               <Live c={best} wide />
@@ -234,7 +234,7 @@ function NowOne({ c, change, deep }: { c: Control; change?: Change; deep: Deep }
   const kind = c.needs ? c.needs.standing : change ? "changed" : "unusual";
   const why = c.needs ? c.needs.why : change ? (was ? t("settings.changed.from", { day: dayWords(change.at), from: was.words }) : t("settings.changed", { day: dayWords(change.at) })) : t("settings.usual", { value: c.usual ?? "" });
   return (
-    <li data-kind={kind}>
+    <li data-kind={kind} data-ref={c.title}>
       <small>{t(`settings.kind.${kind}`)}</small>
       <button type="button" onClick={(e) => deep.open({ id: c.id }, e.currentTarget)}>
         <b dir="auto">{c.title}</b>
