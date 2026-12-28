@@ -30,7 +30,7 @@ needs me, what about today, and where does everything stand. An answer to one of
    since. A place they have been in on this visit has nothing new until something comes after that.
 6. **It is quiet.** She does not speak first at home, nothing opens by itself, and nothing on the page moves without end.
 7. **A question can be answered here, by its own answers. What signs is opened and read first;** nothing is signed at home.
-   What is typed at home is a need, as before.
+   What is typed at home reaches her in the one conversation, as [0119](0119-outside-any-project-she-is-the-same-athena-and-says-what-each-exchange-is-about.md) decided; it was a need until then.
 8. **The frame steps back.** The rail of projects, the blueprint chip, the choice where replies stand and the card for a
    signature are not shown at home: what they would say is on the page. Every other place is in the Pages menu, the same
    from everywhere.

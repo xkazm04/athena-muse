@@ -22,7 +22,7 @@ import { findsOf, momentsOf, newsOf, placesOf, thingsOf } from "./model";
 import { Near } from "./Near";
 import { useNow } from "./now";
 import { poseFor } from "./poses";
-import { Reply, useReplyHere } from "./Reply";
+import { Reply, Told, useReplyHere } from "./Reply";
 import { Say } from "./Say";
 import { followHome, loadHome, useHome } from "./store";
 import { Today } from "./Today";
@@ -68,7 +68,8 @@ function LivingHome({ kind }: { kind: Living }) {
   const stand = useMemo(() => poseFor(kind, w, h), [kind, w, h]);
   const pose = useMemo(() => poseFor(shown, w, h), [shown, w, h]);
   const wheel = useWheel(kind);
-  const says = useReplyHere();
+  const { all, shown: words, line } = useReplyHere();
+  const says = line || words.length > 0;
   const now = useNow();
   const { view, load, seen, looked } = useHome();
   const there = useHer((s) => s.seen === "home");
@@ -116,7 +117,8 @@ function LivingHome({ kind }: { kind: Living }) {
           </Say>
         ) : null}
       </div>
-      {says ? <Reply /> : null}
+      {says ? <Reply shown={words} /> : null}
+      <Told all={all} />
     </div>
   );
 }

@@ -103,6 +103,7 @@ describe("a need on home", () => {
   it("starts from what she offers under a reply: its page opens and asks her sentence there with nothing asked first", async () => {
     const offered: Turn = { ...reply, id: "turn_c", space_id: "", answers: "turn_q", text: "That can stand on a page.", parts: [{ kind: "text", text: "That can stand on a page." }, { kind: "begin", what: "page", text: "Price my flat" }] };
     vi.mocked(api.conversation).mockImplementation(async (id) => (id ? [] : [{ ...person, id: "turn_q", space_id: "", text: "What is my flat worth?" }, offered]));
+    homeIs("panels");
     await open("#home");
     await click(within(panel("You and Athena")).getByRole("button", { name: "Answer it on a page" }));
 

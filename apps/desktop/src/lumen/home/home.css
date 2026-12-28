@@ -363,6 +363,12 @@
   }
 }
 
+/* in a sheet the pages of the talk take the room there is */
+[data-lumen] .lm-hreply__all {
+  margin-block-start: 14px;
+  font-size: var(--lm-fs-meta);
+}
+
 /* she is right above it: her small mark says it a second time */
 [data-lumen] .lm-hreply .lm-seal {
   display: none;

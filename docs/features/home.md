@@ -120,10 +120,12 @@ It is where friends will be managed.
 
 ### What else is on it
 
-- **What is typed is a [need](needs.md)**, as before: its page opens and she answers there. The field stands on a line, without
-  a box, and its two suggestions come when it is used.
+- **What is typed reaches her**, in [the one conversation](partner.md) outside any project (ADR 0119), on all four. What she
+  offers to begin becomes a [need](needs.md) or a project with one press. The field stands on a line, without a box, and its
+  two suggestions come when it is used.
 - **Her answer to something asked from here** hangs from the line, in place of what hangs there, until it is put away
-  (Escape). She does not speak first at Home.
+  (Escape), with what it was about, what she did and what she offers. "Everything we said" leads to the whole talk, on the
+  panels. She speaks first only when check-ins are on; that line hangs there too.
 - **How she is** stands at the bottom left, where her corner is on every other page: nothing while she rests, else
   "Listening", "Working in Café on Linden Street", "Speaking" or "Not reachable".
 - **When it cannot be read again** the page stays as it was and says from when it is, with Try again.
@@ -135,7 +137,7 @@ It is where friends will be managed.
 
 ## Her corner on every other page
 
-On every page but the setup and the first meeting she looks through a small round window at the start of the dock, in the
+On every page but the setup, her own page and the first meeting she looks through a small round window at the start of the dock, in the
 form and the light the person chose. The line of the first meeting begins there.
 
 - **She shows how she is, in light and in a word:** resting, listening, working, speaking, stuck. The number on her is how

@@ -98,6 +98,7 @@ export const home = {
   "home.none.calm": "Nothing waits for you.",
   "home.next": "Next: {when}",
   "home.told": "You told me: {text}",
+  "home.talk.all": "Everything we said",
 
   // what happened, what goes on, what comes
   "home.moments": "What happened and what comes",

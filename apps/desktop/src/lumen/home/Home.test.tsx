@@ -3,9 +3,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { HomeView, TurnEvent } from "../../lib/contract";
+import type { HomeView, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
-import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
 import { deferred, go } from "../../testing/hands";
 import { aProject } from "../../testing/made";
@@ -15,8 +14,10 @@ import { useHer } from "../her/store";
 import { herIn } from "../her/testing/quiet";
 import { setLocale } from "../locale/t";
 import { resetNeeds } from "../needs/store";
+import { resetPartner } from "../partner/store";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useSheet } from "../shell/state";
+import { ask, done, heldRuns, send, text } from "../shell/testing/runs";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { type HomeKind, useHomeKind } from "./kind";
@@ -71,6 +72,8 @@ beforeEach(() => {
   resetVoice();
   resetTurn();
   resetNeeds();
+  resetPartner();
+  vi.mocked(api.openDay).mockResolvedValue({});
   window.location.hash = "#home"; // from the place the last one ended at nobody comes
   resetMain();
   resetHome();
@@ -515,14 +518,55 @@ describe("the distances", () => {
 });
 
 describe("home as it is", () => {
-  it("starts a need with what is typed, and says it here when that could not be", async () => {
-    await home("day");
-    vi.mocked(api.startNeed).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+  it.each(["day", "near", "far"] as const)("lets what is typed reach her (%s): her answer hangs from the line, and one press begins what she offers", async (kind) => {
+    heldRuns();
+    await home(kind);
     const box = screen.getByRole("textbox", { name: "Ask Athena" }) as HTMLInputElement;
-    fireEvent.change(box, { target: { value: "Plan our wedding" } });
-    await act(async () => void fireEvent.submit(box.closest("form")!));
-    expect(screen.getByRole("alert").textContent).toContain("not reachable");
-    expect(box.value).toBe("Plan our wedding");
+    expect(box.placeholder).toBe("Say anything: a thought, your projects, something new");
+    const run = await ask("Plan our wedding", "turn_1");
+    expect(run.body).toEqual({ text: "Plan our wedding" }); // the one conversation, no project
+    expect(api.startNeed).not.toHaveBeenCalled();
+    const reply = within(screen.getByRole("region", { name: "Athena's reply" }));
+    await text(run, "turn_1", "Let us begin with a page.");
+    await send(run, { type: "begin", turn_id: "turn_1", what: "page", text: "Plan our wedding" });
+    expect(document.querySelector(".lm-bubble, .lm-corner .lm-voice")).toBeNull(); // she says it once
+    vi.mocked(api.conversation).mockResolvedValue([
+      { id: "turn_1p", space_id: "", role: "person", text: "Plan our wedding", created: at(20) },
+      { id: "turn_1", space_id: "", role: "athena", text: "", created: at(20), answers: "turn_1p", focus: { kind: "new" }, parts: [{ kind: "text", text: "Let us begin with a page." }, { kind: "begin", what: "page", text: "Plan our wedding" }] },
+    ]);
+    await done(run, "turn_1");
+    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
+    expect(reply.getAllByText("Let us begin with a page.")).toHaveLength(1);
+    // what it was about is theirs to correct here, too
+    expect(reply.getByRole("button", { name: /Something new/ }).getAttribute("aria-disabled")).toBeNull();
+    vi.mocked(api.startNeed).mockResolvedValue({ need: oven });
+    await click(reply.getByRole("button", { name: "Answer it on a page" }));
+    expect(api.startNeed).toHaveBeenCalledWith({ text: "Plan our wedding" });
+    expect(route()).toMatchObject({ view: "lumen", id: oven.id });
+  });
+
+  it("hangs up what she says first, with check-ins on, and leads to the whole talk", async () => {
+    const opening: Turn = { id: "turn_o", space_id: "", role: "athena", text: "", created: at(19), parts: [{ kind: "opening", lines: [{ line: "I would start with the café.", line_code: { code: "partner.opening.first", values: { name: "the café" } }, space_id: "spc_cafe" }] }] };
+    vi.mocked(api.openDay).mockResolvedValueOnce({ turn: opening });
+    await home("day");
+    expect(screen.getByRole("region", { name: "Athena's reply" }).textContent).toContain("I would start with the café.");
+    await click(button("Everything we said"));
+    expect(kind()).toBe("panels");
+    expect(screen.getByRole("region", { name: "What you two said, the newest last" })).toBeTruthy();
+  });
+
+  it("keeps quiet about what was said before, and about what was put away", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([{ id: "turn_o", space_id: "", role: "athena", text: "", created: at(8), parts: [{ kind: "opening", lines: [{ line: "I would start with the café.", line_code: { code: "partner.opening.first", values: { name: "the café" } } }] }] }]);
+    heldRuns();
+    await home("day");
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
+    const run = await ask("Hello", "turn_1");
+    await text(run, "turn_1", "Good evening.");
+    await done(run, "turn_1");
+    await press("Escape");
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
+    act(() => useHomeKind.getState().choose("near"));
+    expect(screen.queryByRole("region", { name: "Athena's reply" })).toBeNull();
   });
 
   it("hangs her answer from the line, until it is put away", async () => {
