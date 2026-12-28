@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -146,10 +146,12 @@ def _block(ref: str, kind: Any, spec: Any, numbers: list[HostFigure], rows: list
     return {"id": ref, "kind": kind, "title": spec["label"], "figures": numbers, "rows": rows, "more": 0}
 
 
-def filled(sentence: str, now: list[OwnFigureValue]) -> str:
-    """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do")."""
+def filled(sentence: str, now: list[OwnFigureValue], records: Sequence[PageRecord] = ()) -> str:
+    """A sentence of hers with the numbers in it, where no window puts them in ("{left} left to do",
+    "{value:rate} an hour")."""
     by = {f["id"]: said(f.get("value")) or "not known" for f in now}
-    return re.sub(r"\{([a-z0-9_:.-]+)\}", lambda m: by.get(m[1], m[0]), sentence, flags=re.IGNORECASE)
+    by |= {f"value:{r['key']}": said(r["fields"].get("value")) for r in records if r["kind"] == "value"}
+    return re.sub(r"\{([^{}\s]+)\}", lambda m: by.get(m[1], m[0]), sentence)
 
 
 def lines(h: Held) -> list[str]:

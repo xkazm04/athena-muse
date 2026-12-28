@@ -1,0 +1,81 @@
+/* What stands over the question box while a page is open (Say.tsx): her answer, what she advises, what she would change.
+ * It lies where the window says what was done last (own.css), a little higher when there is more of it. The parts wear
+ * the lab's own sheet (lab/lab.css, "what she would change"). */
+
+[data-lumen] .lm-onpage {
+  position: absolute;
+  inset-block-end: clamp(74px, 11vh, 116px);
+  inset-inline: 0;
+  z-index: var(--lm-z-pop);
+  display: grid;
+  gap: 10px;
+  inline-size: fit-content;
+  max-inline-size: min(76ch, calc(100% - 32px));
+  max-block-size: min(56vh, 520px);
+  margin: 0 auto;
+  padding: 10px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-pop);
+  box-shadow: var(--lm-shadow-pop);
+  color: var(--lm-ink);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-onpage :is(p, ul) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-say__now {
+  display: flex;
+  gap: 14px;
+  align-items: start;
+}
+
+[data-lumen] .lm-say__now p {
+  flex: 1;
+  padding-block: 4px;
+}
+
+[data-lumen] .lm-say__now p[data-what="reads"] {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-say__now .lm-link {
+  flex: none;
+  min-block-size: 28px;
+}
+
+[data-lumen] .lm-say__offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-lumen] .lm-say__offers .lm-btn {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
+}
+
+[data-lumen] .lm-say__waits b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-onpage .lm-offer {
+  min-inline-size: min(56ch, 100%);
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-onpage * {
+    transition: none;
+  }
+}

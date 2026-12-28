@@ -314,6 +314,7 @@ import type {
   PageSaid,
   PageSays,
   PageModeBody,
+  PageProposalBody,
   PageShowBody,
   PageTakeBody,
   PageFound,
@@ -1120,6 +1121,8 @@ export const sayOnPage = (id: string, words: string, about?: string[]) =>
 /** Whether she changes this page at once or shows it first. */
 export const changePageMode = (id: string, way: PageModeBody["change_mode"]) =>
   request<PageView>("POST", path(ROUTES.space_page_mode, { id }), { change_mode: way } satisfies PageModeBody);
+/** Takes or leaves parts of what she would change; both empty puts all of it away. */
+export const answerPageProposal = (id: string, body: PageProposalBody) => request<PageSaid>("POST", path(ROUTES.space_page_proposal, { id }), body);
 export const actOnPage = (id: string, body: PageActBody) => request<PageActed>("POST", path(ROUTES.space_page_act, { id }), body);
 /** What the entries just made change elsewhere; without `change` when nothing else does. */
 export const carryOnPage = (id: string, changes: number[]) =>

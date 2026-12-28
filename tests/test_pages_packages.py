@@ -190,7 +190,6 @@ def test_the_writer_is_told_what_a_page_can_do(daemon: Daemon) -> None:
     assert [words for _, words, _ in fake.sent if can.text() in words]
 
 
-@waits("W1.9", "the box is not told yet")
 def test_the_box_is_told_what_a_page_can_do(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[str] = []
 

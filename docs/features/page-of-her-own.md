@@ -74,3 +74,15 @@ text (`LOOK.md`), its sheet (`look.css`), one page with its words as the example
   part by part (`PageView.change_mode`, `POST /spaces/{id}/page/mode`). Each page remembers its own, and the buttons are the ones of
   Think lab (`lumen/shell/Way.tsx`). A signature is asked for either way, and a press of the person is never asked about.
 - `pages/box.py` keeps this in `page_boxes`, with what waits for a yes, what was left, and what was said last.
+- One call (`pages/change.py`, instructions in `pages/SAY.md`, surface `page_say`) says whether a sentence is told, wished, asked,
+  meant for her conversation (`elsewhere`: the window gives the same words there) or not possible here (`not_done`: the words
+  stand in the box again). One sentence at a time in a project; the next one waits in the box.
+- `pages/laying.py` makes her answer into rows and writes them as one line of what was done, so one Undo takes all of it back.
+  What the words say is the person's; what only she concludes is a draft of hers. A field marked careful that is filled, and
+  whatever came from outside, she never changes: it is offered as a button the person presses. An answer that does not fit goes
+  back to her once with the reasons, and then nothing is changed. What the person entered while she was thinking stands.
+- Shown first, the same change is laid out in parts (`pages/offered.py`, `POST /spaces/{id}/page/proposal`): each is taken or left, a
+  part takes with it what it needs, one whose record changed since goes by itself, and what was left is not shown again for
+  the same words.
+- She is shown at most 60 records of a kind whole, the ones named or pointed at first; of a record from outside only its
+  key and which fields are filled.

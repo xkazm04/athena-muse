@@ -725,8 +725,10 @@ export interface PageOffer {
 export interface PageSaid {
   /** the last two changed nothing */
   what: "told" | "wished" | "asked" | "elsewhere" | "not_done";
-  /** keeps {left} and {cost:jawa}; the window puts the numbers in, in the page's language */
+  /** keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in */
   say: string;
+  /** what the values named in `say` hold, by their keys */
+  values?: Record<string, unknown>;
   rows: PageRecord[];
   figures: OwnFigureValue[];
   lists: OwnListed[];

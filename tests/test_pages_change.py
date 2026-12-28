@@ -3,11 +3,70 @@ what is carried on, and that every step can be taken back."""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable, Iterator
+from typing import Any
+
+import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from fill_kit import made
-from pages_kit import project
+from athena.contracts import PageSaid
+from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.errors import ApiError
+from athena.own import kinds
+from athena.pages import change, run, store, versions
+from fill_kit import TALK, made
+from own_kit import DAY, held, on, put
+from pages_kit import Fake, project, surfaces
+
+
+class Says(Fake):
+    """Answers one after the other, as text or as the object it stands for. `before` runs while she thinks."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.answers: list[Any] = []
+        self.before: Callable[[], None] = lambda: None
+
+    def complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
+        self.sent.append((self.model, "\n".join(str(m["content"]) for m in messages), None))  # type: ignore[arg-type]
+        self.before()
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        yield TextDelta(answer if isinstance(answer, str) else json.dumps(answer))
+        yield Usage(1000, 100, 0.02)
+
+
+@pytest.fixture
+def says(monkeypatch: pytest.MonkeyPatch) -> Says:
+    on(monkeypatch, DAY)
+    out = Says()
+    monkeypatch.setattr(run, "engine_for", lambda _d, _s: out)
+    monkeypatch.setattr("athena.fill.state.talk", lambda _store, _space: TALK)
+    return out
+
+
+def workshop(daemon: Daemon) -> str:
+    """Anna has paid; Ben must not eat nuts; the price of a place is told, the rent is not."""
+    space = made(daemon)
+    put(daemon, space, "person:anna", {"name": "Anna", "paid": True})
+    put(daemon, space, "person:ben", {"name": "Ben", "nuts": "nuts"})
+    put(daemon, space, "value:places", {"value": 30})
+    put(daemon, space, "value:price", {"value": 40})
+    put(daemon, space, "step:chairs", {"what": "Borrow chairs", "on": "2027-02-18"}, origin="model")
+    return space
+
+
+def say(daemon: Daemon, space: str, says: Says, answer: Any, words: str = "Ben has paid") -> PageSaid:
+    says.answers = answer if isinstance(answer, list) else [answer]
+    return change.say(daemon, space, words, [])
+
+
+PAID = {"what": "told", "say": "Ben has paid.", "records": [{"kind": "person", "key": "ben", "paid": True}]}
 
 
 def test_each_page_remembers_whether_she_asks_first(client: TestClient, daemon: Daemon) -> None:
@@ -20,3 +79,228 @@ def test_each_page_remembers_whether_she_asks_first(client: TestClient, daemon: 
     assert "change_mode" not in client.post(f"/spaces/{one}/page/mode", json={"change_mode": "do"}).json()
     assert client.post(f"/spaces/{one}/page/mode", json={"change_mode": "never"}).status_code == 400
     assert client.post(f"/spaces/{project(daemon)}/page/mode", json={"change_mode": "ask"}).status_code == 404
+
+
+# --- told ------------------------------------------------------------------------------------------------
+
+
+def test_a_sentence_goes_everywhere_it_belongs_in_one_call_and_one_undo_takes_it_back(
+    daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    before = held(daemon, space)
+    told = {
+        "what": "told",
+        "say": "Clara takes part; with the rent {left} is left at {value:price} a place.",
+        "values": {"rent": 500},
+        "records": [
+            {"kind": "person", "key": "clara", "name": "Clara"},
+            {"kind": "step", "key": "chairs", "who": "clara"},
+            {"kind": "step", "key": "badge", "what": "Write her badge", "who": "clara", "assumed": True},
+        ],
+    }
+    out = say(daemon, space, says, told, "Clara comes too and fetches the chairs, the rent is 500")
+    assert (out["what"], len(says.sent), surfaces(daemon)) == ("told", 1, ["page_say"])
+    now = {f"{r['kind']}:{r['key']}": r for r in kinds.records(daemon, space)}
+    assert now["value:rent"]["fields"]["value"] == 500
+    assert now["step:chairs"]["fields"]["who"] == "clara"
+    assert "guessed" not in now["person:clara"] and now["person:clara"]["source"]["origin"] == "person"
+    assert set(now["step:badge"]["guessed"]) >= {"what", "who"}
+    assert set(out["touched"]) == {"value:rent", "person:clara", "step:chairs", "step:badge"}
+    assert next(f for f in out["figures"] if f["key"] == "left")["value"] == 700
+    [line] = [c for c in versions.changes(daemon, space) if c["n"] == out["change"]]
+    assert (line["by"], line["words"]) == (
+        "athena",
+        "Clara comes too and fetches the chairs, the rent is 500",
+    )
+    store.undo(daemon, space, out["change"])
+    assert held(daemon, space) == before
+
+
+def test_what_keeps_somebody_safe_and_what_came_from_outside_is_offered_and_not_changed(
+    daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    put(daemon, space, "step:bill", {"what": "SECRET WORDS", "cost": 90}, origin="file:fil_1", by="file")
+    before = held(daemon, space)
+    answer = {
+        "what": "told",
+        "say": "That is for you to say.",
+        "records": [
+            {"kind": "person", "key": "ben", "nuts": "nothing"},
+            {"kind": "step", "key": "bill", "state": "done"},
+            {"kind": "person", "key": "anna", "nuts": "eggs", "assumed": True},
+        ],
+    }
+    out = say(daemon, space, says, answer, "Ben may eat nuts again and the bill is paid")
+    assert held(daemon, space) == before and "change" not in out
+    assert [o["rows"][0].get("fields") for o in out["offers"]] == [
+        {"nuts": "nothing"},
+        {"state": "done"},
+        {"nuts": "eggs"},
+    ]
+    assert out["offers"][0]["label"] == "Ben, must not eat: nothing"
+    assert "SECRET" not in says.sent[0][1] and '"filled from outside"' in says.sent[0][1]
+
+
+def test_an_answer_that_does_not_fit_goes_back_once_and_then_nothing_is_changed(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = workshop(daemon)
+    before, wrong = held(daemon, space), {**PAID, "records": [{"kind": "person", "key": "ben", "payed": 1}]}
+    assert say(daemon, space, says, [wrong, PAID])["touched"] == ["person:ben"]
+    assert 'has no field "payed"' in says.sent[1][1]
+    store.undo(daemon, space, versions.changes(daemon, space)[0]["n"])
+    says.answers = [{**PAID, "say": "{gone} left"}, "I would rather not."]
+    refused = client.post(f"/spaces/{space}/page/say", json={"words": "Ben has paid"})
+    assert refused.status_code == 503 and "Nothing was changed" in refused.json()["reason"]
+    says.answers = [EngineError("The plan's limit is reached until 14:00")]
+    refused = client.post(f"/spaces/{space}/page/say", json={"words": "Ben has paid"})
+    assert (refused.status_code, "until 14:00" in refused.json()["reason"]) == (503, True)
+    assert held(daemon, space) == before
+
+
+def test_what_was_entered_while_she_was_thinking_stands(daemon: Daemon, says: Says) -> None:
+    space = workshop(daemon)
+    says.before = lambda: put(daemon, space, "person:ben", {"paid": False, "note": "asked him"}) and None
+    answer = {**PAID, "values": {"rent": 500}}
+    out = say(daemon, space, says, answer, "Ben has paid, the rent is 500")
+    assert held(daemon, space)["person:ben"] == {
+        "name": "Ben",
+        "nuts": "nuts",
+        "paid": False,
+        "note": "asked him",
+    }
+    assert out["touched"] == ["value:rent"]
+
+
+def test_one_sentence_at_a_time_and_the_second_keeps_its_words(daemon: Daemon, says: Says) -> None:
+    space, refused = workshop(daemon), list[str]()
+
+    def second() -> None:
+        with pytest.raises(ApiError) as e:
+            change.say(daemon, space, "Another", [])
+        refused.append(e.value.error)
+
+    says.before = second
+    say(daemon, space, says, PAID)
+    assert refused == ["space_busy"]
+    says.before = lambda: None
+    assert say(daemon, space, says, {"what": "asked", "say": "Ben."})["say"] == "Ben."
+
+
+# --- asked, and what does not belong here ----------------------------------------------------------------
+
+
+def test_a_question_is_answered_with_what_she_advises_ready_to_press(daemon: Daemon, says: Says) -> None:
+    space = workshop(daemon)
+    before = held(daemon, space)
+    advice = {
+        "label": "Ask for the rent",
+        "records": [{"kind": "step", "key": "rent", "what": "Ask for the rent"}],
+    }
+    broken = {"label": "No", "records": [{"kind": "step", "key": "x", "nothing": 1}]}
+    out = say(
+        daemon, space, says, {"what": "asked", "say": "The rent.", "offer": [broken, advice]}, "What first?"
+    )
+    assert (out["what"], [o["label"] for o in out["offers"]]) == ("asked", ["Ask for the rent"])
+    assert held(daemon, space) == before and "change" not in out
+    say(daemon, space, says, {"what": "asked", "say": "Yes."}, "Sure?")
+    assert "They: What first?\nYou: The rent." in says.sent[-1][1]
+
+
+@pytest.mark.parametrize("what", ["elsewhere", "not_done"])
+def test_what_does_not_belong_here_changes_nothing(daemon: Daemon, says: Says, what: str) -> None:
+    space = workshop(daemon)
+    before = held(daemon, space)
+    out = say(
+        daemon, space, says, [{**PAID, "what": what}, {"what": what, "say": "Not here."}], "Ring at seven"
+    )
+    assert "changes nothing" in says.sent[1][1]
+    assert (out["what"], out["say"], held(daemon, space)) == (what, "Not here.", before)
+
+
+# --- asked first -----------------------------------------------------------------------------------------
+
+
+def asks(daemon: Daemon) -> str:
+    space = workshop(daemon)
+    daemon.store.run("INSERT INTO page_boxes(space_id, mode, body) VALUES (?, 'ask', ?)", (space, EMPTY))
+    return space
+
+
+EMPTY = '{"left": [], "talk": []}'
+THREE = {
+    "what": "told",
+    "say": "I would note three things.",
+    "values": {"rent": 500},
+    "records": [
+        {"kind": "person", "key": "clara", "name": "Clara"},
+        {"kind": "step", "key": "chairs", "who": "clara"},
+    ],
+}
+
+
+def test_asked_first_nothing_changes_until_a_part_is_taken(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = asks(daemon)
+    before, url = held(daemon, space), f"/spaces/{space}/page/proposal"
+    out = say(daemon, space, says, THREE, "Clara fetches the chairs")
+    assert held(daemon, space) == before and "change" not in out
+    waits = out["proposal"]
+    assert client.get(f"/spaces/{space}/page").json()["proposal"] == waits
+    by = {p["name"]: p for p in waits["parts"]}
+    assert {n: p["does"] for n, p in by.items()} == {
+        "Clara": "new",
+        "Borrow chairs": "change",
+        "rent of the hall": "change",
+    }
+    assert by["Borrow chairs"]["fields"] == [{"label": "who", "type": "link", "after": "Clara"}]
+    assert by["Borrow chairs"]["needs"] == [by["Clara"]["id"]]
+
+    left = client.post(
+        url, json={"id": waits["id"], "take": [], "leave": [by["rent of the hall"]["id"]]}
+    ).json()
+    assert held(daemon, space) == before and len(left["proposal"]["parts"]) == 2
+    taken = client.post(
+        url, json={"id": waits["id"], "take": [by["Borrow chairs"]["id"]], "leave": []}
+    ).json()
+    assert held(daemon, space)["step:chairs"]["who"] == "clara"
+    assert "proposal" not in taken and "proposal" not in client.get(f"/spaces/{space}/page").json()
+    assert client.post(url, json={"id": waits["id"], "take": [], "leave": []}).status_code == 409
+    store.undo(daemon, space, taken["change"])
+    assert held(daemon, space) == before
+
+
+def test_what_was_left_is_not_laid_out_again_for_the_same_words(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = asks(daemon)
+    waits = say(daemon, space, says, THREE, "Clara fetches the chairs")["proposal"]
+    client.post(f"/spaces/{space}/page/proposal", json={"id": waits["id"], "take": [], "leave": []})
+    assert "proposal" not in store.view(daemon, space)
+    assert "proposal" not in say(daemon, space, says, THREE, "clara fetches the chairs.")
+    assert "did not want it" in says.sent[-1][1]
+    assert len(say(daemon, space, says, THREE, "Clara, the chairs and the rent")["proposal"]["parts"]) == 3
+
+
+def test_a_part_whose_record_the_person_changed_since_goes_by_itself(
+    client: TestClient, daemon: Daemon, says: Says
+) -> None:
+    space = asks(daemon)
+    waits = say(daemon, space, says, THREE, "The rent is 500")["proposal"]
+    put(daemon, space, "value:rent", {"value": 650})
+    every = [p["id"] for p in waits["parts"]]
+    done = client.post(
+        f"/spaces/{space}/page/proposal", json={"id": waits["id"], "take": every, "leave": []}
+    ).json()
+    assert held(daemon, space)["value:rent"] == {"value": 650}
+    assert sorted(done["touched"]) == ["person:clara", "step:chairs"]
+
+
+def test_the_persons_own_hand_is_never_asked(client: TestClient, daemon: Daemon) -> None:
+    space = asks(daemon)
+    act = {"n": 0, "put": [{"kind": "person", "key": "ben", "fields": {"paid": True}}]}
+    assert client.post(f"/spaces/{space}/page/act", json=act).json()["change"]
+    assert held(daemon, space)["person:ben"]["paid"] is True

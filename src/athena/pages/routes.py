@@ -23,13 +23,14 @@ from athena.contracts import (
     PageCarryBody,
     PageCheckedBody,
     PageModeBody,
+    PageProposalBody,
     PageShowBody,
     PageTakeBody,
 )
 from athena.errors import ApiError
 from athena.fill import run as fill
 from athena.offloop import body_of
-from athena.pages import bodies, box, carry, change, find, run, says, show, store, take, versions
+from athena.pages import bodies, box, carry, change, find, offered, run, says, show, store, take, versions
 from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
 
@@ -86,7 +87,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         about = body.get("about", [])
         if len(about) > ABOUT_MAX or any(not 1 <= len(a) <= bodies.REF_MAX for a in about):
             raise ApiError("bad_request", f"point at no more than {ABOUT_MAX} things, each by its name")
-        return answer(change.say, space_id, bodies.words(body["words"]), about)
+        return answer(change.typed, space_id, bodies.words(body["words"]), about)
 
     def act(request: Request) -> Response:
         space_id = open_(request)
@@ -95,6 +96,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def mode(request: Request) -> Response:
         space_id = there(request)
         return answer(box.mode, space_id, body_of(bodies.read, request, PageModeBody)["change_mode"])
+
+    def taken_or_left(request: Request) -> Response:
+        space_id = open_(request)
+        return answer(offered.answered, space_id, body_of(bodies.read, request, PageProposalBody))
 
     def carried(request: Request) -> Response:
         space_id, body = open_(request), body_of(bodies.read, request, PageCarryBody)
@@ -210,6 +215,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         at("space_page_stop", stop, "POST"),
         at("space_page_say", say, "POST"),
         at("space_page_mode", mode, "POST"),
+        at("space_page_proposal", taken_or_left, "POST"),
         at("space_page_act", act, "POST"),
         at("space_page_carry", carried, "POST"),
         at("space_page_says", said, "POST"),

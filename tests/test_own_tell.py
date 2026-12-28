@@ -28,7 +28,9 @@ def offered(daemon: Daemon, space: str) -> list[str]:
 
 
 def said(what: Any, say: str, figures: Any = ()) -> PageSaid:
+    changed: Any = {"change": 1} if what in ("told", "wished") else {}
     return {
+        **changed,
         "what": what,
         "say": say,
         "rows": [],

@@ -1,0 +1,32 @@
+// What Athena says on a page as the window writes it: a figure or a value she named stands in the reader's own numbers.
+
+import type { OwnField, OwnSet, OwnValue, PagePartField, PageSaid } from "../../lib/contract";
+import { t } from "../locale/t";
+import { valueWords } from "./saying";
+
+const NAMED = /\{([^{}\s]+)\}/g;
+
+export function herWords(own: OwnSet, said: Pick<PageSaid, "say" | "figures" | "values">): string {
+  return said.say.replace(NAMED, (all, id: string) => {
+    if (id.startsWith("value:")) {
+      const spec = own.values.find((v) => `value:${v.key}` === id);
+      if (!spec) return all;
+      const v = said.values?.[spec.key];
+      return v === undefined || v === null ? t("say.unknown") : valueWords(spec, v);
+    }
+    const worked = said.figures.find((f) => f.id === id);
+    if (!worked) return all;
+    const unit = own.figures.find((f) => f.key === worked.key)?.unit;
+    const day = typeof worked.value === "string" && /^\d{4}-\d\d(-\d\d)?$/.exec(worked.value);
+    const as: OwnField = { key: id, label: "", type: /^[A-Z]{3}$/.test(unit ?? "") ? "money" : day ? (day[1] ? "day" : "month") : "words", ...(unit ? { unit } : {}) };
+    // she writes any unit but a currency herself
+    if (as.type !== "money") delete as.unit;
+    return worked.value === undefined ? t("say.unknown") : valueWords(as, worked.value);
+  });
+}
+
+/** One side of a field she would change; a link comes with the name it points to. */
+export function partWords(field: PagePartField, v: unknown): string {
+  const as = { key: "", label: field.label, type: field.type === "link" || field.type === "links" ? "words" : field.type, ...(field.unit ? { unit: field.unit } : {}) } as OwnField | OwnValue;
+  return v === undefined ? t("say.nothing") : valueWords(as, v);
+}

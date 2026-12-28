@@ -28,7 +28,7 @@ from athena.connectors._fence import shut
 from athena.contracts import TEXT_MAX, Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
 from athena.memory import Source
-from athena.own import sets, words
+from athena.own import kinds, sets, words
 from athena.records.kinds import FINDS, KINDS, NAMED_KEY, about, older_key
 
 if TYPE_CHECKING:
@@ -458,8 +458,12 @@ def _said(daemon: Daemon, space_id: str, sentence: str) -> tuple[bool, str]:
     """The call the box under the page makes, with the same Undo: (did it change something, her answer)."""
     from athena.pages import change
 
-    done = change.say(daemon, space_id, sentence, [])
-    return done["what"] in ("told", "wished"), words.filled(done["say"], done["figures"])
+    done = change.typed(daemon, space_id, sentence, [])
+    told = words.filled(done["say"], done["figures"], kinds.records(daemon, space_id))
+    if "proposal" in done:  # they want to be asked first
+        waits = "What you would change waits on the page for the person's yes."
+        return False, f"{waits} {told}"
+    return "change" in done or "page" in done, told
 
 
 def tell_signed(daemon: Daemon, card: Card) -> str:

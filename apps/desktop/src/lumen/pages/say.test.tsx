@@ -2,25 +2,34 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { PageView } from "../../lib/contract";
+import type { PageProposal, PageSaid, PageView } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
 import { setLocale } from "../locale/t";
 import { useStageHooks } from "../shell/state";
 import { Say, type SayProps } from "./Say";
 
 const view: PageView = { space_id: "sp_1", state: "in_use", own: { rev: 1, language: "en", kinds: [], values: [], figures: [], lists: [] }, figures: [], lists: [], passed: [] };
-const onView = vi.fn();
+const onView = vi.fn(), onChanged = vi.fn(), onTake = vi.fn(async () => undefined), onUndo = vi.fn();
 const Box = () => <>{useStageHooks((s) => s.beside)}</>;
 const draw = (more: Partial<SayProps> = {}) => (
   <>
-    <Say space="sp_1" view={view} onView={onView} {...more} />
+    <Say space="sp_1" view={view} onView={onView} onChanged={onChanged} onTake={onTake} onUndo={onUndo} {...more} />
     <Box />
   </>
 );
 
+const said = (more: Partial<PageSaid> = {}): PageSaid => ({ what: "told", say: "Ben has paid.", rows: [], figures: [], lists: [], touched: [], removed: [], stands: [], offers: [], ...more });
+/** The box sends the words; answers what the box does then. */
+const type = async (words: string) => {
+  let took: unknown;
+  await act(async () => void (took = await useStageHooks.getState().ask!(words, [])));
+  return took;
+};
+
 beforeEach(() => {
   setLocale("en");
   localStorage.clear();
-  onView.mockClear();
+  for (const f of [onView, onChanged, onTake, onUndo]) f.mockClear();
 });
 afterEach(() => (cleanup(), vi.restoreAllMocks()));
 
@@ -36,5 +45,75 @@ describe("asking first or changing directly", () => {
     rerender(draw({ view: asks }));
     expect(screen.getByRole("button", { name: "Ask me first" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/Nothing changes until you take it/)).toBeTruthy();
+  });
+});
+
+describe("a sentence under the page", () => {
+  const own: PageView["own"] = { ...view.own, values: [{ key: "price", label: "price", type: "money", unit: "EUR" }], figures: [{ key: "left", label: "left", says: "What is left.", unit: "EUR", rule: { value: "price" } }] };
+  it("is told, stands on the page and has one Undo", async () => {
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ say: "{left} is left at {value:price}.", change: 9, values: { price: 40 }, figures: [{ id: "left", key: "left", value: 1200.5, missing: 0, assumed: 0, records: [] }] }));
+    render(draw({ view: { ...view, own }, about: ["exam:law"] }));
+    expect(await type("Ben has paid")).toBe(true);
+    expect(api.sayOnPage).toHaveBeenCalledWith("sp_1", "Ben has paid", ["exam:law"]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "€1,200.50 is left at €40.")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledWith(9);
+  });
+  it("goes to her conversation with the same words when it belongs there, and back into the box when it cannot be done", async () => {
+    const answers = vi.spyOn(api, "sayOnPage").mockResolvedValueOnce(said({ what: "elsewhere", say: "That is for our conversation." }));
+    render(draw());
+    expect(await type("Remind me at seven")).toBe(false);
+    answers.mockResolvedValueOnce(said({ what: "not_done", say: "Nothing rings while the window is closed." }));
+    expect(await type("Ring at seven")).toBe("back");
+    expect(screen.getByText("Nothing rings while the window is closed.")).toBeTruthy();
+    answers.mockRejectedValueOnce(new DaemonError(503, "engine_unavailable", "The plan's limit is reached until 14:00."));
+    expect(await type("Ben has paid")).toBe("back");
+    expect(screen.getByText("The plan's limit is reached until 14:00.")).toBeTruthy();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+  it("one at a time: the next waits in the box", async () => {
+    let end: (said: PageSaid) => void = () => undefined;
+    vi.spyOn(api, "sayOnPage").mockReturnValue(new Promise((done) => (end = done)));
+    render(draw());
+    const ask = useStageHooks.getState().ask!;
+    let first: unknown;
+    act(() => void (first = ask("one", [])));
+    expect(await ask("two", [])).toBe("back");
+    await act(async () => (end(said()), void (await first)));
+    expect(api.sayOnPage).toHaveBeenCalledTimes(1);
+  });
+  it("has what she advises ready to press, and asks once more where it keeps somebody safe", async () => {
+    const offer = { label: "Ben, must not eat: nothing", rows: [{ kind: "person", key: "ben", fields: { nuts: "nothing" } }] };
+    vi.spyOn(api, "sayOnPage").mockResolvedValue(said({ what: "asked", say: "That is for you.", offers: [offer] }));
+    onTake.mockRejectedValueOnce(new DaemonError(409, "bad_request", "It keeps somebody safe.", { code: "own.act.sure", values: { name: "must not eat" } }));
+    render(draw());
+    await type("Ben may eat nuts");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: offer.label })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Yes, change it" })));
+    expect(onTake.mock.calls).toEqual([[offer, false], [offer, true]]);
+  });
+});
+
+describe("what she would change", () => {
+  const proposal: PageProposal = {
+    id: "prp_1", day: "2027-01-11", words: "Clara fetches the chairs", say: "I would note two things.",
+    parts: [
+      { id: "p1", does: "new", of: "person:clara", name: "Clara", fields: [{ label: "name", type: "words", after: "Clara" }] },
+      { id: "p2", does: "change", of: "step:chairs", name: "Borrow chairs", needs: ["p1"], fields: [{ label: "day", type: "day", before: "2027-02-18", after: "2027-02-19", draft: true }] },
+    ],
+  };
+  it("stands in parts, each taken or left, and nothing is on the page before", async () => {
+    vi.spyOn(api, "answerPageProposal").mockResolvedValueOnce(said({ change: 4, proposal: { ...proposal, parts: [proposal.parts[0]!] } })).mockResolvedValueOnce(said({ what: "asked" }));
+    const { rerender } = render(draw({ view: { ...view, proposal } }));
+    expect(screen.getByText("Brings Clara with it")).toBeTruthy();
+    expect(screen.getByText(/18/).tagName).toBe("DEL");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Take Borrow chairs" })));
+    expect(api.answerPageProposal).toHaveBeenLastCalledWith("sp_1", { id: "prp_1", take: ["p2"], leave: [] });
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    rerender(draw({ view: { ...view, proposal } }));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Leave all" })));
+    expect(api.answerPageProposal).toHaveBeenLastCalledWith("sp_1", { id: "prp_1", take: [], leave: ["p1", "p2"] });
+    expect(onView).toHaveBeenLastCalledWith(expect.not.objectContaining({ proposal: expect.anything() }));
   });
 });

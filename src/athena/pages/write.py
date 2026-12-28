@@ -132,17 +132,23 @@ def _counted(own: OwnSet, records: list[PageRecord], day: str) -> list[str]:
 
 
 def told(
-    talk: str, own: OwnSet, promise: PagePromise, records: list[PageRecord], day: str, missing: list[Missing]
+    talk: str,
+    own: OwnSet,
+    promise: PagePromise,
+    records: list[PageRecord],
+    day: str,
+    missing: list[Missing],
+    shown: int = SHOWN,
 ) -> str:
     """What the writer is given: the talk, the signed set, all values, today's figures and lists, what is not
     counted, and three records of each kind. Of a record that came from outside only its kind, its key and
-    which fields are filled, never a word of it."""
+    which fields are filled, never a word of it. `shown`: so many of each kind instead."""
     each: dict[str, list[PageRecord]] = {}
     for r in records:
         each.setdefault(r["kind"], []).append(r)
     values, rows = each.pop("value", []), []
     for kind, some in each.items():
-        rows += [json.dumps(_shown(r), ensure_ascii=False) for r in some[:SHOWN]]
+        rows += [json.dumps(_shown(r), ensure_ascii=False) for r in some[:shown]]
         rows.append(f"({len(some)} of the kind {kind} in all)")
     uncounted = [f"- {m['what']}. {m['changes']}" for m in (*promise["open"], *missing) if "what" in m]
     secret = [

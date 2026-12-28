@@ -312,7 +312,8 @@ class PageOffer(TypedDict):
 
 class PageSaid(TypedDict):
     what: Literal["told", "wished", "asked", "elsewhere", "not_done"]  # the last two changed nothing
-    say: str  # keeps {left} and {cost:jawa}; the window puts the numbers in, in the page's language
+    say: str  # keeps {left}, {cost:jawa} and {value:rate}; the window puts the numbers in
+    values: NotRequired[dict[str, Any]]  # what the values named in `say` hold, by their keys
     rows: list[PageRecord]
     figures: list[OwnFigureValue]
     lists: list[OwnListed]

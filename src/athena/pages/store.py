@@ -140,13 +140,15 @@ def _promised(promise: PagePromise, there: dict[str, PageRecord], body: PageActB
 def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
     """One press, one line: rows put, confirmed and taken out together, by the person. Refuses a version that
     is not shown, a field the promise does not name, a new key that is taken, and a `careful` field without
-    `sure`. `n` 0 is a press on the plain view. Line 0: everything stood so already."""
+    `sure`. `n` 0 is a press on the window's own view or on what it asks, which may change whatever the
+    project keeps. Line 0: everything stood so already."""
     put, keep, remove = body.get("put", []), body.get("keep", []), body.get("remove", [])
     with daemon.records.batch(), daemon.store.tx():
         own, used = kinds.of(daemon, space_id), versions.used(daemon, space_id)
-        if body["n"] != (used["n"] if used else 0):
+        if body["n"] and body["n"] != (used["n"] if used else 0):
             raise _refused(said("own.act.old"))
-        promise = used["promise"] if used else plain.promise(own)
+        promise = used["promise"] if used and body["n"] else plain.promise(own)
+        shows = used["promise"] if used else promise  # what the page is given back
         records = kinds.records(daemon, space_id)
         there = {f"{r['kind']}:{r['key']}": r for r in records}
         _promised(promise, there, body)
@@ -165,7 +167,7 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
                 by="person",
                 origin="person",
                 change=line,
-                bare=spared(own, promise, some, past.day_of(clock.now_iso())),
+                bare=spared(own, shows, some, past.day_of(clock.now_iso())),
             )
         if remove:
             kinds.taken(daemon, space_id, remove, by="person", change=line)
@@ -174,7 +176,7 @@ def act(daemon: Daemon, space_id: str, body: PageActBody) -> PageActed:
             line = 0
         visits.seen(daemon, space_id)
         refs = {f"{r['kind']}:{r['key']}" for r in some}
-    return _acted(daemon, space_id, promise, line, refs, list(remove))
+    return _acted(daemon, space_id, shows, line, refs, list(remove))
 
 
 def _careful(own: OwnSet, records: list[PageRecord], put: list[PageRow], remove: list[str]) -> None:

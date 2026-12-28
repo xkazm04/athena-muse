@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
-import type { PageActBody, PageActed, PageRecord, PageView } from "../../lib/contract";
+import type { PageActBody, PageActed, PageCarried, PageRecord, PageSaid, PageView } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { refusal } from "../locale/said";
 import { t } from "../locale/t";
@@ -61,6 +61,8 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
   const [stuck, setStuck] = useState(false);
   /** Said by the page when it stands somewhere: it opens a record by its name, and the corners of its line of places are free. */
   const [stands, setStands] = useState<{ places: boolean } | null>(null);
+  /** What the person had pointed at when a page put words into the box, and the lines before the last one. */
+  const [about, setAbout] = useState<string[]>([]), [step, setStep] = useState(0), before_ = useRef<number[]>([]);
   const last = useRef<number>(0), box = useRef<HTMLDivElement>(null), day = useLaterDay();
   const { version } = view;
   usePageHere();
@@ -97,6 +99,8 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     const acted = await api.actOnPage(space, body);
     if (acted.change) {
       last.current = acted.change;
+      before_.current = [];
+      setStep((s) => s + 1);
       setSaid({ words: body.says || t("frame.own.done"), undo: acted.change });
     }
     if (!version) await reread();
@@ -106,7 +110,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     if (!line) return setSaid({ words: t("frame.own.nothing") });
     try {
       const acted = await api.undoOnPage(space, line);
-      if (last.current === line) last.current = 0;
+      if (last.current === line) last.current = before_.current.pop() ?? 0;
       setSaid({ words: t("frame.own.undone") });
       if (acted.anew) await anew();
       else if (version) setFresh({ rows: acted.rows, removed: acted.removed });
@@ -114,6 +118,18 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
     } catch (e) {
       setSaid({ words: refusal(e, t("frame.not_kept.other")) });
     }
+  };
+  /** What she changed, with a sentence or behind an entry: it lights up on the open page, and Undo takes it back first. */
+  const changed = async (what: PageSaid | PageCarried) => {
+    setSaid(null);
+    setAbout([]);
+    if (what.change) {
+      if (last.current) before_.current.push(last.current);
+      last.current = what.change;
+    }
+    if ("stands" in what && what.stands.length) await anew();
+    else if (version) setFresh({ rows: what.rows, removed: what.removed });
+    else await reread();
   };
   const before = async () => {
     try {
@@ -148,7 +164,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
         <Frame
           key={`${n}:${round}`} space={space} version={version} own={view.own} show={{ look: palette === "pearl" ? "light" : "dark" }}
           fresh={fresh} day={day} go={go} says={view.says?.words}
-          onAct={act} onUndo={() => void undo()} onAsk={onAsk} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
+          onAct={act} onUndo={() => void undo()} onAsk={(words, of) => (setAbout(of), onAsk(words))} onStuck={() => setStuck(true)} onView={(_, places) => setStands((was) => (was?.places === places ? was : { places }))}
           onPropose={() => notYet("frame.own.no_messages")} onOut={() => notYet("frame.own.no_files")}
         />
       )}
@@ -157,7 +173,7 @@ export const Page: FC<PageProps> = ({ space, name, view, onView, onAsk, beat = 0
           <Find space={space} onOpen={(to) => stands && setGo({ to })} onClose={() => setFinds(false)} plain={!version || !stands} />
         </div>
       ) : null}
-      <Say space={space} view={view} onView={onView} />
+      <Say space={space} view={view} onView={onView} about={about} step={step} onChanged={(what) => void changed(what)} onUndo={(line) => void undo(line)} onTake={async (offer, sure) => setFresh(await act({ n: 0, says: offer.label, put: offer.rows, ...(sure ? { sure } : {}) }))} />
       <p className="lm-own__said" role="status" hidden={!said}>
         {said ? <span dir="auto">{said.words}</span> : null}
         {said?.undo ? <button type="button" onClick={() => void undo(said.undo)}>{t("frame.own.undo")}</button> : null}

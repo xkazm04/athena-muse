@@ -2795,6 +2795,18 @@
     "en": "Athena is still reading what came before. Your words stay here.",
     "slots": []
   },
+  "own.say.moved": {
+    "en": "The page changed while Athena was reading. Nothing was changed; send it again.",
+    "slots": []
+  },
+  "own.say.over": {
+    "en": "This does not wait any more.",
+    "slots": []
+  },
+  "own.say.unread": {
+    "en": "Athena could not put her answer into the page. Nothing was changed.",
+    "slots": []
+  },
   "own.undo.after": {
     "en": "Something changed the same after it. Take that back first.",
     "slots": []

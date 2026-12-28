@@ -227,6 +227,15 @@ class Records:
                 if before != after:
                     self._tell_change(space_id, kind, before, after)
 
+    @contextmanager
+    def unheard(self) -> Iterator[None]:
+        """What is appended inside is told to nobody: a trial its caller takes out of the database again."""
+        token = _BATCH.set((self, _Pending()))
+        try:
+            yield
+        finally:
+            _BATCH.reset(token)
+
     def _appended(self, space_id: str, kind: RecordKind) -> None:
         open_now = _BATCH.get()
         if open_now is not None and open_now[0] is self:
