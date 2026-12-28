@@ -1,8 +1,9 @@
 //! Athena's desktop shell: two windows (`main`, `athena`) over one loopback daemon (ADR 0002), and
-//! her browser's tabs (`page-<n>`, ADR 0013).
+//! her browser's tabs (`page-<n>`, ADR 0013). A page she wrote for a project is a frame in `main` (`pages.rs`).
 
 mod browser;
 mod daemon;
+mod pages;
 mod tray;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -102,7 +103,7 @@ pub fn run() {
         }));
     }
 
-    let app = builder
+    let app = pages::door(builder)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(
@@ -123,6 +124,8 @@ pub fn run() {
             toggle_athena,
             show_athena,
             browser::browser_reply,
+            pages::page_walls,
+            pages::page_walls_heard,
             tray::tray_words,
             tray::window_closing
         ])
@@ -150,6 +153,7 @@ pub fn run() {
             let hands = browser::new_shared(data_dir);
             app.manage(hands.clone());
             browser::start(app.handle().clone(), hands, shared.clone());
+            pages::watch(app.handle().clone());
             // Another app may own the chord; Athena still works from the button.
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");
@@ -254,9 +258,18 @@ mod tests {
         }
     }
 
+    /// A page may drag, and a file is dropped on the window (W1.4, W1.8): on Windows Tauri takes both away
+    /// unless the window says so.
+    #[test]
+    fn the_main_window_leaves_dragging_to_its_pages() {
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = config["app"]["windows"].as_array().unwrap();
+        assert_eq!(windows.iter().find(|w| w["label"] == "main").unwrap()["dragDropEnabled"], false);
+    }
+
     #[test]
     fn the_shells_own_controls_are_for_the_main_window_and_a_page_gets_one_command() {
-        for command in ["tray_words", "window_closing", "daemon_retry"] {
+        for command in ["tray_words", "window_closing", "daemon_retry", "page_walls", "page_walls_heard"] {
             assert_eq!(granted_to(command), ["main"], "{command}");
         }
         for command in handled() {

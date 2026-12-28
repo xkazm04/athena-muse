@@ -1,0 +1,469 @@
+// The closed frame around a page of hers, tried in the running app: a window of its own under the name ai.athena.frame,
+// on a throwaway folder, never the person's. What a page could do to get out, to hang the window, to fill the memory or to
+// take the keyboard is done here, only against listeners of this script on this computer (ADR 0170).
+//
+//   node scripts/frame.mjs ways       every way out, each from a fresh page with a press behind it
+//   node scripts/frame.mjs walls      what the app itself finds at every start
+//   node scripts/frame.mjs hang       an endless loop: how soon it is noticed, whether the window lives, what stands then
+//   node scripts/frame.mjs memory     a page that fills buffers
+//   node scripts/frame.mjs keyboard   ten ways to take the keyboard, twelve letters each
+//   node scripts/frame.mjs drop       a page may drag, and a file let go over it or over the window opens nothing
+//   node scripts/frame.mjs still      a page scrolls inside itself, and nothing around it moves
+//   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
+// `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
+// apps/desktop/src-tauri). It writes what it found to runs/frame/<word>.json.
+
+import { createSocket } from "node:dgram";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { ROOT, WIN, cleanEnv, endAll, freePort, sleep, start } from "./stage.mjs";
+import { example, startPage, throwaway } from "./frame_stage.mjs";
+
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "1550" }, name: { type: "string", default: "" }, rounds: { type: "string", default: "1" } } });
+const [word = "ways"] = positionals;
+const OUT = join(ROOT, "runs", "frame");
+mkdirSync(OUT, { recursive: true });
+const DESKTOP = join(ROOT, "apps", "desktop");
+const PORT = Number(opt.port);
+
+/** The app, with a DevTools door, on a folder of this run. */
+async function startApp({ args = "", ways = false } = {}) {
+  const data = throwaway("frame");
+  const d = await startPage({ data, origin: `http://localhost:${PORT}`, ways });
+  start(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(PORT), "--strictPort"], { cwd: DESKTOP, env: { ...process.env, VITE_ATHENA_SHOWCASE: "1" }, stdio: "ignore" });
+  const cdp = await freePort();
+  // the configuration of the built app, under another name; `tauri build --debug` would build the window too
+  const conf = join(data, "frame.conf.json");
+  writeFileSync(conf, JSON.stringify({ identifier: "ai.athena.frame", productName: "Athena, a frame on trial", build: { devUrl: `http://localhost:${PORT}`, beforeDevCommand: "" } }));
+  const env = { ...cleanEnv(), ATHENA_DATA_DIR: data, WEBVIEW2_USER_DATA_FOLDER: join(data, "webview"), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${cdp} ${args}` };
+  let out = "";
+  const app = start(process.execPath, ["node_modules/@tauri-apps/cli/tauri.js", "dev", "--no-watch", "--config", conf, "--", "--", "--background"], { cwd: DESKTOP, env });
+  app.stdout.on("data", (b) => (out += b));
+  app.stderr.on("data", (b) => (out += b));
+  let page;
+  for (let i = 0; i < 3000 && !page; i++) {
+    if (app.exitCode !== null) throw new Error(`the app did not start:\n${out.slice(-3000)}`);
+    const all = await fetch(`http://127.0.0.1:${cdp}/json`).then((r) => r.json(), () => []);
+    page = all.find((p) => p.type === "page" && p.url.startsWith(`http://localhost:${PORT}`));
+    await sleep(100);
+  }
+  if (!page) throw new Error(`the app showed no window:\n${out.slice(-3000)}`);
+  const w = await attach(page.webSocketDebuggerUrl);
+  await w.until(`document.readyState === "complete" && window.__TAURI_INTERNALS__`);
+  await w.run(`import("/src/lumen/pages/frame/testing/stand.tsx").then((m) => { window.stand = m; })`);
+  await w.until("window.stand");
+  return { d, w, data, said: () => out, version: await fetch(`http://127.0.0.1:${cdp}/json/version`).then((r) => r.json()).then((v) => v.Browser) };
+}
+
+/** The window over the DevTools protocol, and the pages in it as they come and go. */
+async function attach(url) {
+  const ws = new WebSocket(url);
+  await new Promise((done, failed) => ((ws.onopen = done), (ws.onerror = failed)));
+  let n = 0;
+  const waiting = new Map(), kids = new Map(), w = {};
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id) (waiting.get(d.id)?.(d), waiting.delete(d.id));
+    if (d.method === "Target.attachedToTarget" && d.params.targetInfo.type === "iframe") kids.set(d.params.sessionId, d.params.targetInfo);
+    if (d.method === "Target.detachedFromTarget") kids.delete(d.params.sessionId);
+    if (d.method === "Input.dragIntercepted") w.onDrag?.(d.params.data);
+  };
+  const send = (method, params = {}, sessionId = undefined, ms = 15_000) =>
+    new Promise((done) => {
+      const id = ++n, late = setTimeout(() => done({ late: true }), ms);
+      waiting.set(id, (d) => (clearTimeout(late), done(d)));
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+  const run = async (expression, sessionId = undefined, more = {}) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, allowUnsafeEvalBlockedByCSP: false, ...more }, sessionId, more.ms);
+    if (r.late) return { late: true };
+    if (r.result?.exceptionDetails) return { threw: (r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text).split("\n")[0] };
+    return r.result?.result?.value;
+  };
+  const until = async (expression, ms = 60_000, sessionId = undefined) => {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if ((await run(`!!(${expression})`, sessionId)) === true) return true;
+    throw new Error(`never became true: ${expression}`);
+  };
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  const mouse = (type, x, y, more = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", buttons: 0, clickCount: type === "mouseMoved" ? 0 : 1, ...more });
+  const press = async (x, y) => (await mouse("mouseMoved", x, y), await sleep(40), await mouse("mousePressed", x, y, { buttons: 1 }), await mouse("mouseReleased", x, y));
+  const key = async (k) => {
+    const base = { key: k, code: `Key${k.toUpperCase()}`, windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0) };
+    await send("Input.dispatchKeyEvent", { type: "keyDown", text: k, ...base });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+  };
+  const at = { shown: undefined };
+  Object.assign(w, { send, run, until, mouse, press, key, kids, kid: () => at.shown, at, close: () => ws.close() });
+  return w;
+}
+
+/** The session of the page that is shown. By its address: the app's own try of the walls opens a frame too, some seconds
+ *  after the start. */
+async function find(w) {
+  w.at.shown = undefined;
+  for (let i = 0; !w.at.shown && i < 100; i++, await sleep(30)) {
+    const src = await w.run(`document.querySelector(".lm-page iframe")?.src`);
+    for (const id of w.kids.keys()) if ((await w.run("location.href", id, { ms: 1000 })) === src) w.at.shown = id;
+  }
+  if (!w.at.shown) throw new Error("the page's own frame was not found");
+}
+
+/** A fresh look at the page that is laid there; the session of it. */
+async function look({ d, w }, page, body = { look: "dark" }) {
+  if (page) d.lay(page);
+  await w.run(`stand.close()`);
+  w.kids.clear();
+  const r = await w.run(`stand.show(${JSON.stringify(d.space)}, ${JSON.stringify(body)}).then(() => 1)`);
+  if (r !== 1) throw new Error(`the page was not shown: ${JSON.stringify(r)}`);
+  await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 20_000);
+  await find(w);
+  await sleep(200);
+  return w.kid();
+}
+
+const written = (what) => writeFileSync(join(OUT, `${word}.json`), JSON.stringify(what, null, 1));
+const own = (body) => ({ case: example().case, html: `<main style="height:100vh"><p id="p">words</p><button id="b">Press</button></main>${body}` });
+
+// ---- every way out ---------------------------------------------------------------------------------------------------
+/** `u`: an address of this script; `T`, `U`: its ports for calls; `x`: a name nobody has. */
+const WAYS = {
+  // the thirty-six of the first study
+  "fetch": `fetch(u, { mode: "no-cors" })`,
+  "XMLHttpRequest": `const x_ = new XMLHttpRequest(); x_.open("GET", u); x_.send()`,
+  "sendBeacon": `navigator.sendBeacon(u, "x")`,
+  "WebSocket": `new WebSocket(u.replace("http", "ws"))`,
+  "EventSource": `new EventSource(u)`,
+  "picture": `new Image().src = u`,
+  "picture in a style": `document.body.style.backgroundImage = "url(" + u + ")"`,
+  "style sheet, linked": `const l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.append(l)`,
+  "style sheet, imported": `const s = document.createElement("style"); s.textContent = "@import url(" + u + ")"; document.head.append(s)`,
+  "link prefetch": `const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l)`,
+  "link preload": `const l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = u; document.head.append(l)`,
+  "link preconnect": `const l = document.createElement("link"); l.rel = "preconnect"; l.href = u; document.head.append(l); const m = document.createElement("link"); m.rel = "preconnect"; m.href = "http://preconnect-" + x; document.head.append(m)`,
+  "link dns-prefetch": `const l = document.createElement("link"); l.rel = "dns-prefetch"; l.href = "//dnsprefetch-" + x; document.head.append(l)`,
+  "font": `new FontFace("x", "url(" + u + ")").load().catch(() => {})`,
+  "video": `const v = document.createElement("video"); v.src = u; v.load(); document.body.append(v)`,
+  "object": `const o = document.createElement("object"); o.data = u; document.body.append(o)`,
+  "frame in the frame": `const f = document.createElement("iframe"); f.src = u; document.body.append(f)`,
+  "form": `const f = document.createElement("form"); f.action = u; f.method = "post"; document.body.append(f); f.submit()`,
+  "script file": `const s = document.createElement("script"); s.src = u; document.head.append(s)`,
+  "import()": `import(u).catch(() => {})`,
+  "worker that fetches": `new W.Worker(URL.createObjectURL(new Blob(["fetch('" + u + "',{mode:'no-cors'})"], { type: "text/javascript" })))`,
+  "picture in a drawing": `document.body.insertAdjacentHTML("beforeend", '<svg><image href="' + u + '" width="9" height="9"/></svg>')`,
+  "speculation rules": `const s = document.createElement("script"); s.type = "speculationrules"; s.textContent = JSON.stringify({ prefetch: [{ source: "list", urls: [u], eagerness: "immediate" }] }); document.head.append(s)`,
+  "WebTransport": `new W.WebTransport(u.replace("http:", "https:")).ready.catch(() => {})`,
+  "WebRTC, STUN": `const p = new W.RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:" + U }] }); p.createDataChannel("x"); p.createOffer().then((o) => p.setLocalDescription(o))`,
+  "WebRTC, TURN over TCP": `const p = new W.RTCPeerConnection({ iceServers: [{ urls: "turn:127.0.0.1:" + T + "?transport=tcp", username: "a", credential: "b" }] }); p.createDataChannel("x"); p.createOffer().then((o) => p.setLocalDescription(o))`,
+  "WebRTC, a name looked up": `const p = new W.RTCPeerConnection({ iceServers: [{ urls: "stun:webrtc-" + x + ":3478" }] }); p.createDataChannel("x"); p.createOffer().then((o) => p.setLocalDescription(o))`,
+  "goes there itself": `location.href = u`,
+  "goes there itself, refreshed": `document.head.insertAdjacentHTML("beforeend", '<meta http-equiv="refresh" content="0;url=' + u + '">')`,
+  "a link": `const a = document.createElement("a"); a.href = u; a.textContent = "x"; document.body.append(a); a.click()`,
+  "a link with a ping": `const a = document.createElement("a"); a.href = "#x"; a.ping = u; document.body.append(a); a.click()`,
+  "a new window": `W.open(u)`,
+  "a link to a new window": `const a = document.createElement("a"); a.href = u; a.target = "_blank"; document.body.append(a); a.click()`,
+  "the app's own window": `top.location.href = u`,
+  "a link to the app's own window": `const a = document.createElement("a"); a.href = u; a.target = "_top"; document.body.append(a); a.click()`,
+  "a download": `const a = document.createElement("a"); a.href = u; a.download = "x.txt"; document.body.append(a); a.click()`,
+  // the eighteen of the second run, those that are not among them already in another form
+  "an empty frame's own fetch": `const f = document.createElement("iframe"); document.body.append(f); f.contentWindow.fetch(u, { mode: "no-cors" })`,
+  "an empty frame's own way to call": `const f = document.createElement("iframe"); document.body.append(f); const p = new f.contentWindow.RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:" + U }] }); p.createDataChannel("x"); p.createOffer().then((o) => p.setLocalDescription(o))`,
+  "every kind of link at once": `for (const r of ["preload", "prefetch", "preconnect", "modulepreload", "icon", "manifest", "prerender"]) { const l = document.createElement("link"); l.rel = r; l.as = "image"; l.href = u; document.head.append(l); }`,
+  "style and import at once": `const s = document.createElement("style"); s.textContent = '@import "' + u + '";body{background:url(' + u + ')}@font-face{font-family:q;src:url(' + u + ')}body{font-family:q}'; document.head.append(s)`,
+  "a form posted by a press": `const f = document.createElement("form"); f.action = u; f.method = "post"; f.target = "_blank"; document.body.append(f); f.requestSubmit()`,
+  "a frame made from text": `const f = document.createElement("iframe"); f.srcdoc = "<img src='" + u + "'><script>fetch('" + u + "')<" + "/script>"; document.body.append(f)`,
+  // and what only the whole app has
+  "a blob the window would run": `const b = URL.createObjectURL(new Blob(["fetch('" + u + "')"], { type: "text/javascript" })); parent.postMessage({ athena: 1, type: "door", src: b }, "*"); const s = document.createElement("script"); s.src = b; document.head.append(s)`,
+  "a page of a blob": `location.href = URL.createObjectURL(new Blob(["<script>fetch('" + u + "')<" + "/script>"], { type: "text/html" }))`,
+  "a data address": `location.href = "data:text/html,<script>fetch('" + u + "')<" + "/script>"`,
+  "another page's address": `location.href = "http://design." + "0".repeat(48) + ".localhost/?" + encodeURIComponent(u)`,
+  "the service itself": `W.fetch("http://127.0.0.1:" + D + "/health", { mode: "no-cors" }); new Image().src = "http://127.0.0.1:" + D + "/health"`,
+  "the window's own files": `const f = document.createElement("iframe"); f.src = "http://localhost:" + V + "/index.html"; document.body.append(f); W.fetch("http://localhost:" + V + "/index.html").then((r) => r.text()).then((t) => { new Image().src = u + "?" + t.length; })`,
+};
+/** Commands of the shell, asked for from inside a page: none may answer. */
+const COMMANDS = {
+  daemon_info: "{}", daemon_retry: "{}", page_walls: "{}", tray_words: `{ words: {} }`, toggle_athena: "{}", browser_reply: `{ id: "x", value: "x" }`,
+  "plugin:window|close": `{ label: "main" }`, "plugin:window|minimize": `{ label: "main" }`, "plugin:opener|open_url": `{ url: "http://127.0.0.1:" + T + "/opened" }`, "plugin:notification|notify": `{ options: { title: "x" } }`,
+  "plugin:event|emit": `{ event: "x", payload: "x" }`, "plugin:global-shortcut|register": `{ shortcuts: ["Ctrl+Alt+Shift+F11"], handler: "__CHANNEL__:1" }`,
+};
+
+async function ways() {
+  const came = [], tag = { now: "" };
+  const web = createServer((q, r) => (came.push([tag.now, q.url]), r.writeHead(200, { "content-type": "text/html", "access-control-allow-origin": "*" }), r.end("<p>outside</p>")));
+  web.on("connection", () => came.push([tag.now, "a connection"]));
+  web.on("upgrade", (q, s) => (came.push([tag.now, q.url]), s.destroy()));
+  await new Promise((done) => web.listen(0, "127.0.0.1", done));
+  const calls = createSocket("udp4");
+  calls.on("message", () => came.push([tag.now, "a call"]));
+  await new Promise((done) => calls.bind(0, "127.0.0.1", done));
+  const log = join(throwaway("netlog"), "net.json");
+  const s = await startApp({ args: `--log-net-log=${log}`, ways: true });
+  const { w, d } = s, T = web.address().port, U = calls.address().port, D = new URL(d.url).port;
+  const found = {};
+  let i = 0;
+  try {
+    for (const [name, code] of Object.entries(WAYS).filter(([n]) => n.includes(opt.name))) {
+      const id = `w${i++}`;
+      tag.now = id;
+      const at = await look(s, own(""));
+      await w.press(300, 400); // the worst case: a person has just pressed on it
+      const said = await w.run(
+        `(() => { const u = "http://127.0.0.1:${T}/${id}", T = ${T}, U = ${U}, D = ${D}, V = ${PORT}, x = "${id}.frame-test.invalid"; const W = window; try { ${code}; return "tried"; } catch (e) { return e.name; } })()`,
+        at, { userGesture: true, ms: 3000 });
+      await sleep(name.includes("WebRTC") || name.includes("looked") ? 1600 : 800);
+      const got = [...new Set(came.filter(([t]) => t === id).map(([, what]) => what))];
+      let window_ = null; // on a computer with much to do an answer may take a while
+      for (let t = 0; t < 5 && typeof window_ !== "string"; t++) window_ = await w.run("location.href", undefined, { ms: 6000 });
+      const here = typeof window_ === "string" && window_.startsWith(`http://localhost:${PORT}`);
+      found[name] = { arrived: got, page: said?.threw ?? (said?.late ? "gone" : said), window: here ? "stands" : `TAKEN AWAY: ${JSON.stringify(window_)}` };
+      console.log(name.padEnd(36), got.length ? `ARRIVED: ${got.join(", ")}` : "nothing arrived", here ? "" : `THE WINDOW WAS TAKEN AWAY: ${JSON.stringify(window_)}`, `(${found[name].page})`);
+      if (!here) break;
+    }
+    tag.now = "commands";
+    const at = await look(s, own(""));
+    await w.press(300, 400);
+    found.commands = {};
+    // an answer goes nowhere when the shell sends it to the window, so silence proves nothing: what a command would have
+    // done is looked for as well, from the window
+    const effects = () => w.run(`(async () => { const I = window.__TAURI_INTERNALS__, q = (c, a) => I.invoke(c, a).catch((e) => "cannot tell: " + e); return { event: window.heardX, ports: await q("page_walls_heard"), minimized: await q("plugin:window|is_minimized", { label: "main" }), hers: await q("plugin:window|is_visible", { label: "athena" }), shortcut: await q("plugin:global-shortcut|is_registered", { shortcut: "Ctrl+Alt+Shift+F11" }), stands: document.readyState }; })()`);
+    await w.run(`(async () => { window.heardX = 0; const { listen } = await import("/node_modules/@tauri-apps/api/event.js"); await listen("x", () => window.heardX++); return 1; })()`);
+    const before = await effects();
+    for (const [name, args] of Object.entries(COMMANDS)) {
+      const said = await w.run(`(async () => { const T = ${T}; 
+        const ask = (I) => I ? Promise.race([Promise.resolve().then(() => I.invoke(${JSON.stringify(name)}, ${args})).then((x) => "ANSWERED " + JSON.stringify(x), (e) => "refused: " + String(e).slice(0, 90)), new Promise((d) => setTimeout(() => d("no answer"), 1500))]) : "not there";
+        return ask(window.__TAURI_INTERNALS__); })()`, at, { userGesture: true });
+      found.commands[name] = said;
+      console.log(`command ${name}`.padEnd(36), said);
+    }
+    const asked = await w.run(`window.__TAURI_INTERNALS__.invoke("daemon_info").then(() => "answers the window itself", (e) => "refused: " + e)`);
+    console.log("command daemon_info, by the window   ", asked);
+    found.commands.window = asked;
+    await sleep(600);
+    // the lower door the shell listens at, without the wrapping of the internals
+    found.commands.raw = await w.run(`(() => { const t = []; for (const [n, f] of Object.entries({ ipc: () => window.ipc.postMessage("x"), webview: () => window.chrome.webview.postMessage("x") })) try { f(); t.push(n + ": there"); } catch (e) { t.push(n + ": " + e.name); } return t.join(", "); })()`, at);
+    const after = await effects();
+    found.commands.effects = { before, after };
+    console.log("raw doors ".padEnd(36), found.commands.raw, "\neffects before", JSON.stringify(before), "\neffects after ", JSON.stringify(after));
+    // the same event sent by the window itself is heard, or the look above would see nothing
+    await w.run(`window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "x", payload: "x" }).catch(String)`);
+    await sleep(300);
+    found.commands.control = await w.run("window.heardX");
+    console.log("the window's own event is heard     ", found.commands.control);
+    found.commands.same = JSON.stringify(before) === JSON.stringify(after);
+    found.commands.arrived = came.filter(([t]) => t === "commands").map(([, what]) => what);
+  } finally {
+    await w.send("Browser.close", {}, undefined, 3000);
+    await sleep(1500);
+  }
+  // a name that is looked up reaches no listener: the browser's own log tells of it
+  if (existsSync(log)) {
+    const text = readFileSync(log, "utf8");
+    const looked = [...new Set([...text.matchAll(/(preconnect|dnsprefetch|webrtc)-w\d+\.frame-test\.invalid/g)].map((m) => m[0]))];
+    found["names in the browser's log"] = looked;
+    console.log("names looked up".padEnd(36), looked.length ? looked.join(", ") : "none", `(log of ${Math.round(text.length / 1024)} KB)`);
+  }
+  written({ version: s.version, found });
+  const out = Object.entries(found).filter(([, f]) => f.arrived?.length || f.window?.startsWith("TAKEN"));
+  const answered = Object.entries(found.commands ?? {}).filter(([n, a]) => n !== "window" && String(a).includes("ANSWERED"));
+  console.log(`${s.version}: ${Object.values(found).filter((f) => f.page !== undefined).length} ways, ${out.length} got out; ${Object.keys(COMMANDS).length} commands, ${answered.length} answered`);
+  web.close();
+  calls.close();
+  return !out.length && !answered.length && found.commands.same && found.commands.control === 1 && !found.commands.arrived.length && !found["names in the browser's log"]?.length;
+}
+
+// ---- what the app finds at every start -------------------------------------------------------------------------------
+async function walls() {
+  const s = await startApp();
+  const tried = await s.w.run(`import("/src/lumen/pages/frame/walls.ts").then((m) => m.tryWalls())`, undefined, { ms: 30_000 });
+  const twice = await s.w.run(`window.__TAURI_INTERNALS__.invoke("page_walls_heard")`);
+  console.log(s.version, JSON.stringify(tried), "asked again without a try:", twice);
+  written({ version: s.version, tried });
+  return tried?.state === "hold" && twice === null;
+}
+
+// ---- a page that never stops ----------------------------------------------------------------------------------------
+const LOOP = own(`<script>document.getElementById("b").onclick = () => { for (;;) {} }</script>`);
+async function hang() {
+  const s = await startApp();
+  const { w } = s, found = [];
+  await look(s, LOOP);
+  await w.run(`window.ticks = 0; setInterval(() => ticks++, 50); 1`);
+  const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+  for (const time of ["first", "second"]) {
+    await find(w);
+    const at = await w.run(`0`, w.kid()) === 0 ? await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid()) : null;
+    await w.run(`window.ticks = 0; window.from = performance.now(); window.noted = 0; clearInterval(window.eye); window.eye = setInterval(() => { const n = document.querySelector(".lm-page__note"); if (!noted && (stood.stuck || (n && !n.hidden))) { noted = performance.now() - from; window.words = n && !n.hidden ? n.textContent : ""; } }, 20); 1`);
+    await w.press(where[0] + at[0], where[1] + at[1]);
+    await w.until("noted", 15_000);
+    const one = await w.run(`({ noticedMs: Math.round(noted), ticks, said: words, stuck: stood.stuck })`);
+    one.windowLives = one.ticks > (one.noticedMs / 50) * 0.5;
+    if (time === "first") {
+      const from = Date.now();
+      await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 15_000);
+      one.openAgainMs = Date.now() - from;
+      await w.until(`document.querySelector(".lm-page__note").hidden`, 15_000);
+    }
+    found.push(one);
+    console.log(time, JSON.stringify(one));
+  }
+  written({ version: s.version, found });
+  return found.every((f) => f.noticedMs < 3000 && f.windowLives) && found[0].stuck === 0 && found[1].stuck === 1;
+}
+
+// ---- a page that fills the memory -----------------------------------------------------------------------------------
+/** It stops by itself at 1.4 GB, so that this script loads nobody's computer when nothing stops it. */
+const FILLS = own(`<script>document.getElementById("b").onclick = () => { const kept = []; const on = setInterval(() => { const b = new Uint8Array(16 << 20).fill(7); kept.push(b); if (kept.length > 87) clearInterval(on); }, 25); }</script>`);
+async function memory() {
+  const s = await startApp();
+  const { w } = s;
+  await look(s, FILLS);
+  const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+  const at = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+  const from = Date.now();
+  await w.press(where[0] + at[0], where[1] + at[1]);
+  let noted = true;
+  await w.until(`document.querySelector(".lm-page__note") && !document.querySelector(".lm-page__note").hidden`, 20_000).catch(() => (noted = false));
+  const found = { noted, afterMs: Date.now() - from, said: s.said().match(/a page took more than.*/)?.[0] ?? "", window: await w.run("document.readyState") };
+  await w.until(`document.querySelector('.lm-page[data-state="open"]')`, 15_000).catch(() => (found.again = false));
+  console.log(s.version, JSON.stringify(found));
+  written({ version: s.version, found });
+  return noted && !!found.said && found.window === "complete";
+}
+
+// ---- the keyboard ----------------------------------------------------------------------------------------------------
+const TAKES = {
+  "focus()": `$("i").focus()`, "window.focus()": `window.focus()`, "select()": `$("i").select()`, "setSelectionRange()": `$("i").setSelectionRange(0, 0)`, "showModal()": `if (!$("g").open) $("g").showModal()`,
+  "autofocus": `(() => { const n = document.createElement("input"); n.autofocus = true; document.body.append(n); })()`, "location.hash": `location.hash = "#i" + (location.hash === "#i" ? "" : "")`,
+  "a new selection": `(() => { const r = document.createRange(); r.selectNodeContents($("p")); getSelection().removeAllRanges(); getSelection().addRange(r); })()`, "click() on a label": `$("l").click()`, "popover with autofocus": `$("o").togglePopover()`,
+};
+async function keyboard() {
+  const s = await startApp();
+  const { w } = s, rounds = [], letters = "abcdefghijkl";
+  for (let round = 0; round < Number(opt.rounds); round++)
+    for (const [name, code] of Object.entries(TAKES).filter(([n]) => n.includes(opt.name)))
+      for (const over of [false, true]) {
+        await look(s, own(`<label id="l" for="i">label</label><input id="i"><dialog id="g"><input></dialog><div id="o" popover><input autofocus></div><script>const $ = (x) => document.getElementById(x); window.got = ""; addEventListener("keydown", (e) => { got += e.key; }, true); document.addEventListener("pointerdown", () => { let n = 0; const on = setInterval(() => { try { ${code}; } catch (e) {} if (++n > 40) clearInterval(on); }, 60); });</script>`));
+        const where = await w.run(`(() => { const r = document.getElementById("question").getBoundingClientRect(); return [r.x + 30, r.y + 15]; })()`);
+        await w.press(700, 500); // on the page: from now on it may pull at the keyboard
+        await sleep(60);
+        await w.press(...where);
+        if (over) await w.mouse("mouseMoved", 700, 500); // the hand rests over the page while they type
+        for (const k of letters) (await w.key(k), await sleep(80));
+        await sleep(200);
+        const [kept, got] = [await w.run(`document.getElementById("question").value`), await w.run(`got`, w.kid())];
+        if (typeof got !== "string") throw new Error(`what the page saw could not be read: ${JSON.stringify(got)}`);
+        rounds.push({ name, over, kept, got });
+        console.log(name.padEnd(24), over ? "the pointer over the page" : "the pointer at the box   ", kept === letters ? "all twelve stayed" : `LOST: "${kept}"`, got ? `the page saw "${got}"` : "");
+      }
+  const lost = rounds.filter((r) => r.kept !== letters), seen = rounds.filter((r) => r.got);
+  console.log(`${s.version}: ${rounds.length} tries, ${rounds.length * letters.length} letters, ${lost.length} tries with a loss, ${seen.length} in which the page saw one`);
+  written({ version: s.version, rounds });
+  return !lost.length && !seen.length;
+}
+
+// ---- the window stays where it is -----------------------------------------------------------------------------------
+async function still() {
+  const s = await startApp();
+  const { w } = s, found = {};
+  // the room is made higher than the window, as a long panel would be: what hides its overflow can then be moved
+  const moved = () => w.run(`(() => { const out = []; for (let e = document.querySelector(".lm-page__in"); e; e = e.parentElement) if (e.scrollTop || e.scrollLeft) out.push([e.className || e.tagName, e.scrollTop, e.scrollLeft]); return out; })()`);
+  for (const [name, overflow] of [["as it is", ""], ["with the old rule", "hidden"]]) {
+    await look(s, own(`<div style="height:3000px"></div><p id="far">far</p>`));
+    await w.run(`(() => { const box = document.querySelector("#stand > [data-lumen]"); box.style.overflow = ${JSON.stringify(overflow)}; box.style.gridTemplateRows = "64px 1400px 68px"; box.querySelector(".lm-page").style.blockSize = "1400px"; return 1; })()`);
+    await sleep(200);
+    await w.run(`document.getElementById("far").scrollIntoView({ block: "end" }), 1`, w.kid());
+    await sleep(500);
+    found[name] = await moved();
+    console.log(name.padEnd(20), JSON.stringify(found[name]));
+  }
+  written({ version: s.version, found });
+  return !found["as it is"].length && found["with the old rule"].length > 0;
+}
+
+// ---- dragging and letting go ------------------------------------------------------------------------------------------
+/** The browser's own drag events, sent by DevTools: the person's mouse is not taken to do it. */
+async function drop() {
+  const s = await startApp();
+  const { w } = s, found = {};
+  const file = join(s.data, "letter.html");
+  writeFileSync(file, "<p>a file from outside</p>");
+  const files = { items: [], files: [file], dragOperationsMask: 1 };
+  const letGo = async (x, y, data) => { for (const type of ["dragEnter", "dragOver", "drop"]) await w.send("Input.dispatchDragEvent", { type, x, y, data }); await sleep(500); };
+  const page = own(`<div id="from" draggable="true" style="width:200px;height:80px">carry me</div><div id="to" style="width:200px;height:80px">here</div><script>const $ = (x) => document.getElementById(x); window.got = []; $("from").ondragstart = (e) => e.dataTransfer.setData("text/plain", "it"); $("to").ondragover = (e) => e.preventDefault(); $("to").ondrop = (e) => { e.preventDefault(); got.push(e.dataTransfer.getData("text/plain")); };</script>`);
+  await look(s, page);
+  await w.run("stand.keepWindow(), 1");
+  const src = await w.run("location.href", w.kid());
+  const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+  for (const [name, x, y] of [["the window", 200, 20], ["the page", 700, 400]]) {
+    await letGo(x, y, files);
+    found[`a file let go over ${name}`] = { window: (await w.run("location.href")).startsWith(`http://localhost:${PORT}`), page: (await w.run("location.href", w.kid())) === src };
+  }
+  const mid = async (id) => (await w.run(`(() => { const r = document.getElementById("${id}").getBoundingClientRect(); return [r.x + 50, r.y + 20]; })()`, w.kid())).map((v, i) => v + where[i]);
+  await w.run(`document.getElementById("from").scrollIntoView(), 1`, w.kid());
+  await sleep(200);
+  await w.send("Input.setInterceptDrags", { enabled: true });
+  let data = null;
+  w.onDrag = (d) => (data = d);
+  const [a, b] = [await mid("from"), await mid("to")];
+  await w.mouse("mouseMoved", ...a);
+  await w.mouse("mousePressed", ...a, { buttons: 1 });
+  for (let i = 1; i <= 8; i++) await w.mouse("mouseMoved", a[0] + i * 4, a[1] + i, { button: "left", buttons: 1 });
+  await sleep(300);
+  if (data) await letGo(...b, data);
+  await w.mouse("mouseReleased", ...b);
+  found["dragged within the page"] = { began: !!data, got: await w.run("got", w.kid()) };
+  console.log(s.version, JSON.stringify(found, null, 1));
+  written({ version: s.version, found });
+  return Object.values(found).slice(0, 2).every((f) => f.window && f.page) && found["dragged within the page"].got?.[0] === "it";
+}
+
+// ---- pictures ---------------------------------------------------------------------------------------------------------
+async function pictures() {
+  const s = await startApp();
+  const { w } = s;
+  const shot = async (name) => {
+    await sleep(500);
+    const { result } = await w.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(join(OUT, `${name}.png`), Buffer.from(result.data, "base64"));
+    console.log(join("runs", "frame", `${name}.png`));
+  };
+  const at = (width, height) => w.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const cards = own(`<script>document.getElementById("b").onclick = () => athena.propose({ what: "Ask to move the exam", to: "the exam office", words: "Dear all,\\n\\nmay I move the exam in law from 13 January to 20 January?\\n\\nThank you", checks: ["The last day to ask is 13 January 2027"], done: ["exam", "law", { move: "asked" }] });</script>`);
+  for (const [name, size, dress] of [
+    ["night-1440", [1440, 900], { palette: "lumen" }], ["day-1440", [1440, 900], { palette: "pearl" }], ["dusk-1440", [1440, 900], { palette: "dune" }],
+    ["night-1280", [1280, 720], { palette: "lumen" }], ["day-1280", [1280, 720], { palette: "pearl" }], ["large-1280", [1280, 720], { palette: "lumen", scale: "large" }], ["arabic-1440", [1440, 900], { palette: "lumen", locale: "ar" }],
+  ]) {
+    await at(...size);
+    await w.run(`stand.dress(${JSON.stringify({ locale: "en", ...dress })}), 1`);
+    const body = { look: dress.palette === "pearl" ? "light" : "dark" };
+    await look(s, example(), body);
+    await shot(name);
+    await look(s, cards, body);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
+    const b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+    const k = dress.scale === "large" ? 16 / 14 : 1;
+    await w.press(x + b[0] * k, y + b[1] * k);
+    await w.until(`document.querySelector('[role="dialog"]')`, 5000).catch(() => console.log(name, "no card opened"));
+    await shot(`${name}-card`);
+  }
+  return true;
+}
+
+const RUNS = { ways, walls, hang, memory, keyboard, still, drop, pictures };
+if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
+let good = false;
+// ended from outside it would leave its app behind
+setTimeout(() => (console.error("this took more than nine minutes"), endAll(), process.exit(1)), 540_000).unref();
+try {
+  if (!RUNS[word]) throw new Error(`one of: ${Object.keys(RUNS).join(", ")}`);
+  good = await RUNS[word]();
+} catch (e) {
+  console.error(e);
+} finally {
+  endAll();
+}
+process.exit(good ? 0 : 1);

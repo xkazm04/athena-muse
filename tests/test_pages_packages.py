@@ -124,7 +124,6 @@ def test_a_page_that_shows_what_it_did_not_promise_is_found() -> None:
     assert [f for f in promise.check(html, case["own"], case["promise"]) if f["ok"] == "no"]
 
 
-@waits("W1.4", "the page stands there without its frame, and no ticket opens it")
 def test_a_page_runs_in_its_frame_and_a_ticket_opens_it_once(client: TestClient, daemon: Daemon) -> None:
     case = kept.case()
     page, headers = compose.page(

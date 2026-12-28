@@ -1,0 +1,311 @@
+/* The place a page of hers has, and the cards Athena lays over it (Frame.tsx, Over.tsx). Nothing a page does moves the
+ * window around it: a page that scrolls to something inside itself would scroll every box above it that only hides its
+ * overflow, so this one clips. */
+
+[data-lumen] .lm-page {
+  position: relative;
+  block-size: 100%;
+  inline-size: 100%;
+  min-block-size: 0;
+  overflow: clip;
+  background: var(--lm-bg);
+}
+
+[data-lumen] .lm-page__in {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+[data-lumen] .lm-page[data-state="opening"] .lm-page__in {
+  opacity: 0;
+}
+
+[data-lumen] .lm-page__opening,
+[data-lumen] .lm-page__shut {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: var(--lm-gutter);
+  max-inline-size: 62ch;
+  margin-inline: auto;
+  text-align: center;
+  color: var(--lm-ink2);
+}
+
+/* said only when it takes long enough to be asked about */
+[data-lumen] .lm-page__opening {
+  pointer-events: none;
+  animation: lm-page-said 0.3s 0.7s both;
+}
+
+@keyframes lm-page-said {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-lumen] .lm-page__note {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline: 0;
+  z-index: var(--lm-z-pop);
+  inline-size: fit-content;
+  max-inline-size: min(70ch, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 10px 16px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-pop);
+  border: 1px solid var(--lm-line3);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-page__note[hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-over {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-sheet);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--lm-bg) 62%, transparent);
+}
+
+[data-lumen] .lm-over__card {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(560px, 100%);
+  max-block-size: 100%;
+  overflow: hidden;
+  border-radius: var(--lm-r);
+  background: var(--lm-bg2);
+  border: 1px solid var(--lm-line3);
+  box-shadow: var(--lm-shadow-pop);
+  animation: lm-over-in 0.3s var(--lm-ease);
+}
+
+@keyframes lm-over-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+[data-lumen] .lm-over__head {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 18px 20px 10px;
+}
+
+[data-lumen] .lm-over__head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over__body {
+  display: grid;
+  gap: 8px;
+  padding: 0 20px 14px;
+  overflow-y: auto;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-over__body > * {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-over__body h4 {
+  margin-block-start: 6px;
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+}
+
+[data-lumen] .lm-over__body label,
+[data-lumen] .lm-over__to span,
+[data-lumen] .lm-over__more {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-over__to {
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over textarea,
+[data-lumen] .lm-over pre {
+  inline-size: 100%;
+  max-block-size: 320px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line3);
+  background: var(--lm-record-bg);
+  color: var(--lm-ink);
+  font: 400 var(--lm-fs-body) / 1.5 var(--lm-sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over textarea {
+  resize: vertical;
+}
+
+[data-lumen] .lm-over__lines {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over__days {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-over__days li {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) 5em minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over__days li > span:nth-child(2) {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-over__table {
+  overflow-x: auto;
+}
+
+[data-lumen] .lm-over__table :is(th, td) {
+  padding-block: 4px;
+  padding-inline-end: 12px;
+  text-align: start;
+  vertical-align: top;
+  max-inline-size: 22em;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-over__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-over__said {
+  flex: 1 1 12em;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-over__yes {
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+}
+
+[data-lumen] .lm-over__yes:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--lm-primary-bg) 85%, var(--lm-ink));
+}
+
+[data-lumen] .lm-past__away {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-pop);
+}
+
+[data-lumen] .lm-past {
+  position: absolute;
+  z-index: var(--lm-z-pop);
+  display: grid;
+  gap: 8px;
+  max-block-size: 252px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-bg2);
+  border: 1px solid var(--lm-line3);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-past :is(h4, p, ol) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+[data-lumen] .lm-past ol {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+[data-lumen] .lm-past li {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-past li[data-undone] > span {
+  text-decoration: line-through;
+}
+
+[data-lumen] .lm-past small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-past__do {
+  position: sticky;
+  inset-block-end: -14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 6px 2px;
+  background: var(--lm-bg2);
+}
+
+/* the pages on trial: under the one that is shown, in sight for the browser and for nobody else */
+[data-lumen] .lm-ontrial {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-texture);
+  overflow: clip;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-ontrial__left {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-over__card,
+  [data-lumen] .lm-page__opening {
+    animation-duration: 0.01ms;
+  }
+}

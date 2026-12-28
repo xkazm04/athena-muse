@@ -94,3 +94,11 @@ const HELD: readonly [RegExp, string][] = [
 export function heldTogether(text: string): string {
   return HELD.reduce((out, [rx, to]) => out.replace(rx, to), text);
 }
+
+/** What stands between whole and part of a number where the person lives ("CZ": a comma), whatever language they read:
+ *  their spreadsheet goes by it. A point where the region is not known. */
+export function decimalMark(region: string | undefined): string {
+  if (!region) return ".";
+  const there = new Intl.Locale(`und-${region}`).maximize();
+  return new Intl.NumberFormat(`${there.language}-${region}-u-nu-latn`).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
+}

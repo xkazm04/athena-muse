@@ -1,0 +1,215 @@
+// The private line between the window and a page of hers (docs/features/pages.md, "What holds a page"). The page is read
+// as a stranger's: each message is taken apart here and only what has the right shape goes on, and what is written counts
+// once for a real press, which the browser itself vouches for in this window.
+
+import type { PageRecord, PageRow } from "../../../lib/contract";
+
+/** A careful field an act would change or empty, with what it held. */
+export interface Asked {
+  of: string;
+  title: string;
+  field: string;
+  held: unknown;
+}
+
+export interface DayOut {
+  title: string;
+  day: string;
+  time?: string;
+  minutes?: number;
+}
+
+export type Leaving =
+  | { as: "text" | "print"; name: string; body: string; list?: string }
+  | { as: "calendar"; name: string; days: DayOut[]; list?: string }
+  | { as: "table"; name: string; head: string[]; rows: (string | number)[][]; list?: string };
+
+/** What a page may say. `id`: what an answer names. */
+export type Heard =
+  | { type: "alive" | "ready"; id: number }
+  | { type: "error"; id: number; words: string }
+  | { type: "unpressed"; id: number; of: string }
+  | { type: "press"; id: number; n: number }
+  | { type: "stray"; id: number; key: string }
+  | { type: "undo"; id: number; press: number }
+  | { type: "act"; id: number; press: number; says?: string; put: PageRow[]; keep: PageRow[]; remove: string[]; asks: Asked[] }
+  | { type: "ask"; id: number; press: number; words: string; about: string[] }
+  | { type: "propose"; id: number; press: number; what: string; to: string; words: string; checks: string[]; done?: [string, string, Record<string, unknown>] }
+  | { type: "out"; id: number; press: number; leaving: Leaving }
+  | { type: "past"; id: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
+  | { type: "tried"; id: number; said: Record<string, unknown> };
+
+export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
+
+/** What goes in. */
+export type Told =
+  | { type: "answer"; id: number; what: What; rows?: PageRecord[]; removed?: string[] }
+  | { type: "records"; rows: PageRecord[]; removed?: string[]; all?: true }
+  | { type: "carried"; rows: PageRecord[]; removed: string[] }
+  | { type: "says"; words: unknown[] }
+  | { type: "look"; look: "dark" | "light"; dress: Record<string, string> }
+  | { type: "day"; day: string }
+  | { type: "yours"; yours: boolean }
+  | ({ type: "try"; what: string } & Record<string, unknown>);
+
+/** How long a press stays good for its act: a field is left long after its last letter. */
+export const PRESS_MS = 60_000;
+/** The browser tells this window of a press in the frame a moment after the frame. */
+const VOUCH_MS = 250;
+/** The most a page may say at once: a table to take away. */
+const SAID_MAX = 1_500_000;
+const ROWS_MAX = 5000;
+const REF = /^[a-z][a-z0-9_]{0,60}:[^\p{Cc}]{1,200}$/u;
+const DAY = /^\d{4}-\d\d-\d\d$/;
+
+type Raw = Record<string, unknown>;
+const isRaw = (x: unknown): x is Raw => typeof x === "object" && x !== null && !Array.isArray(x);
+const words = (x: unknown, max = 200_000): string => (typeof x === "string" ? x.slice(0, max) : "");
+const list = (x: unknown, max = ROWS_MAX): unknown[] => (Array.isArray(x) ? x.slice(0, max) : []);
+const refs = (x: unknown): string[] => list(x).filter((r): r is string => typeof r === "string" && REF.test(r));
+
+const rows = (x: unknown): PageRow[] =>
+  list(x).flatMap((r): PageRow[] => {
+    if (!isRaw(r) || !REF.test(`${String(r.kind)}:${String(r.key)}`)) return [];
+    return [{
+      kind: String(r.kind), key: String(r.key),
+      ...(isRaw(r.fields) ? { fields: r.fields } : {}),
+      ...(Array.isArray(r.empty) ? { empty: r.empty.filter((f): f is string => typeof f === "string") } : {}),
+      ...(isRaw(r.was) ? { was: r.was } : {}),
+    }];
+  });
+
+function leaving(m: Raw): Leaving | null {
+  const name = words(m.name, 200).trim(), more = typeof m.list === "string" ? { list: m.list.slice(0, 80) } : {};
+  if (m.as === "text" || m.as === "print") return { as: m.as, name, body: words(m.body), ...more };
+  if (m.as === "calendar")
+    return {
+      as: "calendar", name, ...more,
+      days: list(m.days).flatMap((d): DayOut[] => {
+        if (!isRaw(d) || !DAY.test(String(d.day)) || Number.isNaN(Date.parse(String(d.day)))) return [];
+        const minutes = Number(d.minutes);
+        return [{ title: words(d.title, 500), day: String(d.day), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(String(d.time)) ? { time: String(d.time) } : {}), ...(minutes > 0 && minutes < 10_000 ? { minutes: Math.round(minutes) } : {}) }];
+      }),
+    };
+  if (m.as === "table") {
+    const cell = (c: unknown) => (typeof c === "number" && Number.isFinite(c) ? c : words(c, 5000));
+    return { as: "table", name, ...more, head: list(m.head, 200).map((c) => String(cell(c))), rows: list(m.rows).map((l) => list(l, 200).map(cell)) };
+  }
+  return null;
+}
+
+/** One message as what it is, or null for anything else. */
+export function read(m: unknown): Heard | null {
+  if (!isRaw(m) || typeof m.id !== "number" || !Number.isSafeInteger(m.id)) return null;
+  const id = m.id, press = typeof m.press === "number" ? m.press : -1;
+  switch (m.type) {
+    case "alive":
+    case "ready":
+      return { type: m.type, id };
+    case "error":
+      return { type: "error", id, words: words(m.words, 300) };
+    case "unpressed":
+      return { type: "unpressed", id, of: words(m.of, 260) };
+    case "press":
+      return typeof m.n === "number" && Number.isSafeInteger(m.n) ? { type: "press", id, n: m.n } : null;
+    case "stray":
+      return typeof m.key === "string" && ([...m.key].length === 1 || m.key === "Backspace" || m.key === "Enter") ? { type: "stray", id, key: m.key } : null;
+    case "undo":
+      return { type: "undo", id, press };
+    case "act": {
+      const asks = list(m.asks, 200).flatMap((a): Asked[] => (isRaw(a) && REF.test(String(a.of)) && typeof a.field === "string" ? [{ of: String(a.of), title: words(a.title, 200), field: a.field, held: a.held }] : []));
+      const act = { type: "act" as const, id, press, ...(m.says ? { says: words(m.says, 200) } : {}), put: rows(m.put), keep: rows(m.keep), remove: refs(m.remove), asks };
+      return act.put.length + act.keep.length + act.remove.length ? act : null;
+    }
+    case "ask":
+      return { type: "ask", id, press, words: words(m.words, 4000), about: list(m.about, 40).map((a) => words(a, 260)) };
+    case "propose": {
+      const done = Array.isArray(m.done) && isRaw(m.done[2]) && REF.test(`${String(m.done[0])}:${String(m.done[1])}`) ? ([String(m.done[0]), String(m.done[1]), m.done[2]] as [string, string, Raw]) : undefined;
+      return { type: "propose", id, press, what: words(m.what, 300), to: words(m.to, 300), words: words(m.words, 20_000), checks: list(m.checks, 12).map((c) => words(c, 400)).filter(Boolean), ...(done ? { done } : {}) };
+    }
+    case "out": {
+      const out = leaving(m);
+      return out && { type: "out", id, press, leaving: out };
+    }
+    case "past": {
+      const x = Number(m.x), y = Number(m.y);
+      if (!REF.test(String(m.of)) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+      const l = isRaw(m.last) && DAY.test(String(m.last.day)) ? { last: { field: String(m.last.field), day: String(m.last.day) } } : {};
+      return { type: "past", id, of: String(m.of), title: words(m.title, 200), x, y, ...l };
+    }
+    case "tried":
+      return { type: "tried", id, said: m };
+    default:
+      return null;
+  }
+}
+
+/** Which presses were real: the browser says so in this window, and each is good once for an act and once for a wish. */
+export class Presses {
+  private good = new Map<number, { at: number; vouched: Promise<boolean>; act: boolean; wish: boolean }>();
+  private highest = 0;
+  constructor(
+    private readonly active: () => boolean = () => navigator.userActivation?.isActive ?? false,
+    private readonly now: () => number = () => performance.now(),
+  ) {}
+
+  heard(n: number): void {
+    if (n <= this.highest) return; // a number counts once
+    this.highest = n;
+    this.good.set(n, { at: this.now(), vouched: this.vouch(), act: true, wish: true });
+    if (this.good.size > 40) this.good.delete(this.good.keys().next().value!);
+  }
+
+  private async vouch(): Promise<boolean> {
+    for (const until = this.now() + VOUCH_MS; ; ) {
+      if (this.active()) return true;
+      if (this.now() >= until) return false;
+      await new Promise((done) => setTimeout(done, 20));
+    }
+  }
+
+  async take(n: number, what: "act" | "wish"): Promise<boolean> {
+    const press = this.good.get(n);
+    if (!press?.[what] || this.now() - press.at > PRESS_MS) return false;
+    press[what] = false;
+    return press.vouched;
+  }
+}
+
+export interface Line {
+  send: (told: Told) => void;
+  end: () => void;
+}
+
+/** Opens the line of the page in `frame`: the first door it opens, and no second one. */
+export function lineTo(frame: HTMLIFrameElement, hear: (heard: Heard) => void, onDoor: () => void = () => {}): Line {
+  let port: MessagePort | null = null;
+  const door = (e: MessageEvent) => {
+    if (e.source === null || e.source !== frame.contentWindow || port || e.origin !== "null") return;
+    const [first] = e.ports;
+    if (!isRaw(e.data) || e.data.athena !== 1 || e.data.type !== "door" || e.data.bridge !== 1 || !first) return;
+    port = first;
+    port.onmessage = (m) => {
+      let small = false;
+      try {
+        small = JSON.stringify(m.data).length <= SAID_MAX;
+      } catch {
+        /* not something a page of ours says */
+      }
+      const heard = small ? read(m.data) : null;
+      if (heard) hear(heard);
+    };
+    onDoor();
+  };
+  window.addEventListener("message", door);
+  return {
+    send: (told) => port?.postMessage(told),
+    end: () => {
+      window.removeEventListener("message", door);
+      if (port) {
+        port.onmessage = null;
+        port.close();
+      }
+    },
+  };
+}

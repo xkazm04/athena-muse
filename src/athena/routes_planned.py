@@ -45,8 +45,6 @@ PLANNED: dict[str, Planned] = {
     "space_page_versions": _kept("W1.3", "the versions of the page", "GET"),
     "space_page_use": _kept("W1.3", "going back to a version"),
     "space_page_checked": _kept("W1.3", "going on with what the window found"),
-    "space_page_show": _kept("W1.4", "the ticket a page is shown with"),
-    "page_shown": _kept("W1.4", "the page in its frame", "GET"),
     "space_page_say": _kept("W1.9", "a sentence typed under the page"),
     "space_page_carry": _kept("W1.9", "carrying an entry on to what else it changes"),
     "space_page_take": _kept("W1.9", "taking something away as a file"),
