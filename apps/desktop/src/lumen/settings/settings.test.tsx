@@ -292,6 +292,17 @@ describe("the cap, the look and the manner", () => {
     expect(clock().getAttribute("aria-checked")).toBe("false");
   });
 
+  it("draws as much as the person chose, at once", async () => {
+    vi.mocked(api.setLook).mockImplementation(async (b) => view({ look: lookAfter(view().look, b) }));
+    await open("#settings/look");
+    const choice = screen.getByRole("radiogroup", { name: "Effects" });
+    fireEvent.click(within(choice).getByRole("radio", { name: /^Light/ }));
+    expect(document.documentElement.getAttribute("data-tier")).toBe("light");
+    await waitFor(() => expect(api.setLook).toHaveBeenLastCalledWith({ effects: "light" }));
+    await act(async () => void fireEvent.click(within(choice).getByRole("radio", { name: /^Full/ })));
+    expect(document.documentElement.getAttribute("data-tier")).toBe("full");
+  });
+
   it("offers every form of hers at once, and says when Athena refuses one", async () => {
     vi.mocked(api.setLook)
       .mockImplementationOnce(async (b) => view({ look: lookAfter(view().look, b) }))

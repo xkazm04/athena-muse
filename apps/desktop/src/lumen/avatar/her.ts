@@ -1,4 +1,4 @@
-// Her on her own page (ADR 0123). She is the one of the whole window (her/scene.ts), who sits here while the page is
+// Her on her own page (ADR 0128). She is the one of the whole window (her/scene.ts), who sits here while the page is
 // open; what is this page's own is where she stands for each question (the first meeting's places), the light that
 // breaks at the line, and what she says: her words are written, word by word, and her lips go with them; nothing is
 // heard here. Without her the page asks all the same.

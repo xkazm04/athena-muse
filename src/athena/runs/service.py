@@ -516,13 +516,9 @@ class Runs:
         elif table.on_night(night, spared=most) >= most:
             held = said("runs.night_used", n=most)
         later = False  # something is held back by what passes before the night does
-        spaces = [s["id"] for s in daemon.spaces.list() if s["id"]]
-        for space_id in sorted(spaces, key=table.last_started):  # the longest left waits no longer
+        # the longest left waits no longer
+        for space_id in sorted(openwork.with_folder(daemon), key=table.last_started):
             try:
-                if daemon.spaces.phase(space_id) == "closed":
-                    continue
-                if openwork.folder_of(daemon, space_id) is None:
-                    continue
                 road = openwork.roadmap(daemon, space_id)
                 goal = nights.pick(road, self.worked(space_id), table.waiting(space_id))
                 if goal is None:
@@ -571,11 +567,8 @@ class Runs:
         most = int(daemon.usage.params.number("night_max_runs"))
         # whether another run could start: the last look before it said so, and the night's number is not used
         more = not self.over(night) and self._table().on_night(night, spared=most) < most
-        for space in daemon.spaces.list():
-            space_id = space["id"]
+        for space_id in openwork.with_folder(daemon):
             try:
-                if not space_id or daemon.spaces.phase(space_id) == "closed":
-                    continue
                 folder = openwork.folder_of(daemon, space_id)
                 if folder is None:
                     continue

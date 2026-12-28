@@ -362,8 +362,8 @@ class Git:
         as HEAD has it again. A file that holds anything else was written in this very moment by the person or
         a program of theirs, and stays."""
         tracked, new = self.own_changes(top)
-        differ = ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--ignore-submodules=dirty", sha]
-        done = self._run(differ, cwd=top)
+        differ = ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff"]
+        done = self._run([*differ, "--ignore-submodules=dirty", sha], cwd=top)
         if done.returncode != 0:
             raise GitError("git diff")
         others = set(done.stdout.split("\0"))
@@ -382,8 +382,8 @@ class Git:
         return self._out(ask, cwd=top).splitlines()
 
     def show(self, top: Path, branch: str) -> None:
-        """Checks a branch out; git carries what is not committed along, or refuses. It refuses too where a file
-        it is told to ignore stands in the way, which it would replace without a word."""
+        """Checks a branch out; git carries what is not committed along, or refuses. It refuses too where a
+        file it is told to ignore stands in the way, which it would replace without a word."""
         self._out(["checkout", "-q", "--no-overwrite-ignore", branch, "--"], cwd=top)
 
     def branch_here(self, top: Path, name: str) -> None:

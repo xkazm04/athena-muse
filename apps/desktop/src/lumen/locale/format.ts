@@ -3,23 +3,24 @@
 // write Arabic-Indic digits, so every Intl formatter under src/lumen comes from here (the formatter gate
 // holds this).
 
+import { kept } from "./kept";
 import { getLocale, intlLocale, type Locale } from "./t";
 
 export { intlLocale };
 
 /** A number formatter for the reader's locale. */
 export function numberFormat(opts?: Intl.NumberFormatOptions, locale?: Locale): Intl.NumberFormat {
-  return new Intl.NumberFormat(intlLocale(locale), opts);
+  return kept(Intl.NumberFormat, intlLocale(locale), opts);
 }
 
 /** A date and time formatter for the reader's locale. */
 export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(intlLocale(locale), opts);
+  return kept(Intl.DateTimeFormat, intlLocale(locale), opts);
 }
 
 /** A relative-time formatter for the reader's locale ("3 hours ago", "قبل 3 ساعات"). */
 export function relativeFormat(opts?: Intl.RelativeTimeFormatOptions, locale?: Locale): Intl.RelativeTimeFormat {
-  return new Intl.RelativeTimeFormat(intlLocale(locale), opts);
+  return kept(Intl.RelativeTimeFormat, intlLocale(locale), opts);
 }
 
 /**
@@ -33,7 +34,7 @@ export function dollarsOf(text: string): string {
 
 /** A sum in US dollars with Western digits ("$0.0012", "$2.50"), as one unit under Arabic (`dollarsOf`). */
 export function usdOf(n: number, opts: Intl.NumberFormatOptions = {}): string {
-  return dollarsOf(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...opts }).format(n));
+  return dollarsOf(kept(Intl.NumberFormat, "en-US", { style: "currency", currency: "USD", ...opts }).format(n));
 }
 
 /** A sum a person sets, as people write it: "$20", and "$12.50" when it has cents. */
@@ -72,7 +73,7 @@ export function semicolon(): string {
 
 /** Items joined with "and" as the locale joins them ("a, b and c"; in Arabic "أ وب وج"). */
 export function andList(items: readonly string[]): string {
-  return new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(items);
+  return kept(Intl.ListFormat, intlLocale(), { type: "conjunction" }).format(items);
 }
 
 const NB = "\u00a0";

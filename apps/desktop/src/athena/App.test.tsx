@@ -5,6 +5,7 @@ import type { AppEvent, Card, EngineStatus, LocaleView, ShownBlocks, SpaceSummar
 import { streamRun } from "../lib/daemon";
 import { SETTLE_MS } from "../theme";
 import { DEFAULT_LOOK } from "../ui/look";
+import { frame } from "../testing/hands";
 import { App } from "./App";
 import { resetHer, useHer } from "./store";
 
@@ -155,6 +156,7 @@ describe("her window: the book folded to one page", () => {
     await stream.emit({ type: "tool", name: "recall", label: "Looked through memory", class: "auto" });
     await stream.emit({ type: "text", delta: "By April" });
     await stream.emit({ type: "text", delta: " 15." });
+    await frame();
     expect(receipts()).toEqual(["Looked through memory", "Writing to you"]);
     // live moments are this window's own count, said in words
     expect(left().querySelector(".sp-rc-t")!.textContent).toMatch(/^after \d+ s$/);

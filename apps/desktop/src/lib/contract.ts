@@ -1063,6 +1063,11 @@ export type Palette = "lumen" | "pearl" | "dune";
  */
 export type LightBy = "hand" | "clock";
 /**
+ * ADR 0120: how much the main window draws. `auto`: each window measures how fast its own computer draws
+ * and goes by that. `full`, `light`: that much, whatever the computer.
+ */
+export type Effects = "auto" | "full" | "light";
+/**
  * ADR 0109: who Athena is on the screen. Each id is a folder of `apps/desktop/public/athenas/beings/` and
  * a row of the window's `meeting/forms.ts`. Taking one away in these three places is all it needs: a stored
  * form that is gone reads as the default.
@@ -1103,12 +1108,14 @@ export interface Look {
   light_by: LightBy;
   /** ADR 0109 */
   form: AthenaForm;
-  /** ADR 0122: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
+  /** ADR 0127: an OKLCH hue, 0 to HUE_MAX; omitted: the palette's own */
   accent?: number;
+  /** ADR 0120 */
+  effects: Effects;
 }
 
 /**
- * POST /settings/look: any of the seven; an omitted one keeps what is stored. `accent: "own"`
+ * POST /settings/look: any of the eight; an omitted one keeps what is stored. `accent: "own"`
  * gives the colour back to the palette.
  */
 export interface LookBody {
@@ -1119,6 +1126,7 @@ export interface LookBody {
   light_by?: LightBy;
   form?: AthenaForm;
   accent?: number | "own";
+  effects?: Effects;
 }
 /** Characters of the name Athena calls the person by. */
 export const PERSON_NAME_MAX = 40;
@@ -3377,6 +3385,7 @@ export interface Routine {
   asleep?: RoutineAsleep;
 }
 
+/** `GET /spaces/{id}/routines`: one project's. `GET /routines`: those of every project. */
 export interface RoutineList {
   routines: Routine[];
 }
@@ -4764,7 +4773,10 @@ export interface BuildUp {
   updated: string;
 }
 
-/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
+/**
+ * GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed).
+ * `?project=` keeps those that grow one project, or, with `none`, those that belong to none yet.
+ */
 export interface BuildUpList {
   buildups: BuildUp[];
 }
@@ -6495,8 +6507,14 @@ export interface OpeningAnswer {
   turn?: Turn;
 }
 
+/**
+ * `GET /conversation?space_id=&before=<turn id>`: the last 200 turns, oldest first, or the last 200
+ * before the one named. With earlier ones left it begins with a question.
+ */
 export interface TurnList {
   turns: Turn[];
+  /** Questions asked before the first of these turns; omitted when these are the first. */
+  earlier?: number;
 }
 
 /**
@@ -8879,6 +8897,7 @@ export const ROUTES = {
   space_leases: "/spaces/{id}/leases",
   space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
+  routines: "/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",

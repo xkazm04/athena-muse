@@ -10,7 +10,8 @@ const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   plugins: [react(), contentPolicy()],
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  // src-tauri is cargo's: watching its target/ dir crashes Vite with EBUSY while Rust compiles.
+  server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   build: {
     target: "es2022",
     rollupOptions: {
@@ -18,6 +19,11 @@ export default defineConfig({
     },
   },
   test: {
+    // A test sees every language and every page at once; the two files that bring them later have tests of their own.
+    alias: [
+      { find: /^\.\/catalogs$/, replacement: at("src/testing/catalogs.ts") },
+      { find: /^\.\.\/(?:lumen\/)?stages$/, replacement: at("src/testing/stages.ts") },
+    ],
     environment: "jsdom",
     pool: "threads", // each file still has a window of its own; a thread starts sooner than a process (27 s to 22)
     include: ["src/**/*.test.{ts,tsx}"],

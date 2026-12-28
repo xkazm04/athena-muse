@@ -10,8 +10,9 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
 describe("the simulated labs", () => {
   it("are in no build entry", () => {
     const config = readFileSync(join(APP, "vite.config.ts"), "utf8");
-    expect(config).toMatch(/input: \{/);
-    expect(config).not.toMatch(/lab\.html|testing/);
+    const entries = /input: \{([^}]*)\}/.exec(config)?.[1];
+    expect(entries).toBeTruthy();
+    expect(entries).not.toMatch(/lab\.html|testing/);
   });
   it("are imported by tests and by their own page only", () => {
     const from = files(join(APP, "src"))

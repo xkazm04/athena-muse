@@ -348,6 +348,26 @@ describe("a page's light", () => {
     expect(lows).toEqual([]);
   });
 
+  it.each(Object.entries(PALETTES))("reads as well on the ground the glass takes where it is not blurred (tiers.css) in %s", (name, p) => {
+    for (const warmth of WARMTHS) {
+      const tokens = pageTokens(name as keyof typeof PALETTES, warmth);
+      const [r0, g0, b0, a0] = colour(tokens["--lm-ground"]!, 0, tokens);
+      let worst = Infinity;
+      for (let hue = 0; hue < 360; hue += HUE_STEP)
+        for (const light of LIGHTS) {
+          const [r, g, b, a] = colour(tokens[light]!, hue, tokens);
+          const page = over([r, g, b, a * Number(tokens["--lm-aurora-opacity"])], hex(p.own["--lm-bg"]!));
+          const ground = over([r0, g0, b0, a0], page);
+          for (const stop of paints(tokens["--lm-glass"]!, hue, tokens))
+            for (const ink of ["--lm-ink", "--lm-ink2", "--lm-ink3"]) {
+              const [ir, ig, ib] = colour(tokens[ink]!, 0, tokens);
+              worst = Math.min(worst, contrast([ir, ig, ib], over(stop, ground)));
+            }
+        }
+      expect(worst, `${name} ${warmth}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("lights Pearl's page with soft glows of its own hue, whatever the warmth", () => {
     const pearl = PALETTES.pearl.tint;
     for (const light of LIGHTS) {

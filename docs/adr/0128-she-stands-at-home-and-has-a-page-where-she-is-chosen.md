@@ -1,4 +1,4 @@
-# 0123 - She stands at home, and has a page where she is chosen
+# 0128 - She stands at home, and has a page where she is chosen
 
 Status: accepted; points 1 and 2 (her portrait in the bar on home, and its keeper) gave way to
 [0116](0116-there-is-one-of-her-in-the-app-at-home-and-in-the-corner-of-every-other-page.md): on home she stands large, the seal is in the bar
@@ -20,7 +20,7 @@ the app, like the first meeting, to choose who she is, with its button beside th
 3. **Her page is `#avatar`,** with three questions at `#avatar/form`, `#avatar/light` and `#avatar/colour`. It uses the first
    meeting's stage, line, places and daybreak, not copies of them. What is touched is worn by the whole window at once and
    kept at once; there is no "save".
-4. **On the last question the line is the wheel:** a bead on it is the person's hue (ADR 0122), eight hues with a name hang
+4. **On the last question the line is the wheel:** a bead on it is the person's hue (ADR 0127), eight hues with a name hang
    from it, and three lines say what the colour, her form and her light each decide.
 5. **Settings, Look keeps the same choices** in its own form and leads to the page.
 

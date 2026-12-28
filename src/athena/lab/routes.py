@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -16,6 +15,7 @@ from athena.app import Daemon
 from athena.contracts import ROUTES, LabMoved
 from athena.errors import ApiError
 from athena.lab import session, think
+from athena.offloop import body_of
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -47,68 +47,54 @@ def _followed(daemon: Daemon, moved: LabMoved, *, undone: bool = False) -> LabMo
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
-    async def labs(request: Request) -> Response:
+    def labs(request: Request) -> Response:
         if request.method == "GET":
-            return JSONResponse({"labs": await run_in_threadpool(session.listed, daemon)})
-        body = await _body(request)
-        return JSONResponse(
-            await run_in_threadpool(session.start, daemon, body.get("sentence")), status_code=201
-        )
+            return JSONResponse({"labs": session.listed(daemon)})
+        body = body_of(_body, request)
+        return JSONResponse(session.start(daemon, body.get("sentence")), status_code=201)
 
-    async def lab(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(session.view, daemon, request.path_params["id"]))
+    def lab(request: Request) -> Response:
+        return JSONResponse(session.view(daemon, request.path_params["id"]))
 
-    async def answer(request: Request) -> Response:
-        body = await _body(request)
+    def answer(request: Request) -> Response:
+        body = body_of(_body, request)
         ask_id, option_id = body.get("ask_id"), body.get("option_id")
         skip = "skip" in body and _flag(body, "skip")
         if not isinstance(ask_id, str):
             raise ApiError("bad_request", "send the question's ask_id")
         if skip == isinstance(option_id, str):
             raise ApiError("bad_request", "send option_id or skip, one of them")
-        moved = await run_in_threadpool(
-            lambda: _followed(
-                daemon, session.answer(daemon, request.path_params["id"], ask_id, option_id, skip=skip)
-            )
+        moved = _followed(
+            daemon, session.answer(daemon, request.path_params["id"], ask_id, option_id, skip=skip)
         )
         return JSONResponse(moved)
 
-    async def keep(request: Request) -> Response:
-        body = await _body(request)
+    def keep(request: Request) -> Response:
+        body = body_of(_body, request)
         ids, wanted = _ids(body.get("ids")), _flag(body, "keep")
         if not ids:
             raise ApiError("bad_request", "send ids as a list of points or areas")
-        moved = await run_in_threadpool(
-            lambda: _followed(daemon, session.keep(daemon, request.path_params["id"], ids, keep=wanted))
-        )
+        moved = _followed(daemon, session.keep(daemon, request.path_params["id"], ids, keep=wanted))
         return JSONResponse(moved)
 
-    async def say(request: Request) -> Response:
+    def say(request: Request) -> Response:
         """What they said, as changes: one model call, so it answers after seconds."""
-        body = await _body(request)
+        body = body_of(_body, request)
         about, ask_id = _ids(body.get("about", [])), body.get("ask_id")
         if about is None or not (ask_id is None or isinstance(ask_id, str)):
             raise ApiError("bad_request", "send about as a list of points or areas, and one ask_id")
-        moved = await run_in_threadpool(
-            think.say, daemon, request.path_params["id"], body.get("text"), about, ask_id
-        )
+        moved = think.say(daemon, request.path_params["id"], body.get("text"), about, ask_id)
         return JSONResponse(moved)
 
-    async def idea(request: Request) -> Response:
-        take, p = _flag(await _body(request), "take"), request.path_params
-        return JSONResponse(
-            await run_in_threadpool(
-                lambda: _followed(daemon, session.idea(daemon, p["id"], p["idea_id"], take=take))
-            )
-        )
+    def idea(request: Request) -> Response:
+        take, p = _flag(body_of(_body, request), "take"), request.path_params
+        return JSONResponse(_followed(daemon, session.idea(daemon, p["id"], p["idea_id"], take=take)))
 
-    async def undo(request: Request) -> Response:
+    def undo(request: Request) -> Response:
         space_id = request.path_params["id"]
-        return JSONResponse(
-            await run_in_threadpool(lambda: _followed(daemon, session.undo(daemon, space_id), undone=True))
-        )
+        return JSONResponse(_followed(daemon, session.undo(daemon, space_id), undone=True))
 
-    async def thinking(request: Request) -> Response:
+    def thinking(request: Request) -> Response:
         """Starts what is not under way and answers the lab at once, with what she is on."""
         space_id = request.path_params["id"]
 
@@ -118,9 +104,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             think.think(daemon, space_id)
             return session.view(daemon, space_id)
 
-        return JSONResponse(await run_in_threadpool(begin))
+        return JSONResponse(begin())
 
-    async def stop(request: Request) -> Response:
+    def stop(request: Request) -> Response:
         """Ends what runs. Never refused for a closed project: nothing starts."""
         space_id = request.path_params["id"]
 
@@ -129,10 +115,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             think.stop(daemon, space_id)
             return session.view(daemon, space_id)
 
-        return JSONResponse(await run_in_threadpool(end))
+        return JSONResponse(end())
 
-    async def rounds(request: Request) -> Response:
-        listed = await run_in_threadpool(session.rounds, daemon, request.path_params["id"])
+    def rounds(request: Request) -> Response:
+        listed = session.rounds(daemon, request.path_params["id"])
         return JSONResponse({"rounds": listed})
 
     return [

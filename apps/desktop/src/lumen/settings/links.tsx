@@ -11,6 +11,7 @@ import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { openSheet } from "../shell/state";
 import { Glyph } from "../setup/marks";
+import { useFound } from "../places/parts";
 import { CopyButton, Field, Glance, Refused, Section, when } from "./parts";
 import { createRead, panelState, useWrites } from "./reads";
 import type { ItemDef } from "./types";
@@ -201,6 +202,7 @@ function LinkRow({ link }: { link: Link }) {
 
 function NewLink() {
   const spaces = useMain((s) => s.spaces);
+  const { list, box, foot } = useFound(spaces);
   const writes = useWrites();
   const [label, setLabel] = useState("");
   const [tools, setTools] = useState<LinkTool[]>([...READS]);
@@ -237,8 +239,9 @@ function NewLink() {
             <small>{t("settings.links.every.hint")}</small>
           </span>
         </button>
+        {every ? null : box}
         {!every
-          ? spaces.map((s) => (
+          ? list.map((s) => (
               <button key={s.id} type="button" role="checkbox" aria-checked={chosen.includes(s.id)} className="lm-st-opt" onClick={() => setChosen(toggle(chosen, s.id))}>
                 <span className="lm-st-opt__words">
                   <b dir="auto">{s.name}</b>
@@ -246,6 +249,7 @@ function NewLink() {
               </button>
             ))
           : null}
+        {every ? null : foot}
       </div>
       <div className="lm-st-acts">
         <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={!ready || writes.busy === "add"} onClick={add}>

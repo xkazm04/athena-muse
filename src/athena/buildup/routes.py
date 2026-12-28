@@ -8,7 +8,6 @@ import json
 from collections.abc import Iterator
 from typing import Any
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
@@ -20,6 +19,7 @@ from athena.contracts import ROUTES, BuildUp
 from athena.develop import workspace as develop_workspace
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.offloop import body_of
 
 NDJSON = "application/x-ndjson"
 
@@ -41,9 +41,9 @@ def _line(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-async def _stream(events: Iterator[dict[str, Any]]) -> Response:
+def _stream(events: Iterator[dict[str, Any]]) -> Response:
     stamped = regions.stamp(events)
-    first = await run_in_threadpool(next, stamped)  # holds the build-up's reading slot now
+    first = next(stamped)  # holds the build-up's reading slot now
 
     def lines() -> Iterator[bytes]:
         yield _line(first)
@@ -63,80 +63,70 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     # so its suggestion follows the person's answer about after delivery.
     develop_workspace.use(session.workspace, _signed)
 
-    async def buildups(request: Request) -> Response:
+    def buildups(request: Request) -> Response:
         if request.method == "GET":
-            listed = await run_in_threadpool(
-                lambda: [session.view(daemon, k) for k in session.store(daemon).open()]
-            )
+            project = request.query_params.get("project")
+            of = "" if project == "none" else project
+            listed = [session.view(daemon, k) for k in session.store(daemon).open(of)]
             return JSONResponse({"buildups": listed})
-        body = await _body(request)
-        made = await run_in_threadpool(
-            session.start, daemon, keys, body.get("sentence"), body.get("grows"), body.get("reuses")
-        )
+        body = body_of(_body, request)
+        made = session.start(daemon, keys, body.get("sentence"), body.get("grows"), body.get("reuses"))
         return JSONResponse(made, status_code=201)
 
-    async def buildup(request: Request) -> Response:
+    def buildup(request: Request) -> Response:
         buildup_id = request.path_params["id"]
         if request.method == "DELETE":
-            return JSONResponse(await run_in_threadpool(session.abandon, daemon, buildup_id))
+            return JSONResponse(session.abandon(daemon, buildup_id))
         return JSONResponse(session.view(daemon, session.store(daemon).get(buildup_id)))
 
-    async def say(request: Request) -> Response:
-        body = await _body(request, optional=True)
-        events = await run_in_threadpool(session.say, daemon, keys, request.path_params["id"], body)
-        return await _stream(events)
+    def say(request: Request) -> Response:
+        body = body_of(_body, request, optional=True)
+        events = session.say(daemon, keys, request.path_params["id"], body)
+        return _stream(events)
 
-    async def folder(request: Request) -> Response:
-        body = await _body(request)
-        kept = await run_in_threadpool(idea.choose, daemon, request.path_params["id"], body)
+    def folder(request: Request) -> Response:
+        body = body_of(_body, request)
+        kept = idea.choose(daemon, request.path_params["id"], body)
         return JSONResponse(session.view(daemon, kept))
 
-    async def answer(request: Request) -> Response:
-        body = await _body(request)
+    def answer(request: Request) -> Response:
+        body = body_of(_body, request)
         values, note = body.get("values"), body.get("note")
         if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
             raise ApiError("bad_request", "send values as a list of option values")
         if note is not None and not isinstance(note, str):
             raise ApiError("bad_request", "send your own words as text")
-        kept = await run_in_threadpool(
-            lambda: session.answer(
-                daemon,
-                request.path_params["id"],
-                request.path_params["question"],
-                values,
-                note=note,
-                payload=body.get("payload"),
-            )
+        kept = session.answer(
+            daemon,
+            request.path_params["id"],
+            request.path_params["question"],
+            values,
+            note=note,
+            payload=body.get("payload"),
         )
         return JSONResponse(session.view(daemon, kept))
 
-    async def decide(request: Request) -> Response:
+    def decide(request: Request) -> Response:
         p = request.path_params
-        kept = await run_in_threadpool(
-            lambda: session.answer(daemon, p["id"], p["question"], None, source="athena")
-        )
+        kept = session.answer(daemon, p["id"], p["question"], None, source="athena")
         return JSONResponse(session.view(daemon, kept))
 
-    async def assume(request: Request) -> Response:
+    def assume(request: Request) -> Response:
         p = request.path_params
-        kept = await run_in_threadpool(
-            lambda: session.answer(daemon, p["id"], p["question"], None, source="assumed")
-        )
+        kept = session.answer(daemon, p["id"], p["question"], None, source="assumed")
         return JSONResponse(session.view(daemon, kept))
 
-    async def decide_rest(request: Request) -> Response:
-        kept = await run_in_threadpool(session.decide_rest, daemon, request.path_params["id"])
+    def decide_rest(request: Request) -> Response:
+        kept = session.decide_rest(daemon, request.path_params["id"])
         return JSONResponse(session.view(daemon, kept))
 
-    async def sign(request: Request) -> Response:
-        body = await _body(request)
-        signed = await run_in_threadpool(
-            session.sign, daemon, keys, request.path_params["id"], body.get("rev")
-        )
+    def sign(request: Request) -> Response:
+        body = body_of(_body, request)
+        signed = session.sign(daemon, keys, request.path_params["id"], body.get("rev"))
         return JSONResponse(signed)
 
-    async def workspace(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(session.workspace, daemon, request.path_params["id"]))
+    def workspace(request: Request) -> Response:
+        return JSONResponse(session.workspace(daemon, request.path_params["id"]))
 
     return [
         Route(ROUTES["buildups"], buildups, methods=["GET", "POST"]),

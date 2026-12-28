@@ -1,7 +1,7 @@
 # 0005 - Chores are data, rehearsed on a bench against invented portals
 
 Status: accepted
-Superseded in part by [NEXT-ch](NEXT-ch-chores-are-gone.md): chores, their portals and the bench are gone; point 6 stands.
+Superseded in part by [0132](0132-chores-are-gone.md): chores, their portals and the bench are gone; point 6 stands.
 Date: 2026-10-27
 
 ## Context

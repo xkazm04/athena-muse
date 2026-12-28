@@ -29,7 +29,7 @@ export function useUnfinished(): Unfinished {
   const [busy, setBusy] = useState("");
   const [refused, setRefused] = useState("");
   const [load, reload, stale] = useRead<BuildUp[]>(
-    () => Promise.resolve().then(() => api.buildUps()).then((l) => l ?? []),
+    () => Promise.resolve().then(() => api.buildUps("none")).then((l) => l ?? []),
     `buildups ${spaces.map((s) => s.id).join(" ")}`,
     t("places.unfinished.problem"),
     known, // not once before the projects are read and again after

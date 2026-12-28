@@ -22,6 +22,7 @@ from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import door
 from athena.links.tools import Desk
+from athena.offloop import body_of
 from athena.routines.host import Host
 
 #: The route that checks its own bearer (a link's), not the daemon's token.
@@ -66,20 +67,20 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         answer = await run_in_threadpool(door.handle, desk, given, link, message)
         return Response(status_code=202) if answer is None else JSONResponse(answer)
 
-    async def index(request: Request) -> Response:
+    def index(request: Request) -> Response:
         if request.method == "GET":
             listed: LinkList = {"links": daemon.links.list()}
             return JSONResponse(listed)
         try:
-            body = await request.json()
+            body = body_of(request.json)
         except ValueError:
             body = None
-        return JSONResponse(await run_in_threadpool(daemon.links.add, daemon, body), status_code=201)
+        return JSONResponse(daemon.links.add(daemon, body), status_code=201)
 
-    async def one(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(daemon.links.revoke, daemon, request.path_params["id"]))
+    def one(request: Request) -> Response:
+        return JSONResponse(daemon.links.revoke(daemon, request.path_params["id"]))
 
-    async def config(request: Request) -> Response:
+    def config(request: Request) -> Response:
         return JSONResponse(daemon.links.config(request.path_params["id"]))
 
     return [

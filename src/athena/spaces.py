@@ -89,6 +89,11 @@ PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
 
 #: A project, as against a need not kept yet (LIFECYCLE.md), which the cap and the list leave out.
 PROJECT = "COALESCE(life, '') != 'once'"
+NEED = "life = 'once'"
+
+#: Which projects a grouped read is about: a condition over `space_id`, and its parameters.
+Scope = tuple[str, tuple[Any, ...]]
+EVERY: Scope = ("1", ())
 
 
 def _bad(reason: str) -> ApiError:
@@ -287,10 +292,9 @@ class Spaces:
         self._busy = busy
         self._data_dir = data_dir  # where an old draft's folder lives (ADR 0007); None = nothing on disk
 
-    def _counts(self, space_id: str | None) -> dict[str, SpaceCounts]:
-        """Memory and record counts per project: one project's, or every project's in one read each
-        (ADR 0061)."""
-        where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+    def _counts(self, scope: Scope) -> dict[str, SpaceCounts]:
+        """Memory and record counts per project of `scope`, in one read each (ADR 0061)."""
+        where, params = f"WHERE {scope[0]} ", scope[1]
         out: dict[str, SpaceCounts] = {}
         for c in self._store.query(
             f"SELECT space_id, kind, COUNT(*) AS n FROM memory {where}GROUP BY space_id, kind", params
@@ -298,16 +302,17 @@ class Spaces:
             counts = out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})
             counts["episodes" if c["kind"] == "episode" else "facts"] = c["n"]
         for c in self._store.query(
-            f"SELECT space_id, COUNT(DISTINCT kind || '/' || key) AS n FROM records {where}GROUP BY space_id",
+            f"SELECT space_id, COUNT(*) AS n FROM (SELECT DISTINCT space_id, kind, key FROM records {where})"
+            " GROUP BY space_id",
             params,
         ):
             out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})["records"] = c["n"]
         return out
 
-    def _marked(self, space_id: str | None) -> Marks:
-        """What a project is marked with, one project's or all; one read for every mark, since the list has a
+    def _marked(self, scope: Scope) -> Marks:
+        """What the projects of `scope` are marked with; one read for every mark, since the list has a
         bound on its reads."""
-        where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        where, params = f" WHERE {scope[0]}", scope[1]
         held = " UNION ".join(f"SELECT space_id FROM {t}{where}" for t in ("files", "sites", "apps", "twins"))
         rows = self._store.query(
             f"SELECT space_id, 'built' AS mark, 0 AS done, 0 AS n FROM workspaces{where}"
@@ -330,9 +335,8 @@ class Spaces:
                 of[r["mark"]].add(r["space_id"])
         return marks
 
-    def _grouped(self, space_id: str | None, rows: builtins.list[sqlite3.Row]) -> Grouped:
-        closed_to_talk = self.closed_to_talk(rows)
-        return self._counts(space_id), self._marked(space_id), closed_to_talk
+    def _grouped(self, scope: Scope, rows: builtins.list[sqlite3.Row]) -> Grouped:
+        return self._counts(scope), self._marked(scope), self.closed_to_talk(rows)
 
     def closed_to_talk(self, rows: builtins.list[sqlite3.Row]) -> dict[str, SightClosed]:
         """Which of these rows of `spaces` the conversation outside any project may not read, and why (ADR
@@ -363,7 +367,7 @@ class Spaces:
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
         """One project's summary. `grouped`: every project's memory counts and marks, read once
         for the list (ADR 0061); without it, this project's are read."""
-        counted, marks, closed_to_talk = grouped or self._grouped(r["id"], [r])
+        counted, marks, closed_to_talk = grouped or self._grouped(("space_id = ?", (r["id"],)), [r])
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -416,15 +420,15 @@ class Spaces:
     def list(self) -> list[SpaceSummary]:
         """Ordered by `updated` desc. Four reads, however many projects (ADR 0061). A need not kept
         yet is no project and is not listed (`needs` lists those)."""
-        return self._listed(f"WHERE {PROJECT}")
+        return self._listed(PROJECT, EVERY)  # what the needs hold is little, and cheaper read than left out
 
     def needs(self) -> builtins.list[SpaceSummary]:
         """The needs not kept yet (LIFECYCLE.md), the one last talked to first."""
-        return self._listed("WHERE life = 'once'")
+        return self._listed(NEED, (f"space_id IN (SELECT id FROM spaces WHERE {NEED})", ()))
 
-    def _listed(self, where: str) -> builtins.list[SpaceSummary]:
-        rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
-        grouped = self._grouped(None, rows)
+    def _listed(self, which: str, scope: Scope) -> builtins.list[SpaceSummary]:
+        rows = self._store.query(f"SELECT * FROM spaces WHERE {which} ORDER BY updated DESC, rowid DESC")
+        grouped = self._grouped(scope, rows)
         return [self._summary(r, grouped) for r in rows]
 
     def is_need(self, space_id: str) -> bool:
@@ -461,15 +465,14 @@ class Spaces:
     def stamp_used(self, summaries: builtins.list[SpaceSummary], space_id: str | None = None) -> None:
         """Sets `used` on each summary, its last turn, the person's last step in its lab (ADR 0101) or
         `updated`, the latest of them, in one read: of one project, or of every one (ADR NEXT-ag)."""
-        one, params = (" AND space_id = ?", (space_id,)) if space_id is not None else ("", ())
-        last = {
-            r["space_id"]: r["last"]
+        which, params = ("id = ?", (space_id,)) if space_id is not None else (PROJECT, ())
+        last = {  # each looked up at the end of its index, so a long talk costs what a short one does
+            r["id"]: r["last"]
             for r in self._store.query(
-                "SELECT space_id, MAX(last) AS last FROM ("
-                f"SELECT space_id, MAX(created) AS last FROM turns WHERE 1{one} GROUP BY space_id UNION ALL "
-                "SELECT space_id, MAX(created) FROM lab_rounds WHERE source NOT IN ('draft', 'page')"
-                f"{one} GROUP BY space_id) GROUP BY space_id",
-                params * 2,
+                "SELECT s.id, MAX(COALESCE((SELECT MAX(created) FROM turns WHERE space_id = s.id), ''),"
+                " COALESCE((SELECT MAX(created) FROM lab_rounds WHERE space_id = s.id"
+                f" AND source NOT IN ('draft', 'page')), '')) AS last FROM spaces s WHERE {which}",
+                params,
             )
         }
         for summary in summaries:
@@ -502,6 +505,10 @@ class Spaces:
         return self.get(space_id)
 
     def update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
+        with self._store.tx():  # what the patch leaves out is written back, so nothing comes between
+            return self._update(space_id, patch)
+
+    def _update(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
         current = self.get(space_id)  # unknown_ref first
         name = _name(patch["name"]) if "name" in patch else current["name"]
         brief = _brief(patch["brief"]) if "brief" in patch else current["brief"]

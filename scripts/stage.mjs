@@ -65,10 +65,11 @@ async function answers(url, token) {
   throw new Error(`the daemon never answered at ${url}`);
 }
 
-export async function startDaemon(data, window) {
+/** `scale`: that many projects more, with years of use in them (scripts/scale_fixture.py). */
+export async function startDaemon(data, window, { scale = 0 } = {}) {
   const origin = `http://localhost:${window}`;
   const port = await freePort();
-  const child = start(python(), ["scripts/showcase_fixture.py", data, "--serve", String(port), "--origin", origin], {
+  const child = start(python(), ["scripts/showcase_fixture.py", data, "--serve", String(port), "--origin", origin, ...(scale ? ["--scale", String(scale)] : [])], {
     cwd: ROOT,
     env: { ...cleanEnv(), PYTHONUNBUFFERED: "1" },
   });
@@ -121,6 +122,9 @@ function browserPath() {
 
 // ---- the DevTools protocol -------------------------------------------------------------------------
 
+/** How long the browser may take over one answer. */
+const ANSWER_MS = 90_000;
+
 class Cdp {
   #id = 0;
   #waiting = new Map();
@@ -147,7 +151,15 @@ class Cdp {
   send(method, params = {}, sessionId = undefined) {
     const id = ++this.#id;
     this.ws.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((done, failed) => this.#waiting.set(id, [done, failed]));
+    return new Promise((done, failed) => {
+      // a page that stopped answering fails the run and says at what, instead of holding it for good
+      const late = setTimeout(() => {
+        this.#waiting.delete(id);
+        failed(new Error(`no answer in ${ANSWER_MS / 1000} s: ${method} ${String(params.expression ?? "").slice(0, 160)}`));
+      }, ANSWER_MS);
+      const over = (f) => (value) => (clearTimeout(late), f(value));
+      this.#waiting.set(id, [over(done), over(failed)]);
+    });
   }
   on(f) {
     this.#hear.add(f);
@@ -155,7 +167,8 @@ class Cdp {
   }
 }
 
-export async function startBrowser(profile) {
+/** `gpu: false` draws with the processor alone, as a computer without a graphics card does. */
+export async function startBrowser(profile, { gpu = true } = {}) {
   const child = start(browserPath(), [
     "--headless=new",
     "--remote-debugging-port=0",
@@ -167,6 +180,7 @@ export async function startBrowser(profile) {
     "--disable-component-update",
     "--disable-sync",
     "--window-size=1440,900",
+    ...(gpu ? [] : ["--disable-gpu"]),
     "about:blank",
   ]);
   let err = "";
@@ -197,9 +211,21 @@ const WATCH = `(() => {
 /** The page is told another window has the keyboard. A headless page always believes it has it. */
 const AWAY = "Document.prototype.hasFocus = () => false;";
 
+let plain = false;
+/** How much the pages opened from here on draw (ADR 0120): `full`, `light` or `plain`. Left to itself a
+ *  window goes by its own pictures, and a headless one that draws without a graphics card would not stay the same. */
+export async function drawn(d, tier) {
+  plain = tier === "plain";
+  const answer = await fetch(`${d.url}/settings/look`, { method: "POST", headers: { authorization: `Bearer ${d.token}`, "content-type": "application/json" }, body: JSON.stringify({ effects: plain ? "auto" : tier }) });
+  if (!answer.ok) throw new Error(`--tier takes full, light or plain: ${await answer.text()}`);
+}
+/** A window that knows its computer draws no more than that. */
+const PLAIN = `try { localStorage.setItem("athena.tier", JSON.stringify({ tier: "plain", fell: 2, at: Date.now() })) } catch {}`;
+
 export class Page {
-  /** A page of its own storage and cache. `css` is added to it; `away` leaves it without the keyboard. */
-  static async open(browser, { css = null, away = false, size = [1440, 900] } = {}) {
+  /** A page of its own storage and cache. `css` is added to it; `away` leaves it without the keyboard;
+   *  `slow` makes its processor that many times slower, as a weak computer's is. */
+  static async open(browser, { css = null, away = false, size = [1440, 900], slow = 1 } = {}) {
     const [width, height] = size;
     const { browserContextId } = await browser.send("Target.createBrowserContext");
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank", browserContextId, width, height });
@@ -209,8 +235,9 @@ export class Page {
     for (const domain of ["Page", "Runtime", "Network", "Performance"]) await page.send(`${domain}.enable`);
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    if (slow > 1) await page.send("Emulation.setCPUThrottlingRate", { rate: slow });
     const style = css ? `document.addEventListener("DOMContentLoaded",()=>{const s=new CSSStyleSheet();s.replaceSync(${JSON.stringify(css)});document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]});` : "";
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + (away ? AWAY : "") + style });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH + (away ? AWAY : "") + (plain ? PLAIN : "") + style });
     page.off = browser.on((m) => {
       if (m.sessionId !== sessionId) return;
       if (m.method === "Network.requestWillBeSent" && m.params.request.method !== "OPTIONS")
@@ -285,6 +312,7 @@ export const placesOf = (d) => {
   const [relay, , papertrail, forma, vinohrady] = Object.values(d.projects);
   return [
     ["home", "#home"],
+    ["projects", "#projects"],
     ["use-relay", `#p/${relay}/use`],
     ["use-forma", `#p/${forma}/use`],
     ["use-vinohrady", `#p/${vinohrady}/use`],

@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import * as api from "../lib/api";
+import { perFrame } from "../lib/perFrame";
 import {
   CORE,
   type AppEvent,
@@ -211,13 +212,17 @@ export const useHer = create<HerState>()((set, get) => {
     }
   };
 
+  /** The cards that wait, and those decided in the project on screen, which its conversation names. */
   const loadCards = async (): Promise<void> => {
-    const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved")]);
-    set({ cards: byId([...resolved, ...waiting]) });
+    const { activeId, setup } = get();
+    const spaceId = setup ? "setup" : activeId || "core";
+    const [waiting, resolved] = await Promise.all([api.cards("waiting"), api.cards("resolved", { spaceId })]);
+    if (get().activeId === activeId && get().setup === setup) set({ cards: byId([...resolved, ...waiting]) });
   };
 
   const show = (spaceId: string): Promise<boolean> => {
     set({ activeId: spaceId, pendingId: undefined, live: null, sent: "", turns: [], problem: "", setup: false });
+    void loadCards().catch(() => undefined);
     return loadConversation(spaceId);
   };
 
@@ -272,19 +277,28 @@ export const useHer = create<HerState>()((set, get) => {
       // While it streams, a part's moment is this window's own count; the reload brings the daemon's.
       const at = () => Math.max(0, Math.round(performance.now() - started));
       let ended = false;
+      // Her words are drawn once per frame, however many pieces came in it; whatever else comes keeps its place.
+      let late: { text: string; at: number } | null = null;
+      const words = perFrame(() => {
+        const piece = late;
+        late = null;
+        if (piece) patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "text", text: piece.text, at_ms: piece.at }) }));
+      });
       try {
         const run = get().setup
           ? (on: (e: TurnEvent) => void, signal: AbortSignal) => streamSetup(text ? { text } : { start: true }, on, signal)
           : (on: (e: TurnEvent) => void, signal: AbortSignal) => streamRun({ text, space_id: spaceId }, on, signal);
         await run(
           (e) => {
+            if (e.type !== "text") words.flush();
             switch (e.type) {
               case "start":
                 if (!get().setup) liveTurn = e.turn_id;
                 set((s) => (s.engine ? { engine: { ...s.engine, engine: e.engine, simulated: e.simulated } } : {}));
                 break;
               case "text":
-                patch((l) => ({ ...l, parts: addPart(l.parts, { kind: "text", text: e.delta, at_ms: at() }) }));
+                late = late ? { ...late, text: late.text + e.delta } : { text: e.delta, at: at() };
+                words.ask();
                 break;
               case "tool":
                 patch((l) => ({
@@ -314,8 +328,10 @@ export const useHer = create<HerState>()((set, get) => {
           },
           ctrl.signal,
         );
+        words.flush();
         if (!ended) patch((l) => ({ ...l, error: "The reply stopped before it finished" }));
       } catch (e) {
+        words.flush();
         if (!ctrl.signal.aborted) patch((l) => ({ ...l, error: reason(e, UNREACHABLE) }));
       } finally {
         if (controller === ctrl) controller = null;
@@ -350,7 +366,7 @@ export const useHer = create<HerState>()((set, get) => {
       if (get().status !== "ready") return;
       set({ setup: true, live: null, sent: "", problem: "", pendingId: undefined });
       if (get().streaming) return;
-      await loadConversation(get().activeId);
+      await Promise.all([loadConversation(get().activeId), loadCards().catch(() => undefined)]);
       await get().send("", { start: true });
     },
 

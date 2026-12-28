@@ -81,6 +81,16 @@ describe("her words in the voice", () => {
     expect(el.querySelector(".lm-rest")).toBeNull();
   });
 
+  it("leaves the lines already read as they are while the next ones come", () => {
+    const start = "First line, **said**.\n\n- one\n- two\n\nLast ";
+    act(() => useVoice.setState({ full: start, shown: start.length, speaking: true, seq: 1 }));
+    render(<VoiceBody />);
+    const before = [...line().childNodes].slice(0, 6);
+    act(() => useVoice.setState({ full: `${start}words here`, shown: start.length + 10 }));
+    expect([...line().childNodes].slice(0, 6)).toEqual(before);
+    expect(seen(line()).split("\n")).toEqual(["First line, said.", "•\u00a0one", "•\u00a0two", "Last words here"]);
+  });
+
   it("says a plain line as it is, and her question before it", () => {
     act(() => useVoice.setState({ full: "Two venues are free on the 14th.", shown: 32, you: "Which venues?", seq: 1 }));
     render(<VoiceBody />);

@@ -26,6 +26,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.fill import run as fill
+from athena.offloop import body_of
 from athena.pages import bodies, carry, change, run, says, show, store, take, versions
 from athena.pages.bodies import ABOUT_MAX, ROWS_MAX, NoBody, SayBody, WriteBody
 
@@ -61,98 +62,98 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         admission.admit(daemon, space_id, "its page stays as it is")
         return space_id
 
-    async def answer(work: Callable[..., Any], *args: Any) -> Response:
-        return JSONResponse(await run_in_threadpool(work, daemon, *args))
+    def answer(work: Callable[..., Any], *args: Any) -> Response:
+        return JSONResponse(work(daemon, *args))
 
-    async def page(request: Request) -> Response:
-        return await answer(store.view, there(request))
+    def page(request: Request) -> Response:
+        return answer(store.view, there(request))
 
-    async def write(request: Request) -> Response:
+    def write(request: Request) -> Response:
         space_id = open_(request)
-        anew = (await bodies.read(request, WriteBody)).get("anew", False)
-        return JSONResponse(await run_in_threadpool(lambda: run.write(daemon, space_id, anew=anew)))
+        anew = body_of(bodies.read, request, WriteBody).get("anew", False)
+        return JSONResponse(run.write(daemon, space_id, anew=anew))
 
-    async def stop(request: Request) -> Response:
+    def stop(request: Request) -> Response:
         space_id = there(request)
-        await bodies.read(request, NoBody)
-        return await answer(run.stop, space_id)
+        body_of(bodies.read, request, NoBody)
+        return answer(run.stop, space_id)
 
-    async def say(request: Request) -> Response:
+    def say(request: Request) -> Response:
         """What they typed under the page: one model call, so it answers after seconds."""
-        space_id, body = open_(request), await bodies.read(request, SayBody)
+        space_id, body = open_(request), body_of(bodies.read, request, SayBody)
         about = body.get("about", [])
         if len(about) > ABOUT_MAX or any(not 1 <= len(a) <= bodies.REF_MAX for a in about):
             raise ApiError("bad_request", f"point at no more than {ABOUT_MAX} things, each by its name")
-        return await answer(change.say, space_id, bodies.words(body["words"]), about)
+        return answer(change.say, space_id, bodies.words(body["words"]), about)
 
-    async def act(request: Request) -> Response:
+    def act(request: Request) -> Response:
         space_id = open_(request)
-        return await answer(store.act, space_id, _act(await bodies.read(request, PageActBody)))
+        return answer(store.act, space_id, _act(body_of(bodies.read, request, PageActBody)))
 
-    async def carried(request: Request) -> Response:
-        space_id, body = open_(request), await bodies.read(request, PageCarryBody)
+    def carried(request: Request) -> Response:
+        space_id, body = open_(request), body_of(bodies.read, request, PageCarryBody)
         lines = body["changes"]
         if not 1 <= len(lines) <= ROWS_MAX or min(lines) < 1:
             raise ApiError("bad_request", "send the entries just made")
-        return await answer(carry.carry, space_id, lines)
+        return answer(carry.carry, space_id, lines)
 
-    async def said(request: Request) -> Response:
+    def said(request: Request) -> Response:
         space_id = open_(request)
-        await bodies.read(request, NoBody)
-        return await answer(says.says, space_id)
+        body_of(bodies.read, request, NoBody)
+        return answer(says.says, space_id)
 
-    async def changes(request: Request) -> Response:
+    def changes(request: Request) -> Response:
         space_id, record = there(request), request.query_params.get("record")
         if record is not None:
             bodies.refs([record], 1)
-        found = await run_in_threadpool(lambda: versions.changes(daemon, space_id, record=record))
+        found = versions.changes(daemon, space_id, record=record)
         return JSONResponse({"changes": found[: versions.CHANGES_SHOWN]})
 
-    async def undo(request: Request) -> Response:
+    def undo(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
-        await bodies.read(request, NoBody)
-        return await answer(store.undo, space_id, n)
+        body_of(bodies.read, request, NoBody)
+        return answer(store.undo, space_id, n)
 
-    async def kept(request: Request) -> Response:
-        return JSONResponse({"versions": await run_in_threadpool(versions.every, daemon, there(request))})
+    def kept(request: Request) -> Response:
+        return JSONResponse({"versions": versions.every(daemon, there(request))})
 
-    async def use(request: Request) -> Response:
+    def use(request: Request) -> Response:
         space_id, n = open_(request), _number(request)
-        await bodies.read(request, NoBody)
-        return await answer(versions.use, space_id, n)
+        body_of(bodies.read, request, NoBody)
+        return answer(versions.use, space_id, n)
 
-    async def checked(request: Request) -> Response:
+    def checked(request: Request) -> Response:
         space_id, n = there(request), _number(request)
-        return await answer(run.checked, space_id, n, await bodies.read(request, PageCheckedBody))
+        return answer(run.checked, space_id, n, body_of(bodies.read, request, PageCheckedBody))
 
-    async def ticket(request: Request) -> Response:
-        space_id, body = there(request), await bodies.read(request, PageShowBody)
-        return JSONResponse({"ticket": await run_in_threadpool(show.ticket, daemon, space_id, body)})
+    def ticket(request: Request) -> Response:
+        space_id, body = there(request), body_of(bodies.read, request, PageShowBody)
+        return JSONResponse({"ticket": show.ticket(daemon, space_id, body)})
 
-    async def shown(request: Request) -> Response:
+    def shown(request: Request) -> Response:
         """The page itself, for the shell: the ticket opens it once."""
-        found = await run_in_threadpool(show.shown, daemon, str(request.path_params["ticket"]))
+        found = show.shown(daemon, str(request.path_params["ticket"]))
         if found is None:
             raise ApiError("unknown_ref", "that look at the page is over")
         return Response(found[0], headers=found[1])
 
-    async def taken(request: Request) -> Response:
-        space_id, body = open_(request), await bodies.read(request, PageTakeBody)
+    def taken(request: Request) -> Response:
+        space_id, body = open_(request), body_of(bodies.read, request, PageTakeBody)
         if not body["name"].strip():
             raise ApiError("bad_request", "send the file's name")
-        return JSONResponse({"file": await run_in_threadpool(take.take, daemon, space_id, body)})
+        return JSONResponse({"file": take.take(daemon, space_id, body)})
 
-    async def filling(request: Request) -> Response:
+    def filling(request: Request) -> Response:
         if request.method == "GET":
-            return await answer(fill.view, there(request))
+            return answer(fill.view, there(request))
         space_id = open_(request)
-        await bodies.read(request, NoBody)
-        return await answer(fill.start, space_id)
+        body_of(bodies.read, request, NoBody)
+        return answer(fill.start, space_id)
 
-    async def fill_stop(request: Request) -> Response:
+    def fill_stop(request: Request) -> Response:
         space_id = there(request)
-        await bodies.read(request, NoBody)
-        return await answer(fill.stop, space_id)
+        body_of(bodies.read, request, NoBody)
+        return answer(fill.stop, space_id)
 
     async def bring(request: Request) -> Response:
         """A file the person let go over the page: its bytes as the body, written as they come, never held

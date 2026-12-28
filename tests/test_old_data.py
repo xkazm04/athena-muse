@@ -1,4 +1,4 @@
-"""A data folder from an Athena that still had chores opens, lists, exports and erases (ADR NEXT-ch)."""
+"""A data folder from an Athena that still had chores opens, lists, exports and erases (ADR 0132)."""
 
 from __future__ import annotations
 

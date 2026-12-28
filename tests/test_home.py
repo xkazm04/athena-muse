@@ -853,6 +853,7 @@ def test_reading_home_writes_nothing(at_home: Home) -> None:
 
 def test_the_page_costs_the_same_at_6_and_at_40_projects(at_home: Home) -> None:
     def cost() -> tuple[int, int]:
+        at_home.view()  # the days that are over are counted
         with selects(at_home.daemon.store.db) as seen:
             view = at_home.view()
         return len(seen), view["waits_total"]

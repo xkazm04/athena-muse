@@ -1,4 +1,4 @@
-// What her form gives the app (ADR 0122): the light behind it, and nothing else. Three hues for the three
+// What her form gives the app (ADR 0127): the light behind it, and nothing else. Three hues for the three
 // lights of the aurora, and how strongly they are coloured, read off each form in each light by eye. How dark
 // or bright a light is stays with the palette (theme/palettes.css), so no form makes the app darker, and none
 // touches words, buttons or what a colour means. The first form keeps every palette as it was before.

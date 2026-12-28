@@ -35,6 +35,7 @@ import { andList, comma, numberFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { openSheet } from "../../shell/state";
 import { Glyph } from "../../setup/marks";
+import { ProjectPick } from "../../places/ProjectPick";
 import { CopyButton, Field, Glance, Options, Refused, Section, Switch, saveFile, when } from "../parts";
 import { createRead, panelState, reasonOf, useWrites, type Read } from "../reads";
 import type { ItemDef, Standing } from "../types";
@@ -570,14 +571,7 @@ function ShareSection() {
     <Section title={t("settings.people.share.title")} hint={t("settings.people.share.hint")}>
       <Field label={t("settings.people.share.project")}>
         {(p) => (
-          <select {...p} className="lm-st-select" value={space} onChange={(e) => setSpace(e.target.value)}>
-            <option value="">{t("settings.people.share.pick")}</option>
-            {spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <ProjectPick {...p} className="lm-st-select" spaces={spaces} value={space} onPick={setSpace} first={[{ id: "", label: t("settings.people.share.pick") }]} />
         )}
       </Field>
       <Field label={t("settings.people.share.name")}>

@@ -23,6 +23,9 @@ export const go = (hash: string) =>
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
 
+/** The window draws its next frame: words that came together are on screen after it. */
+export const frame = () => act(async () => void (await new Promise((r) => requestAnimationFrame(r))));
+
 /** An answer the test gives when it wants to. */
 export function deferred<T>() {
   let resolve!: (v: T) => void;

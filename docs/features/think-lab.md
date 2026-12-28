@@ -216,6 +216,9 @@ sentence), `scripted.py` (the scripted engine's answers). Athena's side
 comes in through `session.ready` (questions), `session.add` (drafts, finds, ideas) and `session.words`. The searching
 and drawing themselves are `src/athena/web/`, `src/athena/pictures/` and `src/athena/engine/codex.py`.
 
+Pointing draws again only the cards the light comes to or leaves (`lab/Canvas.tsx`): the words that say why a point is
+marked are read once for each round.
+
 ## Simulated
 
 `scripts/showcase_fixture.py` seeds Lighthouse keepers (simulated), an invented game on the scripted engine:

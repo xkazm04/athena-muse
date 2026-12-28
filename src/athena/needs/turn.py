@@ -412,12 +412,14 @@ SELECT t.space_id, t.id, t.created, t.parts FROM spaces s JOIN turns t ON t.rowi
     ELSE 0 END
   ORDER BY x.rowid DESC LIMIT 1)
 WHERE (s.life = 'once' OR s.kept_turn IS NOT NULL) AND COALESCE(s.phase, '') != 'closed'
+  AND (instr(t.parts, '"shape"') OR NOT json_valid(t.parts))
 """
 
 
 def panels(store: Store) -> list[Panel]:
-    """The panel of every need, and of every project kept from one, that is not closed: `newest_asks`, in one
-    read of them all. A turn whose parts cannot be read is left out and logged."""
+    """The panel of every need, and of every project kept from one, that is not closed and whose newest answer
+    set one: `newest_asks`, in one read of them all. A turn whose parts cannot be read is left out and
+    logged."""
 
     def panel(r: Any) -> Panel:
         parts = json.loads(r["parts"]) if r["parts"] else None

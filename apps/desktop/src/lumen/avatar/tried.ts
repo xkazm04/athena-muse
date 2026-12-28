@@ -1,4 +1,4 @@
-// A colour that is only looked at (ADR 0122). It goes straight to what wears it and past React: the hand passes over
+// A colour that is only looked at (ADR 0127). It goes straight to what wears it and past React: the hand passes over
 // ten of them in a second, and not one thing on the page is another one for it. A custom property is all that
 // changes, and the browser colours the page anew by itself.
 

@@ -1,0 +1,259 @@
+"""What grows with use is read by what is asked, not by all there ever was (ADR 0123): each read here is
+counted, or looked at in SQLite's own plan, so a store with years in it costs what a new one does."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+from starlette.testclient import TestClient
+
+from athena import clock
+from athena.app import Daemon
+from athena.clock import mint, now_iso
+from athena.contracts import RecordKind
+from athena.needs import lifecycle
+from athena.standing import since
+from athena.store import Store
+from athena.usage.params import Params
+from routines_kit import host, project
+
+WATCH: list[RecordKind] = ["creator", "track"]
+
+
+@contextmanager
+def said(daemon: Daemon) -> Iterator[list[str]]:
+    """Every statement the store runs inside the block, its parameters written out."""
+    seen: list[str] = []
+    daemon.store.db.set_trace_callback(seen.append)
+    try:
+        yield seen
+    finally:
+        daemon.store.db.set_trace_callback(None)
+
+
+def plan(daemon: Daemon, sql: str) -> str:
+    return " | ".join(str(r["detail"]) for r in daemon.store.query("EXPLAIN QUERY PLAN " + sql))
+
+
+# --- the project list -------------------------------------------------------------------------------
+
+
+def test_the_list_reads_what_is_over_through_no_table(daemon: Daemon) -> None:
+    daemon.spaces.create({"name": "One"})
+    with said(daemon) as seen:
+        since.new_finds(daemon)
+        daemon.records.open_everywhere(("request",), "2027-01-01")
+        daemon.spaces.stamp_used(daemon.spaces.list())
+    plans = [plan(daemon, sql) for sql in seen]
+    for index in ("routine_runs_news", "records_open", "turns_last", "lab_rounds_worked"):
+        assert any(index in p for p in plans), (index, plans)
+
+
+def test_a_body_that_is_no_json_stops_neither_a_write_nor_the_opening(tmp_path: Path) -> None:
+    path = tmp_path / "athena.db"
+    store = Store(path)
+    row = (mint("rec_"), "spc_a", "request", "k", 1, "not json", "person", now_iso())
+    store.run(
+        "INSERT INTO records(id, space_id, kind, key, rev, body, by, created) VALUES (?,?,?,?,?,?,?,?)", row
+    )
+    for index in ("records_open", "routine_runs_news"):
+        store.run(f"DROP INDEX {index}")
+    store.close()
+    again = Store(path)  # the indexes are made again over the row
+    assert again.query("SELECT body FROM records")[0]["body"] == "not json"
+    again.close()
+
+
+# --- decided cards ----------------------------------------------------------------------------------
+
+
+def test_decided_cards_are_the_last_ones_and_one_projects_when_asked(
+    client: TestClient, daemon: Daemon
+) -> None:
+    one = daemon.spaces.create({"name": "One"})["id"]
+    other = daemon.spaces.create({"name": "Other"})["id"]
+    filed = [
+        daemon.gate.file(one if n % 2 else other, "add_app", {"origin": f"https://{n}.example"}, "Add")["id"]
+        for n in range(6)
+    ]
+    for card_id in filed[1:]:
+        assert client.post(f"/decisions/{card_id}", json={"verdict": "decline"}).status_code == 200
+    daemon.store.db.executemany(  # decided in another order than filed
+        "UPDATE cards SET resolved = ? WHERE id = ?",
+        [(f"2027-01-01T10:00:0{9 - n}Z", card_id) for n, card_id in enumerate(filed) if n],
+    )
+
+    def cards(**query: str) -> list[str]:
+        return [c["id"] for c in client.get("/cards", params=query).json()["cards"]]
+
+    assert cards(state="resolved") == filed[1:]
+    assert cards(state="resolved", limit="2") == filed[1:3]
+    assert cards(state="resolved", space_id=one) == [filed[1], filed[3], filed[5]]
+    assert cards(state="waiting") == [filed[0]] == cards(state="waiting", space_id=other)
+    assert cards(state="waiting", space_id=one) == []
+    assert client.get("/cards", params={"state": "resolved", "limit": "0"}).status_code == 400
+
+
+def test_cards_are_read_through_their_indexes(daemon: Daemon) -> None:
+    with said(daemon) as seen:
+        daemon.gate.decided(12)
+        daemon.gate.list("waiting")
+    decided, waiting = (plan(daemon, s) for s in seen)
+    assert "cards_decided" in decided and "cards_waiting" in waiting, (decided, waiting)
+
+
+# --- the needs --------------------------------------------------------------------------------------
+
+
+def test_listing_the_needs_writes_nothing_until_their_days_change(daemon: Daemon) -> None:
+    lifecycle.start(daemon, "Compare three loans for me")
+    first = lifecycle.listed(daemon)[0]["expires"]
+    writes = daemon.store.db.total_changes
+    with said(daemon) as seen:
+        assert lifecycle.listed(daemon)[0]["expires"] == first
+    assert seen and not any("MAX(t.created)" in sql for sql in seen)  # when each was last talked to
+    assert daemon.store.db.total_changes == writes
+    Params(daemon.settings).set("need_keep_days", 30)
+    assert lifecycle.listed(daemon)[0]["expires"] > first  # the setting reaches the needs already there
+
+
+# --- one record's newest revision -------------------------------------------------------------------
+
+
+def test_one_key_is_found_by_its_key(daemon: Daemon) -> None:
+    space = project(daemon, WATCH)
+    with said(daemon) as seen:
+        daemon.records.latest(space, "item", "milk")
+    [sql] = [s for s in seen if "JOIN (" in s]
+    steps = [p for p in plan(daemon, sql).split(" | ") if "records" in p or p.startswith("SEARCH r")]
+    assert steps and all("key=?" in p for p in steps), steps
+
+
+# --- the background ---------------------------------------------------------------------------------
+
+
+def test_a_tick_goes_through_a_projects_defaults_only_when_something_moved(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    one, other = project(daemon, WATCH), project(daemon, ["thread"])
+    went: list[str] = []
+    real = daemon.routines.set_defaults
+
+    def counted(space_id: str) -> None:
+        went.append(space_id)
+        real(space_id)
+
+    monkeypatch.setattr(daemon.routines, "set_defaults", counted)
+    running = host(daemon)
+    running.tick()
+    assert sorted(went) == sorted([one, other])
+    running.tick()  # they have routines now, which is a change: looked at once more, and settled
+    went.clear()
+    running.tick()
+    assert went == []
+    daemon.store.run("UPDATE spaces SET kinds = ? WHERE id = ?", (json.dumps([*WATCH, "thread"]), one))
+    running.tick()
+    assert went == [one]
+    assert {r["kind"] for r in daemon.routines.of_space(one)} == {"watch", "inbox"}
+
+
+# --- the ledger -------------------------------------------------------------------------------------
+
+
+def _call(daemon: Daemon, space: str, usd: float, ts: str) -> None:
+    row = daemon.ledger.record(
+        surface="turn", space_id=space, engine="muse", model="m", latency_ms=1, ok=True, cost_usd=usd
+    )
+    daemon.store.run("UPDATE ledger SET ts = ? WHERE id = ?", (ts, row["id"]))
+
+
+def test_the_totals_take_in_each_new_call_and_stay_what_adding_up_gives(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    assert daemon.ledger.page(1)["totals"]["calls"] == 0
+    for n, ts in enumerate(("2026-11-30T23:59:59Z", "2026-12-01T00:00:00Z", "2026-12-02T10:00:00Z")):
+        _call(daemon, space, 0.25 * (n + 1), ts)
+        page = daemon.ledger.page(1, months=12)
+        assert page["totals"]["calls"] == n + 1
+        assert page["totals"] == added_up(daemon)
+        assert sum(m["calls"] for m in page["months"]) == n + 1
+    assert [m["month"] for m in page["months"]] == ["2026-12", "2026-11"]
+    assert [m["cost_usd"] for m in page["months"]] == pytest.approx([1.25, 0.25])
+    assert [m["month"] for m in daemon.ledger.page(1, months=1)["months"]] == ["2026-12"]
+    with said(daemon) as seen:
+        daemon.ledger.page(1, months=12)
+    assert not any("SUM(" in s for s in seen)  # nothing new: nothing is added up
+
+
+def added_up(daemon: Daemon) -> object:
+    """The same totals added up again from the first call, by a ledger that has kept nothing."""
+    return type(daemon.ledger)(daemon.store).page(1)["totals"]
+
+
+# --- unfinished build-ups --------------------------------------------------------------------------
+
+
+def test_unfinished_build_ups_are_one_projects_or_those_of_none(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    free = client.post("/buildups", json={"sentence": "Help me plan a garden."}).json()["id"]
+    grows = client.post("/buildups", json={"sentence": "Add a pond.", "grows": space}).json()["id"]
+
+    def listed(**query: str) -> list[str]:
+        return [b["id"] for b in client.get("/buildups", params=query).json()["buildups"]]
+
+    assert listed() == [grows, free]
+    assert listed(project="none") == [free]
+    assert listed(project=space) == [grows]
+    assert listed(project="spc_other") == []
+
+
+# --- recall -----------------------------------------------------------------------------------------
+
+
+def test_recall_ranks_once_and_gives_each_kind_its_places(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "One"})["id"]
+    for n in range(4):
+        daemon.memory.write_fact(space, f"The budget of step {n} is agreed.")
+        daemon.memory.append_episode(space, f"We spoke about the budget, part {n}.")
+    with said(daemon) as seen:
+        found = daemon.memory.recall(space, "the budget", limit=2)
+    kinds = [m["kind"] for m in found]
+    assert kinds.count("fact") == 2 and kinds.count("episode") == 2
+    assert sum("MATCH" in s for s in seen) == 1
+    assert not any("GLOB" in s for s in seen)  # nothing Arabic was asked: no vowel marks to look behind
+
+
+# --- plans and holds --------------------------------------------------------------------------------
+
+
+def test_the_holds_ask_once_for_each_engine_and_model(daemon: Daemon) -> None:
+    def asked() -> int:
+        with said(daemon) as seen:
+            daemon.usage.acting.holding(daemon, clock.now())
+        return len(seen)
+
+    for n in range(2):
+        daemon.spaces.set_engine(daemon.spaces.create({"name": f"P{n}"})["id"], "codex", f"gpt-{n}")
+    two = asked()
+    for n in range(20):
+        daemon.spaces.set_engine(daemon.spaces.create({"name": f"Q{n}"})["id"], "codex", f"gpt-{n % 2}")
+    assert asked() == two
+
+
+# --- every project's routines -----------------------------------------------------------------------
+
+
+def test_every_projects_routines_are_one_answer(client: TestClient, daemon: Daemon) -> None:
+    made = [project(daemon, WATCH) for _ in range(6)]
+    daemon.spaces.create({"name": "Keeps nothing"})
+    every = client.get("/routines").json()["routines"]  # made a moment ago: the host has not ticked yet
+    assert {r["space_id"] for r in every} == set(made)
+    alone = [r for space in made for r in client.get(f"/spaces/{space}/routines").json()["routines"]]
+    assert every == alone
+
+    with said(daemon) as seen:
+        daemon.routines.everywhere()
+    assert len(seen) <= 2 + 5 * len(every)  # by the routines there are, not by the projects
