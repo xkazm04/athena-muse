@@ -36,3 +36,31 @@ other, and then the rest of the night goes to single agents, side by side.
 - **Stops:** 200 million tokens, 80 % of the plan's window, 29 December 19:00, or less than 60 GB free on the disk.
 - **Clean after each exercise:** no agent, working copy, branch or cache of it is left, and that is looked at.
 - Agents install no packages, spend no money elsewhere, and send nothing out but what Codex reads.
+
+## 1. Load: how much this computer carries
+
+28 December 2026, 20 cores, 64 GB. Each "agent" here is only its checks, one after another without a pause: the type
+check and a slice of Poof's tests. A real agent thinks most of the time, so this is the worst case. Each row ran 45
+seconds; "a start" is how long a small program of the person's own takes to start and end, measured twice a second.
+
+| Agents' checks at once | Guard | Processor | Checks ended | A start, middle | one in twenty over | slowest |
+|---|---|---|---|---|---|---|
+| 1 | none | 46 % | 15 | 34 ms | 61 ms | 78 ms |
+| 3 | none | 87 % | 26 | 69 ms | 232 ms | 416 ms |
+| 5 | none | 92 % | 27 | 116 ms | 367 ms | 698 ms |
+| 8 | none | 90 % | 23 | 228 ms | 475 ms | 616 ms |
+| 5 | **gives way** | 92 % | **28** | **47 ms** | **162 ms** | 656 ms |
+| 3 | gives way, 8 cores each, 4 kept free | 64 % | 19 | 41 ms | 298 ms | 2,561 ms |
+| 5 | gives way, 8 cores each, 4 kept free | 77 % | 21 | 46 ms | 481 ms | 3,076 ms |
+| 8 | gives way, 8 cores each, 4 kept free | 71 % | 12 | 52 ms | 2,390 ms | 3,528 ms |
+| 5 | gives way, 4 cores each, 4 kept free | 68 % | 21 | 41 ms | 442 ms | 1,876 ms |
+
+The deciding rows were run again, 40 seconds each: gives way 26 ended and 46, 168, 533 ms; no guard 25 and 109, 314, 469 ms;
+cores alone 20 and 48, 645, 1,814 ms; both 17 and 47, 763, 4,586 ms.
+
+- **Giving way costs nothing and halves the wait.** Everything an agent starts now runs below the person's programs
+  (`Program(background=True)`), inside the sandbox too.
+- **Setting cores aside looked right and was wrong.** It left the processor idle, ended a quarter fewer checks, and
+  now and then held one start for seconds. It was built, measured and taken out again.
+- **More than three to five at once bring nothing here** while they all check: the work done no longer grows, and at eight
+  it falls. Memory was never the limit: 31 GB stayed free.
