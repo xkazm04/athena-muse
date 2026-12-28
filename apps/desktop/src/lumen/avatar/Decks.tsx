@@ -17,7 +17,7 @@ import type { Palette } from "../theme/palette";
 import type { Her } from "./her";
 import { Hues } from "./Hues";
 import { follow, lookAway } from "./tried";
-import { hueName, hueOf } from "./wheel";
+import { hueName, hueOf, ownName } from "./wheel";
 
 interface Around {
   her: Her | null;
@@ -96,15 +96,16 @@ const WHO = ["you", "her", "light"] as const;
 interface OnTheLine {
   her: Her | null;
   accent: Accent;
+  form: AthenaForm;
   palette: Palette;
   onChoose(accent: Accent): void;
 }
 
 /** The line itself, with the bead on it. While the bead moves only this is drawn again. */
-function Wheel({ her, accent, palette, onChoose }: OnTheLine) {
+function Wheel({ her, accent, form, palette, onChoose }: OnTheLine) {
   /** Where the hand has the bead right now; null while nobody holds it. */
   const [held, setHeld] = useState<number | null>(null);
-  const hue = held ?? hueOf(accent, palette);
+  const hue = held ?? hueOf(accent, palette, form);
   const own = held === null && accent === "own";
 
   useEffect(() => lookAway, []);
@@ -132,7 +133,7 @@ function Wheel({ her, accent, palette, onChoose }: OnTheLine) {
         max={HUE_MAX}
         value={hue}
         aria-label={t("avatar.wheel")}
-        aria-valuetext={own ? t("avatar.hue.own") : t(hueName(hue))}
+        aria-valuetext={t(own ? ownName(form) : hueName(hue))}
         onChange={(e) => slide(Number(e.target.value))}
         onPointerUp={(e) => keep(e.currentTarget)}
         onKeyUp={(e) => keep(e.currentTarget)}
@@ -144,11 +145,11 @@ function Wheel({ her, accent, palette, onChoose }: OnTheLine) {
 
 /** The line is the wheel: a bead slides along it, the hues that have a name hang from it, and under them stands what
  *  the colour is for. The app around it wears each one while the bead moves. */
-export function ColourDeck({ her, hang, accent, palette, onChoose }: OnTheLine & Pick<Around, "hang">) {
+export function ColourDeck({ her, hang, accent, form, palette, onChoose }: OnTheLine & Pick<Around, "hang">) {
   return (
     <div className="lm-mt-deck" data-deck="wheel" data-hang={hang}>
-      <Wheel her={her} accent={accent} palette={palette} onChoose={onChoose} />
-      <Hues accent={accent} label={t("avatar.hues")} along onChoose={onChoose} />
+      <Wheel her={her} accent={accent} form={form} palette={palette} onChoose={onChoose} />
+      <Hues accent={accent} form={form} label={t("avatar.hues")} along onChoose={onChoose} />
       <div className="lm-av-for">
         <div className="lm-av-sample" aria-hidden="true">
           <span className="lm-kicker">

@@ -31,7 +31,7 @@
 }
 
 /* the palette's own: the bead is the palette's accent, whatever is chosen now */
-[data-lumen] .lm-hue[data-own] i {
+[data-lumen] .lm-hue[data-own="light"] i {
   background: var(--lm-own-default);
 }
 

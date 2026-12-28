@@ -3,7 +3,8 @@
 // changes, and the browser colours the page anew by itself.
 
 import { useLayoutEffect, type RefObject } from "react";
-import { useTrying, type Accent } from "../prefs";
+import { useTrying, type Accent, type LumenPrefs } from "../prefs";
+import { wornAccent } from "./wheel";
 
 function wear(page: HTMLElement, accent: Accent): void {
   page.toggleAttribute("data-accent", accent !== "own");
@@ -11,17 +12,17 @@ function wear(page: HTMLElement, accent: Accent): void {
   else page.style.setProperty("--lm-own-hue", String(accent));
 }
 
-/** What is tried on lies over the `kept` colour of `page`, which React wrote there (worn.ts), and leaves it as it
+/** What is tried on lies over the kept colour of `page`, which React wrote there (worn.ts), and leaves it as it
  *  was. A page that does not wear the person's colour (`on`) wears none that is tried on either. */
-export function useTried(page: RefObject<HTMLElement>, kept: Accent, on = true): void {
+export function useTried(page: RefObject<HTMLElement>, { accent, form }: Pick<LumenPrefs, "accent" | "form">, on = true): void {
   useLayoutEffect(() => {
     const el = page.current;
     if (!el) return;
     if (!on) return wear(el, "own");
-    const put = () => wear(el, useTrying.getState().accent ?? kept);
+    const put = () => wear(el, wornAccent(useTrying.getState().accent ?? accent, form));
     put();
     return useTrying.subscribe(put);
-  }, [page, kept, on]);
+  }, [page, accent, form, on]);
 }
 
 /** A hand that only passes shows nothing on the window: it has to stay on a colour for so long. */

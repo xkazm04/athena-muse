@@ -112,7 +112,7 @@ meeting's oval is not drawn here: there it fills as she is decided, here it woul
 
 | Address | Asks | Kept as |
 |---|---|---|
-| `#avatar/form` | who she is: all twelve forms, in the light the window has | `Look.form` |
+| `#avatar/form` | who she is: all eleven forms, in the light the window has | `Look.form` |
 | `#avatar/light` | in which light: night, dusk, day, or by the clock | `Look.palette`, `Look.light_by` |
 | `#avatar/colour` | the person's own colour: the line is the wheel of hues, with a bead on it and eight hues that have a name | `Look.accent` |
 
@@ -155,9 +155,10 @@ colours everything there is, so one picture is late before it starts to move (ab
 Settings at that speed). In Settings what follows is now one fade and not 223 small ones, of which five came late.
 
 **What decides which colour (ADR 0122).** The palette alone sets the ground, the ink and every colour that means
-something. The person's colour is the accent: buttons, links, the focus ring, small headings. Her form is the light
-behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear the project's colour
-instead of both.
+something. The person's colour is the accent: buttons, links, the focus ring, small headings. Whoever has chosen none
+wears what her form brings (ADR 0126: Battoulah's violet, between Iris and Orchid), and with the other ten the palette's
+own. Her form is the light behind the page: the three lights, the dots, the scrollbars and her ring. A project's pages wear
+the project's colour instead of both.
 
 ## One look, worn per situation
 
@@ -617,7 +618,7 @@ one costs as much as a seen one. So:
   project's stages, with its hue, and not on the setup.
 - `lumen/gates/worn.test.ts`: the person's colour and her form each set the properties of their layer and no others; the
   accent at every one of 360 hues in the three palettes, on the ground and under words; ink over the light of each of
-  her twelve forms.
+  her eleven forms.
 - `lumen/avatar/avatar.test.tsx`, `door.test.tsx`: the three questions and their addresses, what is sent, a form that
   cannot be had, a refusal, a colour tried and let go, everything given back, and she herself to the window; the page without her; the way to it from the bar. What
   comes after what: her words once she stands there, the last light that was touched, the question without her.

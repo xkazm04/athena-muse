@@ -33,7 +33,6 @@ export const ARABIC: Table = {
     show glass: الثانية | زجاج | الزجاج
     show ink: الحبر
     show battoulah: البرقع
-    show stitches: الغرز
     show narrator: الراوية
     show sky: السماء | أريني السماء
     show stone: أريني الحجر | الرقم خمسة | رقم ٥
