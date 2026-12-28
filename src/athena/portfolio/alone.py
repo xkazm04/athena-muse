@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 ALONE_LISTED = 100  # things one read answers, at most
 #: Before any time there is: every time on record sorts below it.
 _NO_END = "9999"
+EVER = ("", _NO_END)
 
 
 @dataclass(frozen=True)
@@ -359,17 +360,24 @@ def between(daemon: Daemon, since: str, before: str) -> list[Done]:
     return _read(daemon.store, Span(before, since))
 
 
-def done(daemon: Daemon, before: str | None = None, limit: int = ALONE_LISTED) -> AloneList:
-    """A page of it: what is before `before`, the `at` of the last item of the page before. A page never ends
-    inside a second, or the rest of it would stand on none: it ends before that second, and where the whole
-    page is of one, it holds all of that one."""
+def done(
+    daemon: Daemon,
+    before: str | None = None,
+    limit: int = ALONE_LISTED,
+    within: tuple[str, str] = EVER,
+) -> AloneList:
+    """A page of it: what is before `before`, the `at` of the last item of the page before; and `within`, from
+    its first moment on and before its second (a day's, `journal.span`). A page never ends inside a second, or
+    the rest of it would stand on none: it ends before that second, and where the whole page is of one, it
+    holds all of that one."""
     if before is not None:
         when = clock.parse_iso(before)
         if when is None:
             raise ApiError("bad_request", "before is a time, as an item's `at` gives it")
         before = clock.iso(when)
+    since, until = within
     limit = max(1, min(limit, ALONE_LISTED))
-    found = _read(daemon.store, Span(before or _NO_END, most=limit + 1))
+    found = _read(daemon.store, Span(min(before or _NO_END, until), since, limit + 1))
     if len(found) <= limit:
         return {"items": [one.wire() for one in found], "more": False}
     cut = found[limit].at
@@ -377,5 +385,5 @@ def done(daemon: Daemon, before: str | None = None, limit: int = ALONE_LISTED) -
     if page:
         return {"items": [one.wire() for one in page], "more": True}
     second = _read(daemon.store, Span(f"{cut}~", cut))
-    older = _read(daemon.store, Span(cut, most=1))
+    older = _read(daemon.store, Span(cut, since, 1))
     return {"items": [one.wire() for one in second], "more": bool(older)}

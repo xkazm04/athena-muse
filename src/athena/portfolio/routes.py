@@ -120,8 +120,9 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(cast("JournalRemoved", {"ok": True}))
 
     def on_her_own(request: Request) -> Response:
-        before = request.query_params.get("before")
-        return JSONResponse(alone.done(daemon, before, _limit(request, alone.ALONE_LISTED)))
+        before, day = request.query_params.get("before"), request.query_params.get("day")
+        within = alone.EVER if day is None else journal.span(daemon, _day(day))
+        return JSONResponse(alone.done(daemon, before, _limit(request, alone.ALONE_LISTED), within))
 
     return [
         Route(ROUTES["space_reading"], reading, methods=["POST", "DELETE"]),

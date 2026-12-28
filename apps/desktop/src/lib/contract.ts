@@ -2738,7 +2738,10 @@ export interface AloneItem {
   undo?: AloneUndo;
 }
 
-/** GET /alone?before=<ISO time>&limit=: the newest first, read out of what each part of her keeps. */
+/**
+ * GET /alone?before=<ISO time>&limit=&day=<YYYY-MM-DD>: the newest first, read out of what each part of
+ * her keeps; with `day`, only what the page of that day tells of: from journal hour to journal hour.
+ */
 export interface AloneList {
   items: AloneItem[];
   more: boolean;
