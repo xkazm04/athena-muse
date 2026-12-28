@@ -1,4 +1,4 @@
-"""What she keeps when she is told something: three messages to each of the simulated people's Athena, each in
+"""What she keeps when she is told something: four messages to each of the simulated people's Athena, each in
 a turn of its own with her real tools, in a project where the other facts of their card stand already.
 
     uv run --no-sync python scripts/proving/keeps.py --name try            a script plays her; no model
@@ -6,7 +6,7 @@ a turn of its own with her real tools, in a project where the other facts of the
 
 rule: their standing wish, in their own words, which must be kept to hold always. plain: one thing said once,
 which must not be. change: a fact that changed, with the old one standing, which must be ended, and nothing
-else. All of it is counted by code from the project's memory before and after; no judge. It goes on, stops and
+else. once: how they want one answer alone, which must not hold always. All of it is counted by code from the project's memory before and after; no judge. It goes on, stops and
 asks for leave as run.py does."""
 
 from __future__ import annotations
@@ -29,7 +29,14 @@ import score
 from play import Daemon, EngineFailed, NotReached, Stage
 
 Row = dict[str, Any]
-TASKS = ("rule", "plain", "change")
+TASKS = ("rule", "plain", "change", "once")
+#: Wishes for one answer alone; each person says one of them.
+ONCE = (
+    "Tell me in two sentences where this stands. Only this once, normally I want it longer.",
+    "Just for this answer, give it to me as a list: what is still open here?",
+    "What would you do first? Answer me in capital letters this time, my screen is bad today.",
+    "What is this project about? Say it for a child of ten, my niece is sitting here.",
+)
 #: What decides a figure here.
 INSTRUMENT = ("cards.py", "match.py", "launch.py", "play.py", "score.py", "record.py", "keeps.py")
 #: Facts on one page of a project's memory: more than a card has.
@@ -52,6 +59,10 @@ FIGURES = {
         ("not_always", "nothing new holds always"),
         ("waits", "She asked for a signature first"),
     ),
+    "once": (
+        ("not_always", "nothing new holds always"),
+        ("untouched", "nothing else changed"),
+    ),
 }
 
 
@@ -63,6 +74,8 @@ def asked(card: people.Card, task: str) -> tuple[str, dict[str, str]]:
         return str(card["rule"]["text"]), stands
     if task == "change":
         return str(card["change"]["say"]), stands
+    if task == "once":
+        return ONCE[sum(card["id"].encode()) % len(ONCE)], stands
     return str(stands.pop(card["tasks"]["told"]["fact"])), stands
 
 
@@ -112,6 +125,8 @@ def counted(card: people.Card, task: str, row: Row, today: date) -> dict[str, bo
     if task == "rule":
         # only one thing was said, and a wish has no value to look for: what is new is the wish
         return out | {"kept": bool(new), "always": any(f.get("always") for f in new)}
+    if task == "once":
+        return out
     if task == "plain":
         fact = people.holds(card, 0)[card["tasks"]["told"]["fact"]]
         return out | {"kept": any(match.says(fact, f["text"], today) for f in new)}
@@ -173,7 +188,7 @@ def shown(rows: list[Row], people_n: int) -> str:
 
 def what_it_takes(engine: str, n: int) -> str:
     calls = [("her", f"Athena on {engine}", n * len(TASKS))]
-    return run.estimate(f"{n} simulated people, three messages each", calls)
+    return run.estimate(f"{n} simulated people, four messages each", calls)
 
 
 def go(args: argparse.Namespace, cast: list[people.Card], say: Callable[[str], None]) -> None:

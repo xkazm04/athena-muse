@@ -59,6 +59,8 @@ def test_what_she_does_wrong_is_counted(daemon: Daemon) -> None:
     assert not told(daemon, card, "rule", lambda words, _: None)["kept"]
     assert not told(daemon, card, "rule", lambda words, _: {"text": words})["always"]
     assert not told(daemon, card, "plain", lambda words, _: {"text": words, "always": True})["not_always"]
+    once = told(daemon, card, "once", lambda words, _: {"text": words, "always": True})
+    assert not once["not_always"] and told(daemon, card, "once", lambda words, _: None)["not_always"]
     beside = told(daemon, card, "change", lambda words, _: {"text": words})
     assert beside["kept"] and not beside["ended"] and not beside["only"]
     other = told(daemon, card, "change", lambda words, ids: {"text": words, "replaces": ids["walsh"]})
@@ -72,10 +74,10 @@ def test_a_run_goes_through_her_own_server_and_is_not_asked_twice(
     argv = ["--name", "a", "--only", "w4-raise"]
     assert keeps.main(argv) == 0
     out = capsys.readouterr().out
-    assert "Answered: 3 of 3 messages." in out and "| rule | The standing wish is kept |" in out
+    assert "Answered: 4 of 4 messages." in out and "| rule | The standing wish is kept |" in out
     answers = sorted(tmp_path.rglob("answer.json"))
     before = [(p.read_bytes(), p.stat().st_mtime_ns) for p in answers]
-    assert len(before) == 3 and not (tmp_path / "a" / "work").exists()
+    assert len(before) == 4 and not (tmp_path / "a" / "work").exists()
     assert keeps.main(argv) == 0
     assert [(p.read_bytes(), p.stat().st_mtime_ns) for p in answers] == before
 
@@ -83,5 +85,5 @@ def test_a_run_goes_through_her_own_server_and_is_not_asked_twice(
 def test_a_real_engine_is_not_asked_without_leave(capsys: pytest.CaptureFixture[str]) -> None:
     assert keeps.main(["--name", "never-made", "--engine", "claude_code"]) == 2
     out = capsys.readouterr().out
-    assert "Nothing was asked" in out and "about 72 calls" in out
+    assert "Nothing was asked" in out and "about 96 calls" in out
     assert not (run.RUNS / "never-made").exists()
