@@ -504,6 +504,15 @@ check** is [ADR 0105](../adr/0105-a-new-projects-own-tests-are-its-check.md).
 - `tests/test_runs_merged.py`: the merge at once, the checked merge, a failure of the merged result alone, a
   check already failing on the branch, a control that cannot run, the branch moving meanwhile, Stop and both
   closings, another run working meanwhile, and the next start after a kill.
+- `tests/test_runs_orders.py`: every order of up to two or three events, from several starts, of two goals: a
+  run started, ended each way, stopped, signed, declined or gone on from; the person committing, rebasing,
+  squashing or taking a merge back; the app closed, or dying between two of its writes; and what else can
+  happen while a merge is checked, at one point of the checks. After each event: no work on the branch without
+  its signature, declined work and work taken back stay out, what a signature merges has passed its checks, a
+  done run's work is there, a goal stands where its run does, a restart leaves nothing running, and a done
+  goal does not start by itself. Git is stood in for ([how](dev-modes.md#where-shared-test-code-lives)). What
+  an app that dies between two writes that belong together still leaves (a goal that says running with no run,
+  a second card for one run) is kept there as tests expected to fail.
 - `tests/test_runs_git_calls.py`: a run and both kinds of merge start no more git processes than a stated
   limit, and the joined questions answer as each did alone (a detached HEAD, a tag named like the branch, a
   merge or rebase under way, a commit or branch gone).
