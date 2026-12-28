@@ -31,6 +31,7 @@ Failing closed (ADR 0059):
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import math
@@ -387,10 +388,19 @@ class ClaudeApiEngine:
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         return under(self._complete(messages, tools))
 
+    def see(self, picture: bytes, mime: str, system: str, words: str) -> Iterator[TextDelta | Usage]:
+        """One call with a picture before the words, and no tools (ADR 0139). Untried on the real API."""
+        body = self.request([{"role": "system", "content": system}, {"role": "user", "content": words}], [])
+        source = {"type": "base64", "media_type": mime, "data": base64.b64encode(picture).decode("ascii")}
+        body["messages"][0]["content"].insert(0, {"type": "image", "source": source})
+        return under(p for p in self._sent(body) if not isinstance(p, ToolCall))
+
     def _complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
-        body = self.request(messages, tools)
+        return self._sent(self.request(messages, tools))
+
+    def _sent(self, body: dict[str, Any]) -> Iterator[TextDelta | ToolCall | Usage]:
         body["stream"] = True
         url = f"{self._base}/v1/messages"
         client = self._client()

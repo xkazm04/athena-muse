@@ -51,6 +51,10 @@
     "en": "Submitting a form on a page",
     "slots": []
   },
+  "action.page_tell": {
+    "en": "Telling the project's page something",
+    "slots": []
+  },
   "action.page_upload": {
     "en": "Uploading a file to a page",
     "slots": []
@@ -91,6 +95,10 @@
     "en": "Trusting the site a schedule reads",
     "slots": []
   },
+  "action.source_read": {
+    "en": "Letting her read a source in a project",
+    "slots": []
+  },
   "action.twin_note": {
     "en": "A twin's Notion note its channel does not let go alone",
     "slots": []
@@ -118,6 +126,20 @@
   "cards.agent.revoked": {
     "en": "That agent's access was ended, so nothing was allowed.",
     "slots": []
+  },
+  "cards.always": {
+    "en": "Keep to this in every conversation it reaches? \"{new}\" It came from a turn that read {read}.",
+    "slots": [
+      "new",
+      "read"
+    ]
+  },
+  "cards.always.unseen": {
+    "en": "Keep to this in every conversation it reaches? \"{new}\" It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "new",
+      "read"
+    ]
   },
   "cards.app.command": {
     "en": "Let this project start a tool with the command: {command}",
@@ -321,6 +343,18 @@
       "site"
     ]
   },
+  "cards.read.picture": {
+    "en": "Let {engine} look at pictures and scans you bring to this project",
+    "slots": [
+      "engine"
+    ]
+  },
+  "cards.read.source": {
+    "en": "Let her read {what} in this project",
+    "slots": [
+      "what"
+    ]
+  },
   "cards.record.moved": {
     "en": "This record changed after the card was made, so nothing was kept. The card now shows what is kept now beside what it would change. Sign again to make the change.",
     "slots": []
@@ -330,6 +364,22 @@
     "slots": [
       "new",
       "old"
+    ]
+  },
+  "cards.replace.always.read": {
+    "en": "Replace \"{old}\" with \"{new}\", and keep to it in every conversation it reaches? It came from a turn that read {read}.",
+    "slots": [
+      "new",
+      "old",
+      "read"
+    ]
+  },
+  "cards.replace.always.unseen": {
+    "en": "Replace \"{old}\" with \"{new}\", and keep to it in every conversation it reaches? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "new",
+      "old",
+      "read"
     ]
   },
   "cards.replace.read": {
@@ -401,6 +451,20 @@
     "slots": [
       "name",
       "site"
+    ]
+  },
+  "cards.tell": {
+    "en": "Tell the page \"{words}\"? It came from a turn that read {read}.",
+    "slots": [
+      "read",
+      "words"
+    ]
+  },
+  "cards.tell.unseen": {
+    "en": "Tell the page \"{words}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "read",
+      "words"
     ]
   },
   "cards.twin.copy.first": {
@@ -1195,6 +1259,15 @@
   "develop.origin.site": {
     "en": "web pages",
     "slots": []
+  },
+  "develop.outcome.answer.own": {
+    "en": {
+      "one": "Worked out now by a rule of its own, from {n} record.",
+      "other": "Worked out now by a rule of its own, from {n} records."
+    },
+    "slots": [
+      "n"
+    ]
   },
   "develop.outcome.answer.records": {
     "en": "Counted now from its {kind} records.",
@@ -2081,6 +2154,221 @@
       "unit"
     ]
   },
+  "files.unread.archive": {
+    "en": "This is a packed folder. Unpack it and bring the files in it.",
+    "slots": []
+  },
+  "files.unread.asks": {
+    "en": {
+      "one": "{n} picture in it waits for your yes before {engine} looks at it.",
+      "other": "{n} pictures in it wait for your yes before {engine} looks at them."
+    },
+    "slots": [
+      "engine",
+      "n"
+    ]
+  },
+  "files.unread.attached_after": {
+    "en": "Only the first {read} attached files were read.",
+    "slots": [
+      "read"
+    ]
+  },
+  "files.unread.damaged": {
+    "en": "The file is damaged, so the rest of it could not be read.",
+    "slots": []
+  },
+  "files.unread.deep": {
+    "en": "{name} lies too deep inside other mails and was not opened.",
+    "slots": [
+      "name"
+    ]
+  },
+  "files.unread.differs": {
+    "en": {
+      "one": "She read {n} line twice and it came out differently: look at the paper.",
+      "other": "She read {n} lines twice and they came out differently: look at the paper."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "files.unread.empty": {
+    "en": "There are no words in it.",
+    "slots": []
+  },
+  "files.unread.ended": {
+    "en": "Reading it broke off, so the rest of it was not read.",
+    "slots": []
+  },
+  "files.unread.formulas": {
+    "en": {
+      "one": "{n} formula has no saved value: {cells}. Open and save the file once, then bring it again.",
+      "other": "{n} formulas have no saved value: {cells}. Open and save the file once, then bring it again."
+    },
+    "slots": [
+      "cells",
+      "n"
+    ]
+  },
+  "files.unread.gone": {
+    "en": "The file is no longer on this computer.",
+    "slots": []
+  },
+  "files.unread.head": {
+    "en": "The line {head} of the mail could not be read.",
+    "slots": [
+      "head"
+    ]
+  },
+  "files.unread.held": {
+    "en": {
+      "one": "{n} file inside this PDF was not opened.",
+      "other": "{n} files inside this PDF were not opened."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "files.unread.kind": {
+    "en": "She cannot read this kind of file. Save it as a PDF and bring that.",
+    "slots": []
+  },
+  "files.unread.letters": {
+    "en": "The file does not say which alphabet it was written in, so some letters may be wrong.",
+    "slots": []
+  },
+  "files.unread.look_failed": {
+    "en": "Its pictures were not looked at: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "files.unread.memory": {
+    "en": "It needs more memory than one file may have, so reading it was stopped.",
+    "slots": []
+  },
+  "files.unread.no_eyes": {
+    "en": "{engine} cannot look at pictures here. Claude can: choose it and read the file again.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "files.unread.outlook": {
+    "en": "This is a mail in Outlook's own form. Save it as a .eml file or a PDF and bring that.",
+    "slots": []
+  },
+  "files.unread.pages": {
+    "en": {
+      "one": "{n} page is damaged and could not be read: {pages}.",
+      "other": "{n} pages are damaged and could not be read: {pages}."
+    },
+    "slots": [
+      "n",
+      "pages"
+    ]
+  },
+  "files.unread.pages_after": {
+    "en": {
+      "one": "She read the first {read} pages; {n} page after them was not read.",
+      "other": "She read the first {read} pages; {n} pages after them were not read."
+    },
+    "slots": [
+      "n",
+      "read"
+    ]
+  },
+  "files.unread.password": {
+    "en": "It is locked with a password. Save it without one and bring it again.",
+    "slots": []
+  },
+  "files.unread.picture": {
+    "en": "It is a picture, and she has not looked at it.",
+    "slots": []
+  },
+  "files.unread.picture_kind": {
+    "en": "She cannot look at this kind of picture. Save it as a JPEG or a PNG and bring that.",
+    "slots": []
+  },
+  "files.unread.picture_large": {
+    "en": "This picture is too large to look at. Save it smaller and bring that.",
+    "slots": []
+  },
+  "files.unread.pictures": {
+    "en": {
+      "one": "{n} picture in it was not looked at.",
+      "other": "{n} pictures in it were not looked at."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "files.unread.rest": {
+    "en": "What comes after line {line} could not be read as a table.",
+    "slots": [
+      "line"
+    ]
+  },
+  "files.unread.save_as": {
+    "en": "This is an older kind of file. Save it as Word, Excel, PowerPoint or PDF of today and bring that.",
+    "slots": []
+  },
+  "files.unread.scans": {
+    "en": {
+      "one": "{n} page is a picture of a page and was not looked at: {pages}.",
+      "other": "{n} pages are pictures of pages and were not looked at: {pages}."
+    },
+    "slots": [
+      "n",
+      "pages"
+    ]
+  },
+  "files.unread.sheet": {
+    "en": "The sheet {sheet} holds no cells she can read.",
+    "slots": [
+      "sheet"
+    ]
+  },
+  "files.unread.slide": {
+    "en": "Slide {slide} could not be read.",
+    "slots": [
+      "slide"
+    ]
+  },
+  "files.unread.smudged": {
+    "en": {
+      "one": "{n} line on its pictures has a word that could not be read.",
+      "other": "{n} lines on its pictures have a word that could not be read."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "files.unread.time": {
+    "en": "Reading it took longer than {seconds} seconds, so it was stopped. What came before is here.",
+    "slots": [
+      "seconds"
+    ]
+  },
+  "files.unread.too_much": {
+    "en": "It holds more than {chars} letters or a million lines; what comes after was not read.",
+    "slots": [
+      "chars"
+    ]
+  },
+  "files.unread.unpacks": {
+    "en": "It unpacks to more than {mb} MB, so reading it was stopped. What came before that is here.",
+    "slots": [
+      "mb"
+    ]
+  },
+  "files.unread.within": {
+    "en": "In {name}: {what}",
+    "slots": [
+      "name",
+      "what"
+    ]
+  },
   "lab.about_gone": {
     "en": "What you pointed at is not in the design any more.",
     "slots": []
@@ -2190,6 +2478,16 @@
   },
   "lab.words.unread": {
     "en": "Athena could not turn this into changes, so nothing changed. Say it another way.",
+    "slots": []
+  },
+  "memory.always.full": {
+    "en": "There is no room for it among what always holds here ({of} characters), so it stays a plain fact. Take the pin off another one first.",
+    "slots": [
+      "of"
+    ]
+  },
+  "memory.undo.changed": {
+    "en": "This changed since she kept it, so nothing was taken back. You can change it under Memory.",
     "slots": []
   },
   "needs.not_one": {
@@ -2408,6 +2706,66 @@
       "files"
     ]
   },
+  "own.careful": {
+    "en": "“{name}” keeps somebody safe, so only the person changes it.",
+    "slots": [
+      "name"
+    ]
+  },
+  "own.holds.field": {
+    "en": {
+      "one": "{n} record still holds something under “{name}”, so it stays.",
+      "other": "{n} records still hold something under “{name}”, so it stays."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "own.holds.kind": {
+    "en": {
+      "one": "{n} of “{name}” is still kept, so it stays.",
+      "other": "{n} of “{name}” are still kept, so it stays."
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
+  "own.holds.value": {
+    "en": "“{name}” still holds something, so it stays.",
+    "slots": [
+      "name"
+    ]
+  },
+  "own.why.day": {
+    "en": "It has no day yet.",
+    "slots": []
+  },
+  "own.why.divided": {
+    "en": "It would be divided by nothing.",
+    "slots": []
+  },
+  "own.why.none": {
+    "en": "There is none yet.",
+    "slots": []
+  },
+  "own.why.nothing": {
+    "en": "Nothing of it is known yet.",
+    "slots": []
+  },
+  "own.why.part": {
+    "en": "A part of it is not known yet.",
+    "slots": []
+  },
+  "own.why.rule": {
+    "en": "It cannot be worked out as it is written.",
+    "slots": []
+  },
+  "own.why.untold": {
+    "en": "Nobody has said it yet.",
+    "slots": []
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []
@@ -2570,6 +2928,58 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
+  "reads.done": {
+    "en": "She may read {what} in this project now.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.gone": {
+    "en": "You took {what} back from this project, so it is not read any more.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.none": {
+    "en": "nothing of that name was signed for here",
+    "slots": []
+  },
+  "reads.unasked": {
+    "en": "there is nothing to sign for that",
+    "slots": []
+  },
+  "reads.unsigned.account": {
+    "en": "Nobody has signed that she may read {what} in this project, so it was not read.",
+    "slots": [
+      "what"
+    ]
+  },
+  "reads.unsigned.file": {
+    "en": "That file is not in this project, so it was not read. Bring it in first.",
+    "slots": []
+  },
+  "reads.unsigned.picture": {
+    "en": "Nobody has agreed yet that pictures here go to {engine}, so none was looked at.",
+    "slots": [
+      "engine"
+    ]
+  },
+  "reads.unsigned.project": {
+    "en": "That project is closed to this conversation, so nothing in it was read. It is opened on its page.",
+    "slots": []
+  },
+  "reads.unsigned.site": {
+    "en": "Nobody has signed that she may read {site} in this project, so it was not read.",
+    "slots": [
+      "site"
+    ]
+  },
+  "reads.unsigned.twin": {
+    "en": "This twin was not given {what} in its setup, so it does not read it.",
+    "slots": [
+      "what"
+    ]
+  },
   "refusals.busy.asked": {
     "en": "Athena is answering someone now; ask again in a minute",
     "slots": []
@@ -2670,6 +3080,10 @@
   },
   "refusals.doing.move": {
     "en": "no fact is moved into it",
+    "slots": []
+  },
+  "refusals.doing.read": {
+    "en": "nothing is read for it",
     "slots": []
   },
   "refusals.doing.rehearse": {
@@ -2995,6 +3409,10 @@
     "en": "on this computer, until you erase the project",
     "slots": []
   },
+  "retention.kept.past": {
+    "en": "until you delete the fact that took their place or erase the project",
+    "slots": []
+  },
   "retention.kept.runs": {
     "en": "the last {n} of each routine, until you erase the project",
     "slots": [
@@ -3100,6 +3518,10 @@
   },
   "retention.what.notes": {
     "en": "notes left by agents",
+    "slots": []
+  },
+  "retention.what.past": {
+    "en": "facts that held before others",
     "slots": []
   },
   "retention.what.receipts": {

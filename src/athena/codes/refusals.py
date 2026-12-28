@@ -27,6 +27,7 @@ CODES: dict[str, Entry] = {
     "refusals.doing.clients": "no outside client can be given access to it",
     "refusals.doing.routines": "its routines do not run",
     "refusals.doing.fact": "no fact is kept in it; decline the card instead",
+    "refusals.doing.read": "nothing is read for it",
     "refusals.doing.move": "no fact is moved into it",
     "refusals.doing.signed": "nothing signed in it runs; decline the card instead",
     "refusals.doing.missions": "its twin takes no new missions",

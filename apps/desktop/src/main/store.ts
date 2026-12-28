@@ -368,6 +368,7 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       }
       case "space_changed": {
+        if (e.space_id === CORE) break; // core is no project: `memory_changed` tells what it keeps
         // The open project's report follows its kinds: a kind added or dropped changes what it shows.
         const open = openReport(s);
         const before = open ? kindsOf(s.spaces, open) : "";

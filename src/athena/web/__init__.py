@@ -46,7 +46,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from athena import clock
+from athena import admission, clock
 from athena import engine as engine_mod
 from athena.codes import Said, said, sentence
 from athena.connectors._fence import cut_text, wrap_untrusted
@@ -400,7 +400,9 @@ def read(daemon: Daemon, space_id: str, url: str) -> Page | None:
     """One public page: a GET with no cookies, robots.txt honoured, counted against `pages_read_max` for
     the turn and listed in the space's activity with its address. None when it may not or could not be
     read, or while `read_sites` is off."""
-    if not reading_on(daemon) or not isinstance(url, str) or not url.strip():
+    if not isinstance(url, str) or not url.strip():
+        return None
+    if admission.may_read(daemon, space_id, admission.Source("web")) is not None:
         return None
     key = normal(url)
     reading = _reading(daemon, space_id)
@@ -520,8 +522,8 @@ def search(
     """At most `limit` pages for `query`, each once. The search is one call of its own, held against the
     project's limits (and the turn's, given its `budget`) and on the ledger as `surface`, tagged `search`.
     Raises CannotSearch when none was made; an empty list is a search that found nothing."""
-    if not reading_on(daemon):
-        raise CannotSearch(said("search.reading_off"), stands=True)
+    if (unsigned := admission.may_read(daemon, space_id, admission.Source("web"))) is not None:
+        raise CannotSearch(unsigned, stands=True)
     asked = clean_query(query)
     if not asked or limit < 1:
         return []

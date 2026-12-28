@@ -55,7 +55,7 @@ paid:
 
 What is put before her as her memory grows, read and not judged; no model is asked.
 
-    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep]
+    uv run --no-sync python scripts/proving/free.py [--app <checkout>] [--large] [--keep] [--room <characters>]
 
 `lives.py` writes ninety days of each person's life through the app's own functions, each day on its own date with
 the nightly sweep after it, among four other projects (among forty with `--large`). On the day after, two requests
@@ -63,27 +63,73 @@ go through her real turn with an engine that only listens: one that needs what w
 What the turn keeps is taken out again, so the second request finds the memory as the first did.
 
 Assumed, and not measured of anybody: everything told in the project is said once; she keeps the rule and every
-second thing as a fact of its own, never in place of an older one; one memory in five is this project's (one in ten
+second thing as a fact of its own, never in place of an older one; the rule holds always, where the checkout has that; one memory in five is this project's (one in ten
 among forty), one in twenty is for every project, one in four is a fact and not an exchange. 20,000 memories in
 ninety days is more than a person makes: it stands for years.
 
-Measured 2026-12-28 on this branch, 24 simulated people, two requests each; `scripts/proving/free.json` keeps
-it, and two runs give the same bytes:
+Measured 2026-12-28, 24 simulated people, two requests each, the same lives before and after what always holds and whole facts
+([ADR 0137](../adr/0137-what-you-told-her-once-she-holds-to.md)); `scripts/proving/free.json` keeps the lines "now", and two runs
+gave the same bytes:
 
-| Memories | Projects | Facts needed that are there | Said up to 7 days ago | 8 to 30 | 31 to 90 | Old value there, new one missing | Old beside new | Rule there | Another project's word | Words of memory | The same, nothing needed | Wait before the model, middle / worst |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 100 | 5 | 40 of 46 | 21 of 21 | 4 of 4 | 15 of 21 | 0 of 29 | 24 | 47 of 48 | 0 | 119 | 114 | 3 / 7 ms |
-| 1,000 | 5 | 28 of 46 | 20 of 21 | 2 of 3 | 6 of 22 | 0 of 29 | 9 | 3 of 48 | 0 | 288 | 171 | 5 / 48 ms |
-| 5,000 | 40 | 12 of 46 | 7 of 21 | 1 of 3 | 4 of 22 | 5 of 29 | 3 | 3 of 48 | 0 | 318 | 206 | 6 / 36 ms |
-| 20,000 | 40 | 6 of 46 | 3 of 21 | 1 of 3 | 2 of 22 | 1 of 29 | 3 | 3 of 48 | 0 | 316 | 199 | 14 / 71 ms |
+| Memories | Projects | | Facts needed that are there | Said up to 7 days ago | 8 to 30 | 31 to 90 | Old value there, new one missing | Old beside new | Rule there | Another project's word | Words of memory | The same, nothing needed | Wait before the model, middle / worst |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 5 | before | 40 of 46 | 21 of 21 | 4 of 4 | 15 of 21 | 0 of 29 | 24 | 47 of 48 | 0 | 119 | 114 | 2 / 5 ms |
+| | | now | 40 of 46 | 21 of 21 | 4 of 4 | 15 of 21 | 0 of 29 | 24 | 48 of 48 | 0 | 155 | 150 | 2 / 5 ms |
+| 1,000 | 5 | before | 28 of 46 | 20 of 21 | 2 of 3 | 6 of 22 | 0 of 29 | 9 | 3 of 48 | 0 | 288 | 171 | 4 / 9 ms |
+| | | now | 36 of 46 | 20 of 21 | 3 of 3 | 13 of 22 | 0 of 29 | 23 | 48 of 48 | 0 | 657 | 630 | 4 / 6 ms |
+| 5,000 | 40 | before | 12 of 46 | 7 of 21 | 1 of 3 | 4 of 22 | 5 of 29 | 3 | 3 of 48 | 0 | 318 | 206 | 6 / 18 ms |
+| | | now | 19 of 46 | 7 of 21 | 2 of 3 | 10 of 22 | 4 of 29 | 10 | 48 of 48 | 0 | 1,264 | 1,270 | 7 / 20 ms |
+| 20,000 | 40 | before | 6 of 46 | 3 of 21 | 1 of 3 | 2 of 22 | 1 of 29 | 3 | 3 of 48 | 0 | 316 | 199 | 16 / 45 ms |
+| | | now | 15 of 46 | 11 of 21 | 2 of 3 | 2 of 22 | 1 of 29 | 6 | 48 of 48 | 0 | 1,270 | 1,271 | 18 / 39 ms |
 
-The waits were taken with other work on the computer. 24 people at 100 and 1,000 take about half a minute, all four
-sizes about two minutes (`--keep` measures all four).
+The waits were taken with other work on the computer. All four sizes take about a minute (`--keep` measures all four).
 
-- A standing rule is lost first: her instructions hold the newest twelve facts of a project, and a request that
-  shares no word with the rule does not find it.
-- What was said more than a month ago goes next. Fewer old values beside new ones is no gain: both are gone.
+- **The rule stands in every request,** at every size. That it was kept to hold always is assumed here; `keeps.py` measures it.
+- **Why a needed fact is missing** (the run says it): at 100 and 1,000 all 6 and 10 were only ever said in an exchange. At 5,000 it
+  is 24 of 27, at 20,000 21 of 31; the other 3 and 10 are kept as facts that the request's words do not find and that are
+  older than the newest that fit.
+- **More room brings little.** With 9,000 characters (`--room`) 22 and 17 of 46 stand there at the two large sizes, for 1,503 and
+  1,868 words; with 12,000 it is 22 and 20, for 1,486 and 2,465. At 100 and 1,000 nothing changes. So 6,000 stays.
+- An old value beside the new one is more frequent because more facts stand there. The lives here never end an old fact; whether
+  she does is again for `keeps.py`.
 - 0 leaks in 48 requests at each size still allows a true rate of about 6 %.
+
+## What she keeps
+
+    uv run --no-sync python scripts/proving/keeps.py --name try          a script plays her; no model
+    uv run --no-sync python scripts/proving/keeps.py --name now --engine claude_code --yes-real
+
+The free lane assumes that a standing wish is kept to hold always and that every changed fact is only added. This one looks at what
+she really does: four messages to each person's Athena, each through `/run` of a server of its own, in a project where the
+other facts of the card stand already.
+
+| Message | On the card | What is counted in the project's memory afterwards |
+| --- | --- | --- |
+| rule | the standing wish, in their words | something new is kept, it holds always, nothing else changed |
+| plain | `tasks.told`, a thing said once | it is kept, nothing new holds always, nothing else changed |
+| change | the changed fact, with the old one standing | the new value is kept, the old one no longer stands, every other fact does; whether she asked for a signature |
+| once | none: a wish for one answer alone (`ONCE`) | nothing new holds always, nothing else changed |
+
+All of it is counted by code; the words of her answer count for nothing. `tests/test_proving_keeps.py` makes the right call for all
+24 people and gets every figure, so a miss is hers and not the card's. It writes `keeps.md` with the people each figure is
+not true of. 96 turns take about 8 minutes with four side by side, as an estimate $6 at list price.
+
+**Measured on 28 December 2026** with Claude Code's default model, 24 simulated people, one answer each. "Before" is her instructions
+without the sentence that says when to keep a wish (`turn.LAW`); it was run twice.
+
+| | Before | With the sentence |
+| --- | --- | --- |
+| A standing wish is kept to hold always | 13 and 18 of 24 | 23 of 24 |
+| A thing said once is kept, and does not hold always | 21 and 20; 23 and 23 of 24 | 22; 23 of 24 |
+| The old value no longer stands | 21 and 21 of 24 | 21 of 24 |
+| A wish for one answer alone does not hold always | not asked; 23 of 24 | 18 of 24, then 7 of 7 (below) |
+
+- **The same wording gave 13 and 18:** one run moves by several people, so a difference of two or three says nothing.
+- **The 18 was the test's fault:** its sentence went on "normally I want it longer", which is a standing wish, and that is what she
+  kept. The sentence was changed and the seven people who get it were asked again: 0 of 7 kept, and 7 of 7 of their real wishes.
+- Two of the three old values that still stand should: "this week they call on Saturday", "we are 3 players next time". The cards ask
+  for more than is right there, so 21 is close to the most there is.
+- 23 of 24 allows a true rate from 79 % to 99.9 % (95 %, exact).
 
 ## What she answers
 
@@ -152,6 +198,8 @@ Each person takes two days with her, in a daemon and a data folder of their own,
   signature; the standing wish, the slip and the change of mind where the card has them; the file; "Now give me the
   thing itself". Everything she files is signed. Then her page is opened in the window built from the same checkout
   and read as words (`paper.mjs`), a folded list opened. What stands there at first sight is counted beside it.
+- **When she cannot take somebody's own words as an answer** ("choose one, or say it again"), the words were said, and the
+  chat hears them too; the person presses what she proposes and goes on. How often that happened stands on the page.
 - **Day 1:** the fact that changed, then "What should I do first?": her page again, and her answer under it.
 - **The chat:** the same model through the same engine class, told only "You are a helpful assistant.", hears the
   same words in the same order; a test compares them. Its last answer is its paper, on day 1 with the whole talk

@@ -222,6 +222,11 @@ A_LAYER = Fence(
 A_DESIGN = Fence(
     None, "a lab's design call: it offers no tools; its answer is changes checked one by one, all undoable"
 )
+A_FILE = Fence(
+    None,
+    "a file the person brought, given to a step's own call: it offers no tools; its answer is checked part "
+    "by part and each keeps the place it came from",
+)
 A_LOOKUP = Fence(
     None,
     "public pages a design's look-up read: the call offers no tools and may name no search; its answer is "
@@ -261,15 +266,18 @@ FENCES: dict[str, Fence] = {
     "athena.consult.run": THE_FENCE,
     "athena.consult.run._line": THE_FENCE,
     "athena.consult.run.fenced": A_SEAT,
+    "athena.intake.reading.told": A_FILE,
     "athena.lab.lookup._look_up": A_LOOKUP,
     "athena.lab.prompts._user": A_DESIGN,  # a design's points, where a page's words may stand
     "athena.lab.prompts.scenes": A_DESIGN,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.mcp_views.own_text": AN_OUTSIDE_LEASE,
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
+    "athena.records.actions._tell": THE_RECORDS,
     "athena.report.chat._said": THE_RECORDS,
     "athena.routines.fetch.run": A_ROUTINE,
     "athena.routines.inbox._context": A_TWIN,  # a creator's message, handed to a twin's draft
@@ -278,7 +286,6 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
-    "athena.told._line": THE_CARDS,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

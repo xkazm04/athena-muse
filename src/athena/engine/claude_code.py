@@ -37,6 +37,7 @@ it; with none named, the calls run on the computer's own sign-in, exactly as bef
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import tempfile
@@ -467,6 +468,27 @@ class ClaudeCodeEngine(OpLineEngine):
             raise _silent(result)
         yield from chosen(search_results(result.stdout), text, limit)
         yield usage
+
+    def see(self, picture: bytes, mime: str, system: str, words: str) -> Iterator[TextDelta | Usage]:
+        """One run with a picture before the words, and no tools (ADR 0139): the message goes in as the
+        CLI's own stream form, the one way it takes a picture. Untried on the real program."""
+        source = {"type": "base64", "media_type": mime, "data": base64.b64encode(picture).decode("ascii")}
+        content = [{"type": "image", "source": source}, {"type": "text", "text": words}]
+        said = json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n"
+        with tempfile.TemporaryDirectory(prefix="athena-look-") as tmp:
+            work = Path(tmp)
+            system_file = work / "system.md"
+            system_file.write_text(_with_note(system), encoding="utf-8")
+            asked = [*argv(self.program, self.model, system_file), "--input-format", "stream-json"]
+            result = self._run(CliCall(asked, said, self._env(), work))
+        text, usage, error = read_stream(result.stdout)
+        if usage is None and error is None:
+            raise _silent(result)
+        if usage is not None:
+            yield usage  # booked before an error goes on (ADR NEXT-p)
+        if error is not None:
+            raise EngineError(f"Claude Code answered with an error: {error}")
+        yield TextDelta(text)
 
     def _call(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], notes: list[str], workdir: Path

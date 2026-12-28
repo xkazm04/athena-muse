@@ -7,7 +7,8 @@ chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-wh
 (what a turn recalled, shown; "not this one"), [ADR 0052](../adr/0052-forget-reaches-paired-devices-by-deletion-markers.md)
 (forget reaches paired devices), [ADR 0058](../adr/0058-forget-holds.md) (forget holds),
 [ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md) (a fact
-from a turn that read outside words is kept only once signed). Lumen's Memory place draws the
+from a turn that read outside words is kept only once signed),
+[ADR 0137](../adr/0137-what-you-told-her-once-she-holds-to.md) (what always holds, what changed, one press back). Lumen's Memory place draws the
 reading, correcting and forgetting (`places/Memory.tsx`).
 
 ## What it does
@@ -31,6 +32,47 @@ project](partner.md#memory)). An outside agent's or host's lease on core finds c
 personal and no episode. A project's memory never reaches core or another project. `forget` filed in a
 project, and the signed card, check the same scope.
 
+### What always holds (ADR 0137)
+
+A fact with `always` is before her, whole, in every turn it reaches, however much was kept since: a project's in that project;
+core's in every project, unless that project keeps core's facts out; one between the two of them only outside projects.
+Outside, a project spoken of (what the talk is about, or up to three named in the message) brings its own along. She sets it with
+`remember` when the person states a standing wish; the person sets it with the pin on the Memory page.
+
+- The room is 2,000 characters (`ALWAYS_ROOM`) for core and for each project, beside the room below. With none left `remember`
+  tells her so, the page says so in a sentence, and the fact stays a plain one. Moved, made core, edited or restored
+  into a place with no room it becomes plain too, and the page says that.
+- `Memory.standing(space_id, ...)` gives the rows, `standing_words(rows)` the words for a prompt. Turns use them. Page writing,
+  the lab, interviews and the night's work do not yet.
+- A `remember` card says when the fact would always hold. A core fact takes its `always` along to a paired computer.
+
+### What a turn holds (ADR 0137)
+
+`memory_frame.held` fills `memory_frame_chars` (Settings; 6,000, 2,000 to 24,000), beside what always holds:
+
+1. *Kept for this project (the newest 41 of 212 facts; `recall` finds the others)*: all of its facts when they fit, else the newest
+   that fit two thirds of the room, the oldest first, so the block reads the same from turn to turn.
+2. *From memory*: what the message's words find besides, at most 24 facts and then 8 exchanges.
+3. What is left goes to older facts of the project.
+
+A fact is whole or not there. An exchange may be cut, and says so. An exchange keeps the person's words up to 1,500 characters and of
+her reply the first 500 and the last 700, with a mark between.
+
+### What changed (ADR 0137)
+
+`remember` with `replaces` takes the old fact's place at once, in a turn that read nothing from outside. `because: changed` (the default)
+ends the old one: it moves to `memory_was` and is never before her again. `recall`, asked outright, finds it as
+"(held 1 to 28 December; now: ...)", and the page says "was ... until 28 Dec" under the new one. `because: was_wrong` puts it
+into the trash. The new fact holds always when the old one did. She is answered with the id and up to three facts of the same
+place that share half the words of the shorter one, so that she can end those too.
+
+A past is forgotten, restored, moved and erased with the fact that took its place, however often it changed since. It is in an
+export, and Settings counts it with what is kept.
+
+**One press takes it back.** Under her words stands "Remembered: ..." and "Was: ..." with "Take it back": in the thread on Home,
+under her voice in a project and in her book (`places/Remembered.tsx`, `POST .../undo`). The old fact returns byte for byte,
+and the new one goes to the trash. Pressed again it does nothing more; changed since, it answers 409 with why.
+
 ### Where each memory came from (ADR 0039)
 
 Every new row carries `by` (person, athena, twin, agent, device), `turn_id` (the person's turn it
@@ -46,12 +88,10 @@ A memory's listed line is cut at 240 characters (`MemoryRow.line`); its words ar
   included. The window edits that and nothing else: until it is read, or when it could not be read,
   nothing can be saved (before: one word changed in a 464-character memory saved the 240-character
   line over it).
-- Her instructions and the `recall` tool carry whole words inside `memory_frame_chars` characters
-  (Settings; 6,000, 2,000 to 24,000) for all of a turn's memories together. The shortest are served
-  first and each takes at most an equal share of what is left, so a huge one is cut at a word, ends
-  `… [cut: ask recall for it]` (`[cut]` in `recall`'s own answer), and pushes no other out. A line
-  break continues indented, so a memory's words never read as a heading or another entry.
-  `tests/test_memory_whole.py`.
+- `recall` carries whole words inside `memory_frame_chars` characters for all it answers. The shortest are served first and
+  each takes at most an equal share of what is left, so a huge one is cut at a word, ends `… [cut]`, and pushes no other
+  out. A line break continues indented, so a memory's words never read as a heading or another entry. In her
+  instructions a fact is never cut. `tests/test_memory_whole.py`.
 
 ### What she recalls
 
@@ -98,6 +138,8 @@ tainted turn reaches paired computers only once signed; `read` stays on this com
 | `POST /spaces/{id}/memory {text, replaces?}` | adds a fact in the person's own words (`by: person`), in an old fact's place when `replaces` names one |
 | `GET /spaces/{id}/memory/{mem_id}` | one memory whole (`MemoryDetail`) |
 | `POST /spaces/{id}/memory/{mem_id} {text}` | changes a memory's words; recall follows at once |
+| `POST /spaces/{id}/memory/{mem_id}/always {on}` | pins a fact so that it always holds, or takes the pin off; 400 with no room |
+| `POST /spaces/{id}/memory/{mem_id}/undo {was?}` | takes back what she kept; `was` is the fact it took the place of |
 | `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`); `?exchange=1` takes the exchange a fact came from too |
 | `GET /spaces/{id}/forgotten` | what can still be restored, last deleted first |
 | `POST /spaces/{id}/forgotten/{mem_id}/restore` | puts it back, in its old place |
@@ -147,12 +189,11 @@ so a restored memory comes back to a conversation that reads as it did. `tests/t
 - **A new fact in an old one's place.** The person: `POST` with `replaces`, a fact of the same space.
   In one transaction the old words go to the trash, their copy on a paired computer is withdrawn as
   corrected, and the new fact is written.
-- **Her `remember` with `replaces`** removes a memory, so it never runs by itself: it files the
-  `remember` card, which names the old words and the new (and what the turn read), and signing does
-  both. An id outside the view is refused as `forget` refuses it; so is an exchange, and a core fact
-  from a project, because writing its successor there or into core would move words across the wall.
-  A card whose old words changed or moved since it was filed replaces nothing and can be declined; one
-  whose old fact is already gone keeps the new one.
+- **Her `remember` with `replaces`** ends the old fact by itself (ADR 0137, above). Where a card stands for another reason, it names
+  the old words and the new, and signing does both. An id outside the view is refused as `forget` refuses it; so is an
+  exchange, and a core fact from a project, because writing its successor there or into core would move words across
+  the wall. From outside she names the project with `for`. A card whose old words changed or moved since it was filed
+  replaces nothing and can be declined; one whose old fact is already gone keeps the new one.
 - **Which is newer.** Each memory in her instructions and in `recall` carries the day its words were
   kept or last changed, and one line says the newer one holds.
 - **Delivery** drops every exchange, not only the 20 listed (`drop_exchanges`,
@@ -180,7 +221,7 @@ new ones stay where they were written. Copies with other words are kept aside an
 ### What a turn recalled, and "not this one" (ADR 0048)
 
 A chat turn sends `recalled` right after `start`, before her reply: every memory her instructions
-hold (`RecalledItem {id, line, kind, space_id, how, by?}`, `how` = `kept` or `found`), only when
+hold (`RecalledItem {id, line, kind, space_id, how, by?}`, `how` = `always`, `kept` or `found`), only when
 there is one. The settled turn keeps it as its first part (`RecalledPart`). `POST /run` takes
 `exclude` (memory ids, at most 50): for that turn only, they are not in her instructions (the next
 fact or match takes the place), and her `recall` tool, in her rounds or through the turn's MCP
@@ -195,6 +236,8 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 
 - `src/athena/memory.py`: `Scope(space_id, core_facts, outsider)` with `sees(space, kind, personal, about)`
   and the SQL `where()`; `Memory.scope(space_id)` reads `spaces.core_recall`; `recall` and `seen` use it.
+- `memory_past.py` holds what ended (`memory_was`; `did` says what the ending call did to the fact now, so a press takes back
+  that and nothing else), `memory_frame.py` what a turn holds.
 - `src/athena/taint.py` (ADR 0064): one `Taint` per turn, live under the person's turn id while the
   turn runs (`taint.turn()`, `serves`); `turn.dispatch` raises it by the door an answer came through
   (`turn.OWN` is what does not), and a browser answer names its site (`Dispatched.read`). A tainted
@@ -303,7 +346,17 @@ day) and is the last thing in her instructions, so what stands before it is the 
   route, counted once; the grant, a bad query and an older device without markers; paging; strict
   shapes; an older database; left out of an export.
 
+- `tests/test_memory_always.py`, `tests/test_memory_was.py`: what always holds and whom it reaches, the room at its limit, whole facts
+  and what one block leaves to the other; an ended fact out of the frame and found by `recall`, forgotten, restored, erased and
+  exported with its fact, one press back byte for byte and refused after a change. How the frame does as memory grows is
+  measured in [proving.md](proving.md#the-free-lane).
+
 ## Open
+
+- She keeps a standing wish with `always` in 23 of 24 simulated cases, and ends the old fact in 21 of 24
+  ([proving.md](proving.md#what-she-keeps)); measured with one engine only.
+- What was only ever said in an exchange, and never kept as a fact, is still lost as memory grows.
+- A pin set after a core fact was copied to a paired computer does not travel.
 
 - Lumen's Use stage shows
   what a turn recalled in a project, with "not this one" asking again without it

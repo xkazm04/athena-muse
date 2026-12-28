@@ -34,6 +34,10 @@ CODES: dict[str, Entry] = {
     "develop.outcome.missing.panels": "No panel figure: the workspace's panels have read nothing yet.",
     "develop.outcome.missing.figure": "Its report has no figure yet.",
     "develop.outcome.answer.records": "Counted now from its {kind} records.",
+    "develop.outcome.answer.own": (
+        "Worked out now by a rule of its own, from {n} record.",
+        "Worked out now by a rule of its own, from {n} records.",
+    ),
     "develop.outcome.answer.report": "Read from the report as it stands.",
     "develop.outcome.done.label": "Done on your behalf",
     "develop.outcome.done.ok": "{n} done",

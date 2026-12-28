@@ -22,7 +22,8 @@
         "minHeight": 720,
         "backgroundColor": "#04060c",
         "decorations": false,
-        "visible": false
+        "visible": false,
+        "dragDropEnabled": false
       },
       {
         "label": "athena",

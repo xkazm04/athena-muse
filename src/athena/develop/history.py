@@ -31,6 +31,8 @@ from athena.contracts import (
 from athena.develop import workspace
 from athena.errors import ApiError
 from athena.ledger import money_columns, totals_of
+from athena.own import words
+from athena.store import COUNTED
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -95,7 +97,8 @@ class History:
     signed_cards: frozenset[str]
     records: int  # revisions, every one
     record_count: int  # records, as they stand
-    kinds: list[RecordKind]  # the kinds it keeps
+    kinds: list[RecordKind]  # the shared kinds it keeps
+    own: words.Held | None  # what it keeps that is its own, with its figures and lists today
     copies: list[Copies]  # revisions copied from outside, by source
     report: ReportView | None
     ledger: Ledger
@@ -248,7 +251,8 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Histor
         Copies(cast("OriginKind", r["origin_kind"]), str(r["origin_ref"] or ""), int(r["n"]))
         for r in daemon.store.query(
             "SELECT origin_kind, origin_ref, COUNT(*) AS n FROM records WHERE space_id = ? AND origin_kind IN"
-            f" ({','.join('?' * len(OUTSIDE))}) GROUP BY origin_kind, origin_ref ORDER BY n DESC, origin_ref",
+            f" ({','.join('?' * len(OUTSIDE))}) AND {COUNTED}"
+            " GROUP BY origin_kind, origin_ref ORDER BY n DESC, origin_ref",
             (space_id, *OUTSIDE),
         )
     ]
@@ -285,15 +289,19 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Histor
         signed=cards.get("approved", 0),
         declined=cards.get("declined", 0),
         signed_cards=signed_cards,
-        records=int(_one(daemon, "SELECT COUNT(*) FROM records WHERE space_id = ?", (space_id,))),
+        records=int(
+            _one(daemon, f"SELECT COUNT(*) FROM records WHERE space_id = ? AND {COUNTED}", (space_id,))
+        ),
         record_count=int(
             _one(
                 daemon,
-                "SELECT COUNT(*) FROM (SELECT DISTINCT kind, key FROM records WHERE space_id = ?)",
+                "SELECT COUNT(*) FROM (SELECT DISTINCT kind, key FROM records WHERE space_id = ?"
+                f" AND {COUNTED})",
                 (space_id,),
             )
         ),
         kinds=kinds,
+        own=words.held(daemon, space_id),
         copies=copies,
         report=_report(daemon, space_id, kinds),
         ledger=Ledger(ms=int(led["ms"]), scripted=int(led["scripted"]), **totals_of(led)),

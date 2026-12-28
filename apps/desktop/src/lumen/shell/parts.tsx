@@ -31,6 +31,7 @@ export const Icon = {
       <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
     </>,
   ),
+  pin: svg(<path d="M9 4h6M10 4v5l-3 4h10l-3-4V4M12 13v7" />),
   stop: svg(<rect x="7" y="7" width="10" height="10" rx="2" />),
   send: svg(<path d="M12 19V5M6 11l6-6 6 6" />),
   layers: svg(
@@ -75,6 +76,7 @@ export const Icon = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" />
     </>,
   ),
+  file: svg(<path d="M14 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V7.5L14 3Zm0 0v4.5h4.5M9 13h6M9 16.5h4" />),
   more: svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />),
 };
 

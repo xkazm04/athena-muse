@@ -39,10 +39,12 @@ const DOES_KEYS: Record<string, MessageKey> = {
   link_grant: "sheet.does.link_grant",
   project_start: "sheet.does.project_start",
   site_trust: "sheet.does.site_trust",
+  source_read: "sheet.does.source_read",
   record_put: "sheet.does.record_put",
   usage_set: "sheet.does.usage_set",
   schedule_fetch: "sheet.does.schedule_fetch",
   goal_done: "sheet.does.goal_done",
+  page_tell: "sheet.does.page_tell",
   hand_over: "sheet.does.hand_over",
 };
 
@@ -346,6 +348,22 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
     out.arg("sheet.field.when", "every_minutes", (v) => (typeof v === "number" ? t("sheet.value.every", { n: v }) : <Signed value={v} />));
     out.arg("sheet.field.trusts", "trust");
     out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
+
+  page_tell: (card) => {
+    const out = view(card.args);
+    out.arg("sheet.field.tells", "words");
+    out.arg("sheet.field.read", "read", readFrom(card));
+    return out;
+  },
+
+  // A source this project had no signature for (ADR 0139); `kind` says which field it is, `ref` its address.
+  source_read: (card) => {
+    const out = view(card.args);
+    out.arg(card.args.kind === "picture" ? "sheet.field.looks" : "sheet.field.reads", "label");
+    out.arg("sheet.field.address", "ref");
+    out.shown.push("kind");
     return out;
   },
 

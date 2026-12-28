@@ -332,6 +332,27 @@ class BuildUpChange(TypedDict):
     pruned: list[str]
 
 
+#: What a project may read (ADR 0139): `picture` is a picture sent to the engine that looks at it, `web`
+#: the open web without a sign-in, `project` another project.
+ReadKind = Literal["file", "site", "web", "mail", "app", "calendar", "device", "project", "picture"]
+
+
+class ReadGrant(TypedDict):
+    """One source a card of this project was signed for (`source_read`)."""
+
+    kind: ReadKind
+    ref: str  # an account, a site's origin, the engine a picture is sent to
+    label: str
+    signed: str
+    state: Literal["signed", "gone"]  # `gone`: the person took it back since
+
+
+class ReadGrants(TypedDict):
+    """GET /spaces/{id}/reads, and the answer to DELETE, which takes one back (`?kind=&ref=`)."""
+
+    reads: list[ReadGrant]
+
+
 class AccessGrant(TypedDict):
     """Read-only access to one source of the blueprint (FRAMEWORK §1.5)."""
 

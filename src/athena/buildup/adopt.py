@@ -24,8 +24,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict, cast
 
+from athena import admission, language
 from athena import engine as engine_mod
-from athena import language
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
 from athena.buildup import reading, rules, session
@@ -1060,7 +1060,7 @@ def agree(daemon: Daemon, kept: dict[str, Any]) -> BuildUpSigned:
             "intake": plan["intake"],
             "archetype": plan["archetype"],
             "blueprint": signed["blueprint"],
-            "grants": signed["signature"]["grants"],
+            "grants": admission.grants(signed["signature"]["grants"]),
             "gates": plan["gates"],
             "locks": plan["locks"],
             "develop": plan["develop"],

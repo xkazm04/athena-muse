@@ -21,6 +21,13 @@ class PageOpen(TypedDict):
     changes: str
 
 
+class PageViewName(TypedDict):
+    """A view of the page: its first one, or one that opens over the whole window (never a sidebar)."""
+
+    name: str
+    of: NotRequired[str]  # the kind whose record opens it; without one a place or a day may, or nothing
+
+
 class PagePromise(TypedDict):
     bridge: int
     question: str
@@ -32,6 +39,8 @@ class PagePromise(TypedDict):
     changes: dict[str, list[str]]
     leaves: list[PageLeaves]
     open: list[PageOpen]
+    views: NotRequired[list[PageViewName]]  # the first is what the page opens with; none: it has one view
+    papers: NotRequired[list[str]]  # the sheets and messages the frame shows whole, to print or to copy
 
 
 #: What she is doing. What is SHOWN is `version`, and without one the plain view.

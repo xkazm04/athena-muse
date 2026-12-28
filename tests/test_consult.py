@@ -361,7 +361,8 @@ def test_a_second_press_finds_the_same_asking_and_a_stop_keeps_what_was_said(
     stopped = client.post(f"/consults/{c['id']}/stop").json()
     assert stopped["state"] == "stopped" and by_maker(stopped)["openai"]["state"] == "stopped"
     assert by_maker(stopped)["anthropic"]["state"] == "said"
-    wait_for(lambda: len(daemon.ledger.page(5)["rows"]) == 2)  # the ended call is booked too
+    booked = {"consult:anthropic", "consult:openai"}  # the ended call too; the talk before it has its own row
+    wait_for(lambda: booked <= {r.get("tag") for r in daemon.ledger.page(5)["rows"]})
     assert run.one(daemon, c["id"]) == stopped
 
 

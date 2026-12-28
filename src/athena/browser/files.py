@@ -9,13 +9,16 @@ file. Erasing a project removes its rows and its folder. Phase 1's records adopt
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import mimetypes
 import shutil
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
 from athena.clock import mint, now_iso
+from athena.codes import english
 from athena.contracts import FileItem
 from athena.errors import ApiError
 from athena.store import Store
@@ -23,6 +26,12 @@ from athena.store import Store
 NAME_MAX = 120
 #: Media types a platform's table may not know (Windows' has no .webp), read before it.
 KNOWN_MIME = {".webp": "image/webp", ".avif": "image/avif"}
+
+#: A file's row, and the card that asks about its pictures while it still waits.
+_ROWS = (
+    "SELECT files.*, (SELECT id FROM cards WHERE cards.id = files.ask AND cards.state = 'waiting') AS asking "
+    "FROM files "
+)
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +44,7 @@ def space_dir(data_dir: Path | None, space_id: str) -> Path | None:
 
 def _item(r: object) -> FileItem:
     row = dict(r)  # type: ignore[call-overload]
-    return {
+    item: FileItem = {
         "id": row["id"],
         "space_id": row["space_id"],
         "name": row["name"],
@@ -45,6 +54,16 @@ def _item(r: object) -> FileItem:
         "origin": row["origin"],
         "created": row["created"],
     }
+    if row["reading"]:
+        item["reading"] = row["reading"]
+    if row["unread"]:
+        item["unread_code"] = json.loads(row["unread"])
+        item["unread"] = " ".join(english(p) for p in item["unread_code"])
+    if row["asking"]:
+        item["ask"] = row["asking"]
+    if row["days"]:
+        item["days"] = json.loads(row["days"])
+    return item
 
 
 def hash_of(path: Path) -> str:
@@ -56,7 +75,10 @@ def hash_of(path: Path) -> str:
 
 
 def _clean_name(name: str) -> str:
-    kept = "".join(c if c.isalnum() or c in ".-_ " else "_" for c in name).strip()
+    # a mark that sits on a letter (the shadda of Arabic, a caron as a Mac writes it) belongs to the name
+    whole = unicodedata.normalize("NFC", name)
+    ok = (c if c.isalnum() or c in ".-_ ()" or unicodedata.category(c) == "Mn" else "_" for c in whole)
+    kept = "".join(ok).strip()
     return kept[:NAME_MAX] or "file"
 
 
@@ -103,7 +125,7 @@ class Files:
         else:
             root.mkdir(parents=True, exist_ok=True)
             shutil.move(str(source), target)
-        found = self._store.query("SELECT * FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha))
+        found = self._store.query(_ROWS + "WHERE space_id = ? AND sha256 = ?", (space_id, sha))
         if found:
             return _item(found[0])
         clean = _clean_name(name)
@@ -127,16 +149,14 @@ class Files:
         return item
 
     def get(self, space_id: str, file_id: str) -> FileItem:
-        rows = self._store.query("SELECT * FROM files WHERE id = ? AND space_id = ?", (file_id, space_id))
+        rows = self._store.query(_ROWS + "WHERE id = ? AND space_id = ?", (file_id, space_id))
         if not rows:
             raise ApiError("unknown_ref", "there is no such file in this project")
         return _item(rows[0])
 
     def unshared(self, space_id: str) -> list[FileItem]:
         """The files a shared project has not considered sending yet, in the order kept (ADR 0070)."""
-        rows = self._store.query(
-            "SELECT * FROM files WHERE space_id = ? AND shared IS NULL ORDER BY rowid", (space_id,)
-        )
+        rows = self._store.query(_ROWS + "WHERE space_id = ? AND shared IS NULL ORDER BY rowid", (space_id,))
         return [_item(r) for r in rows]
 
     def considered(self, file_id: str) -> None:
@@ -149,7 +169,7 @@ class Files:
         return root / item["sha256"]
 
     def list(self, space_id: str) -> list[FileItem]:
-        rows = self._store.query("SELECT * FROM files WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
+        rows = self._store.query(_ROWS + "WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
         return [_item(r) for r in rows]
 
     def remove(self, space_id: str, file_id: str) -> FileItem:
@@ -166,8 +186,14 @@ class Files:
         once that is committed; None when there was no such file. `tell`: it was removed here, so
         `on_removed` hears it."""
         with self._store.tx() as db:
+            named = db.execute("SELECT id FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha))
+            ids = [r["id"] for r in named.fetchall()]
             gone = db.execute("DELETE FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha)).rowcount
             if gone and tell and self.on_removed is not None:
                 self.on_removed(space_id, sha)
         root = space_dir(self.data_dir, space_id)
-        return root / sha if gone and root is not None else None
+        if root is None or not gone:
+            return None
+        for file_id in ids:  # what was read of it goes with it (ADR 0139)
+            (root / "read" / f"{file_id}.jsonl").unlink(missing_ok=True)
+        return root / sha

@@ -10,13 +10,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from athena import mcp_views, recall_terms, taint
+from athena import admission, mcp_views, recall_terms, taint
 from athena.browser.actions import Dispatched
 from athena.contracts import SpaceSummary, tool_event
 from athena.memory import CUT, LINE_MAX, line
+from athena.own import sets
 from athena.partner import sight
 from athena.records import actions as records
-from athena.report import compose
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ def act(daemon: Daemon, name: str, args: dict[str, Any], source: Source) -> Disp
     found = sight.named(daemon, args.get("project"))
     if isinstance(found, str):
         return Dispatched(found, refused=True)
-    if sight.closed(daemon, found["id"]) is not None:
+    if admission.may_read(daemon, "", admission.Source("project", found["id"])) is not None:
         return Dispatched(shut(found), refused=True)
     at = args.get("at") or "state"
     if at == "state":
@@ -149,7 +149,7 @@ def _talk(daemon: Daemon, project: SpaceSummary) -> Dispatched:
 
 def _records(daemon: Daemon, project: SpaceSummary) -> Dispatched:
     name = project["name"]
-    if not daemon.records.kinds(project["id"]):
+    if not daemon.records.kinds(project["id"]) and not sets.has(daemon.store, project["id"]):
         return Dispatched(f"{name} keeps no records.", [tool_event("look_into", f"Read {name}'s records")])
     listed = records.act(daemon, project["id"], "record_list", {})
     whose = f"{name}'s records"
@@ -162,10 +162,8 @@ def _records(daemon: Daemon, project: SpaceSummary) -> Dispatched:
 def report_text(daemon: Daemon, space_id: str, chars: int) -> str:
     """A project's report in at most `chars` characters, "" when it has none. The only thing here that reads
     a report: another form of it changes this function and nothing else."""
-    if not mcp_views.keeps_report(daemon, space_id):
-        return ""
-    said = mcp_views.as_text(compose.view(daemon, space_id), daemon.spaces.get(space_id)["name"])
-    return sight.clipped(said, chars, sight.CLOSING)
+    said = mcp_views.inside(daemon, space_id)
+    return sight.clipped(said, chars, sight.CLOSING) if said else ""
 
 
 def _report(daemon: Daemon, project: SpaceSummary) -> Dispatched:

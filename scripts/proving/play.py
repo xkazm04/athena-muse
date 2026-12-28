@@ -33,6 +33,9 @@ ANSWER_S = 900.0
 #: Her page is taken once no model is under way and none has begun for this long.
 QUIET_S = {True: 0.6, False: 4.0}  # by simulated or not
 QUESTIONS_MAX = 24
+#: How she says that she could not take somebody's own words as an answer (buildup/reading.py, read_words):
+#: no fault of the engine, and the person is still there.
+REFUSED = "choose one, or say it again"
 #: The person's keys and choices: none of them reaches a daemon of the proving ground.
 _KEYS = (
     "META_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY ATHENA_ENGINE ATHENA_MODEL META_MODEL META_BASE_URL "
@@ -255,8 +258,15 @@ class Play:
         q = next(q for q in b["plan"]["questions"] if q["id"] == b["current"])
         act: Act = person.answer(q, q["suggest"])
         here = f"{at}/answers/{q['id']}"
+        refused = None
         if act.way == "own":
-            self.d.stream(f"{at}/say", {"question": q["id"], "text": act.text})
+            try:
+                self.d.stream(f"{at}/say", {"question": q["id"], "text": act.text})
+            except EngineFailed as e:
+                if REFUSED not in str(e):
+                    raise
+                refused = str(e)  # their words are gone; they press what she proposes
+                self.d.ask("PUT", here, {"values": q["suggest"]})
         elif act.way == "pick":
             self.d.ask("PUT", here, {"values": act.values})
         elif act.way == "leave":
@@ -266,6 +276,8 @@ class Play:
         if act.text:
             self.state.say(0, act.text, q["ask"] if act.way == "pick" else None)
         acts.append({"question": q["id"], "ask": q["ask"], "way": act.way, "again": act.again})
+        if refused is not None:
+            acts[-1]["refused"] = refused
         self.data["useless"] = person.useless
         self.state.save()
 

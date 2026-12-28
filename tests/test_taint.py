@@ -160,7 +160,7 @@ def test_her_own_memory_and_the_projects_own_changes_leave_a_turn_clean(daemon: 
         ):
             turn.dispatch(daemon, space, ToolCall("c1", name, args), source=source)
         done = remember(daemon, space, source, "the EP has six songs")
-    assert done.card is None and done.result == "Kept."
+    assert done.card is None and done.result.startswith("Kept as [mem_")
     assert [c["action"] for c in waiting(daemon)] == ["add_app", "propose_brief", "forget"]
 
 
@@ -359,6 +359,7 @@ def test_the_lease_of_a_clean_turn_keeps_at_once(daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Studio"})["id"]
     with live() as source:
         lease = daemon.mcp.mint(space, turn_id=source.turn_id)
-        assert mcp.run(daemon, lease, "remember", {"text": FACT})["content"][0]["text"] == "Kept."
+        said = mcp.run(daemon, lease, "remember", {"text": FACT})["content"][0]["text"]
+        assert said.startswith("Kept as [mem_")
     (kept,) = facts(daemon, space)
     assert kept["turn_id"] == source.turn_id and "read" not in kept and waiting(daemon) == []

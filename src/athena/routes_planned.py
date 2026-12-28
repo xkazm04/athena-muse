@@ -52,7 +52,6 @@ PLANNED: dict[str, Planned] = {
     "space_page_take": _kept("W1.9", "taking something away as a file"),
     "space_fill": _kept("W1.7", "filling the page", "GET", "POST"),
     "space_fill_stop": _kept("W1.7", "stopping the filling"),
-    "space_files": _kept("W1.8", "reading a file the person brought", "POST"),
 }
 
 

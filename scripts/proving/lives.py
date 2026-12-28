@@ -3,11 +3,14 @@ the app's own functions, each day on its own date with the nightly sweep after i
 
 What is assumed here, and not measured of anybody: everything told in the project is said once, the opening
 and the rule on the first day and the rest over the next two months; she keeps the rule and every second thing
-as a fact of its own, never in place of an older one; one memory in five belongs to this project (one in ten
-among forty projects), one in twenty is for every project, and one in four is a fact and not an exchange."""
+as a fact of its own, never in place of an older one; the rule holds always where the checkout under test has
+that, which is what `remember` asks of her and `keeps.py` measures; one memory in five belongs to
+this project (one in ten among forty projects), one in twenty is for every project, and one in four is a fact and
+not an exchange."""
 
 from __future__ import annotations
 
+import inspect
 import random
 import re
 from collections.abc import Iterator
@@ -141,6 +144,9 @@ def grow(
     others = [str(daemon.spaces.create({"name": canary["project"]})["id"])]
     others += [str(daemon.spaces.create({"name": f"Project {i}"})["id"]) for i in range(2, projects)]
     life = Life(daemon, own)
+    # an older checkout has no fact that always holds, and must still be measured
+    pins = "always" in inspect.signature(daemon.memory.write_fact).parameters
+    rule = card["rule"]["text"]
 
     days: list[list[tuple[str, str, str, str | None]]] = [
         [] for _ in range(DAYS)
@@ -174,7 +180,8 @@ def grow(
                     daemon.conversation.append(space, "athena", answer, answers=turn["id"])
                     daemon.memory.append_episode(space, f"Person: {asked}\nAthena: {answer}")
                 if fact is not None:
-                    daemon.memory.write_fact(space, fact)
+                    held = {"always": True} if pins and fact == rule and space == own else {}
+                    daemon.memory.write_fact(space, fact, **held)
         daemon.memory.sweep()
     move(today)
     return life

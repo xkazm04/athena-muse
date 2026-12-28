@@ -74,6 +74,8 @@ import {
   type PinsBody,
   type Probe,
   type ProjectsAnswer,
+  type ReadGrants,
+  type ReadKind,
   type RecordItem,
   type RecordKind,
   type RecordList,
@@ -143,6 +145,7 @@ import {
   type ExampleList,
   type ExportBundle,
   type FileList,
+  type FileRead,
   type ForgetSourceBody,
   type ForgottenList,
   type ForgottenRow,
@@ -159,9 +162,12 @@ import {
   type MannerBody,
   type MembersAnswer,
   type MemoryConflicts,
+  type MemoryHoldBody,
   type MemoryMoveBody,
   type MemorySettingsBody,
   type MemoryText,
+  type MemoryUndoBody,
+  type MemoryUndone,
   type OfferAcceptBody,
   type OfferImportBody,
   type OfferItem,
@@ -353,7 +359,7 @@ export const eraseSpace = (id: string) => request<SpaceErased>("DELETE", path(RO
 export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number) =>
   request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
 export const makeCore = (spaceId: string, memId: string) =>
-  request<Pick<MemoryRow, "id" | "kind">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
+  request<Pick<MemoryRow, "id" | "kind" | "always">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
 /** `replaces`: the fact of the same space the new one takes the place of. */
 export const addMemory = (spaceIdOrCore: string, text: string, replaces?: string) =>
@@ -367,6 +373,12 @@ export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =
     path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }),
     { text } satisfies MemoryText,
   );
+/** Pin a fact so that it always holds, or take the pin off (ADR 0137). */
+export const holdMemory = (spaceIdOrCore: string, memId: string, on: boolean) =>
+  request<MemoryRow>("POST", path(ROUTES.memory_always, { id: spaceRef(spaceIdOrCore), mem_id: memId }), { on } satisfies MemoryHoldBody);
+/** Take back what she kept in one press; `was`: the fact it took the place of, which stands again. */
+export const undoMemory = (spaceIdOrCore: string, memId: string, was?: string) =>
+  request<MemoryUndone>("POST", path(ROUTES.memory_undo, { id: spaceRef(spaceIdOrCore), mem_id: memId }), (was ? { was } : {}) satisfies MemoryUndoBody);
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
 /** `withExchange`: the exchange a fact came from goes with it. */
 export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>
@@ -487,8 +499,23 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** What was read of a file (ADR 0139): from `start` on, or the parts around the place `at`. */
+export const fileRead = (id: string, fileId: string, from: { at?: string; start?: number; limit?: number } = {}) =>
+  request<FileRead>("GET", path(ROUTES.space_file_read, { id, file_id: fileId }) + query(from));
+/** Reads a file, or reads again one that could not be read whole. */
+export const readFileAgain = (id: string, fileId: string) =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }));
+/** How a file writes its days with slashes, by the person's word: the day first or the month. */
+export const setFileDays = (id: string, fileId: string, days: "day_first" | "month_first") =>
+  request<FileItem>("POST", path(ROUTES.space_file_read, { id, file_id: fileId }) + query({ days }));
+/** What she may read in this project by a signed card (ADR 0139), and taking one of them back. */
+export const spaceReads = async (id: string) => (await request<ReadGrants>("GET", path(ROUTES.space_reads, { id }))).reads;
+export const takeBackRead = async (id: string, kind: ReadKind, ref: string) =>
+  (await request<ReadGrants>("DELETE", path(ROUTES.space_reads, { id }) + query({ kind, ref }))).reads;
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
+/** Takes a file out of a project, with everything that was made from it. */
+export const leaveFileOut = (id: string, fileId: string) => request<FileItem>("DELETE", path(ROUTES.space_file, { id, file_id: fileId }));
 /** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */
 export const spaceFile = (id: string, fileId: string, signal?: AbortSignal) =>
   requestBlob("GET", path(ROUTES.space_file, { id, file_id: fileId }), undefined, signal);

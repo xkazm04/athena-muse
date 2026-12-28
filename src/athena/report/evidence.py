@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from athena import clock, regions
 from athena.contracts import EVIDENCE_MAX, Evidence, EvidenceItem, RecordItem
 from athena.errors import ApiError
+from athena.own import kinds, words
 from athena.records.kinds import EARLIEST, instant
 from athena.report import compute
 from athena.report.validate import binding as checked_binding
@@ -31,14 +32,36 @@ def _taken(item: RecordItem) -> str:
     return measured if isinstance(measured, str) and measured else item["created"]
 
 
+def _own(daemon: Daemon, space_id: str, figure: str) -> Evidence:
+    """The records behind a figure of the project's own rules, in the order the rule read them, with what each
+    brings where the figure is a sum."""
+    daemon.spaces.get(space_id)
+    rev = regions.rev_of(daemon.store, space_id)
+    held = words.held(daemon, space_id)
+    found = next((f for f in held.figures if f["id"] == figure), None) if held else None
+    if held is None or found is None:
+        raise ApiError("unknown_ref", "there is no such figure in this project")
+    unit = next(f.get("unit") for f in held.own["figures"] if f["key"] == found["key"])
+    refs, parts = found["records"][:EVIDENCE_MAX], found.get("parts", [])
+    items: list[EvidenceItem] = [{"record": r} for r in kinds.items(daemon, space_id, refs)]
+    if len(parts) == len(found["records"]):
+        for item, part in zip(items, parts, strict=False):
+            item["figure"] = part
+            if unit:
+                item["unit"] = unit
+    return {"items": items, "total": len(found["records"]), "region_rev": rev}
+
+
 def evidence(daemon: Daemon, space_id: str, body: Any) -> Evidence:
     """The records `body["binding"]` reads in the project now, newest reading first."""
     from athena.report import compose
 
-    kinds = compose.kinds_of(daemon, space_id)  # unknown project, or one that keeps no records
+    if isinstance(body, dict) and isinstance(body.get("figure"), str):
+        return _own(daemon, space_id, body["figure"])
+    kept = compose.kinds_of(daemon, space_id)  # unknown project, or one that keeps no records
     if not isinstance(body, dict) or "binding" not in body:
         raise ApiError("bad_request", "send the binding of the figure to read its records")
-    binding = checked_binding(body["binding"], kinds)
+    binding = checked_binding(body["binding"], kept)
     now = clock.now()
     rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before the rows are
     matched = compute.matching(daemon.records, space_id, binding, now)

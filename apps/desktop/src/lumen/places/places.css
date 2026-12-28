@@ -669,6 +669,85 @@
   font-weight: 400;
 }
 
+/* what she always holds to, two beside each other where there is room */
+[data-lumen] .lm-pl-always {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+
+/* a fact, and its pin beside it */
+[data-lumen] .lm-pl-fact {
+  position: relative;
+}
+
+[data-lumen] .lm-pl-fact:has(.lm-pl-pin) > .lm-row {
+  padding-inline-end: 46px;
+}
+
+[data-lumen] .lm-pl-pin {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--lm-r-sm);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-pin svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+[data-lumen] .lm-pl-pin:hover {
+  background: var(--lm-hover);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-pin[aria-pressed="true"] {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-pl-pin[aria-pressed="true"] svg {
+  fill: currentcolor;
+}
+
+/* what she kept while she answered, with its way back */
+[data-lumen] .lm-kept {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+  padding-inline: 12px 7px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-kept > div {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-kept small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-kept[data-taken] > div > span bdi {
+  text-decoration: line-through;
+}
+
+[data-lumen] .lm-kept .lm-btn {
+  flex: none;
+}
+
 /* whose a memory is, and who else finds it */
 [data-lumen] .lm-pl-mem .lm-pl-found {
   display: flex;

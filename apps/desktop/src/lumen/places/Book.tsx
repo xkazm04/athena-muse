@@ -24,6 +24,7 @@ import type { PanelDef, StageProps } from "../shell/types";
 import { byPerson, runTurn } from "../shell/turn";
 import { ago, firstLine, stamp, usd, useRead } from "./load";
 import { Fit, Refusal, useDrawn, Whose } from "./parts";
+import { Remembered } from "./Remembered";
 
 /** The months of cost the book reads. */
 export const COST_MONTHS = 6;
@@ -248,7 +249,7 @@ function Page({ x }: { x: Exchange }) {
           <small className="lm-pl-label">{t("places.book.did")}</small>
           <ol className="lm-pl-list">
             {steps.map((p, i) => (
-              <li key={i}>{stepOf(p, label)}</li>
+              <li key={i}>{p.kind === "tool" && p.memory ? <Remembered memory={p.memory} /> : stepOf(p, label)}</li>
             ))}
           </ol>
         </section>
