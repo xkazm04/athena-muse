@@ -16,6 +16,7 @@ import { VoiceSlot } from "../shell/Voice";
 import { threadShows, useAway, useVoice } from "../shell/words";
 import { useReading } from "../voice/readout";
 import { useHomeKind } from "./kind";
+import { talkRead } from "./store";
 
 /** The last of each that was put away, or left behind when home was left: a line for the window, a question and its
  *  reply, and a line she said first. */
@@ -73,6 +74,9 @@ export function useReplyHere(): Here {
 }
 
 export function Reply({ shown }: Pick<Here, "shown">) {
+  // put away or left, it was read: it is no news on Home any more
+  const talked = shown.length > 0;
+  useEffect(() => (talked ? talkRead : undefined), [talked]);
   // Escape puts it away, once the keyboard's owner (shell/keys.ts) has stepped back nothing
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { resetMain, useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { resetShell, useSheet } from "../shell/state";
+import { useHomeKind } from "./kind";
 import { allNews, findsOf, isWrong, momentsOf, newsOf, openPlace, openThing, placesOf, rankOf, thingsOf } from "./model";
 import { aHome, at, cafe, find, flat, mark, NOW, oven, wait } from "./testing/homes";
 
@@ -60,6 +61,14 @@ describe("what is new", () => {
     expect(allNews(news)).toBe(5);
   });
 
+  it("is no answer of hers they have read in their talk, and still all else that belongs to no project", () => {
+    const view = aHome({ done: [mark({ kind: "answered", space_id: "", at: at(12) }), mark({ kind: "found", space_id: "", at: at(11) })], news: { "": 3 } });
+    const news = (looked: Record<string, number>) => [...newsOf(view, momentsOf(view, places, LAST, looked), looked, LAST)];
+    expect(news({ talk: Date.parse(at(13)) })).toEqual([["", 2]]);
+    expect(news({ talk: Date.parse(at(11.5)) })).toEqual([["", 3]]); // she answered once more since
+    expect(momentsOf(view, places, LAST, { talk: Date.parse(at(13)) }).map((m) => m.fresh)).toEqual([false, true]);
+  });
+
   it("counts as the daemon does where they have not been, listed or not, and never the person's own", () => {
     const view = aHome({ done, news: { spc_cafe: 17 } });
     expect([...newsOf(view, momentsOf(view, places, LAST))]).toEqual([["spc_cafe", 17]]);
@@ -103,13 +112,13 @@ describe("the doors", () => {
   const route = () => useMain.getState().route;
   const thing = (over: Parameters<typeof wait>[0]) => thingsOf(aHome({ waits: [wait(over)] }), places)[0]!;
 
-  it("lead to a project where it stands, to a need as it is, and to her own book for what belongs to neither", () => {
+  it("lead to a project where it stands, to a need as it is, and to the talk with her for what belongs to neither", () => {
     openPlace(places.get("spc_cafe")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_cafe", phase: "use" });
     openPlace(places.get("spc_oven")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_oven", phase: null });
     openPlace(null);
-    expect(route()).toEqual({ view: "athena" });
+    expect([route(), useHomeKind.getState().kind]).toEqual([{ view: "home" }, "panels"]);
     const over = placesOf([aProject({ id: "spc_c", phase: "delivered" })], []);
     openPlace(over.get("spc_c")!);
     expect(route()).toEqual({ view: "lumen", id: "spc_c", phase: "develop" });

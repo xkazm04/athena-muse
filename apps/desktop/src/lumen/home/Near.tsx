@@ -15,7 +15,7 @@ import { useSheet } from "../shell/state";
 import { distanceKey } from "./Distance";
 import { emblemSheet } from "./emblems";
 import { useHomeKind } from "./kind";
-import { openPlace, openThing, type Thing } from "./model";
+import { openPlace, openThing, placeName, type Thing } from "./model";
 import { reliefFor } from "./poses";
 import { loadHome } from "./store";
 import type { HomeProps } from "./types";
@@ -142,7 +142,7 @@ export function Near({ view, things, finds, moments, now, w, h, pose, mirror }: 
           <div className="lm-near__do">
             <p className="lm-near__where">
               <button type="button" onClick={() => openPlace(thing.where)}>
-                <bdi>{thing.where?.name ?? t("places.core")}</bdi>
+                <bdi>{placeName(thing.where)}</bdi>
               </button>
               <span>{sinceOf(thing, now)}</span>
             </p>

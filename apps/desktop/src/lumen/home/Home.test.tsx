@@ -22,7 +22,7 @@ import { ask, done, heldRuns, runs, send, text } from "../shell/testing/runs";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { type HomeKind, useHomeKind } from "./kind";
-import { resetHome } from "./store";
+import { resetHome, useHome } from "./store";
 import { aHome, at, cafe, find, flat, homeIs, mark, NOW, oven, shed, wait } from "./testing/homes";
 
 vi.mock("../../lib/api");
@@ -409,13 +409,14 @@ describe("everything", () => {
     expect([inFlat, inCafe]).toEqual(["3 new finds", "2 new"]);
   });
 
-  it("has a row for what belongs to no project, once there is any, and it leads to her own book", async () => {
+  it("has a row for what belongs to no project, once there is any, and it is their talk with her, whole", async () => {
     await home("far", { days: { until: "2026-12-27", spaces: { "": [[2, 5], [9, 1]] } } }, { spaces: [shed] });
-    const core = rows().find((li) => li.querySelector("b")?.textContent === "Core")!;
+    const core = rows().find((li) => li.querySelector("b")?.textContent === "You and Athena")!;
     expect(core.textContent).toContain("Quiet since Friday");
     expect(said()).toBe("1 project and 1 need. Nothing waits for you.");
     await click(within(core).getByRole("button"));
-    expect(route()).toEqual({ view: "athena" });
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
+    expect(screen.getByRole("region", { name: "What you two said, the newest last" })).toBeTruthy();
   });
 
   it("lets those asleep lie at the horizon, with a way to all of them", async () => {
@@ -648,6 +649,25 @@ describe("home as it is", () => {
     await act(async () => {});
     expect(box.value).toBe("");
     expect(screen.queryByRole("list", { name: "Not sent" })).toBeNull();
+  });
+
+  it("tells nobody that an answer is new which they have just read here", async () => {
+    heldRuns();
+    await home("day", { news: {} });
+    const run = await ask("Where were we?", "turn_1");
+    await text(run, "turn_1", "At the flour.");
+    vi.setSystemTime(NOW + 60_000);
+    vi.mocked(api.home).mockResolvedValue(aHome({ done: [mark({ kind: "answered", space_id: "", at: new Date(NOW + 60_000).toISOString(), title: "Where were we?", came: "At the flour.", n: 1 })], news: { "": 1 } }));
+    await done(run, "turn_1");
+    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
+    await waitFor(() => expect(useHome.getState().view!.news).toEqual({ "": 1 }));
+    vi.setSystemTime(NOW + 90_000);
+    await click(button("Hide this reply"));
+    expect(said()).not.toContain("new");
+    expect(document.querySelector("[data-fresh]")).toBeNull();
+    // it stands on the dial as what it was, and leads to the talk
+    await click(screen.getByRole("button", { name: /You and Athena/ }));
+    expect([kind(), route()]).toEqual(["panels", { view: "home" }]);
   });
 
   it("drops what the person drops, and the keyboard goes on in the box", async () => {

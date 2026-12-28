@@ -97,7 +97,7 @@ function LivingHome({ kind }: { kind: Living }) {
     if (!view) return null;
     const places = placesOf(spaces, needs);
     const moments = momentsOf(view, places, seen, looked);
-    return { view, places, things: thingsOf(view, places), finds: findsOf(view, places), moments, news: newsOf(view, moments, looked), now, name, w, h, pose, mirror };
+    return { view, places, things: thingsOf(view, places), finds: findsOf(view, places), moments, news: newsOf(view, moments, looked, seen ?? 0), now, name, w, h, pose, mirror };
   }, [view, spaces, needs, seen, looked, now, name, w, h, pose, mirror]);
 
   const Page = PAGES[shown];
