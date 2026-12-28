@@ -53,3 +53,9 @@ The bottom of the Devices level has one button. It opens a conversation in her w
 ## Apps
 
 A fourth permission, **use the apps this computer offers** (`apps`), lets a paired computer use the programs this one offers in Settings > Devices > Apps this computer offers; a phone never asks for it. A computer paired before it existed is paired again to give it. See [Apps](apps.md) and ADR 0026.
+
+## Work
+
+A computer paired with the grant `work` may have pieces of a swarm done here, and only for a project where that was agreed
+on this computer ([Swarms](swarms.md#work-on-a-paired-computer), ADR NEXT-sw-b). A pairing made before the grant was there
+has to be made again. A phone and a friend's computer never get it.

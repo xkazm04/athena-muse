@@ -408,10 +408,11 @@ Athena's.
     own run in those minutes meets what was written.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
-- `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
-  setup that has to download fails the run. Claude Code on
-  Windows has no command sandbox and is refused with that reason. **This path has never been run**: its
-  first run may set up Windows accounts and firewall rules.
+- `sandbox` runs Codex on Windows in the sandbox that swarms use ([Swarms](swarms.md#the-sandbox-and-one-contained-try),
+  ADR NEXT-sw-c): it writes in its copy only, and Athena's data, the person's documents and sign-ins, their other
+  projects, other programs of this computer and the internet are closed. The setup has the network, the agent and
+  the checks do not. What is still readable stands there too. Before a run a probe asks for what must be refused, and
+  nothing starts when one answer is wrong. Claude Code has no command sandbox on Windows and is refused with that reason.
 - Every run says whether it was sandboxed, on its report and on the merge card.
 
 ## Settings
@@ -453,7 +454,8 @@ included (git keeps only those it does not ignore); the card names every file it
 declined one's does.
 
 **ADR NEXT-d: unsandboxed first, labelled, and behind a consent.** Development starts without a sandbox
-(the owner's call, until the sandbox path is measured). No run starts while `containment` is `none` and
+(the owner's call, until the sandbox path is measured; it was on 28 December 2026, and whether contained becomes the
+default is the owner's to say). No run starts while `containment` is `none` and
 `unsandboxed_agreed` is false. Claude Code runs headless with `--permission-mode acceptEdits`,
 `--permission-prompts none`, its own settings file and no `--setting-sources`, so the person's hooks, MCP
 servers, plugins and auto memory have no part. Codex runs `exec --json` with `--ignore-user-config`, its

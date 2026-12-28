@@ -1,0 +1,178 @@
+# Swarms: several agents on one goal
+
+Built 28 December 2026. The person signs one plan; several contained agents work on its pieces at once, here and on
+paired computers; Athena judges, joins and replans within what was signed; the person gets chapters to sign one by one.
+Why it is so, and what was turned down: [the design](../concepts/swarms/README.md), ADRs
+[NEXT-sw-a](../adr/NEXT-sw-a-one-signed-plan-many-agents-chapters-at-the-end.md),
+[NEXT-sw-b](../adr/NEXT-sw-b-a-paired-computer-works-only-where-it-agreed.md) and
+[NEXT-sw-c](../adr/NEXT-sw-c-agents-work-in-a-sandbox-that-is-asked-first.md).
+
+Only Codex on a ChatGPT plan builds, and only on Windows, in its sandbox. Where that cannot run no swarm starts and the
+window says why.
+
+## The plan and what becomes of it
+
+What happens is decided in `athena.swarm` ([ADR NEXT-sw-a](../adr/NEXT-sw-a-one-signed-plan-many-agents-chapters-at-the-end.md)).
+
+**The plan.** From a goal of the roadmap, one call of the project's engine without tools drafts pieces, areas, an
+order, two to six chapters and the way one test file is run. A file of the repository that the goal names is
+read with it (three at most), so a goal too large for a line stands in a document. Rules check it: areas inside the repository, no
+circle, tests before every build. What breaks a rule goes back once. A scripted engine drafts by rule and says
+Simulated; such a plan cannot be signed. The person changes the plan until they sign it, or drops it (`stop`
+with `hand_over` false). Each change raises `rev`, and the signature names the `rev` that was read.
+
+**What must hold at the signature.** The project is trusted and open to agents that build, the goal is still
+free, no run and no other swarm works, this computer can contain an agent, the engine can read, every rule of the
+plan holds, and `test_with` holds a command with `{files}`. An agent names files, never commands.
+
+**Limits.** Agents at once, tokens, minutes awake and tries. The tries are for the whole swarm: from one for each
+agent the plan names, up to that number times `swarm_tries`. Before a start its share of tokens is set aside:
+`swarm_try_tokens` at first, then the mean of this swarm's tries. The plan's own use is read before each start,
+against `limit_stop_pct`. A limit stops new starts; a try that works may end.
+
+**What an agent is told.** Its own piece, the person's goal, the tests it must pass or, for one that writes tests, the
+piece they are for with its words and files. Nothing of what other agents said. The reader gets the same, and of tests
+the whole file. The first real swarm showed why: tests and build had chosen different names and nothing could pass.
+
+**What goes in.** A piece starts when the ones it follows are in and no agent works where it may write. What comes
+back is judged without the agent's words: is every file in its area (one that nobody holds widens it), are the
+tests as they were written, do they pass on the joined tree, and what does a reader say who sees the goal and the
+change. Tests of a piece must load and fail first. Of several good attempts a reader picks one, shown in an order
+by chance.
+
+**Her freedom.** After `swarm_tries` tries she may split a piece, leave it out, add one, or have its tests written
+anew by another try; each is a decision in the report, with before and after for tests. Otherwise she asks, with
+three answers: try again, leave it out, hand over what is in. She thinks once about a piece, then she asks.
+
+**The end.** The joined work is laid out in chapters: ordinary finished runs, each on the one before, each with its
+own card. The full checks run on each; what fails gets a mending piece, at most two for a chapter. Chapters that
+do not stand alone become one with the next. Stop hands over what is in, or drops it.
+
+**In the way.** An app that closes, a computer that sleeps or an agent that falls silent loses the try, never the
+swarm. Where nothing can work, the swarm says why and tries again by itself.
+
+| Route | |
+|---|---|
+| `GET`, `POST /spaces/{id}/swarms` | the swarms of a project; a plan for `{goal}` |
+| `POST /swarms/{id}` | change the plan before the signature |
+| `POST /swarms/{id}/sign` | `{rev}` |
+| `POST /swarms/{id}/stop` | `{hand_over}`; before the signature only `false` |
+| `POST /swarms/{id}/answer` | `{question, option}` |
+
+Only the window reaches these. No tool, MCP call or paired computer does.
+
+**Tests.** `tests/test_swarm_orders.py` walks the orders of ends, losses, stops, restarts and crashes and plays swarms
+by chance: `ATHENA_ORDERS_DEPTH` walks deeper, `ATHENA_SWARMS=150` plays more, `ATHENA_SWARM_SEED` plays one again.
+`tests/test_swarm_git.py` goes from the goal to signed chapters in a real repository. The agents and the model in
+them are stand-ins.
+
+## The sandbox, and one contained try
+
+Code: `src/athena/runs/box.py` (the sandbox), `src/athena/swarm/here.py` (this computer's hands and her
+instrument), `src/athena/swarm/brief.py` (what an agent is told). Decision: ADR NEXT-sw-c.
+
+**One try.** An order becomes a working copy in a place of its own (`<data>/box/01` to `60`), on no branch, at
+the commit it builds on. The roadmap's setup runs, then a contained Codex works. Its test files are put back
+as the order's base has them, Athena commits what is left as one commit on that base, and the order's tests run
+in a new contained process without network. The copy is then deleted; the commit stays. What came of it is kept
+14 days under the project's folder (`swarm/<order>.json`), so a conductor that was cut off hears it later. What it
+used goes to the ledger as a run's does.
+
+- A *yardstick* must write a test file, and its tests must fail before anything is built. Whether they fail
+  for the right reason is for the reviewer.
+- An agent that changes `pyproject.toml` cannot run `uv run` itself afterwards (its build tool is not in
+  its own cache); her check can.
+- With more than one signed way to run tests, a try is not checked here: which way fits is the conductor's.
+- An order given twice starts once; one that has ended answers with its outcome again.
+- Nothing starts beyond `swarm_workers`, or while the computer's own gate says there is no room.
+- A stop ends the agent and everything it started. After a crash, the next start deletes the copies.
+
+**What an agent can reach.** Writing: its copy, a temp folder of its own, and the package store during setup.
+Refused: Athena's data, the person's checkout, documents, sign-ins, keys, browsers and mail, other projects, other
+programs of this computer, and the internet. The probe asks for these before anything starts and refuses the work when one answer
+is wrong.
+
+Still readable: programs and system files, the shared git folder (its settings too), `.gitconfig`, the person's part of the registry,
+other drives, and the parts of AppData that `CLOSED` does not name.
+
+**The network** is open only during setup, on a commit of the person's own branch. Other programs of this
+computer can be reached then too: Codex gives the two together. An agent's commit is set up without the network and
+with the store closed for writing, so a new package has to be in the person's version first. When that setup fails, it is given a copy
+of the stored packages and tried once more: a changed `pyproject.toml` needs that.
+
+uv looks for settings in every folder above a project and gives up at one the sandbox closed, so each place holds an
+empty `uv.toml`. Node cannot start where a folder above the copy is closed as a whole, which happens when Athena's data
+folder lies in a folder with more than 200 things in it, like `Temp`.
+
+Measured on this repository in the sandbox (Windows 11 ARM, 28 December 2026): `uv sync` 5 to 9 s and
+`pnpm install` 7.5 s with network, 4.7 s and 5.2 s from the store. Cargo, Go and Yarn have settings but were not run.
+
+## Work on a paired computer
+
+Decision: [ADR NEXT-sw-b](../adr/NEXT-sw-b-a-paired-computer-works-only-where-it-agreed.md).
+
+A second computer of the same person can work on pieces of a swarm. It needs three things:
+
+- **The same repository**, adopted there as a project of its own. Two copies are the same when their main line
+  began with the same commit; the folder's name and its remote do not count.
+- **The grant `work`** from pairing. A pairing made before has none: the window says so, and pairing again gives
+  it. A phone never gets it, and a friend's computer cannot have it.
+- **A yes on that computer**, in its own window, for that project: which paired computers may send work and how many
+  agents they may have (`GET|POST /spaces/{id}/helping`). While no agent can be contained there, the yes is
+  refused, and so is work.
+
+Taking the yes back, revoking the device, pairing it again without `work`, closing the project and erasing it each stop
+the work there at once.
+
+### What travels
+
+`src/athena/peer/work.py` serves four calls on the peer listener, all behind `work`:
+
+| Call | What it does |
+| --- | --- |
+| `GET /peer/work` | the projects it would work on for the asking computer: first commit, free places, commits it has |
+| `POST /peer/work` | one order: a line of JSON, then a git bundle with the commits it lacks |
+| `GET /peer/work/{job}` | where it stands |
+| `GET /peer/work/{job}/result`, `POST /peer/work/{job}/stop` | the bundle with the one commit; the end of it |
+
+An order holds words, names of files and commits, never a command: one with any other field is refused. The helper runs
+its own roadmap's setup, and its own checks made to run single test files (`swarm/by_file.py`: pytest, unittest,
+`node --test`, vitest, jest, and an npm or pnpm test script that is one of these). With none of them it takes no work.
+
+A bundle is read from the file into a bare repository beside the person's (`swarm/bundle.py`). It must hold one ref, at
+the commit that was named, and pass git's own check of every object. Only that commit then goes into the person's
+repository. While the work lasts `refs/athena/work/help_…` holds it; branches, settings and hooks are not touched. What
+comes back is read the same way and must be one commit on the order's base.
+
+### When a computer goes away
+
+`swarm/away.py` asks every 3 seconds. A computer that is not reached is not one that refused: it is asked again, and the
+order is sent again only when it says that it knows of none. After `swarm_lost_minutes` without a word the try is
+`lost`; it is then asked once a minute for a day, and a result that comes late is brought here and told to the
+conductor. An answer waits on the helper until it was fetched, or 24 hours. Both sides write down what they gave and
+took (`swarm_jobs`), so a restart of either finds it again.
+
+### Tests
+
+`tests/work_kit.py` starts two whole Athenas over real sockets on loopback, each with a copy of one repository; only the
+agent and its sandbox are stood in for. `tests/test_work_away.py` has the ways it goes and the ways it is refused,
+`tests/test_work_grant.py` who may ask at all. Not tried: two real computers over the private network, and a real agent on
+the other one.
+
+## In the window
+
+Everything stands in the work view of an open project (`apps/desktop/src/lumen/openwork/`), from the parts that were there.
+
+- **On a goal.** A queued goal has "Give it to a swarm" beside "Run now". While no swarm can take it, the reason stands there and no button does; when the swarms could not be read, it says that this is not known. A goal with a swarm has "Open its swarm".
+- **Above the runs** one line says where the swarm that goes stands, and opens it.
+- **The plan.** Chapters with their pieces: what counts as done, which files it may change, what it waits for. A piece can be reworded or taken out; what waited for it then waits for what that one waited for. Beside it stand the four limits, each with its range, the command a test file is run with, and the paired computers, each with why it cannot help. All of it is read whole on the trusted frame and signed there by a hold. The plan is read again at that moment: if it changed since, it is not signed and is shown again.
+- **While it works.** One sentence says where it stands. The tokens are shown as used, held for the tries that work now, and allowed; then the time, the tries and how many agents work at once, on which computer. Each piece has its tries folded under it, with the computer, the checks, the end of what a failed command printed, and the reviewer's remarks, set apart as the reviewer's words. Her decisions stand in order, each with its why. A question has its options as buttons. Stop asks once whether what is in is handed over.
+- **Handed over.** Each chapter leads to the card of its own run, or to the project's memory for findings. What was dropped is listed with its reason, and the use is given in total and for each accepted piece; tests are not counted as accepted pieces, their use is.
+- **Helping.** In How she works, opened, a person ticks which paired computers may have this one work on the project, and says how many agents may work for them. In Settings, Devices, a computer that may send work has a line with the projects where that was agreed.
+
+What could not be read is never shown as none: the swarms, the runs a chapter leads to, the ranges of the limits, the computers and each project's agreement say so in their own place, with a way to try again where the read is theirs.
+
+The window reads the swarms again whenever the project changes, and every five seconds while one drafts, works, asks or finishes, because tokens and minutes move without an event.
+
+**Verified** with fixtures in the contract's shape (`openwork/swarm.fixtures.ts`), checked against the Python contract field by field; no agent and no model ran.
+
