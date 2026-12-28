@@ -18,7 +18,7 @@ export const TOPICS = {
   reach: ["own", "web", "folder"],
   work: ["portfolio", "night", "runs", "schedules", "pages", "pictures", "lab", "roadmap", "new"],
   look: ["own"],
-  keeps: ["own", "memory"],
+  keeps: ["own", "memory", "version"],
 } as const satisfies Record<Group, readonly string[]>;
 export type Topic = (typeof TOPICS)[Group][number];
 
@@ -36,6 +36,7 @@ export const GROUP_OF: Record<Item, Group> = {
   lab: "work",
   look: "look",
   data: "keeps",
+  version: "keeps",
 };
 
 /** Items that have a page of their own now: Settings leads there and repeats nothing of it. */
@@ -71,6 +72,7 @@ const PLACED: { [G in Group]?: { [T in (typeof TOPICS)[G][number]]?: readonly st
   },
   keeps: {
     memory: ["need_keep_days", "projects_max", "partner_focus_minutes", "partner_projects_shown", "partner_look_chars", "partner_history_turns", "partner_history_chars", "history_days"],
+    version: ["update_check", "update_check_hours"],
   },
 };
 

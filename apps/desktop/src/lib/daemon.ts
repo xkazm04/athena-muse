@@ -30,8 +30,8 @@ export class DaemonError extends Error {
 export const UNREACHABLE = "Athena's background service is not reachable";
 
 /** Why the shell has no service to hand over (src-tauri `Refusal`), other than one that is coming back. */
-export type ServiceWhy = "folder" | "spawn" | "exited" | "stopped" | "stuck";
-const WHYS: readonly string[] = ["folder", "spawn", "exited", "stopped", "stuck"];
+export type ServiceWhy = "folder" | "runtime" | "spawn" | "exited" | "stopped" | "stuck";
+const WHYS: readonly string[] = ["folder", "runtime", "spawn", "exited", "stopped", "stuck"];
 
 /** The service is down until the person tries again. The window words `why`, or `code` when the service said
  *  itself why it does not open this data; `words` are its own last lines, shown as they are. */

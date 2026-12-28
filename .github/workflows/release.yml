@@ -1,0 +1,115 @@
+# Windows installers, built and tried on GitHub's x64 and ARM64 machines (docs/features/packaging.md).
+#
+# A tag `vX.Y.Z` ends in a DRAFT release. A person reads it and publishes it; nothing here does.
+# A branch `release-trial/<anything>` does the same work for a draft named after its commit.
+#
+# The installers go from the machine that made them straight into the draft, which only those who may write to the
+# repository can see. A workflow artifact of a public repository is open to everybody with an account.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["release-trial/**"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DRAFT: ${{ github.ref_type == 'tag' && github.ref_name || format('trial-{0}', github.sha) }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is the version the code declares
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
+      - name: An empty draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          sed "s/{version}/$version/g" scripts/release/NOTES.md > notes.md
+          # what is published already is never written to again
+          if state=$(gh release view "$DRAFT" --json isDraft --jq .isDraft 2>/dev/null); then
+            test "$state" = true
+          else
+            gh release create "$DRAFT" --draft --target "$GITHUB_SHA" --title "Athena $version" --notes-file notes.md
+          fi
+
+  build:
+    needs: draft
+    strategy:
+      fail-fast: false # one machine's trouble says nothing about the other
+      matrix:
+        include:
+          - { arch: x64, os: windows-latest }
+          - { arch: arm64, os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: write # for the last step alone: no other one is given the token
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.1
+          enable-cache: false
+      - name: What the build needs
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv sync --frozen
+      - name: Build
+        run: node scripts/release/build.mjs --arch ${{ matrix.arch }}
+      - name: Install, start, install over it, remove
+        run: |
+          $setup = @(Get-ChildItem runs/release -Recurse -Filter "Athena-*-windows-${{ matrix.arch }}-setup.exe")
+          if ($setup.Count -ne 1) { throw "expected one installer, found $($setup.Count)" }
+          node scripts/release/accept.mjs $setup[0].FullName --browser --as-administrator
+      - name: Into the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $setup = Get-ChildItem runs/release -Recurse -Filter "Athena-*-windows-${{ matrix.arch }}-setup.exe"
+          gh release upload $env:DRAFT $setup.FullName --clobber
+
+  sums:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Both are there, and their sums beside them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$DRAFT" --pattern 'Athena-*-setup.exe'
+          test "$(ls Athena-*-windows-x64-setup.exe Athena-*-windows-arm64-setup.exe | wc -l)" = 2
+          sha256sum Athena-*-setup.exe | tee SHA256SUMS.txt
+          gh release upload "$DRAFT" SHA256SUMS.txt --clobber

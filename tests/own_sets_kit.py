@@ -120,7 +120,14 @@ def _condition(r: random.Random, kind: str, today: str) -> dict[str, Any]:
         "turn": ["day", "place.opens", "place.often"],
     }
     beats = {"visit": ["often", "free", "where.often"], "turn": ["place.often"], "place": ["often"]}
-    any_day = r.choice(dated.get(kind, ["opens", "often"]))
+    days = dated.get(kind, ["opens", "often"])
+    any_day = r.choice(days)
+    # the first filled of two of one type: a day moved, else the day it was; a price, else the hours
+    either = {
+        "place": ["name", "name"],
+        "visit": r.choice([["set", "done"], ["done", "set", "where.opens"], ["end", "set"]]),
+        "turn": r.choice([["day", "place.opens"], ["place.opens", "day"]]),
+    }[kind]
     fields = {
         "place": ["name", "road"],
         "visit": ["who", "where", "also", "at", "costs", "away", "where.road", "key"],
@@ -134,6 +141,20 @@ def _condition(r: random.Random, kind: str, today: str) -> dict[str, Any]:
         lambda: {"field": any_day, "on": r.choice(["free_days", "fridays"])},
         lambda: {"field": r.choice([*fields, any_day]), "filled": r.random() < 0.5},
         lambda: {"field": numbers, r.choice(["over", "under"]): r.choice([0, 2, 2.5, 40])},
+        lambda: {
+            "field": numbers,
+            r.choice(["over", "under"]): {"value": r.choice(["limit", "untold", "paid"])},
+        },
+        lambda: {"field": any_day, r.choice(["before", "after"]): {"field": r.choice(days)}},
+        lambda: {
+            "field": either if kind != "place" else "opens",
+            r.choice(["before", "after"]): r.choice(
+                [day(), {"field": either if kind != "place" else "often"}]
+            ),
+        },
+        lambda: {"field": either, **r.choice([{"filled": True}, {"filled": False}, {"is": "Bo"}])},
+        lambda: {"field": either if kind != "place" else "opens", "within_days": r.choice([1, 7, -7])},
+        lambda: {"field": either if kind != "place" else "opens", "on": "free_days"},
         lambda: {
             "field": r.choice(fields),
             r.choice(["is", "is_not"]): r.choice(
@@ -212,7 +233,15 @@ def _rule(r: random.Random, today: str, named: list[str], depth: int = 0) -> Any
 BROKEN: tuple[Any, ...] = (
     {"count": "nobody"},
     {"sum": "turn", "of": ["hour"]},
-    {"count": "turn", "where": [{"field": "hours", "over": {"value": "limit"}}]},
+    {"count": "turn", "where": [{"field": "hours", "over": {"value": "end"}}]},
+    {"count": "turn", "where": [{"field": "hours", "over": {"value": "nothing"}}]},
+    {"count": "turn", "where": [{"field": "day", "within_days": {"value": "limit"}}]},
+    {"count": "turn", "where": [{"field": "day", "after": {"field": "hours"}}]},
+    {"count": "turn", "where": [{"field": "who", "before": {"field": "day"}}]},
+    {"count": "turn", "where": [{"field": "day", "after": {"field": "nothing"}}]},
+    {"count": "turn", "where": [{"field": ["day", "who"], "filled": True}]},
+    {"count": "turn", "where": [{"field": ["day"], "before": "today"}]},
+    {"count": "visit", "where": [{"field": ["often", "free"], "before": "today"}]},
     {"count": "turn", "where": {"field": "hours", "over": 1}},
     {"count": "turn", "where": [{"field": "day", "before": "soon"}]},
     {"count": "turn", "where": [{"field": "day"}]},
@@ -351,6 +380,7 @@ def made(seed: int) -> dict[str, Any]:
                     [{"by": "state", "first": ["yes", "no"]}, {"by": "price", "down": True}],
                     [{"by": "state"}, "day"],
                     ["place.name", "hours"],
+                    [{"by": ["place.opens", "day"]}, {"by": ["who", "place.name"], "down": True}],
                     "who",
                 ]
             ),

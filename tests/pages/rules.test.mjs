@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import "../../src/athena/pages/frame/rules.js";
-const { beat, days, figures, losses, next, ofRow, passed, shown, stands, worded } = globalThis.athenaRules;
+const { beat, days, figures, losses, next, ofRow, passed, shown, stands, unsure, worded } = globalThis.athenaRules;
 const MON = "2027-01-11"; // a Monday
 const F = { key: "often", type: "rhythm", last: "seen", next: "fixed", until: "end", paused: "away" };
 const r = (often, more = {}) => ({ kind: "patient", key: "x", often, ...more });
@@ -313,11 +313,23 @@ test("a row of the wire is read by the day of its last change, not by where it c
   assert.deepEqual(ofRow(row), { kind: "exam", key: "law", left: 60, assumed: true, source: { from: "file", day: MON, turn: 7 }, was: [{ day: "2027-01-04", turn: 1, fields: { left: 80 } }] });
   assert.equal(ofRow({ kind: "value", key: "rate", fields: { value: 20 }, source: { origin: "you", day: MON }, changed: MON, turn: 1 }).value, 20);
 });
+test("what leans on a value nobody has told is not known, and never none", () => {
+  const own = { kinds: [{ key: "job", title: "what", fields: [{ key: "what", type: "words" }, { key: "hours", type: "number" }, { key: "due", type: "day" }] }], values: [{ key: "most", label: "Most hours", type: "number" }, { key: "end", label: "The end", type: "day" }],
+    lists: [{ key: "long", kind: "job", where: [{ field: "hours", over: { value: "most" } }] }],
+    figures: [["over", { count: "job", where: [{ field: "hours", over: { value: "most" } }] }], ["late", { count: "job", where: [{ any: [{ field: "due", after: { value: "end" } }] }] }], ["left", { minus: [5, "over"] }], ["all", { count: "job" }]].map(([key, rule]) => ({ key, rule })) };
+  const jobs = [{ kind: "job", key: "a", what: "A", hours: 5, due: "2027-02-01" }], told = (key, value) => ({ kind: "value", key, value }), said = (more) => { const f = figures(own, [...jobs, ...more], MON); return ["over", "late", "left", "all"].map((k) => f.get(k).value); };
+  assert.deepEqual(said([]), [undefined, undefined, undefined, 1]);
+  assert.deepEqual(said([told("most", "")]), [undefined, undefined, undefined, 1]);
+  assert.deepEqual(said([told("most", 0), told("end", "2027-01-31")]), [1, 1, 4, 1]); // nought that was told is a limit
+  assert.equal(figures(own, jobs, MON).get("late").why, "The end is not told yet");
+  assert.deepEqual([shown(own, jobs, MON, "long"), unsure(own, jobs, MON, "long"), unsure(own, [...jobs, told("most", 4)], MON, "long")], [[], "Most hours is not told yet", undefined]);
+});
 test("a rule that cannot be read is found before there is a record, and says why", () => {
   const why = (rule, more = {}) => figures({ ...help, ...more, figures: [{ key: "n", rule }] }, [], MON).get("n").error;
   const where = (w) => why({ count: "turn", where: [w] });
   assert.match(where({ field: "says", is: true }), /no field "says"/);
-  assert.match(where({ field: "day", over: { value: "limit" } }), /"over" takes a number/);
+  assert.match(where({ field: "day", over: { value: "limit" } }), /no value "limit"/);
+  assert.match(where({ field: "day", over: "many" }), /"over" takes a number/);
   assert.match(where({ field: "day", before: "soon" }), /"before" takes a day/);
   assert.match(where({ field: "day", before: { value: "end" } }), /no value "end"/);
   assert.match(where({ field: "yes" }), /unknown condition/);

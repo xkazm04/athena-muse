@@ -2642,6 +2642,10 @@
     "en": "Your next step made this unnecessary.",
     "slots": []
   },
+  "lab.part_gone": {
+    "en": "That part of what she would change is not waiting any more.",
+    "slots": []
+  },
   "lab.pictures.full": {
     "en": {
       "one": "This design has had the one picture you allow. The limit is in Settings.",
@@ -2943,6 +2947,24 @@
       "files"
     ]
   },
+  "own.act.old": {
+    "en": "The page has changed meanwhile. Open it again.",
+    "slots": []
+  },
+  "own.act.promise": {
+    "en": "The page may not change this.",
+    "slots": []
+  },
+  "own.act.sure": {
+    "en": "“{name}” keeps somebody safe. It is changed once you say you are sure.",
+    "slots": [
+      "name"
+    ]
+  },
+  "own.act.taken": {
+    "en": "There was one of that name already. Undo brings it back.",
+    "slots": []
+  },
   "own.careful": {
     "en": "“{name}” keeps somebody safe, so only the person changes it.",
     "slots": [
@@ -2975,6 +2997,20 @@
       "name"
     ]
   },
+  "own.undo.after": {
+    "en": "Something changed the same after it. Take that back first.",
+    "slots": []
+  },
+  "own.undo.gone": {
+    "en": "That can no longer be taken back.",
+    "slots": []
+  },
+  "own.undo.later": {
+    "en": "“{words}” came after it and changed the same. Take that back first.",
+    "slots": [
+      "words"
+    ]
+  },
   "own.why.day": {
     "en": "It has no day yet.",
     "slots": []
@@ -3002,6 +3038,12 @@
   "own.why.untold": {
     "en": "Nobody has said it yet.",
     "slots": []
+  },
+  "own.why.untold_of": {
+    "en": "{what}: nobody has said it yet.",
+    "slots": [
+      "what"
+    ]
   },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
@@ -3124,6 +3166,10 @@
       "n",
       "name"
     ]
+  },
+  "people.unopened": {
+    "en": "Sharing is off: the key others know this Athena by is here, but it opens only on the computer and in the account it was made in. It was kept as it is, and no new one was made.",
+    "slots": []
   },
   "pictures.generate.failed": {
     "en": "The picture was not drawn: {why}",

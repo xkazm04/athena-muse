@@ -130,7 +130,7 @@ class OwnFigure(TypedDict):
 
 
 class OwnOrder(TypedDict):
-    by: str  # a field or a path
+    by: str | list[str]  # a field or a path; of several the first that is filled
     down: NotRequired[Literal[True]]
     first: NotRequired[list[str | bool]]  # these before the others, in this order; true of a yes_no
 

@@ -67,7 +67,10 @@ class Usage:
         self._events.publish({"type": "usage"})
 
     async def watch(self, daemon: Daemon) -> None:
+        from athena import updates  # it reads the daemon, which is built with this part
+
         while True:
-            with contextlib.suppress(Exception):
-                await asyncio.to_thread(self.round, daemon)
+            for part in (self.round, updates.poll):  # the second: is a newer Athena out (ADR 0184)
+                with contextlib.suppress(Exception):
+                    await asyncio.to_thread(part, daemon)
             await asyncio.sleep(TICK_S)

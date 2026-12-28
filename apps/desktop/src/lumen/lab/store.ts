@@ -5,18 +5,22 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { AppEvent, Lab, LabAsk, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
+import type { AppEvent, ChangeWay, Lab, LabAsk, LabChange, LabMoved, LabOption, LabRound, LabSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundMade, useGround } from "./ground";
+import { answered, type Offered } from "./offers";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
 export type Move =
   | { kind: "answer"; ask: string; option?: string }
   | { kind: "keep"; ids: readonly string[]; keep: boolean }
   | { kind: "idea"; id: string; take: boolean }
+  | { kind: "hand" }
+  | { kind: "offer" }
   | { kind: "undo" };
 
 /** The person's own words on their way to her. */
@@ -56,6 +60,8 @@ interface LabState {
    *  while they may be reading the next question. */
   found: (LabRound & { came: number }) | null;
   saying: Saying | null;
+  /** The offer they are answering, part by part, until their next step of another kind. */
+  offered: Offered | null;
   /** A question's own box: what stands in it, kept while it or the panel is closed. */
   own: { ask: string; text: string; open: boolean } | null;
   /** What stands in the boxes of other questions, by question. */
@@ -64,6 +70,10 @@ interface LabState {
   unsaid: (Saying & { why: string }) | null;
   /** The person stopped her: nothing starts until they do something. */
   resting: boolean;
+  /** Their newest step as the design was opened: what is as old as that is not taken back without a question. */
+  entered: number;
+  /** The step they are being asked about before it is taken back. */
+  older: number | null;
 }
 
 /** How the person left each design's panel, open or small, while the window is open. */
@@ -71,9 +81,13 @@ export const panels = new Map<string, boolean>();
 /** The questions whose pictures have stood large once by themselves. */
 export const looked = new Set<string>();
 
-const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, own: null, unsaid: null, resting: false };
+const NONE: LabState = { id: null, lab: null, problem: "", ask: null, swapped: false, behind: [], came: 0, aside: {}, move: null, refused: "", told: null, found: null, saying: null, offered: null, own: null, unsaid: null, resting: false, entered: 0, older: null };
 
 export const useLab = create<LabState>()(() => ({ ...NONE }));
+
+/** Where the person was in a lab when they left it: the question they read, and what they had written and not
+ *  sent, or what was not taken. It stands there again when they come back, while the window is open. */
+const unsent = new Map<string, Partial<Pick<LabState, "ask" | "behind" | "own" | "aside" | "unsaid">>>();
 
 /** Grows with every lab opened or left: what comes late for another one is dropped. */
 let opened = 0;
@@ -101,12 +115,14 @@ function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Par
   shown = at;
   const stays = !on && askOf(lab, s.ask) !== null;
   const waits = s.behind.filter((id) => id !== s.ask && askOf(lab, id));
-  // what the person waits for: a question they asked for, or the one that settles a clash of their own making
+  // what the person waits for: the question that the step they took back had answered, one they asked for, or
+  // the one that settles a clash of their own making
   const had = made?.before ?? s.lab;
   const told = made ?? s.told;
-  const own = lab.asks.find((a) => !(had && askOf(had, a.id)) && (a.asked_for || (told && opens(told, lab, a))));
+  const again = made?.round.source === "undo" && made.before.last?.ask ? lab.asks.find((a) => a.ask === made.before.last!.ask) : undefined;
+  const own = again ?? lab.asks.find((a) => !(had && askOf(had, a.id)) && (a.asked_for || (told && opens(told, lab, a))));
   const now = { lab, problem: "" };
-  if (own && own.id !== s.ask && stays && writes(s) && !(made && opens(made, lab, own))) return { ...now, behind: [own.id, ...waits] };
+  if (own && own.id !== s.ask && stays && writes(s) && !again && !(made && opens(made, lab, own))) return { ...now, behind: [own.id, ...waits] };
   if (stays && (!own || own.id === s.ask)) return { ...now, behind: waits };
   const next = own?.id ?? waits[0] ?? lab.asks[0]?.id ?? null;
   return {
@@ -121,8 +137,16 @@ function drawn(s: LabState, lab: Lab, at: number, on: boolean, made?: Told): Par
 /** What the answer to the person's own move changes: only what it did to the question on show is said. */
 const moved = (s: LabState, lab: Lab, on: boolean, made: Told): Partial<LabState> => ({ swapped: false, ...drawn({ ...s, swapped: false }, lab, ++asked, on, made) });
 
-/** Whether the question on show leaves by what the person is doing now. */
-const leaving = (s: LabState): boolean => s.move?.kind === "undo" || (s.move?.kind === "answer" && s.move.ask === s.ask) || (s.saying?.ask !== undefined && s.saying.ask === s.ask);
+/** The places of things go with the step: what made way for a round goes back when it is taken back. */
+function placed(round: LabRound, before: Lab, lab: Lab): void {
+  if (round.source === "undo") roundBack(before.last?.n ?? 0, round.n);
+  else if (round.source === "again") roundAgain(lab.last?.n ?? 0);
+  else roundMade();
+}
+
+/** Whether the question on show leaves by what the person is doing now: `lab` is what came of it. A step back
+ *  or forward takes it along only when it is gone with that step. */
+const leaving = (s: LabState, lab: Lab): boolean => (s.move?.kind === "undo" && askOf(lab, s.ask) === null) || (s.move?.kind === "answer" && s.move.ask === s.ask) || (s.saying?.ask !== undefined && s.saying.ask === s.ask);
 
 let reading: Promise<void> | null = null;
 let again = false;
@@ -141,7 +165,7 @@ function read(): Promise<void> {
         const lab = await api.lab(id);
         if (turn !== opened) continue;
         const { lab: was } = useLab.getState();
-        useLab.setState((s) => drawn(s, lab, at, leaving(s) && askOf(lab, s.ask) === null));
+        useLab.setState((s) => drawn(s, lab, at, leaving(s, lab) && askOf(lab, s.ask) === null));
         if (lab.rounds > (was?.rounds ?? 0)) void lookFor();
       } catch (e) {
         // what is drawn stays; the next event reads again
@@ -173,13 +197,20 @@ async function lookFor(): Promise<void> {
 export async function openLab(id: string): Promise<void> {
   const turn = ++opened;
   shown = asked;
-  useLab.setState({ ...NONE, id });
+  useLab.setState({ ...NONE, ...unsent.get(id), id });
+  unsent.delete(id);
+  void openGround(id);
   await read();
+  if (turn === opened) useLab.setState((s) => ({ entered: s.lab?.last?.n ?? 0, swapped: false }));
   if (turn === opened && useLab.getState().lab) await think();
 }
 
 export function closeLab(): void {
   opened += 1;
+  const { id, ask, behind, own, aside, unsaid, saying } = useLab.getState();
+  // words she is reading are on their way: they do not stand in the box again
+  if (id) unsent.set(id, { ask, behind, own: saying?.ask && saying.ask === own?.ask ? null : own, aside, unsaid });
+  closeGround();
   useLab.setState({ ...NONE });
 }
 
@@ -227,7 +258,7 @@ export async function stop(): Promise<void> {
 
 const isGone = (e: unknown): boolean => e instanceof DaemonError && e.error === "unknown_ref";
 
-async function make(move: Move, run: (id: string) => Promise<LabMoved>): Promise<boolean> {
+async function make(move: Move, run: (id: string) => Promise<LabMoved>, offered: (s: LabState, lab: Lab) => Offered | null = () => null): Promise<boolean> {
   const { id, lab: before, move: busy } = useLab.getState();
   if (!id || !before || busy) return false;
   const turn = opened;
@@ -235,7 +266,8 @@ async function make(move: Move, run: (id: string) => Promise<LabMoved>): Promise
   try {
     const { lab, round } = await run(id);
     if (turn !== opened) return false;
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s), { round, before }), told: { round, before }, found: null, move: null, unsaid: null, resting: false }));
+    placed(round, before, lab);
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab), { round, before }), told: { round, before }, found: null, offered: offered(s, lab), move: null, unsaid: null, resting: false, older: null }));
     return true;
   } catch (e) {
     if (turn !== opened) return false;
@@ -257,7 +289,45 @@ export async function answer(ask: LabAsk, option: LabOption): Promise<void> {
 export const putAway = (ask: LabAsk) => make({ kind: "answer", ask: ask.id }, (id) => api.answerLab(id, { ask_id: ask.id, skip: true }));
 export const keep = (ids: string[], on: boolean) => make({ kind: "keep", ids, keep: on }, (id) => api.keepInLab(id, { ids, keep: on }));
 export const decide = (idea: string, take: boolean) => make({ kind: "idea", id: idea, take }, (id) => api.decideIdea(id, idea, { take }));
+/** What the person changed where it stands, at once and without a model. */
+export const hand = async (changes: LabChange[]): Promise<LabRound | null> => ((await make({ kind: "hand" }, (id) => api.handInLab(id, { changes }))) ? (useLab.getState().told?.round ?? null) : null);
+/** Parts of what she would change, taken and left in one step. */
+export function answerOffer(take: readonly string[], leave: readonly string[]): Promise<boolean> {
+  const before = useLab.getState().lab;
+  return make({ kind: "offer" }, (id) => api.offerInLab(id, { take: [...take], leave: [...leave] }), (s, lab) => before && answered(s.offered, before, lab, take, leave));
+}
+/** How she changes this design from now on. It is no step: nothing of the design changes, and nothing starts. */
+export async function setWay(way: ChangeWay): Promise<void> {
+  const { id, lab: now } = useLab.getState();
+  if (!id || !now || (now.way ?? "do") === way) return;
+  const turn = opened;
+  try {
+    const lab = await api.wayInLab(id, { way });
+    if (turn === opened) useLab.setState((s) => drawn(s, lab, ++asked, false));
+  } catch (e) {
+    if (turn === opened) useLab.setState({ refused: reasonOf(e, t("lab.refused")) });
+  }
+}
 export const undo = () => make({ kind: "undo" }, (id) => api.undoInLab(id));
+/** Takes the newest step back, by its button, by its key or by a word: things that were moved, or a change of the design, in
+ *  the order it happened. One from before this sitting is asked about first. Answers which it was, null for none. */
+export function stepBack(): "place" | "older" | "round" | null {
+  const { lab, entered } = useLab.getState();
+  if (lab && placeBack(lab.last?.n ?? 0)) return "place";
+  if (!lab?.last) return null;
+  if (lab.last.n <= entered) {
+    useLab.setState({ older: lab.last.n });
+    return "older";
+  }
+  void undo();
+  return "round";
+}
+/** What was taken back last stands again. */
+export const redo = async (): Promise<boolean> => placeAhead() || make({ kind: "undo" }, (id) => api.againInLab(id));
+/** The same by its key: nothing happens while there is nothing to do again. */
+export function stepAhead(): void {
+  if (canAhead(useGround.getState(), useLab.getState().lab?.rounds ?? -1)) void redo();
+}
 
 /** The person's own words, read by a model while they wait. Answers whether they were taken; words that were
  *  not stay theirs, with the reason. */
@@ -274,12 +344,20 @@ export async function say(text: string, about: readonly string[] = [], ask?: str
   try {
     const { lab, round } = await api.sayInLab(id, { text, ...(about.length ? { about: [...about] } : {}), ...(ask ? { ask_id: ask } : {}) });
     if (turn !== opened) return true;
+    placed(round, before, lab);
     // words may leave the question they were said to open: then it stays, with an empty box
-    useLab.setState((s) => ({ ...moved(s, lab, leaving(s) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
+    useLab.setState((s) => ({ ...moved(s, lab, leaving(s, lab) && askOf(lab, s.ask) === null, { round, before }), saying: null, unsaid: null, told: { round, before }, found: null, offered: null, own: ask && s.own?.ask === ask ? null : s.own, resting: false }));
     return true;
   } catch (e) {
-    if (turn !== opened) return false;
-    useLab.setState({ saying: null, unsaid: { ...saying, why: reasonOf(e, t("lab.refused")) } });
+    const why = reasonOf(e, t("lab.refused"));
+    if (turn !== opened) {
+      // they left it meanwhile, or came back: their words wait there either way
+      const unsaid = { ...saying, why };
+      if (useLab.getState().id === id) useLab.setState({ unsaid });
+      else unsent.set(id, { ...unsent.get(id), unsaid });
+      return false;
+    }
+    useLab.setState({ saying: null, unsaid: { ...saying, why } });
     if (isGone(e)) void read();
     return false;
   }
@@ -323,6 +401,7 @@ export async function beginLab(sentence: string): Promise<void> {
 
 export function resetLab(): void {
   closeLab();
+  unsent.clear();
   panels.clear();
   looked.clear();
   reading = null;

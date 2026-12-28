@@ -28,6 +28,15 @@ class PageViewName(TypedDict):
     of: NotRequired[str]  # the kind whose record opens it; without one a place or a day may, or nothing
 
 
+class PageKeptFrom(TypedDict):
+    """Somebody who must not know of something. Only out of the talk, and signed with
+    the rest."""
+
+    who: str  # as the project's records call them
+    what: str
+    until: NotRequired[str]  # the day from which they may know
+
+
 class PagePromise(TypedDict):
     bridge: int
     question: str
@@ -40,6 +49,7 @@ class PagePromise(TypedDict):
     leaves: list[PageLeaves]
     open: list[PageOpen]
     views: NotRequired[list[PageViewName]]  # the first is what the page opens with; none: it has one view
+    kept_from: NotRequired[list[PageKeptFrom]]
     papers: NotRequired[list[str]]  # the sheets and messages the frame shows whole, to print or to copy
 
 
@@ -68,8 +78,14 @@ class PageRead(TypedDict):
     mended: NotRequired[bool]
 
 
+#: What sort of page it is. Others come beside it: nothing may take a scene, places or months for granted.
+PageKind = Literal["picture"]
+
+
 class PageVersion(TypedDict):
     n: int
+    kind: PageKind
+    look: NotRequired[str]  # the folder under pages/looks whose sheet it wears, for pages of that look only
     day: str
     by: PageBy
     asked: str
@@ -86,6 +102,26 @@ class PageVersion(TypedDict):
 class PageWord(TypedDict):
     text: str  # keeps {left}; the window puts the numbers in, in the page's language
     about: list[str]  # "kind:key": it may stand beside these too
+
+
+#: Words of hers about a month, a card or a fact, written in the service and never into the page's code. They
+#: stand only while everything they rest on is as it was.
+class PageLine(TypedDict):
+    id: str  # "month:2026-09", "card:<kind>:<key>", "fact:<name>"
+    name: str
+    line: str
+    rests_on: list[str]  # "kind:key.field", "kind:key", "value:key" or "figure:key"
+    held: dict[str, Any]  # what each of them was when it was written; null: not there
+
+
+#: One record that was found, by what it holds.
+class PageFound(TypedDict):
+    of: str  # "kind:key"
+    title: str
+    kind: str  # in the project's words
+    field: NotRequired[str]  # where the words stand, when that is not its name
+    text: NotRequired[str]
+    opens: bool  # whether the page shown holds this record
 
 
 class PageSays(TypedDict):
@@ -159,7 +195,7 @@ class PageActBody(TypedDict):
 
 #: What stands after a press, or after an Undo.
 class PageActed(TypedDict):
-    change: int  # what Undo takes back; after an Undo: the line that was taken back
+    change: int  # what Undo takes back, 0: all of it stood so already; after an Undo: the line taken back
     rows: list[PageRecord]
     removed: list[str]
     figures: list[OwnFigureValue]

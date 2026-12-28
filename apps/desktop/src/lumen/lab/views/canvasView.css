@@ -1,0 +1,88 @@
+/* The lab on the canvas: the ground reaches under her question and the line below, out to the window's own edges. */
+
+[data-lumen] .lm-lab[data-canvas] {
+  overflow: visible;
+}
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-place {
+  grid-area: 1 / 1 / -1 / -1;
+  inline-size: auto !important;
+}
+/* the map has the window from side to side, and what is over and under it stands on the same ground: no frame round it */
+[data-lumen] .lm-lab-cv {
+  position: absolute;
+  inset: -6px calc(-1 * var(--lm-gutter)) calc(-1 * var(--lm-gap));
+}
+[data-lumen]:has(.lm-lab[data-canvas]) {
+  background: var(--lm-mt-bg);
+}
+[data-lumen]:has(.lm-lab[data-canvas]) > .lm-atmo {
+  visibility: hidden;
+}
+[data-lumen] .lm-lab[data-canvas] > :is(.lm-lab-under, .lm-lab-dock) {
+  z-index: var(--lm-z-in);
+}
+/* the line lies on the map: a ground of its own, so that no word of it is ever read over another */
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under {
+  position: relative;
+  padding-inline: 8px;
+}
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under::before {
+  content: "";
+  position: absolute;
+  inset-block: 0 calc(-1 * var(--lm-gap));
+  inset-inline: calc(-1 * var(--lm-gutter)) 0;
+  z-index: var(--lm-z-texture);
+  background: linear-gradient(transparent, var(--lm-mt-bg) 10px);
+}
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under:dir(rtl)::before,
+[data-lumen] .lm-lab[data-canvas]:not([data-docked]) > .lm-lab-under::before {
+  inset-inline: calc(-1 * var(--lm-gutter));
+}
+
+/* a page lies on what is free of her question and of the line: one about a card beside it, the others over all of that */
+[data-lumen] .lm-lab[data-canvas] .lm-lab-over {
+  inset-block: 0 auto;
+  inset-inline: 0 auto;
+  inline-size: var(--lm-lab-free);
+  block-size: var(--lm-lab-high);
+}
+[data-lumen] .lm-lab[data-canvas][data-page] .lm-lab-over {
+  inline-size: var(--lm-lab-page);
+  padding-inline: 0;
+}
+[data-lumen] .lm-lab[data-canvas]:is([data-page="right"]:dir(ltr), [data-page="left"]:dir(rtl)) .lm-lab-over {
+  margin-inline-start: calc(var(--lm-lab-free) - var(--lm-lab-page));
+}
+
+/* ---- from nothing: on the canvas the person's sentence stands in the middle of the empty ground. */
+
+[data-lumen] .lm-lab-begin[data-on="canvas"] {
+  justify-items: center;
+  max-inline-size: none;
+  /* the free part beside her panel, also before that comes: there the design will have its middle, and nothing moves */
+  padding-inline-end: calc(var(--lm-lab-dock) + 20px + clamp(12px, 4vw, 84px));
+  text-align: center;
+  background: repeating-linear-gradient(color-mix(in srgb, var(--lm-mt-cool) 5%, transparent) 0 1px, transparent 1px 5px), var(--lm-mt-bg);
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__said {
+  max-inline-size: 22em;
+  text-wrap: balance;
+}
+/* a line across, as in the first meeting */
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__rule {
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--lm-ink) 62%, transparent) 30% 70%, transparent);
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"] .lm-lab-begin__under {
+  justify-items: center;
+}
+[data-lumen] .lm-lab-begin[data-on="canvas"][data-long] .lm-lab-begin__said {
+  --lm-begin: 1.05;
+  max-inline-size: 28em;
+  line-height: 1.24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-lab-cv {
+    transition: none;
+  }
+}

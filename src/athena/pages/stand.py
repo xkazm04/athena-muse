@@ -8,7 +8,7 @@ import json
 import re
 import types
 import typing
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
@@ -25,8 +25,11 @@ from athena.contracts import (
     OwnReading,
     OwnSet,
     OwnValue,
+    PageKeptFrom,
     PageLeaves,
     PagePromise,
+    PageRecord,
+    PageRow,
 )
 from athena.engine import EngineError
 from athena.own import check, uses
@@ -50,7 +53,7 @@ PARTS: dict[str, tuple[Any, str]] = {
     "readings": (OwnReading, "word"),
 }
 #: The parts there is one of.
-SINGLE = ("language", "region", "question", "answer", "reads", "changes", "leaves")
+SINGLE = ("language", "region", "question", "answer", "reads", "changes", "leaves", "kept_from")
 #: What she may not say: it is the person's to sign, and a first set replaces nothing.
 NOT_HERS = frozenset({"signed", "retired", "was", "draft", "assumed", "rev"})
 #: A day written into a condition.
@@ -169,6 +172,9 @@ def _read(raw: Mapping[str, Any], missing: list[Missing]) -> tuple[Stood, list[s
         "leaves": cast("list[PageLeaves]", leaves),
         "open": [{"what": m["what"], "changes": m["changes"]} for m in missing if m["then"] != "guess"],
     }
+    secrets = [_trimmed(PageKeptFrom, x, "kept_from", extra) for x in _many(raw.get("kept_from"))]
+    if secrets:
+        promise["kept_from"] = cast("list[PageKeptFrom]", secrets)
     if not check.faults(cast(OwnSet, own)):
         promise["reads"] = _enough(cast(OwnSet, own), promise["reads"])
         asked = [*promise["changes"].get("value", []), *uses.values(cast(OwnSet, own))]
@@ -305,6 +311,43 @@ def _presses(own: OwnSet, promise: PagePromise) -> Iterator[str]:
             yield "each of leaves has a label and does one of ask, propose, take"
         elif out["does"] == "propose" and not out.get("to"):
             yield f'"{out["label"]}" goes to somebody and does not say to whom'
+    for one in promise.get("kept_from", []):
+        who, until = one.get("who"), one.get("until")
+        if not isinstance(who, str) or not who or not one.get("what"):
+            yield "each of kept_from says who must not know, and of what"
+            continue
+        if until is not None and not (isinstance(until, str) and A_DAY.fullmatch(until)):
+            yield f'kept_from, {who}: "until" is a day (2027-05-08)'
+        for out in promise["leaves"]:
+            if out.get("does") == "propose" and until is None and same_person(out.get("to"), who):
+                yield f'"{out["label"]}" goes to {who}, who must not know of it'
+
+
+def same_person(to: object, who: str) -> bool:
+    """Whether a message goes to them: names are compared as they stand, nothing is guessed out of a text."""
+
+    def named(x: object) -> str:
+        return " ".join(str(x or "").split()).casefold()
+
+    return named(who) in [named(one) for one in re.split(r"[,;&/\n\u060c\u061b]", str(to or ""))]
+
+
+def spared(own: OwnSet, promise: PagePromise, some: Sequence[PageRow | PageRecord], day: str) -> set[str]:
+    """Those of these records ("kind:key") that are somebody who must not know of something on that day, by
+    their key or by the name they are called by."""
+    who = [k["who"] for k in promise.get("kept_from", []) if "until" not in k or day < k["until"]]
+    titles = {k["key"]: k["title"] for k in own["kinds"]}
+    return {
+        f"{r['kind']}:{r['key']}"
+        for r in some
+        if r["kind"] in titles
+        and any(
+            same_person(x, w)
+            for w in who
+            for x in (r["key"], r.get("fields", {}).get(titles[r["kind"]]))
+            if x
+        )
+    }
 
 
 def _days(own: OwnSet, day: str) -> Iterator[str]:

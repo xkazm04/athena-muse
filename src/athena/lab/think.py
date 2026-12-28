@@ -142,7 +142,8 @@ def say(daemon: Daemon, space_id: str, text: Any, about: list[str], ask_id: str 
         moved = session.words(
             daemon, space_id, words, got.reply, got.changes, now.basis, answers,
             stay if moves or got.refused else None, took=got.took, refused=got.refused, ideas=got.ideas,
-            decide=got.decide, settled=settled, look_up=wanted[0] if wanted else "",
+            decide=got.decide, settled=settled, steps=got.steps, look_up=wanted[0] if wanted else "",
+            way="ask" if session.asks_first(now.kept) else "do",
         )  # fmt: skip
     except EngineError as e:
         if not daemon.lab.on(space_id, call):
@@ -286,7 +287,8 @@ def _wishes(kept: Kept) -> list[dict[str, Any]]:
 def _short(daemon: Daemon, kept: Kept, told: set[str]) -> tuple[int, list[str]]:
     """How many questions there is room for now, and the open clashes that have none: not those she was just
     told of (`told`), nor those whose question the person put away."""
-    has = {a.get("clash") for a in [*kept["asks"], *kept["skipped"]]} | told
+    answered = (kept.get("offer") or {}).get("asked") or {}  # what came of their answer waits for them
+    has = {a.get("clash") for a in [*kept["asks"], *kept["skipped"], answered]} | told
     clashes = [k for k, c in kept["design"]["clashes"].items() if c["state"] == "open" and k not in has]
     missing = 1 + int(daemon.usage.params.number("lab_asks_ready")) - len(kept["asks"])
     return max(missing, 1 if clashes or _wishes(kept) else 0), clashes
@@ -349,9 +351,10 @@ def _older(daemon: Daemon, space_id: str, kept: Kept, *, first: bool = False) ->
 
 def _owed(daemon: Daemon, kept: Kept) -> list[str]:
     """The areas she drafts for now: those the person touched since she last did, and those she never
-    drafted for. None while it is off, or while as many drafts wait as the person lets wait."""
+    drafted for. None while it is off, while as many drafts wait as the person lets wait, or while they want
+    to be asked first and have not answered what she offered."""
     params, design = daemon.usage.params, kept["design"]
-    if not params.on("lab_ahead"):
+    if not params.on("lab_ahead") or (session.asks_first(kept) and kept.get("offer")):
         return []
     most = int(params.number("lab_drafts_max"))
     if most and sum(p["state"] == "draft" for p in design["points"].values()) >= most:
@@ -368,7 +371,7 @@ def _idea_due(kept: Kept, rounds: list[LabRound]) -> bool:
         return False
     if sum(i["state"] == "open" for i in design["ideas"].values()) >= IDEAS_OPEN_MAX:
         return False
-    standing = [r for r in rounds if r["source"] != "undo" and not r.get("taken_back")]
+    standing = [r for r in rounds if r["source"] not in ("undo", "again") and not r.get("taken_back")]
     steps = 0
     for r in standing:  # the newest first, to the one that last brought them any
         if any(c["id"] in design["ideas"] and c["what"] == "new" for c in r["changed"]):

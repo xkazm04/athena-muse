@@ -51,7 +51,6 @@ import sys
 import threading
 import time
 import weakref
-import webbrowser
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -64,7 +63,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import person, regions
+from athena import in_browser, person, regions
 from athena.app import Daemon
 from athena.clock import mint
 from athena.codes import Said, said
@@ -305,7 +304,7 @@ class SetupTools:
         *,
         runner: CommandRunner | None = None,
         knock: Callable[[str, int], bool] = knock,
-        opener: Callable[[str], object] = webbrowser.open,
+        opener: Callable[[str], object] = in_browser.show,
         platform: str = sys.platform,
         binary: Callable[[], str | None] = _find_tailscale,
         sleep: Callable[[float], None] = time.sleep,

@@ -422,6 +422,16 @@
   color: var(--lm-ink2);
 }
 
+/* A newer Athena is out: its words, and a cross beside them. */
+[data-lumen] .lm-update {
+  gap: 2px;
+  padding-inline-end: 3px;
+}
+
+[data-lumen] .lm-update > button:first-child:hover {
+  color: var(--lm-ink);
+}
+
 [data-lumen] .lm-sw {
   display: inline-flex;
   gap: 2px;

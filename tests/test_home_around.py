@@ -34,6 +34,7 @@ def _script(name: str) -> ModuleType:
 
 @pytest.fixture(scope="module")
 def scripts() -> tuple[ModuleType, ModuleType]:
+    _script("home_setup")  # `home_around` asks for it by its name
     return _script("home_fixture"), _script("home_around")
 
 

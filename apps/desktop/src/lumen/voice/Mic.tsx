@@ -262,10 +262,11 @@ export function ConversationSwitch() {
  * line, the mark says so instead and holds the line whole (voicelines): no words of the text are marked as
  * read, because the spoken line is not a part of the text but her own shorter words, and the text stays
  * whole and still while she speaks. The line is there to check what was heard against what is written.
+ * `of`: a text a stage has read, by its number; `again` reads that one.
  */
-export function ReadControls() {
-  const seq = useWords((s) => s.seq);
-  const speaking = useWords((s) => s.speaking);
+export function ReadControls({ of, again = replay }: { of?: number; again?: () => void }) {
+  const seq = useWords((s) => of ?? s.seq);
+  const speaking = useWords((s) => of === undefined && s.speaking);
   const reading = useReading();
   useVoiceStatus((s) => s.status);
   useConversation((s) => s.on);
@@ -291,7 +292,7 @@ export function ReadControls() {
           </button>
         </span>
       ) : !speaking && canRead() ? (
-        <button type="button" className="lm-read__btn" onClick={replay} aria-label={t("voice.read.replay")} title={t("voice.read.replay")}>
+        <button type="button" className="lm-read__btn" onClick={again} aria-label={t("voice.read.replay")} title={t("voice.read.replay")}>
           <i className="lm-read__again" aria-hidden="true" />
         </button>
       ) : null}

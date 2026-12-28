@@ -64,6 +64,8 @@ stands there as "Attacks a month: two or three". The first time it was five of f
 ## Known gaps
 
 - What waits to be asked after the signature is kept and served, and nothing shows it until the page does.
+- Every sentence of how it counts stands on the paper, the first one in sight and the others behind "and N more": nothing
+  that counts is signed unseen.
 - How it counts is written once all is answered, and the signature waits for it: 55 to 111 seconds
   in eleven talks with the real model.
 - Three lines of hers over many cards in a low window still touch the chin of the form made of birds: she stands on the line

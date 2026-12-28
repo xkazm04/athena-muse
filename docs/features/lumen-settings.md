@@ -28,6 +28,7 @@ to the previous and next one. The old addresses (`#settings/engine`, `look`, `ac
 | People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; every shared project and unused invitation, the people of each, removing one saying what they keep, leaving; where each person's copy stands and how much is still to go, files still arriving or left out; a bundle saved and one read in ([people](people.md)) | `GET /people/self`, `GET /people/projects`, `GET /people/invites`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `POST /people/bundles/export`, `POST /people/bundles/import` |
 | Costs | The ledger by month and by call: where, which engine and model, tokens in and out, cost (est. marked), how long (measured); by project | `GET /ledger?months=6` |
 | Your data | The folder it lives in; an export saved as `athena-export-<day>.json`, with what it left out and why; how long conversations are kept; erasing a project, held to confirm | `GET /export`, `POST /settings/memory`, `DELETE /spaces/{id}` |
+| Version | The version that runs; what the last look for a newer one said and when; Look now; the switch; a newer version's page, opened in the browser. A copy that runs from its source, the switch off and Local-only each say that nobody is asked | `GET /updates`, `POST /updates/check`, `POST /usage/settings` |
 
 Every setting says when it is reading, when it could not be read (with Try again), when it is shown but a
 later read failed, and when it is empty. A refusal is shown beside the control that made it, in the
@@ -43,7 +44,7 @@ and channels.
   one module per setting returning an `ItemDef` (`types.ts`), `reads.ts` (a read that keeps the last
   answer and why a later one failed; writes that keep each refusal beside its control), `parts.tsx`
   (options, switches, fields, the refusal, a meter, copy, a file saved from the window), `events.ts` (what
-  it follows on `/events`: `voice`, `links`, `spend_changed`, `turn_done`, `settings`, `resync`),
+  it follows on `/events`: `voice`, `links`, `spend_changed`, `turn_done`, `settings`, `usage`, `resync`),
   `settings.css`; Voice reads and writes the window's one voice store (`lumen/voice/status.ts`), the one
   the dock's hold to talk, her reply read out and the setup read, so a choice here is what they know; `devices/` and `people/` hold those two pages.
 - `stages.tsx` registers the `settings` stage; `LumenShell` opens it for `{view: "settings"}` with the

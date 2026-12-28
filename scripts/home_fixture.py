@@ -1092,6 +1092,7 @@ def _serve(folder: Path, port: int, origin: str, life: str, ids: dict[str, str])
     """The folder served on loopback, with what stands around a life (`home_around.py`); the address names the
     daemon and its token."""
     import home_around
+    import home_setup
 
     from athena import server
     from athena.routines.store import TWIN_POLL_ENV
@@ -1106,6 +1107,7 @@ def _serve(folder: Path, port: int, origin: str, life: str, ids: dict[str, str])
     print(f"Home: open {origin}/?daemon=http://127.0.0.1:{port}&token={token}", flush=True)
     daemon = Daemon.open(folder)
     home_around.put(daemon, life, ids, folder)
+    home_setup.serve(daemon)
     server.serve(daemon, folder, port)
 
 

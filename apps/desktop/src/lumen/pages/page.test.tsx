@@ -1,0 +1,95 @@
+// A project's own page in its place: a press goes to the service and stands with its Undo, an Undo is laid into the open
+// page, what was found opens in it, and without a version every field stands in the plain view.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import { DaemonError } from "../../lib/daemon";
+import type { OwnSet, PageActed, PageRecord, PageVersion, PageView } from "../../lib/contract";
+import { setLocale } from "../locale/t";
+import type { FrameProps } from "./frame/Frame";
+import { Page } from "./Page";
+
+const shown: { now: FrameProps | null; opened: number } = { now: null, opened: 0 };
+vi.mock("./frame/Frame", async () => {
+  const { useEffect } = await import("react");
+  return { Frame: (props: FrameProps) => (useEffect(() => void shown.opened++, []), (shown.now = props), <div data-testid="hers" />) };
+});
+vi.mock("../shell/api", () => ({ useLumen: () => ({ palette: "pearl" }) }));
+
+const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"]; records: PageRecord[] };
+const version: PageVersion = { n: 2, kind: "picture", day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
+const view: PageView = { space_id: "sp_1", state: "in_use", own: kept.own, figures: [], lists: [], passed: [], version };
+const acted: PageActed = { change: 7, rows: [], removed: ["exam:law"], figures: [], lists: [], passed: [] };
+const onView = vi.fn();
+const draw = (more: Partial<Parameters<typeof Page>[0]> = {}) => <Page space="sp_1" name="Exams" view={view} onView={onView} onAsk={vi.fn()} {...more} />;
+
+beforeEach(() => {
+  setLocale("en");
+  Object.assign(shown, { now: null, opened: 0 });
+  onView.mockClear();
+  vi.spyOn(api, "actOnPage").mockResolvedValue(acted);
+  vi.spyOn(api, "undoOnPage").mockResolvedValue(acted);
+  vi.spyOn(api, "spacePage").mockResolvedValue(view);
+});
+afterEach(() => (cleanup(), vi.restoreAllMocks()));
+
+describe("a page in its project", () => {
+  it("keeps a press through the service and takes it back there", async () => {
+    render(draw());
+    expect(shown.now!.show).toEqual({ look: "light" });
+    await act(async () => void (await shown.now!.onAct({ n: 2, says: "Read 8 pages" })));
+    expect(screen.getByRole("status").textContent).toContain("Read 8 pages");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Undo" })));
+    expect(api.undoOnPage).toHaveBeenCalledWith("sp_1", 7);
+    expect(shown.now!.fresh).toEqual({ rows: [], removed: ["exam:law"] });
+    expect(shown.opened).toBe(1); // laid into the open page
+    await act(async () => shown.now!.onUndo());
+    expect(api.undoOnPage).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toContain("nothing to take back");
+  });
+  it("opens the page again when an Undo took rules or the page back, and says why one was refused", async () => {
+    render(draw());
+    await act(async () => void (await shown.now!.onAct({ n: 2 })));
+    vi.mocked(api.undoOnPage).mockRejectedValueOnce(new DaemonError(409, "bad_request", "Take that back first."));
+    await act(async () => shown.now!.onUndo());
+    expect(screen.getByRole("status").textContent).toContain("Take that back first.");
+    vi.mocked(api.undoOnPage).mockResolvedValueOnce({ ...acted, anew: true });
+    await act(async () => shown.now!.onUndo());
+    expect(onView).toHaveBeenCalledWith(view);
+    await waitFor(() => expect(shown.opened).toBe(2));
+  });
+  it("opens what was found, and says that a file is not kept", async () => {
+    vi.spyOn(api, "findOnPage").mockResolvedValue([{ of: "exam:law", title: "Law", kind: "exam", opens: true }]);
+    render(draw());
+    act(() => shown.now!.onView!("home", true));
+    fireEvent.click(screen.getByRole("button", { name: "Find" }));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "law" } });
+    fireEvent.click(await screen.findByRole("option"));
+    expect(shown.now!.go).toEqual({ to: "record:exam:law" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await expect(shown.now!.onOut({ name: "a", kind: "text", body: "b" })).rejects.toThrow("cannot be kept from here yet");
+  });
+  it("shows the way out when the page stopped answering", async () => {
+    vi.spyOn(api, "pageVersions").mockResolvedValue([version, { ...version, n: 1, used: false }]);
+    vi.spyOn(api, "usePageVersion").mockResolvedValue({ ...view, version: { ...version, n: 3, by: "back" } });
+    render(draw());
+    act(() => shown.now!.onStuck());
+    expect(screen.queryByTestId("hers")).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Show the page before it" })));
+    expect(api.usePageVersion).toHaveBeenCalledWith("sp_1", 1);
+  });
+  it("is the plain view while there is no version: every field can be changed by hand", async () => {
+    const bare = { ...view, version: undefined };
+    render(draw({ view: { ...bare, state: "plain", records: kept.records } }));
+    const exam = kept.records.find((r) => r.kind === "exam")!;
+    const name = String(exam.fields.name);
+    fireEvent.click(screen.getByText(name, { selector: "summary" }));
+    const box = screen.getAllByDisplayValue(name)[0]!;
+    fireEvent.change(box, { target: { value: "Another name" } });
+    await act(async () => void fireEvent.blur(box));
+    expect(api.actOnPage).toHaveBeenCalledWith("sp_1", { n: 0, says: name, put: [{ kind: "exam", key: exam.key, fields: { name: "Another name" } }] });
+    expect(onView).toHaveBeenCalled(); // its records come with the view
+  });
+});

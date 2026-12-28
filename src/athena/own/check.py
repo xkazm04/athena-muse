@@ -211,7 +211,12 @@ def _choices(own: OwnSet, where: str, kind: str, conditions: Any) -> Iterator[st
             continue
         if "any" in c:
             yield from _choices(own, where, kind, c["any"])
-        f = _end(own, kind, c.get("field"))
+        said = c.get("field")
+        if isinstance(said, list):
+            for one in said:
+                yield from _choices(own, where, kind, [{**c, "field": one}])
+            continue
+        f = _end(own, kind, said)
         if not f or f["type"] != "choice":
             continue
         for ask in ("is", "is_not"):

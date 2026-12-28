@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { PanelState } from "../shell/types";
 
 /** The items, in the order a person wants them resolved. The old `#settings/<item>` names are kept. */
-export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "devices", "people", "lab", "costs", "data"] as const;
+export const ITEMS = ["engine", "spend", "look", "manner", "voice", "accounts", "links", "devices", "people", "lab", "costs", "data", "version"] as const;
 export type Item = (typeof ITEMS)[number];
 
 export function isItem(name: string | null | undefined): name is Item {

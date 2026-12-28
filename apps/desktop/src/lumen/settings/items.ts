@@ -13,6 +13,7 @@ import { useMannerItem } from "./manner";
 import { usePeopleItem } from "./people/item";
 import { useSpendItem } from "./spend";
 import { ITEMS, type ItemDef } from "./types";
+import { useVersionItem } from "./version";
 import { useVoiceItem } from "./voice";
 
 export function useItems(): ItemDef[] {
@@ -29,6 +30,7 @@ export function useItems(): ItemDef[] {
     useLabItem(),
     useCostsItem(),
     useDataItem(),
+    useVersionItem(),
   ];
   return ITEMS.map((id) => items.find((i) => i.id === id)!);
 }

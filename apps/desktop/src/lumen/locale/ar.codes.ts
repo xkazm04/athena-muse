@@ -1048,6 +1048,7 @@ export const codes = {
   "codes.lab.option_gone": "تلك الإجابة لم تعد تناسب التصميم.",
   "codes.lab.draft_gone": "لا توجد هناك مسودة لها بعد الآن.",
   "codes.lab.idea_gone": "تلك الفكرة لم تعد تنتظر.",
+  "codes.lab.part_gone": "هذا الجزء مما كانت ستغيّره لم يعد ينتظر.",
   "codes.lab.nothing_back": "لا يوجد ما يمكن التراجع عنه.",
   "codes.lab.words": "قلها في {most} حرف على الأكثر.",
   "codes.lab.words.busy": "ما زالت Athena تقرأ ما قلته من قبل.",
@@ -1105,6 +1106,7 @@ export const codes = {
   "codes.own.holds.kind": { zero: "لا شيء محفوظ من «{name}»، لكنه يبقى.", one: "ما زال واحد من «{name}» محفوظًا، لذلك يبقى.", two: "ما زال اثنان من «{name}» محفوظين، لذلك يبقى.", few: "ما زالت {n} من «{name}» محفوظة، لذلك يبقى.", many: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى.", other: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى." },
   "codes.own.holds.value": "ما زال «{name}» يحفظ شيئًا، لذلك يبقى.",
   "codes.own.why.untold": "لم يذكره أحد بعد.",
+  "codes.own.why.untold_of": "{what}: لم يذكره أحد بعد.",
   "codes.own.why.none": "لا يوجد شيء منه بعد.",
   "codes.own.why.nothing": "لا شيء منه معروف بعد.",
   "codes.own.why.part": "جزء منه غير معروف بعد.",
@@ -1112,6 +1114,13 @@ export const codes = {
   "codes.own.why.divided": "سيُقسم على لا شيء.",
   "codes.own.why.rule": "لا يمكن حسابه كما هو مكتوب.",
   "codes.own.careful": "«{name}» يحفظ سلامة شخص ما، لذلك لا يغيّره إلا صاحب المشروع.",
+  "codes.own.act.promise": "لا يجوز للصفحة أن تغيّر هذا.",
+  "codes.own.act.old": "تغيّرت الصفحة في هذه الأثناء. افتحها من جديد.",
+  "codes.own.act.taken": "كان هناك شيء بهذا الاسم من قبل. التراجع يعيده.",
+  "codes.own.act.sure": "«{name}» يحفظ سلامة شخص ما. يتغيّر بعد أن تقول إنك متأكد.",
+  "codes.own.undo.gone": "لم يعد بالإمكان التراجع عن هذا.",
+  "codes.own.undo.later": "جاء «{words}» بعده وغيّر الشيء نفسه. تراجع عنه أولًا.",
+  "codes.own.undo.after": "تغيّر الشيء نفسه بعده. تراجع عن ذلك أولًا.",
 
   // consult
   "codes.consult.local_only": "وضع «على هذا الحاسوب فقط» مفعّل في الإعدادات، فلا يغادر أي سؤال هذا الحاسوب.",
@@ -1196,4 +1205,5 @@ export const codes = {
   "codes.portfolio.journal.busy": "تكتب صفحة الآن",
   "codes.portfolio.journal.erased": "مُحي شيء من ذلك اليوم أو نُسي وهي تكتب. حاول مجددًا.",
   "codes.portfolio.journal.unreadable": "تعذّر استعمال ما كتبته، فلم يتغيّر شيء هنا. حاول مجددًا.",
+  "codes.people.unopened": "المشاركة متوقفة: المفتاح الذي يعرف به الآخرون نسخة Athena هذه موجود هنا، لكنه لا يُفتح إلا على الحاسوب وفي الحساب اللذين أُنشئ فيهما. بقي كما هو، ولم يُنشأ مفتاح جديد.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

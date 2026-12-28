@@ -22,7 +22,7 @@ export interface DayOut {
 export type Leaving =
   | { as: "text"; name: string; body: string; list?: string }
   /** `sheet`: the paper as the page drew it. A stranger's HTML: it is never put into a window of ours. */
-  | { as: "print"; name: string; body: string; sheet?: string; list?: string }
+  | { as: "print"; name: string; body: string; sheet?: string; style?: string; list?: string }
   | { as: "calendar"; name: string; days: DayOut[]; list?: string }
   | { as: "table"; name: string; head: string[]; rows: (string | number)[][]; list?: string };
 
@@ -33,6 +33,7 @@ export type Heard =
   | { type: "unpressed"; id: number; of: string }
   | { type: "press"; id: number; n: number }
   | { type: "stray"; id: number; key: string }
+  | { type: "hand"; id: number }
   | { type: "undo"; id: number; press: number }
   | { type: "act"; id: number; press: number; says?: string; put: PageRow[]; keep: PageRow[]; remove: string[]; asks: Asked[] }
   | { type: "ask"; id: number; press: number; words: string; about: string[] }
@@ -40,14 +41,14 @@ export type Heard =
   | { type: "out"; id: number; press: number; leaving: Leaving }
   | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
   /** Where the page stands: "home", "view:key" or "take:paper". */
-  | { type: "view"; id: number; at: string }
+  | { type: "view"; id: number; at: string; places?: true }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
 
 /** What goes in. */
 export type Told =
-  | { type: "answer"; id: number; what: What; rows?: PageRecord[]; removed?: string[] }
+  | { type: "answer"; id: number; what: What; rows?: PageRecord[]; removed?: string[]; failed?: true }
   | { type: "records"; rows: PageRecord[]; removed?: string[]; all?: true }
   | { type: "carried"; rows: PageRecord[]; removed: string[] }
   | { type: "says"; words: unknown[] }
@@ -92,7 +93,7 @@ const rows = (x: unknown): PageRow[] =>
 function leaving(m: Raw): Leaving | null {
   const name = words(m.name, 200).trim(), more = typeof m.list === "string" ? { list: m.list.slice(0, 80) } : {};
   if (m.as === "text") return { as: "text", name, body: words(m.body), ...more };
-  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...more };
+  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...(typeof m.style === "string" && m.style ? { style: m.style } : {}), ...more };
   if (m.as === "calendar")
     return {
       as: "calendar", name, ...more,
@@ -123,6 +124,8 @@ export function read(m: unknown): Heard | null {
       return { type: "unpressed", id, of: words(m.of, 260) };
     case "press":
       return typeof m.n === "number" && Number.isSafeInteger(m.n) ? { type: "press", id, n: m.n } : null;
+    case "hand":
+      return { type: "hand", id };
     case "stray":
       return typeof m.key === "string" && ([...m.key].length === 1 || m.key === "Backspace" || m.key === "Enter") ? { type: "stray", id, key: m.key } : null;
     case "undo":
@@ -143,7 +146,7 @@ export function read(m: unknown): Heard | null {
       return out && { type: "out", id, press, leaving: out };
     }
     case "view":
-      return typeof m.at === "string" && m.at ? { type: "view", id, at: m.at.slice(0, 260) } : null;
+      return typeof m.at === "string" && m.at ? { type: "view", id, at: m.at.slice(0, 260), ...(m.places === true ? { places: true as const } : {}) } : null;
     case "past": {
       const x = Number(m.x), y = Number(m.y);
       if (!REF.test(String(m.of)) || !Number.isFinite(x) || !Number.isFinite(y)) return null;

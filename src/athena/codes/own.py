@@ -1,5 +1,5 @@
-"""What a project keeps that is its own, in words: what a changed set would lose, and why a figure is not
-known."""
+"""What a project keeps that is its own, in words: what a changed set would lose, why a figure is not
+known, and why a press or an Undo is not kept."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ CODES: Mapping[str, str | tuple[str, str]] = {
     "own.holds.value": "“{name}” still holds something, so it stays.",
     # why a figure is not known, where the project does not say it in its own words
     "own.why.untold": "Nobody has said it yet.",
+    "own.why.untold_of": "{what}: nobody has said it yet.",
     "own.why.none": "There is none yet.",
     "own.why.nothing": "Nothing of it is known yet.",
     "own.why.part": "A part of it is not known yet.",
@@ -25,4 +26,12 @@ CODES: Mapping[str, str | tuple[str, str]] = {
     "own.why.divided": "It would be divided by nothing.",
     "own.why.rule": "It cannot be worked out as it is written.",
     "own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
+    # a press on the page that is not kept, and an Undo that is not done
+    "own.act.promise": "The page may not change this.",
+    "own.act.old": "The page has changed meanwhile. Open it again.",
+    "own.act.taken": "There was one of that name already. Undo brings it back.",
+    "own.act.sure": "“{name}” keeps somebody safe. It is changed once you say you are sure.",
+    "own.undo.gone": "That can no longer be taken back.",
+    "own.undo.later": "“{words}” came after it and changed the same. Take that back first.",
+    "own.undo.after": "Something changed the same after it. Take that back first.",
 }

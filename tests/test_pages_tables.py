@@ -45,7 +45,8 @@ def _row(daemon: Daemon, space: str, key: str, fields: dict[str, Any], origin: O
 
 def _page(daemon: Daemon, space: str, n: int, html: str) -> None:
     daemon.store.run(
-        "INSERT INTO pages VALUES (?,?,'2027-01-11','athena','','sha',?,?,'[]','[]',0)",
+        "INSERT INTO pages(space_id, n, day, by, asked, code, html, promise, found, read, used)"
+        " VALUES (?,?,'2027-01-11','athena','','sha',?,?,'[]','[]',0)",
         (space, n, html, json.dumps({"reads": {"cookie": ["name"]}})),
     )
 

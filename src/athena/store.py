@@ -318,6 +318,9 @@ CREATE TABLE IF NOT EXISTS page_changes (
   space_id TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, before TEXT,
   page_before INTEGER, touched TEXT NOT NULL, of TEXT, day TEXT NOT NULL, undone TEXT,
   PRIMARY KEY (space_id, n));
+CREATE TABLE IF NOT EXISTS page_visits (
+  space_id TEXT PRIMARY KEY, seen TEXT NOT NULL, turn INTEGER NOT NULL, before_day TEXT NOT NULL,
+  before_turn INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS fills (
   space_id TEXT PRIMARY KEY, state TEXT NOT NULL, body TEXT NOT NULL, change INTEGER, started TEXT NOT NULL,
   ended TEXT);
@@ -434,8 +437,9 @@ CONSULT_TABLES = ("consults",)
 #: A page of her own: what the project keeps that is its own (`own_sets` holds the set's revision, language,
 #: region and readings; the four after it one row for each kind, value, figure and list), the page's versions
 #: with their code (`pages.html`; `code` is its sha256), every change to the page or its records with what
-#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), and what is being put
-#: in. All by `space_id`: erased with the space. The records themselves are rows of `records`, kind `own`.
+#: stood before it (`before`: JSON by "kind:key"; NULL once a forgotten source took it), what is being put
+#: in, and when they were last on it (`page_visits`). All by `space_id`: erased with the space. The records
+#: themselves are rows of `records`, kind `own`.
 PAGE_TABLES = (
     "own_sets",
     "own_kinds",
@@ -445,6 +449,7 @@ PAGE_TABLES = (
     "pages",
     "page_changes",
     "fills",
+    "page_visits",
 )
 
 #: For a count of `records`: a row that stands for something kept. A value told for the whole project is no
@@ -556,6 +561,11 @@ _ADDED = (
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
     ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py), or `memory_told.CLEARED`
+    ("pages", "kind", "TEXT"),  # ADR 0177: what sort of page; NULL is "picture"
+    ("pages", "look", "TEXT"),  # the folder under pages/looks whose sheet it wears; NULL: the frame's alone
+    ("pages", "drawings", "TEXT"),  # name -> code, JSON
+    ("pages", "lines", "TEXT"),  # her words on it, each with what it rests on (`PageLine`), JSON
+    ("pages", "made", "TEXT"),  # day and hour
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
     # ADR NEXT-sp (memory_told.py): the ids of the memories and exchanges she wrote it out of

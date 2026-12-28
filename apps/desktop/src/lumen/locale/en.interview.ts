@@ -33,6 +33,7 @@ export const interview = {
   "interview.paper.for": "What it is for",
   "interview.paper.told": "What you told me",
   "interview.paper.fact": "{what}: {value}",
+  "interview.paper.secret": "Who must not know",
   "interview.paper.counts": "How it counts",
   "interview.paper.keeps": "What I keep",
   "interview.paper.reads": "What I may read",

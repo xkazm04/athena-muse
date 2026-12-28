@@ -89,6 +89,20 @@ describe("the starting screen", () => {
     expect(screen.getByText(/وقتًا أطول من المعتاد/)).toBeTruthy();
   });
 
+  it("says to install again when what came with the installer is not there, in both languages", async () => {
+    invoke.mockRejectedValue({ why: "runtime", words: "runtime/python.exe" });
+    await act(async () => void render(<App />));
+    await after(0);
+    expect(screen.getByRole("alert").textContent).toContain("Install Athena again; what you have with her stays.");
+    cleanup();
+    localStorage.setItem(PREF_KEYS.locale, "ar");
+    resetMain();
+    resetConnection();
+    await act(async () => void render(<App />));
+    await after(0);
+    expect(screen.getByRole("alert").textContent).toContain("ثبّت Athena مرة أخرى");
+  });
+
   it("words why the service does not open the data, in the person's language, and not as a service that died", async () => {
     // as the shell hands it over: the service's last lines, joined
     const code = { code: "data.newer_copy", values: { version: "2.81", day: "2026-12-28", copy: "athena-v1-2026-12-28.db" } };

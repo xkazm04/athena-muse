@@ -419,7 +419,10 @@ mod processes {
     }
 
     unsafe fn holds_pages(one: &ICoreWebView2ProcessExtendedInfo) -> windows::core::Result<Option<u32>> {
-        let frames = one.AssociatedFrameInfos()?.GetIterator()?;
+        // The list is held for as long as it is walked: its iterator does not hold it. WebView2 158 read what was freed
+        // when it was let go here, and the app ended with it as soon as a page had been shown.
+        let all = one.AssociatedFrameInfos()?;
+        let frames = all.GetIterator()?;
         let (mut there, mut pages) = (BOOL(0), 0);
         frames.HasCurrent(&mut there)?;
         while there.as_bool() {

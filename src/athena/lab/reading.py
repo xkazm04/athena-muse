@@ -14,14 +14,23 @@ import json
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, get_args
 
 from athena.calls import first_object, json_error
-from athena.contracts import LAB_POINT_NAME_MAX, LAB_TEXT_MAX, LabSource, LabSourceOf, LabToolName
+from athena.contracts import (
+    LAB_POINT_NAME_MAX,
+    LAB_STEPS_MAX,
+    LAB_TEXT_MAX,
+    LabNear,
+    LabSource,
+    LabSourceOf,
+    LabStep,
+    LabToolName,
+)
 from athena.lab import changes as lab
 from athena.lab.changes import Design, alive
 from athena.lab.lists import homed, renamed, taken
-from athena.lab.plain import LONG, cut, plain, plain_all, shortened
+from athena.lab.plain import LONG, cut, plain, plain_all, sentences, shortened
 
 ASK_MAX = 200
 SAYS_MAX = 300  # an option's meaning, a why, a because
@@ -30,10 +39,12 @@ ASKS_MAX = 4  # questions taken from one answer
 OPTIONS_MIN, OPTIONS_MAX = 2, 4
 IDEAS_ASKED_MAX = 4  # ideas taken from one answer when the person asked for some
 REPLY_MAX = 320  # two full sentences; a longer reply ends after the last one that fits
+TOLD_MAX = 460  # three of them, when it only shows or tells something and changes nothing
 DECIDE_MAX = 100  # what the person wants to decide next, named in a line
 NAME_MAX = 40  # a project's name, from her
 
 Change = dict[str, Any]
+_NEAR: tuple[LabNear, ...] = get_args(LabNear)
 _KEY = re.compile(r"[^a-z0-9_]+")
 
 
@@ -45,6 +56,8 @@ class Read:
     changes: list[Change] = field(default_factory=list)
     ideas: list[dict[str, Any]] = field(default_factory=list)
     reply: str = ""
+    #: Where the map goes with each sentence of it. Whether the ids are there is the session's to check.
+    steps: list[LabStep] = field(default_factory=list)
     name: str = ""
     usable: bool = False
     #: What was wrong with it, in words the model can mend it by.
@@ -87,9 +100,23 @@ def _line(value: Any, most: int, what: str) -> str:
     return text
 
 
-def _reply(value: Any) -> str:
+def _reply(value: Any, most: int = REPLY_MAX) -> str:
     """Her reply, cut to its first sentences when it is too long; empty when there is none."""
-    return cut(plain(value[:LONG]), REPLY_MAX) if isinstance(value, str) else ""
+    return cut(plain(value[:LONG]), most) if isinstance(value, str) else ""
+
+
+def _steps(value: Any, reply: str) -> list[LabStep]:
+    """One for each sentence of her reply, in its order. What does not read is a step to nothing, so the ones
+    after it stay with their sentences; none of it is a reason to ask her again."""
+    out: list[LabStep] = []
+    for raw in value[: min(LAB_STEPS_MAX, sentences(reply))] if isinstance(value, list) else []:
+        row = raw if isinstance(raw, dict) else {}
+        ids = row.get("ids")
+        named = [k for k in ids if isinstance(k, str)] if isinstance(ids, list) else []
+        near: LabNear = "near" if len(named) < 2 else "whole"
+        near = next((n for n in _NEAR if n == row.get("near")), near)
+        out.append({"ids": list(dict.fromkeys(named)), "near": near})
+    return out
 
 
 def _maybe(value: Any, most: int) -> str:
@@ -392,6 +419,9 @@ def words(text: str, design: Design, rev: int) -> Read:
     # a change answers the question, unless it stood beside something else they asked for and she says so
     says_open = raw.get("still_open") is True
     out.still_open = (says_open and offers) if out.changes else (says_open or offers)
+    if not (asked_for or out.decide):
+        out.reply = _reply(raw["said"], TOLD_MAX)
+    out.steps = _steps(raw.get("steps"), out.reply)
     out.over = _numbers(raw.get("over"))
     asked = raw.get("look_up")
     if isinstance(asked, list):  # one, whatever form it came in

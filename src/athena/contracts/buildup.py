@@ -6,7 +6,7 @@ from typing import Any, Literal, NotRequired, TypedDict
 
 from athena.contracts.base import AnswerSource, EngineId, Phrase, RecordKind
 from athena.contracts.own import OwnSet
-from athena.contracts.pages import PagePromise
+from athena.contracts.pages import PageKeptFrom, PagePromise
 from athena.contracts.projects import CodingAgent, Retention, SpaceSummary
 from athena.contracts.stream import DoneEvent, ErrorEvent, StartEvent, TextEvent, TurnStamp
 from athena.contracts.trust import KeepApplied, KeepBody, KeepReview, Receipt, SpendCaps
@@ -423,6 +423,7 @@ class AccessSignature(TypedDict):
     readings: NotRequired[list[str]]  # how a word that can mean two things was read
     usual: NotRequired[list[str]]  # what she filled in as it is usual in the trade, to be put right later
     uncounted: NotRequired[list[str]]  # what nobody can know yet, so that nothing counts it
+    kept_from: NotRequired[list[PageKeptFrom]]  # who must not know of what, out of the page's promise
     page_cost_usd: NotRequired[float]  # what writing the page will take, est.; omitted when nobody can say
 
 

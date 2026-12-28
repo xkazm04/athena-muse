@@ -202,3 +202,51 @@ def test_without_the_desktop_app_nothing_is_offered_or_touched(
     assert refused.status_code == 400 and "not available" in refused.json()["reason"]
     Host(at_home, Lister).tick()
     assert tasks.calls == [] and schedules.held(at_home) == 1
+
+
+# --- one entry for each copy of Athena (ADR 0183) --------------------------------------------------
+
+
+@pytest.mark.parametrize("identity", [None, "", "ai.athena.meta"])
+def test_a_development_copy_keeps_the_name_the_entry_always_had(
+    at_home: Daemon, tasks: Tasks, monkeypatch: pytest.MonkeyPatch, identity: str | None
+) -> None:
+    if identity is not None:
+        monkeypatch.setenv("ATHENA_IDENTITY", identity)
+    client = web(at_home)
+    add(client, static_project(at_home, ORIGIN))
+    client.post("/standing/backstop", json={"agree": True})
+    assert tasks.calls[-1][:3] == ["/Create", "/TN", "Athena\\Schedules"]
+
+
+def test_an_installed_copy_has_an_entry_of_its_own(
+    at_home: Daemon, tasks: Tasks, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ATHENA_IDENTITY", "ai.athena.desktop")
+    client = web(at_home)
+    routine = add(client, static_project(at_home, ORIGIN))
+    client.post("/standing/backstop", json={"agree": True})
+    client.delete(f"/routines/{routine}")
+    assert tasks.verbs() == ["/Create", "/Query", "/Delete"]
+    assert {c[2] for c in tasks.calls} == {"Athena\\Schedules ai.athena.desktop"}
+    assert backstop.task_name("a b\\c&d") == "Athena\\Schedules a-b-c-d"
+
+
+def test_the_uninstaller_takes_away_only_the_entry_that_starts_its_program(tasks: Tasks) -> None:
+    who = "ai.athena.desktop"
+    assert backstop.forget(EXE, who) is False  # there is none
+    tasks.xml = backstop.task_xml("D:\\Another\\Athena.exe", [])
+    assert backstop.forget(EXE, who) is False and tasks.xml is not None
+    tasks.xml = backstop.task_xml(EXE, [])
+    assert backstop.forget(EXE.upper(), who) is True and tasks.xml is None
+    assert {c[2] for c in tasks.calls} == {"Athena\\Schedules ai.athena.desktop"}
+
+
+def test_a_program_whose_name_the_console_cannot_write_is_still_known(
+    tasks: Tasks, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # schtasks prints the letters its console lacks as others: the path is compared as it would print it
+    monkeypatch.setattr(backstop, "_as_said", lambda text: text.replace("ž", "z").replace("ع", "?"))
+    exe = "C:\\Users of ž ع\\Athena.exe"
+    tasks.xml = backstop.task_xml(exe, []).replace("ž", "z").replace("ع", "?")
+    assert backstop.forget(exe, "ai.athena.desktop") is True and tasks.xml is None
