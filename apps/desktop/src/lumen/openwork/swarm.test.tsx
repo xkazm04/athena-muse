@@ -16,7 +16,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { useStanding } from "../standing/state";
 import { ASKING, CHAPTER_RUNS, DRAFTING, FAILED, FINISHING, HANDED, PAUSED, PLAN, RESEARCH, STOPPED, WORKING } from "./swarm.fixtures";
-import { accepted, pieceUse, planOf, rangeOf, shownOf, swarmOf, withoutPiece } from "./swarms";
+import { accepted, pieceUse, rangeOf, shownOf, swarmOf, withoutPiece } from "./swarms";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -154,13 +154,6 @@ describe("the model", () => {
     expect(rangeOf("tries_max", PLAN, SETTINGS)).toEqual({ min: 6, max: 48 });
     expect(rangeOf("tokens_max", PLAN, SETTINGS)).toEqual({ min: 1, max: 500 });
     expect(rangeOf("workers", PLAN, undefined)).toBeUndefined();
-  });
-
-  it("knows a plan by everything that is signed, and by nothing that moves by itself", () => {
-    expect(planOf({ ...PLAN, used: { ...PLAN.used, tokens: 1 } })).toBe(planOf(PLAN));
-    expect(planOf({ ...PLAN, test_with: ["rm -r {files}"] })).not.toBe(planOf(PLAN));
-    expect(planOf({ ...PLAN, limits: { ...PLAN.limits, tokens_max: 1 } })).not.toBe(planOf(PLAN));
-    expect(planOf({ ...PLAN, devices: PLAN.devices.map((d) => ({ ...d, chosen: true })) })).not.toBe(planOf(PLAN));
   });
 });
 
@@ -320,16 +313,17 @@ describe("the signature", () => {
     expect(sheet.textContent).toContain("2 on Laptop");
     expect(sheet.textContent).not.toContain("Studio PC");
     await hold(within(sheet).getByRole("button", { name: "Hold to sign" }));
-    await waitFor(() => expect(api.signSwarm).toHaveBeenCalledWith("swm_1"));
+    await waitFor(() => expect(api.signSwarm).toHaveBeenCalledWith("swm_1", { rev: 1 }));
   });
 
   it("does not sign a plan that changed since it was read", async () => {
     const swarm = await openSwarm([PLAN]);
     await press(swarm.getByRole("button", { name: "Review and sign" }));
-    held = [{ ...PLAN, test_with: ["another command {files}"] }];
+    held = [{ ...PLAN, test_with: ["another command {files}"], rev: 2 }];
+    vi.mocked(api.signSwarm).mockRejectedValueOnce(new DaemonError(400, "bad_request", "The plan changed since you read it.", { code: "swarms.changed", values: {} }));
     await hold(within(screen.getByRole("dialog")).getByRole("button", { name: "Hold to sign" }));
     expect(await screen.findByText("The plan changed since you saw this. Look again, then sign.")).toBeTruthy();
-    expect(api.signSwarm).not.toHaveBeenCalled();
+    expect(api.signSwarm).toHaveBeenCalledWith("swm_1", { rev: 1 });
   });
 
   it("waits on the frame only while there is a plan to sign", async () => {
@@ -388,12 +382,20 @@ describe("while it works", () => {
     expect(api.stopSwarm).toHaveBeenCalledWith("swm_1", { hand_over: false });
   });
 
+  it("words her reason and shows the lines of a test she corrected", async () => {
+    const why = { at: WORKING.created, what: "yardstick", piece: "pc_1", why: "English", why_code: { code: "swarms.why.unsaid", values: {} }, before: "assert a == 1", after: "assert a == 2" } as const;
+    const swarm = await openSwarm([{ ...WORKING, decisions: [why] }]);
+    expect(swarm.queryByText("English")).toBeNull();
+    expect(swarm.getByText("assert a == 1")).toBeTruthy();
+    expect(swarm.getByText("assert a == 2")).toBeTruthy();
+  });
+
   it("answers her question by the option pressed", async () => {
     const swarm = await openSwarm([ASKING]);
     expect(swarm.getByText("About the piece: Tests for an old basket")).toBeTruthy();
-    await press(swarm.getByRole("button", { name: "Move the job into it" }));
+    await press(swarm.getByRole("button", { name: "Leave it out, with what needs it" }));
     expect(api.answerSwarm).toHaveBeenCalledWith("swm_1", { question: "q_1", option: 1 });
-    expect(swarm.queryByRole("button", { name: "Move the job into it" })).toBeNull();
+    expect(swarm.queryByRole("button", { name: "Leave it out, with what needs it" })).toBeNull();
   });
 
   it("says why it is paused, and that it finishes", async () => {
@@ -406,7 +408,7 @@ describe("while it works", () => {
 
   it("can be read and not changed in a closed project", async () => {
     const swarm = await openSwarm([ASKING], { phase: "closed" });
-    expect(swarm.queryByRole("button", { name: "Move the job into it" })).toBeNull();
+    expect(swarm.queryByRole("button", { name: "Leave it out, with what needs it" })).toBeNull();
     expect(swarm.queryByRole("button", { name: "Stop the swarm" })).toBeNull();
   });
 });

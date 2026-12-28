@@ -140,18 +140,6 @@ export function withoutPiece(s: Swarm, id: string): Pick<Swarm, "pieces" | "chap
   return { pieces, chapters: s.chapters.filter((c) => c.id !== gone?.chapter || pieces.some((p) => p.chapter === c.id)) };
 }
 
-/** Everything the signature is about, to tell whether the plan is still the one that was read. */
-export const planOf = (s: Swarm): string =>
-  JSON.stringify([
-    s.goal,
-    s.title,
-    s.pieces.map((p) => [p.id, p.kind, p.title, p.done_when, p.area, p.after, p.attempts, p.chapter]),
-    s.chapters.map((c) => [c.id, c.title, c.what]),
-    [s.limits.workers, s.limits.tokens_max, s.limits.minutes_max, s.limits.tries_max],
-    s.devices.filter((d) => d.chosen).map((d) => [d.id, d.workers]),
-    s.test_with,
-  ]);
-
 export type LimitKey = "workers" | "tokens_max" | "minutes_max" | "tries_max";
 export interface Range {
   min: number;

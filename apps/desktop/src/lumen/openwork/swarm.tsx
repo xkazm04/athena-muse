@@ -284,13 +284,13 @@ function Question({ swarm: s, closed, busy, answer }: { swarm: Swarm; closed: bo
   return (
     <section className="ow-offer" aria-label={t("swarm.ask")}>
       <h4>{t("swarm.ask")}</h4>
-      <p dir="auto">{q.text}</p>
+      <p dir="auto">{said(q.text, q.text_code)}</p>
       {about ? <p className="ow-meta">{t("swarm.ask.about", { name: about.title })}</p> : null}
       {closed ? null : (
         <span className="ow-acts">
           {q.options.map((words, i) => (
             <button key={i} type="button" className="ow-mini ow-option" dir="auto" disabled={busy} onClick={() => answer(i)}>
-              {words}
+              {said(words, q.options_code[i])}
             </button>
           ))}
         </span>
@@ -482,6 +482,19 @@ function Stop({ n, busy, stop }: { n: number; busy: boolean; stop: (hand_over: b
   );
 }
 
+/** Lines of a test, as they stand in the file. */
+function Lines({ label, text }: { label: string; text?: string }) {
+  if (!text) return null;
+  return (
+    <>
+      <small>{label}</small>
+      <pre className="ow-lines" dir="ltr">
+        {text}
+      </pre>
+    </>
+  );
+}
+
 function Decisions({ swarm: s }: { swarm: Swarm }) {
   return (
     <section className="ow-stack">
@@ -493,7 +506,14 @@ function Decisions({ swarm: s }: { swarm: Swarm }) {
               <span>
                 {t(`swarm.did.${d.what}`)}: <bdi>{pieceNamed(s, d.piece)?.title ?? t("swarm.piece.gone")}</bdi>
               </span>
-              <span dir="auto">{d.why}</span>
+              <span dir="auto">{said(d.why, d.why_code)}</span>
+              {d.before !== undefined || d.after !== undefined ? (
+                <details>
+                  <summary>{t("swarm.did.lines")}</summary>
+                  <Lines label={t("swarm.did.before")} text={d.before} />
+                  <Lines label={t("swarm.did.after")} text={d.after} />
+                </details>
+              ) : null}
               <small>
                 <time dateTime={d.at} title={stampOf(d.at)}>
                   {clockOf(d.at)}

@@ -136,6 +136,15 @@ CATALOGUE: tuple[Param, ...] = (
     Param("swarm_tries", "Try one piece of a swarm this often, at most", "number", 3.0, 1, 8, "tries"),
     Param("swarm_attempts_max", "Agents that may try one piece at once", "number", 3.0, 1, 4, "agents"),
     Param("swarm_tokens_max", "One swarm may use at most", "number", 20.0, 1, 500, "million tokens"),
+    Param(
+        "swarm_try_tokens",
+        "Set aside for one agent of a swarm before any of them has ended",
+        "number",
+        2.0,
+        0.1,
+        50,
+        "million tokens",
+    ),
     Param("swarm_minutes_max", "One swarm works at most", "number", 480.0, 15, 2880, "minutes"),
     Param(
         "swarm_lost_minutes",

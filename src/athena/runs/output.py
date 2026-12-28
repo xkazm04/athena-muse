@@ -50,6 +50,28 @@ def ran_tests(raw: bytes) -> bool | None:
     return False if counts or _NONE.search(text) else None
 
 
+#: How the same programs count the tests that failed. A file that could not be loaded is none: pytest counts
+#: it as an error, Vitest and Jest among the files, and unittest and Node as a test that is taken off again.
+_FAILED = re.compile(
+    r"^(?:\u2139|#) fail (\d+)$|^test result: FAILED\. \d+ passed; (\d+) failed"
+    r"|^\s*Tests:?\s+(\d+) failed\b|^(?:=+ )?(\d+) failed\b.* in [\d.]+s",
+    re.M,
+)
+_UNITTEST_FAILED = re.compile(r"^FAILED \((?=.*(?:failures|errors)=)([^)\n]*)\)", re.M)
+_GO_FAILED = re.compile(r"^\s*--- FAIL: ", re.M)
+_NOT_LOADED = re.compile(r"^ERROR: .*\bunittest\.loader\._FailedTest\b|^\s+'test failed'$", re.M)
+
+
+def failed_tests(text: str) -> int:
+    """How many tests a command that failed says ran and failed: 0 when it stopped before one did. `text`: the
+    end of what it printed, as `tail` keeps it."""
+    counts = [int(n) for found in _FAILED.findall(text) for n in found if n]
+    for listed in _UNITTEST_FAILED.findall(text):
+        counts.append(sum(int(n) for n in re.findall(r"\b(?:failures|errors)=(\d+)", listed)))
+    counts.append(len(_GO_FAILED.findall(text)))
+    return max(0, max(counts) - len(_NOT_LOADED.findall(text)))
+
+
 def _printed(line: str) -> str:
     """A line as a terminal would have left it: what a carriage return wrote over is gone."""
     line = line.rstrip("\r").rsplit("\r", 1)[-1]

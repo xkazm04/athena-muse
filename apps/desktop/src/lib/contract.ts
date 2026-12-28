@@ -4072,6 +4072,8 @@ export interface AgentRun {
    * or the checks had not passed on it since something under it was declined.
    */
   left_out?: string[];
+  /** the swarm whose chapter it is; no single agent made it */
+  swarm?: string;
   /**
    * The declined runs whose work it was taken off, since it had been built on them; the checks have not
    * seen the result, so its signature runs them.
@@ -9463,7 +9465,8 @@ export type PieceStatus = "waiting" | "working" | "judging" | "joined" | "droppe
 export type TryStatus = "starting" | "working" | "checking" | "passed" | "failed" | "lost" | "stopped";
 /** `unsure` is never a pass. */
 export type SwarmVerdict = "accept" | "again" | "unsure";
-export type SwarmChange = "split" | "repeat" | "drop" | "add" | "yardstick";
+/** `widen`: the piece may change a file more, which no other piece holds. */
+export type SwarmChange = "split" | "repeat" | "drop" | "add" | "yardstick" | "widen";
 
 export interface SwarmReview {
   verdict: SwarmVerdict;
@@ -9548,6 +9551,12 @@ export interface SwarmDecision {
   what: SwarmChange;
   piece: string;
   why: string;
+  /** omitted when the words are a model's */
+  why_code?: Phrase;
+  /** of a corrected yardstick: the lines that went */
+  before?: string;
+  /** and those that came */
+  after?: string;
 }
 
 /** What stops a piece until the person says. `options` in words; an answer names one by its place. */
@@ -9556,6 +9565,9 @@ export interface SwarmQuestion {
   piece?: string;
   text: string;
   options: string[];
+  /** omitted when the words are a model's */
+  text_code?: Phrase;
+  options_code: Phrase[];
 }
 
 /** A paired computer that may help. `ready` is false with the reason it cannot now. */
@@ -9584,6 +9596,8 @@ export interface Swarm {
   devices: SwarmDevice[];
   /** how one test file is run, `{files}` in each; signed with the plan */
   test_with: string[];
+  /** of the plan: rises when it is drafted and with every change before the signature */
+  rev: number;
   decisions: SwarmDecision[];
   created: string;
   signed?: string;
@@ -9621,7 +9635,12 @@ export interface SwarmPlanBody {
   test_with?: string[];
 }
 
-/** POST /swarms/{id}/stop. */
+/** POST /swarms/{id}/sign: the plan that was read. Another one than the present is not signed. */
+export interface SwarmSignBody {
+  rev: number;
+}
+
+/** POST /swarms/{id}/stop. Before the signature only `false` is taken: it drops the plan. */
 export interface SwarmStopBody {
   /** what is joined becomes chapters; false drops it */
   hand_over: boolean;

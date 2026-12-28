@@ -115,6 +115,20 @@ class LimitReached(ApiError):
 
 
 @dataclass(frozen=True)
+class PlanUse:
+    """How much of an agent's plan is used, and the person's line. `used`: None when it is not known, which
+    holds nothing back; `opens`: when a plan past the line has room again, where that is known."""
+
+    used: float | None
+    line: float
+    opens: datetime | None = None
+
+    @property
+    def past(self) -> bool:
+        return self.used is not None and self.used >= self.line
+
+
+@dataclass(frozen=True)
 class _Chosen:
     agent: Agent
     program: list[str]
@@ -287,6 +301,8 @@ class Runs:
                 raise ApiError("bad_request", said("runs.no_folder"))
             if self._live:
                 raise ApiError("space_busy", said("runs.busy"))
+            if daemon.swarms.going():
+                raise ApiError("space_busy", said("runs.swarm_works"))
             folder = openwork.folder_of(daemon, space_id)
             if folder is None:
                 raise ApiError("bad_request", said("runs.not_adopted"))
@@ -499,13 +515,66 @@ class Runs:
             for name in road["agents"]
         )
 
+    # --- for a swarm (docs/concepts/swarms) -----------------------------------------------------------
+
+    def git(self) -> Git:
+        return self._git()
+
+    def start_of(self, git: Git, top: Path, space_id: str) -> tuple[str, line.Start]:
+        """The branch checked out, and where work starts now: that branch with every finished run that waits
+        for the signature, as `begin` starts one. Asked inside `at_folder`."""
+        at, branch = git.head(top)
+        if branch is None:
+            raise ApiError("bad_request", said("runs.detached"))
+        before = self._line(space_id, top, branch)
+        unproven = self._unproven(git, before, _checked(openwork.roadmap(self._need(), space_id)), at)
+        return branch, line.start(git, top, at, before, unproven)
+
+    def plan_use(self, agent: CodingAgent, space_id: str, *, again: bool = True) -> PlanUse:
+        """What is used of a contained agent's plan, read now (`again` False: a reading some minutes old will
+        do). Raises with why that agent cannot work here."""
+        daemon, refused = self._need(), list[Said | str]()
+        chosen = next(self._able([agent], space_id, True, refused, {}), None)
+        if chosen is None:
+            raise ApiError("engine_unavailable", refused[0] if refused else said("runs.no_agent"))
+        used = self._readings.used(daemon, agent, chosen.program[0], chosen.model, night=not again)
+        stop = daemon.usage.params.number("limit_stop_pct")
+        return PlanUse(used, stop, self._readings.opens(agent, chosen.model, stop))
+
+    def hand_over(
+        self, runs: list[Run], writing: Callable[[], contextlib.AbstractContextManager[None]]
+    ) -> None:
+        """Chapters of a swarm, the first one first, as finished runs that wait for the signature, each on
+        the one before it. `writing` is the transaction that ends the swarm: the rows are written in it, so
+        they are there once or not at all. What was declined meanwhile is taken out from under them."""
+        daemon, git = self._need(), self._git()
+        with self._starting:
+            top = Path(runs[0].place["repo"])
+            for run in runs:  # before the rows: a row whose branch is not there would be of no use
+                git.move_branch(top, run.body["branch"], run.place["head"])
+                _count(git, run, top, run.place["base"], run.place["head"])
+            try:
+                with writing():
+                    for run in runs:
+                        self._table().insert(run)
+                    self._goal(runs[-1], "review")
+            except BaseException:
+                for run in runs:
+                    git.drop_branch(top, run.body["branch"], run.place["head"])
+                raise
+            for run in runs:
+                self._file_card(run)
+            for gone in reversed(self._missing(git, runs[0])):
+                self._take_out(gone)
+        openwork.announce(daemon, runs[0].space_id)
+
     # --- the night host -------------------------------------------------------------------------------
 
     def tick(self, now: datetime | None = None) -> AgentRun | None:
         """Starts one run when `now` is in the night window and the night's limits allow. A project whose
         roadmap holds something for the night is told what was started, or why nothing was."""
         daemon = self._daemon
-        if daemon is None or self._closing or self._live:
+        if daemon is None or self._closing or self._live or daemon.swarms.going():
             return None
         night = nights.night_of((now or clock.now()).astimezone(), *self._hours())
         if night is None:
@@ -724,6 +793,8 @@ class Runs:
                 raise ApiError("bad_request", said("runs.merge_no_run"))
             if run.body.get("merging"):
                 raise ApiError("bad_request", said("runs.way_checking"))
+            if how == "again" and "swarm" in run.body:  # no one agent built it, and none builds it alone
+                raise ApiError("bad_request", said("runs.way_chapter"))
             git, top = self.folder(run.space_id)
             try:
                 if how == "pick_up":
@@ -1234,13 +1305,19 @@ class Runs:
 
     def _resolved(self, run: Run, status: GoalStatus) -> None:
         """Moves the goal of a run whose card was decided, in the transaction that ends the run, unless it
-        has moved on since: another run holds it, or it is no longer the one in review."""
+        has moved on since: another run holds it, or it is no longer the one in review. The goal of a swarm's
+        chapters is done with the last of them, when one of them went in."""
         daemon = self._need()
-        goal = run.body["goal"]
+        goal, others = run.body["goal"], self._table().of_space(run.space_id)
         held = any(
             other.id != run.id and other.body["goal"] == goal and other.status in ("running", "review")
-            for other in self._table().of_space(run.space_id)
+            for other in others
         )
+        chapters = [
+            one for one in others if "swarm" in run.body and one.body.get("swarm") == run.body["swarm"]
+        ]
+        if any(one.status == "done" for one in chapters):  # the last one is decided, and something went in
+            status = "done"
         road = openwork.roadmap(daemon, run.space_id)
         if not held and any(g["id"] == goal and g["status"] == "review" for g in road["goals"]):
             self._goal(run, status)
@@ -1994,12 +2071,15 @@ class Runs:
         lost, and a goal queued before still names the work it goes on from. A goal in review that never had
         a run is none of hers."""
         daemon = self._need()
+        swarmed = daemon.swarms.goals()
         for space_id, road in openwork.tied(daemon):
             runs = self._table().of_space(space_id)
             held = {(run.body["goal"], run.status) for run in runs}
             for goal in road["goals"]:
                 gid, was = goal["id"], goal["status"]
                 if was not in ("running", "review") or (gid, was) in held or (gid, "running") in held:
+                    continue
+                if (space_id, gid) in swarmed:
                     continue
                 own = [run for run in runs if run.body["goal"] == gid]  # the newest first
                 run = next((one for one in own if one.status == "review"), own[0] if own else None)

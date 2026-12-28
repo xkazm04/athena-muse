@@ -35,11 +35,6 @@ def _kept(track: str, what: str, *methods: str) -> Planned:
 
 PLANNED: dict[str, Planned] = {
     # swarms (docs/concepts/swarms)
-    "space_swarms": Planned(("GET", "POST"), "swarm", "a plan for several agents"),
-    "swarm": Planned(("POST",), "swarm", "changing a swarm's plan"),
-    "swarm_sign": Planned(("POST",), "swarm", "signing a swarm's plan"),
-    "swarm_stop": Planned(("POST",), "swarm", "stopping a swarm"),
-    "swarm_answer": Planned(("POST",), "swarm", "answering a swarm's question"),
     # a page of her own (wave 1)
     "space_page": _kept("W1.3", "the page as it stands", "GET"),
     "space_page_write": _kept("W1.3", "writing the page"),

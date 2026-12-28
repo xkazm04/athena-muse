@@ -245,6 +245,12 @@ AN_ORDER = Fence(
     "the agent they are handed to",
 )
 
+A_SWARM = Fence(
+    None,
+    "a swarm's own calls (ADR NEXT-sw-a): they offer no tools; a plan comes back checked and waits for the "
+    "signature, a review is one of three verdicts, and what an agent changed is only read",
+)
+
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
 #: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
 #: own mark of untrusted input: `tests/test_taint_fences.py` finds every one and fails on one not here.
@@ -294,6 +300,11 @@ FENCES: dict[str, Fence] = {
     "athena.routines.watch.run": A_ROUTINE,
     "athena.swarm.helping.fenced": AN_ORDER,
     "athena.swarm.helping.Help._order": AN_ORDER,
+    "athena.swarm.judge._asked": A_SWARM,
+    "athena.swarm.judge.rank": A_SWARM,
+    "athena.swarm.judge.review": A_SWARM,
+    "athena.swarm.plan.by_engine": A_SWARM,
+    "athena.swarm.replan.ask": A_SWARM,
     "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,

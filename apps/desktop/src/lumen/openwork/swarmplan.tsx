@@ -11,7 +11,7 @@ import { said } from "../locale/said";
 import { dirOf, getLocale, isolated, t } from "../locale/t";
 import type { SignItem } from "../shell/types";
 import { Commands } from "./panels";
-import { MILLION, pieceNamed, planOf, rangeOf, type LimitKey } from "./swarms";
+import { MILLION, pieceNamed, rangeOf, type LimitKey } from "./swarms";
 
 /** Where the names of the test files go in a command (`Swarm.test_with`). */
 export const FILES = "{files}";
@@ -151,6 +151,9 @@ const cannot = (why: string): string => (why ? t("swarm.computers.cannot", { why
 
 // ---------- the signature ----------
 
+/** The daemon's refusals of a plan that is not the one that was read. */
+const STALE: ReadonlySet<string> = new Set(["swarms.changed", "swarms.not_open"]);
+
 export const planSignId = (s: Swarm): string => `swarm:${s.id}`;
 
 /** The frame takes a value's direction from its first letter. Lines of ours that begin with a name in another
@@ -178,7 +181,6 @@ export function planItem(s: Swarm, about: { project: string; goal?: string; simu
   const rest = s.pieces.filter((p) => !s.chapters.some((c) => c.id === p.chapter));
   const agents = [t("swarm.sign.agents.here", { n: s.limits.workers }), ...s.devices.filter((d) => d.chosen).map((d) => t("swarm.sign.agents.there", { n: d.workers, name: d.name }))];
   const looks = s.pieces.length > 0 && s.pieces.every((p) => p.kind === "look_up");
-  const read = planOf(s);
   return {
     id: planSignId(s),
     title: t("swarm.sign.title", { title: s.title }),
@@ -205,13 +207,13 @@ export function planItem(s: Swarm, about: { project: string; goal?: string; simu
     action: t("swarm.sign.action"),
     simulated: about.simulated,
     onSign: async () => {
-      // the signature carries no more than the swarm's id, so the plan is read once more before it is given
-      const now = (await api.swarms(s.space_id)).swarms.find((x) => x.id === s.id);
-      if (!now || planOf(now) !== read) {
+      try {
+        onSigned((await api.signSwarm(s.id, { rev: s.rev })).swarm); // the plan that was read, and no other
+      } catch (e) {
+        if (!(e instanceof DaemonError) || !STALE.has(e.code?.code ?? "")) throw e;
         onStale();
         throw new DaemonError(409, "review_stale", t("swarm.sign.stale"));
       }
-      onSigned((await api.signSwarm(s.id)).swarm);
       return t("swarm.sign.done");
     },
   };

@@ -17,7 +17,8 @@ PieceStatus = Literal["waiting", "working", "judging", "joined", "dropped", "ask
 TryStatus = Literal["starting", "working", "checking", "passed", "failed", "lost", "stopped"]
 #: `unsure` is never a pass.
 SwarmVerdict = Literal["accept", "again", "unsure"]
-SwarmChange = Literal["split", "repeat", "drop", "add", "yardstick"]
+#: `widen`: the piece may change a file more, which no other piece holds.
+SwarmChange = Literal["split", "repeat", "drop", "add", "yardstick", "widen"]
 
 
 class SwarmReview(TypedDict):
@@ -90,6 +91,9 @@ class SwarmDecision(TypedDict):
     what: SwarmChange
     piece: str
     why: str
+    why_code: NotRequired[Phrase]  # omitted when the words are a model's
+    before: NotRequired[str]  # of a corrected yardstick: the lines that went
+    after: NotRequired[str]  # and those that came
 
 
 class SwarmQuestion(TypedDict):
@@ -99,6 +103,8 @@ class SwarmQuestion(TypedDict):
     piece: NotRequired[str]
     text: str
     options: list[str]
+    text_code: NotRequired[Phrase]  # omitted when the words are a model's
+    options_code: list[Phrase]
 
 
 class SwarmDevice(TypedDict):
@@ -125,6 +131,7 @@ class Swarm(TypedDict):
     used: SwarmUsed
     devices: list[SwarmDevice]
     test_with: list[str]  # how one test file is run, `{files}` in each; signed with the plan
+    rev: int  # of the plan: rises when it is drafted and with every change before the signature
     decisions: list[SwarmDecision]
     created: str
     signed: NotRequired[str]
@@ -160,8 +167,14 @@ class SwarmPlanBody(TypedDict):
     test_with: NotRequired[list[str]]
 
 
+class SwarmSignBody(TypedDict):
+    """POST /swarms/{id}/sign: the plan that was read. Another one than the present is not signed."""
+
+    rev: int
+
+
 class SwarmStopBody(TypedDict):
-    """POST /swarms/{id}/stop."""
+    """POST /swarms/{id}/stop. Before the signature only `false` is taken: it drops the plan."""
 
     hand_over: bool  # what is joined becomes chapters; false drops it
 

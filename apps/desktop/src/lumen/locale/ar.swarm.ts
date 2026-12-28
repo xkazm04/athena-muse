@@ -196,6 +196,9 @@ export const swarm = {
   "swarm.did.add": "أضافت جزءًا",
   "swarm.did.yardstick": "صحّحت اختباراته",
   "swarm.did.widen": "سمحت لجزء بتغيير ملف آخر",
+  "swarm.did.lines": "أسطر الاختبار",
+  "swarm.did.before": "قبل",
+  "swarm.did.after": "بعد",
 
   "swarm.ask": "تسألك",
   "swarm.ask.about": "عن الجزء: {name}",

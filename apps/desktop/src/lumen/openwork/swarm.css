@@ -163,6 +163,15 @@
   text-align: start;
 }
 
+[data-lumen] .ow-lines {
+  margin: 0;
+  max-block-size: 12em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .ow-meter--held > i {
     transition: none;

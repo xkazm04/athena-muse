@@ -85,6 +85,7 @@ export const PLAN: Swarm = {
     { id: "dev_0000000000a4", name: "Studio PC", ready: false, workers: 1, chosen: false, reason: "It is asleep.", reason_code: { code: "swarms.device_asleep", values: {} } },
   ],
   test_with: ["uv run pytest -q {files}"],
+  rev: 1,
   decisions: [],
   created: at("19:02"),
 };
@@ -164,7 +165,8 @@ export const ASKING: Swarm = {
     id: "q_1",
     piece: "pc_4",
     text: "A basket of thirty days is emptied already, by a job in another folder. Shall I leave the second chapter out, or have the job moved into it?",
-    options: ["Leave the second chapter out", "Move the job into it", "Go on as planned"],
+    options: ["Try it again", "Leave it out, with what needs it", "Stop here and hand over what is in"],
+    options_code: ["swarms.answer.again", "swarms.answer.drop", "swarms.answer.over"].map((code) => ({ code, values: {} })),
   },
 };
 

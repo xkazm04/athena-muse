@@ -70,6 +70,7 @@ from athena.routines.host import TICK_S, Host
 from athena.runs import routes as routes_runs
 from athena.standing import routes as routes_standing
 from athena.swarm import helping as routes_helping
+from athena.swarm import routes as routes_swarms
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
@@ -147,6 +148,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_openwork.routes(daemon),
         *routes_runs.routes(daemon),
         *routes_helping.routes(daemon),  # which paired computers this one works for
+        *routes_swarms.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
@@ -237,6 +239,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.intake.shutdown)  # one being read waits for the next start
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(fill.shutdown, daemon)  # what is in stays, and goes on when asked
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.swarms.shutdown)  # its agents here end, and are asked after
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.away.shutdown)  # followed again after the next start
             with contextlib.suppress(Exception):

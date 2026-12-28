@@ -6,6 +6,7 @@ import * as api from "../../lib/api";
 import type { HelpingBody, UsageSetting } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { numberFormat } from "../locale/format";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { useHelping } from "./swarms";
 import "./swarm.css";
@@ -43,17 +44,23 @@ export function Helping({ space, closed, settings }: { space: string; closed: bo
         </p>
       ) : null}
       {data ? <p className="ow-meta">{t(data.helpers.length ? "swarm.help.about" : "swarm.help.none")}</p> : null}
+      {data?.reason && data.helpers.length ? (
+        <p className="ow-meta" dir="auto">
+          {said(data.reason, data.reason_code)}
+        </p>
+      ) : null}
       {data?.helpers.map((h) => (
         <div key={h.device} className="ow-agent">
           <label>
             <input
               type="checkbox"
               checked={h.agreed}
-              disabled={closed || busy}
+              disabled={closed || busy || (!!h.reason && !h.agreed)}
               onChange={() => save({ devices: h.agreed ? agreed.filter((d) => d !== h.device) : [...agreed, h.device], workers: data.workers })}
             />
             <span dir="auto">{h.name}</span>
           </label>
+          {h.reason ? <small dir="auto">{said(h.reason, h.reason_code)}</small> : null}
         </div>
       ))}
       {data && agreed.length ? (

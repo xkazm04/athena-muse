@@ -4,6 +4,7 @@ roadmap of the computer it runs on, never from the order."""
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,6 +66,18 @@ class Hands(Protocol):
 
     def left(self, space_id: str) -> dict[str, TryStatus | Outcome]:
         """What stands of the orders given before a restart, by id. One not named here is lost."""
+
+
+class Bench(Protocol):
+    """Athena's own instrument: commands on a commit, in a fresh contained process without network."""
+
+    def able(self) -> Said | None: ...  # why no agent can be contained here; None when it can
+
+    def check(
+        self, space_id: str, repo: Path, commit: str, commands: tuple[str, ...], stop: threading.Event
+    ) -> tuple[RunCheck, ...]:
+        """Runs the roadmap's setup in a new copy of `commit`, then each command. Never raises for a command
+        that fails; the copy is gone afterwards. A command not reached because of `stop` is left out."""
 
 
 @dataclass

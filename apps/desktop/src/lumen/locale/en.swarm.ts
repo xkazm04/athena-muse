@@ -163,6 +163,9 @@ export const swarm = {
   "swarm.did.add": "Added a piece",
   "swarm.did.yardstick": "Corrected its tests",
   "swarm.did.widen": "Let a piece change a file more",
+  "swarm.did.lines": "The lines of the test",
+  "swarm.did.before": "Before",
+  "swarm.did.after": "After",
 
   "swarm.ask": "She asks you",
   "swarm.ask.about": "About the piece: {name}",
