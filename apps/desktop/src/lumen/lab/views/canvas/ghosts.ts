@@ -81,6 +81,8 @@ function onCard(t: Thing, box: Size, look: Look, measure: Measure): { thing: Thi
   return { thing, measured: { ...measureCard(thing, look.card, measure), h: box.h } };
 }
 
+/** Px of the world the frame of a new area leaves at both sides of its name. */
+const NUMBER = 40;
 const NOTHING: ReadonlySet<string> = new Set();
 
 /** `taken`: what stands on the ground already and is no part of the design, as her question's card. `was`: where ghosts of
@@ -106,7 +108,9 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
       const place = fresh.has(area.id) ? later.areas.get(area.id) : undefined;
       if (!place) continue;
       const block = { place, own: area.things.flatMap((id) => (later.boxes.has(id) ? [[id, later.boxes.get(id)!] as const] : [])) };
-      const whole = around([place.box, nameOn(look, area, place, farthest(look, at)), ...block.own.map(([, b]) => b)]);
+      const name = nameOn(look, area, place, farthest(look, at));
+      // its number stands a little beyond what the look says its name takes
+      const whole = around([place.box, { ...name, x: name.x - NUMBER, w: name.w + 2 * NUMBER }, ...block.own.map(([, b]) => b)]);
       const to = settle(standing(look, scene, at, NOTHING, undefined, put), whole, whole, was?.areas.find((a) => a.area.name === area.name)?.whole);
       const by: Spot = { x: to.x - whole.x, y: to.y - whole.y };
       const shift = (b: Box): Box => ({ ...b, x: b.x + by.x, y: b.y + by.y });

@@ -24,7 +24,7 @@ export const COUNT = `(() => {
   const all = (sel) => [...document.querySelectorAll(sel)].map(free);
   const hit = (a, b, by = 1) => a.l < b.r - by && b.l < a.r - by && a.t < b.b - by && b.t < a.b - by;
   const things = all(".lm-lm-thing"), names = [...all(".lm-lm-head > *"), ...all(".lm-lm-name > *")];
-  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-below"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
+  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-below:has([data-hint])"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
   const over = (list) => hers.flatMap((h) => list.filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of));
   const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
   const sign = all("[data-ask-sign], [data-ask-card]")[0], ground = document.querySelector(".lm-lab-panel")?.getBoundingClientRect();

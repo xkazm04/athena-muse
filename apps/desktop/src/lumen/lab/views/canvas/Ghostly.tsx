@@ -167,7 +167,9 @@ function Below({ see: { view }, children }: { see: Seen; children: ReactNode }) 
     </div>
   );
 }
-/** Px of the screen a short sentence takes there. */
+/** Px of the screen the way back takes there: always free of her words, so that none moves when it comes. */
+export const BACK: Size = { w: 76, h: 40 };
+/** And a short sentence. */
 export const BELOW: Size = { w: 300, h: 50 };
 /** What stands there now: one thing at a time. `hint`: what found no room on the ground. */
 export function Bottom({ see, bar, said, back, hint }: { see: Seen; bar: ReactNode; said: string; back: (() => void) | null; hint: string }) {
