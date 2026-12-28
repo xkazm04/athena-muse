@@ -45,6 +45,7 @@ CODES: dict[str, Entry] = {
     ),
     # the onboarding
     "openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+    "openwork.onboard.no_option": "Those words choose none of the options here. Choose one, or say it again.",
     "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
     # GET and POST /spaces/{id}/roadmap
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",

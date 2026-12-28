@@ -656,12 +656,14 @@
         "scripts/golden_buildup.mjs",
         "src/athena/buildup/__init__.py",
         "src/athena/buildup/adopt.py",
+        "src/athena/buildup/behind.py",
         "src/athena/buildup/blueprint.py",
         "src/athena/buildup/decided.py",
         "src/athena/buildup/golden.json",
         "src/athena/buildup/golden.py",
         "src/athena/buildup/idea.py",
         "src/athena/buildup/measure.py",
+        "src/athena/buildup/mend.py",
         "src/athena/buildup/plan.py",
         "src/athena/buildup/reading.py",
         "src/athena/buildup/routes.py",
@@ -680,7 +682,8 @@
         "tests/test_buildup_repeats.py",
         "tests/test_buildup_routes.py",
         "tests/test_contract_buildup.py",
-        "tests/test_golden_runner.py"
+        "tests/test_golden_runner.py",
+        "tests/test_interview.py"
       ],
       "entry_points": [
         "src/athena/buildup/__init__.py"
@@ -960,6 +963,7 @@
         "apps/desktop/src/lumen/pages/Versions.tsx",
         "apps/desktop/src/lumen/pages/frame/Frame.tsx",
         "scripts/own_speed.py",
+        "src/athena/buildup/trade.md",
         "src/athena/buildup/trade.py",
         "src/athena/codes/own.py",
         "src/athena/contracts/consult.py",

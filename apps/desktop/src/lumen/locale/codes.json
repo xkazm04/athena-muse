@@ -2360,6 +2360,10 @@
     "en": "She is drafting the goals from your answers. Sign when they are there.",
     "slots": []
   },
+  "openwork.onboard.no_option": {
+    "en": "Those words choose none of the options here. Choose one, or say it again.",
+    "slots": []
+  },
   "openwork.roadmap.no_work": {
     "en": "There is no earlier work of that goal to go on from.",
     "slots": []

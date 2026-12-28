@@ -92,6 +92,8 @@ PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
 #: A project, as against a need not kept yet (LIFECYCLE.md), which the cap and the list leave out.
 PROJECT = "COALESCE(life, '') != 'once'"
 NEED = "life = 'once'"
+#: One of them whose build-up is still talked about: it is neither a need nor a project yet (ADR 0138).
+TALK = f"{NEED} AND expires IS NULL"
 
 #: Which projects a grouped read is about: a condition over `space_id`, and its parameters.
 Scope = tuple[str, tuple[Any, ...]]
@@ -426,12 +428,24 @@ class Spaces:
 
     def needs(self) -> builtins.list[SpaceSummary]:
         """The needs not kept yet (LIFECYCLE.md), the one last talked to first."""
-        return self._listed(NEED, (f"space_id IN (SELECT id FROM spaces WHERE {NEED})", ()))
+        need = f"{NEED} AND expires IS NOT NULL"
+        return self._listed(need, (f"space_id IN (SELECT id FROM spaces WHERE {need})", ()))
 
     def _listed(self, which: str, scope: Scope) -> builtins.list[SpaceSummary]:
         rows = self._store.query(f"SELECT * FROM spaces WHERE {which} ORDER BY updated DESC, rowid DESC")
         grouped = self._grouped(scope, rows)
         return [self._summary(r, grouped) for r in rows]
+
+    def is_talk(self, space_id: str) -> bool:
+        """Whether it is the place of a page a build-up is still talked about."""
+        return bool(self._store.query(f"SELECT 1 FROM spaces WHERE id = ? AND {TALK}", (space_id,)))
+
+    def keep_talk(self, space_id: str, patch: dict[str, Any]) -> SpaceSummary:
+        """The signature: the place of the talk is a project from now on, named and briefed by it."""
+        with self._store.tx() as db:
+            self.ensure_room()
+            db.execute(f"UPDATE spaces SET life = NULL, expires = NULL WHERE id = ? AND {TALK}", (space_id,))
+            return self._update(space_id, patch)
 
     def is_need(self, space_id: str) -> bool:
         """True for a need not kept yet: a space, but no project."""

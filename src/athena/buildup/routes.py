@@ -14,7 +14,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import regions
 from athena.app import Daemon
-from athena.buildup import idea, session
+from athena.buildup import behind, idea, session
 from athena.contracts import ROUTES, BuildUp
 from athena.develop import workspace as develop_workspace
 from athena.errors import ApiError
@@ -77,6 +77,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         buildup_id = request.path_params["id"]
         if request.method == "DELETE":
             return JSONResponse(session.abandon(daemon, buildup_id))
+        kept = session.store(daemon).get(buildup_id)
+        behind.go_on(daemon, kept)  # what the app closed on is done again
         return JSONResponse(session.view(daemon, session.store(daemon).get(buildup_id)))
 
     def say(request: Request) -> Response:

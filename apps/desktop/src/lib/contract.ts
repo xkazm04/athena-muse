@@ -4246,9 +4246,20 @@ export type QuestionModule =
 /**
  * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
  * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
- * what the person did there is the answer's `payload`.
+ * what the person did there is the answer's `payload`. `words` asks for what only the person knows (days,
+ * amounts, how many in all): it changes what is counted and not the blueprint, its options are quick
+ * answers and may be none, nothing is suggested, and an answer without a value has its `note`.
  */
-export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
+export type QuestionKind =
+  | "choice"
+  | "multi"
+  | "scale"
+  | "assume"
+  | "words"
+  | "pick"
+  | "calibrate"
+  | "sort"
+  | "place";
 /** what Athena reads, a panel of the workspace, what you get */
 export type PartRole = "source" | "tile" | "output";
 export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
@@ -4469,9 +4480,17 @@ export interface QuestionHeard {
   value: string;
 }
 
+/** A fact the person told in the talk, by its name, whether or not it answered what was asked. */
+export interface BuildUpHeard extends QuestionHeard {
+  /** the question it was said at; "" for the first sentence */
+  question: string;
+  /** what they said it in */
+  words: string;
+}
+
 /**
  * One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
- * the blueprint.
+ * the blueprint, or if it asks for facts (`words`).
  */
 export interface Question {
   id: string;
@@ -4680,6 +4699,14 @@ export interface AccessSignature {
    */
   keeps?: string[];
   counts?: string[];
+  /** some of them with the person's own records: "Turns: 45 = 18 + 12 + 15" */
+  worked?: string[];
+  /** how a word that can mean two things was read */
+  readings?: string[];
+  /** what she filled in as it is usual in the trade, to be put right later */
+  usual?: string[];
+  /** what nobody can know yet, so that nothing counts it */
+  uncounted?: string[];
   /** what writing the page will take, est.; omitted when nobody can say */
   page_cost_usd?: number;
 }
@@ -4748,6 +4775,10 @@ export interface BuildUp {
    */
   previews?: Record<string, Record<string, BuildUpChange>>;
   carry: CarryLine[];
+  /** what the person told, in the order they told it */
+  heard?: BuildUpHeard[];
+  /** what she says before the next question, in the person's language */
+  says?: string;
   /** the project it grows, asking only what changed */
   grows?: string;
   /** the Reuse playbook it started from (ADR 0081) */
@@ -4765,7 +4796,10 @@ export interface BuildUp {
   page_space?: string;
   /** An idea with no folder yet: the one its signature makes, after which it is that folder's onboarding. */
   makes?: FolderMade;
-  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
+  /**
+   * Something is still being drafted from the answers, so there is no signature yet: an adopted folder's
+   * goals (openwork/first.py), or what the page keeps and how it counts (buildup/behind.py).
+   */
   drafting?: boolean;
   /**
    * Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
@@ -4809,10 +4843,11 @@ export interface NewBuildUpBody {
 
 /**
  * POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
- * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
- * the answer to that question (source `note`); with `profile`, the person's correction of how she read
- * the request ("How I read your request"), she writes the plan again under it, keeping the answers
- * that still fit (ADR 0091).
+ * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words at that
+ * question (source `note`): what they tell is kept in `heard`, also when it is no answer, and she then goes
+ * on with what she proposes (source `assumed`, their words in `note`); with `profile`, the person's
+ * correction of how she read the request ("How I read your request"), she writes the plan again under it,
+ * keeping the answers that still fit (ADR 0091).
  */
 export interface BuildUpSayBody {
   question?: string;

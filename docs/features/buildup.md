@@ -16,7 +16,7 @@ one read-only signature.
 | `POST /buildups` `{sentence, grows?}` | keeps the sentence (`reading`); `grows` names a project to grow |
 | `GET /buildups` | the build-ups not signed yet, newest first |
 | `GET` / `DELETE /buildups/{id}` | the build-up as the wire carries it; abandon one not signed |
-| `POST /buildups/{id}/say` | NDJSON (`start`, `text`, `buildup`, `done`, or `error`): with no body she reads the sentence and writes the plan (again after a stop); `{profile}` reads it again under the person's correction; `{question, text}` reads the person's own words as that answer |
+| `POST /buildups/{id}/say` | NDJSON (`start`, `text`, `buildup`, `done`, or `error`): with no body she reads the sentence and writes the plan (again after a stop); `{profile}` reads it again under the person's correction; `{question, text}` reads the person's own words at that question ([The talk](#the-talk)) |
 | `POST /buildups/{id}/folder` `{how, name?, folder?}` | where software is built (`make`, `have` or `none`), asked when the sentence is a request for it ([below](#an-idea-for-software)) |
 | `PUT /buildups/{id}/answers/{question}` `{values, note?, payload?}` | an answer, or a change to one; what no longer applies is pruned |
 | `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
@@ -53,6 +53,28 @@ one read-only signature.
 
 A build-up is kept in the daemon's store (`buildups`, `workspaces`), erased with its project and
 included in the export.
+
+## The talk
+
+Built 2026-12-28 (ADR [0138](../adr/0138-a-project-begins-with-a-talk-and-no-words-are-refused.md)). A new project is begun as a talk: she says what she understood
+and asks one question at a time.
+
+- **She asks for what only they know.** A question of the kind `words` asks for days, amounts and names. It changes
+  what is counted, not the blueprint, and nothing is suggested. A plan of a new project holds at least two of them
+  (one repair round asks for them), at most three, and never three in a row. "You decide" answers with "not told yet".
+- **Words that pick nothing are an answer.** `say {question, text}` keeps every fact it tells in `heard` (name, value,
+  their own words), also one that belongs to another question, and answers later questions it settles. She then says
+  what she took (`says`) and goes on with her own suggestion, marked as assumed, or asks once or twice more for what is
+  missing (`more1`, `more2`). It is never an error; only an engine that fails is. A folder's onboarding is the
+  exception: there a choice says what a program may do, and words that choose nothing are said to choose nothing.
+- **Beside the talk.** Once two questions are open she reads it as somebody of the trade (`buildup/trade.py`, at most
+  `trade_asks` questions), and once all are answered she writes down what the page stands on (`pages/stand.py`), both in
+  `buildup/behind.py`. The build-up says `drafting` meanwhile and has no signature. When one of the two fails, the paper
+  goes without it; a changed answer has the second one done again. The scripted engine and a growth do neither.
+- **The paper** (`AccessSignature`) says what she keeps, how the main figures count, two or three worked out with their
+  own records, how a word of two meanings was read, what is only usual in the trade, and what nothing counts yet.
+- **Its project is there from the first sentence** (`page_space`), in no list and swept by nothing. The signature keeps
+  it, giving the talk up erases it with everything in it. A build-up that grows a project works on that one.
 
 ## An idea for software
 

@@ -68,11 +68,11 @@ def test_each_section_8_rule_locks_its_option(label: str, rule: str, profile: di
     assert got["questions"][-1]["options"][1]["locked"] == rule
 
 
-def test_a_plan_that_suggests_a_locked_option_goes_back_for_repair() -> None:
+def test_a_suggestion_nobody_may_take_gives_way_to_the_next() -> None:
     plan = draft()
     plan["questions"][3]["suggest"] = ["auto"]
-    got = plans.read(plan)
-    assert got.plan is None and "suggests a locked option" in got.problems[0]
+    got = plans.read(plan).plan
+    assert got is not None and got["questions"][-1]["suggest"] != ["auto"]
 
 
 def test_a_question_that_changes_nothing_is_not_asked() -> None:

@@ -310,7 +310,10 @@ def previews(plan: BuildUpPlan, answers: list[Answer]) -> dict[str, dict[str, Bu
 
 def earns(plan: BuildUpPlan, question: Question) -> bool:
     """FRAMEWORK §1.2: a question earns its place when two of its options give different blueprints (the
-    other questions answered as suggested), or when a part or another question depends on its answer."""
+    other questions answered as suggested), or when a part or another question depends on its answer. One
+    that asks for facts (`words`) earns it by what is counted with them."""
+    if question["kind"] == "words":
+        return True
     for p in plan["parts"]:
         if any(c["question"] == question["id"] for c in p.get("when", [])):
             return True
@@ -343,9 +346,13 @@ def _named(question: Question) -> str:
     return question.get("short") or question["ask"]
 
 
-def _line(question: Question, values: list[str]) -> str:
-    """`Pace: From the last 8 weeks`, or `How should I estimate pace? From the last 8 weeks`."""
+def _line(question: Question, values: list[str], note: str = "") -> str:
+    """`Pace: From the last 8 weeks`, or `How should I estimate pace? From the last 8 weeks`; for facts the
+    person's own words are the answer."""
     named = _named(question)
+    if question["kind"] == "words":
+        told = ", ".join(x for x in (_chosen(question, values) if values else "", note) if x)
+        return f"{named}{' ' if named.endswith('?') else ': '}{told or 'not told yet'}"
     return f"{named}{' ' if named.endswith('?') else ': '}{_chosen(question, values)}"
 
 
@@ -363,7 +370,8 @@ def picture(plan: BuildUpPlan, answers: list[Answer], bp: Blueprint, engine_labe
     given = given_of(answers)
     need = plan["request"]
     for q in plan["questions"]:
-        if q["module"] == "outcome" and q["id"] in given:
+        # an outcome told in their words alone has no option that says it
+        if q["module"] == "outcome" and given.get(q["id"]):
             o = option(q, given[q["id"]][0])
             if o is not None and o.get("says"):
                 need = o["says"]
@@ -389,7 +397,7 @@ def picture(plan: BuildUpPlan, answers: list[Answer], bp: Blueprint, engine_labe
     how = {a["question"]: a["source"] for a in answers}
     decide = [f"Sign {p['label']}" for p in gated]
     for q in plan["questions"]:
-        if how.get(q["id"]) == "assumed":
+        if how.get(q["id"]) == "assumed" and q["kind"] != "words":
             decide.append(f"Confirm what I assumed: {_named(q)}")
     behind = [
         f"A copy of {p['label']} on this computer, once added" for p in sources if p.get("kind") == "file"
@@ -417,7 +425,7 @@ def carry(plan: BuildUpPlan, answers: list[Answer]) -> list[CarryLine]:
         q = question_of(plan, a["question"])
         if q is None:
             continue
-        line = _line(q, a["values"])
+        line = _line(q, a["values"], a.get("note", ""))
         if a["source"] == "assumed":
             line += " (assumed)"
         lines.append({"question": q["id"], "line": line})
@@ -448,7 +456,7 @@ def signature(plan: BuildUpPlan, answers: list[Answer], bp: Blueprint, rev: int)
     assumptions: list[AssumedLine] = []
     for a in answers:
         q = question_of(plan, a["question"])
-        if q is not None and a["source"] == "assumed":
+        if q is not None and a["source"] == "assumed" and q["kind"] != "words":
             assumptions.append({"question": q["id"], "line": _line(q, a["values"])})
     gates = [p["label"] for p in bp["parts"] if p["role"] == "output" and p.get("gate")]
     return {

@@ -229,7 +229,11 @@ def choose(daemon: Daemon, buildup_id: str, body: dict[str, Any]) -> dict[str, A
             if kept.get("plan") is not None:
                 kept["plan"]["title"] = kept["makes"]["name"]
         kept.pop("stopped", None)
+        # its project is the folder's: the place of the page this talk began with is not needed any more
+        place = kept.pop("page_space", None) if how != "none" else None
         kept = builds.put(kept)
+    if place is not None:
+        session.drop_place(daemon, place)
     if there is not None:
         daemon.events.publish({"type": "space_changed", "space_id": kept["adopts"]})
     return kept

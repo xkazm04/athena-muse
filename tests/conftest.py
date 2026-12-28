@@ -102,6 +102,12 @@ def _pages_settle_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _behind_the_talk_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What is done behind a build-up's talk is done before the answer returns, on no thread of its own."""
+    monkeypatch.setattr("athena.buildup.behind.RUNNER", lambda work: work())
+
+
+@pytest.fixture(autouse=True)
 def _no_twin_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """The twins' poller never runs in a test: a test works a mission by calling it."""
     monkeypatch.setenv("ATHENA_TWIN_POLL", "0")

@@ -243,6 +243,8 @@ class Play:
                 self.d.stream(f"{at}/say", {})
             elif "current" in b:
                 self.one_question(at, b)
+            elif b.get("drafting"):  # what the signature will say is still being written
+                time.sleep(QUIET_S[self.stage.simulated])
             else:
                 self.data["space"] = self.d.post(f"{at}/sign", {"rev": b["rev"]})["space"]["id"]
                 self.data["build_up_said"] = len(self.data["said"])  # the chat hears these in one message

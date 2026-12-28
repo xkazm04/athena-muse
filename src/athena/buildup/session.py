@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import json
 import typing
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, cast
 
 from athena import engine as engine_mod
+from athena.buildup import behind, reading, rules
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
-from athena.buildup import reading, rules
 from athena.buildup.store import BuildUps, Kept, brief_of
 from athena.clock import mint, now_iso
 from athena.codes import said
@@ -35,6 +35,7 @@ from athena.contracts import (
     Answer,
     AnswerSource,
     BuildUp,
+    BuildUpHeard,
     BuildUpPlan,
     BuildUpSigned,
     EngineId,
@@ -49,6 +50,7 @@ from athena.develop.history import put_state
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.needs import lifecycle
 from athena.report import vocab
 from athena.settings import ACTIVE_SPACE_KEY
 
@@ -57,6 +59,7 @@ if typing.TYPE_CHECKING:
 
 NOTE_MAX = 600  # the person's own words on an answer
 PAYLOAD_MAX = 20_000  # what a registered kind sends, as JSON
+MORE_MAX = 2  # questions her reading of somebody's own words may add to one talk
 CHUNK_WORDS = 4  # her narration streams a few words at a time
 
 
@@ -113,9 +116,13 @@ def view(daemon: Daemon, kept: Kept) -> BuildUp:
         "created": kept["created"],
         "updated": kept["updated"],
     }
-    for key in ("last", "grows", "adopts", "reuses", "space_id", "stopped"):
+    for key in ("last", "grows", "adopts", "reuses", "space_id", "stopped", "page_space", "says"):
         if kept.get(key) is not None:
             out[key] = kept[key]
+    if "page_space" not in out and kept.get("grows") and not _onboards(kept):
+        out["page_space"] = kept["grows"]  # its page is there already
+    if kept.get("heard"):
+        out["heard"] = kept["heard"]
     if kept.get("software"):
         from athena.buildup import idea  # here: idea is built on this module
 
@@ -135,10 +142,18 @@ def view(daemon: Daemon, kept: Kept) -> BuildUp:
     current = _current(plan, answers)
     if current is not None and not signed:
         out["current"] = current["id"]
-    if kept["state"] in ("ready", "signed"):
+        if heard := _just_heard(kept):
+            shown["questions"] = [
+                {**q, "heard": heard} if q["id"] == current["id"] else q for q in plan["questions"]
+            ]
+    drafting = behind.drafting(kept)
+    if drafting:
+        out["drafting"] = True
+    if kept["state"] in ("ready", "signed") and not drafting:
         out["signature"] = bp.signature(plan, answers, blue, kept["rev"])
         if kept.get("brief_kept"):
             out["signature"]["brief_kept"] = True
+        behind.on_paper(kept, out["signature"])
     if not signed:
         out["previews"] = bp.previews(plan, answers)
     if _onboards(kept):  # LIFECYCLE.md, 6: a folder's onboarding has its own picture and signature lines
@@ -146,6 +161,13 @@ def view(daemon: Daemon, kept: Kept) -> BuildUp:
 
         adopt.dress(kept, out)
     return cast("BuildUp", out)
+
+
+def _just_heard(kept: Kept) -> list[dict[str, str]]:
+    """What they told last, for the question that comes after it."""
+    heard = cast("list[BuildUpHeard]", kept.get("heard", []))
+    last = [h for h in heard if h["question"] == kept.get("last", {}).get("question", "")]
+    return [{"what": h["what"], "value": h["value"]} for h in last]
 
 
 # --- starting ------------------------------------------------------------------------------------------
@@ -221,6 +243,8 @@ def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None, reus
     with daemon.store.tx():
         if reuses is not None:
             _from_playbook(daemon, kept, reuses)
+        if grows is None:  # the page she talks about has a place from the first sentence on
+            kept["page_space"] = lifecycle.start(daemon, kept["sentence"], talk=True)["id"]
         return view(daemon, store(daemon).create(kept))
 
 
@@ -327,9 +351,20 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
     if result.decided:
         n = len(result.decided)
         line += f" I decided {n} myself; you can change {'them' if n > 1 else 'it'}."
+    kept["says"] = result.reading
+    remember(kept, result.heard, "", kept["sentence"])
     if result.dropped:
         line += f" {len(result.dropped)} changed nothing in the blueprint, so I won't ask."
     return f"{result.reading} {line}".strip()
+
+
+def remember(kept: Kept, facts: Iterable[Mapping[str, str]], question: str, words: str) -> None:
+    """Keeps what they told, each fact by its name: told again, it takes the place of the earlier one."""
+    heard = cast("list[BuildUpHeard]", kept.get("heard", []))
+    for f in facts:
+        heard = [h for h in heard if h["what"].casefold() != f["what"].casefold()]
+        heard.append({"what": f["what"], "value": f["value"], "question": question, "words": words})
+    kept["heard"] = heard
 
 
 def _chunks(text: str) -> Iterator[str]:
@@ -394,6 +429,16 @@ def say(daemon: Daemon, keys: KeyStore, buildup_id: str, body: dict[str, Any]) -
     return _read(daemon, engine, key, buildup_id, profile)
 
 
+def _talk(kept: Kept, question: Question) -> reading.Talk:
+    """What she knows when she reads somebody's words at this question."""
+    plan, answers = _open(kept), _answers(kept)
+    settled = {a["question"] for a in answers} | {question["id"]}
+    later = [q for q in bp.applicable(plan, bp.given_of(answers)) if q["id"] not in settled]
+    room = len(settled) + len(later) - len(kept.get("decided", {})) < behind.TALK_MAX
+    more = room and kept.get("added", 0) < MORE_MAX and not kept.get("enough")
+    return reading.Talk(kept["sentence"], kept.get("heard", []), later, more)
+
+
 def _transport() -> Any:
     from athena import routes_turn  # read per request, so a test can inject a mock transport
 
@@ -452,6 +497,8 @@ def _read(
             else:
                 narration = _apply_plan(kept, result, keep, engine)
             kept = store(daemon).put(kept)
+        behind.go_on(daemon, kept)
+        kept = store(daemon).get(buildup_id)
         for chunk in _chunks(narration):
             yield {"type": "text", "delta": chunk}
         yield {"type": "buildup", "buildup": view(daemon, kept)}
@@ -466,26 +513,64 @@ def _words(
         kept = store(daemon).get(buildup_id)
         current = bp.given_of(_answers(kept)).get(question["id"]) or bp.suggested(question)
         try:
-            values, line = reading.read_words(
+            read = reading.read_words(
                 daemon,
                 engine,
                 kept.get("grows") or "",
                 question,
                 current,
                 consult_run.fenced(daemon, f"{buildup_id}:{question['id']}", text),
+                _talk(kept, question),
             )
         except EngineError as e:
             yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
             return
         try:
-            kept = answer(daemon, buildup_id, question["id"], values, source="note", note=text)
+            kept = _told(daemon, buildup_id, question["id"], text, read)
         except ApiError as e:
             yield {"type": "error", **e.body()}
             return
-        for chunk in _chunks(line or "I read your words as an answer."):
+        for chunk in _chunks(read.line) if read.line else ():
             yield {"type": "text", "delta": chunk}
         yield {"type": "buildup", "buildup": view(daemon, kept)}
         yield {"type": "done", "waiting": False}
+
+
+def _told(daemon: Daemon, buildup_id: str, question_id: str, text: str, read: reading.Words) -> Kept:
+    """What their own words came to, in one step: the facts are kept, the question is answered by what they
+    chose or, when they chose nothing, goes on with what she proposes; what they answered of the later
+    questions is not asked any more, and one question more may follow."""
+    with daemon.store.tx():
+        kept = store(daemon).get(buildup_id)
+        plan = _open(kept)
+        question = bp.question_of(plan, question_id)
+        if question is None or not bp.applies(question, bp.given_of(_answers(kept))):
+            raise ApiError("bad_request", "that question does not apply to your answers now")
+        before, facts = _answers(kept), "; ".join(f"{h['what']}: {h['value']}" for h in read.heard)
+        theirs = bool(read.values) or question["kind"] == "words"
+        given = _answer(
+            question_id,
+            read.values or bp.suggested(question),
+            "note" if theirs else "assumed",
+            note=text,
+        )
+        after = bp.with_answer(before, given)
+        settled = {a["question"] for a in before if a["source"] in ("you", "note", "memory")}
+        for qid, values in read.answered.items():
+            if qid not in settled:
+                also = _answer(qid, values, "note", note=_cut(facts or text, NOTE_MAX))
+                after = bp.with_answer(after, also)
+        if read.next is not None:
+            kept["added"] = kept.get("added", 0) + 1
+            at = plan["questions"].index(question) + 1
+            plan["questions"].insert(at, {**read.next, "id": f"more{kept['added']}"})
+        after, pruned = _settled(plan, after, kept.get("decided", {}))
+        kept["last"] = bp.change(plan, before, after, question_id, pruned)
+        kept.update(answers=after, says=read.line)
+        remember(kept, read.heard, question_id, text)
+        _settle(kept)
+        kept = store(daemon).put(kept)
+    return _after_answer(daemon, kept)
 
 
 # --- answering -----------------------------------------------------------------------------------------
@@ -589,6 +674,11 @@ def answer(
         after, pruned = _settled(plan, bp.with_answer(before, given), kept.get("decided", {}))
         kept["last"] = bp.change(plan, before, after, question_id, pruned)
         kept["answers"] = after
+        kept.pop("says", None)
+        if question["kind"] == "words" and chosen:  # a quick answer is a fact as well
+            told = ", ".join(o["label"] for o in question["options"] if o["value"] in chosen)
+            named = {"what": question.get("short") or question["ask"], "value": told}
+            remember(kept, [named], question_id, told)
         _settle(kept)
         kept = store(daemon).put(kept)
     return _after_answer(daemon, kept)
@@ -609,15 +699,19 @@ def decide_rest(daemon: Daemon, buildup_id: str) -> Kept:
             return kept
         kept["last"] = bp.change(plan, before, answers, last, [])
         kept["answers"] = answers
+        kept["enough"] = True  # nothing is asked after this, neither by her nor by the trade
+        kept.pop("says", None)
         _settle(kept)
         kept = store(daemon).put(kept)
     return _after_answer(daemon, kept)
 
 
 def _after_answer(daemon: Daemon, kept: Kept) -> Kept:
-    """A folder's first goals are drafted once what they rest on is answered (openwork/first.py)."""
+    """What follows from the answers is started: a folder's first goals (openwork/first.py), or what is done
+    behind the talk (behind.py)."""
     if not _onboards(kept):
-        return kept
+        behind.go_on(daemon, kept)
+        return store(daemon).get(kept["id"])
     from athena.buildup import adopt  # here: adopt is built on this module
 
     return adopt.after_answer(daemon, kept)
@@ -686,6 +780,8 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
                 "built. Look again, then sign.",
                 status=409,
             )
+        if behind.drafting(kept):
+            raise ApiError("bad_request", "she is still writing down how it counts; sign when that is there")
         left = _current(plan, _answers(kept))
         if left is not None:
             raise ApiError(
@@ -699,13 +795,19 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
             space = daemon.spaces.update(grows, {"brief": written})
         else:
             theirs = None
-            space = daemon.spaces.create({"name": _cut(plan["title"], NAME_MAX), "brief": brief_of(plan)})
+            named = {"name": _cut(plan["title"], NAME_MAX), "brief": brief_of(plan)}
+            place = kept.get("page_space")
+            if place and daemon.spaces.is_talk(place):  # what the page kept by now stays where it is
+                space = daemon.spaces.keep_talk(place, named)
+            else:  # a talk begun before its page had a place
+                space = daemon.spaces.create(named)
         # what this signature wrote of its own: None when the brief is the person's, for good
         kept["brief_signed"] = None if theirs is not None else space["brief"]
         kept["brief_kept"] = theirs is not None
         space_id = space["id"]
         kept["state"] = "signed"
         kept["space_id"] = space_id
+        behind.sign(daemon, kept)
         kept = store(daemon).put(kept)
         consult_store.belongs(daemon.store, buildup_id, space_id)
         signed = view(daemon, kept)
@@ -771,9 +873,21 @@ def abandon(daemon: Daemon, buildup_id: str) -> dict[str, Any]:
         raise ApiError("bad_request", "this build-up is signed: it is how the project was made")
     if daemon.busy.running(kept.get("grows") or buildup_id):
         raise ApiError("space_busy", "Athena is still reading this; try again when she is done")
+    behind.stop(daemon, buildup_id)
     store(daemon).delete(buildup_id)
     consult_store.forget(daemon.store, buildup_id)
+    if kept.get("page_space"):
+        drop_place(daemon, kept["page_space"])
     return {"id": buildup_id, "abandoned": True}
+
+
+def drop_place(daemon: Daemon, space_id: str) -> None:
+    """The place of a page nobody signed goes, with all that was kept in it."""
+    if not daemon.spaces.is_talk(space_id):
+        return
+    daemon.spaces.erase(space_id)
+    daemon.agents.forget_space(space_id)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id, "erased": True})
 
 
 def workspace(daemon: Daemon, space_id: str) -> WorkspaceSpec:

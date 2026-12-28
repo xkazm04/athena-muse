@@ -61,7 +61,9 @@ def _line(plan: BuildUpPlan, a: Answer, was: str | None) -> tuple[int, str] | No
     who = _CARRIED.get(was or "", "carried over from before") if source == "memory" else _WHO.get(source)
     if who:
         line += f" ({who})"
-    if note := _flat(a.get("note", "")):
+    asked = bp.question_of(plan, a["question"])
+    said_in_line = asked is not None and asked["kind"] == "words"  # facts: their words are the line itself
+    if (note := _flat(a.get("note", ""))) and not said_in_line:
         line += f". In their words: {json.dumps(note, ensure_ascii=False)}"
     return _FIRST.get(was or source, 0), line
 
