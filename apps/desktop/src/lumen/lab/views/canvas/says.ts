@@ -1,7 +1,7 @@
 // What Athena says about a design, shown on the ground it is about: where her question belongs, and what an answer would
 // do before it is given. It draws through the map's slots, on free ground of its own; it never moves anything that stands.
 
-import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { createElement as h, Fragment, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Lab } from "../../../../lib/contract";
 import type { Seen } from "../../../canvas/Canvas";
 import { around, fit, grow, meet, mid, toWorld } from "../../../canvas/camera";
@@ -13,6 +13,7 @@ import { saysAt } from "../../map/measure";
 import type { Spots } from "../../map/place";
 import type { Scene } from "../../map/scene";
 import { measureIn, type Measure } from "../../text";
+import type { Marks } from "../../model";
 import { useLook } from "../look";
 import type { ViewProps } from "../types";
 import { andList } from "../../../locale/format";
@@ -20,8 +21,9 @@ import { isolated, t } from "../../../locale/t";
 import { wouldOf } from "../would";
 import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./asked";
 import { becomes, ghostsOf, type Ghosts } from "./ghosts";
-import { AreaName, AskCard, AskSign, Below, Cards, Outside, Stems, Ways, Words } from "./Ghostly";
+import { AreaName, AskCard, AskSign, Below, Cards, Outside, Stems, Thinks, Ways, Words } from "./Ghostly";
 import { useGround } from "./ground";
+import { flightTo, useNews } from "./news";
 import { CORNER, namesOn } from "./lines";
 import { PartCards } from "./PartCards";
 import { idsOf, partsOn, type PartOn } from "./parts";
@@ -33,6 +35,8 @@ export interface Says {
   lab: Lab;
   ghosts: ReadonlyMap<string, Ghost>;
   slots?: Slots;
+  /** The design's marks, with what nobody saw yet as what is new. */
+  marks: Marks;
 }
 /** The map puts things there as the hand does, at once and before anything is painted. */
 type Putting = MapApi & { put?: (spots: Spots) => void };
@@ -83,7 +87,7 @@ function useMeasure(turn: string): Measure | null {
 }
 
 export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
-  const { lab, ask, reach, would: pointed, fresh, turn } = props;
+  const { lab, ask, reach, would: pointed, marks, turn } = props;
   // what she would change stands there too, all of it at once, until an answer is pointed at
   const offered = useMemo(() => (lab.offer?.parts.length ? wouldOf(lab, reach, lab.offer.parts.flatMap((p) => p.changes)) : null), [lab, reach]);
   const would = pointed ?? offered;
@@ -169,7 +173,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
   }, [map]);
   const askId = ask?.id;
   useEffect(() => {
-    if (!askId) return useGround.setState({ where: null, from: null });
+    if (!askId) return;
     useGround.setState({
       where: () => {
         const at = map.current?.at();
@@ -183,7 +187,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         flyFrom(box, { most: ASK_MOST, pad: ASK_PAD });
       },
     });
-    return () => useGround.setState({ where: null, from: null });
+    return () => useGround.setState({ where: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- another question, not another copy of it
   }, [askId, flyFrom, map]);
   useEffect(() => {
@@ -208,31 +212,31 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     };
   }, [from, back]);
 
-  // ---------- what was a ghost becomes real where it stands ----------
-  const heard = useRef(lab.rev);
-  useLayoutEffect(() => {
-    if (heard.current === lab.rev) return;
-    heard.current = lab.rev;
-    const news = fresh ?? [];
+  // ---------- what was a ghost becomes real where it stands, and what is new is gone to ----------
+  const came = (added: readonly string[]) => {
     const stale = shown.current?.rev !== lab.rev;
     const before = stale ? shown.current?.is : had.current;
-    const put = before && becomes(before, lab, news);
+    const put = before && becomes(before, lab, added);
     had.current = null;
     if (stale) shown.current = null;
     if (put?.size) (map.current as Putting | null)?.put?.(put);
-    map.current?.to(news.filter((x) => x.what === "new" || x.what === "changed").map((x) => x.id));
-  }, [lab, fresh, map]);
+  };
+  const { unseen } = useNews(props, map, came, (ids) => {
+    const to = map.current && flightTo(map.current, ids);
+    if (to) flyFrom(to.box, to);
+  });
+  const lights = useMemo<Marks>(() => ({ ...marks, lit: unseen }), [marks, unseen]);
 
   const outs = useMemo(() => new Map<string, Ghost>([...(would?.outs ?? [])].map((id) => [id, "out"])), [would]);
   const name = useCallback((id: string) => would?.changes.get(id) ?? [...(would?.adds ?? []), ...(would?.areas ?? []), ...lab.points, ...lab.areas].find((x) => x.id === id)?.name ?? "", [lab, would]);
   const lit = useGround((s) => s.part);
   const litIds = useMemo(() => new Set(offers && lit ? (lab.offer?.parts.find((p) => p.id === lit) ? idsOf(lab.offer.parts.find((p) => p.id === lit)!) : []) : []), [offers, lit, lab]);
-  useEffect(() => () => useGround.setState({ part: null }), []);
+  useEffect(() => () => useGround.setState({ part: null, from: null }), []);
   const slots = useMemo<Slots>(
     () => ({
       under: (see, at, scene) => {
         const { asked, ghosts } = all(see, at, scene);
-        return h(Ways, { look, scene, at, z: see.camera.z, asked, ghosts });
+        return h(Fragment, null, h(Thinks, { lab, at }), h(Ways, { look, scene, at, z: see.camera.z, asked, ghosts }));
       },
       over: (see, at, scene) => {
         const { asked, ghosts, words } = all(see, at, scene);
@@ -255,6 +259,6 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     }),
     [all, ask, lab, look, name, from, back, lit, litIds],
   );
-  return { lab, ghosts: outs, slots };
+  return { lab, ghosts: outs, slots, marks: lights };
 }
 const apart = (a: Box, b: Box): number => Math.hypot(mid(a).x - mid(b).x, mid(a).y - mid(b).y);

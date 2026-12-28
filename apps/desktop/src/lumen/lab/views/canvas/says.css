@@ -65,6 +65,18 @@
   background: var(--lm-mt-you);
 }
 
+/* she is on it: a light that lies still */
+[data-lumen] .lm-say-thinks {
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-mt-you) 20%, transparent), color-mix(in oklab, var(--lm-mt-you) 11%, transparent) 55%, transparent);
+  animation: lm-say-come 0.9s var(--lm-ease) both;
+}
+
+[data-lumen][data-palette="pearl"] .lm-say-thinks {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-mt-you) 34%, transparent), color-mix(in oklab, var(--lm-mt-you) 18%, transparent) 55%, transparent);
+}
+
 /* ---- what an answer would do ---- */
 [data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word) {
   pointer-events: none;
@@ -234,7 +246,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word) {
+  [data-lumen] :is(.lm-say-ghost, .lm-say-area, .lm-say-word, .lm-say-thinks) {
     animation: none;
   }
 }

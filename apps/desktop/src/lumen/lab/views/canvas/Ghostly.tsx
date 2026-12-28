@@ -5,6 +5,7 @@ import { memo, type CSSProperties } from "react";
 import { t } from "../../../locale/t";
 import { Pinned, inSight, standsAt, type Seen } from "../../../canvas/Canvas";
 import { grow, mid, middle } from "../../../canvas/camera";
+import type { Lab } from "../../../../lib/contract";
 import type { Box } from "../../../canvas/types";
 import { marksAt } from "../../map/edge";
 import type { Arrangement, AreaPlace, Look, Signs } from "../../map/look";
@@ -46,6 +47,15 @@ export const Ways = memo(function Ways({ look, scene, at, z, asked, ghosts }: { 
     </svg>
   );
 });
+
+/** While she thinks a quiet light lies on the area she is on, or on the middle when it is all of the design. */
+export function Thinks({ lab, at }: { lab: Lab; at: Arrangement }) {
+  const [doing] = lab.doing;
+  if (!doing) return null;
+  const area = lab.areas.find((a) => a.name === doing.about);
+  const box = (area && at.areas.get(area.id)?.box) ?? at.heart;
+  return <div className="lm-say-thinks" data-on={area?.id ?? ""} style={standsAt(grow(box, 0.18 * Math.max(box.w, box.h)))} aria-hidden />;
+}
 
 /** The ghosts themselves, over the cards: nothing of it takes a press, so nothing slides under a pointer. */
 export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: Look; scene: Scene; at: Arrangement; ghosts: Ghosts; lit: ReadonlySet<string> }) {

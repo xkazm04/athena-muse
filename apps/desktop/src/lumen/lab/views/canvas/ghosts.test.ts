@@ -76,7 +76,7 @@ describe("what was a ghost", () => {
   const ghosts = ghostsOf(lab, would, look, measure, at, scene);
   it("gives its place to the real one, though that has another id", () => {
     const after = { ...lab, areas: [...lab.areas, { id: "a_new_2", name: "Weather", about: "", state: "kept" as const, hue: 90 }], points: [...lab.points, aPoint("x_2", "a_new_2", { name: "Rain" }), aPoint("y_2", "a", { name: "Prices" })] };
-    const put = becomes(ghosts, after, ["a_new_2", "x_2", "y_2"].map((id) => ({ id, what: "new" as const })));
+    const put = becomes(ghosts, after, ["a_new_2", "x_2", "y_2"]);
     // the area takes along what stands in it
     expect([...put.keys()]).toEqual(["a_new_2", "y_2"]);
     const y = ghosts.cards.find((c) => c.id === "y")!.box;

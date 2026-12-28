@@ -2,7 +2,7 @@
 // large as it will be, and nothing that stands moves for it. A new area takes the shape the look will give it, so that it
 // becomes real where it was shown. Pure.
 
-import type { Lab, LabArea, LabChanged, LabPoint } from "../../../../lib/contract";
+import type { Lab, LabArea, LabPoint } from "../../../../lib/contract";
 import { around } from "../../../canvas/camera";
 import type { Box, Size, Spot } from "../../../canvas/types";
 import type { Arrangement, AreaPlace, Look } from "../../map/look";
@@ -149,11 +149,11 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
   return { cards, areas, outs, again, clashes: would.clashes.filter((c) => (boxes.has(c.a) || at.boxes.has(c.a)) && (boxes.has(c.b) || at.boxes.has(c.b))), links: would.links, sizes: new Map(again.map((id) => [id, measureCard(scene.things.get(id)!, look.card, measure)])), boxes, none: would.none };
 }
 
-/** Where what was a ghost stands now that it is real: the round names what is new, under the ids the design gave it. A name
+/** Where what was a ghost stands now that it is real: `added` is what is new, under the ids the design gave it. A name
  *  finds its own, and of two alike each takes the one that comes in its turn. An area takes along all that stands in it. */
-export function becomes(ghosts: Pick<Ghosts, "cards" | "areas">, lab: Lab, changed: readonly LabChanged[]): Map<string, Spot> {
+export function becomes(ghosts: Pick<Ghosts, "cards" | "areas">, lab: Lab, added: readonly string[]): Map<string, Spot> {
   const out = new Map<string, Spot>();
-  const fresh = new Set(changed.filter((c) => c.what === "new").map((c) => c.id));
+  const fresh = new Set(added);
   const find = (rows: readonly { id: string; name: string }[], id: string, name: string) => {
     const left = rows.filter((r) => fresh.has(r.id) && !out.has(r.id));
     return left.find((r) => r.id === id && r.name === name) ?? left.find((r) => r.name === name);
