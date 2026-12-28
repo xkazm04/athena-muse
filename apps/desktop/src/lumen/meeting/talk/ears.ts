@@ -20,7 +20,7 @@ export interface Ears {
   readonly can: boolean;
   /** Everything she needs for it is on this computer. */
   readonly here: boolean;
-  /** Otherwise one download of so many megabytes. */
+  /** What a yes to her question brings, in megabytes: her ears, and her quick voice with them. 0 when all of it is here. */
   readonly size: number;
   /** What comes before the microphone may open. `ask`: a download, and that is a question with a size in it.
    *  `language`: she hears English only. `never`: nothing here can hear. */
@@ -29,8 +29,9 @@ export interface Ears {
   readonly on: boolean;
   /** She writes down what is said by now. */
   readonly ready: boolean;
-  /** Opens the microphone, from a touch or a key, and gets what is missing: whoever calls it has been told the size. */
-  open(): Promise<Opened>;
+  /** Opens the microphone, from a touch or a key, and gets what is missing: whoever calls it has been told the size.
+   *  `voice`: they said yes to the card that names her quick voice's size too. */
+  open(voice?: boolean): Promise<Opened>;
   close(): void;
   /** What makes sense to be said now. */
   expect(q: Question): void;
@@ -46,6 +47,10 @@ const SHOW_FROM = 0.25;
 /** More of a typed text than this has no room on the line beside her answer. */
 const TYPED_MAX = 140;
 const some = (s: string) => (s.length > TYPED_MAX ? `${s.slice(0, TYPED_MAX).replace(/\s+\S*$/, "")}…` : s);
+
+/** Hearing and the quick voice together take about 2 GB. The browser says at most how many gigabytes there are, or nothing. */
+const VOICE_FROM_GB = 8;
+const roomy = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? VOICE_FROM_GB) >= VOICE_FROM_GB;
 
 export function createEars(m: Meet): Ears {
   const { live, sound, scene, daemon } = m.out;
@@ -63,6 +68,21 @@ export function createEars(m: Meet): Ears {
 
   // her ears know English and nothing else
   const can = () => m.out.spoken() && live.can && !dead && !!files && (live.hears || files.ears.state === "ready" || files.ears.state === "installing" || (files.ears.offered && files.ears.state === "absent"));
+
+  const absent = (which: "ears" | "voice") => {
+    const mine = files?.[which];
+    return mine?.offered && mine.state === "absent" ? mine.size_mb : 0;
+  };
+  const voiceMb = () => (live.can && roomy() ? absent("voice") : 0);
+
+  /** Her quick voice comes beside her ears. Without it she says her recorded lines, so a refusal is no word of hers. */
+  async function bringVoice(): Promise<void> {
+    const mb = voiceMb();
+    if (!mb) return;
+    const now = await daemon.installLive("voice", mb).catch(() => null);
+    if (now) files = now;
+    show();
+  }
 
   function show(): void {
     const at: EarsAt = live.mic ? (live.hears ? "open" : "coming") : !can() ? "never" : opening && wanted ? "coming" : "off";
@@ -233,7 +253,7 @@ export function createEars(m: Meet): Ears {
     async look() {
       files = await daemon.live().catch(() => null);
       show();
-      // her quick voice has no question of its own: where its files are, she uses it
+      // her quick voice has no question of its own: it comes with her ears, and where its files are, she uses it
       if (files?.voice.state === "ready" && live.can) void live.load("voice").catch(() => false);
     },
     get can() {
@@ -243,7 +263,7 @@ export function createEars(m: Meet): Ears {
       return live.hears || files?.ears.state === "ready";
     },
     get size() {
-      return files?.ears.size_mb ?? 0;
+      return absent("ears") + voiceMb();
     },
     get way() {
       if (live.mic) return "open";
@@ -259,7 +279,7 @@ export function createEars(m: Meet): Ears {
     get ready() {
       return live.hears;
     },
-    async open() {
+    async open(voice = false) {
       if (live.mic) return "open";
       wanted = true;
       // asked for already: whoever asked first goes on with it
@@ -285,6 +305,7 @@ export function createEars(m: Meet): Ears {
         promised = files?.ears.state !== "ready";
         void bring();
       }
+      if (voice) void bringVoice();
       show();
       return "open";
     },

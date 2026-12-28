@@ -15,7 +15,7 @@ export const ears = (m: Meet) => async (): Promise<StepEnd> => {
   m.view.setState(before(m.kept.at, "engine") ? { mode: "intro", big: true } : { mode: "talk", big: false });
   m.places.go("ask", 2);
   const cards: CardView[] = [
-    { id: "yes", score: "speak", title: t("meet.ears.yes"), sub: m.ears.here ? t("meet.ears.yes.here") : t("meet.ears.yes.get", { n: m.ears.size }), suggested: true },
+    { id: "yes", score: "speak", title: t("meet.ears.yes"), sub: m.ears.size ? t("meet.ears.yes.get", { n: m.ears.size }) : t("meet.ears.yes.here"), suggested: true },
     { id: "no", score: "write", title: t("meet.ears.no"), sub: t("meet.ears.no.sub") },
   ];
   const here = m.ears.here;
@@ -30,7 +30,7 @@ export const ears = (m: Meet) => async (): Promise<StepEnd> => {
     can: { back: false, later: false, decide: false },
     // the browser gives the microphone only inside the touch itself
     answered(a) {
-      if (a.kind === "pick" && a.id === "yes") opened = m.ears.open();
+      if (a.kind === "pick" && a.id === "yes") opened = m.ears.open(true);
     },
   });
   if (!opened) {

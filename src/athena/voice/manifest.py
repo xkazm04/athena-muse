@@ -170,6 +170,13 @@ def _file(name: str, size: int, sha256: str, url: str = "") -> Download:
     return Download(url=url, sha256=sha256, size=size, kind="file", keep=(name,))
 
 
+def _own(name: str, size: int, sha256: str) -> Download:
+    """A file of a release of ours that holds files alone, none of them a version of Athena."""
+    return _file(
+        name, size, sha256, f"https://github.com/xkazm04/athena-muse/releases/download/voice-1/{name}"
+    )
+
+
 def files_alone(*downloads: Download) -> Package:
     """A package of files kept as they come, none of them a program: the hash of the whole folder follows
     from theirs (`install.tree_digest`)."""
@@ -220,19 +227,20 @@ _EARS = files_alone(
     ),
 )
 #: Says words nobody recorded: our own small version of Kokoro-82M, its large weights as numbers of 8 bits,
-#: with five of its voices. It has no public address yet, so it runs only where its files are there already.
+#: with five of its voices. The files are a release of this repository (scripts/release/voice.mjs), and
+#: none is ever replaced under its address.
 _QUICK_VOICE = files_alone(
     _RUNTIME,
-    _file("graph.onnx", 1_517_502, "4ede73f1d0bdafc0e322c2487e18e851810c13f0e8df661911e37861ebd91fe5"),
-    _file("index.json", 7_687, "65928275483096034ea9a4647c32ea1266df6a0f313f2d6f8591fd07be4efea0"),
-    _file("w1.bin", 27_197_440, "532b89abe6602b7f7e1b8cce223322eb79d0e0dcf18f94efc3537165ad45105e"),
-    _file("w2.bin", 27_197_440, "5ba2c710b885a4e777c54f1f21527fb8bdca13c2e8c650a883bb14adf2f55466"),
-    _file("w3.bin", 27_062_272, "a2a02f881ea2b510718c0fc1b5fa86abd0740f4f17bf6d9f2e2332d96cbcef41"),
-    _file("heart.bin", 522_240, "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"),
-    _file("bella.bin", 522_240, "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b"),
-    _file("emma.bin", 522_240, "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73"),
-    _file("george.bin", 522_240, "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc"),
-    _file("michael.bin", 522_240, "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"),
+    _own("graph.onnx", 1_517_502, "4ede73f1d0bdafc0e322c2487e18e851810c13f0e8df661911e37861ebd91fe5"),
+    _own("index.json", 7_687, "65928275483096034ea9a4647c32ea1266df6a0f313f2d6f8591fd07be4efea0"),
+    _own("w1.bin", 27_197_440, "532b89abe6602b7f7e1b8cce223322eb79d0e0dcf18f94efc3537165ad45105e"),
+    _own("w2.bin", 27_197_440, "5ba2c710b885a4e777c54f1f21527fb8bdca13c2e8c650a883bb14adf2f55466"),
+    _own("w3.bin", 27_062_272, "a2a02f881ea2b510718c0fc1b5fa86abd0740f4f17bf6d9f2e2332d96cbcef41"),
+    _own("heart.bin", 522_240, "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"),
+    _own("bella.bin", 522_240, "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b"),
+    _own("emma.bin", 522_240, "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73"),
+    _own("george.bin", 522_240, "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc"),
+    _own("michael.bin", 522_240, "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"),
 )
 
 
