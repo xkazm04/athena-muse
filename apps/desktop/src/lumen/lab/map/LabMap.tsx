@@ -15,6 +15,8 @@ import { useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
 import { useKeys } from "./keys";
 import { useFrame } from "./Frame";
 import { Field, NEW_HIGH } from "./Field";
+import { useFinding } from "./find";
+import { Finder } from "./Finder";
 import { Guides } from "./Guides";
 import type { Arrangement, AreaPlace, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
@@ -170,13 +172,15 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   };
   const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, addTo, reword, onOpen });
   const { cursor } = keys;
+  const finding = useFinding(scene, at, root, canvas);
   const goes = writing?.kind === "new" ? (scene.areas.find((a) => a.id === writing.area) ?? null) : null;
 
   const [over, setOver] = useState<string | null>(null);
   // several picked are a handful to do something with, and nothing is looked at
-  const of = over ?? (picked.size === 1 ? [...picked][0]! : null);
+  // while one looks for something the pointer lights nothing
+  const of = finding.lit ? null : over ?? (picked.size === 1 ? [...picked][0]! : null);
   const eye = of && scene.things.has(of) ? of : null;
-  const lit = useMemo(() => {
+  const looked = useMemo(() => {
     const m = new Map<string, Lit>();
     if (!eye) return m;
     for (const id of scene.things.keys()) m.set(id, "dim");
@@ -188,6 +192,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     m.set(eye, "self");
     return m;
   }, [scene, eye]);
+  const lit = finding.lit ?? looked;
   const signs = useMemo(
     () => new Map<string, Signs>([...scene.things.keys()].map((id) => [id, { again: again?.has(id) ?? false, clash: marks.clash.has(id), fresh: marks.lit.has(id), asked: marks.asked.has(id), ghost: ghosts?.get(id) ?? null }])),
     [scene, again, marks, ghosts],
@@ -227,6 +232,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             data-thing={id}
             data-hue={thing.hue === null ? undefined : ""}
             data-put={spots.has(id) ? "" : undefined}
+            data-hit={finding.lit && lit.get(id) !== "dim" ? (id === finding.now ? "now" : "") : undefined}
             data-among={picked.size > 1 && picked.has(id) ? "" : undefined}
             role="button"
             tabIndex={id === cursor ? 0 : -1}
@@ -235,7 +241,11 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
             onPointerEnter={() => enter(id)}
             onPointerLeave={() => leave(id)}
-            onClick={(e) => e.detail < 2 && press(id, e)}
+            onClick={(e) => {
+              if (e.detail > 1) return;
+              finding.stay();
+              press(id, e);
+            }}
             onDoubleClick={() => reword(id)}
           >
             <Card thing={thing} box={stood} measured={measured} says={saysAt(measured, look.card, see.camera.z)} distance={see.distance} lit={lit.get(id) ?? null} picked={picked.has(id)} signs={signs.get(id)!} />
@@ -313,9 +323,32 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   return (
     <div ref={root} className="lm-lm-all">
-      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={keys.onKeyDown} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
+      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={(e) => {
+          // out on the canvas Escape ends the finding first
+          if (finding.open && e.key === "Escape" && !e.defaultPrevented) {
+            e.preventDefault();
+            e.stopPropagation();
+            finding.leave();
+          } else keys.onKeyDown(e);
+        }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
+        {finding.open && (
+          <Finder
+            typed={finding.typed}
+            count={finding.hits.length}
+            nth={finding.nth}
+            insets={insets}
+            words={words}
+            onType={finding.type}
+            onStep={finding.step}
+            onLeave={finding.leave}
+            onEnter={() => {
+              if (finding.now) keys.go(finding.now);
+              finding.stay();
+            }}
+          />
+        )}
         {picked.size > 1 && (onMove || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} onMove={onMove} onAsk={onAsk} onOut={onOut} />}
       </Canvas>
     </div>

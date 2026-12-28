@@ -18,4 +18,10 @@ export interface MapWords {
   lose: string;
   drop: string;
   stay: string;
+  /** Finding: the field, how many fit (`nth` is 0 before one goes to the first), and its buttons. */
+  find: string;
+  hits: (nth: number, count: number) => string;
+  before: string;
+  next: string;
+  close: string;
 }

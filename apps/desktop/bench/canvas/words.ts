@@ -16,4 +16,9 @@ export const WORDS: MapWords = {
   lose: "Throw away what you wrote?",
   drop: "Throw away",
   stay: "Write on",
+  find: "Find in this design",
+  hits: (nth, count) => (!count ? "Nothing fits" : nth ? `${nth} of ${count}` : `${count} found`),
+  before: "The one before",
+  next: "The next one",
+  close: "Close",
 };

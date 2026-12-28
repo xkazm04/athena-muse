@@ -94,6 +94,52 @@
 [data-lumen] .lm-lm-bar button:hover {
   background: var(--lm-raised);
 }
+[data-lumen] .lm-lm-sign {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-lumen] .lm-lm-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* what fits what one looks for, and the one of them one stands at */
+[data-lumen] .lm-lm-thing[data-hit] {
+  outline: calc(2px / var(--lm-zoom, 1)) solid var(--lm-warn);
+  outline-offset: calc(3px / var(--lm-zoom, 1));
+}
+[data-lumen] .lm-lm-thing[data-hit="now"] {
+  outline-width: calc(4px / var(--lm-zoom, 1));
+}
+[data-lumen] .lm-lm-find {
+  transform: translateX(-50%);
+}
+[data-lumen] .lm-lm-find button {
+  padding-inline: 0;
+}
+[data-lumen] .lm-lm-find input {
+  inline-size: 220px;
+  block-size: 30px;
+  padding-inline: 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+[data-lumen] .lm-lm-find input::placeholder {
+  color: var(--lm-ink3);
+}
+[data-lumen] .lm-lm-find > span {
+  min-inline-size: 84px;
+  text-align: end;
+}
+
 /* the area a new thought goes to */
 [data-lumen] .lm-lm-goes {
   pointer-events: none;
