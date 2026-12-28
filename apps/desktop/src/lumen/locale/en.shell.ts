@@ -122,6 +122,7 @@ export const shell = {
   "bp.none": "None",
 
   // a page that broke
+  "page.failed.title": "Something went wrong here",
   "page.failed": "This page could not be shown just now.",
   "page.failed.again": "Show it again",
   "page.failed.home": "Go to Home",

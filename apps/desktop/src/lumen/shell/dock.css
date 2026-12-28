@@ -505,7 +505,7 @@
 }
 
 [data-lumen] .lm-unsent:not(:empty) {
-  padding-block: 10px 8px;
+  padding-block: 6px 4px;
   padding-inline: 16px 8px;
   border: 1px solid var(--lm-line2);
   border-radius: 14px;
@@ -515,11 +515,15 @@
 }
 
 [data-lumen] .lm-unsent > p {
+  margin: 0;
   font-size: var(--lm-fs-meta);
   color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-unsent > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   max-block-size: 96px;
   overflow-y: auto;
 }

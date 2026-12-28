@@ -132,6 +132,7 @@ export const shell = {
   // the shell's stand-in Use stage (shell/UseStage.tsx), superseded by src/lumen/use; its words are in en.use.ts
   // planned stages
   // a page that broke
+  "page.failed.title": "حدث خطأ هنا",
   "page.failed": "تعذّر عرض هذه الصفحة الآن.",
   "page.failed.again": "عرضها مجددًا",
   "page.failed.home": "الذهاب إلى الصفحة الرئيسية",

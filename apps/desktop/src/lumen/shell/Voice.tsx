@@ -125,6 +125,9 @@ export function VoiceSlot() {
 
 // ---------- Floating ----------
 
+/** On her own page no dock stands under it: only the way through the page, which it stays clear of. */
+const NO_DOCK = 72;
+
 const FOLD_MIN_MS = 3500;
 const FOLD_PER_CHAR_MS = 45;
 const FOLD_MAX_MS = 9000;
@@ -266,7 +269,7 @@ export function Bubble({ slotted = false }: { slotted?: boolean }) {
       const p = placeBubble(
         { w: f.width },
         { w, h: el.offsetHeight },
-        { top: (bar ? bar.bottom - f.top : 64) + 10, bottom: (ask ? ask.top - f.top : f.height - 130) - 12, end },
+        { top: (bar ? bar.bottom - f.top : 64) + 10, bottom: (ask ? ask.top - f.top : f.height - NO_DOCK) - 12, end },
         aim,
         isFolded,
         rtl,

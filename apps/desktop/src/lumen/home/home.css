@@ -220,6 +220,11 @@
   box-shadow: 0 1.5px 0 var(--lm-mt-you);
 }
 
+/* what was not sent stands where the suggestions would, so that her words above it can still be read */
+[data-lumen][data-home] .lm-unsent {
+  inset-block-end: calc(var(--lm-field-h) + 8px);
+}
+
 [data-lumen][data-home] .lm-suggest {
   visibility: hidden;
   opacity: 0;

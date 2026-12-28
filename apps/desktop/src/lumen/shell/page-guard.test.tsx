@@ -51,6 +51,7 @@ describe("a page that throws", () => {
   it("leaves the bar, the dock and her where they are, says so, and is shown again when it can be", async () => {
     await breaks();
     expect(screen.getByRole("alert").textContent).toContain("This page could not be shown just now.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Something went wrong here"); // it is not being read
     expect(document.querySelector("[data-lm-bar]")).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Ask Athena" })).toBeTruthy();
     expect(document.querySelector('.lm-her[data-seat="corner"]')).toBeTruthy();
