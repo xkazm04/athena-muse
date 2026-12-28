@@ -44,8 +44,10 @@ export async function open({ size = [1440, 900], port } = {}) {
     await sleep(350);
   };
   const end = async () => {
+    // asked to close it lets go of its folder; ended by force it holds it a while
+    await Promise.race([browser.send("Browser.close").catch(() => null), sleep(3000)]);
+    await sleep(600);
     endAll();
-    await sleep(400);
     // on a busy computer the browser may hold its folder a while longer; what was looked at is not lost for that
     try {
       rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

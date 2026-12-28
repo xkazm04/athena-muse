@@ -21,4 +21,12 @@ export const WORDS: MapWords = {
   before: "The one before",
   next: "The next one",
   close: "Close",
+  zoom: "How near",
+  farther: "Further away",
+  percent: (n) => `${n} %`,
+  full: "To 100 %",
+  closer: "Nearer",
+  all: "All of it",
+  back: "Back to the design",
+  more: (n) => `and ${n} more`,
 };

@@ -140,6 +140,52 @@
   text-align: end;
 }
 
+[data-lumen] .lm-lm-corner {
+  inset-block-start: auto;
+}
+[data-lumen] .lm-lm-corner button {
+  padding-inline: 6px;
+}
+[data-lumen] .lm-lm-corner .lm-lm-percent {
+  min-inline-size: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the way back, and to what was changed behind an edge */
+[data-lumen] :is(.lm-lm-back, .lm-lm-edge) {
+  position: absolute;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--lm-line3);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+  font: 500 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+[data-lumen] .lm-lm-edge {
+  max-inline-size: 280px;
+  border-color: var(--lm-project, var(--lm-a1));
+}
+[data-lumen] .lm-lm-edge > .lm-lm-sign {
+  flex: none;
+}
+[data-lumen] .lm-lm-edge > b {
+  flex: none;
+  font-weight: inherit;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-lm-edge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* the area a new thought goes to */
 [data-lumen] .lm-lm-goes {
   pointer-events: none;

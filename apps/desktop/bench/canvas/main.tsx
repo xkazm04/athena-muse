@@ -49,7 +49,7 @@ function Bench() {
   const reach = useMemo(() => (lab ? reachOf(lab) : null), [lab]);
   const signs = asked.has("signs") && lab ? lab.points.filter((p) => p.state === "kept") : [];
   const marks = useMemo(
-    () => (lab ? marksOf(lab, { asking: signs.slice(3, 6).map((p) => p.id), fresh: signs.slice(8, 11).map((p) => ({ what: "changed" as const, id: p.id, name: p.name })) }) : null),
+    () => (lab ? marksOf(lab, { asking: signs.slice(3, 6).map((p) => p.id), fresh: signs.slice(8, 11).concat(signs.slice(-1)).map((p) => ({ what: "changed" as const, id: p.id, name: p.name })) }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- they come from the design
     [lab],
   );
@@ -72,7 +72,7 @@ function Bench() {
           }} onReword={(id, words) => setLab({ ...lab, points: lab.points.map((p) => (p.id === id ? { ...p, ...words } : p)) })} onOpen={(id) => told("open")([id])} onMove={told("move")} onAsk={told("ask")} onOut={(ids) => setLab({ ...lab, points: lab.points.filter((p) => !ids.includes(p.id)) })} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
       )}
       {!asked.has("bare") && (
-        <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineStart: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>
+        <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineEnd: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>
           {[
             [["clinic", "bakery", "train", "school"], design, setDesign] as const,
             [all, name, setName] as const,
@@ -86,15 +86,6 @@ function Bench() {
               ))}
             </span>
           ))}
-          <button type="button" onClick={() => api.current?.zoom(-1)} style={{ all: "unset", padding: "4px 8px" }}>
-            −
-          </button>
-          <button type="button" onClick={() => api.current?.whole()} style={{ all: "unset", padding: "4px 8px" }}>
-            all of it
-          </button>
-          <button type="button" onClick={() => api.current?.zoom(1)} style={{ all: "unset", padding: "4px 8px" }}>
-            +
-          </button>
         </div>
       )}
     </div>

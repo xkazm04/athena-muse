@@ -24,4 +24,15 @@ export interface MapWords {
   before: string;
   next: string;
   close: string;
+  /** The buttons in the corner: what they are for, further away, how near one is (a press: 100 %), nearer, all of it. */
+  zoom: string;
+  farther: string;
+  percent: (n: number) => string;
+  full: string;
+  closer: string;
+  all: string;
+  /** No card is on the screen. */
+  back: string;
+  /** Something was changed outside of what one sees: this after its name when more lie that way. */
+  more: (n: number) => string;
 }

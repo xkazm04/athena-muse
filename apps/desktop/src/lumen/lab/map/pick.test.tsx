@@ -74,7 +74,7 @@ describe("picking several", () => {
   it("offers what can be done with them from two on, and tells which", () => {
     const [onMove, onAsk, onOut] = [vi.fn(), vi.fn(), vi.fn()];
     const m = setup({ picked: ["x"], onMove, onAsk, onOut });
-    expect(m.queryByRole("toolbar")).toBeNull();
+    expect(m.queryByRole("toolbar", { name: /picked/ })).toBeNull();
     fireEvent.click(m.thing("y"), { shiftKey: true });
     expect(m.getByRole("toolbar", { name: "2 picked" })).toBeTruthy();
     expect(m.container.querySelectorAll("[data-among]")).toHaveLength(2);
@@ -84,7 +84,7 @@ describe("picking several", () => {
     for (const act of [onMove, onAsk, onOut]) expect(act).toHaveBeenCalledWith(["x", "y"]);
     // what is gone from the design is not picked any more
     m.again({ ...lab, points: lab.points.filter((p) => p.id !== "x") }, { picked: undefined });
-    expect(m.queryByRole("toolbar")).toBeNull();
+    expect(m.queryByRole("toolbar", { name: /picked/ })).toBeNull();
     expect(m.shown()).toEqual(["y"]);
   });
 });

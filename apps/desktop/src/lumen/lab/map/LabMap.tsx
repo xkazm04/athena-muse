@@ -20,6 +20,7 @@ import { Finder } from "./Finder";
 import { Guides } from "./Guides";
 import type { Arrangement, AreaPlace, HeadProps, Lit, Look, Signs } from "./look";
 import { measureAll, saysAt } from "./measure";
+import { Corner, Edges } from "./Over";
 import { PickBar, type PickActs } from "./PickBar";
 import { usePicked } from "./picked";
 import { carriedTo, placed, seated, type Spots } from "./place";
@@ -290,6 +291,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             </Pinned>
           );
         })}
+        <Edges see={see} canvas={canvas} scene={scene} boxes={at.boxes} fresh={marks.lit} words={words} />
         {writing && (
           <Pinned at={writing.at} least={1} most={2} className="lm-lm-write">
             <Field
@@ -313,9 +315,12 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     );
   };
 
+  /** What follows the camera can only begin once the canvas is there. */
+  const [ready, setReady] = useState(false);
   const taken = useCallback(
     (a: CanvasApi | null) => {
       canvas.current = a;
+      setReady(!!a);
       api?.(a);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- given once: a new function each time would let go and take again
@@ -333,6 +338,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
+        {ready && <Corner canvas={canvas} insets={insets} words={words} />}
         {finding.open && (
           <Finder
             typed={finding.typed}
