@@ -15,8 +15,10 @@ more: `untold` is set on both turns. A reply also repeats facts of earlier days:
 her instructions held then when it says at least half of them (`says`). One it tells in other words cannot be
 known.
 
-An exchange that ends by the retention setting is not forgotten one by one: pages about it stay, as what was
-said does."""
+**What is not forgetting.** Exchanges that end by the retention setting, or are cleared all together when a
+project is delivered (`CLEARED`), are not forgotten one by one: only her recall of them ends, the conversation
+stays readable, and so do the pages and the reading made of it. A fact, or one exchange, that the person lets
+go of in the review of a delivery is forgotten as anywhere else."""
 
 from __future__ import annotations
 
@@ -29,10 +31,14 @@ from athena.store import Store
 
 #: How many ids one statement binds.
 _BATCH = 400
+#: `memory_trash.did` of an exchange that went with all the others of its project.
+CLEARED = "cleared"
 #: The ids that are lost now: what lies in the trash and what led to it, and the questions they came from. A
-#: fact that is kept in the same words under another id is not lost (`Memory.supersede`).
+#: fact that is kept in the same words under another id is not lost (`Memory.supersede`), nor is what was
+#: cleared.
 LOST = (
-    "WITH RECURSIVE lost(id, turn_id) AS (SELECT t.id, t.turn_id FROM memory_trash t WHERE NOT EXISTS"
+    "WITH RECURSIVE lost(id, turn_id) AS (SELECT t.id, t.turn_id FROM memory_trash t"
+    f" WHERE t.did IS NOT '{CLEARED}' AND NOT EXISTS"
     " (SELECT 1 FROM memory m WHERE m.id = t.now_id AND m.text = t.text)"
     " UNION SELECT w.id, w.turn_id FROM memory_was w JOIN lost l ON w.now_id = l.id)"
     " SELECT id FROM lost UNION SELECT turn_id FROM lost WHERE turn_id IS NOT NULL"

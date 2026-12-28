@@ -169,7 +169,8 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
     in both; the words as reviewed, ADR 0058), then `drop` goes to the trash (an answer is forgotten)
     and `core` moves to core. Nothing changes when one call does not read, is stale, or the work stops
     halfway. With `drop_exchanges`, the number of exchanges the person was shown, every exchange of the
-    project goes, the unlisted ones too; another number now is stale."""
+    project goes, the unlisted ones too, and the pages she wrote about them stay; another number now is
+    stale."""
     with daemon.store.tx() as db:
         _open(daemon, space_id)
         drop, core = _ids(body.get("drop"), "drop"), _ids(body.get("core"), "core")
@@ -204,14 +205,12 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
         every = shown is not None and shown != daemon.memory.counts(space_id)["episodes"]
         if stale or every:
             raise Stale(stale, review(daemon, space_id))
-        if shown is not None:
-            rows = db.execute(
-                "SELECT id FROM memory WHERE space_id = ? AND kind = 'episode' ORDER BY rowid DESC",
-                (space_id,),
-            )
-            drop = list(dict.fromkeys([*drop, *(r["id"] for r in rows.fetchall())]))
+        # first: one that is named in `drop` too goes with all the others, and is not forgotten by itself
+        cleared = daemon.memory.clear_exchanges(space_id) if shown is not None else []
         for mem_id in drop:
-            daemon.memory.delete(space_id, mem_id)
+            if mem_id not in cleared:
+                daemon.memory.delete(space_id, mem_id)
+        drop = list(dict.fromkeys([*drop, *cleared]))
         for mem_id in core:
             daemon.memory.make_core(space_id, mem_id)
         if asked:

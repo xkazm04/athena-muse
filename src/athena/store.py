@@ -555,7 +555,7 @@ _ADDED = (
     ("memory", "always", "INTEGER"),
     ("memory_trash", "always", "INTEGER"),
     ("memory_trash", "now_id", "TEXT"),  # the fact that took the place of a wrong one; NULL: it was deleted
-    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py)
+    ("memory_trash", "did", "TEXT"),  # as `memory_was.did` (memory_past.py), or `memory_told.CLEARED`
     ("spaces", "partner_sight", "INTEGER"),  # 0 closed to it, 1 opened by the person; NULL by its engine
     ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
     # ADR NEXT-sp (memory_told.py): the ids of the memories and exchanges she wrote it out of
