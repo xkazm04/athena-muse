@@ -1070,6 +1070,10 @@ def fill(daemon: Daemon, life: str, now: datetime | None = None) -> dict[str, st
     names = {name.removesuffix(f" {MARK}"): space_id for name, space_id in ids.items()}
     home_portfolio.put(daemon, names, made.now)
     home_ledger.put(daemon, life, made.now)
+    if life != "evening":
+        import home_known
+
+        home_known.put(daemon, made.now)
     return ids
 
 
