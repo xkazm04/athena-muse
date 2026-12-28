@@ -2747,6 +2747,35 @@ export interface AloneList {
   more: boolean;
 }
 
+/**
+ * How many things came to what in one project on one day; an outcome none came to is omitted. `unknown`
+ * still goes on, or may have gone.
+ */
+export interface AloneCount {
+  /** omitted for what belongs to no project */
+  space_id?: string;
+  ok?: number;
+  waiting?: number;
+  failed?: number;
+  unknown?: number;
+}
+
+export interface AloneDay {
+  /** YYYY-MM-DD, as her journal names it */
+  day: string;
+  /** the one she did something in last comes first */
+  projects: AloneCount[];
+}
+
+/**
+ * GET /alone/days?before=<YYYY-MM-DD>&limit=: the days before `before`, the newest first. A day on which
+ * nothing came of what she did is left out, and what came to nothing is not counted.
+ */
+export interface AloneDays {
+  days: AloneDay[];
+  more: boolean;
+}
+
 // === src/athena/contracts/sketch.py
 // Group `automation`: the sketch a shaping conversation draws, and the words it may hold (ADR 0010).
 
@@ -9532,6 +9561,7 @@ export const ROUTES = {
   journal: "/journal",
   journal_day: "/journal/{day}",
   alone: "/alone",
+  alone_days: "/alone/days",
   health: "/health",
   // everything at one moment, for the page the window opens on
   home: "/home",
