@@ -333,7 +333,7 @@ export interface OwnFigureValue {
   why?: string;
   /** why it is not known, a sentence of ours */
   why_code?: Phrase;
-  /** the sentence of `states` for what it is now; `says` stays the signed one */
+  /** the sentence of `states` for what it is now, {n} still in it; `says` is the signed one */
   in_words?: string;
   /** a total as it was told, on `day`; `since` is what came to it in single entries */
   told?: number;

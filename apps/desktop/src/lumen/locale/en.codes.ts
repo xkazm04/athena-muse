@@ -707,6 +707,13 @@ export const codes = {
   "codes.own.holds.field": { one: "{n} record still holds something under “{name}”, so it stays.", other: "{n} records still hold something under “{name}”, so it stays." },
   "codes.own.holds.kind": { one: "{n} of “{name}” is still kept, so it stays.", other: "{n} of “{name}” are still kept, so it stays." },
   "codes.own.holds.value": "“{name}” still holds something, so it stays.",
+  "codes.own.why.untold": "Nobody has said it yet.",
+  "codes.own.why.none": "There is none yet.",
+  "codes.own.why.nothing": "Nothing of it is known yet.",
+  "codes.own.why.part": "A part of it is not known yet.",
+  "codes.own.why.day": "It has no day yet.",
+  "codes.own.why.divided": "It would be divided by nothing.",
+  "codes.own.why.rule": "It cannot be worked out as it is written.",
   "codes.own.careful": "“{name}” keeps somebody safe, so only the person changes it.",
   // tools
   "codes.search.reading_off": "Reading public pages is off in Settings, so nothing is looked up.",

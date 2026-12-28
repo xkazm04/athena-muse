@@ -1177,12 +1177,16 @@ def shown(
     return _Work(own, records, today, day).listed(key)
 
 
-def worked(
-    own: Mapping[str, Any], records: Sequence[Rec], today: str
-) -> tuple[dict[str, dict[str, Any]], dict[str, list[Any]]]:
-    """Every figure and every list in one go: what one asks of the records the other does not ask again."""
+def lists(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[str, list[Any]]:
+    """Every list today: records, or days; nothing on one that cannot be read."""
     work = _Work(own, records, today)
-    return work.every(), {key: work.listed(key) for key in work.lists}
+    out: dict[str, list[Any]] = {}
+    for key in work.lists:
+        try:
+            out[key] = work.listed(key)
+        except Exception:  # what a rule says instead of a rule can be anything
+            out[key] = []
+    return out
 
 
 # --- what a record holds ---------------------------------------------------------------------------------

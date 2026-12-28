@@ -2245,6 +2245,34 @@
       "name"
     ]
   },
+  "own.why.day": {
+    "en": "It has no day yet.",
+    "slots": []
+  },
+  "own.why.divided": {
+    "en": "It would be divided by nothing.",
+    "slots": []
+  },
+  "own.why.none": {
+    "en": "There is none yet.",
+    "slots": []
+  },
+  "own.why.nothing": {
+    "en": "Nothing of it is known yet.",
+    "slots": []
+  },
+  "own.why.part": {
+    "en": "A part of it is not known yet.",
+    "slots": []
+  },
+  "own.why.rule": {
+    "en": "It cannot be worked out as it is written.",
+    "slots": []
+  },
+  "own.why.untold": {
+    "en": "Nobody has said it yet.",
+    "slots": []
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []

@@ -188,7 +188,9 @@ class OwnFigureValue(TypedDict):
     value: NotRequired[float | str | bool | list[str]]  # left out when not known; the window writes the words
     why: NotRequired[str]  # why it is not known, in her own words (`none`)
     why_code: NotRequired[Phrase]  # why it is not known, a sentence of ours
-    in_words: NotRequired[str]  # the sentence of `states` for what it is now; `says` stays the signed one
+    in_words: NotRequired[
+        str
+    ]  # the sentence of `states` for what it is now, {n} still in it; `says` is the signed one
     told: NotRequired[float]  # a total as it was told, on `day`; `since` is what came to it in single entries
     day: NotRequired[str]
     since: NotRequired[float]

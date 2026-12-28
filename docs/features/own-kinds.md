@@ -37,6 +37,13 @@ three weeks, whatever is entered in between, and says what it leaves out. Under 
   It never becomes 0. A day that is moved too far to be one is not known either.
 - `parts` is what each record behind a sum brings, in the order of `records`; it is left out when one of them says
   nothing. `worded` says which of a figure's sentences holds now, and the number that goes into it.
+- **`own/figures.py` is where everybody reads them**: each figure with its value or why it is not known (`why` in her
+  words, `why_code` in ours), the sentence that is true now (`in_words`, `{n}` still in it), the records behind it; each
+  list with who is on it; what is asked about once (`passed`); how something that comes again stands (`stands`).
+- **Working days** (`own/workdays.py`) are Monday to Friday without the public holidays of the project's region, from the
+  library `holidays` 0.111 (MIT, 5.7 MB unpacked, needs `python-dateutil`, BSD, and `tzdata`; it asks no server). It is
+  loaded the first time a page asks, in about 0.2 seconds. While the region is not known no holiday is counted, and the page
+  says so. Where the weekend is not Saturday and Sunday this is wrong; nobody has asked for it yet.
 - **How long it takes**: `uv run python scripts/own_speed.py` puts kept projects together until there are 40 figures over
   5,000 records. Three such projects, on 28 December 2026 with all sixteen processors at 99 to 100 %: 23 to 40 ms in
   the daemon and 13 to 19 ms in the page's file under node (medians of 31 runs each); the quickest runs 19 to 30 ms

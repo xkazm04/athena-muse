@@ -1012,5 +1012,12 @@ export const codes = {
   "codes.own.holds.field": { zero: "لا شيء محفوظ تحت «{name}»، لكنه يبقى.", one: "ما زال سجل واحد يحفظ شيئًا تحت «{name}»، لذلك يبقى.", two: "ما زال سجلان يحفظان شيئًا تحت «{name}»، لذلك يبقى.", few: "ما زالت {n} سجلات تحفظ شيئًا تحت «{name}»، لذلك يبقى.", many: "ما زال {n} سجلًا يحفظ شيئًا تحت «{name}»، لذلك يبقى.", other: "ما زال {n} سجل يحفظ شيئًا تحت «{name}»، لذلك يبقى." },
   "codes.own.holds.kind": { zero: "لا شيء محفوظ من «{name}»، لكنه يبقى.", one: "ما زال واحد من «{name}» محفوظًا، لذلك يبقى.", two: "ما زال اثنان من «{name}» محفوظين، لذلك يبقى.", few: "ما زالت {n} من «{name}» محفوظة، لذلك يبقى.", many: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى.", other: "ما زال {n} من «{name}» محفوظًا، لذلك يبقى." },
   "codes.own.holds.value": "ما زال «{name}» يحفظ شيئًا، لذلك يبقى.",
+  "codes.own.why.untold": "لم يذكره أحد بعد.",
+  "codes.own.why.none": "لا يوجد شيء منه بعد.",
+  "codes.own.why.nothing": "لا شيء منه معروف بعد.",
+  "codes.own.why.part": "جزء منه غير معروف بعد.",
+  "codes.own.why.day": "ليس له يوم بعد.",
+  "codes.own.why.divided": "سيُقسم على لا شيء.",
+  "codes.own.why.rule": "لا يمكن حسابه كما هو مكتوب.",
   "codes.own.careful": "«{name}» يحفظ سلامة شخص ما، لذلك لا يغيّره إلا صاحب المشروع.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

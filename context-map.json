@@ -1066,6 +1066,7 @@
         "tests/pages/rules.test.mjs",
         "tests/pages/same.mjs",
         "tests/pages_kit.py",
+        "tests/test_own_figures.py",
         "tests/test_own_kinds.py",
         "tests/test_own_rules.py",
         "tests/test_pages_call.py",
