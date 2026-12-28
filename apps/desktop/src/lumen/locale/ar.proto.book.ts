@@ -143,6 +143,15 @@ export const protoBook = {
   "pp.book.two.themes": "ما في هذا الكتاب",
   "pp.book.two.pages": "صفحات سابقة",
   // the river
+  // the marks of the river, in words
+  "pp.book.mark.run": "عملت ليلًا",
+  "pp.book.mark.memory": "حفظت في ذاكرتي",
+  "pp.book.mark.action": "قرأت أو أرسلت",
+  "pp.book.mark.failed": "لم ينجح",
+  "pp.book.mark.waiting": "بانتظارك",
+  "pp.book.mark.page": "كتبت صفحة",
+  "pp.book.mark.learned": "عرفت عنك",
+  "pp.book.mark.times": "{what} ×{n}",
   "pp.book.three.days": "الأيام",
   "pp.book.three.did": { zero: "لم أفعل شيئًا", one: "فعلت شيئًا واحدًا", two: "فعلت شيئين", few: "فعلت {n} أشياء", many: "فعلت {n} شيئًا", other: "فعلت {n} شيء" },
   "pp.book.three.page": { zero: "لم أكتب صفحة", one: "كتبت صفحة واحدة", two: "كتبت صفحتين", few: "كتبت {n} صفحات", many: "كتبت {n} صفحة", other: "كتبت {n} صفحة" },

@@ -1199,7 +1199,7 @@
 
 [data-lumen] .lm-pp-book-field {
   position: absolute;
-  inset-block: calc(var(--lm-bk-top) + 90px) calc(var(--lm-bk-foot) + var(--lm-bk-stones));
+  inset-block: calc(var(--lm-bk-top) + 90px) calc(var(--lm-bk-foot) + var(--lm-bk-stones) + var(--lm-bk-marks));
   inset-inline: 0;
   overflow: hidden;
   cursor: grab;
@@ -1291,56 +1291,70 @@
   inset-inline: 0;
 }
 
-/* kinds by shape: a look is a point, a night's work a moon, a step into the world an arrow's head, her memory a drop */
-[data-lumen] .lm-pp-book-stack i {
+[data-lumen] .lm-pp-book-stack > i {
   position: absolute;
-  inset-inline-start: calc(50% - 3px);
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--lm-mt-cool);
+  inset-inline-start: 50%;
+  translate: -50% 0;
 }
 
-[data-lumen] .lm-pp-book-stack i[data-kind="run"] {
-  inset-inline-start: calc(50% - 5.5px);
+[data-lumen] .lm-pp-book-stack > i:dir(rtl) {
+  translate: 50% 0;
+}
+
+/* marks by shape: a night's work is a moon, a step into the world an arrow's head, what she kept a drop, what did not
+   work a ring, what waits for the person a full dot, a page the light it is on the line, and what she learned of the
+   person a thread that hangs from it */
+[data-lumen] .lm-pp-book-mark {
+  flex: none;
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-pp-book-mark[data-mark="run"] {
   inline-size: 11px;
   block-size: 11px;
   background: radial-gradient(circle at 74% 28%, transparent 4.6px, var(--lm-mt-hot) 5.2px);
 }
 
-[data-lumen] .lm-pp-book-stack i[data-kind="action"] {
-  inset-inline-start: calc(50% - 4px);
-  inline-size: 8px;
-  block-size: 8px;
+[data-lumen] .lm-pp-book-mark[data-mark="action"] {
   border-radius: 0;
   background: var(--lm-mt-hot);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-[data-lumen] .lm-pp-book-stack i[data-kind="memory"] {
+[data-lumen] .lm-pp-book-mark[data-mark="memory"] {
+  inline-size: 6px;
+  block-size: 6px;
   border-start-end-radius: 0;
+  background: var(--lm-mt-cool);
   rotate: -45deg;
 }
 
-[data-lumen] .lm-pp-book-stack i[data-kind="memory"]:dir(rtl) {
+[data-lumen] .lm-pp-book-mark[data-mark="memory"]:dir(rtl) {
   rotate: 45deg;
 }
 
-[data-lumen] .lm-pp-book-stack i[data-outcome="failed"] {
-  inset-inline-start: calc(50% - 4px);
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  clip-path: none;
-  background: none;
+[data-lumen] .lm-pp-book-mark[data-mark="failed"] {
   box-shadow: inset 0 0 0 1.5px var(--lm-mt-bad);
 }
 
-[data-lumen] .lm-pp-book-stack i[data-outcome="waiting"] {
-  inset-inline-start: calc(50% - 4px);
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
+[data-lumen] .lm-pp-book-mark[data-mark="waiting"] {
+  background: var(--lm-mt-you);
+}
+
+[data-lumen] .lm-pp-book-mark[data-mark="page"] {
+  inline-size: 11px;
+  block-size: 11px;
+  background: var(--lm-mt-hot);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--lm-mt-cool) 60%, transparent);
+}
+
+[data-lumen] .lm-pp-book-mark[data-mark="learned"] {
+  inline-size: 2px;
+  block-size: 13px;
+  border-radius: 1px;
   background: var(--lm-mt-you);
 }
 
@@ -1395,19 +1409,57 @@
   opacity: 1;
 }
 
-[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) > .lm-pp-book-date {
-  color: var(--lm-mt-hot);
-  opacity: 1;
+/* a day that is pointed at is said in the row of the names, which make room for it */
+[data-lumen] .lm-pp-book-field[data-said] .lm-pp-book-date {
+  opacity: 0;
 }
 
-/* the name of a day that is looked at takes the room of one that always stands beside it */
-[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
-[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col > .lm-pp-book-date,
-[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col + .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
-[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col + .lm-pp-book-col > .lm-pp-book-date,
-[data-lumen] .lm-pp-book-col:has(+ .lm-pp-book-col + .lm-pp-book-col + .lm-pp-book-col:is(:hover, :focus-visible)) > .lm-pp-book-date,
-[data-lumen] .lm-pp-book-col:is(:hover, :focus-visible) + .lm-pp-book-col + .lm-pp-book-col + .lm-pp-book-col > .lm-pp-book-date {
-  opacity: 0;
+[data-lumen] .lm-pp-book-days > .lm-pp-book-said {
+  inset-block-start: calc(var(--lm-bk-line) + 14px);
+  inline-size: max-content;
+  padding-inline: 8px;
+  background: var(--lm-mt-bg);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-ink);
+  translate: var(--lm-bk-lean) 0;
+}
+
+[data-lumen] .lm-pp-book-days > .lm-pp-book-said:dir(rtl) {
+  translate: calc(-1 * var(--lm-bk-lean)) 0;
+}
+
+[data-lumen] .lm-pp-book-days > .lm-pp-book-said::before {
+  content: none;
+}
+
+[data-lumen] .lm-pp-book-said > b {
+  font-weight: 500;
+  color: var(--lm-mt-hot);
+}
+
+[data-lumen] :is(.lm-pp-book-said, .lm-pp-book-marks) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  line-height: 1.4;
+}
+
+[data-lumen] :is(.lm-pp-book-said, .lm-pp-book-marks) > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* the marks that are in the window, named once and quietly */
+[data-lumen] .lm-pp-book-marks {
+  position: absolute;
+  inset-block-end: calc(var(--lm-bk-foot) + var(--lm-bk-stones));
+  inset-inline: var(--lm-bk-edge);
+  min-block-size: var(--lm-bk-marks);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-mt-dim);
 }
 
 /* words beside a day hang on a thread from it */
@@ -1435,11 +1487,18 @@
   opacity: 0.38;
 }
 
-[data-lumen] .lm-pp-book-days > p > span {
+[data-lumen] .lm-pp-book-days > p > [dir] {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* words of the other direction end at the thread, and what says that they are cut hangs beyond their end: it has room there */
+[data-lumen]:dir(rtl) .lm-pp-book-days > p > [dir]:dir(ltr),
+[data-lumen]:dir(ltr) .lm-pp-book-days > p > [dir]:dir(rtl) {
+  margin-inline-end: -5px;
+  padding-inline-end: 0.85em;
 }
 
 [data-lumen] .lm-pp-book-told {
@@ -1464,14 +1523,10 @@
   block-size: calc(var(--lm-bk-stem) + 32px);
 }
 
-[data-lumen] .lm-pp-book-drop {
+[data-lumen] .lm-pp-book-days > .lm-pp-book-mark {
   position: absolute;
-  inset-block-start: calc(var(--lm-bk-line) + 7px);
-  inline-size: 6px;
-  block-size: 6px;
-  margin-inline-end: -3px;
-  border-radius: 50%;
-  background: var(--lm-mt-you);
+  inset-block-start: calc(var(--lm-bk-line) + 2px);
+  margin-inline-end: -1px;
 }
 
 /* the stones on the bed */

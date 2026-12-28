@@ -139,6 +139,15 @@ export const protoBook = {
   "pp.book.two.themes": "What this book holds",
   "pp.book.two.pages": "Pages before",
   // the river
+  // the marks of the river, in words
+  "pp.book.mark.run": "worked in the night",
+  "pp.book.mark.memory": "kept in memory",
+  "pp.book.mark.action": "read or sent",
+  "pp.book.mark.failed": "did not work",
+  "pp.book.mark.waiting": "waits for you",
+  "pp.book.mark.page": "wrote a page",
+  "pp.book.mark.learned": "learned of you",
+  "pp.book.mark.times": "{what} ×{n}",
   "pp.book.three.days": "The days",
   "pp.book.three.did": { one: "I did one thing", other: "I did {n} things" },
   "pp.book.three.page": { one: "wrote one page", other: "wrote {n} pages" },
