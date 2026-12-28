@@ -130,6 +130,18 @@ test("where nothing is drawn, or a drawing fails, stands the project's name", as
   await show({ drawings: { scene: "(p) => {}</script><script>document.title = 1;(p) => {}" } });
   assert.deepEqual([await words(".a-unlit"), await w.inside("document.title")], ["Page on trial", ""]);
 });
+test("a draft's line is cool, never the colour of what waits, and can be seen by night and by day", async () => {
+  await show();
+  for (const look of ["dark", "light"]) {
+    await w.tell({ type: "look", look, dress: {} });
+    await sleep(150);
+    const [line, warn, ground] = await w.inside(`(() => { const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), at = (v) => { const e = document.body.appendChild(document.createElement("i")); e.style.color = v; const x = getComputedStyle(e).color; e.remove(); return x; };
+      const px = (...all) => { c.clearRect(0, 0, 1, 1); for (const v of all) { c.fillStyle = v; c.fillRect(0, 0, 1, 1); } return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); }, g = at("var(--ground)"); return [px(g, getComputedStyle(document.body, "::highlight(athena-draft)").textDecorationColor), px(at("var(--warn)")), px(g)]; })()`);
+    const light = (p) => p.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0), [a, b] = [light(line), light(ground)].sort((x, y) => y - x);
+    assert.ok((a + 0.05) / (b + 0.05) >= 3, `${look}: ${line} on ${ground}`);
+    assert.ok(line[2] > line[0] && warn[0] > warn[2], `${look}: ${line}, ${warn}`);
+  }
+});
 test("a page without places, notes and scene stands as it always did", async () => {
   await show({ html: `<script>window.A = athena; athena.views({ home: () => athena.el("main", athena.el("h1", "Bare")) });</script>` });
   assert.deepEqual([await words("h1"), await has(".p-top"), await has(".p-foot"), await has(".a-shell")], ["Bare", false, false, false]);

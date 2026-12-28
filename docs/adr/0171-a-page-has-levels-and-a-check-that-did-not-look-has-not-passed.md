@@ -58,7 +58,7 @@ Tried and left out: a list that 300 records push out of the window. It said the 
 
 - **The use check takes the time the page needs, up to 120 seconds.** One try cost about half a second, and nearly all of it was a fresh copy of
   the page. A copy is used again where the page says that nothing was written and that it looks as before; if not, it is a fresh one.
-- **A draft has a dotted line under the very words that were drafted**, no box around its record: after a press no outline stays. The words are
+- **A draft has a dotted line in a cool colour under the very words that were drafted** (`--warn` means only "this waits for you"), no box around its record: after a press no outline stays. The words are
   lit (`::highlight(athena-draft)`), so the page's own elements stay as she made them. Where the words cannot be found, the first words of the row
   carry the line. `unmarked` counts it only when the line is really drawn.
 - **No test rests on seconds.** Under load the same page needs three times as long; the time is measured apart (`ATHENA_TIMED=1`).
