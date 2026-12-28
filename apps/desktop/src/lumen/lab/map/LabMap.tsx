@@ -5,12 +5,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
-import { around, boxToScreen } from "../../canvas/camera";
-import type { Box, Distance, Insets, Spot } from "../../canvas/types";
+import { around, boxToScreen, mid, toScreen } from "../../canvas/camera";
+import type { Box, Distance, Insets, Size, Spot } from "../../canvas/types";
 import type { Marks } from "../model";
 import { measureIn } from "../text";
 import type { Reach } from "../views/reach";
-import { useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
+import { mayGo, useCarry, useCarrying, useSpots, type CarryStore } from "./carry";
 import { useKeys } from "./keys";
 import { useFrame } from "./Frame";
 import { Field, NEW_HIGH } from "./Field";
@@ -23,9 +23,12 @@ import { useGlide } from "./glide";
 import { Corner, Edges, type Steps } from "./Over";
 import { PickBar, type PickActs } from "./PickBar";
 import type { Stands } from "../../canvas/labels";
-import { FAR, LEFT, farBoxes, leftOut, namesAt } from "./names";
+import { CardBar, type Act } from "./CardBar";
+import { DropMark, DropWords } from "./Drop";
+import { signOf, signWord } from "./signed";
+import { FAR, LEFT, OWN, farBoxes, leftOut, namesAt } from "./names";
 import { usePicked } from "./picked";
-import { carriedTo, placed, type Spots } from "./place";
+import { aside, carriedTo, placed, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
 import { shownOnly, useSettled, useStanding } from "./standing";
 import { largeIn, type Settled } from "./stand";
@@ -51,9 +54,14 @@ export interface MapApi extends CanvasApi {
   sees(id: string): boolean;
   /** To where one sees all of these, never nearer than one is unless `most` says so. False when one saw them already. */
   to(ids: readonly string[], how?: { most?: number; pad?: number }): boolean;
+  /** The keyboard goes to it. */
+  focus(id: string): void;
   /** Puts things there at once and has it kept. It is no step of the person's: Undo knows nothing of it. */
   put(spots: Spots): void;
 }
+
+/** False when it was refused: then all of it is as it was. */
+export type Done = void | Promise<boolean>;
 
 export interface LabMapProps extends PickActs {
   lab: Lab;
@@ -85,11 +93,21 @@ export interface LabMapProps extends PickActs {
   onPlace?: (moved: Spots) => void;
   /** Things were given a place by the page and not by the person (`MapApi.put`): kept, and no step. */
   onPut?: (given: Spots) => void;
+  /** Decisions were moved to another area, by the hand with where they stand there, or from the list of areas. */
+  onInto?: (ids: readonly string[], area: string, moved: Spots) => Done;
+  /** It rests on another one now. */
+  onTie?: (id: string, on: string) => Done;
+  /** Drafts are kept or left out, an idea is taken or not, and what was to be looked at again still holds. */
+  onKeep?: (ids: string[], keep: boolean) => void;
+  onIdea?: (id: string, take: boolean) => void;
+  onHolds?: (ids: readonly string[]) => void;
+  /** Its page is open beside the canvas: there is no bar at it. */
+  reading?: string | null;
   /** A new thought was written: in which area (null when there is none), and where its card should have its corner. What is
    *  answered is the card it became: the keyboard goes there. */
   onAdd?: (area: string | null, words: string, at: Spot) => void | Promise<string | null>;
   /** A decision's words were changed on its card. */
-  onReword?: (id: string, words: Words) => void;
+  onReword?: (id: string, words: Words) => Done;
   /** Tidying up, and the row of steps; without it the corner has no such buttons. */
   steps?: Steps;
   api?: (api: MapApi | null) => void;
@@ -114,6 +132,11 @@ interface LinesProps {
   eye: string | null;
   lit: ReadonlyMap<string, Lit>;
 }
+/** An idea looked at runs its lines to what it would touch, as if it rested on it. */
+const reaching = (scene: Scene, eye: string): Scene => {
+  const near = scene.things.get(eye)?.near?.filter((id) => scene.things.has(id));
+  return near?.length ? { ...scene, ties: [...scene.ties, ...near.map((to) => ({ id: `${eye}>${to}`, from: eye, to, why: "", branch: false, cross: true }))] } : scene;
+};
 /** The ground and the ties: the one thing drawn anew at each step of a drag, so that no line hangs in the air. */
 const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, distance, eye, lit }: LinesProps) {
   const carry = useCarry(store);
@@ -121,7 +144,7 @@ const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, dis
   return (
     <>
       <look.Ground scene={scene} at={live} distance={distance} quiet={!!eye} />
-      {eye && <look.Ties scene={scene} at={live} distance={distance} quiet of={eye} lit={lit} />}
+      {eye && <look.Ties scene={reaching(scene, eye)} at={live} distance={distance} quiet of={eye} lit={lit} />}
     </>
   );
 });
@@ -185,7 +208,7 @@ function Marked({ words, look, area, place, part }: { words: string; look: Look;
 }
 
 /** An area's name: what one takes hold of to move the area. */
-function Head({ look, store, place, stop, says, marked, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; says: string; marked: string | null; onAddTo: (area: string) => void }) {
+function Head({ look, store, place, stop, says, marked, chosen, onPress, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; says: string; marked: string | null; chosen: boolean; onPress: (area: string) => void; onAddTo: (area: string) => void }) {
   const { area } = head;
   const by = useSyncExternalStore(store.on, () => {
     const carry = store.get();
@@ -193,14 +216,14 @@ function Head({ look, store, place, stop, says, marked, onAddTo, ...head }: Omit
   });
   const at: Spot = by ? { x: place.head.x + by.x, y: place.head.y + by.y } : place.head;
   return (
-    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={says} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} onDoubleClick={() => onAddTo(area.id)}>
+    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={says} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} aria-pressed={chosen} data-chosen={chosen || undefined} onClick={(e) => e.detail < 2 && onPress(area.id)} onDoubleClick={() => onAddTo(area.id)}>
       <look.Head {...head} place={place} />
       {marked && <Marked words={marked} look={look} area={area} place={place} part={head.part} />}
     </Pinned>
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, settled, onSettled, onPlace, onPut, onAdd, onReword, steps, api, slots, calm }: LabMapProps) {
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onAsk, onOut, onOpen, places, settled, onSettled, onPlace, onPut, onInto, onTie, onKeep, onIdea, onHolds, reading, onAdd, onReword, steps, api, slots, calm }: LabMapProps) {
   const [was, keepSettled] = useSettled(settled);
   const not = useMemo(() => shownOnly(ghosts), [ghosts]);
   const large = useMemo(() => largeIn(was, look, !not.size), [was, look, not]);
@@ -242,17 +265,56 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     say(words.moved(moved.size));
     onPlace?.(moved);
   };
+  /** The area whose name was pressed: it is picked as a card is, and stands alone. */
+  const [land, setLand] = useState<string | null>(null);
+  useEffect(() => {
+    if (picked.size) setLand(null);
+  }, [picked]);
   const several = picked.size > 1 ? picked.size : 0;
   useEffect(() => {
     if (several) say(words.picked(several));
   }, [several, words]);
-  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace: onPlace && told, put });
+  /** They belong to that area from now on, and stand where they were let go, or near what is in it. */
+  const into = (ids: readonly string[], area: string, moved?: Spots) => {
+    const go = ids.filter((id) => mayGo(scene, id, area));
+    const place = at.areas.get(area);
+    if (!go.length || !place || !onInto) return;
+    let to = moved;
+    if (!to) {
+      const [near, others] = [new Map<string, Spot>(), new Map(at.boxes)];
+      for (const id of go) {
+        others.delete(id);
+        const box = aside(at.boxes.get(id)!, mid(place.box), [at.heart, ...others.values()], 24);
+        near.set(id, { x: box.x, y: box.y });
+        others.set(id, box);
+      }
+      to = near;
+      put(to);
+      canvas.current?.show(around(go.map((id) => others.get(id)!)));
+    }
+    byHand();
+    say(go.length > 1 ? words.moved(go.length) : words.went(scene.things.get(go[0]!)!.name, scene.areas.find((a) => a.id === area)!.name));
+    void onInto(go, area, to)?.then((done) => {
+      if (done) return;
+      byHand();
+      put(null);
+      say(words.put(scene.things.get(go[0]!)!.name));
+    });
+  };
+  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace: onPlace && told, put, onInto: onInto && into, onTie: onTie && ((id, on) => {
+    say(words.rests(scene.things.get(id)!.name, scene.things.get(on)!.name));
+    onTie(id, on);
+  }) });
   const { store, grab: carry } = carrying;
   const { grab: draw, frame } = useFrame(root, canvas, stands, useCallback((ids: string[]) => pick([...chosen.current, ...ids]), [pick]));
   const grab = useCallback(
     (e: PointerEvent<HTMLElement>) => carry(e) ?? (e.shiftKey && !(e.target as Element).closest("[data-thing], button, [data-panel]") ? draw(canvas.current!.under(e)) : null),
     [carry, draw],
   );
+  const choose = (area: string) => {
+    pick([]);
+    setLand(area);
+  };
   const press = (id: string, e: MouseEvent) => (e.shiftKey || e.ctrlKey || e.metaKey ? toggle(id) : pick([id]));
   const pen = useWriting();
   const { writing } = pen;
@@ -289,21 +351,26 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     const [name, text] = [pen.typed.current.name.trim(), pen.typed.current.text.trim()];
     if (!name) return;
     const [touched, one] = [pen.touched(), writing];
+    const retype = () => {
+      if (pen.begin(one)) pen.typed.current = { name, text };
+    };
     pen.end();
     back(one.kind === "new" ? null : one.id);
     if (one.kind === "new")
       void onAdd?.(one.area, name, one.at)?.then((id) => {
+        // refused: what was typed stands in its field again, so that nothing of it is lost
+        if (id === null) return retype();
         // unless the person went on to something else meanwhile
         if (id && document.activeElement === root.current?.querySelector(".lm-cv")) goTo.current(id);
       });
-    else if (touched) onReword?.(one.id, { name, text });
+    else if (touched) void onReword?.(one.id, { name, text })?.then((done) => void (!done && retype()));
   };
   const next = (step: 1 | -1) => {
     if (writing?.kind !== "new" || !scene.areas.length) return;
     const i = scene.areas.findIndex((a) => a.id === writing.area);
     pen.into(scene.areas[(i + step + scene.areas.length) % scene.areas.length]!.id);
   };
-  const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, addTo, reword, onOpen });
+  const keys = useKeys({ root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable: !!onPlace, land, choose, leaveLand: () => setLand(null), reword, onOpen });
   const { cursor } = keys;
   const goTo = useRef(keys.go);
   goTo.current = keys.go;
@@ -324,6 +391,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
       if (t.to === eye) m.set(t.from, "by");
     }
     for (const c of scene.clashes) if (c.a === eye || c.b === eye) m.set(c.a === eye ? c.b : c.a, "clash");
+    for (const id of scene.things.get(eye)!.near ?? []) if (m.has(id)) m.set(id, "on");
     m.set(eye, "self");
     return m;
   }, [scene, eye]);
@@ -368,6 +436,11 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   /** The keys have it: a mouse that only lies there lights nothing, though the ground moves under it. */
   const typing = useRef(false);
   // what is carried stays what is looked at, though the pointer belongs to the canvas now
+  /** What was pressed goes or changes, and the pointer lies on something it never went to. */
+  const settles = () => {
+    typing.current = true;
+    setOver(null);
+  };
   const enter = useCallback((id: string) => void (!store.get() && !typing.current && setOver(id)), [store]);
   const leave = useCallback((id: string) => void (!store.get() && setOver((o) => (o === id ? null : o))), [store]);
   const presses = useRef<Hand>({ enter, leave, press: () => undefined, twice: () => undefined });
@@ -397,6 +470,36 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         return n > TABS ? [[a.id, n] as const] : [];
       }),
     );
+  // ---------- the bar at the one that is picked ----------
+  const [barSize, setBarSize] = useState<Size>({ w: 300, h: 40 });
+  const sized = useCallback((s: Size) => setBarSize((o) => (Math.abs(o.w - s.w) < 2 && Math.abs(o.h - s.h) < 2 ? o : s)), []);
+  const chosenOne = writing || finding.open ? null : picked.size === 1 ? [...picked][0]! : picked.size ? null : land;
+  const own = chosenOne && chosenOne !== reading && !ghosts?.has(chosenOne) && (at.boxes.has(chosenOne) || at.areas.has(chosenOne)) ? chosenOne : null;
+  const listOf = (id: string): { name: string; acts: Act[]; others: Act[] } => {
+    const thing = scene.things.get(id);
+    const area = scene.areas.find((a) => a.id === id);
+    const on = <F,>(may: F | undefined, make: (may: F) => Act) => (may ? [make(may)] : []);
+    const read = on(onOpen, (open) => ({ word: words.open, act: () => open(id) }));
+    const ask = on(onAsk, (ask) => ({ word: words.about, act: () => ask([id]) }));
+    if (!thing) {
+      const drafts = (area?.things ?? []).filter((t) => scene.things.get(t)!.state === "draft");
+      return { name: area?.name ?? "", acts: [...(drafts.length ? on(onKeep, (keep) => ({ word: words.keepAll(drafts.length), first: true, act: () => keep([id], true) })) : []), ...read, ...ask], others: on(onAdd, () => ({ word: words.addTo(area?.name ?? ""), act: () => addTo(id) })) };
+    }
+    if (thing.kind === "idea") return { name: thing.name, acts: [...on(onIdea, (idea) => ({ word: words.take, first: true, act: () => idea(id, true) })), ...on(onIdea, (idea) => ({ word: words.refuse, act: () => idea(id, false) })), ...read, ...ask], others: [] };
+    const waits = again?.has(id) ? on(onHolds, (hold) => ({ word: words.holds, first: true, act: () => hold([id]) })) : [];
+    const draft = thing.state === "draft" ? [...on(onKeep, (keep) => ({ word: words.keepIt, first: true, act: () => keep([id], true) })), ...on(onKeep, (keep) => ({ word: words.leaveIt, act: () => keep([id], false) }))] : [];
+    const areas = scene.areas.filter((a) => a.id !== thing.area);
+    return {
+      name: thing.name,
+      acts: [...waits, ...draft, ...read, ...ask],
+      others: [
+        ...on(onReword, () => ({ word: words.rewrite, act: () => reword(id) })),
+        ...(areas.length ? on(onInto, () => ({ word: words.move, of: areas.map((a) => ({ word: a.name, act: () => into([id], a.id) })) })) : []),
+        ...(thing.state === "draft" ? [] : on(onOut, (out) => ({ word: words.out, act: () => out([id]) }))),
+      ],
+    };
+  };
+
   const world = (see: Seen) => {
     const marked = markedAt(see.camera.z);
     return (
@@ -445,9 +548,20 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
           />
         );
       })}
+      <DropMark store={store} scene={scene} at={at} />
       {slots?.over?.(see, at, scene)}
     </>
     );
+  };
+
+  const ownBar = (see: Seen, middle: Spot) => {
+    const { name, acts, others } = listOf(own!);
+    const thing = scene.things.get(own!);
+    const sign = thing && saysAt(sizes.get(own!)!, see.camera.z) !== "all" ? signOf(thing, signs.get(own!)!) : null;
+    const { size, insets } = see.view;
+    return acts.length + others.length ? (
+      <CardBar key={`${OWN}${own}`} at={middle} label={words.acts(name)} sign={sign && { is: sign, word: signWord(sign) }} acts={acts} others={{ word: words.others, of: others }} up={toScreen(see.camera, see.view, middle).y > (size.h + insets.top - insets.bottom) * 0.6} store={store} onSize={sized} onDone={settles} onLeave={() => back(own)} />
+    ) : null;
   };
 
   const pins = (see: Seen) => {
@@ -456,15 +570,16 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
       return place ? [{ area, place }] : [];
     });
     const marked = markedAt(see.camera.z);
-    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, was: named.current });
+    const names = namesAt({ see, scene, at, sizes, names: farNames, look, marked, eye, lit, was: named.current, own: own ? { id: own, size: barSize } : null });
     named.current = names;
     const left = names.has(LEFT) ? leftOut(names, { lit, sizes, see }) : 0;
     return (
       <>
         {heads.map(({ area, place }) => (
-          <Head key={area.id} stop={cursor === area.id} says={words.area(area.name, area.things.length, waits.get(area.id) ?? 0)} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} marked={marked.has(area.id) ? words.marked(marked.get(area.id)!) : null} part={Math.min(1, see.camera.z / Math.min(look.head.most, Math.max(look.head.least, see.camera.z)))} quiet={!!eye} />
+          <Head key={area.id} stop={cursor === area.id} says={words.area(area.name, area.things.length, waits.get(area.id) ?? 0)} chosen={land === area.id} onPress={choose} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} marked={marked.has(area.id) ? words.marked(marked.get(area.id)!) : null} part={Math.min(1, see.camera.z / Math.min(look.head.most, Math.max(look.head.least, see.camera.z)))} quiet={!!eye} />
         ))}
         {[...names].map(([id, middle]) => {
+          if (id === OWN) return null;
           if (id === LEFT)
             return left ? (
               <Pinned key={id} at={middle} className="lm-lm-name">
@@ -473,11 +588,13 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             ) : null;
           const thing = scene.things.get(id)!;
           return (
-            <Pinned key={id} at={middle} className="lm-lm-name" data-name={id} data-hue={thing.hue === null ? undefined : ""} data-lit={lit.get(id) ?? undefined} style={{ ...FAR_TYPE, ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) } as CSSProperties}>
+            <Pinned key={id} at={middle} className="lm-lm-name" data-name={id} data-kind={thing.kind} data-hue={thing.hue === null ? undefined : ""} data-lit={lit.get(id) ?? undefined} style={{ ...FAR_TYPE, ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) } as CSSProperties}>
               <look.Name thing={thing} size={middle} />
             </Pinned>
           );
         })}
+        <DropWords store={store} scene={scene} words={words} />
+        {own && names.has(OWN) && ownBar(see, names.get(OWN)!)}
         {slots?.pins?.(see, at, scene)}
         <Edges see={see} canvas={canvas} scene={scene} boxes={at.boxes} fresh={marks.lit} words={words} />
         {writing && (
@@ -526,6 +643,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             a.fly(around(boxes), { most, pad });
             return true;
           },
+          focus: (id) => goTo.current(id),
           put: (spots) => give.current(spots),
         },
       );
@@ -553,7 +671,11 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
           typing.current = false;
           const id = (e.target as Element).closest<HTMLElement>("[data-thing]")?.dataset.thing;
           if (id) enter(id);
-        }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => !e.shiftKey && pick([])} onGrab={grab} className="lm-lm" data-look={look.id}>
+        }} onKeyUp={keys.onKeyUp} onSpace={keys.onSpace} onFocus={keys.onFocus} onBlur={keys.onBlur} onTwice={(p) => add(p)} onGround={(_at, e) => {
+          if (e.shiftKey) return;
+          pick([]);
+          setLand(null);
+        }} onGrab={grab} className="lm-lm" data-look={look.id}>
         <Guides store={store} canvas={canvas} />
         {frame}
         {ready && <Corner canvas={canvas} insets={insets} words={words} steps={steps} />}
@@ -573,7 +695,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             }}
           />
         )}
-        {picked.size > 1 && (onMove || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} onMove={onMove} onAsk={onAsk} onOut={onOut} />}
+        {picked.size > 1 && (onInto || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} areas={scene.areas.filter((a) => [...picked].some((id) => mayGo(scene, id, a.id)))} onInto={onInto && into} onAsk={onAsk} onOut={onOut} />}
       </Canvas>
       <p className="lm-lm-twin" role="status">
         {said}

@@ -17,6 +17,7 @@ const TABS = 3;
 /** Px of the screen that number takes at most. */
 const NUMBER = { w: 104, h: 20 };
 const NOBODY = new Map<string, never>();
+type Laid = ReturnType<typeof namesAt>;
 
 /** Where they stand in the world, for a design drawn in a look; asked once for each step of the camera. */
 export function farOf(scene: Scene, look: Look, measure: Measure, marks: Marks, again: ReadonlySet<string>) {
@@ -25,13 +26,15 @@ export function farOf(scene: Scene, look: Look, measure: Measure, marks: Marks, 
   const waits = (id: string) => !marks.clash.has(id) && (again.has(id) || marks.asked.has(id) || marks.lit.has(id));
   /** The cards whose name can be read on them. */
   const read = (z: number, at: Arrangement): Box[] => [...at.boxes].filter(([id]) => sizes.has(id) && saysAt(sizes.get(id)!, z) !== "nothing").map(([, b]) => b);
+  let was: Laid = NOBODY;
   const laid = (see: Seen, at: Arrangement): Box[] => {
     const z = see.camera.z;
     const marked = new Map(scene.areas.flatMap((a) => {
       const n = a.things.filter((id) => waits(id) && sizes.has(id) && saysAt(sizes.get(id)!, z) !== "all").length;
       return n > TABS ? [[a.id, n] as const] : [];
     }));
-    const stands = [...namesAt({ see, scene, at, sizes, names, look, marked, eye: null, lit: NOBODY, was: NOBODY }).values()];
+    was = namesAt({ see, scene, at, sizes, names, look, marked, eye: null, lit: NOBODY, was, own: null });
+    const stands = [...was.values()];
     const k = Math.min(look.head.most, Math.max(look.head.least, z));
     const numbers = scene.areas.flatMap((a) => {
       const place = marked.has(a.id) ? at.areas.get(a.id) : undefined;

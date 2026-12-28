@@ -28,13 +28,16 @@ interface Asks {
   toggle: (id: string) => void;
   carrying: ReturnType<typeof useCarrying>;
   movable: boolean;
-  addTo: (area: string) => void;
+  /** The area that is picked, and picking one. */
+  land: string | null;
+  choose: (area: string) => void;
+  leaveLand: () => void;
   reword: (id: string) => void;
   onOpen?: (id: string) => void;
 }
 
 export function useKeys(asks: Asks) {
-  const { root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable, addTo, reword, onOpen } = asks;
+  const { root, canvas, scene, reach, look, at, picked, pick, toggle, carrying, movable, land, choose, leaveLand, reword, onOpen } = asks;
   const [on, setOn] = useState<string | null>(null);
   const cursor = on && (at.boxes.has(on) || at.areas.has(on)) ? on : null;
   /** The arrows are to put the focus there; a press of the mouse has done so already. */
@@ -164,7 +167,7 @@ export function useKeys(asks: Asks) {
     if (ctrl || e.altKey) return;
     if (e.key === "Enter" && cursor) {
       used();
-      if (at.areas.has(cursor)) addTo(cursor);
+      if (at.areas.has(cursor)) (land === cursor ? onOpen : choose)?.(cursor);
       else if (picked.size === 1 && picked.has(cursor)) onOpen?.(cursor);
       else pick([cursor]);
     } else if (e.key === "F2" && cursor && at.boxes.has(cursor)) {
@@ -175,9 +178,10 @@ export function useKeys(asks: Asks) {
       setOn(null);
       root.current?.querySelector<HTMLElement>(".lm-cv")?.focus({ preventScroll: true });
       canvas.current?.fly({ ...mid(at.heart), z: canvas.current.camera().z });
-    } else if (e.key === "Escape" && picked.size) {
+    } else if (e.key === "Escape" && (picked.size || land)) {
       used();
       pick([]);
+      if (land) leaveLand();
     } else if (e.key === "2") {
       const boxes = [...picked].flatMap((id) => at.boxes.get(id) ?? []);
       const box = boxes.length ? around(boxes) : cursor ? boxOf(cursor) : null;

@@ -39,6 +39,7 @@ export interface MapWords {
   addTo: (area: string) => string;
   /** Several picked: how many, and what can be done with them. */
   picked: (n: number) => string;
+  /** To another area: a list of them. */
   move: string;
   ask: string;
   out: string;
@@ -60,6 +61,8 @@ export interface MapWords {
   text: string;
   /** Where a new thought goes. */
   into: (area: string) => string;
+  /** What it would rest on. */
+  on: (name: string) => string;
   keep: string;
   /** Asked once before words are thrown away: the question, yes, and no. */
   lose: string;

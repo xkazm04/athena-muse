@@ -1,5 +1,5 @@
 // The map from the keys alone: where they go, what they pick, move, open and write.
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { aLab, aPoint } from "./testing/designs";
@@ -145,10 +145,24 @@ describe("the keyboard on the map", () => {
     expect(m.onPicked).not.toHaveBeenCalled();
   });
 
-  it("writes: Enter on an area under all that is in it, F2 on a card", () => {
+  it("picks an area with Enter, and opens its page with the next; Escape lets it go", () => {
     const m = setup();
     m.stand("b");
     m.key("Enter");
+    expect(m.getByRole("toolbar", { name: /People/ })).toBeTruthy();
+    expect(m.onOpen).not.toHaveBeenCalled();
+    m.key("Enter");
+    expect(m.onOpen).toHaveBeenCalledWith("b");
+    m.key("Escape");
+    expect(m.queryByRole("toolbar", { name: /People/ })).toBeNull();
+  });
+
+  it("writes: from the bar at an area under all that is in it, F2 on a card", () => {
+    const m = setup();
+    m.stand("b");
+    m.key("Enter");
+    fireEvent.click(m.getByRole("button", { name: "More" }));
+    fireEvent.click(within(m.getByRole("toolbar", { name: /People/ })).getByText(/new thought/i));
     const box = m.getByRole("textbox", { name: "A new thought" });
     expect(document.activeElement).toBe(box);
     fireEvent.change(box, { target: { value: "One more" } });

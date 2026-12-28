@@ -103,7 +103,8 @@ export function ghostsOf(lab: Lab, would: Would, look: Look, measure: Measure, a
   // ---- new areas, in the shape the look will give them
   if (fresh.size) {
     const sizes = new Map([...next.things.keys()].map((id) => [id, sizeOf(id)]));
-    const later = look.arrange(next, sizes);
+    // ideas stand outside of all areas: the canvas puts them there, not the look
+    const later = look.arrange({ ...next, things: new Map([...next.things].filter(([, t]) => t.kind !== "idea")) }, sizes);
     for (const area of next.areas) {
       const place = fresh.has(area.id) ? later.areas.get(area.id) : undefined;
       if (!place) continue;

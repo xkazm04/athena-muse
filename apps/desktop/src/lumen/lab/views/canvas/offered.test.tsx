@@ -16,7 +16,12 @@ vi.mock("../../../../lib/api", async (real) => ({ ...(await real<typeof import("
 onAPage();
 withFont();
 
-const base = DESIGNS.bakery!;
+// three areas of it: all of a large design in the small window of a test leaves no room for every part
+const whole = DESIGNS.bakery!;
+const here = new Set(whole.areas.slice(0, 3).map((a) => a.id));
+const points = whole.points.filter((p) => here.has(p.area));
+const both = (a: string, b: string) => [a, b].every((id) => points.some((p) => p.id === id));
+const base: Lab = { ...whole, areas: whole.areas.filter((a) => here.has(a.id)), points, links: whole.links.filter((l) => both(l.point, l.on)), clashes: [], ideas: [] };
 const [first, second] = [base.points[0]!, base.points[1]!];
 const part = (id: string, changes: LabOfferPart["changes"], needs?: string[]): LabOfferPart => ({ id, changes, changed: [], ...(needs ? { needs } : {}) });
 const PARTS = [
@@ -47,6 +52,15 @@ describe("what she would change", () => {
     for (const p of PARTS) expect(at(view, p.id).getAllByRole("button").map((b) => b.textContent)).toEqual(["Take", "Leave"]);
     expect(at(view, "t_words").getByText("Said anew")).toBeTruthy();
     expect(view.all('.lm-say-ghost[data-how="new"]')).toHaveLength(1);
+  });
+
+  it("says how many have no room in the window and are answered in the list", async () => {
+    const own = { ...whole, offer: lab.offer } as Lab;
+    useLab.setState({ id: own.space_id, lab: own });
+    const view = await viewOf(own);
+    const lost = PARTS.length - view.all(".lm-say-part").length;
+    expect(lost).toBe(1);
+    expect(view.getByText("1 more to answer in the list.")).toBeTruthy();
   });
 
   it("says that the list has what has no place on the ground, and never that nothing changes", async () => {

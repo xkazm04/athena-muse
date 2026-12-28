@@ -343,7 +343,7 @@ export const lab = {
   "lab.map.rewrite": "Change its words",
   "lab.map.addTo": "Write a new thought in {area}",
   "lab.map.picked": { one: "{n} picked", other: "{n} picked" },
-  "lab.map.move": "Move",
+  "lab.map.move": "Move to another area",
   "lab.map.ask": "Ask Athena about these",
   "lab.map.out": "Take out",
   "lab.map.about": "Ask Athena about it",

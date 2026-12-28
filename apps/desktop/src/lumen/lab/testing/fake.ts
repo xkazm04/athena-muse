@@ -13,6 +13,8 @@ const gone = (reason: string) => new DaemonError(404, "unknown_ref", reason);
 export class FakeLab {
   lab: Lab;
   asked: string[] = [];
+  /** The window hears of a change before the act is answered, as it may from the daemon. */
+  early = false;
   /** The next call of a route is refused with this. */
   refuse: Partial<Record<string, Refusal>> = {};
   /** Words waiting to be read: what the reading would change, or why it could not. */
@@ -37,7 +39,12 @@ export class FakeLab {
           delete this.refuse[name];
           throw new DaemonError(no.status, no.error, no.reason);
         }
-        return structuredClone(await fn(...a));
+        const answer = structuredClone(await fn(...a));
+        if (this.early && ["hand", "undo", "again"].includes(name)) {
+          this.emit({ type: "lab_changed", space_id: this.lab.space_id, lab_rev: this.lab.rev });
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        return answer;
       };
     const on = (mocked: unknown, impl: unknown) => (mocked as Mock).mockImplementation(impl as never);
     on(api.lab, route("read", () => this.lab));
@@ -53,6 +60,7 @@ export class FakeLab {
       this.lab.rev += 1;
       return this.lab;
     }));
+    on(api.handInLab, route("hand", (_id: string, b: { changes: LabChange[] }) => this.commit("hand", b.changes, {})));
     on(api.offerInLab, route("offer", (_id: string, b: LabOfferBody) => this.settle(b)));
     // where things stand is no step of the design: it is not among what was asked
     on(api.labPlaces, async () => structuredClone(this.places));
@@ -188,6 +196,12 @@ export class FakeLab {
       } else if (c.do === "point_change") {
         lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, name: c.name ?? p.name, text: c.text ?? p.text } : p));
         changed.push({ id: c.id, what: "changed" });
+      } else if (c.do === "point_move") {
+        lab.points = lab.points.map((p) => (p.id === c.id ? { ...p, area: c.area, group: undefined } : p));
+        changed.push({ id: c.id, what: "changed" });
+      } else if (c.do === "link") {
+        lab.links = [...lab.links, { point: c.point, on: c.on, why: c.why }];
+        changed.push({ id: c.point, what: "changed" });
       } else if (c.do === "point_out") take(c.id, c.why);
       else if (c.do === "order") lab.order = { sentence: c.sentence, under: c.under };
       else if (c.do === "look") lab.look = c.words;

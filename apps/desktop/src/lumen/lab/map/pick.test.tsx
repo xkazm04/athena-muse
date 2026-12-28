@@ -75,16 +75,19 @@ describe("picking several", () => {
   });
 
   it("offers what can be done with them from two on, and tells which", () => {
-    const [onMove, onAsk, onOut] = [vi.fn(), vi.fn(), vi.fn()];
-    const m = setup({ picked: ["x"], onMove, onAsk, onOut });
+    const [onInto, onAsk, onOut] = [vi.fn(), vi.fn(), vi.fn()];
+    const m = setup({ picked: ["x"], onInto, onAsk, onOut });
     expect(m.queryByRole("toolbar", { name: /picked/ })).toBeNull();
     fireEvent.click(m.thing("y"), { shiftKey: true });
     expect(m.getByRole("toolbar", { name: "2 picked" })).toBeTruthy();
     expect(m.container.querySelectorAll("[data-among]")).toHaveLength(2);
-    fireEvent.click(m.getByText("Move"));
+    const bar = within(m.getByRole("toolbar", { name: "2 picked" }));
+    fireEvent.click(bar.getByText("Move to another area"));
+    fireEvent.click(bar.getByText("People"));
+    expect(onInto).toHaveBeenCalledWith(["x", "y"], "b", expect.any(Map));
     fireEvent.click(m.getByText("Ask Athena about these"));
     fireEvent.click(within(m.getByRole("toolbar", { name: "2 picked" })).getByText("Take out"));
-    for (const act of [onMove, onAsk, onOut]) expect(act).toHaveBeenCalledWith(["x", "y"]);
+    for (const act of [onAsk, onOut]) expect(act).toHaveBeenCalledWith(["x", "y"]);
     // what is gone from the design is not picked any more
     m.again({ ...lab, points: lab.points.filter((p) => p.id !== "x") }, { picked: undefined });
     expect(m.queryByRole("toolbar", { name: /picked/ })).toBeNull();

@@ -167,7 +167,7 @@ function Below({ see: { view }, children }: { see: Seen; children: ReactNode }) 
     </div>
   );
 }
-/** Px of the screen the way back takes there: always free of her words, so that none moves when it comes. */
+/** Px of the screen the way back takes there. */
 export const BACK: Size = { w: 76, h: 40 };
 /** And a short sentence. */
 export const BELOW: Size = { w: 300, h: 50 };

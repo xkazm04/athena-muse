@@ -13,7 +13,7 @@ export type Tier = 0 | 1 | 2;
 export interface Thing {
   id: string;
   kind: Kind;
-  /** Its area; null for an idea that belongs to none. */
+  /** Its area; null for an idea, which is in none until it is taken. */
   area: string | null;
   hue: number | null;
   name: string;
@@ -28,6 +28,8 @@ export interface Thing {
   /** Steps from its area. */
   depth: number;
   group?: string;
+  /** Of an idea: what it would touch. It stands outside of all areas, near these. */
+  near?: readonly string[];
 }
 
 export interface Tie {
@@ -120,7 +122,8 @@ export function sceneOf(lab: Lab, reach: Reach, large?: Large | null): Scene {
   for (const i of lab.ideas) {
     if (i.state !== "open") continue;
     const area = homeOf(i, lab);
-    things.set(i.id, { id: i.id, kind: "idea", area, hue: area ? (hue.get(area) ?? null) : null, name: i.name, text: i.text, state: "draft", origin: "athena", weight: 0, tier: 2, under: null, depth: 0 });
+    const touched = i.touches.filter((id) => areaOf.has(id));
+    things.set(i.id, { id: i.id, kind: "idea", area: null, near: touched.length ? touched : area ? [area] : [], hue: area ? (hue.get(area) ?? null) : null, name: i.name, text: i.text, state: "draft", origin: "athena", weight: 0, tier: 2, under: null, depth: 0 });
   }
   const size = (id: string): number => 1 + (hangs.get(id) ?? []).reduce((n, c) => n + size(c), 0);
   for (const t of things.values()) {

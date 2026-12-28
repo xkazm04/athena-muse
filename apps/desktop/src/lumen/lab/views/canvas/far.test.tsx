@@ -6,6 +6,7 @@ import type { View } from "../../../canvas/types";
 import { LOOKS } from "../../map/looks";
 import { measureAll } from "../../map/measure";
 import { sceneOf } from "../../map/scene";
+import { stand } from "../../map/stand";
 import { DESIGNS } from "../../map/testing/designs";
 import { onAPage } from "../../map/testing/map";
 import { marksOf } from "../../model";
@@ -29,7 +30,7 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design",
     const [w, h] = [1000, 800];
     const reach = reachOf(lab);
     const scene = sceneOf(lab, reach);
-    const at = look.arrange(scene, measureAll(scene.things.values(), look.card, measure));
+    const at = stand(null, scene, measureAll(scene.things.values(), look.card, measure), look, new Map()).at;
     const z = Number(/scale\(([\d.]+)\)/.exec(view.camera())![1]);
     const [tx, ty] = spot(view.camera());
     const v: View = { size: { w, h }, insets: { top: 0, right: 0, bottom: 44, left: 0 } };
@@ -39,7 +40,8 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design",
     expect(far).toHaveLength(drawn.length + view.all(".lm-lm-marked").length);
     if (id === "branches") expect(drawn.length).toBeGreaterThan(0);
     const ours = far.slice(0, drawn.length).map((b) => [mid(b).x * z + tx, mid(b).y * z + ty] as const);
-    for (const [x, y] of drawn) expect(Math.min(...ours.map(([a, b]) => Math.hypot(a - x, b - y)))).toBeLessThan(2);
+    // which of two equals came first may move one by a few px
+    for (const [x, y] of drawn) expect(Math.min(...ours.map(([a, b]) => Math.hypot(a - x, b - y)))).toBeLessThan(6);
 
     const seen = { x: -tx / z, y: -ty / z, w: w / z, h: (h - 44) / z };
     const ask = lab.asks[0]!;

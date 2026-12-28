@@ -1,7 +1,7 @@
 // The names laid over the design in their own size on the screen. What is looked at says its name and those of all it is
 // tied to; at rest the decisions much stands on do, and the heaviest of every area, wherever their cards are too small.
 
-import { boxToScreen, grow, toScreen } from "../../canvas/camera";
+import { around, boxToScreen, grow, toScreen, toWorld } from "../../canvas/camera";
 import type { Seen } from "../../canvas/Canvas";
 import { roomy, type Label, type Stands } from "../../canvas/labels";
 import type { Box, Size } from "../../canvas/types";
@@ -19,6 +19,8 @@ const WIDEST = 300;
 const MARKED = { w: 92, h: 18 };
 /** What the bar in the corner takes of the window. */
 const BAR = { w: 340, h: 60 };
+/** The id of the bar at what is picked. */
+export const OWN = "\u2026own";
 /** The id of the number that says how many names had no room. */
 export const LEFT = "\u2026";
 
@@ -49,10 +51,12 @@ interface Asks {
   eye: string | null;
   lit: ReadonlyMap<string, Lit>;
   was: ReadonlyMap<string, Stands>;
+  /** The bar at what is picked, a card or an area, and its size: it has its place before any name. */
+  own: { id: string; size: Size } | null;
 }
 
 /** Where each name stands in the world: its middle. */
-export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was }: Asks): Map<string, Stands> {
+export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, was, own }: Asks): Map<string, Stands> {
   const { camera, view } = see;
   const says = (id: string) => saysAt(sizes.get(id)!, camera.z);
   const known = (id: string) => at.boxes.has(id) && sizes.has(id) && scene.things.has(id);
@@ -60,37 +64,66 @@ export function namesAt({ see, scene, at, sizes, names, look, marked, eye, lit, 
   // a name over another area's things would be read as one of them
   const label = (id: string, rank: number, away?: number): Label => ({ id, shuns: lands.filter((l) => l.id !== scene.things.get(id)!.area).map((l) => l.box), of: at.boxes.get(id)!, ...names.get(id)!, rank, ...(away === undefined ? {} : { away }) });
   const k = Math.min(look.head.most, Math.max(look.head.least, camera.z));
+  const heads = new Map<string, Box>();
   const taken: Box[] = scene.areas.flatMap((a) => {
     const place = at.areas.get(a.id);
     if (!place) return [];
     const [p, s] = [toScreen(camera, view, place.head), look.headSize(a, place.box.w * Math.min(1, camera.z / k))];
     const [over, more] = !marked.has(a.id) ? [0, 0] : look.brim === "beside" ? [0, MARKED.w] : [MARKED.h, 0];
-    return [{ x: place.side < 0 ? p.x - s.w * k - more : p.x + s.dx * k, y: p.y + s.dy * k - over, w: s.w * k + more, h: s.h * k + over }];
+    const head = { x: place.side < 0 ? p.x - s.w * k - more : p.x + s.dx * k, y: p.y + s.dy * k - over, w: s.w * k + more, h: s.h * k + over };
+    heads.set(a.id, head);
+    return [head];
   });
   taken.push(grow(boxToScreen(camera, view, at.heart), -0.1 * Math.min(at.heart.w, at.heart.h) * camera.z));
   taken.push({ x: view.insets.left, y: view.size.h - view.insets.bottom - BAR.h, ...BAR });
   const reads = (id: string) => known(id) && says(id) !== "nothing";
   const cover = (ids: Iterable<string>) => [...ids].filter(reads).map((id) => boxToScreen(camera, view, at.boxes.get(id)!));
 
+  const out = new Map<string, Stands>();
+  if (own) {
+    const stood = heads.get(own.id) ?? (known(own.id) ? boxToScreen(camera, view, at.boxes.get(own.id)!) : null);
+    if (stood) {
+      // a card too small to say its name has it laid over it
+      const name = known(own.id) && !reads(own.id) ? names.get(own.id)! : null;
+      const box = name ? around([stood, { x: stood.x + (stood.w - name.w) / 2, y: stood.y + (stood.h - name.h) / 2, w: name.w, h: name.h }]) : stood;
+      const corner = toWorld(camera, view, { x: box.x, y: box.y });
+      const of: Label = { id: OWN, of: { ...corner, w: box.w / camera.z, h: box.h / camera.z }, ...own.size, rank: 1e9 };
+      // over no other card one can read, where there is such a place near; else over none that is tied to it
+      const more = [cover(at.boxes.keys()), cover([own.id]), []].map((c) => [...taken, ...c, box]);
+      for (const [i, taken] of more.entries()) {
+        const got = roomy([{ ...of, ...(i < 2 ? { away: 90 } : {}) }], camera, view, { taken });
+        if (!got.size) continue;
+        out.set(OWN, got.get(OWN)!);
+        break;
+      }
+      const stands = out.get(OWN);
+      if (stands) {
+        const p = toScreen(camera, view, stands);
+        taken.push({ x: p.x - stands.w / 2, y: p.y - stands.h / 2, w: stands.w, h: stands.h });
+      }
+    }
+  }
+  const besides = (got: Map<string, Stands>) => new Map([...out, ...got]);
+
   if (eye && known(eye)) {
     const tied = [...lit].filter(([id, how]) => id !== eye && how !== "dim" && how !== null).map(([id]) => id);
     const labels = [eye, ...tied].filter((id) => known(id) && !reads(id)).map((id) => label(id, id === eye ? 1e6 : scene.things.get(id)!.weight, id === eye ? undefined : 60));
     const all = [...taken, ...cover([eye, ...tied])];
     const got = roomy(labels, camera, view, { was, taken: all });
-    if (got.size === labels.length) return got;
+    if (got.size === labels.length) return besides(got);
     // the number of those without room stands by what is looked at, and may take one more of them its place
-    return roomy([...labels, { id: LEFT, of: at.boxes.get(eye)!, w: 96, h: FAR.line + 2 * FAR.y, rank: 1e6 - 1 }], camera, view, { was, taken: all });
+    return besides(roomy([...labels, { id: LEFT, of: at.boxes.get(eye)!, w: 96, h: FAR.line + 2 * FAR.y, rank: 1e6 - 1 }], camera, view, { was, taken: all }));
   }
-  if (eye) return new Map();
+  if (eye) return out;
   // while one looks for something, what fits is lit and says its name
   if (lit.size) {
     const hits = [...lit].filter(([id, how]) => how !== "dim" && known(id) && !reads(id)).map(([id]) => id);
-    return roomy(hits.map((id) => label(id, scene.things.get(id)!.weight, 20)), camera, view, { was, taken: [...taken, ...cover([...lit.keys()].filter((id) => lit.get(id) !== "dim"))] });
+    return besides(roomy(hits.map((id) => label(id, scene.things.get(id)!.weight, 20)), camera, view, { was, taken: [...taken, ...cover([...lit.keys()].filter((id) => lit.get(id) !== "dim"))] }));
   }
   const first = new Set(scene.areas.flatMap((a) => a.things.filter(known).sort((x, y) => scene.things.get(y)!.weight - scene.things.get(x)!.weight)[0] ?? []));
-  const heavy = [...scene.things.values()].filter((t) => known(t.id) && !reads(t.id) && (first.has(t.id) || t.tier === 0));
-  if (!heavy.length) return new Map();
-  return roomy(heavy.map((t) => label(t.id, t.weight + (first.has(t.id) ? 1e4 : 0), first.has(t.id) ? 60 : 0)), camera, view, { was, taken: [...taken, ...cover(at.boxes.keys())] });
+  const heavy = [...scene.things.values()].filter((t) => known(t.id) && !reads(t.id) && (first.has(t.id) || t.tier === 0 || t.kind === "idea"));
+  if (!heavy.length) return out;
+  return besides(roomy(heavy.map((t) => label(t.id, t.weight + (first.has(t.id) ? 1e4 : t.kind === "idea" ? 5e3 : 0), first.has(t.id) ? 60 : 0)), camera, view, { was, taken: [...taken, ...cover(at.boxes.keys())] }));
 }
 
 /** How many of what is looked at had no room for their names. */

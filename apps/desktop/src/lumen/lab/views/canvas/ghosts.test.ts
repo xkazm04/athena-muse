@@ -7,6 +7,7 @@ import type { Box } from "../../../canvas/types";
 import { measureAll } from "../../map/measure";
 import { LOOKS } from "../../map/looks";
 import { sceneOf } from "../../map/scene";
+import { stand } from "../../map/stand";
 import { DESIGNS, aLab, aPoint } from "../../map/testing/designs";
 import { measureIn } from "../../text";
 import { reachOf } from "../reach";
@@ -42,7 +43,7 @@ describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: what an answer would do
   it.each(Object.entries(DESIGNS))("on %s stands on free ground and moves nothing", (_name, lab) => {
     const reach = reachOf(lab);
     const scene = sceneOf(lab, reach);
-    const at = look.arrange(scene, measureAll(scene.things.values(), look.card, measure));
+    const at = stand(null, scene, measureAll(scene.things.values(), look.card, measure), look, new Map()).at;
     const [lines, names] = [linesOn(look, scene, at).flat(), namesOn(look, scene, at, 0.14)];
     expect(lines.length).toBeGreaterThan(20);
     for (const option of lab.asks.flatMap((a) => a.options)) {
@@ -67,7 +68,7 @@ describe("what was a ghost", () => {
   const reach = reachOf(lab);
   const scene = sceneOf(lab, reach);
   const look = LOOKS[0]!;
-  const at = look.arrange(scene, measureAll(scene.things.values(), look.card, measure));
+  const at = stand(null, scene, measureAll(scene.things.values(), look.card, measure), look, new Map()).at;
   const would = wouldOf(lab, reach, [
     { do: "area_add", id: "a_new", name: "Weather", about: "" },
     { do: "point_add", id: "x", area: "a_new", name: "Rain", text: "" },

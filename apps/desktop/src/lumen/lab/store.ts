@@ -11,7 +11,7 @@ import { joined } from "../../lib/joined";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundMade, useGround } from "./ground";
+import { canAhead, closeGround, openGround, placeAhead, placeBack, roundAgain, roundBack, roundBegins, roundMade, useGround } from "./ground";
 import { answered, type Offered } from "./offers";
 
 /** What the person just did, until the daemon has answered it. A question without an option is put away. */
@@ -263,6 +263,7 @@ async function make(move: Move, run: (id: string) => Promise<LabMoved>, offered:
   if (!id || !before || busy) return false;
   const turn = opened;
   useLab.setState({ move, refused: "" });
+  roundBegins();
   try {
     const { lab, round } = await run(id);
     if (turn !== opened) return false;

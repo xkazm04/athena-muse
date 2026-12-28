@@ -25,6 +25,11 @@
 [data-lumen] .lm-lm-name {
   pointer-events: none;
 }
+/* an idea is not part of the design yet: its name is dashed as its card is */
+[data-lumen] .lm-lm-name[data-kind="idea"] .lm-lm-far {
+  outline: 1px dashed var(--lm-ink2);
+  outline-offset: 2px;
+}
 /* what is to be looked at in an area, counted beside its name from far away */
 [data-lumen] .lm-lm-marked {
   position: absolute;
@@ -178,6 +183,79 @@
 [data-lumen] .lm-lm-bar button:is(:disabled, [aria-disabled]) {
   opacity: 0.45;
   cursor: default;
+}
+
+/* the bar at the one that is picked, and the list behind its last button */
+[data-lumen] .lm-lm-own {
+  z-index: var(--lm-z-bp);
+}
+[data-lumen] .lm-lm-own > :is(.lm-lm-bar, .lm-lm-drop) {
+  position: absolute;
+  inline-size: max-content;
+  transform: translate(-50%, -50%);
+}
+[data-lumen] .lm-lm-bar button[data-first] {
+  background: color-mix(in oklab, var(--lm-a1) 24%, transparent);
+}
+[data-lumen] .lm-lm-bar > span[data-sign] {
+  color: var(--lm-ink);
+  font-weight: 600;
+}
+[data-lumen] .lm-lm-bar > span:is([data-sign="again"], [data-sign="clash"]) {
+  color: var(--lm-warn);
+}
+[data-lumen] .lm-lm-dots {
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 6px 0 currentColor, -6px 0 currentColor;
+}
+[data-lumen] .lm-lm-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  display: grid;
+  max-block-size: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+  box-shadow: var(--lm-shadow-pop);
+}
+[data-lumen] .lm-lm-menu[data-up] {
+  inset-block: auto calc(100% + 6px);
+}
+[data-lumen] .lm-lm-menu button {
+  justify-content: start;
+}
+/* what letting go would do */
+[data-lumen] .lm-lm-drop {
+  margin-block-start: -24px;
+  padding: 4px 10px;
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-ink);
+  font: 560 var(--lm-fs-ui) var(--lm-sans);
+  color: var(--lm-bg);
+  white-space: nowrap;
+}
+[data-lumen] .lm-lm-line {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+[data-lumen] .lm-lm-line path {
+  stroke: var(--lm-area, var(--lm-a1));
+  stroke-width: calc(3px / var(--lm-zoom, 1));
+  stroke-dasharray: calc(9px / var(--lm-zoom, 1)) calc(5px / var(--lm-zoom, 1));
+}
+[data-lumen] .lm-lm-head[data-chosen] {
+  text-decoration: underline 0.06em;
+  text-underline-offset: 0.16em;
 }
 
 /* what fits what one looks for, and the one of them one stands at */

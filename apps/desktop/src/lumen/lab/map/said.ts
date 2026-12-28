@@ -54,6 +54,7 @@ export const mapWords = (): MapWords => ({
   reword: (name) => t("lab.map.reword", { name: isolated(name) }),
   name: t("lab.map.name"),
   text: t("lab.map.text"),
+  on: (name) => t("lab.map.is.on", { names: isolated(name) }),
   into: (area) => t("lab.map.into", { area: isolated(area) }),
   keep: t("lab.map.keep"),
   lose: t("lab.map.lose"),

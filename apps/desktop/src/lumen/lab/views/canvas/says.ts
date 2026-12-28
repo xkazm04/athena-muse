@@ -140,6 +140,9 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     () => kept((at: Arrangement, ghosts: Ghosts | null): readonly PartOn[] => (offers && ghosts && measure ? partsOn(lab, ghosts, at, measure, (names) => t("lab.offer.with", { names: andList(names.map(isolated)) })) : NO_PARTS)),
     [lab, offers, measure],
   );
+  /** The view one came from, while there is a way back to it. */
+  const from = useAttention((s) => s.from);
+  const away = !!from;
   /** The names the canvas lays there at this zoom, and what they are reckoned from. */
   const signs = useRef<{ marks: Marks; again: ReadonlySet<string> }>({ marks, again: NOTHING });
   const names = useRef<readonly Box[]>([]);
@@ -170,7 +173,7 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         const z = see.camera.z;
         const own = new Set(ghosts.cards.flatMap((c) => c.thing.area ?? []));
         const { corner, seen, below, back } = freeOf(see);
-        const taken = [...ghosts.cards.map((c) => c.box), ...ghosts.areas.map((a) => a.whole), ...(asked ? [asked.room] : []), ...(signed && !asksAt(z) ? [signed] : []), ...far, corner, back];
+        const taken = [...ghosts.cards.map((c) => c.box), ...ghosts.areas.map((a) => a.whole), ...(asked ? [asked.room] : []), ...(signed && !asksAt(z) ? [signed] : []), ...far, corner, ...(away ? [back] : [])];
         const on = { look, scene, at, own };
         const unread = wordsOf(ghosts, look, scene, at, z);
         const wants: Word[] = [...(asked && !offers ? [{ id: "sum", how: "sum" as const, words: wouldSay(would), near: signed && !asksAt(z) ? signed : asked.room }] : []), ...(parts.length ? [...parts, ...unread.filter((w) => w.how === "clash")] : unread)];
@@ -182,13 +185,13 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
         const words = [...all, ...says].filter((p) => p.how !== "sum" || inside(p.box, seen));
         // a sentence without room beside her question stands at the bottom, unless it would lie on something there too: the
         // answers and the list beside the ground say the same
-        const away = [...all, ...says].find((p) => !words.includes(p));
-        const full = away && [...at.boxes.values(), ...taken, ...words.map((p) => p.box), ...namesOn(look, scene, at, z), at.heart].some((b) => b !== corner && b !== back && meet(b, below));
-        const out = { words, hint: away && !full ? away.words : "" };
+        const homeless = [...all, ...says].find((p) => !words.includes(p));
+        const full = homeless && [...at.boxes.values(), ...taken, ...words.map((p) => p.box), ...namesOn(look, scene, at, z), at.heart].some((b) => b !== corner && b !== back && meet(b, below));
+        const out = { words, hint: homeless && !full ? homeless.words : "" };
         last.current = out.words;
         return out;
       }),
-    [look, measure, would, offers, lab.offer],
+    [look, measure, would, offers, away, lab.offer],
   );
   const all = useCallback(
     (see: Seen, at: Arrangement, scene: Scene) => {
@@ -209,7 +212,6 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
   );
 
   // ---------- there and back ----------
-  const from = useAttention((s) => s.from);
   const flyFrom = useCallback(
     (box: Box, how: { most?: number; pad?: number }) => {
       const api = map.current;

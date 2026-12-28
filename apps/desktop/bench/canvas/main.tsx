@@ -76,7 +76,10 @@ function Bench() {
             const id = `new_${lab.points.length}`;
             setLab({ ...lab, points: [...lab.points, { id, area: area ?? lab.areas[0]!.id, name, text: "", state: "kept", origin: "person", at_rev: lab.rev }] });
             setPlaces((p) => new Map([...p, [id, at]]));
-          }} onReword={(id, words) => setLab({ ...lab, points: lab.points.map((p) => (p.id === id ? { ...p, ...words } : p)) })} onOpen={(id) => told("open")([id])} onMove={told("move")} onAsk={told("ask")} onOut={(ids) => setLab({ ...lab, points: lab.points.filter((p) => !ids.includes(p.id)) })} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
+          }} onReword={(id, words) => setLab({ ...lab, points: lab.points.map((p) => (p.id === id ? { ...p, ...words } : p)) })} onOpen={(id) => told("open")([id])} onInto={(ids, area, moved) => {
+            setLab({ ...lab, points: lab.points.map((p) => (ids.includes(p.id) ? { ...p, area } : p)) });
+            setPlaces((p) => new Map([...p, ...moved]));
+          }} onTie={(point, on) => setLab({ ...lab, links: [...lab.links, { point, on, why: "" }] })} onKeep={told("keep")} onIdea={told("idea")} onHolds={told("holds")} onAsk={told("ask")} onOut={(ids) => setLab({ ...lab, points: lab.points.filter((p) => !ids.includes(p.id)) })} picked={picked} onPicked={setPicked} places={places} onPlace={(moved) => setPlaces((p) => new Map([...p, ...moved]))} api={(a) => (api.current = a)} />
       )}
       {!asked.has("bare") && (
         <div data-panel style={{ position: "absolute", insetBlockEnd: 12, insetInlineEnd: 12, display: "flex", gap: 6, padding: 6, borderRadius: 10, background: "var(--lm-pop)", border: "1px solid var(--lm-line2)", font: "500 13px var(--lm-sans)", color: "var(--lm-ink)" }}>

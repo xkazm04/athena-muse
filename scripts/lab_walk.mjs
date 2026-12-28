@@ -35,6 +35,19 @@ function walker(app, base) {
     places: () => page.eval(`Object.fromEntries([...document.querySelectorAll("[data-thing], [data-heart]")].map((e) => { const m = /translate\\((-?[\\d.e-]+)px,? ?(-?[\\d.e-]*)/.exec(e.style.transform); return [e.dataset.thing ?? "heart", [Math.round(+m[1]), Math.round(+m[2] || 0)]]; }))`),
     /** What does not stand where it did: ids. */
     moved: (was, now, but = []) => Object.keys(was).filter((id) => !but.includes(id) && now[id] && Math.hypot(now[id][0] - was[id][0], now[id][1] - was[id][1]) > 1),
+    /** What does not stand where `to` has it, once the daemon had its time: a step of the design comes back through it. */
+    astray: async (to) => {
+      for (const until = Date.now() + 5000; ; await sleep(60)) {
+        const off = w.moved(to, await w.places());
+        if (!off.length || Date.now() > until) return off;
+      }
+    },
+    /** Presses the button with exactly these words. */
+    press: async (words) => {
+      const at = await page.eval(`(() => { const e = [...document.querySelectorAll("button")].find((x) => x.checkVisibility() && x.innerText.trim() === ${JSON.stringify(words)}); const b = e?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+      if (!at) throw new Error(`no button says ${words}`);
+      await page.click(...at);
+    },
     /** The screen of a thing, an area's name or what else matches. */
     box: (sel) => page.eval(`(() => { const b = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return b && { x: b.x, y: b.y, w: b.width, h: b.height }; })()`),
     middle: async (sel) => {
@@ -55,7 +68,7 @@ function walker(app, base) {
       await page.key("Z", CTRL | SHIFT);
       await w.rest();
     },
-    lab: () => fetch(`${d.url}/spaces/${w.id}/lab`, { headers: { authorization: `Bearer ${d.token}` } }).then((r) => r.json()),
+    lab: () => fetch(`${d.url}/labs/${w.id}`, { headers: { authorization: `Bearer ${d.token}` } }).then((r) => r.json()),
     id: d.designs[DESIGN] ?? Object.entries(d.designs).find(([n]) => n.startsWith(DESIGN))[1],
   };
   return Object.assign(w, base);
@@ -119,11 +132,106 @@ export const STEPS = [
     async (w) => {
       for (const to of [w.after[1], w.after[0], w.first]) {
         await w.undo();
-        w.holds("it stands where it was before", !w.moved(to, await w.places()).length, w.moved(to, await w.places()));
+        const off = await w.astray(to);
+        const now = await w.places();
+        w.holds("it stands where it was before", !off.length, off.map((id) => [id, to[id], "now", now[id]]));
       }
       await w.redo();
-      w.holds("and there again", !w.moved(w.after[0], await w.places()).length);
+      w.holds("and there again", !(await w.astray(w.after[0])).length);
       await w.undo();
+      await w.astray(w.first);
+    },
+  ],
+  [
+    "pick, and read it beside its card",
+    async (w) => {
+      const id = await w.page.eval(`[...document.querySelectorAll("[data-thing]")].map((e) => e.dataset.thing).filter((id) => id.startsWith("p_"))[3]`);
+      await w.page.click(...(await w.middle(`[data-thing="${id}"]`)));
+      await w.rest();
+      const bar = await w.box(".lm-lm-own .lm-lm-bar");
+      const card = await w.box(`[data-thing="${id}"]`);
+      const hits = (a, b) => !!a && !!b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      w.holds("a bar stands at it, and not on it", bar && !hits(bar, card), { bar, card });
+      w.holds("what is not tied to it steps back", (await w.page.eval(`document.querySelectorAll('.lm-lm-thing [data-lit="dim"]').length`)) > 0);
+      if (w.shot) await w.shot("picked");
+      await w.press("Read");
+      await w.page.until(`document.querySelector(".lm-lab-page")`);
+      await w.rest();
+      const [page, now] = [await w.box(".lm-lab-page"), await w.box(`[data-thing="${id}"]`)];
+      w.holds("its page is beside it, and not over it", !hits(page, now), { page, now });
+      if (w.shot) await w.shot("read");
+      await w.page.key("Escape");
+      await w.rest();
+      w.holds("the page is closed", !(await w.box(".lm-lab-page")));
+      w.holds("the keyboard is on the card", (await w.page.eval(`document.activeElement.dataset.thing ?? document.activeElement.className`)) === id);
+      await w.page.key("Escape");
+      await w.whole();
+    },
+  ],
+  [
+    "write one",
+    async (w) => {
+      const had = Object.keys(await w.places());
+      const at = await w.page.eval(`(() => { const [W, H] = [innerWidth, innerHeight]; for (let y = 120; y < H - 200; y += 24) for (let x = 60; x < W * 0.6; x += 24) { const free = [[0, 0], [150, 0], [0, 90], [150, 90]].every(([a, b]) => { const e = document.elementFromPoint(x + a, y + b); return e?.closest(".lm-cv") && !e.closest("[data-thing], [data-area], [data-heart], button, [data-panel]"); }); if (free) return [x, y]; } return null; })()`);
+      if (!at) throw new Error("no free ground to write on");
+      for (const n of [1, 2]) for (const type of ["mousePressed", "mouseReleased"]) await w.page.send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: n });
+      await w.page.until(`document.activeElement?.tagName === "TEXTAREA"`);
+      await w.page.send("Input.insertText", { text: "A lantern to take along" });
+      if (w.shot) await w.shot("writing");
+      await w.page.key("Enter");
+      await w.page.until(`[...document.querySelectorAll("[data-thing]")].length >= ${had.length}`);
+      await w.rest();
+      const now = await w.places();
+      w.wrote = Object.keys(now).find((id) => !had.includes(id));
+      w.holds("nothing else moved for it", !w.moved(Object.fromEntries(had.map((id) => [id, now[id]])), now).length);
+      w.holds("the keyboard is on the new one", (await w.page.eval(`document.activeElement.dataset.thing`)) === w.wrote);
+    },
+  ],
+  [
+    "to another area and back",
+    async (w) => {
+      const areaOf = async () => (await w.lab()).points.find((p) => p.id === w.wrote)?.area;
+      const [was, from] = [await areaOf(), await w.places()];
+      const to = await w.page.eval(`[...document.querySelectorAll("[data-area]")].map((e) => e.dataset.area).find((a) => a !== ${JSON.stringify(was)})`);
+      const name = await w.box(`[data-area="${to}"]`);
+      const under = await w.page.eval(`(() => { const a = document.querySelector('[data-area="${to}"]').getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2]; })()`);
+      await w.page.drag(await w.middle(`[data-thing="${w.wrote}"]`), name ? [under[0], under[1] + 8] : under);
+      await w.rest();
+      await sleep(300);
+      w.holds("it belongs to the other area", (await areaOf()) === to, { was, to, now: await areaOf() });
+      await w.undo();
+      await sleep(300);
+      const off = await w.astray(from);
+      w.holds("one step back: where it was, in the area it was in", (await areaOf()) === was && !off.length, off);
+    },
+  ],
+  [
+    "find one",
+    async (w) => {
+      await w.page.key("f", CTRL);
+      await w.page.until(`document.activeElement?.tagName === "INPUT"`);
+      await w.page.send("Input.insertText", { text: "lantern" });
+      await w.rest();
+      if (w.shot) await w.shot("finding");
+      await w.page.key("Enter");
+      await w.rest();
+      const b = await w.box(`[data-thing="${w.wrote}"]`);
+      w.holds("it is in sight", b && b.x >= 0 && b.y >= 0, b);
+      await w.page.key("Escape");
+      await w.page.key("Escape");
+      await w.whole();
+    },
+  ],
+  [
+    "to the list and back",
+    async (w) => {
+      const was = await w.places();
+      await w.press("List");
+      await w.page.until(`document.querySelector(".lm-lab-card")`);
+      await w.press("Canvas");
+      await w.page.until(`document.querySelector("[data-thing]")`);
+      await w.rest();
+      w.holds("everything stands where it was", !w.moved(was, await w.places()).length, w.moved(was, await w.places()));
     },
   ],
   [
@@ -179,6 +287,7 @@ async function run() {
       if (values.only && i && !values.only.split(",").some((o) => name.includes(o))) continue;
       w.step = name;
       const at = Date.now();
+      w.shot = values.out ? (what) => w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${what}.png`)) : null;
       const said = await step(w);
       console.log(`${String(Date.now() - at).padStart(6)} ms  ${name}${said ? `: ${said}` : ""}`);
       if (values.out) await w.page.shot(join(values.out, `${String(i + 1).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`));
