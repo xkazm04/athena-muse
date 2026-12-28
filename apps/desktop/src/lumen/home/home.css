@@ -210,6 +210,11 @@
   backdrop-filter: none;
 }
 
+/* the edge that lights up round the box elsewhere: here there is no box */
+[data-lumen][data-home] .lm-field::before {
+  display: none;
+}
+
 [data-lumen][data-home] .lm-field:focus-within {
   border-color: transparent;
   box-shadow: 0 1.5px 0 var(--lm-mt-you);

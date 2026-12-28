@@ -1,5 +1,5 @@
 // @vitest-environment node
-// What no page test can see, because jsdom lays nothing out: the sheet her reply hangs on.
+// What no page test can see, because jsdom lays nothing out: the sheet her reply hangs on and the line the field is.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
@@ -24,4 +24,8 @@ it("lets no line of a long reply show under what she offers, and fades it over t
     expect(px(/ (\d+px)\)$/.exec(ground![i]!["mask-image"]!)?.[1])).toBe(above! - 1);
     expect(above! - 1).toBeLessThanOrEqual(px(rule["margin-block-start"]) + (i ? 5 : 8));
   });
+});
+
+it("gives the field a line and no box round it, also while it is typed in", () => {
+  expect(rules("[data-lumen][data-home] .lm-field::before")).toEqual([{ display: "none" }]);
 });

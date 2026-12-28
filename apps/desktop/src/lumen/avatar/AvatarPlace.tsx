@@ -134,7 +134,7 @@ export function AvatarPlace({ step: address }: StageProps) {
     void her.wear(form).then((came) => {
       if (!mine || came === "late") return;
       setCalls(null);
-      if (came === "none") line.current = { at: now.current.step, of: form, says: t("meet.line.form.no") };
+      if (came === "none") line.current = { at: now.current.step, of: form, says: t(alive.stage.card ? "meet.line.form.no" : "avatar.line.undrawn") };
       if (!now.current.met) return setMet(true);
       const says = lineNow();
       if (says) her.say(says);
