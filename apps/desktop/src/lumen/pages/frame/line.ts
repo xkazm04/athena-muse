@@ -22,7 +22,7 @@ export interface DayOut {
 export type Leaving =
   | { as: "text"; name: string; body: string; list?: string }
   /** `sheet`: the paper as the page drew it. A stranger's HTML: it is never put into a window of ours. */
-  | { as: "print"; name: string; body: string; sheet?: string; list?: string }
+  | { as: "print"; name: string; body: string; sheet?: string; style?: string; list?: string }
   | { as: "calendar"; name: string; days: DayOut[]; list?: string }
   | { as: "table"; name: string; head: string[]; rows: (string | number)[][]; list?: string };
 
@@ -93,7 +93,7 @@ const rows = (x: unknown): PageRow[] =>
 function leaving(m: Raw): Leaving | null {
   const name = words(m.name, 200).trim(), more = typeof m.list === "string" ? { list: m.list.slice(0, 80) } : {};
   if (m.as === "text") return { as: "text", name, body: words(m.body), ...more };
-  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...more };
+  if (m.as === "print") return { as: "print", name, body: words(m.body), ...(typeof m.sheet === "string" && m.sheet ? { sheet: m.sheet } : {}), ...(typeof m.style === "string" && m.style ? { style: m.style } : {}), ...more };
   if (m.as === "calendar")
     return {
       as: "calendar", name, ...more,

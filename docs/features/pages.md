@@ -15,8 +15,9 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.
 - **The levels** (`bridge.js`, `look.css`, `paper.css`; ADR 0171): a page names its views and papers, the bridge does the press, the way back,
   Escape, the focus, what was scrolled and typed, and the movement. `Frame` tells the window where the page stands (`onView`) and opens a view or
-  goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print keeps the
-  sheet as a file: the app does not print by itself.
+  goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print
+  (`paper.ts`) opens the system's own print view with the sheet alone on A4. The sheet is the page's words, so it is built anew from what only
+  draws, without code or an address, in a holder that is there while it is printed and never on the screen. The page is not told whether it was.
 - **The shell** (`bridge.js`, `shell.css`, `pen.js`; ADR 0177): the line of places over every view, a plain view of any record, the writing line
   at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it, and out of reach of a page's general rules.
 - **What a page is told beside its records** (ADR 0177): what is new since the last visit (`pages/visits.py`), her words with what they rest
@@ -55,7 +56,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
   entries, words half typed and then another choice or a refused press, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
   later, what leaves, dragging and what only dragging reaches, then every control up to three presses deep.
-  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person. They judge a page that means well; the walls
+  What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person.
+  A new page comes into use when it was looked at and used and every check says `yes` (`run.checked`); else it stays the new one with what was found. They judge a page that means well; the walls
   hold the one that does not. Of 30 faults a reader had planted they named 15 (ADR 0171); what a page means, they do not read.
 
 ## To try it

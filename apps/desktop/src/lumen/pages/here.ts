@@ -24,7 +24,7 @@ export interface PageHere {
   view: PageView | null;
   waits: boolean;
   put: (view: PageView) => void;
-  /** Goes up each time something outside the page put records into the project. */
+  /** Goes up each time something outside the page has put records into the project, once it is done with it. */
   beat: number;
 }
 
@@ -51,7 +51,9 @@ export function usePageOf(space: string): PageHere {
   }, [space]);
   useEffect(() => void read(), [read]);
   useAppEvents((e) => {
-    if (e.type === "resync" || ((e.type === "page_changed" || e.type === "fill_changed") && e.space_id === space)) void read().then(() => setBeat((n) => n + 1));
+    if (e.type !== "resync" && !((e.type === "page_changed" || e.type === "fill_changed") && e.space_id === space)) return;
+    const put = e.type === "fill_changed" && e.fill_state !== "running";
+    void read().then(() => put && setBeat((n) => n + 1)); // another version opens by itself
   }, !!space);
   const here = now?.space === space ? now : null;
   return { view: here?.view ?? null, waits: !here && had.has(space), put, beat };

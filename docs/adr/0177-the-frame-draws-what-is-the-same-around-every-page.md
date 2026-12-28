@@ -44,6 +44,9 @@ these are long, differ from page to page without a reason, and go wrong where no
 15. **One press is one line, and its Undo takes all of it back**, with what she carried on from it. Refused, with that line's words, where a
     later line touched the same record, the set or the page. The service holds a press against the promise once more and hands back only the
     fields the page may read. A press after which everything stands as before is no line.
+16. **A page that was not tried has not passed.** It comes into use after both rounds of checks, all of them `yes`.
+17. **The window takes the page's word for one thing: that a hand pressed on it.** It is not told of a mouse over a page of another process, and
+    without that word the first press after opening lost the keyboard. The word comes from the bridge, which her code cannot reach.
 
 ## Consequences
 

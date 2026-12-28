@@ -960,7 +960,7 @@
       if (as === "calendar" && !Array.isArray(days)) throw new Error("athena.out: a calendar takes `days`: [{ title, day, time?, minutes? }]");
       if (as === "table" && !(Array.isArray(head) && Array.isArray(lines))) throw new Error("athena.out: a table takes `head` and `rows`");
       if (list) known(LISTS, list, "list");
-      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
+      return wish("out", { name: humane(name), as, ...(as === "calendar" ? { days: days.map((d) => ({ ...copy(d), title: humane(d.title) })) } : as === "table" ? { head: head.map((c) => humane(c)), rows: lines.map((l) => l.map((c) => (typeof c === "number" ? c : humane(c, false)))) } : { body: humane(body), ...(as === "print" && typeof sheet === "string" ? { sheet } : {}), ...(as === "print" ? { style: boot.paper ?? "" } : {}) }), ...(list ? { list: day ? `${list}:${day}` : text(list) } : {}) });
     },
   };
   Object.defineProperty(window, "athena", { value: Object.freeze(api), writable: false, configurable: false });

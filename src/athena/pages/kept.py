@@ -17,6 +17,7 @@ from athena.contracts import (
     OwnSet,
     PageActBody,
     PageActed,
+    PageCheckedBody,
     PageLine,
     PagePromise,
     PageRecord,
@@ -143,7 +144,7 @@ def acted(change: int, rows: list[PageRecord], removed: list[str]) -> PageActed:
 def stand_in(patch: Callable[[Any, str, Any], None]) -> None:
     """Every project has this one's page, for a test of the frame or a script that tries it: `patch` is
     `setattr`, or a test's own that takes it back."""
-    from athena.pages import store, versions
+    from athena.pages import run, store, versions
 
     def every(_daemon: Any, _space: str) -> list[PageVersion]:
         return [version()]
@@ -175,3 +176,8 @@ def stand_in(patch: Callable[[Any, str, Any], None]) -> None:
         patch(versions, name, given)
     for name, stands in (("view", seen), ("act", act), ("undo", undo)):
         patch(store, name, stands)
+
+    def checked(_daemon: Any, space_id: str, _n: int, _body: PageCheckedBody) -> PageView:
+        return view(space_id)
+
+    patch(run, "checked", checked)

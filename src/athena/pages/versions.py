@@ -35,6 +35,10 @@ def _json(x: Any) -> str:
     return json.dumps(x, ensure_ascii=False)
 
 
+def version(daemon: Daemon, space_id: str, n: int) -> PageVersion:
+    return _version(_row(daemon, space_id, n))
+
+
 def _row(daemon: Daemon, space_id: str, n: int) -> Row:
     rows = daemon.store.query("SELECT * FROM pages WHERE space_id = ? AND n = ?", (space_id, n))
     if not rows:
@@ -169,7 +173,13 @@ def use(daemon: Daemon, space_id: str, n: int) -> PageView:
                     (was["n"], space_id, line),
                 )
             shown(daemon, space_id, n)
-    return store.view(daemon, space_id)
+    view = store.view(daemon, space_id)
+    if was is None or was["n"] != n:
+        now = view["version"]["n"]
+        daemon.events.publish(
+            {"type": "page_changed", "space_id": space_id, "page_state": view["state"], "page_n": now}
+        )
+    return view
 
 
 def shown(daemon: Daemon, space_id: str, n: int) -> None:

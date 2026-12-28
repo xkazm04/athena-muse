@@ -10,6 +10,7 @@ import { hangs, pulse, SILENT_MS } from "./alive";
 import { MARKS } from "./door";
 import { calendarFile, tableFile, wordsOf } from "./files";
 import { keepKeyboard, keepWindow, typeInto } from "./guard";
+import { rebuilt } from "./paper";
 import { lineTo, MANY, Presses, read, type Heard } from "./line";
 
 afterEach(() => {
@@ -282,6 +283,31 @@ describe("whose the keyboard is", () => {
     f.value = "ac";
     f.setSelectionRange(1, 1);
     expect([typeInto(f, "b"), f.value, typeInto(document.body, "b"), typeInto(null, "b")]).toEqual([true, "abc", false, false]);
+  });
+});
+
+describe("a sheet to print", () => {
+  const html = (sheet: string) => {
+    const box = document.createElement("div");
+    box.append(rebuilt(sheet).drawn);
+    return box.innerHTML;
+  };
+  it("is built anew of what draws: words, tables, lines and their dress", () => {
+    const sheet = `<div class="sheet" lang="en"><h1>All steps</h1><table><tbody><tr><td colspan="2">Dig</td></tr></tbody></table><p style="color: red;">by <b>Eva</b></p></div>`;
+    expect(html(sheet)).toBe(sheet);
+    const drawn = rebuilt(`<svg viewBox="0 0 9 9"><path d="M0 0h9" stroke="red"/></svg>`).drawn.querySelector("svg")!;
+    expect([drawn.namespaceURI, drawn.getAttribute("viewBox"), drawn.firstElementChild!.getAttribute("d")]).toEqual(["http://www.w3.org/2000/svg", "0 0 9 9", "M0 0h9"]);
+  });
+  it.each([
+    `<script>x</script>`, `<img src="//x">`, `<iframe src="//x"></iframe>`, `<object data="//x"></object>`, `<embed src="//x">`, `<link rel="stylesheet" href="//x">`, `<meta http-equiv="refresh" content="0;url=//x">`,
+    `<base href="//x">`, `<video src="//x"></video>`, `<form action="//x"><input autofocus onfocus="x"></form>`, `<svg><image href="//x"/><use href="//x"/><foreignObject><img src="//x"></foreignObject><a href="//x"/></svg>`, `<template><img src="//x"></template>`,
+  ])("takes nothing that runs, fetches or leads away: %s", (bad) => {
+    expect(html(bad)).not.toMatch(/x|<(?!\/?svg>)/);
+  });
+  it("leaves out what a style or an attribute would fetch, and every handler", () => {
+    expect(html(`<p onclick="x" id="a" style="background: url(//x); color: red;" class="b">w</p>`)).toBe(`<p class="b" style="color: red;">w</p>`);
+    expect(html(`<svg><path fill="url(//x)" onload="x" d="M0"/></svg>`)).toBe(`<svg><path d="M0"></path></svg>`);
+    expect(rebuilt(`<div><style>.a{color:red}</style></div>`).styles).toEqual([".a{color:red}"]);
   });
 });
 

@@ -10,7 +10,7 @@ from athena.app import Daemon
 from athena.contracts import PageActBody, PagePromise, PageRow
 from athena.errors import ApiError
 from athena.own import kinds
-from athena.pages import compose, live, show, store, versions, visits
+from athena.pages import compose, live, run, show, store, versions, visits
 from own_kit import on, pottery
 from pages_kit import project
 
@@ -264,3 +264,54 @@ def test_a_project_without_a_page_answers_a_press_on_the_plain_view(
     assert view["state"] == "plain" and "version" not in view
     assert [r["key"] for r in view["records"]] == ["big"]
     assert store.undo(daemon, bare, done["change"])["removed"] == ["kiln:big"]
+
+
+def found(**checks: str) -> list[Any]:
+    return [{"check": name, "ok": ok} for name, ok in checks.items()]
+
+
+def test_a_page_comes_into_use_when_it_was_looked_at_and_used_and_all_of_it_passed(
+    daemon: Daemon, space: str
+) -> None:
+    n = versions.add(daemon, space, "<p>Two</p>", promise(), by="athena", asked="Bigger")["n"]
+    view = run.checked(daemon, space, n, {"found": found(small="yes", cut="yes"), "seconds": 3.0})
+    assert view["version"]["n"] == 1 and view["new"]["n"] == n  # only looked at yet
+    view = run.checked(daemon, space, n, {"used": found(second="yes"), "seconds": 9.0})
+    assert view["version"]["n"] == n and "new" not in view
+    assert [f["check"] for f in view["version"]["found"]] == ["small", "cut", "second"]
+    assert versions.changes(daemon, space)[0]["words"] == "Bigger"
+
+
+@pytest.mark.parametrize("ok", ["no", "not_tried"])
+@pytest.mark.parametrize("where", ["found", "used"])
+def test_what_was_not_tried_did_not_pass(daemon: Daemon, space: str, ok: str, where: str) -> None:
+    n = versions.add(daemon, space, "<p>Two</p>", promise(), by="athena", asked="")["n"]
+    looked = ok if where == "found" else "yes"
+    used = ok if where == "used" else "yes"
+    run.checked(daemon, space, n, {"found": found(small="yes", cut=looked), "seconds": 3.0})
+    view = run.checked(daemon, space, n, {"used": found(second=used), "seconds": 9.0})
+    assert view["version"]["n"] == 1 and view["new"]["n"] == n
+    assert ok in {f["ok"] for f in view["new"]["found"]}
+
+
+def test_nothing_tried_is_nothing_passed_and_a_page_they_left_does_not_come_back(
+    daemon: Daemon, space: str
+) -> None:
+    two, three = (
+        versions.add(daemon, space, "<p>More</p>", promise(), by="athena", asked="")["n"] for _ in range(2)
+    )
+    run.checked(daemon, space, two, {"found": found(small="yes"), "seconds": 1.0})
+    assert run.checked(daemon, space, two, {"used": [], "seconds": 1.0})["version"]["n"] == 1
+    versions.use(daemon, space, three)
+    view = run.checked(daemon, space, two, {"used": found(second="yes"), "seconds": 1.0})
+    assert view["version"]["n"] == three
+
+
+def test_every_window_hears_that_another_page_is_in_use(daemon: Daemon, space: str) -> None:
+    heard: list[Any] = []
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(daemon.events, "publish", heard.append)
+        n = versions.add(daemon, space, "<p>Two</p>", promise(), by="athena", asked="")["n"]
+        versions.use(daemon, space, n)
+        versions.use(daemon, space, n)
+    assert heard == [{"type": "page_changed", "space_id": space, "page_state": "in_use", "page_n": n}]

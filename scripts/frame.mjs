@@ -17,6 +17,7 @@
 //   node scripts/frame.mjs real       a page in its project: opened from the project, a field changed on its record, Undo,
 //                                     closed and opened, nine days later; `--page <folder>` holds case.json, page.html and,
 //                                     where there are any, drawings.json and says.json; without it the kept example
+//   node scripts/frame.mjs print      a sheet a page drew, on paper: alone, on A4, and never on the screen
 //   node scripts/frame.mjs pictures   the kept page and the card over it, by night, dusk and day, in both languages
 // `--port 1550` the dev server's port, `--name` part of a way's name. The app must have been built once (`cargo build` in
 // apps/desktop/src-tauri). It writes what it found to runs/frame/<word>.json.
@@ -325,7 +326,7 @@ async function hang() {
   const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
   for (const time of ["first", "second"]) {
     await find(w);
-    const at = await w.run(`0`, w.kid()) === 0 ? await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid()) : null;
+    const at = await w.run(`0`, w.kid()) === 0 ? await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid()) : null;
     await w.run(`window.ticks = 0; window.from = performance.now(); window.noted = 0; clearInterval(window.eye); window.eye = setInterval(() => { const n = document.querySelector(".lm-page__note"); if (!noted && (stood.stuck || (n && !n.hidden))) { noted = performance.now() - from; window.words = n && !n.hidden ? n.textContent : ""; } }, 20); 1`);
     await w.press(where[0] + at[0], where[1] + at[1]);
     await w.until("noted", 15_000);
@@ -352,7 +353,7 @@ async function memory() {
   const { w } = s;
   await look(s, FILLS);
   const where = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
-  const at = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+  const at = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
   const from = Date.now();
   await w.press(where[0] + at[0], where[1] + at[1]);
   let noted = true;
@@ -474,7 +475,7 @@ async function pictures() {
     await shot(name);
     await look(s, cards, body);
     const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`);
-    const b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`, w.kid());
+    const b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
     const k = dress.scale === "large" ? 16 / 14 : 1;
     await w.press(x + b[0] * k, y + b[1] * k);
     await w.until(`document.querySelector('[role="dialog"]')`, 5000).catch(() => console.log(name, "no card opened"));
@@ -822,7 +823,37 @@ async function real() {
   return Object.values(did).every((x) => x.good);
 }
 
-const RUNS = { real, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
+// ---- on paper -----------------------------------------------------------------------------------------------------------
+/** What comes out when a paper is printed: the sheet alone, one page, and nothing of it on the screen. The system's own dialog
+ *  is not opened here; the paper is taken from the browser as a file. */
+async function print() {
+  const s = await startApp(), { w } = s, did = {};
+  const ok = (what, good, more = {}) => ((did[what] = { good: good === true, ...more }), console.log(good === true ? "yes" : "NO ", what, good === true ? "" : JSON.stringify(more).slice(0, 600)));
+  const rows = (n) => `"<table><tbody>" + Array.from({ length: ${n} }, (_, i) => "<tr><td>Step " + i + "</td><td>Eva</td></tr>").join("") + "</tbody></table>"`;
+  const html = (n, bad) => own(`<script>document.getElementById("b").onclick = () => athena.out({ name: "For the wall", as: "print", body: "All steps", sheet: '<div class="sheet" lang="en">${bad}<img src="http://127.0.0.1:9/x"><h1>All steps</h1>' + ${rows(n)} + '<div class="a-foot"><span>For the wall</span></div></div>' });</script>`);
+  for (const [name, n, pages, bad] of [["one", 6, 1, "<style>:host{display:block!important;position:fixed!important;inset:0;z-index:9999;background:red}</style>"], ["long", 60, null, ""]]) {
+    await look(s, html(n, bad));
+    // until it is cleared away the system's dialog would stand here
+    await w.run(`window.__print ??= window.print, window.__asked = 0, window.__sheets = document.adoptedStyleSheets.length, window.print = () => { window.__asked++; }, 1`);
+    const [x, y] = await w.run(`(() => { const r = document.querySelector(".lm-page__in").getBoundingClientRect(); return [r.x, r.y]; })()`), b = await w.run(`(() => { const r = document.getElementById("b").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, w.kid());
+    await w.press(x + b[0], y + b[1]);
+    await w.until(`document.querySelector('[role="dialog"] .lm-over__yes')`, 8000);
+    await w.run(`document.querySelector('[role="dialog"] .lm-over__yes').click(), 1`);
+    await w.until(`window.__asked === 1`, 8000);
+    ok(`${name}: nothing of the sheet is on the screen`, (await w.run(`(() => { const r = document.querySelector(".lm-paper").firstElementChild.getBoundingClientRect(); return r.width + r.height; })()`)) === 0);
+    const { result } = await w.send("Page.printToPDF", { preferCSSPageSize: true, printBackground: true });
+    const pdf = Buffer.from(result.data, "base64"), text = pdf.toString("latin1"), count = text.match(/\/Type\s*\/Page\b/g)?.length ?? 0, box = /\/MediaBox\s*\[([^\]]+)\]/.exec(text)?.[1];
+    writeFileSync(join(OUT, `print-${name}.pdf`), pdf);
+    ok(`${name}: ${pages ?? "more than one"} page${pages === 1 ? "" : "s"} of A4`, (pages ? count === pages : count > 1) && Math.round(Number(box?.split(" ")[2])) === 595, { count, box });
+    await w.run(`window.dispatchEvent(new Event("afterprint")), 1`);
+    await sleep(200);
+    ok(`${name}: cleared away`, String(await w.run(`[!document.querySelector(".lm-paper"), document.adoptedStyleSheets.length === window.__sheets, !document.querySelector('[role="dialog"]')]`)) === "true,true,true", { now: await w.run(`[document.querySelectorAll(".lm-paper").length, document.adoptedStyleSheets.length, document.querySelector('[role="dialog"]')?.innerText ?? null]`) });
+  }
+  written({ version: s.version, did });
+  return Object.values(did).every((x) => x.good);
+}
+
+const RUNS = { real, print, ways, walls, save, hang, memory, keyboard, press, still, drop, pictures, levels };
 if (!WIN) console.log("tried on Windows alone; elsewhere the browser is another one");
 let good = false;
 // ended from outside it would leave its app behind

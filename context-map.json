@@ -1000,6 +1000,7 @@
         "apps/desktop/src/lumen/pages/frame/frame.css",
         "apps/desktop/src/lumen/pages/frame/guard.ts",
         "apps/desktop/src/lumen/pages/frame/line.ts",
+        "apps/desktop/src/lumen/pages/frame/paper.ts",
         "apps/desktop/src/lumen/pages/frame/parts.test.ts",
         "apps/desktop/src/lumen/pages/frame/secret.ts",
         "apps/desktop/src/lumen/pages/frame/testing/stand.tsx",

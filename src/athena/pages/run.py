@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from athena.contracts import PageCheckedBody, PageView
-from athena.pages import store
+from athena.pages import store, versions
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -30,6 +30,18 @@ def stop(daemon: Daemon, space_id: str) -> PageView:
 
 
 def checked(daemon: Daemon, space_id: str, n: int, body: PageCheckedBody) -> PageView:
-    """What the window found when it showed version `n` to nobody, and once more when it had used it: the run
-    goes on with it (W1.3)."""
-    return store.view(daemon, space_id)
+    """What the window found when it showed version `n` to nobody, and once more when it had used it. Then it
+    comes into use if every check passed: what was not tried did not. Else it stays the new one, with what
+    was found, for the run to mend (W1.3)."""
+    with daemon.store.tx():
+        page = versions.version(daemon, space_id, n)
+        used = versions.used(daemon, space_id)
+        names = {f["check"] for f in body.get("used", [])}
+        looked = body["found"] if "found" in body else [f for f in page["found"] if f["check"] not in names]
+        found = [*looked, *body.get("used", [])]
+        versions.found(daemon, space_id, n, found)
+        # looked at and used, and not behind the page in use, which the person may have chosen since
+        ready = bool(looked and body.get("used")) and (used is None or n > used["n"])
+        if not ready or any(f["ok"] != "yes" for f in found):
+            return store.view(daemon, space_id)
+    return versions.use(daemon, space_id, n)
