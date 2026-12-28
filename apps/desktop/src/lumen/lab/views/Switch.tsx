@@ -2,24 +2,25 @@
 // design at once.
 
 import { create } from "zustand";
-import { NAMES as LOOKS, useLook, wear } from "./look";
+import { t, type MessageKey } from "../../locale/t";
+import { LOOKS } from "../map/looks";
+import { TRYING, useLook, wear } from "./look";
 import type { ViewName } from "./types";
 import "./views.css";
 
 const KEY = "athena.lab.view";
-const SAYS = "Ways to see the design";
-const STYLES = "Its style";
-const NAMES: readonly { view: ViewName; words: string }[] = [
-  { view: "cards", words: "Cards" },
-  { view: "canvas", words: "Canvas" },
+const NAMES: readonly { view: ViewName; words: MessageKey }[] = [
+  { view: "canvas", words: "lab.map.view.canvas" },
+  // the cards of before, for reading one after another
+  { view: "cards", words: "lab.map.view.list" },
 ];
 
 function kept(): ViewName {
   try {
     const was = new URLSearchParams(window.location.search).get("view") ?? localStorage.getItem(KEY);
-    return NAMES.find((n) => n.view === was)?.view ?? "cards";
+    return NAMES.find((n) => n.view === was)?.view ?? "canvas";
   } catch {
-    return "cards";
+    return "canvas";
   }
 }
 
@@ -39,18 +40,18 @@ export function Switch() {
   const look = useLook((s) => s.look);
   return (
     <>
-      <div className="lm-lab-switch" role="group" aria-label={SAYS}>
+      <div className="lm-lab-switch" role="group" aria-label={t("lab.map.views")}>
         {NAMES.map(({ view, words }) => (
           <button key={view} type="button" data-view={view} aria-pressed={view === on} onClick={() => show(view)}>
-            {words}
+            {t(words)}
           </button>
         ))}
       </div>
-      {on === "canvas" ? (
-        <div className="lm-lab-switch" role="group" aria-label={STYLES}>
-          {LOOKS.map(({ id, words }) => (
+      {TRYING && on === "canvas" ? (
+        <div className="lm-lab-switch" role="group" data-tries="">
+          {LOOKS.map(({ id, name }) => (
             <button key={id} type="button" data-look-to={id} aria-pressed={id === look} onClick={() => wear(id)}>
-              {words}
+              {name}
             </button>
           ))}
         </div>

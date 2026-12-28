@@ -14,7 +14,7 @@ import type { Area, Scene } from "../../map/scene";
 import { Chevron } from "../../map/signs";
 import { ASK, asksAt, type Asked, type Put } from "./asked";
 import type { Ghosts } from "./ghosts";
-import { CORNER, namesOn, pathOf, wayTo } from "./lines";
+import { CORNER, namesOn, partAt, pathOf, wayTo } from "./lines";
 import "./says.css";
 
 /** The world has no reading direction: what is drawn over all of it begins at its zero in every language. */
@@ -74,7 +74,7 @@ export function Cards({ see, look, scene, at, ghosts, lit }: { see: Seen; look: 
         .filter((c) => inSight(see, c.box))
         .map((c) => (
           <div key={c.id} className="lm-say-ghost" data-ghost-of={c.id} data-how={"how" in c ? c.how : "again"} data-lit={lit.has(c.id) ? "" : undefined} {...hued(c.thing.hue)} style={{ ...standsAt(c.box), ...hue(c.thing.hue) }} aria-hidden>
-            <look.Card thing={c.thing} box={c.box} measured={c.measured} says={saysAt(c.measured, look.card, see.camera.z)} distance={see.distance} lit={null} picked={false} signs={c.signs} />
+            <look.Card thing={c.thing} box={c.box} measured={c.measured} says={saysAt(c.measured, see.camera.z)} distance={see.distance} lit={null} picked={false} signs={c.signs} />
           </div>
         ))}
     </>
@@ -97,10 +97,10 @@ export function AskCard({ see, asked, words }: { see: Seen; asked: Asked; words:
 }
 
 /** The same from further away: one warm sign with its word. */
-export function AskSign({ see, asked }: { see: Seen; asked: Asked }) {
+export function AskSign({ see, at }: { see: Seen; at: Box }) {
   if (asksAt(see.camera.z)) return null;
   return (
-    <Pinned at={mid(asked.room)} className="lm-say-pin">
+    <Pinned at={mid(at)} className="lm-say-pin">
       <span className="lm-say-sign" data-ask-sign="">
         <i aria-hidden />
         {t("lab.says.asks")}
@@ -113,7 +113,7 @@ export function AskSign({ see, asked }: { see: Seen; asked: Asked }) {
 export function AreaName({ look, area, place, see }: { look: Look; area: Area; place: AreaPlace; see: Seen }) {
   return (
     <Pinned at={place.head} least={look.head.least} most={look.head.most} className="lm-say-head" style={{ "--lm-project": "var(--lm-mt-you)" } as CSSProperties} aria-hidden>
-      <look.Head area={area} place={place} distance={see.distance} count={area.things.length} waits={0} quiet={false} />
+      <look.Head area={area} place={place} distance={see.distance} count={area.things.length} waits={0} part={partAt(look, see.camera.z)} quiet={false} />
     </Pinned>
   );
 }

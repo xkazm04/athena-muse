@@ -58,7 +58,7 @@ export function Field({ writing, typed, asking, style, words, into, onType, onKe
       ) : (
         <>
           <textarea ref={first} dir="auto" rows={1} data-part="name" aria-label={words.name} placeholder={words.name} defaultValue={typed.name} onChange={(e) => onType("name", e.target.value)} style={letters(name, "--lm-heading")} />
-          <textarea dir="auto" rows={2} aria-label={words.text} placeholder={words.text} defaultValue={typed.text} onChange={(e) => onType("text", e.target.value)} style={{ ...letters(style.text, "--lm-sans"), marginTop: style.gap }} />
+          <textarea dir="auto" rows={2} aria-label={words.text} placeholder={words.text} defaultValue={typed.text} onChange={(e) => onType("text", e.target.value)} style={{ ...letters(style.text[fresh ? 2 : writing.tier], "--lm-sans"), marginTop: style.gap }} />
         </>
       )}
       <div className="lm-lm-field__foot" role={asking ? "alert" : undefined}>

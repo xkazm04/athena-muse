@@ -17,6 +17,7 @@ import { reword, saysMore } from "../hand";
 import { Reword } from "../Reword";
 import type { ViewProps } from "../types";
 import { ZERO } from "./Ghostly";
+import { READABLE } from "../../map/measure";
 import { inView, namesOn, pathOf, wayTo } from "./lines";
 import { useSettled } from "./settled";
 import { endWalk, nextOf, standAt, stopsOf, useWalking, type Stop, type WalkOf } from "./walk";
@@ -165,7 +166,7 @@ export function useWalk(props: ViewProps, map: RefObject<MapApi | null>, look: L
 
   const stood = stands && stands.of === id ? stands.card : null;
   /** What it says is told on the card only where it cannot be read on the ground. */
-  const tells = !!stood && stands!.z * look.card.text.size < 12;
+  const tells = !!stood && now!.points.some((p) => stands!.z * look.card.text[scene?.things.get(p)?.tier ?? 2].size < READABLE);
   const next = () => now && setGoes((g) => ({ ...g, passed: new Set([...g.passed, now.id]) }));
   const left = stops ? stops.filter((s) => s.id !== id && !goes.passed.has(s.id)).length : 0;
   return {

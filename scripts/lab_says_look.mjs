@@ -1,7 +1,7 @@
 // What Athena says on the lab's canvas (apps/desktop/bench/says.html), looked at and counted on the four invented
 // designs: no daemon, no model.
 //
-//   node scripts/lab_says_look.mjs OUT [--look branches] [--design clinic] [--light night] [--size 1440x900] [--shots]
+//   node scripts/lab_says_look.mjs OUT [--look branches] [--design clinic] [--light night] [--size 1440x900] [--shots] [--offer 0]
 //
 // It points at each answer of the first questions and counts what her card, the ghosts and their names lie over, letters
 // under 12 px, and how far anything else moved meanwhile. All of it has to be 0.
@@ -14,7 +14,7 @@ import { endAll, sleep } from "./stage.mjs";
 
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
-  options: { look: { type: "string", multiple: true }, design: { type: "string", multiple: true }, light: { type: "string", multiple: true }, size: { type: "string", multiple: true }, port: { type: "string", default: "1461" }, shots: { type: "boolean" }, asks: { type: "string", default: "2" }, lang: { type: "string" } },
+  options: { look: { type: "string", multiple: true }, design: { type: "string", multiple: true }, light: { type: "string", multiple: true }, size: { type: "string", multiple: true }, port: { type: "string", default: "1461" }, shots: { type: "boolean" }, asks: { type: "string", default: "2" }, lang: { type: "string" }, offer: { type: "string" } },
 });
 const out = resolve(positionals[0] ?? "runs/lab-says");
 mkdirSync(out, { recursive: true });
@@ -23,10 +23,12 @@ export const COUNT = `(() => {
   const free = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, of: (e.dataset.thing ?? e.dataset.ghostOf ?? e.textContent).slice(0, 40) }; };
   const all = (sel) => [...document.querySelectorAll(sel)].map(free);
   const hit = (a, b, by = 1) => a.l < b.r - by && b.l < a.r - by && a.t < b.b - by && b.t < a.b - by;
-  const things = all(".lm-lm-thing"), names = all(".lm-lm-head > *");
-  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
+  const things = all(".lm-lm-thing"), names = [...all(".lm-lm-head > *"), ...all(".lm-lm-name > *")];
+  const hers = [...all(".lm-say-ghost:not([data-how=changed]):not([data-how=again])"), ...all(".lm-say-word"), ...all(".lm-say-part"), ...all(".lm-say-walk"), ...all(".lm-say-sign, .lm-say-ask"), ...all(".lm-say-head > *")];
   const over = (list) => hers.flatMap((h) => list.filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of));
   const own = hers.flatMap((h, i) => hers.slice(i + 1).filter((x) => hit(h, x)).map((x) => h.of + " / " + x.of)).filter((s) => !s.startsWith("+"));
+  const sign = all("[data-ask-sign], [data-ask-card]")[0], ground = document.querySelector(".lm-lab-panel")?.getBoundingClientRect();
+  const away = !sign || sign.r > (ground?.left > innerWidth / 2 ? ground.left : innerWidth) || sign.l < 0 || sign.t < 0 || sign.b > innerHeight;
   const z = +/scale\\(([\\d.]+)\\)/.exec(document.querySelector(".lm-cv__world").style.transform)[1];
   const small = [];
   for (const e of document.querySelectorAll("[class^=lm-say] span, [class^=lm-say] b, [class^=lm-say] del, [class^=lm-say] button, .lm-say-word")) {
@@ -35,7 +37,7 @@ export const COUNT = `(() => {
     const px = parseFloat(getComputedStyle(e).fontSize) * (e.closest(".lm-cv__world") ? z : m ? +m[1] : 1);
     if (px < 11.95) small.push([+px.toFixed(1), e.textContent.slice(0, 30)]);
   }
-  return { z, hers: hers.length, overThings: over(things), overNames: over(names), overEachOther: own, small, at: Object.fromEntries([...document.querySelectorAll(".lm-lm-thing, .lm-lm-head")].map((e) => [e.dataset.thing ?? e.dataset.area, e.style.transform])) };
+  return { z, away, hers: hers.length, overThings: over(things), overNames: over(names), overEachOther: own, small, at: Object.fromEntries([...document.querySelectorAll(".lm-lm-thing, .lm-lm-head")].map((e) => [e.dataset.thing ?? e.dataset.area, e.style.transform])) };
 })()`;
 
 let bad = 0;
@@ -46,11 +48,22 @@ for (const size of v.size ?? ["1440x900", "1280x720"]) {
     for (const look of v.look ?? ["branches", "islands", "pages"])
       for (const design of v.design ?? ["clinic", "bakery", "train", "school"])
         for (const light of v.light ?? ["night"]) {
-          await page.send("Page.navigate", { url: `http://localhost:${v.port}/bench/says.html?${new URLSearchParams({ design, look, light, ...(v.lang ? { lang: v.lang } : {}) })}` });
+          await page.send("Page.navigate", { url: `http://localhost:${v.port}/bench/says.html?${new URLSearchParams({ design, look, light, ...(v.lang ? { lang: v.lang } : {}), ...(v.offer ? { offer: v.offer } : {}) })}` });
           await page.until(`document.querySelector(".lm-cv[data-distance]") && window.bench?.lab`).catch(() => Promise.reject(new Error(said.join("\n"))));
           await page.eval("document.fonts.ready.then(() => true)");
           await sleep(600);
           const name = `${look}-${design}-${light}-${size}`;
+          // she asks first: every part stands there at once, with its Take and Leave
+          if (v.offer) {
+            const now = await page.eval(COUNT);
+            const parts = await page.eval(`document.querySelectorAll(".lm-say-part").length`);
+            const low = await page.eval(`[...document.querySelectorAll(".lm-say-part button")].filter((e) => e.getBoundingClientRect().height < 31.5).length`);
+            seen++;
+            if (now.overThings.length + now.overNames.length + now.overEachOther.length + now.small.length + low) (bad++, console.log(name, "offer", low, JSON.stringify({ ...now, at: undefined })));
+            console.log(`${name}: ${parts} parts on the ground`);
+            if (v.shots) await page.shot(join(out, `${name}-offer.png`));
+            continue;
+          }
           const asks = Math.min(Number(v.asks), await page.eval("window.bench.lab.asks.length"));
           for (let a = 0; a < asks; a++) {
             await page.eval(`window.bench.ask(${a})`);
@@ -58,6 +71,7 @@ for (const size of v.size ?? ["1440x900", "1280x720"]) {
             const rest = await page.eval(COUNT);
             const n = await page.eval(`document.querySelectorAll(".lm-lab-opt").length`);
             const lines = [["rest", rest]];
+            if (rest.away) (bad++, console.log(name, a, "her question cannot be seen"));
             if (v.shots && a === 0) await page.shot(join(out, `${name}-rest.png`));
             for (let i = 0; i < n; i++) {
               const p = await page.eval(`(() => { const e = document.querySelectorAll(".lm-lab-opt")[${i}]; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);

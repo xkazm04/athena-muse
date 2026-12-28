@@ -1,7 +1,7 @@
 """Where things stand on a design's canvas (docs/features/think-lab.md): where the person put them, and how
-the window had arranged the rest when it came to rest. It stands beside the design and is no part of it: moving a
-card makes no round and no revision, nobody else is told, and no model ever hears of it. Taking a move back is
-the window's, which knows what was before."""
+the window had arranged the rest when it came to rest. It stands beside the design and is no part of it:
+moving a card makes no round and no revision, nobody else is told, and no model ever hears of it. Taking a
+move back is the window's, which knows what was before."""
 
 from __future__ import annotations
 

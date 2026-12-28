@@ -7,7 +7,7 @@
 //   node scripts/lab_try.mjs --from DIR      other designs to start from: a data folder, which is copied
 //   node scripts/lab_try.mjs --scripted      three invented designs and simulated answers; no model is asked
 //   node scripts/lab_try.mjs --no-open       prints the address and opens no browser
-//   node scripts/lab_try.mjs --view map      opens on that view: cards or map
+//   node scripts/lab_try.mjs --view cards      opens on that view: canvas or cards
 //
 // Ctrl+C ends it. `up()` is for a script that drives the page itself (see `scripts/stage.mjs`).
 

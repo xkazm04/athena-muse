@@ -11,7 +11,8 @@
   cursor: default;
 }
 
-[data-lumen] .lm-cv:focus-visible {
+/* `data-unseen`: the page put the keyboard here, and nobody has used it here yet */
+[data-lumen] .lm-cv:focus-visible:not([data-unseen]) {
   box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--lm-a1) 60%, transparent);
 }
 

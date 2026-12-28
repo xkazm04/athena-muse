@@ -164,6 +164,8 @@
 /* A project's own colour, from its hue (SpaceSummary.hue): its dot in the bar and the places. */
 [data-lumen] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 200) 85% 70%);
+  /* where ten of them stand side by side: all equally light, so that none shines louder than the others */
+  --lm-area: oklch(from var(--lm-project) 0.76 0.105 h);
 }
 
 /* A project's tint, from the same hue: on its own stages the accents are the project's, as the prototype
@@ -288,6 +290,7 @@
 
 [data-lumen][data-palette="pearl"] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 200) 55% 36%);
+  --lm-area: oklch(from var(--lm-project) 0.5 0.115 h);
 }
 
 /* Pearl on a project's page comes only with a look that carries it (ADR NEXT-n: projects otherwise keep
@@ -395,6 +398,7 @@
 
 [data-lumen][data-palette="dune"] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 40) 70% 72%);
+  --lm-area: oklch(from var(--lm-project) 0.77 0.095 h);
 }
 
 [data-lumen][data-palette="dune"][data-tint] {

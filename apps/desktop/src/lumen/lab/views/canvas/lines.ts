@@ -88,13 +88,15 @@ function linesOf(look: Look, scene: Scene, at: Arrangement): Spot[][] {
 
 /** How large an area's name is drawn in the world at a zoom: it keeps its size on the screen when one is far away. */
 const nameScale = (look: Look, z: number): number => Math.min(look.head.most, Math.max(look.head.least, z)) / z;
+/** What part of its area's width a name has for its lines there. */
+export const partAt = (look: Look, z: number): number => Math.min(1, 1 / nameScale(look, z));
 export function namesOn(look: Look, scene: Scene, at: Arrangement, z: number): Box[] {
   return scene.areas.flatMap((a) => (at.areas.has(a.id) ? nameOn(look, a, at.areas.get(a.id)!, z) : []));
 }
 /** One of them. */
 export function nameOn(look: Look, a: Area, place: AreaPlace, z: number): Box {
   const k = nameScale(look, z);
-  const { w, h, dx, dy } = look.headSize(a);
+  const { w, h, dx, dy } = look.headSize(a, place.box.w * partAt(look, z));
   // the branches write a name on the left side towards the left
   const x = place.head.x + dx * k - (look.id === "branches" && place.side < 0 ? w * k : 0);
   return { x, y: place.head.y + dy * k, w: w * k, h: h * k };

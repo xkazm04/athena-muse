@@ -11,7 +11,7 @@ import type { ListOf } from "./names";
 import type { Reach } from "./reach";
 import type { Would } from "./would";
 
-export type ViewName = "cards" | "map" | "canvas";
+export type ViewName = "canvas" | "cards";
 
 export interface ViewProps {
   lab: Lab;

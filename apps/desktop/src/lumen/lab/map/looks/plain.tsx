@@ -12,10 +12,9 @@ export const plain: Look = {
   id: "plain",
   name: "Plain",
   face: "var(--lm-sans)",
-  card: { width: { 0: 600, 1: 288, 2: 288 }, name: { 0: letters(32, 38, 600), 1: letters(18, 23, 600), 2: letters(18, 23, 560) }, text: letters(15, 21, 400), pad: { x: 18, y: 16 }, gap: 6, foot: 0, alone: { 0: [56, 50], 1: [34, 30, 28], 2: [34, 30, 28] } },
+  card: { width: { 0: 600, 1: 288, 2: 288 }, name: { 0: letters(32, 38, 600), 1: letters(18, 23, 600), 2: letters(18, 23, 560) }, text: { 0: letters(15, 21, 400), 1: letters(15, 21, 400), 2: letters(15, 21, 400) }, pad: { x: 18, y: 16 }, gap: 6, foot: 0, alone: { 0: [56, 50], 1: [34, 30, 28], 2: [34, 30, 28] } },
   head: { least: 0.38, most: 1 },
   headSize: (a) => ({ w: a.name.length * 30, h: 64, dx: 0, dy: -64 }),
-  nameSize: (t) => ({ w: Math.min(230, t.name.length * 6.6), h: 18, dx: -Math.min(230, t.name.length * 6.6) / 2, dy: -9 }),
   steps: { gap: 24, into: 0, level: 24, beside: 24, below: 26, apart: 60 },
   arrange: (scene, sizes) => {
     const heart = { w: 720, h: 300 };
@@ -79,5 +78,9 @@ export const plain: Look = {
   Heart: ({ scene }) => (
     <div style={{ font: "600 84px/1.05 var(--lm-heading)", color: "var(--lm-ink)", textAlign: "center", display: "grid", placeContent: "center", height: "100%" }}>{scene.name}</div>
   ),
-  Name: ({ thing }) => <span style={{ position: "absolute", transform: "translate(-50%, -50%)", font: "500 13px/18px var(--lm-sans)", color: "var(--lm-ink)", maxWidth: 230, overflow: "hidden", textOverflow: "ellipsis" }}>{thing.name}</span>,
+  Name: ({ thing, size }) => (
+    <span className="lm-lm-far" dir="auto" style={{ inlineSize: size.w, blockSize: size.h }}>
+      <span>{thing.name}</span>
+    </span>
+  ),
 };

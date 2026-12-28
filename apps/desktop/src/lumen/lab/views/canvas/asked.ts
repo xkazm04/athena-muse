@@ -51,6 +51,20 @@ export function askedAt(ask: LabAsk, look: Look, scene: Scene, at: Arrangement, 
   return { room, card: { x: m.x - ASK.wide / 2, y: m.y - h / 2, w: ASK.wide, h }, to };
 }
 
+/** The sign that stands for it from further away, in the world at this zoom: in the midst of its room, or as near to it as
+ *  there is no name the canvas lays there, and in the window as long as something it touches is. `was`: where it stood at this zoom. */
+export function signAt(asked: Asked, ask: LabAsk, taken: { look: Look; scene: Scene; at: Arrangement; more: readonly Box[] }, z: number, seen: Box, was?: Box | null): Box {
+  const [m, size] = [mid(asked.room), { w: SIGN.w / z, h: SIGN.h / z }];
+  const home = { x: m.x - size.w / 2, y: m.y - size.h / 2, ...size };
+  const shows = [home, ...asked.to].some((b) => meet(b, seen));
+  const stands = (b: Box) => (!shows || inside(b, seen)) && !taken.more.some((o) => meet(o, b));
+  if (was && Math.abs(was.w - size.w) < 0.01 && stands(was)) return was;
+  if (stands(home)) return home;
+  const { look, scene, at, more } = taken;
+  const own = new Set(scene.areas.filter((a) => ask.touches.includes(a.id) || a.things.some((id) => ask.touches.includes(id))).map((a) => a.id));
+  return freeFirst(standing(look, scene, at, own, z, more), home, size, shows ? seen : undefined, 5 / z);
+}
+
 /** Words of the screen's own size that belong to a place: `near` in the world, the rest in px of the screen. */
 export interface Word {
   id: string;

@@ -11,6 +11,8 @@ export interface ThingFacts {
   state: LabState;
   /** Something under it changed. */
   again: boolean;
+  /** Her question or what an answer to it would do to this one. */
+  sign: "asked" | "new" | "changed" | "out" | null;
   /** What it does not fit with. */
   clash: readonly string[];
   /** What it rests on, and what rests on it. */
@@ -20,11 +22,16 @@ export interface ThingFacts {
 
 export interface MapWords {
   /** Heard, not seen: the canvas with what is really on it, a thing, an area's name. */
-  canvas: (name: string, n: { areas: number; decisions: number; ideas: number; ties: number }) => string;
+  canvas: (name: string, n: { areas: number; decisions: number; ideas: number; ties: number; asked: readonly string[] }) => string;
   thing: (t: ThingFacts) => string;
   area: (name: string, count: number, waits: number) => string;
-  /** Said once after it was done. */
+  /** Beside an area's name from far away, in place of a tab on each: how many there are to be looked at. */
+  marked: (n: number) => string;
+  /** Said once after it was done: moved, gone to another area, rests on another one now, or back where it was. */
   moved: (n: number) => string;
+  went: (name: string, area: string) => string;
+  rests: (name: string, on: string) => string;
+  put: (name: string) => string;
   /** The design as a list, and what one can do there. */
   list: (name: string) => string;
   open: string;
@@ -35,6 +42,17 @@ export interface MapWords {
   move: string;
   ask: string;
   out: string;
+  /** At the one that is looked at: what can be done with it, and what else. */
+  acts: (name: string) => string;
+  about: string;
+  keepIt: string;
+  keepAll: (n: number) => string;
+  leaveIt: string;
+  /** An idea: taken, or not. */
+  take: string;
+  refuse: string;
+  holds: string;
+  others: string;
   /** Writing on the ground: a new thought, or a decision's own words. */
   write: string;
   reword: (name: string) => string;

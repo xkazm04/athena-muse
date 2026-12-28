@@ -2,7 +2,7 @@
 // moved it, and how each part is drawn at each distance. It never hears of the camera, the wheel or the daemon.
 
 import type { ComponentType } from "react";
-import type { Box, Distance, Spot } from "../../canvas/types";
+import type { Box, Distance, Size, Spot } from "../../canvas/types";
 import type { CardStyle, Measured, Says, Sizes } from "./measure";
 import type { Area, Scene, Thing } from "./scene";
 
@@ -66,18 +66,23 @@ export interface HeadProps {
   /** How many stand in it, and how many of them wait for the person. */
   count: number;
   waits: number;
+  /** What part of its own width in the world it can have: a name that keeps its size on the screen is wider than its area. */
+  part: number;
   quiet: boolean;
 }
 export interface HeartProps {
   scene: Scene;
   box: Box;
+  /** Whether letters of this size in the world can be read now: what cannot is left out. */
+  reads: (size: number) => boolean;
   distance: Distance;
 }
 /** The name of what is looked at and of what it is tied to, where their cards are too small to say it: over the canvas,
- *  in its own size on the screen. At rest there is none. */
+ *  in its own size on the screen (names.ts); at rest of the heaviest. */
 export interface NameProps {
   thing: Thing;
-  box: Box;
+  /** Its box on the screen: the words were measured for it. */
+  size: Size;
 }
 
 /** The measures a look arranges with, in px at 100 %: what comes later is set in as the rest was. */
@@ -114,10 +119,12 @@ export interface Look {
   Head: ComponentType<HeadProps>;
   Heart: ComponentType<HeartProps>;
   Name: ComponentType<NameProps>;
+  /** How many there are to be looked at stands over an area's name, and may reach these px into its box from above; or
+   *  beside it. */
+  brim?: number | "beside";
   /** An area's name is written in px at 100 % and pinned at `AreaPlace.head`: it grows with the world between these two
-   *  zooms and keeps its size below and above them. `headSize` is its box in px at 100 % from that place. */
+   *  zooms and keeps its size below and above them. `headSize` is its box in px at 100 % from that place, `wide`
+   *  what it has for its lines. */
   head: { least: number; most: number };
-  headSize: (area: Area) => { w: number; h: number; dx: number; dy: number };
-  /** The size of a far name on the screen, so that none covers another. */
-  nameSize: (thing: Thing) => { w: number; h: number; dx: number; dy: number };
+  headSize: (area: Area, wide: number) => { w: number; h: number; dx: number; dy: number };
 }

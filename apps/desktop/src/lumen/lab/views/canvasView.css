@@ -14,6 +14,12 @@
 [data-lumen] .lm-lab[data-canvas] > :is(.lm-lab-under, .lm-lab-dock) {
   z-index: var(--lm-z-in);
 }
+/* the line lies on the design: a ground of its own, so that no word of it is ever read over a card */
+[data-lumen] .lm-lab[data-canvas] > .lm-lab-under {
+  padding-inline: 8px;
+  border-radius: var(--lm-r-sm);
+  background: linear-gradient(var(--lm-pop), var(--lm-pop)), var(--lm-bg2);
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-lab-cv {

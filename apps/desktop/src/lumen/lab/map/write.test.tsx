@@ -1,9 +1,9 @@
 // Writing in place: where a field opens, what keeps its words, and what lets them go.
-import { fireEvent } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { aLab, aPoint } from "./testing/designs";
-import { mapOf, onAPage } from "./testing/map";
+import { mapOf, onAPage, rest } from "./testing/map";
 
 onAPage();
 tidy();
@@ -96,6 +96,44 @@ describe("a new thought", () => {
     const m = setup({ onAdd: undefined });
     m.twice();
     expect(m.field()).toBeNull();
+  });
+});
+
+describe("the keyboard after writing", () => {
+  const ringless = (m: ReturnType<typeof setup>) => m.cv.hasAttribute("data-unseen");
+  it("goes to the new card once it is there, and until then to the canvas without a ring", async () => {
+    const m = setup({ onAdd: vi.fn(async () => "new") });
+    m.twice();
+    m.type("Words");
+    fireEvent.keyDown(m.box(), { key: "Enter" });
+    expect([document.activeElement, ringless(m)]).toEqual([m.cv, true]);
+    m.again({ ...lab, points: [...lab.points, aPoint("new", "a")] });
+    await rest();
+    expect(document.activeElement).toBe(m.thing("new"));
+    expect(ringless(m)).toBe(false);
+  });
+  it("stays where the person went meanwhile", async () => {
+    let done: (id: string) => void = () => undefined;
+    const m = setup({ onAdd: () => new Promise<string>((r) => (done = r)) });
+    m.twice();
+    m.type("Words");
+    fireEvent.keyDown(m.box(), { key: "Enter" });
+    act(() => m.thing("o").focus());
+    m.again({ ...lab, points: [...lab.points, aPoint("new", "a")] });
+    await act(async () => done("new"));
+    expect(document.activeElement).toBe(m.thing("o"));
+  });
+  it("after Escape goes to the card looked at before, else to the canvas without a ring until a key shows where one is", () => {
+    const m = setup();
+    m.twice();
+    fireEvent.keyDown(m.box(), { key: "Escape" });
+    expect([document.activeElement, ringless(m)]).toEqual([m.cv, true]);
+    fireEvent.keyDown(m.cv, { key: "Tab" });
+    expect(ringless(m)).toBe(false);
+    fireEvent.click(m.thing("o"), { detail: 1 });
+    m.twice();
+    fireEvent.keyDown(m.box(), { key: "Escape" });
+    expect(document.activeElement).toBe(m.thing("o"));
   });
 });
 

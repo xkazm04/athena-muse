@@ -10,6 +10,7 @@ import type { Would } from "../would";
 export function wouldSay(would: Would): string {
   const n = { areas: would.areas.length, adds: would.adds.length, changes: would.changes.size, moves: would.moves.size, outs: would.outs.size, clashes: would.clashes.length, again: would.again.length };
   const said = (Object.keys(n) as (keyof typeof n)[]).flatMap((k) => (n[k] ? [t(`lab.says.would.${k}`, { n: n[k] })] : []));
+  for (const k of would.also) said.push(t(`lab.says.would.${k}`));
   return said.length ? said.join(" ") : t("lab.says.would.none");
 }
 

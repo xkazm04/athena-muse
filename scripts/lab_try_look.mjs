@@ -1,7 +1,7 @@
 // Pictures of the lab's views, taken the way a person meets them: `up()` of lab_try.mjs, one page, one browser.
 //
 //   node scripts/lab_try_look.mjs OUT                          every design in every view, 1440x900, dark
-//   node scripts/lab_try_look.mjs OUT --view map --design "Lighthouse keepers" --size 1280x720 --theme light
+//   node scripts/lab_try_look.mjs OUT --view cards --design "Lighthouse keepers" --size 1280x720 --theme light
 //   node scripts/lab_try_look.mjs OUT --data DIR               the designs of another data folder (it is copied)
 //   node scripts/lab_try_look.mjs OUT --keep                   leaves it up and prints the address
 //
@@ -77,7 +77,7 @@ export async function open({ data, size = [1440, 900], theme = "dark", ports } =
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") said.push(m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 400));
   });
   let loaded = false;
-  const go = async (design, view = "cards") => {
+  const go = async (design, view = "canvas") => {
     const id = d.designs[design] ?? Object.entries(d.designs).find(([name]) => name.startsWith(design))?.[1];
     if (!id) throw new Error(`no design called ${design}: ${Object.keys(d.designs).join(", ")}`);
     // one page for all of it: a page left behind keeps its stream open, and a browser has few to give
@@ -95,14 +95,20 @@ export async function open({ data, size = [1440, 900], theme = "dark", ports } =
     loaded = true;
     await page.settle();
     await page.still().catch(() => said.push("motion that should end was still running after 30 s"));
-    // what is drawn on a canvas moves unseen by the page: a view that has one says `data-moves` until it rests
-    await page.until(`!document.querySelector(".lm-lab [data-moves]")`).catch(() => said.push("a view was still moving after 30 s"));
+    // the canvas says that it moves until it rests
+    await page.until(`!document.querySelector(".lm-cv[data-moving]")`).catch(() => said.push("a view was still moving after 30 s"));
     await page.eval("document.fonts.ready.then(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d)))).then(() => true)");
   };
   const end = async () => {
+    // asked to close it lets go of its folder; ended by force it holds it a while
+    await Promise.race([browser.send("Browser.close").catch(() => null), sleep(3000)]);
     endAll();
     await sleep(500);
-    rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      console.log(`left behind: ${base}`);
+    }
   };
   return { d, page, go, said, end };
 }
@@ -116,7 +122,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
   const { d, page, go, said, end } = await open({ data: values.data, size: values.size.split("x").map(Number), theme: values.theme });
   for (const design of values.design ?? Object.keys(d.designs))
-    for (const view of values.view ?? ["cards", "map"]) {
+    for (const view of values.view ?? ["canvas", "cards"]) {
       await go(design, view);
       const file = join(out, `${design.toLowerCase().replace(/[^\w]+/g, "-")}-${view}-${values.size}-${values.theme}.png`);
       await page.shot(file);

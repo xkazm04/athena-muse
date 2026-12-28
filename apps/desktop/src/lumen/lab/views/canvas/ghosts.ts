@@ -70,7 +70,8 @@ export function cutTo(text: string, most: number, wide: number, weight: number, 
 
 /** New words on a card that keeps its size: what has no room is cut with a sign, and stands whole in the answer. */
 function onCard(t: Thing, box: Size, look: Look, measure: Measure): { thing: Thing; measured: Measured } {
-  const { pad, gap, foot, text } = look.card;
+  const { pad, gap, foot } = look.card;
+  const text = look.card.text[t.tier];
   const own = measureCard(t, look.card, measure);
   if (own.h <= box.h) return { thing: t, measured: { ...own, h: box.h } };
   const name = look.card.name[t.tier];

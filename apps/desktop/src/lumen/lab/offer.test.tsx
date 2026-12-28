@@ -15,6 +15,7 @@ import { resetVoice } from "../shell/words";
 import { linesOf, needing, partDid } from "./offers";
 import { resetLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
+import { show } from "./views/Switch";
 import { LABS } from "./testing/variants";
 
 vi.mock("../../lib/api");
@@ -52,6 +53,8 @@ const told = () => document.querySelector(".lm-lab-way__says")!.textContent;
 const marked = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
 
 beforeEach(() => {
+  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
+  show("cards");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useLocalPrefs.getState().reread();

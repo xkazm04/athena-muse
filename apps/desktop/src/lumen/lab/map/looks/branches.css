@@ -30,7 +30,7 @@
   font-synthesis: none;
 }
 [data-lumen] .lm-cv[data-look="branches"] [data-hue] {
-  --br-hue: color-mix(in oklab, var(--lm-project) var(--br-c), var(--lm-ink3));
+  --br-hue: color-mix(in oklab, var(--lm-area) var(--br-c), var(--lm-ink3));
 }
 
 /* the dusk's gold is the colour of a warning too, and its headings are of a narrower face */
@@ -162,7 +162,6 @@
   position: absolute;
   inset-block-start: -11px;
   inset-inline-end: 16px;
-  block-size: 22px;
   padding-inline: 9px;
   border-radius: 6px;
   background: var(--br-ground);
@@ -346,18 +345,10 @@
   color: color-mix(in oklab, var(--lm-ink) 60%, var(--br-ground));
 }
 [data-lumen] .lm-br-far {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  inline-size: max-content;
-  max-inline-size: 168px;
-  padding: 3px 11px;
   border-radius: 7px;
   background: var(--lm-pop);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--br-hue) 60%, transparent);
   color: var(--lm-ink);
-  text-align: center;
-  text-wrap: balance;
-  white-space: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {

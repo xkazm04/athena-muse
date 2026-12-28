@@ -49,6 +49,17 @@ describe("what she would change", () => {
     expect(view.all('.lm-say-ghost[data-how="new"]')).toHaveLength(1);
   });
 
+  it("says that the list has what has no place on the ground, and never that nothing changes", async () => {
+    const order = part("t_order", [{ do: "order", sentence: [{ words: "All of it", areas: base.areas.map((a) => a.id) }], under: [] }]);
+    const own = { ...lab, offer: { ...lab.offer!, parts: [order] } } as Lab;
+    useLab.setState({ id: own.space_id, lab: own });
+    const view = await viewOf(own);
+    expect(view.all(".lm-say-part")).toHaveLength(0);
+    expect(view.getByText("1 change to answer in the list.")).toBeTruthy();
+    expect(view.q('[data-heard="stands"]')!.textContent).toContain("Puts the areas in order under one sentence.");
+    expect(view.container.textContent).not.toContain("Nothing in the design changes");
+  });
+
   it("is taken and left at the ghost", async () => {
     const view = await open();
     move();

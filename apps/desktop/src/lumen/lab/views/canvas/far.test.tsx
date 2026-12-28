@@ -1,0 +1,50 @@
+// The names the canvas lays over a design in the screen's own size: reckoned here as it draws them, and nothing of hers over them.
+
+import { describe, expect, it } from "vitest";
+import { fit, meet, mid } from "../../../canvas/camera";
+import type { View } from "../../../canvas/types";
+import { LOOKS } from "../../map/looks";
+import { measureAll } from "../../map/measure";
+import { sceneOf } from "../../map/scene";
+import { DESIGNS } from "../../map/testing/designs";
+import { onAPage } from "../../map/testing/map";
+import { marksOf } from "../../model";
+import { measureIn } from "../../text";
+import { useLook } from "../look";
+import { reachOf } from "../reach";
+import { askedAt, signAt } from "./asked";
+import { farOf } from "./far";
+import { viewOf, withFont } from "./testing/view";
+
+onAPage();
+withFont();
+const NONE: ReadonlySet<string> = new Set();
+const measure = measureIn("x");
+const spot = (style: string) => /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(style)!.slice(1).map(Number) as [number, number];
+
+describe.each(LOOKS.map((l) => [l.id, l] as const))("%s: names over the design", (id, look) => {
+  it.each(Object.entries(DESIGNS))("on %s are where the canvas draws them, and her question's sign is beside them in the window", async (_name, lab) => {
+    useLook.setState({ look: id });
+    const view = await viewOf(lab);
+    const [w, h] = [1000, 800];
+    const reach = reachOf(lab);
+    const scene = sceneOf(lab, reach);
+    const at = look.arrange(scene, measureAll(scene.things.values(), look.card, measure));
+    const z = Number(/scale\(([\d.]+)\)/.exec(view.camera())![1]);
+    const [tx, ty] = spot(view.camera());
+    const v: View = { size: { w, h }, insets: { top: 0, right: 0, bottom: 44, left: 0 } };
+    const camera = { ...fit(at.bounds, v), z };
+    const far = farOf(scene, look, measure, marksOf(lab, { asking: null, fresh: null }), NONE)({ camera, view: v, distance: "far", box: at.bounds }, at);
+    const drawn = view.all(".lm-lm-name").map((e) => spot(e.style.transform));
+    expect(far).toHaveLength(drawn.length + view.all(".lm-lm-marked").length);
+    if (id === "branches") expect(drawn.length).toBeGreaterThan(0);
+    const ours = far.slice(0, drawn.length).map((b) => [mid(b).x * z + tx, mid(b).y * z + ty] as const);
+    for (const [x, y] of drawn) expect(Math.min(...ours.map(([a, b]) => Math.hypot(a - x, b - y)))).toBeLessThan(2);
+
+    const seen = { x: -tx / z, y: -ty / z, w: w / z, h: (h - 44) / z };
+    const ask = lab.asks[0]!;
+    const sign = signAt(askedAt(ask, look, scene, at, measure), ask, { look, scene, at, more: far }, z, seen);
+    expect(far.filter((b) => meet(b, sign))).toEqual([]);
+    expect([sign.x >= seen.x, sign.y >= seen.y, sign.x + sign.w <= seen.x + seen.w, sign.y + sign.h <= seen.y + seen.h]).toEqual([true, true, true, true]);
+  });
+});

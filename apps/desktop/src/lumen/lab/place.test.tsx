@@ -16,6 +16,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { resetLab, useLab } from "./store";
 import { askFor, FakeLab } from "./testing/fake";
+import { show } from "./views/Switch";
 import { LABS } from "./testing/variants";
 import { openShell } from "../../testing/shell";
 
@@ -48,6 +49,8 @@ const typed = (el: HTMLElement, value: string) => fireEvent.change(el, { target:
 const underlined = () => [...document.querySelectorAll<HTMLElement>(".lm-lab-canvas [data-asked]")].map((e) => e.dataset.rove);
 
 beforeEach(() => {
+  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
+  show("cards");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   localStorage.clear();
   useLocalPrefs.getState().reread();

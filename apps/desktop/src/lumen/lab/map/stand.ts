@@ -126,7 +126,7 @@ function standing(was: Settled, scene: Scene, sizes: Sizes, look: Look, spots: S
   const nameOf = (a: Area): Box | null => {
     const place = areas.get(a.id);
     if (!place) return null;
-    const [o, own, k] = [off(a.id), look.headSize(a), Math.max(1, look.head.least / WHOLE)];
+    const [o, own, k] = [off(a.id), look.headSize(a, Infinity), Math.max(1, look.head.least / WHOLE)];
     const [w, h, top] = [own.w * k, own.h * k, place.head.y + o.y + own.dy * k];
     const x = place.head.x + o.x;
     return { x: place.side < 0 ? x - w : x + own.dx * k, y: top, w, h: Math.max(h, place.head.y + o.y + s.below / 2 - top) };

@@ -33,6 +33,8 @@ export interface Would {
   again: string[];
   /** What rests on those in turn: reached only if one of them has to change. */
   further: string[];
+  /** What it would do that has no place on the ground: the areas put in order, or told of anew, or how it looks. */
+  also: ReadonlySet<"order" | "look" | "about">;
   /** The list is empty: the design stays as it is. */
   none: boolean;
 }
@@ -54,7 +56,7 @@ const NAMES = ["id", "area", "beside", "point", "on", "a", "b"] as const;
 
 export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Would {
   const changes = apart(lab, [given])[0]!;
-  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], none: !changes.length };
+  const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], also: new Set(changes.flatMap((c) => (c.do === "order" || c.do === "look" ? [c.do] : c.do === "area_change" ? ["about" as const] : []))), none: !changes.length };
   const name = new Map(lab.points.map((p) => [p.id, p.name]));
   for (const c of changes) {
     switch (c.do) {

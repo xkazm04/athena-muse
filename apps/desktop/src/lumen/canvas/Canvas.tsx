@@ -66,6 +66,8 @@ export interface CanvasApi {
   under(client: { clientX: number; clientY: number }): Spot;
   /** Moves the ground just as far that one sees a box, at the zoom one has. */
   show(box: Box): void;
+  /** The keyboard comes here without a ring around all of it: an arrow or Tab shows where one is. */
+  take(): void;
   /** What stands on the ground moves by itself for so many ms: a pointer that lies still presses nothing until it is seen. */
   slid(ms: number): void;
   /** Told at every step of the camera, for what follows it by style alone. */
@@ -149,7 +151,7 @@ export const notches = (e: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY">):
   return e.deltaX === 0 && turned !== 0 && turned % 120 === 0 && turned !== -3 * e.deltaY ? -turned / 120 : 0;
 };
 
-export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, ...rest }, api) {
+export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label, bounds, insets = NO_INSETS, start, world, pins, children, onGround, onTwice, onSeen, onGrab, onSpace, stop: stops = true, calm = false, wheel: turns = "pan", className, onKeyDown, onKeyUp, onBlur, ...rest }, api) {
   const root = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
@@ -158,7 +160,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const all = useRef(new Set<Pin>());
   const watching = useRef(new Set<() => void>());
   const placed = useRef(0);
-  /** Somebody went somewhere, by hand or by a flight. */
+  /** Somebody went somewhere, by hand or by a flight, or took hold of something. */
   const gone = useRef(false);
   /** Until when what stands here moves by itself, and when the pointer moved last. */
   const slides = useRef(-Infinity);
@@ -173,6 +175,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     const { x, y } = toScreen(live.current, view.current, pin.at);
     const k = Math.min(pin.most, Math.max(pin.least, live.current.z));
     pin.el.style.transform = `translate(${x}px, ${y}px)${k === 1 ? "" : ` scale(${k})`}`;
+    // what keeps its own size on a pinned thing that grows
+    if (pin.least !== pin.most) pin.el.style.setProperty("--lm-pin", String(k));
   }, []);
   const write = useCallback(() => {
     const c = live.current;
@@ -288,6 +292,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       show: (box) => {
         const to = bring(live.current, view.current, box);
         if (to !== live.current) go(to, false);
+      },
+      take: () => {
+        root.current?.setAttribute("data-unseen", "");
+        root.current?.focus({ preventScroll: true });
       },
       slid: (ms) => void (slides.current = performance.now() + ms),
       watch: (step) => {
@@ -420,6 +428,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     // the press stops what moves by itself, and is meant for nothing that came under the pointer meanwhile
     const slid = e.pointerType !== "touch" && performance.now() - slides.current < SLID && pointed.current < slides.current;
     halt();
+    // a hand was on it: from now on it is never fitted by itself again
+    gone.current = true;
     if (hand.current) return;
     dragged.current = false;
     const target = e.target as Element;
@@ -461,6 +471,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const bare = (e: MouseEvent) => !(e.target as Element).closest(HELD);
 
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab" || e.key.startsWith("Arrow")) root.current?.removeAttribute("data-unseen");
+    gone.current = true;
     onKeyDown?.(e);
     if (e.defaultPrevented || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
     if (e.key === " " && !(e.target as Element).closest("[data-panel], button")) {
@@ -494,6 +506,10 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
       onLostPointerCapture={(e) => e.target === root.current && up(e)}
       onClickCapture={(e) => dragged.current && (e.stopPropagation(), e.preventDefault())}
       onKeyDown={keys}
+      onBlur={(e) => {
+        if (e.target === root.current) root.current.removeAttribute("data-unseen");
+        onBlur?.(e);
+      }}
       onKeyUp={(e) => {
         onKeyUp?.(e);
         if (e.key !== " ") return;

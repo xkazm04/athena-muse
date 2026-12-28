@@ -18,7 +18,7 @@ export const ROW = 24;
 export const LEVEL = 40;
 const APART = 58;
 /** Px a city keeps for the line that says how many rest on it. */
-export const BEARS = 30;
+export const BEARS = 40;
 /** Px of land around its cards. */
 export const SHORE = 104;
 /** Px of water between two lands, at least. */

@@ -1,7 +1,7 @@
 // The lab's canvas by itself: no daemon, no shell. For drawing its looks, comparing them on the same designs and
 // measuring them. The four designs were made by simulated people in December 2026 (invented; nobody real said them).
 // In the address: `design` (clinic, bakery, train, school, big), `look`, `light` (night, dusk, day), `bare` (no buttons), `at` (x,y,zoom),
-// `picked` (ids), `signs` (gives some decisions a sign, to see them). Everything else hangs on `window.bench`.
+// `picked` (ids), `panel` (her question beside it), `signs` (gives some decisions a sign, to see them). Everything else hangs on `window.bench`.
 
 import "../../src/theme/base.css";
 import "../../src/lumen/theme/palette";
@@ -12,6 +12,7 @@ import type { CanvasApi } from "../../src/lumen/canvas/Canvas";
 import type { Spot } from "../../src/lumen/canvas/types";
 import { LabMap } from "../../src/lumen/lab/map/LabMap";
 import type { Look } from "../../src/lumen/lab/map/look";
+import { sceneOf } from "../../src/lumen/lab/map/scene";
 import { marksOf } from "../../src/lumen/lab/model";
 import { big } from "./big";
 import { WORDS } from "./words";
@@ -32,6 +33,8 @@ const heard: unknown[] = [];
 const told = (what: string) => (ids: readonly string[]) => void heard.push([what, ids]);
 
 const asked = new URLSearchParams(location.search);
+/** `panel`: her question lies over the right side, as in the lab, and the line under the design below. */
+const insets = { top: 0, left: 0, bottom: 44, right: asked.has("panel") ? 392 : 0 };
 
 function Bench() {
   const [design, setDesign] = useState(asked.get("design") ?? "clinic");
@@ -64,12 +67,12 @@ function Bench() {
     const at = asked.get("at")?.split(",").map(Number);
     if (at && look && lab) requestAnimationFrame(() => api.current?.fly({ x: at[0]!, y: at[1]!, z: at[2]! }, { jump: true }));
   }, [look, lab]);
-  Object.assign(window, { bench: { heard, api: () => api.current, lab, look, places, picked, pick: (id: string | null) => setPicked(id ? [id] : []), design: setDesign, show: setName, light: setLight } });
+  Object.assign(window, { bench: { heard, scene: lab && reach ? sceneOf(lab, reach) : null, api: () => api.current, lab, look, places, picked, pick: (id: string | null) => setPicked(id ? [id] : []), design: setDesign, show: setName, light: setLight } });
   const all = Object.keys(looks).map(nameOf);
   return (
     <div data-lumen="" data-palette={PALETTE[light]} style={{ position: "fixed", inset: 0, background: "var(--lm-bg)" }}>
       {lab && reach && marks && look && (
-        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} face={face} turn={String(fonts)} label={lab.name} words={WORDS} onAdd={(area, name, at) => {
+        <LabMap key={`${design}:${look.id}`} lab={lab} reach={reach} marks={marks} again={again} ghosts={ghosts} look={look} insets={insets} face={face} turn={String(fonts)} label={lab.name} words={WORDS} onAdd={(area, name, at) => {
             const id = `new_${lab.points.length}`;
             setLab({ ...lab, points: [...lab.points, { id, area: area ?? lab.areas[0]!.id, name, text: "", state: "kept", origin: "person", at_rev: lab.rev }] });
             setPlaces((p) => new Map([...p, [id, at]]));
