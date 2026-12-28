@@ -11,10 +11,10 @@ import { type Device, type Form, isLit, roomOf, waitsForYou } from "./model";
 /** One sentence about all of them. `yours`: it is about something the person has to do. */
 export function headOf(all: readonly Device[]): { text: string; yours: boolean } {
   const first = all[0];
-  if (first?.standing === "asking") return { text: t(first.pending?.pair_back ? "pp.devices.say.asksBack" : "pp.devices.say.asks", { name: first.name }), yours: true };
-  if (first?.standing === "needs") return { text: t("pp.devices.say.needs", { name: first.name }), yours: true };
-  if (all.length < 2) return { text: t("pp.devices.say.alone"), yours: false };
-  return { text: t("pp.devices.say.here", { n: all.filter(isLit).length, all: all.length }), yours: false };
+  if (first?.standing === "asking") return { text: t(first.pending?.pair_back ? "devices.say.asksBack" : "devices.say.asks", { name: first.name }), yours: true };
+  if (first?.standing === "needs") return { text: t("devices.say.needs", { name: first.name }), yours: true };
+  if (all.length < 2) return { text: t("devices.say.alone"), yours: false };
+  return { text: t("devices.say.here", { n: all.filter(isLit).length, all: all.length }), yours: false };
 }
 
 /** So many more wait for the person after the first. */
@@ -24,48 +24,48 @@ export function lineOf(d: Device, now: number): string {
   const when = d.seen ? ago(d.seen, now) : null;
   switch (d.standing) {
     case "asking":
-      return t("pp.devices.is.asking");
+      return t("devices.is.asking");
     case "needs":
-      return t(d.peer && standingOf(d.peer) === "removed" ? "pp.devices.is.removed" : "pp.devices.is.keyless");
+      return t(d.peer && standingOf(d.peer) === "removed" ? "devices.is.removed" : "devices.is.keyless");
     case "self":
-      return t("pp.devices.is.self");
+      return t("devices.is.self");
     case "here":
-      return t(d.kind === "phone" ? "pp.devices.is.open" : "pp.devices.is.here");
+      return t(d.kind === "phone" ? "devices.is.open" : "devices.is.here");
     case "unknown":
-      return t("pp.devices.is.unknown");
+      return t("devices.is.unknown");
     case "asleep":
-      return when ? t("pp.devices.is.asleep", { when }) : t("pp.devices.is.never");
+      return when ? t("devices.is.asleep", { when }) : t("devices.is.never");
     case "away":
-      return when ? t(d.kind === "phone" ? "pp.devices.is.phone" : "pp.devices.is.away", { when }) : t("pp.devices.is.never");
+      return when ? t(d.kind === "phone" ? "devices.is.phone" : "devices.is.away", { when }) : t("devices.is.never");
   }
 }
 
 /** What to do about one that lost its way. */
-export const needsWords = (d: Device): string => t(d.peer && standingOf(d.peer) === "removed" ? "pp.devices.needs.removed" : "pp.devices.needs.keyless");
+export const needsWords = (d: Device): string => t(d.peer && standingOf(d.peer) === "removed" ? "devices.needs.removed" : "devices.needs.keyless");
 
 export function roomWords(d: Device): string {
   const room = roomOf(d);
-  if (room === null) return t("pp.devices.room.phone");
-  if (room !== "ok") return t(`pp.devices.room.${room}`);
-  return d.vitals && d.vitals.slots > 0 ? t("pp.devices.room.ok", { n: d.vitals.slots }) : t("pp.devices.room.some");
+  if (room === null) return t("devices.room.phone");
+  if (room !== "ok") return t(`devices.room.${room}`);
+  return d.vitals && d.vitals.slots > 0 ? t("devices.room.ok", { n: d.vitals.slots }) : t("devices.room.some");
 }
 
 export function shareWords(d: Device, now: number): string {
-  if (d.standing === "self") return t("pp.devices.share.self");
-  if (d.kind === "phone" || !d.peer) return t("pp.devices.share.phone");
-  if (!d.peer.grants.includes("memory")) return t("pp.devices.share.not");
+  if (d.standing === "self") return t("devices.share.self");
+  if (d.kind === "phone" || !d.peer) return t("devices.share.phone");
+  if (!d.peer.grants.includes("memory")) return t("devices.share.not");
   const words = memoryWords(d.peer, now);
-  if (!words) return t("pp.devices.share.soon");
+  if (!words) return t("devices.share.soon");
   return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }
 
 export function sinceWords(d: Device): string | null {
   const at = d.peer ? parseStamp(d.peer.created) : null;
-  return at ? t("pp.devices.since", { date: dateFormat({ day: "numeric", month: "long", year: "numeric" }).format(at) }) : null;
+  return at ? t("devices.since", { date: dateFormat({ day: "numeric", month: "long", year: "numeric" }).format(at) }) : null;
 }
 
 const STEPS = ["install_overlay", "overlay_login", "firewall_allow", "open_pairing"];
-export const stepWords = (tool: string): string => t((STEPS.includes(tool) ? `pp.devices.add.step.${tool}` : "pp.devices.add.step.other") as MessageKey);
+export const stepWords = (tool: string): string => t((STEPS.includes(tool) ? `devices.add.step.${tool}` : "devices.add.step.other") as MessageKey);
 
 /** The form a device of a kind is drawn as before it is there. */
 export const comesAs = (kind: "phone" | "pc"): Form => (kind === "phone" ? "phone" : "laptop");

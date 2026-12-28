@@ -356,7 +356,7 @@ export function LumenShell({ route: asked }: { route: LumenRouteT }) {
         {...(project ? { "data-palette": palette } : wears)}
         data-reply={reply}
         data-stage={stage}
-        data-home={home ?? (fresh ? "proto" : undefined)}
+        data-home={home ?? (fresh ? "proto" : owner?.ground ? "page" : undefined)}
         data-proto={fresh ? version : undefined}
         data-talking={talking ? "" : undefined}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype

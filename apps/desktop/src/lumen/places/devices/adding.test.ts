@@ -1,8 +1,9 @@
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card, TurnEvent } from "../../../lib/contract";
 import type { DevicesView, OverlayState } from "../../../lib/fleet";
 import { resetDevicesForTests } from "../../settings/devices/store";
-import { failedThere, farOf, setAddingDeps, useAdding } from "./adding";
+import { failedThere, farOf, setAddingDeps, useAdding, useStopped } from "./adding";
 
 const card = (id: string, tool: string) => ({ id, action: "setup_act", state: "waiting", args: { tool } }) as unknown as Card;
 const start = (simulated: boolean) => ({ type: "start", simulated }) as TurnEvent;
@@ -143,6 +144,44 @@ describe("a step that does not come about", () => {
     expect(failedThere(view({ phase: "failed", why: "Windows said no.", why_code: null }))).toEqual({ by: "her", words: "Windows said no." });
     expect(failedThere(view({ phase: "installing", why: null, why_code: null }))).toBeNull();
     expect(failedThere(view(null))).toBeNull();
+  });
+});
+
+describe("one that came to nothing, once the page is left", () => {
+  const view = (setup: unknown) => ({ setup }) as unknown as DevicesView;
+  const refused = { by: "refused", words: "no" };
+
+  it("is told until another one begins, and what the person ended is no failure", async () => {
+    setAddingDeps({ open: async () => Promise.reject(new Error("no")) });
+    await useAdding.getState().begin("phone");
+    useAdding.getState().end();
+    expect(renderHook(() => useStopped(view(null))).result.current).toEqual({ kind: "phone", failure: refused });
+    await useAdding.getState().begin("pc");
+    expect(useAdding.getState().left).toBeNull();
+    useAdding.getState().stuck();
+    useAdding.getState().end();
+    expect(renderHook(() => useStopped(view(null))).result.current).toBeNull();
+  });
+
+  it("goes on by hand at once, still knowing why, and without asking her", async () => {
+    setAddingDeps({ open: async () => Promise.reject(new Error("no")) });
+    await useAdding.getState().begin("phone");
+    useAdding.getState().end();
+    const open = vi.fn(async () => ({}));
+    setAddingDeps({ open });
+    useAdding.getState().byHandNow("phone");
+    expect(useAdding.getState()).toMatchObject({ kind: "phone", byHand: true, failed: refused, left: null });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("knows after a restart which device it was, and names none when nobody said", async () => {
+    turns = [[start(false), text("Sign.")]];
+    await useAdding.getState().begin("pc");
+    useAdding.getState().end();
+    const failed = view({ phase: "failed", why: "Windows said no.", why_code: null });
+    expect(renderHook(() => useStopped(failed)).result.current).toMatchObject({ kind: "pc", failure: { by: "her", words: "Windows said no." } });
+    localStorage.clear();
+    expect(renderHook(() => useStopped(failed)).result.current?.kind).toBeNull();
   });
 });
 

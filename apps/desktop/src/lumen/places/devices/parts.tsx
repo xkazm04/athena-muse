@@ -1,6 +1,5 @@
-// What the three versions of Devices share (ADR NEXT-sp): the page's state, the answer to a device that asks, a device
-// added with her in place, doing it by hand once that failed, and the facts and acts of one device. Each version lays
-// them out and pictures them its own way. The acts are those of Settings (settings/devices/store.ts).
+// The parts of Devices (ADR NEXT-sp): the page's state, the answer to a device that asks, a device added with her in
+// place, doing it by hand once that failed, and the facts and acts of one device. The acts are those of Settings (settings/devices/store.ts).
 
 // the code a phone scans looks as it does in Settings: dark on light, whatever the palette
 import "../../settings/devices/devices.css";
@@ -21,7 +20,7 @@ import { type Device, devicesOf, mayOf } from "./model";
 import { addressHere, needsWords, roomWords, shareWords, sinceWords, stepWords } from "./words";
 
 /** The shell's layer a whole view stands on: Escape closes it as it closes every other. */
-const LAYER = "pp-devices";
+const LAYER = "devices-page";
 /** Where the road between the devices is got by hand. */
 const TAILSCALE = "https://tailscale.com/download";
 
@@ -42,9 +41,13 @@ export interface Page {
   at: At | null;
   /** The device that is open. */
   open: Device | null;
-  show(at: At): void;
+  /** `how`: of one that came to nothing before, she tries again, or the person does it by hand. */
+  show(at: At, how?: "again" | "hand"): void;
   close(): void;
 }
+
+/** Where one of them stands on the line. */
+export const thingOf = (key: string): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>(".lm-dl-row [data-key]")].find((el) => el.dataset.key === key);
 
 function useWindow(): { w: number; h: number; grow: number } {
   const read = () => ({ w: window.innerWidth, h: window.innerHeight, grow: inLetters(1) });
@@ -71,14 +74,17 @@ export function usePage(): Page {
   const from = useRef<HTMLElement | null>(null);
   const on = useLayers((s) => s.focused === LAYER);
   useEffect(() => startDevices(), []);
-  useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("pp.devices.title")], title: t("pp.devices.title") }), []));
+  useStageHead(useMemo(() => ({ kicker: [t("brand.name"), t("devices.title")], title: t("devices.title") }), []));
 
-  const show = useCallback((next: At) => {
+  const show = useCallback((next: At, how?: "again" | "hand") => {
     const el = document.activeElement;
-    if (!useLayers.getState().focused) from.current = el instanceof HTMLElement ? el : null;
+    if (!useLayers.getState().focused) from.current = el instanceof HTMLElement && el !== document.body ? el : null;
     setAt(next);
     focusPanel(LAYER);
-    if (next.what === "add") void useAdding.getState().begin(next.kind);
+    if (next.what !== "add") return;
+    const adding = useAdding.getState();
+    if (how === "hand") adding.byHandNow(next.kind);
+    else void adding.begin(next.kind).then(() => (how === "again" && useAdding.getState().failed?.by === "her" ? useAdding.getState().again() : undefined));
   }, []);
   const close = useCallback(() => unfocus(), []);
 
@@ -87,8 +93,9 @@ export function usePage(): Page {
     if (on || !at) return;
     setAt(null);
     useAdding.getState().end();
-    const back = from.current;
-    requestAnimationFrame(() => (back?.isConnected ? back.focus({ preventScroll: true }) : undefined));
+    // what was pressed may be gone: then to the device itself
+    const key = at.what === "device" ? at.key : `add.${at.kind}`;
+    requestAnimationFrame(() => (from.current?.isConnected ? from.current : thingOf(key))?.focus({ preventScroll: true }));
   }, [on, at]);
   useEffect(
     () => () => {
@@ -123,11 +130,11 @@ export function Back({ onClick, children }: { onClick(): void; children?: ReactN
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
-    <button ref={ref} type="button" className="lm-ppd-back" onClick={onClick}>
+    <button ref={ref} type="button" className="lm-dl-back" onClick={onClick}>
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <path d="M10 3 5 8l5 5" />
       </svg>
-      {children ?? t("pp.devices.back")}
+      {children ?? t("devices.back")}
     </button>
   );
 }
@@ -135,10 +142,10 @@ export function Back({ onClick, children }: { onClick(): void; children?: ReactN
 /** What is shown is as old as the last read that came through. */
 export function Stale() {
   return (
-    <p className="lm-ppd-note">
-      {t("pp.devices.say.stale")}{" "}
-      <button type="button" className="lm-ppd-quiet" onClick={() => void useDevices.getState().load()}>
-        {t("pp.devices.again")}
+    <p className="lm-dl-note">
+      {t("devices.say.stale")}{" "}
+      <button type="button" className="lm-dl-quiet" onClick={() => void useDevices.getState().load()}>
+        {t("devices.again")}
       </button>
     </p>
   );
@@ -147,14 +154,14 @@ export function Stale() {
 /** Nothing was read yet, or it could not be. */
 export function Nothing({ page }: { page: Page }) {
   return (
-    <div className="lm-ppd-head" role={page.problem ? "alert" : undefined}>
-      <h2>{t(page.problem ? "pp.devices.say.refused" : "pp.devices.say.reading")}</h2>
+    <div className="lm-dl-head" role={page.problem ? "alert" : undefined}>
+      <h2>{t(page.problem ? "devices.say.refused" : "devices.say.reading")}</h2>
       {page.problem ? (
         <>
           <p>{page.problem}</p>
-          <div className="lm-ppd-deeds">
-            <button type="button" className="lm-ppd-deed" data-main="" onClick={() => void useDevices.getState().load()}>
-              {t("pp.devices.again")}
+          <div className="lm-dl-deeds">
+            <button type="button" className="lm-dl-deed" data-main="" onClick={() => void useDevices.getState().load()}>
+              {t("devices.again")}
             </button>
           </div>
         </>
@@ -185,32 +192,33 @@ export function Answer({ of }: { of: Device }) {
   // it is answered and gone: the keyboard goes to the first of the devices, unless something else took it
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const page = ref.current?.closest(".lm-pp");
+    const page = ref.current?.closest(".lm-devices");
     return () =>
       void requestAnimationFrame(() => {
-        if (document.activeElement === document.body && !page?.querySelector(".lm-ppd-adding")) page?.querySelector<HTMLElement>("li > button")?.focus({ preventScroll: true });
+        if (useDevices.getState().view?.pending.some((p) => p.pairing_id === id)) return;
+        if (document.activeElement === document.body && !page?.querySelector(".lm-dl-adding")) page?.querySelector<HTMLElement>("li > button")?.focus({ preventScroll: true });
       });
-  }, []);
+  }, [id]);
   return (
-    <div ref={ref} className="lm-ppd-answer">
-      <div className="lm-ppd-ticks" role="group" aria-label={t("pp.devices.ask.may")}>
+    <div ref={ref} className="lm-dl-answer">
+      <div className="lm-dl-ticks" role="group" aria-label={t("devices.ask.may")}>
         {asked.map((g) => (
           <button key={g} type="button" role="checkbox" aria-checked={!off.includes(g)} onClick={() => toggleGrant(id, g)}>
             <Mark on={!off.includes(g)} />
-            {t(`pp.devices.may.${g}`)}
+            {t(`devices.may.${g}`)}
           </button>
         ))}
       </div>
-      {row.replaces ? <p className="lm-ppd-note">{t("settings.devices.pending.replaces", { name: row.replaces.name })}</p> : null}
-      <div className="lm-ppd-deeds">
-        <button type="button" className="lm-ppd-deed" data-main="" disabled={busy || !armed || none} onClick={() => void answer(id, "approve")}>
-          {t(busy ? "pp.devices.ask.answering" : "pp.devices.ask.yes")}
+      {row.replaces ? <p className="lm-dl-note">{t("settings.devices.pending.replaces", { name: row.replaces.name })}</p> : null}
+      <div className="lm-dl-deeds">
+        <button type="button" className="lm-dl-deed" data-main="" disabled={busy || !armed || none} onClick={() => void answer(id, "approve")}>
+          {t(busy ? "devices.ask.answering" : "devices.ask.yes")}
         </button>
-        <button type="button" className="lm-ppd-deed" disabled={busy} onClick={() => void answer(id, "decline")}>
-          {t("pp.devices.ask.no")}
+        <button type="button" className="lm-dl-deed" disabled={busy} onClick={() => void answer(id, "decline")}>
+          {t("devices.ask.no")}
         </button>
       </div>
-      {none ? <p className="lm-ppd-note">{t("settings.devices.pending.none")}</p> : null}
+      {none ? <p className="lm-dl-note">{t("settings.devices.pending.none")}</p> : null}
       <Wrong words={error} />
     </div>
   );
@@ -218,7 +226,7 @@ export function Answer({ of }: { of: Device }) {
 
 function Mark({ on }: { on: boolean }) {
   return (
-    <svg className="lm-ppd-mark" data-on={on || undefined} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <svg className="lm-dl-mark" data-on={on || undefined} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
       <circle cx="10" cy="10" r="8.4" />
       <path d={on ? "M6 10.4 9 13.2 14 7.4" : "M6.6 10h6.8"} />
     </svg>
@@ -227,7 +235,7 @@ function Mark({ on }: { on: boolean }) {
 
 function Wrong({ words }: { words: string | null | undefined }) {
   return words ? (
-    <p className="lm-ppd-note" data-wrong="" role="alert">
+    <p className="lm-dl-note" data-wrong="" role="alert">
       {words}
     </p>
   ) : null;
@@ -240,23 +248,23 @@ export function Facts({ of, now }: { of: Device; now: number }) {
   const may = mayOf(of);
   if (of.standing === "asking")
     return (
-      <section className="lm-ppd-fact">
-        <h3>{t("pp.devices.ask.may")}</h3>
+      <section className="lm-dl-fact">
+        <h3>{t("devices.ask.may")}</h3>
         <Answer of={of} />
       </section>
     );
   return (
     <>
-      {of.standing === "needs" ? <p className="lm-ppd-fact lm-ppd-yours">{needsWords(of)}</p> : null}
+      {of.standing === "needs" ? <p className="lm-dl-fact lm-dl-yours">{needsWords(of)}</p> : null}
       {may ? (
-        <section className="lm-ppd-fact">
-          <h3>{t("pp.devices.may")}</h3>
-          <ul className="lm-ppd-may">
+        <section className="lm-dl-fact">
+          <h3>{t("devices.may")}</h3>
+          <ul className="lm-dl-may">
             {may.map(({ grant, may }) => (
               <li key={grant} data-on={may || undefined}>
                 <Mark on={may} />
-                <span className="lm-ppd-hear">{t(may ? "pp.devices.may.yes" : "pp.devices.may.no")} </span>
-                {t(`pp.devices.may.${grant}`)}
+                <span className="lm-dl-hear">{t(may ? "devices.may.yes" : "devices.may.no")} </span>
+                {t(`devices.may.${grant}`)}
               </li>
             ))}
           </ul>
@@ -264,12 +272,12 @@ export function Facts({ of, now }: { of: Device; now: number }) {
       ) : (
         <Reach />
       )}
-      <section className="lm-ppd-fact">
-        <h3>{t("pp.devices.room")}</h3>
+      <section className="lm-dl-fact">
+        <h3>{t("devices.room")}</h3>
         <p>{roomWords(of)}</p>
       </section>
-      <section className="lm-ppd-fact">
-        <h3>{t("pp.devices.share")}</h3>
+      <section className="lm-dl-fact">
+        <h3>{t("devices.share")}</h3>
         <p>{shareWords(of, now)}</p>
       </section>
     </>
@@ -282,11 +290,11 @@ function Reach() {
   const busy = useDevices((s) => !!s.busy.beacon);
   const error = useDevices((s) => s.errors.beacon);
   return (
-    <section className="lm-ppd-fact">
-      <h3>{t("pp.devices.reach")}</h3>
-      <p>{t(on ? "pp.devices.reach.on" : "pp.devices.reach.off")}</p>
-      <button type="button" className="lm-ppd-quiet" disabled={busy} onClick={() => void useDevices.getState().setBeacon(!on)}>
-        {t(on ? "pp.devices.reach.stop" : "pp.devices.reach.let")}
+    <section className="lm-dl-fact">
+      <h3>{t("devices.reach")}</h3>
+      <p>{t(on ? "devices.reach.on" : "devices.reach.off")}</p>
+      <button type="button" className="lm-dl-quiet" disabled={busy} onClick={() => void useDevices.getState().setBeacon(!on)}>
+        {t(on ? "devices.reach.stop" : "devices.reach.let")}
       </button>
       <Wrong words={error} />
     </section>
@@ -322,10 +330,10 @@ export function Acts({ of }: { of: Device }) {
   };
   const since = sinceWords(of);
   return (
-    <div className="lm-ppd-acts">
+    <div className="lm-dl-acts">
       {doing === "rename" ? (
         <form
-          className="lm-ppd-form"
+          className="lm-dl-form"
           onSubmit={(e) => void rename(e)}
           onKeyDown={(e) => {
             if (e.key !== "Escape") return;
@@ -334,56 +342,56 @@ export function Acts({ of }: { of: Device }) {
           }}
         >
           <label>
-            <span>{t("pp.devices.rename.label")}</span>
+            <span>{t("devices.rename.label")}</span>
             <input value={name} maxLength={60} autoFocus dir="auto" onChange={(e) => setName(e.target.value)} />
           </label>
-          <div className="lm-ppd-deeds">
-            <button type="submit" className="lm-ppd-deed" data-main="" disabled={busy || !name.trim()}>
-              {t("pp.devices.rename.save")}
+          <div className="lm-dl-deeds">
+            <button type="submit" className="lm-dl-deed" data-main="" disabled={busy || !name.trim()}>
+              {t("devices.rename.save")}
             </button>
-            <button type="button" className="lm-ppd-deed" onClick={() => setDoing(null)}>
-              {t("pp.devices.rename.cancel")}
+            <button type="button" className="lm-dl-deed" onClick={() => setDoing(null)}>
+              {t("devices.rename.cancel")}
             </button>
           </div>
         </form>
       ) : doing === "remove" ? (
         <>
-          <p className="lm-ppd-yours">{t("pp.devices.remove.ask", { name: of.name })}</p>
-          <div className="lm-ppd-deeds">
-            <button type="button" className="lm-ppd-deed" data-main="" disabled={busy} onClick={() => void useDevices.getState().revoke(of.key)}>
-              {t(busy ? "pp.devices.remove.doing" : "pp.devices.remove.yes")}
+          <p className="lm-dl-yours">{t("devices.remove.ask", { name: of.name })}</p>
+          <div className="lm-dl-deeds">
+            <button type="button" className="lm-dl-deed" data-main="" disabled={busy} onClick={() => void useDevices.getState().revoke(of.key)}>
+              {t(busy ? "devices.remove.doing" : "devices.remove.yes")}
             </button>
-            <button type="button" className="lm-ppd-deed" autoFocus onClick={() => setDoing(null)}>
-              {t("pp.devices.remove.no")}
+            <button type="button" className="lm-dl-deed" autoFocus onClick={() => setDoing(null)}>
+              {t("devices.remove.no")}
             </button>
           </div>
         </>
       ) : (
-        <div className="lm-ppd-deeds">
+        <div className="lm-dl-deeds">
           {self ? (
             <button
               ref={ask}
               type="button"
-              className="lm-ppd-deed"
+              className="lm-dl-deed"
               onClick={() => {
                 setName(of.name);
                 setDoing("rename");
               }}
             >
-              {t("pp.devices.rename")}
+              {t("devices.rename")}
             </button>
           ) : (
-            <button ref={ask} type="button" className="lm-ppd-deed" onClick={() => setDoing("remove")}>
-              {t("pp.devices.remove")}
+            <button ref={ask} type="button" className="lm-dl-deed" onClick={() => setDoing("remove")}>
+              {t("devices.remove")}
             </button>
           )}
-          <button type="button" className="lm-ppd-quiet" onClick={() => go({ view: "settings", item: "devices" })}>
-            {t("pp.devices.more")}
+          <button type="button" className="lm-dl-quiet" onClick={() => go({ view: "settings", item: "devices" })}>
+            {t("devices.more")}
           </button>
         </div>
       )}
       <Wrong words={error} />
-      {doing ? null : <p className="lm-ppd-note">{[since, self ? null : t("pp.devices.rename.there")].filter(Boolean).join(" · ")}</p>}
+      {doing ? null : <p className="lm-dl-note">{[since, self ? null : t("devices.rename.there")].filter(Boolean).join(" · ")}</p>}
     </div>
   );
 }
@@ -423,7 +431,7 @@ function Now({ children }: { children: ReactNode }) {
     if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
   });
   return (
-    <div ref={ref} className="lm-ppd-adding" tabIndex={-1}>
+    <div ref={ref} className="lm-dl-adding" tabIndex={-1}>
       {children}
     </div>
   );
@@ -463,17 +471,17 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
           return true;
         }
       : null,
-    talks ? t("pp.devices.add.answer") : null,
+    talks ? t("devices.add.answer") : null,
   );
 
   if (!kind) return null;
   if (way.done)
     return (
       <Now>
-        <p className="lm-ppd-says">{t("pp.devices.add.done", { name: way.done.name })}</p>
-        <div className="lm-ppd-deeds">
-          <button type="button" className="lm-ppd-deed" data-main="" autoFocus onClick={page.close}>
-            {t("pp.devices.add.good")}
+        <p className="lm-dl-says">{t("devices.add.done", { name: way.done.name })}</p>
+        <div className="lm-dl-deeds">
+          <button type="button" className="lm-dl-deed" data-main="" autoFocus onClick={page.close}>
+            {t("devices.add.good")}
           </button>
         </div>
       </Now>
@@ -481,7 +489,7 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   if (way.asks)
     return (
       <Now>
-        <p className="lm-ppd-says">{t(way.asks.pending?.pair_back ? "pp.devices.say.asksBack" : "pp.devices.say.asks", { name: way.asks.name })}</p>
+        <p className="lm-dl-says">{t(way.asks.pending?.pair_back ? "devices.say.asksBack" : "devices.say.asks", { name: way.asks.name })}</p>
         <Answer key={way.asks.key} of={way.asks} />
       </Now>
     );
@@ -489,16 +497,16 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   if (failed)
     return (
       <Now>
-        <p className="lm-ppd-says">{t("pp.devices.add.failed.title")}</p>
-        <p className="lm-ppd-why" role="alert">
+        <p className="lm-dl-says">{t("devices.add.failed.title")}</p>
+        <p className="lm-dl-why" role="alert">
           {failed.words}
         </p>
-        <div className="lm-ppd-deeds">
-          <button type="button" className="lm-ppd-deed" data-main="" onClick={() => void again()}>
-            {t("pp.devices.add.retry")}
+        <div className="lm-dl-deeds">
+          <button type="button" className="lm-dl-deed" data-main="" onClick={() => void again()}>
+            {t("devices.add.retry")}
           </button>
-          <button type="button" className="lm-ppd-deed" onClick={hand}>
-            {t("pp.devices.add.hand")}
+          <button type="button" className="lm-dl-deed" onClick={hand}>
+            {t("devices.add.hand")}
           </button>
         </div>
       </Now>
@@ -509,40 +517,40 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   const goes = !!step && underway === step.id && approved && !busy && step.tool !== "open_pairing";
   return (
     <Now>
-      <div ref={words} className="lm-ppd-talk" aria-live="polite">
+      <div ref={words} className="lm-dl-talk" aria-live="polite">
         {said.slice(0, -1).map((x, i) => (
           <p key={i} data-who={x.who} dir="auto">
-            <span className="lm-ppd-hear">{t(x.who === "you" ? "pp.devices.add.you" : "pp.devices.add.her")}: </span>
+            <span className="lm-dl-hear">{t(x.who === "you" ? "devices.add.you" : "devices.add.her")}: </span>
             {x.text.trim()}
           </p>
         ))}
-        <p className="lm-ppd-says" data-who={last?.who ?? "her"} dir="auto">
-          {last?.text.trim() || t("pp.devices.add.thinking")}
+        <p className="lm-dl-says" data-who={last?.who ?? "her"} dir="auto">
+          {last?.text.trim() || t("devices.add.thinking")}
         </p>
       </div>
       {live && !busy ? <Code page={page} kind={kind} /> : null}
       {step && !card && !busy && !(live && step.tool === "open_pairing") ? (
-        <button type="button" className="lm-ppd-step" onClick={() => openSheet(step.id)}>
-          <small>{t("pp.devices.add.step")}</small>
+        <button type="button" className="lm-dl-step" onClick={() => openSheet(step.id)}>
+          <small>{t("devices.add.step")}</small>
           <b>{stepWords(step.tool)}</b>
-          <span>{t("pp.devices.add.sign")}</span>
+          <span>{t("devices.add.sign")}</span>
         </button>
       ) : null}
-      {goes ? <p className="lm-ppd-note">{t("pp.devices.add.underway")}</p> : null}
+      {goes ? <p className="lm-dl-note">{t("devices.add.underway")}</p> : null}
       {card && card.state !== "approved" && !busy ? (
         <div>
-          <p className="lm-ppd-note">{t("pp.devices.add.declined")}</p>
-          <div className="lm-ppd-deeds">
-            <button type="button" className="lm-ppd-deed" onClick={() => void again()}>
-              {t("pp.devices.add.askAgain")}
+          <p className="lm-dl-note">{t("devices.add.declined")}</p>
+          <div className="lm-dl-deeds">
+            <button type="button" className="lm-dl-deed" onClick={() => void again()}>
+              {t("devices.add.askAgain")}
             </button>
           </div>
         </div>
       ) : null}
       <footer>
-        {onWindows() ? null : <p className="lm-ppd-note">{t("pp.devices.add.elsewhere")}</p>}
-        <button type="button" className="lm-ppd-quiet" onClick={stuck}>
-          {t("pp.devices.add.stuck")}
+        {onWindows() ? null : <p className="lm-dl-note">{t("devices.add.elsewhere")}</p>}
+        <button type="button" className="lm-dl-quiet" onClick={stuck}>
+          {t("devices.add.stuck")}
         </button>
       </footer>
     </Now>
@@ -553,11 +561,11 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
 export function Miles({ way }: { way: Way }) {
   const at = way.done ? 3 : way.asks ? 2 : way.far >= 0.5 ? 1 : 0;
   return (
-    <ol className="lm-ppd-miles" aria-label={t("pp.devices.add.miles")}>
+    <ol className="lm-dl-miles" aria-label={t("devices.add.miles")}>
       {MILES.map((m, i) => (
         <li key={m} data-at={i < at ? "was" : i === at ? "is" : "comes"} aria-current={i === at ? "step" : undefined}>
           <i aria-hidden="true" />
-          {t(`pp.devices.add.mile.${m}`)}
+          {t(`devices.add.mile.${m}`)}
         </li>
       ))}
     </ol>
@@ -578,33 +586,33 @@ function Code({ page, kind }: { page: Page; kind: DeviceKind }) {
   const mint = () => void useDevices.getState().openPairing(kind);
   if (!opened || left <= 0)
     return (
-      <div className="lm-ppd-code">
-        <p className="lm-ppd-note">{t(busy ? "pp.devices.code.making" : "pp.devices.code.over")}</p>
-        <button type="button" className="lm-ppd-deed" data-main="" disabled={busy} onClick={mint}>
-          {t("pp.devices.code.new")}
+      <div className="lm-dl-code">
+        <p className="lm-dl-note">{t(busy ? "devices.code.making" : "devices.code.over")}</p>
+        <button type="button" className="lm-dl-deed" data-main="" disabled={busy} onClick={mint}>
+          {t("devices.code.new")}
         </button>
         <Wrong words={error} />
       </div>
     );
   const address = addressHere(page.view);
   return (
-    <div className="lm-ppd-code">
+    <div className="lm-dl-code">
       {kind === "phone" && picture ? (
-        <span className="lm-ppd-qr">
+        <span className="lm-dl-qr">
           <QrSvg picture={picture} label={t("settings.devices.qr")} />
         </span>
       ) : null}
       <div>
-        <p>{t(kind === "pc" ? "pp.devices.code.type" : picture ? "pp.devices.code.scan" : "pp.devices.code.noRoad")}</p>
+        <p>{t(kind === "pc" ? "devices.code.type" : picture ? "devices.code.scan" : "devices.code.noRoad")}</p>
         {kind === "pc" ? <strong dir="ltr">{groupCode(opened.code)}</strong> : null}
         {kind === "pc" && address ? (
-          <p className="lm-ppd-note">
-            {t("pp.devices.code.address")} <bdi dir="ltr">{address}</bdi>
+          <p className="lm-dl-note">
+            {t("devices.code.address")} <bdi dir="ltr">{address}</bdi>
           </p>
         ) : null}
-        <span className="lm-ppd-left" role="timer">
+        <span className="lm-dl-left" role="timer">
           <i aria-hidden="true" style={{ inlineSize: `${Math.min(100, (left / WINDOW_MS) * 100).toFixed(1)}%` }} />
-          {t("pp.devices.code.left", { time: clockOf(left) })}
+          {t("devices.code.left", { time: clockOf(left) })}
         </span>
       </div>
     </div>
@@ -621,16 +629,16 @@ function Road({ page, kind }: { page: Page; kind: DeviceKind }) {
   const absent = page.view?.overlay.state === "absent";
   return (
     <>
-      <p className="lm-ppd-says">{t("pp.devices.hand.road")}</p>
-      <p className="lm-ppd-why">{t(absent ? (kind === "phone" ? "pp.devices.hand.road.phone" : "pp.devices.hand.road.pc") : "pp.devices.hand.road.signIn")}</p>
+      <p className="lm-dl-says">{t("devices.hand.road")}</p>
+      <p className="lm-dl-why">{t(absent ? (kind === "phone" ? "devices.hand.road.phone" : "devices.hand.road.pc") : "devices.hand.road.signIn")}</p>
       {absent ? (
-        <div className="lm-ppd-deeds">
-          <a className="lm-ppd-deed" data-main="" href={TAILSCALE} target="_blank" rel="noreferrer">
-            {t("pp.devices.hand.road.get")}
+        <div className="lm-dl-deeds">
+          <a className="lm-dl-deed" data-main="" href={TAILSCALE} target="_blank" rel="noreferrer">
+            {t("devices.hand.road.get")}
           </a>
         </div>
       ) : null}
-      <p className="lm-ppd-note">{t("pp.devices.hand.road.goes")}</p>
+      <p className="lm-dl-note">{t("devices.hand.road.goes")}</p>
     </>
   );
 }
@@ -649,16 +657,16 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
   }, [side, kind, road]);
   return (
     <Now>
-      {road ? <p className="lm-ppd-says">{t(side === null ? "pp.devices.hand.which" : kind === "phone" ? "pp.devices.add.phone" : "pp.devices.add.pc")}</p> : null}
+      {road ? <p className="lm-dl-says">{t(side === null ? "devices.hand.which" : kind === "phone" ? "devices.add.phone" : "devices.add.pc")}</p> : null}
       {!road ? (
         <Road page={page} kind={kind} />
       ) : side === null ? (
-        <div className="lm-ppd-deeds">
-          <button type="button" className="lm-ppd-deed" data-main="" onClick={() => setSide("this")}>
-            {t("pp.devices.hand.this")}
+        <div className="lm-dl-deeds">
+          <button type="button" className="lm-dl-deed" data-main="" onClick={() => setSide("this")}>
+            {t("devices.hand.this")}
           </button>
-          <button type="button" className="lm-ppd-deed" onClick={() => setSide("other")}>
-            {t("pp.devices.hand.other")}
+          <button type="button" className="lm-dl-deed" onClick={() => setSide("other")}>
+            {t("devices.hand.other")}
           </button>
         </div>
       ) : side === "this" ? (
@@ -667,8 +675,8 @@ function ByHand({ page, kind }: { page: Page; kind: DeviceKind }) {
         <Join page={page} />
       )}
       <footer>
-        <button type="button" className="lm-ppd-quiet" onClick={() => void again()}>
-          {t("pp.devices.add.retry")}
+        <button type="button" className="lm-dl-quiet" onClick={() => void again()}>
+          {t("devices.add.retry")}
         </button>
       </footer>
     </Now>
@@ -687,35 +695,35 @@ function Join({ page }: { page: Page }) {
     if (address.trim() && code.trim()) void useDevices.getState().join(address, code);
   };
   return (
-    <form className="lm-ppd-form" onSubmit={ask}>
+    <form className="lm-dl-form" onSubmit={ask}>
       {rows.length ? (
-        <div className="lm-ppd-deeds" role="group" aria-label={t("settings.devices.join.picksLabel")}>
+        <div className="lm-dl-deeds" role="group" aria-label={t("settings.devices.join.picksLabel")}>
           {rows.map((r) => (
-            <button key={r.ip} type="button" className="lm-ppd-deed" aria-pressed={address === r.ip} onClick={() => setAddress(r.ip)}>
+            <button key={r.ip} type="button" className="lm-dl-deed" aria-pressed={address === r.ip} onClick={() => setAddress(r.ip)}>
               <bdi>{r.name}</bdi>
             </button>
           ))}
         </div>
       ) : null}
       <label>
-        <span>{t("pp.devices.hand.address")}</span>
+        <span>{t("devices.hand.address")}</span>
         <input dir="ltr" value={address} autoComplete="off" spellCheck={false} onChange={(e) => setAddress(e.target.value)} />
       </label>
       <label>
-        <span>{t("pp.devices.hand.code")}</span>
-        <input dir="ltr" className="lm-ppd-codebox" value={code} maxLength={9} autoComplete="off" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+        <span>{t("devices.hand.code")}</span>
+        <input dir="ltr" className="lm-dl-codebox" value={code} maxLength={9} autoComplete="off" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase())} />
       </label>
-      <div className="lm-ppd-deeds">
-        <button type="submit" className="lm-ppd-deed" data-main="" disabled={busy || !address.trim() || !code.trim()}>
-          {t("pp.devices.hand.ask")}
+      <div className="lm-dl-deeds">
+        <button type="submit" className="lm-dl-deed" data-main="" disabled={busy || !address.trim() || !code.trim()}>
+          {t("devices.hand.ask")}
         </button>
       </div>
       {page.view?.joining.map((j) => (
-        <p key={j.join_id} className="lm-ppd-note">
-          {t("pp.devices.hand.asked", { name: j.name || j.address, state: joinWords(j.state) })}
+        <p key={j.join_id} className="lm-dl-note">
+          {t("devices.hand.asked", { name: j.name || j.address, state: joinWords(j.state) })}
         </p>
       ))}
-      <p className="lm-ppd-note">{t("pp.devices.hand.next")}</p>
+      <p className="lm-dl-note">{t("devices.hand.next")}</p>
       <Wrong words={error} />
     </form>
   );

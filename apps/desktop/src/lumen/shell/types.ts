@@ -232,6 +232,8 @@ export interface StageOwner {
   Component: ComponentType<StageProps>;
   /** Draws the whole stage (the setup, a build-up): the shell draws no head and no panel grid. */
   whole?: boolean;
+  /** Drawn on Home's ground: its sizes and its bar hold there, and nothing drifts behind the page (home/home.css). */
+  ground?: "home";
   /** Its own steps for the stepper, in place of Build-up, Use and Develop (the setup's). */
   steps?: (props: StageProps) => readonly StageStep[];
   /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */

@@ -8,7 +8,6 @@ import { KINDS, type New, type ProtoPage, useProto } from "./kind";
 const NEW: Record<ProtoPage, Record<New, LazyExoticComponent<ComponentType<StageProps>>>> = {
   projects: { one: lazy(() => import("./projects/One")), two: lazy(() => import("./projects/Two")), three: lazy(() => import("./projects/Three")) },
   book: { one: lazy(() => import("./book/One")), two: lazy(() => import("./book/Two")), three: lazy(() => import("./book/Three")) },
-  devices: { one: lazy(() => import("./devices/One")), two: lazy(() => import("./devices/Two")), three: lazy(() => import("./devices/Three")) },
   monitoring: { one: lazy(() => import("./monitoring/One")), two: lazy(() => import("./monitoring/Two")), three: lazy(() => import("./monitoring/Three")) },
   settings: { one: lazy(() => import("./settings/One")), two: lazy(() => import("./settings/Two")), three: lazy(() => import("./settings/Three")) },
 };
