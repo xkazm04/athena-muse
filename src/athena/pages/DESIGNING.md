@@ -106,7 +106,9 @@ What leaves carries the project's name into a kitchen or a pocket, and somebody 
 
 ## 8. What never bends
 
-- **True.** Every figure comes from what Athena gives you or is worked out from the records by your code; you never type one.
+- **True.** Every figure on the page is one the person signed, and `athena.figure` gives it to you with its sentence. **Your code adds up
+  nothing**: no sum, no difference, no count of records, no days until. A page that added by itself once left out the rent. When a figure you need is not there, do without
+  it, and name it with `athena.ask`. What you measure to draw (how wide a bar is, which column a day stands in) is drawing, and no word or number of it is shown.
   What was drafted looks drafted until the person confirms it. What is not known is said, never shown as 0.
 - **Never kinder than you are.** "Enough", "safe" or "on time" stands only with its limit in the same sentence.
 - **Theirs.** What they change stands at once and can be taken back. Nothing typed is lost by a press somewhere else.

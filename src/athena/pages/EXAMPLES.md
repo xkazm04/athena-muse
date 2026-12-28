@@ -13,6 +13,7 @@ the whole window: bright where she stands today, warm where the concert is. **Wh
 stem; what may still move hangs from it on a thread.** Nobody has to be told which is which. Who sings what, the money and
 the programme are kept back: no day of the walk needed them here.
 
+- "The concert is in 9 days" is a figure with a sentence, and the frame gives it. The code measures days only to know in which column a thing stands.
 - There is no box around the picture. The line itself holds everything, and the ground around it is the room.
 - Three sizes: the sentence, the names, the days. The sentence and the button share one edge.
 - The light falls in one place, on the concert. Only the thing nobody has is in `--bad`. The rest is ink.
@@ -63,7 +64,7 @@ athena.views({
       el("header", { class: "top" },
         el("h1", first ? `${first.name}: nobody has it yet.` : "Everything has somebody."),
         first && el("button", { "data-main": true, "data-opens": `step:${first.key}` }, "Give it to somebody"),
-        el("p", `The concert is in ${n - 1} days.`)),
+        el("p", athena.figure("days_left").in_words)),
       el("section", { class: "days", style: { "--n": n } }, el("i", { class: "glow" }), el("i", { class: "line" }), Array.from({ length: n }, (_, i) => {
         const d = iso(new Date(+day(athena.today) + i * 864e5)), col = { gridColumn: i + 1 }, mine = all.filter((s) => s.day === d);
         const next = iso(new Date(+day(d) + 864e5)), wide = i < n - 1 && !all.some((s) => !s.fixed && s.day === next);   // a free day beside it: more room
@@ -140,10 +141,10 @@ athena.views({
       el("section", { class: "stages" }, all.map((s) => el("button", { "data-opens": `stage:${s.key}`, "data-state": s.state }, el("div", s.state === "now" ? el("h2", s.name) : s.name, s.state !== "over" && s.note && el("p", s.note)), el("time", s.state === "over" ? "done" : `until ${said(s.to_day)}`)))));
   },
   stage(key) {
-    const s = athena.get("stage", key), marks = athena.list("socket", (m) => m.stage === key), open = marks.filter((m) => !m.decided).length, ready = athena.list("ready", (r) => r.stage === key), left = ready.filter((r) => !r.done).length;
+    const s = athena.get("stage", key), marks = athena.list("socket", (m) => m.stage === key), ready = athena.list("ready", (r) => r.stage === key);
     const add = (e) => { e.preventDefault(); const text = e.target.elements.what.value.trim(); if (text) athena.put("ready", `own-${Date.now()}`, { stage: key, text, done: false }); };
     return s && el("section", { class: "stage", "data-opened": true },
-      el("h1", open ? `${open === 1 ? "One socket has" : `${open} sockets have`} no place yet.` : left ? `${s.name}: ${left === 1 ? "one thing" : `${left} things`} to get ready.` : `${s.name}: nothing waits for you.`),
+      el("h1", athena.figure(marks.some((m) => !m.decided) ? "sockets_open" : "to_get_ready", key).in_words ?? s.name),
       marks.length > 0 && el("div", { class: "wall" }, el("p", "Worktop, 90 cm"), marks.map((m) => el("button", { class: "mark", "data-bare": true, "aria-pressed": String(!!m.decided), style: { insetInlineStart: `${m.across / 3.6}%`, insetBlockEnd: `${m.up / 2.5}%` }, onclick: () => athena.put("socket", m.key, { decided: !m.decided }) }, el("i"), el("span", m.name, el("span", m.decided ? `${m.up} cm up` : `${m.up} cm up?`))))),
       el("div", { class: "ready" }, el("h2", "To get ready"), ready.map((r) => el("label", el("input", { type: "checkbox", checked: !!r.done, onchange: () => athena.put("ready", r.key, { done: !r.done }) }), el("span", r.text))),
         el("details", { id: "add" }, el("summary", "Add something"), el("form", { onsubmit: add }, el("input", { name: "what", "aria-label": "What has to be ready" }), el("button", "Add")))));

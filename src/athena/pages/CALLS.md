@@ -17,6 +17,10 @@ athena.list("visit", r => ...)     // records: { kind, key, ...fields, from, day
 athena.get("visit", key)           // one, or null
 athena.put("visit", key, { who })  // the person's act: adds or changes, at once. athena.put([[kind, key, fields], ...]) for several with one undo
 athena.remove("visit", key)
+athena.figure("open_nights")       // { value, in_words, says, missing, assumed, why }: worked out by the rule they signed. in_words is its sentence now, or is not there;
+                                   // value is undefined while something is not known: then say so. A figure for each of several: athena.figure("room", key)
+athena.shown("this_week")          // the records on a signed list, in its order (of a list of days: the days)
+athena.figures, athena.lists       // which there are, with their labels
 athena.ask("words", "about what")  // puts a question to Athena, in her own box
 athena.project, athena.person, athena.sentence, athena.answers, athena.today /* "2027-01-11" */, athena.language, athena.kinds
 ```
@@ -27,6 +31,8 @@ athena.project, athena.person, athena.sentence, athena.answers, athena.today /* 
   place when a record changes: it is seen going there.
 - **Only the kinds in `athena.kinds` exist.** Asking for another breaks the page. What an act has to remember goes into a field of a record that is there;
   a new field may be written, a new kind not. A kind can have no records at all: the page still stands and says what comes first.
+- **A number that is shown comes from `athena.figure`** or is a field of a record. A `.length`, a `reduce`, a `+` or a `-` whose result is read by somebody is a fault, and so is "in 9 days" that
+  you counted. "Who comes today" is `athena.shown`, never a filter of your own, or the page and the paper say two things.
 - After `put` the view is drawn again from the records. Keep no copy of them outside your functions.
 - A field that is typed into writes on `change`. Give it an `id`. Fields that belong together stand in a `<form>` and are written by its `onsubmit`; what is
   typed and not yet given is kept by the frame, also through another view.
