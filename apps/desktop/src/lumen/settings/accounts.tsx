@@ -19,7 +19,7 @@ export const useConnections = createRead(async () => {
   return Array.isArray(list) ? list : [];
 });
 
-const NAME: Record<ConnectorKind, MessageKey> = {
+export const NAME: Record<ConnectorKind, MessageKey> = {
   gmail: "settings.accounts.gmail",
   notion: "settings.accounts.notion",
   outlook: "settings.accounts.outlook",
@@ -33,7 +33,7 @@ const HOW: Record<ConnectorKind, MessageKey> = {
   slack: "settings.accounts.how.slack",
   whatsapp: "settings.accounts.how.whatsapp",
 };
-const STATUS: Record<Connection["status"], [MessageKey, "good" | "warn" | undefined]> = {
+export const STATUS: Record<Connection["status"], [MessageKey, "good" | "warn" | undefined]> = {
   connected: ["settings.accounts.connected", "good"],
   needs_sign_in: ["settings.accounts.needsSignIn", "warn"],
   disconnected: ["settings.accounts.disconnected", undefined],
@@ -124,7 +124,7 @@ function AccountsDetail() {
   );
 }
 
-function AccountRow({ c }: { c: Connection }) {
+export function AccountRow({ c }: { c: Connection }) {
   const writes = useWrites();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);

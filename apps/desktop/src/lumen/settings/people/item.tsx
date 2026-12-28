@@ -157,7 +157,7 @@ function sizeWords(bytes: number): string {
 }
 
 /** This computer is still in it: neither left nor removed. */
-const inIt = (s: SharedProject) => s.state !== "left" && s.state !== "removed";
+export const inIt = (s: SharedProject) => s.state !== "left" && s.state !== "removed";
 
 const admitCards = (waiting: readonly Card[]) => waiting.filter((c) => c.action === "people_admit");
 

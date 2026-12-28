@@ -52,7 +52,7 @@ const RATE_MIN = 80;
 const RATE_MAX = 120;
 
 /** A side in words: what it is, and where it stands. */
-function sideLine(side: VoiceDirection, s: VoiceSide): string {
+export function sideLine(side: VoiceDirection, s: VoiceSide): string {
   const what = t(ENGINE[side][s.engine][0]);
   if (s.engine === "off") return what;
   return `${what} · ${t(STATE[s.state][0])}`;
@@ -112,10 +112,19 @@ function VoiceDetail() {
   if (!v) return null;
   return (
     <>
-      <SideSection side="speak" status={v} />
-      {v.speak.engine !== "off" ? <Speaking status={v} /> : null}
-      <SideSection side="hear" status={v} />
-      {v.hear.engine !== "off" ? <Hearing /> : null}
+      <VoiceSide side="speak" status={v} />
+      <VoiceSide side="hear" status={v} />
+    </>
+  );
+}
+
+/** One side of the voice, with what belongs to it while it is on. */
+export function VoiceSide({ side, status }: { side: VoiceDirection; status: VoiceStatus }) {
+  const more = status[side].engine === "off" ? null : side === "speak" ? <Speaking status={status} /> : <Hearing />;
+  return (
+    <>
+      <SideSection side={side} status={status} />
+      {more}
     </>
   );
 }

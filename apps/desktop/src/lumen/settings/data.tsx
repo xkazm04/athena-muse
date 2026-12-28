@@ -49,40 +49,53 @@ export function useDataItem(): ItemDef {
 }
 
 function DataDetail() {
-  const view = useMain((s) => s.settings);
-  const spaces = useMain((s) => s.spaces);
-  const { list, box, foot } = useFound(spaces);
-  if (!view) return null;
+  if (!useMain((s) => s.settings)) return null;
   return (
     <>
-      <Section title={t("settings.data.where")} hint={t("settings.data.where.hint")}>
-        {view.data_dir ? <code className="lm-st-code">{view.data_dir}</code> : <p className="lm-st-hint">{t("settings.data.noFolder")}</p>}
-      </Section>
+      <Folder />
       <Export />
       <Retention />
       <ProjectsMax />
-      <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
-        <ErasedLeft />
-        {box}
-        {spaces.length ? (
-          <>
-            <ul className="lm-st-list">
-              {list.map((s) => (
-                <EraseRow key={s.id} space={s} />
-              ))}
-            </ul>
-            {foot}
-          </>
-        ) : (
-          <p className="lm-st-hint">{t("settings.data.noProjects")}</p>
-        )}
-        <p className="lm-st-hint">{t("settings.data.eraseAll")}</p>
-      </Section>
+      <Erase />
     </>
   );
 }
 
-function Export() {
+export function Folder() {
+  const view = useMain((s) => s.settings);
+  if (!view) return null;
+  return (
+    <Section title={t("settings.data.where")} hint={t("settings.data.where.hint")}>
+      {view.data_dir ? <code className="lm-st-code">{view.data_dir}</code> : <p className="lm-st-hint">{t("settings.data.noFolder")}</p>}
+    </Section>
+  );
+}
+
+export function Erase() {
+  const spaces = useMain((s) => s.spaces);
+  const { list, box, foot } = useFound(spaces);
+  return (
+    <Section title={t("settings.data.erase")} hint={t("settings.data.erase.hint")}>
+      <ErasedLeft />
+      {box}
+      {spaces.length ? (
+        <>
+          <ul className="lm-st-list">
+            {list.map((s) => (
+              <EraseRow key={s.id} space={s} />
+            ))}
+          </ul>
+          {foot}
+        </>
+      ) : (
+        <p className="lm-st-hint">{t("settings.data.noProjects")}</p>
+      )}
+      <p className="lm-st-hint">{t("settings.data.eraseAll")}</p>
+    </Section>
+  );
+}
+
+export function Export() {
   const writes = useWrites();
   const [done, setDone] = useState<ExportBundle["manifest"] | null>(null);
   const take = () =>
@@ -123,7 +136,7 @@ function Export() {
   );
 }
 
-function Retention() {
+export function Retention() {
   const view = useMain((s) => s.settings);
   const putSettings = useMain((s) => s.putSettings);
   const writes = useWrites();
