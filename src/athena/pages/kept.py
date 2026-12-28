@@ -51,6 +51,11 @@ def html() -> str:
     return _text("exam.html")
 
 
+def drawings() -> dict[str, str]:
+    """It has none: where its scene would be stands the project's name over a line of light."""
+    return {}
+
+
 def version() -> PageVersion:
     from hashlib import sha256
 

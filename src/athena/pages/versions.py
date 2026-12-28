@@ -32,6 +32,12 @@ def html(daemon: Daemon, space_id: str, n: int) -> str:
     return kept.html()
 
 
+def drawings(daemon: Daemon, space_id: str, n: int) -> dict[str, str]:
+    """The drawings that go with version `n`: name -> `(p) => {...}`. Every version keeps those of the one
+    before it; they change only when the person asks (W1.3)."""
+    return kept.drawings()
+
+
 def use(daemon: Daemon, space_id: str, n: int) -> PageView:
     """Shows version `n`; an older one comes back as the next number, and no record changes (W1.3)."""
     return kept.view(space_id)

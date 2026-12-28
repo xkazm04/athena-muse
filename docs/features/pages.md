@@ -17,6 +17,8 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   Escape, the focus, what was scrolled and typed, and the movement. `Frame` tells the window where the page stands (`onView`) and opens a view or
   goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print keeps the
   sheet as a file: the app does not print by itself.
+- **The shell** (`bridge.js`, `shell.css`, `pen.js`; ADR 0177): the line of places over every view, a plain view of any record, the writing line
+  at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it.
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.
@@ -53,6 +55,7 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 - `node --test tests/pages/levels.test.mjs`: the levels, with real presses and keys. The three small pages of `pieces.mjs` and one more also
   stand among the clean pages of the checks.
+- `node --test tests/pages/shell.test.mjs`: places, a record by itself, the writing line, the drawings, a list's own sentence.
 - `node --test tests/pages/checks.test.mjs`: a page that is all right, and one planted fault for each check. For a page of your own:
   `check(w, "look" | "use")` in `scripts/frame_stage.mjs`. How long it takes is measured only with `ATHENA_TIMED=1` and nothing beside it.
 

@@ -2797,6 +2797,12 @@
     "en": "Nobody has said it yet.",
     "slots": []
   },
+  "own.why.untold_of": {
+    "en": "{what}: nobody has said it yet.",
+    "slots": [
+      "what"
+    ]
+  },
   "partner.focus.closed": {
     "en": "That project is closed to this conversation.",
     "slots": []

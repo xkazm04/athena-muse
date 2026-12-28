@@ -801,6 +801,7 @@ export const codes = {
   "codes.own.holds.kind": { one: "{n} of “{name}” is still kept, so it stays.", other: "{n} of “{name}” are still kept, so it stays." },
   "codes.own.holds.value": "“{name}” still holds something, so it stays.",
   "codes.own.why.untold": "Nobody has said it yet.",
+  "codes.own.why.untold_of": "{what}: nobody has said it yet.",
   "codes.own.why.none": "There is none yet.",
   "codes.own.why.nothing": "Nothing of it is known yet.",
   "codes.own.why.part": "A part of it is not known yet.",

@@ -39,6 +39,7 @@ export async function startPage({ data = throwaway(), origin, port = 0, ways = f
   const lay = (page) => {
     writeFileSync(join(data, "page", "case.json"), JSON.stringify(page.case));
     writeFileSync(join(data, "page", "page.html"), page.html);
+    writeFileSync(join(data, "page", "drawings.json"), JSON.stringify(page.drawings ?? {}));
   };
   return { url, token, space, data, child, ask, lay, ticket: async (body = {}) => (await ask(`/spaces/${space}/page/show`, { look: "dark", ...body })).ticket };
 }
