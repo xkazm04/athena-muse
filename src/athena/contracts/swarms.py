@@ -183,6 +183,8 @@ class Helper(TypedDict):
     device: str
     name: str
     agreed: bool
+    reason: NotRequired[str]  # why it cannot be agreed to: its pairing is without `work`
+    reason_code: NotRequired[Phrase]
 
 
 class Helping(TypedDict):
@@ -191,6 +193,8 @@ class Helping(TypedDict):
 
     helpers: list[Helper]
     workers: int
+    reason: NotRequired[str]  # why this computer would take no work on it now, whoever is agreed
+    reason_code: NotRequired[Phrase]
 
 
 class HelpingBody(TypedDict):

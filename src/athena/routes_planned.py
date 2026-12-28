@@ -40,7 +40,6 @@ PLANNED: dict[str, Planned] = {
     "swarm_sign": Planned(("POST",), "swarm", "signing a swarm's plan"),
     "swarm_stop": Planned(("POST",), "swarm", "stopping a swarm"),
     "swarm_answer": Planned(("POST",), "swarm", "answering a swarm's question"),
-    "space_helping": Planned(("GET", "POST"), "swarm devices", "working for a paired computer"),
     # a page of her own (wave 1)
     "space_page": _kept("W1.3", "the page as it stands", "GET"),
     "space_page_write": _kept("W1.3", "writing the page"),

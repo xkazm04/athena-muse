@@ -40,6 +40,8 @@ from athena.spend import Spend
 from athena.standing import trust as standing_trust
 from athena.standing.awake import Keeper
 from athena.store import Store
+from athena.swarm.away import Away
+from athena.swarm.helping import Help
 from athena.twins.store import Twins
 from athena.usage.part import Usage
 from athena.voice.part import Voice
@@ -81,6 +83,8 @@ class Daemon:
     intake: ReadingDesk = field(default_factory=ReadingDesk)  # files being read (ADR 0139)
     lab: Desk = field(default_factory=Desk)  # what she is on in each lab now (ADR 0101)
     friends: Friends = field(default_factory=Friends)  # whose Athenas are there now (ADR 0118)
+    helping: Help = field(default_factory=Help)  # work done here for a paired computer (ADR NEXT-sw-b)
+    away: Away = field(default_factory=Away)  # work given to a paired computer, being followed
 
     @classmethod
     def open(
@@ -144,6 +148,7 @@ class Daemon:
 
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
+        daemon.helping.bind(daemon)
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
@@ -153,6 +158,7 @@ class Daemon:
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         leftovers.sweep(data_dir, store)  # ADR NEXT-ag: what an erase could not remove is tried again
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
+        daemon.helping.start()  # work for a paired computer that the app closed on is ended
         first.recover(daemon)  # the goals of an onboarding the app closed on are drafted again
         daemon.awake.start(daemon)  # follows the setting from now on; nothing is held before a yes
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges

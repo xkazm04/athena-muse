@@ -6,7 +6,8 @@ surface: ``<peer root>/audit.jsonl``, one JSON object per line, appended and fsy
 
 **The acts.** ``approve``, ``decline``, ``claim``, ``claim_spent``, ``revoke``, ``lapse`` and
 ``refusal`` (a wrong code, nonce or claim secret, a second device on a taken window, or a stranger
-without a token). Each row carries ``at``, ``act`` and the fields that act has: a pairing id or peer
+without a token); ``work_agreed`` and ``work``, for what this computer does for a paired one.
+Each row carries ``at``, ``act`` and the fields that act has: a pairing id or peer
 id, the peer's address, the device kind, the cause. **Never a secret**: no token, nonce, code or
 claim secret is ever an argument to :meth:`AuditLog.record`; an id a caller *presented* is kept
 only when it has the shape of a ``pair_`` id, so a stranger cannot get free text into the file.
