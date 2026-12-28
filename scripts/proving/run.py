@@ -6,8 +6,9 @@
     uv run --no-sync python scripts/proving/run.py --name one --mark     the 48 papers, one at a time
 
 Without `--yes-real` a run with a real engine says what it would ask and stops. Both plans' own meters are
-read before and after each six people, and the run stops at `--stop-at` percent of a five-hour window. The
-same line again goes on from what is written down; it may be ended at any moment."""
+read before and after each six people, and the run stops at `--stop-at` percent of a five-hour window or at
+`--stop-week` percent of a week. The same line again goes on from what is written down; it may be ended at
+any moment."""
 
 from __future__ import annotations
 
@@ -39,7 +40,9 @@ RUNS = ROOT / "runs" / "proving"
 BATCH = 6
 SIDE = 4
 STOP_AT = 40.0
+STOP_WEEK = 85.0
 FIVE_HOURS = 5 * 3600
+WEEK = 7 * 86_400
 #: What one call takes and costs at list price: assumed, from the figures in docs/features/proving.md.
 EACH = {"her": (11.0, 0.058), "chat": (12.0, 0.03), "judge": (30.0, 0.0)}
 #: Calls for one person. A scripted run counts 7 of hers; with a model she reads each answer again and
@@ -115,7 +118,7 @@ class Window:
 
 def read_meters(stage: Stage) -> Row:
     argv = [python(stage.app), "-X", "utf8", str(HERE / "launch.py"), "meter", "--app", str(stage.app)]
-    done = subprocess.run(argv, capture_output=True, env=environment(stage), timeout=120)
+    done = subprocess.run(argv, capture_output=True, env=environment(stage), timeout=400)
     try:
         found: Row = json.loads(done.stdout)
         return found
@@ -123,18 +126,82 @@ def read_meters(stage: Stage) -> Row:
         return {"error": done.stderr.decode("utf-8", "replace")[-200:]}
 
 
-def over(meters: Row, plans: list[str], stop_at: float) -> str | None:
-    """Why the run stops here: a five-hour window is used so far, or nobody can say how far."""
+def over(meters: Row, plans: list[str], stop_at: float, stop_week: float = STOP_WEEK) -> str | None:
+    """Why the run stops here: a window is used so far, or nobody can say how far. A plan names its five
+    hours only while one runs; its week says that it was read."""
     for plan in plans:
         windows = {k: w for k, w in meters.get(plan, {}).items() if isinstance(w, dict)}
-        five = [w["used_pct"] for w in windows.values() if w["length_s"] == FIVE_HOURS]
-        if not five:
+        five, week = (
+            [w["used_pct"] for w in windows.values() if w["length_s"] == length]
+            for length in (FIVE_HOURS, WEEK)
+        )
+        if not five and not week:
             return f"how much of the {plan} plan is used could not be read"
-        if max(five) >= stop_at:
-            return (
-                f"{max(five):.0f} % of the {plan} plan's five hours is used; the stop is at {stop_at:.0f} %"
-            )
+        for used, of, line in ((five, "five hours", stop_at), (week, "week", stop_week)):
+            if used and max(used) >= line:
+                return f"{max(used):.0f} % of the {plan} plan's {of} is used; the stop is at {line:.0f} %"
     return None
+
+
+class Meters:
+    """Both plans' meters, read and written down before and after each few people; over the line it stops."""
+
+    def __init__(self, stage: Stage, folder: Path, args: argparse.Namespace) -> None:
+        self.stage, self.folder, self.args = stage, folder, args
+        self.plans = [] if stage.simulated else plans_of(args.engine, args.judge)
+
+    def __call__(self, when: str) -> None:
+        if not self.plans:
+            return
+        found = read_meters(self.stage)
+        record.add(self.folder / "meters.jsonl", {"when": when, "at": time.time(), **found})
+        if (
+            not self.args.no_meter
+            and (why := over(found, self.plans, self.args.stop_at, self.args.stop_week)) is not None
+        ):
+            raise Stopped(why)
+
+
+def in_batches(
+    cast: list[people.Card],
+    left: Callable[[people.Card], bool],
+    one: Callable[[people.Card], None],
+    meter: Meters,
+) -> None:
+    """Six people at a time, four of them side by side, and the meters around each six."""
+    for i in range(0, len(cast), BATCH):
+        six = cast[i : i + BATCH]
+        if not any(left(raw) for raw in six):
+            continue
+        meter(f"before {six[0]['id']}")
+        with ThreadPoolExecutor(SIDE) as pool:
+            for job in [pool.submit(one, raw) for raw in six]:
+                job.result()
+        meter(f"after {six[-1]['id']}")
+
+
+def head_of(app: Path) -> str:
+    """The commit under test, and whether its code was changed since."""
+    git = partial(subprocess.run, cwd=app, capture_output=True, text=True)
+    head = str(git(["git", "rev-parse", "HEAD"]).stdout).strip()
+    if git(["git", "status", "--porcelain", "--", "src", "apps/desktop/src"]).stdout.strip():
+        head += " with changes"
+    return head
+
+
+def about_of(args: argparse.Namespace, cast: list[people.Card], instrument: str) -> Row:
+    return {
+        "instrument": instrument,
+        "app": head_of(args.app.resolve()),
+        "engine": args.engine,
+        "model": args.model,
+        "judge": args.judge,
+        "judge_model": args.judge_model,
+        "seed": args.seed,
+        "people": [c["id"] for c in cast],
+        "simulated": args.engine == "scripted",
+        "today": date.today().isoformat(),
+    }
 
 
 def plans_of(*engines: str) -> list[str]:
@@ -241,17 +308,16 @@ def for_lighttrack(run: record.Run, cast: list[people.Card]) -> None:
 
 
 def what_it_takes(engine: str, reader: str, n: int) -> str:
-    lines, seconds = (
-        [f"This asks real models. {n} simulated people, two days each, and all of it is an estimate:"],
-        0.0,
-    )
+    names = {"her": f"Athena on {engine}", "chat": f"a plain chat on {engine}", "judge": reader}
+    calls = [(who, name, CALLS[who] * n) for who, name in names.items()]
+    return estimate(f"{n} simulated people, two days each", calls)
+
+
+def estimate(what: str, asked: list[tuple[str, str, int]]) -> str:
+    """What a real run would ask, before it is asked. `asked`: (who, by what name, how many calls)."""
+    lines, seconds = [f"This asks real models. {what}, and all of it is an estimate:"], 0.0
     money = 0.0
-    for who, name in (
-        ("her", f"Athena on {engine}"),
-        ("chat", f"a plain chat on {engine}"),
-        ("judge", reader),
-    ):
-        calls = CALLS[who] * n
+    for who, name, calls in asked:
         each_s, each_usd = EACH[who]
         seconds += calls * each_s
         money += calls * each_usd
@@ -267,53 +333,23 @@ def what_it_takes(engine: str, reader: str, n: int) -> str:
 
 def go(args: argparse.Namespace, cast: list[people.Card], say: Callable[[str], None]) -> None:
     run = record.Run(RUNS / args.name)
-    real = args.engine != "scripted"
     app = args.app.resolve()
-    git = partial(subprocess.run, cwd=app, capture_output=True, text=True)
-    head = git(["git", "rev-parse", "HEAD"]).stdout.strip()
-    if git(["git", "status", "--porcelain", "--", "src", "apps/desktop/src"]).stdout.strip():
-        head += " with changes"
-    about = {
-        "instrument": record.instrument(args.people),
-        "app": head,
-        "engine": args.engine,
-        "model": args.model,
-        "judge": args.judge,
-        "judge_model": args.judge_model,
-        "seed": args.seed,
-        "people": [c["id"] for c in cast],
-        "simulated": not real,
-        "today": date.today().isoformat(),
-    }
+    about = about_of(args, cast, record.instrument(args.people))
     about = run.begin(about)  # a run that goes on keeps its own day
-    say(f"instrument {about['instrument'][:16]}, app {head[:12]}, {len(cast)} people")
-    plans = plans_of(args.engine, args.judge) if real else []
-
-    def meter(when: str) -> None:
-        if not plans:
-            return
-        found = read_meters(stage)
-        record.add(run.folder / "meters.jsonl", {"when": when, "at": time.time(), **found})
-        if not args.no_meter and (why := over(found, plans, args.stop_at)) is not None:
-            raise Stopped(why)
-
-    work = (
-        run.folder / "work"
-    )  # throwaway, and gone at the end; a run that goes on finds its daemons' data there
+    say(f"instrument {about['instrument'][:16]}, app {about['app'][:12]}, {len(cast)} people")
+    # throwaway, and gone at the end; a run that goes on finds its daemons' data there
+    work = run.folder / "work"
     work.mkdir(parents=True, exist_ok=True)
     today = date.fromisoformat(about["today"])
     pages = Window(app, work)
     stage = Stage(app, work, args.engine, args.model, args.seed, today, pages.origin)
+    meter = Meters(stage, run.folder, args)
+
+    def left(raw: people.Card) -> bool:
+        return not all((run.of(raw["id"], arm) / "day1.json").exists() for arm in record.ARMS)
+
     try:
-        for i in range(0, len(cast), BATCH):
-            six = cast[i : i + BATCH]
-            if all((run.of(c["id"], a) / "day1.json").exists() for c in six for a in record.ARMS):
-                continue
-            meter(f"before {six[0]['id']}")
-            with ThreadPoolExecutor(SIDE) as pool:
-                for job in [pool.submit(one_person, stage, run, raw, pages.take, say) for raw in six]:
-                    job.result()
-            meter(f"after {six[-1]['id']}")
+        in_batches(cast, left, lambda raw: one_person(stage, run, raw, pages.take, say), meter)
     finally:
         pages.close()
     say("the judge reads")
@@ -334,8 +370,9 @@ def clean(work: Path) -> None:
     print(f"left behind, a program still holds it: {work}")
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser()
+def arguments(what: str) -> argparse.ArgumentParser:
+    """What every run is told: its name, the app under test, who answers and who judges, and when to stop."""
+    parser = argparse.ArgumentParser(description=what)
     parser.add_argument("--name", required=True, help="the run's folder in runs/proving")
     parser.add_argument("--app", type=Path, default=ROOT, help="the checkout under test, with its own .venv")
     parser.add_argument("--engine", choices=sorted(judge.VENDORS), default="scripted")
@@ -348,38 +385,59 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", nargs="*", help="these people alone")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--stop-at", type=float, default=STOP_AT, help="percent of a five-hour window")
+    parser.add_argument("--stop-week", type=float, default=STOP_WEEK, help="percent of a week")
     parser.add_argument(
         "--no-meter", action="store_true", help="go on where the plans' meters cannot be read or say stop"
     )
     parser.add_argument("--yes-real", action="store_true", help="ask real models")
-    parser.add_argument("--show", action="store_true", help="open the page of the run")
-    parser.add_argument("--mark", action="store_true", help="open the papers to mark")
-    parser.add_argument("--marks", type=Path, help="take in marks copied out of another window")
+    return parser
+
+
+def parsed(parser: argparse.ArgumentParser, argv: list[str] | None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", args.name):
         parser.error("a name is small letters, figures and dashes")
-    cast = people.load(args.people, only=args.only)
-    if args.show or args.mark or args.marks:
-        return window.open_run(RUNS / args.name, cast, "mark" if args.mark else "page", args.marks)
+    return args
+
+
+def choose_judge(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """The judge that was named, or one of another maker than the engine's."""
     if args.judge is None:
         args.judge = {"scripted": "scripted", "codex": "claude_code", "openai_api": "claude_code"}.get(
             args.engine, "codex"
         )
     if (why := judge.refuse(args.engine, args.judge)) is not None:
         parser.error(why)
-    if args.engine != "scripted":
-        print(what_it_takes(args.engine, args.judge, len(cast)))
-        if not args.yes_real:
-            print("\nNothing was asked. Add --yes-real to start.")
-            return 2
+
+
+def clocked() -> Callable[[str], None]:
+    """Prints a line with the seconds since the run began."""
     began = time.monotonic()
 
     def say(line: str) -> None:
         print(f"{time.monotonic() - began:6.0f} s  {line}", flush=True)
 
+    return say
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = arguments("Two days with her and with a plain chat.")
+    parser.add_argument("--show", action="store_true", help="open the page of the run")
+    parser.add_argument("--mark", action="store_true", help="open the papers to mark")
+    parser.add_argument("--marks", type=Path, help="take in marks copied out of another window")
+    args = parsed(parser, argv)
+    cast = people.load(args.people, only=args.only)
+    if args.show or args.mark or args.marks:
+        return window.open_run(RUNS / args.name, cast, "mark" if args.mark else "page", args.marks)
+    choose_judge(parser, args)
+    if args.engine != "scripted":
+        print(what_it_takes(args.engine, args.judge, len(cast)))
+        if not args.yes_real:
+            print("\nNothing was asked. Add --yes-real to start.")
+            return 2
     try:
         with record.alone(RUNS / args.name):
-            go(args, cast, say)
+            go(args, cast, clocked())
     except Stopped as e:
         print(f"Stopped: {e}. The same line goes on from here.")
         return 3

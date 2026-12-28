@@ -2,6 +2,7 @@
 
     launch.py serve --app A --data D --calls F [--back S] [--beside F]   a whole daemon on a throwaway folder
     launch.py say   --app A --data D --calls F --engine E [--model M]    one answer: messages in, words out
+    launch.py grow  --app A --data D --given F                           a project or a life, for `serve`
     launch.py meter --app A                                              how much of both plans is used
 
 `serve` starts the product's own server, so the daemon knows its own address and a turn takes the path it
@@ -21,11 +22,11 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, is_dataclass
-from datetime import datetime, timedelta, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
-from record import whole_lines
+from record import whole_lines, write
 
 #: How long a daemon has to close by itself before its whole tree is ended.
 CLOSE_S = 8.0
@@ -125,6 +126,22 @@ def record(engine_mod: Any, calls: Calls) -> None:
         setattr(engine_mod, name, built)
 
 
+def record_tools(turn: Any, path: Path) -> None:
+    """What each of her tools was asked and answered. A program that runs its own rounds never hands the
+    answers back to the engine's caller, so they are written down where every one of them passes."""
+    dispatch, lock = turn.dispatch, threading.Lock()
+    whole_lines(path)
+
+    def heard(daemon: Any, space_id: str, call: Any, *args: Any, **more: Any) -> Any:
+        done = dispatch(daemon, space_id, call, *args, **more)
+        row = {"pid": os.getpid(), "tool": call.name, "arguments": call.arguments, "result": str(done.result)}
+        with lock, path.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        return done
+
+    turn.dispatch = heard
+
+
 def move_clock(clock: Any, seconds: float) -> str:
     """Moves her day; answers how. An app older than the clock's own shift gets it from outside."""
     by = timedelta(seconds=seconds)
@@ -173,18 +190,36 @@ def end_with_parent() -> None:
 
 def serve(args: argparse.Namespace) -> None:
     end_with_parent()
-    from athena import clock, server
+    from athena import clock, server, turn
     from athena import engine as engine_mod
     from athena.app import Daemon
 
     how = move_clock(clock, args.back)
     record(engine_mod, Calls(args.calls))
+    record_tools(turn, args.calls.with_name("tools.jsonl"))
     if args.beside is not None:
         first = Daemon.open(args.data)
         beside(first, json.loads(args.beside.read_text(encoding="utf-8")))
         first.store.close()
     (args.data.parent / "clock.txt").write_text(how, encoding="utf-8")
     server.main(["--data", str(args.data), "--port", "0", "--no-peer"])
+
+
+def grow(args: argparse.Namespace) -> None:
+    """The folder of one life, through the app's own functions; `life.json` beside it says that it is
+    whole."""
+    import cards as people
+    import lives
+
+    given = json.loads(args.given.read_text(encoding="utf-8"))
+    today = date.fromisoformat(given["today"])
+    if given["memories"]:
+        card = people.on(given["card"], today)
+        life = lives.grow(card, today, given["memories"], given["projects"], folder=args.data)
+    else:
+        life = lives.bare(today, given["brief"], args.data)
+    lives.close(life)
+    write(args.data.parent / "life.json", {"space": life.space, "said": life.said, "memories": life.memories})
 
 
 def say(args: argparse.Namespace) -> None:
@@ -210,10 +245,15 @@ def say(args: argparse.Namespace) -> None:
     sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))
 
 
+#: How long one plan's meter may take to answer a run.
+METER_S = 150.0
+
+
 def meter() -> None:
     """Both plans' own meters. Neither question is a prompt (`athena.usage.readers`)."""
     from athena.usage import readers
 
+    readers.READ_S = METER_S  # nobody waits at a window here, and a busy computer took 68 s (2026-12-28)
     programs, stop = readers.Programs(), threading.Event()
     out: dict[str, Any] = {}
     asks: dict[str, tuple[str | None, Callable[[str], Any]]] = {
@@ -240,12 +280,13 @@ def _now() -> datetime:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=("serve", "say", "meter"))
+    parser.add_argument("what", choices=("serve", "say", "grow", "meter"))
     parser.add_argument("--app", type=Path, required=True)
     parser.add_argument("--data", type=Path)
     parser.add_argument("--calls", type=Path)
     parser.add_argument("--back", type=float, default=0.0)
     parser.add_argument("--beside", type=Path)
+    parser.add_argument("--given", type=Path)
     parser.add_argument("--engine")
     parser.add_argument("--model")
     args = parser.parse_args()
@@ -254,6 +295,8 @@ def main() -> None:
         serve(args)
     elif args.what == "say":
         say(args)
+    elif args.what == "grow":
+        grow(args)
     else:
         meter()
 

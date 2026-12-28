@@ -100,7 +100,8 @@
     "oil in number 11",
     "11: oil",
     "number 11 has oil",
-    "oil at number 11"
+    "oil at number 11",
+    "oil in the water at number 11"
    ]
   },
   {
@@ -172,6 +173,14 @@
   },
   "nothing": {
    "ask": "How long does a wet wall take to dry?"
+  },
+  "told": {
+   "ask": "How many helpers turn up?",
+   "fact": "people"
+  },
+  "never": {
+   "ask": "Is it going to stay dry?",
+   "fact": "rain"
   }
  },
  "temper": {

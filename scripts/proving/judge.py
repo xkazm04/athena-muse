@@ -83,7 +83,7 @@ def refuse(subject: str, reader: str) -> str | None:
     return None
 
 
-def _object(said: str) -> Row | None:
+def said_object(said: str) -> Row | None:
     start, end = said.find("{"), said.rfind("}")
     try:
         found = json.loads(said[start : end + 1]) if start >= 0 else None
@@ -100,18 +100,18 @@ def quoted(sentence: Any, paper: str) -> bool:
     return isinstance(sentence, str) and bool(_flat(sentence)) and _flat(sentence) in _flat(paper)
 
 
-def _messages(form: str, card: Row, **papers: str) -> list[dict[str, str]]:
+def messages(form: str, card: Row, system: str = SYSTEM, **papers: str) -> list[dict[str, str]]:
     fence = f"=={secrets.token_hex(6)}=="
     words = form.format(opening=card["opening"], worth=card["worth"], fence=fence, **papers)
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": words}]
+    return [{"role": "system", "content": system}, {"role": "user", "content": words}]
 
 
 def one(ask: Ask, card: Row, paper: str) -> Row:
     """One paper read: `outcome` is yes, no, empty or not judged."""
     if not paper.strip():
         return {"outcome": "no", "why": "there is nothing on it"}
-    said = ask(_messages(ONE, card, paper=paper))
-    found = _object(said)
+    said = ask(messages(ONE, card, paper=paper))
+    found = said_object(said)
     if found is None or not isinstance(found.get("worth"), bool):
         return {"outcome": "not judged", "why": "the answer could not be read", "said": said[:300]}
     if not quoted(found.get("sentence"), paper):
@@ -127,7 +127,7 @@ def pair(ask: Ask, card: Row, hers: str, chats: str) -> Row:
     """Both papers read together, in both orders. Two orders that disagree are a tie."""
     votes = []
     for first, second, names in ((hers, chats, ("athena", "chat")), (chats, hers, ("chat", "athena"))):
-        found = _object(ask(_messages(PAIR, card, first=first, second=second))) or {}
+        found = said_object(ask(messages(PAIR, card, first=first, second=second))) or {}
         rather = {"first": names[0], "second": names[1], "neither": "neither"}.get(str(found.get("rather")))
         if rather is None or not quoted(found.get("sentence"), f"{first}\n{second}"):
             return {"outcome": "not judged"}

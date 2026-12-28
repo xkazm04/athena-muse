@@ -161,6 +161,14 @@
   },
   "nothing": {
    "ask": "What is a credit note, in two sentences?"
+  },
+  "told": {
+   "ask": "How big is my team?",
+   "fact": "people"
+  },
+  "never": {
+   "ask": "Why did Beata go?",
+   "fact": "why"
   }
  },
  "temper": {

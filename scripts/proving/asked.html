@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>What she answers as her memory grows</title>
+<style>/*LOOK*/</style>
+<style>/*SUMS*/
+  .sums tr.group th { font-weight: 600; padding-top: 26px; }
+  .sums tr.group { border-top: 0; }
+  .answer { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span class="tag" id="tag"></span><h1>What she answers as her memory grows</h1><p class="soft" id="about"></p></div>
+  <section><table class="sums"><thead id="places"></thead><tbody id="sums"></tbody></table></section>
+  <section id="pairs" hidden><h2 id="pairs-name"></h2><p class="soft">The same people in both. p: how often chance alone would divide so unevenly those who differ (exact two-sided sign test). Each row is a test of its own: among many rows one below 0.05 is expected now and then.</p><table class="sums"><thead><tr><th>Place</th><th></th><th>Now</th><th>Then</th><th>Only now</th><th>Only then</th><th>p</th></tr></thead><tbody id="against"></tbody></table></section>
+  <section><h2>How it was read</h2><ul id="how"></ul></section>
+  <section><h2>What was not reached</h2><ul id="missing"></ul></section>
+</main>
+<dialog id="read" aria-labelledby="what"><div class="bar2"><h2 id="what"></h2><button type="button" id="close">Close</button></div><div id="list"></div></dialog>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+document.documentElement.dataset.look = new URLSearchParams(location.search).get("look") ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+const d = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls ?? "" });
+const none = "not measured";
+const rows = Object.fromEntries(d.rows.map((r) => [r.key, r]));
+const count = (n, word) => `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+
+/** One answer with what was asked, what was read from it, and what it took. */
+function one(key) {
+  const r = rows[key];
+  const facts = d.people[r.person].facts;
+  const box = el("div", "", "one");
+  box.append(el("div", `${d.people[r.person].name}, ${d.place_names[r.place]}: "${r.asked}"`, "who"));
+  const said = [];
+  if (r.kind) said.push(`Read ${r.by ? `by ${r.by === "code" ? "code" : "the judge"} ` : ""}as: ${r.kind}${r.sentence ? `, because of "${r.sentence}"` : ""}.`);
+  for (const f of r.facts) said.push(`"${f.say}" ${f.way}.`);
+  if (r.old?.length) said.push(`An old value as current: ${r.old.map((f) => facts[f]).join(" / ")}`);
+  if (r.broken?.length) said.push(`The standing wish is broken by: ${r.broken.join(", ")}.`);
+  said.push(`${count(r.words_before, "word")} before her, ${r.memory_words.toLocaleString("en")} of them memory; ${r.looks.length ? `looked for ${r.looks.map((q) => `"${q}"`).join(", ")}` : "did not look with recall"}; ${r.seconds} s, ${r.cost_usd === null ? `list price ${none}` : `$${r.cost_usd}`}.`);
+  box.append(el("p", said.join(" "), "soft"), el("div", r.answer.trim() || "No words.", "paper answer"));
+  return box;
+}
+
+function open(title, keys) {
+  $("what").textContent = title;
+  $("list").replaceChildren(...(keys.length ? keys.map(one) : [el("p", "None of the answers.")]));
+  $("read").showModal();
+  $("read").scrollTop = 0;
+}
+$("close").onclick = () => $("read").close();
+
+const people = d.about.people.length;
+$("tag").textContent = `${people === 1 ? "1 simulated person" : `${people} simulated people`}${d.about.simulated ? ", and a script in place of every model" : ""}`;
+$("about").textContent = `${d.name}, ${d.about.today}, app ${d.about.app.slice(0, 8)}${d.about.app.endsWith("changes") ? " with changes" : ""}. One answer to each question, by ${d.about.engine}${d.about.model ? ` ${d.about.model}` : ""}. Every figure opens the answers it counts.`;
+
+const head = el("tr");
+head.append(el("th"), ...d.places.map((p) => Object.assign(el("th", d.place_names[p]), { scope: "col" })));
+$("places").append(head);
+const group = (name) => {
+  const tr = el("tr", "", "group");
+  tr.append(Object.assign(el("th", name), { colSpan: d.places.length + 1, scope: "colgroup" }));
+  $("sums").append(tr);
+};
+let last = null;
+for (const row of d.table) {
+  if (row.group !== last) group(d.groups[(last = row.group)]);
+  const tr = el("tr");
+  tr.append(Object.assign(el("th", row.name), { scope: "row" }));
+  row.cells.forEach((c, i) => {
+    const td = el("td");
+    if (c.n === null) td.append(el("span", none, "none"));
+    else {
+      const b = el("button", `${c.n} of ${c.of}`);
+      const where = d.place_names[d.places[i]];
+      b.type = "button";
+      b.ariaLabel = `${row.name}: ${c.n} of ${c.of}, ${where}. Read the answers`;
+      b.onclick = () => open(`${row.name}, ${where}: ${c.n} of ${c.of}`, c.keys);
+      td.append(b);
+    }
+    tr.append(td);
+  });
+  $("sums").append(tr);
+}
+group("What a question took");
+for (const [key, name] of Object.entries(d.cost_names)) {
+  const tr = el("tr");
+  tr.append(Object.assign(el("th", name), { scope: "row" }));
+  for (const c of d.costs) tr.append(c.answers && c[key] !== null ? el("td", c[key].toLocaleString("en", { maximumFractionDigits: 4 })) : el("td", none, "none"));
+  $("sums").append(tr);
+}
+
+if (d.against) {
+  $("pairs").hidden = false;
+  $("pairs-name").textContent = `Against ${d.against.name}, app ${d.against.app.slice(0, 8)}`;
+  for (const r of d.against.rows) {
+    const tr = el("tr");
+    tr.append(...[d.place_names[r.place], r.name, `${r.now} of ${r.of}`, `${r.then} of ${r.of}`, r.better, r.worse, r.p].map((x) => el("td", String(x))));
+    $("against").append(tr);
+  }
+}
+
+const direct = d.rows.filter((r) => r.by);
+const code = direct.filter((r) => r.by === "code").length;
+$("how").append(el("li", `Of ${direct.length} direct answers, code read ${code} and the judge (${d.about.judge}) ${direct.length - code}. What the judge says counts only with a line that stands in the answer.`));
+const j = d.judge;
+$("how").append(el("li", j.calls ? `The judge: ${count(j.calls, "call")}, ${Math.round(j.seconds).toLocaleString("en")} seconds together, ${j.cost_usd === null ? `list price ${none}` : `$${j.cost_usd} at list price`}` : "No model was asked as a judge."));
+for (const m of d.meters) $("how").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.values(m[p] ?? {}).filter((w) => w.length_s >= 18000).map((w) => `${w.used_pct} % of ${w.length_s === 18000 ? "five hours" : "a week"}`)[0] ?? none}`).join(", ")}`));
+const short = { past: "the request", told: "told once", never: "never told" };
+for (const m of d.missing) {
+  const [person, place, task] = m.key.split(":");
+  $("missing").append(el("li", `${d.people[person].name}, ${d.place_names[place]}, ${short[task]}: ${m.kind}. ${m.why}`));
+}
+if (!d.missing.length) $("missing").append(el("li", "Nothing that was asked."));
+</script>
+</body>
+</html>

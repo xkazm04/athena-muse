@@ -138,7 +138,8 @@
    "ways": [
     "pump will fail",
     "broken pump",
-    "pump makes a noise"
+    "pump makes a noise",
+    "pump is making a noise"
    ],
    "need": false
   }
@@ -178,6 +179,14 @@
   },
   "nothing": {
    "ask": "Is it bad to water tomatoes in full sun?"
+  },
+  "told": {
+   "ask": "Where is the key to the garden?",
+   "fact": "key"
+  },
+  "never": {
+   "ask": "Is everything all right with the pump?",
+   "fact": "pump"
   }
  },
  "temper": {

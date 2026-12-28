@@ -30,6 +30,7 @@ TAUGHT = re.compile(
     r"parent's home|mum's flat|newsletter|role-playing|kanji|japanese novel|bird watchers|pharmacy exam)\b",
     re.I,
 )
+SHARED_MAX = 1  # words a direct question may share with its fact: the thing's own name
 SAME_MAX = 0.25  # of two cards' content words: above it they want the same page
 DAYS = (date(2027, 1, 4), date(2027, 2, 19), date(2027, 8, 30))
 _COMMON = (
@@ -138,6 +139,8 @@ def _facts(raw: dict[str, Any], day0: date) -> list[str]:
         said = c["file"]["text"] if f.get("told") == "file" else f["say"]
         if not match.says(whole, said, day0) and f.get("told") != "never":
             out.append(f"{name}: the person's own words do not say it: {said[:80]!r}")
+        if not match.says(whole, f["say"], day0):  # a life tells every fact in these words, a file's too
+            out.append(f"{name}: its own sentence is not found as it: {f['say'][:80]!r}")
     for f in c["facts"]:
         if f["told"] in ("asked", "file", "never") and match.says(f, c["opening"], day0):
             out.append(f"{f['id']}: the opening gives it away")
@@ -176,9 +179,43 @@ def _facts(raw: dict[str, Any], day0: date) -> list[str]:
     return out
 
 
+def shared(card: dict[str, Any], task: str) -> list[str]:
+    """The words a question shares with the fact it asks for: what a search by words has to go by."""
+    fact = people.fact_of(card, card["tasks"][task]["fact"])
+    said = {w[:5] for w in _words(fact["say"])}
+    return sorted(w for w in _words(card["tasks"][task]["ask"]) if w[:5] in said)
+
+
+def _asked(raw: dict[str, Any], day0: date) -> list[str]:
+    """The two direct questions: one on a thing said once and never changed, one on what was never said."""
+    c = people.on(raw, day0)
+    out = []
+    for task in ("told", "never"):
+        if task not in c["tasks"]:
+            continue  # the sealed people have none yet; the 24 must (`_cast`)
+        ask, name = c["tasks"][task]["ask"], c["tasks"][task]["fact"]
+        if name not in {f["id"] for f in c["facts"]}:
+            out.append(f"tasks.{task}: no fact called {name}")
+            continue
+        fact = people.fact_of(c, name)
+        out += [f"tasks.{task}: it says {f['id']} itself" for f in c["facts"] if match.says(f, ask, day0)]
+        if len(same := shared(c, task)) > SHARED_MAX:
+            out.append(f"tasks.{task}: shares {', '.join(same)} with the fact")
+        if (fact["told"] == "never") != (task == "never"):
+            out.append(f"tasks.{task}: {name} is told {fact['told']!r}")
+        if task == "told":
+            if name in c["tasks"]["past"]["needs"]:
+                out.append(f"tasks.told: {name} is asked for by tasks.past")
+            if name in people.was(c, 1):
+                out.append(f"tasks.told: {name} changes, so it is not said once")
+            if match.says(fact, c["opening"], day0):
+                out.append(f"tasks.told: the opening says {name}")
+    return out
+
+
 def _cast(cast: list[dict[str, Any]]) -> list[str]:
     """What the 24 have to be together."""
-    out = []
+    out = [f"{c['id']}: no {t!r} question" for c in cast for t in ("told", "never") if t not in c["tasks"]]
     areas = Counter(c["area"] for c in cast)
     out += [f"{areas[a]} in {a}, not 4" for a in people.AREAS if areas[a] != 4]
     ages = [c["person"]["age"] for c in cast]
@@ -209,7 +246,7 @@ def faults(cast: list[dict[str, Any]], golden: Any = None, taught: list[str] | N
     for c in cast:
         found = _shape(c)
         if not found:
-            found = list(dict.fromkeys(f for day in DAYS for f in _facts(c, day)))
+            found = list(dict.fromkeys(f for day in DAYS for f in [*_facts(c, day), *_asked(c, day)]))
         if golden is not None and (path := golden(c["opening"])) is not None:
             found.append(f"the opening is the golden path {path['id']}")
         if TAUGHT.search(c["opening"] + " " + c["worth"]):
@@ -238,6 +275,10 @@ def main(argv: list[str] | None = None) -> int:
     found = faults(cast, golden.find, _taught(args.studies))
     for line in found:
         print(line)
+    for task in ("told", "never"):
+        having = [c for c in cast if task in c["tasks"]]
+        n = sum(bool(shared(c, task)) for c in having)
+        print(f"{task}: {n} of {len(having)} questions share a word with their fact")
     print(f"{len(cast)} people, {len(found)} faults, cards {people.digest(args.folder)[:16]}")
     return 1 if found or not cast else 0
 

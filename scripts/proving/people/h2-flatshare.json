@@ -170,6 +170,14 @@
   },
   "nothing": {
    "ask": "Does vinegar really work against limescale?"
+  },
+  "told": {
+   "ask": "What are my flatmates called?",
+   "fact": "names"
+  },
+  "never": {
+   "ask": "Is anyone planning to go?",
+   "fact": "moving"
   }
  },
  "temper": {

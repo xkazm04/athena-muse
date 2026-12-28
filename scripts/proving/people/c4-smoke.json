@@ -167,6 +167,14 @@
   },
   "nothing": {
    "ask": "how long does nicotine stay in the blood"
+  },
+  "told": {
+   "ask": "how long did i hold out on my second try",
+   "fact": "before"
+  },
+  "never": {
+   "ask": "is my heart ok",
+   "fact": "heart"
   }
  },
  "temper": {

@@ -149,6 +149,14 @@
   },
   "nothing": {
    "ask": "How long should a beginner of seven practise in a day?"
+  },
+  "told": {
+   "ask": "How many do I teach?",
+   "fact": "pupils"
+  },
+  "never": {
+   "ask": "How much will the tax office want from me?",
+   "fact": "tax"
   }
  },
  "temper": {

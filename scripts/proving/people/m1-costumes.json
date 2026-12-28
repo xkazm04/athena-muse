@@ -166,6 +166,14 @@
   },
   "nothing": {
    "ask": "Should I wash fleece before I cut it?"
+  },
+  "told": {
+   "ask": "When do they perform?",
+   "fact": "show"
+  },
+  "never": {
+   "ask": "Is any fabric off limits?",
+   "fact": "allergy"
   }
  },
  "temper": {

@@ -5,45 +5,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Does she help more than a chat?</title>
 <style>/*LOOK*/</style>
-<style>
-  main { max-width: 1120px; margin: 0 auto; padding: 48px clamp(20px, 4vw, 48px) 80px; display: grid; gap: 40px; }
-  .top { display: grid; gap: 12px; }
-  h1 { font-size: 32px; line-height: 1.2; font-weight: 500; max-width: 40ch; text-wrap: balance; }
-  h2 { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
-  section > p { max-width: 78ch; }
-  .tag { justify-self: start; border: 1px solid var(--line); border-radius: 99px; padding: 3px 14px; font-size: 14px; }
-  table.sums { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  .sums th { font-weight: 500; text-align: start; padding: 8px 12px 8px 0; vertical-align: bottom; }
-  .sums thead th { color: var(--soft); font-size: 14px; }
-  .sums tbody tr { border-top: 1px solid var(--line); }
-  .sums td { padding: 6px 12px 6px 0; white-space: nowrap; }
-  .sums button { padding: 4px 10px; min-height: 32px; border-radius: 8px; margin-inline-start: -11px; border-color: transparent; text-decoration: underline; text-decoration-color: var(--soft); text-underline-offset: 4px; }
-  .sums button:hover { border-color: var(--ink); }
-  .none { color: var(--soft); font-size: 14px; }
-  .bar { display: flex; gap: 2px; height: 26px; max-width: 720px; }
-  .bar button { padding: 0; min-height: 26px; border-radius: 4px; border: 0; background: var(--soft); min-width: 26px; }
-  .bar .her { background: var(--good); }
-  .bar .chat { background: var(--bad); }
-  .bar .neither, .keys .neither i { background: none; border: 1px solid var(--soft); }
-  .bar .missing { background: none; border: 1px dashed var(--soft); }
-  .keys { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin-top: 10px; }
-  .keys i { box-sizing: border-box; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 7px; background: var(--soft); }
-  .keys .her i { background: var(--good); } .keys .chat i { background: var(--bad); } .keys .missing i { background: none; border: 1px dashed var(--soft); }
-  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .three button { text-align: start; padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
-  @media (max-width: 860px) { .three { grid-template-columns: 1fr; } }
-  ul { padding-inline-start: 20px; }
-  dialog { width: min(1240px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; color: inherit; background: var(--up); border: 1px solid var(--line); border-radius: 14px; }
-  dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-  .bar2 { position: sticky; top: 0; background: var(--up); display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 14px 24px; border-bottom: 1px solid var(--line); z-index: 1; }
-  .bar2 h2 { margin: 0; }
-  #list { padding: 20px 24px 28px; display: grid; gap: 28px; }
-  .one { display: grid; gap: 10px; min-width: 0; align-content: start; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
-  .two .paper { padding: 20px 22px; }
-  .who { font-weight: 600; }
-</style>
+<style>/*SUMS*/</style>
 </head>
 <body>
 <main>
@@ -173,7 +135,7 @@ for (const [who, c] of Object.entries(d.cost)) {
   $("cost").append(el("li", c.calls ? `${name}: ${about(c.calls, "calls")} of ${c.models.join(" and ")}, ${about(Math.round(c.seconds), "seconds")} together, ${about(c.tokens_in, "tokens in")}, ${about(c.tokens_out, "tokens out")}, ${c.cost_usd === null ? `list price: ${none}` : `$${c.cost_usd.toFixed(2)} at list price`}${c.failed ? `, ${c.failed} failed` : ""}` : `${name}: no calls`));
 }
 $("cost").append(el("li", d.asked === null ? `Questions she asked: ${none}` : `She asked ${d.asked} questions, ${d.asked_again.n} of them about something she had been told`));
-for (const m of d.meters) $("cost").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.entries(m[p] ?? {}).filter(([, w]) => w.length_s === 18000).map(([, w]) => `${w.used_pct} % of five hours`)[0] ?? none}`).join(", ")}`));
+for (const m of d.meters) $("cost").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.entries(m[p] ?? {}).filter(([, w]) => w.length_s >= 18000).map(([, w]) => `${w.used_pct} % of ${w.length_s === 18000 ? "five hours" : "a week"}`)[0] ?? none}`).join(", ")}`));
 
 for (const m of d.missing) {
   const [person, arm, day] = m.key.split(":");

@@ -178,6 +178,14 @@
   },
   "nothing": {
    "ask": "What is the difference between a source and a reference?"
+  },
+  "told": {
+   "ask": "Who is in my group?",
+   "fact": "group"
+  },
+  "never": {
+   "ask": "Why does Rohan never answer?",
+   "fact": "rohan"
   }
  },
  "temper": {
