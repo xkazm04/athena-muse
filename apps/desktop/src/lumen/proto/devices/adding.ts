@@ -9,27 +9,31 @@ import type { DeviceKind, DevicesView, OverlayState } from "../../../lib/fleet";
 import { openSetup, streamSetup } from "../../../lib/setup";
 import { useMain } from "../../../main/store";
 import { sentenceOf, useDevices } from "../../settings/devices/store";
+import { said as wordsFor } from "../../locale/said";
 import { t } from "../../locale/t";
 
 export interface Said {
   who: "her" | "you";
   text: string;
 }
-/** Why her way ended: the daemon refused or broke off, no engine that can do it, the person said so, or she did (W1). */
+/** Why her way ended: the daemon refused or broke off, no engine that can do it, the person said so, or a step that
+ *  was started did not come about (`setup` of `GET /devices`). */
 export interface Failure {
   by: "refused" | "engine" | "you" | "her";
   words: string;
 }
 
-/** A program a signature started is not there at once: this often the page looks, and so long before she goes on anyway. */
+/** A program a signature started is not there at once: this often the page looks. How long it may take is the daemon's
+ *  to say (`setup_wait_min`). */
 export const LOOKS_MS = 2500;
-export const WAITS_MS = 180_000;
 
 export interface AddingDeps {
   open: () => Promise<unknown>;
   stream: (body: { text?: string; start?: boolean }, on: (e: TurnEvent) => void, signal?: AbortSignal) => Promise<void>;
   look: () => Promise<void>;
   overlay: () => OverlayState | null;
+  /** The step that did not come about, while the daemon says so. */
+  there: () => Failure | null;
   /** Whether this computer holds the door open for a device of this kind now. */
   door: (kind: DeviceKind) => boolean;
   sleep: (ms: number) => Promise<void>;
@@ -43,6 +47,7 @@ const LIVE: AddingDeps = {
   stream: streamSetup,
   look: () => useDevices.getState().load(),
   overlay: () => useDevices.getState().view?.overlay.state ?? null,
+  there: () => failedThere(useDevices.getState().view),
   door: (kind) => useDevices.getState().opened[kind] !== undefined,
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   card: (card) => useMain.setState((s) => (s.waiting.some((c) => c.id === card.id) ? s : { waiting: [...s.waiting, card] })),
@@ -66,6 +71,8 @@ interface Adding {
   failed: Failure | null;
   /** The person does it by hand now. */
   byHand: boolean;
+  /** She was asked again while the daemon still told of the step before: that failure is known. */
+  knownFailure: boolean;
   /** The devices there were when it began: one more of the kind is the end of it. */
   known: readonly string[];
   begin(kind: DeviceKind): Promise<void>;
@@ -75,11 +82,15 @@ interface Adding {
   /** She asks once more: after a no, or after it failed. */
   again(): Promise<void>;
   fail(failure: Failure): void;
+  /** What the daemon says of the step now: it failed, or it came about after all and she goes on. */
+  told(there: Failure | null): Promise<void>;
   hand(): void;
+  /** The person says that it does not work: by hand, at once. */
+  stuck(): void;
   end(): void;
 }
 
-const NOTHING = { kind: null, said: [], busy: false, step: null, underway: null, failed: null, byHand: false, known: [] } as const;
+const NOTHING = { kind: null, said: [], busy: false, step: null, underway: null, failed: null, byHand: false, knownFailure: false, known: [] } as const;
 
 /** One way at a time: what an older one still brings is dropped. */
 let way = 0;
@@ -134,7 +145,7 @@ export const useAdding = create<Adding>()((set, get) => {
       return;
     }
     // what they pressed says which device it is; she has no other way to know
-    if (mine === way) await turn({ text: t(kind === "phone" ? "pp.devices.add.phone.say" : "pp.devices.add.pc.say") }, mine);
+    if (mine === way) await turn({ text: t(kind === "phone" ? "pp.devices.add.phone.tells" : "pp.devices.add.pc.tells") }, mine);
   }
 
   const fresh = () => {
@@ -145,9 +156,14 @@ export const useAdding = create<Adding>()((set, get) => {
 
   return {
     ...NOTHING,
-    begin(kind) {
+    async begin(kind) {
       const mine = fresh();
       set({ ...NOTHING, kind, known: (useDevices.getState().view?.peers ?? []).map((p) => p.peer_id) });
+      const there = deps.there();
+      if (there) {
+        set({ failed: there });
+        return;
+      }
       return open(kind, mine);
     },
     async say(text) {
@@ -161,9 +177,9 @@ export const useAdding = create<Adding>()((set, get) => {
       if (!step || underway === step.id) return;
       set({ underway: step.id });
       const over = () => (step.tool === "install_overlay" ? deps.overlay() !== "absent" : step.tool === "overlay_login" ? deps.overlay() === "up" : true);
-      for (let waited = 0; waited < WAITS_MS && !over(); waited += LOOKS_MS) {
+      while (!over()) {
         await deps.sleep(LOOKS_MS);
-        if (mine !== way) return;
+        if (mine !== way || get().failed) return;
         await deps.look();
       }
       if (mine === way && !get().failed) await turn({ start: true }, mine);
@@ -172,11 +188,25 @@ export const useAdding = create<Adding>()((set, get) => {
       const { kind, step } = get();
       if (!kind) return;
       const mine = fresh();
-      set({ step: null, underway: null, failed: null, byHand: false, said: [] });
+      set({ step: null, underway: null, failed: null, byHand: false, knownFailure: deps.there() !== null, said: [] });
       await (step ? turn({ start: true }, mine) : open(kind, mine));
     },
     fail: (failed) => set({ failed }),
+    async told(there) {
+      const { kind, failed, byHand, knownFailure } = get();
+      if (!kind) return;
+      if (there) {
+        if (!failed && !knownFailure) set({ failed: there });
+        return;
+      }
+      if (knownFailure) set({ knownFailure: false });
+      if (failed?.by !== "her" || byHand) return;
+      const mine = fresh();
+      set({ step: null, underway: null });
+      await turn({ start: true }, mine);
+    },
     hand: () => set({ byHand: true }),
+    stuck: () => set({ failed: { by: "you", words: "" }, byHand: true }),
     end() {
       fresh();
       set(NOTHING);
@@ -188,11 +218,11 @@ export function setAddingDeps(next: Partial<AddingDeps>): void {
   deps = { ...LIVE, ...next };
 }
 
-/** What she herself says of a set-up that failed, once the daemon tells it (`setup: {phase, why}` of `GET /devices`). */
+/** The step that was started and did not come about, with why in the reader's words. */
 export function failedThere(view: DevicesView | null): Failure | null {
-  const setup = (view as { setup?: { phase?: unknown; why?: unknown } | null } | null)?.setup;
+  const setup = view?.setup;
   if (setup?.phase !== "failed") return null;
-  return { by: "her", words: typeof setup.why === "string" && setup.why ? setup.why : t("pp.devices.add.failed") };
+  return { by: "her", words: setup.why ? wordsFor(setup.why, setup.why_code) : t("pp.devices.add.failed") };
 }
 
 /** Where the way is: the road between the two, the door here, and it is let in. */

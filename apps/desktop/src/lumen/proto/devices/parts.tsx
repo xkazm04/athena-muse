@@ -419,7 +419,7 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   const opened = useDevices((s) => s.opened[way.kind]);
   const second = useSecond(!!opened);
   const words = useRef<HTMLDivElement>(null);
-  const { signed, say, fail, again, hand } = useAdding.getState();
+  const { signed, say, told, again, hand, stuck } = useAdding.getState();
   const there = failedThere(page.view);
 
   // a signed step: she goes on once it did its work
@@ -427,9 +427,12 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
   useEffect(() => {
     if (approved) void signed();
   }, [approved, step?.id, signed]);
+  // a step that did not come about ends her way; one that came about late takes it up again
+  const why = there?.words;
+  const done = !!way.done;
   useEffect(() => {
-    if (there && !failed && !way.done) fail(there);
-  }, [there, failed, way.done, fail]);
+    if (!done) void told(why === undefined ? null : { by: "her", words: why });
+  }, [why, done, told]);
   // the newest of her words stay in sight
   useEffect(() => void words.current?.scrollTo({ top: words.current.scrollHeight }), [said, step, failed]);
 
@@ -520,7 +523,7 @@ export function Adding({ page, way }: { page: Page; way: Way }) {
       ) : null}
       <footer>
         {onWindows() ? null : <p className="lm-ppd-note">{t("pp.devices.add.elsewhere")}</p>}
-        <button type="button" className="lm-ppd-quiet" onClick={() => fail({ by: "you", words: t("pp.devices.add.stuck.said") })}>
+        <button type="button" className="lm-ppd-quiet" onClick={stuck}>
           {t("pp.devices.add.stuck")}
         </button>
       </footer>

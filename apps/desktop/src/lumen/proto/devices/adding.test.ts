@@ -92,11 +92,58 @@ describe("a device added with her", () => {
   });
 });
 
-it("reads a failure the daemon tells, and nothing where it tells none", () => {
-  const view = { setup: { phase: "failed", why: "Windows said no." } } as unknown as DevicesView;
-  expect(failedThere(view)).toEqual({ by: "her", words: "Windows said no." });
-  expect(failedThere({ setup: { phase: "installing" } } as unknown as DevicesView)).toBeNull();
-  expect(failedThere({} as DevicesView)).toBeNull();
+describe("a step that does not come about", () => {
+  const gone = { by: "her" as const, words: "It is not here." };
+  const step = [start(false), text("Sign."), { type: "card", card: card("c1", "install_overlay") } as TurnEvent];
+
+  it("ends her way with why, and she takes it up again once it came about after all", async () => {
+    let there: typeof gone | null = null;
+    turns = [step, [start(false), text("Now sign in.")]];
+    // the road never comes while it is looked for
+    setAddingDeps({ open: async () => ({}), stream: async (b, on) => (bodies.push(b), turns.shift()!.forEach(on)), overlay: () => "absent", there: () => there, sleep: async () => void (await useAdding.getState().told((there = gone))), look: async () => undefined, card: () => undefined, waits: () => undefined });
+    await useAdding.getState().begin("phone");
+    await useAdding.getState().signed();
+    expect(useAdding.getState()).toMatchObject({ failed: gone, byHand: false });
+    expect(bodies).toHaveLength(1);
+    there = null;
+    await useAdding.getState().told(null);
+    expect(bodies[1]).toEqual({ start: true });
+    expect(useAdding.getState()).toMatchObject({ failed: null, step: null });
+  });
+
+  it("is told at once when the page comes back to it, and is no news when she is asked again", async () => {
+    turns = [step];
+    setAddingDeps({ open: async () => ({}), stream: async (b, on) => (bodies.push(b), turns.shift()!.forEach(on)), there: () => gone, card: () => undefined, waits: () => undefined });
+    await useAdding.getState().begin("phone");
+    expect(useAdding.getState().failed).toEqual(gone);
+    expect(bodies).toHaveLength(0);
+    await useAdding.getState().again();
+    await useAdding.getState().told(gone);
+    expect(useAdding.getState()).toMatchObject({ failed: null, step: { id: "c1" } });
+    // it was started anew, and failed anew
+    await useAdding.getState().told(null);
+    await useAdding.getState().told(gone);
+    expect(useAdding.getState().failed).toEqual(gone);
+  });
+
+  it("is by hand at once where the person says it does not work, and stays so", async () => {
+    turns = [step];
+    await useAdding.getState().begin("phone");
+    useAdding.getState().stuck();
+    await useAdding.getState().told(gone);
+    await useAdding.getState().told(null);
+    expect(useAdding.getState()).toMatchObject({ byHand: true, failed: { by: "you" } });
+    expect(bodies).toHaveLength(1);
+  });
+
+  it("says why in the words of the catalog, else in the daemon's", () => {
+    const view = (setup: unknown) => ({ setup }) as unknown as DevicesView;
+    const why_code = { code: "devices.setup.not_installed", values: { n: 10 } };
+    expect(failedThere(view({ phase: "failed", why: "plain", why_code }))?.words).toContain("after 10 minutes it is not here");
+    expect(failedThere(view({ phase: "failed", why: "Windows said no.", why_code: null }))).toEqual({ by: "her", words: "Windows said no." });
+    expect(failedThere(view({ phase: "installing", why: null, why_code: null }))).toBeNull();
+    expect(failedThere(view(null))).toBeNull();
+  });
 });
 
 it("only ever goes forward along the way", () => {
