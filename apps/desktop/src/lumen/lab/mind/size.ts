@@ -1,0 +1,83 @@
+// How large the words of a branch are, counted before they are drawn: a name breaks into lines of about the same length and
+// is as wide as its longest one, so its line is as long as its words. What is drawn is given exactly this width. Pure.
+
+import { piecesOf, type Measure, type Text } from "../text";
+import type { Sizes, WordsSize } from "./arrange";
+import type { Tree, TwigKind } from "./tree";
+
+export interface Type {
+  size: number;
+  line: number;
+  weight: number;
+  /** Between letters, in ems. */
+  spacing: number;
+  /** The widest it gets before it breaks. */
+  most: number;
+}
+export const TYPE: Record<TwigKind, Type> = {
+  heart: { size: 41, line: 1.12, weight: 470, spacing: -0.02, most: 288 },
+  area: { size: 28, line: 1.14, weight: 500, spacing: -0.018, most: 215 },
+  one: { size: 18, line: 1.27, weight: 540, spacing: -0.01, most: 205 },
+  sub: { size: 16.5, line: 1.3, weight: 430, spacing: -0.006, most: 215 },
+  ask: { size: 20, line: 1.27, weight: 470, spacing: -0.014, most: 330 },
+};
+export const ABOUT: Type = { size: 15.5, line: 1.34, weight: 400, spacing: -0.006, most: 236 };
+/** From an area's name to what it is about. */
+const UNDER = 10;
+/** What the middle keeps free round its words, and the word above a question. */
+const HEART_PAD = { x: 6, y: 21 };
+const ASKS = 22;
+/** What waits for the person has a bead before its name, and the word for it after: its letters, and what lies between. */
+export const DRAFT = { bead: 16, size: 14, weight: 430, gap: 0.5 };
+
+/** Filled as a browser does: how many lines, and how wide the widest is, in ems. */
+function fill(text: Text, width: number): { lines: number; widest: number } {
+  let [lines, used, widest] = [1, 0, 0];
+  for (const p of text) {
+    if (used && used + p.space + p.width > width) {
+      lines += 1;
+      used = p.width;
+    } else used += (used ? p.space : 0) + p.width;
+    widest = Math.max(widest, used);
+  }
+  return { lines, widest };
+}
+/** As few lines as fit in `width` ems, and those as even as they get. */
+export function evenly(text: Text, width: number): { lines: number; widest: number } {
+  const most = fill(text, width);
+  if (most.lines === 1) return most;
+  let [low, high] = [0, width];
+  for (let i = 0; i < 14; i++) {
+    const m = (low + high) / 2;
+    const f = fill(text, m);
+    // a word wider than that would stand out
+    if (f.lines <= most.lines && f.widest <= m) high = m;
+    else low = m;
+  }
+  return high < width ? fill(text, high) : most;
+}
+
+/** `letters`: how much larger the person has them. `asks`, `draft`: the words of the catalog for a draft. */
+export function sizesOf(tree: Tree, measure: Measure, draft: string, letters = 1): Sizes {
+  const out = new Map<string, WordsSize>();
+  for (const t of tree.twigs.values()) {
+    const type = TYPE[t.kind];
+    const size = type.size * letters;
+    let pieces = piecesOf(t.name, type.weight, measure, type.spacing);
+    if (t.draft && pieces.length) {
+      const [bead, word] = [DRAFT.bead / size, ((measure(draft, DRAFT.weight) + DRAFT.gap) * DRAFT.size * letters) / size];
+      pieces = pieces.map((p, i) => ({ ...p, width: p.width + (i ? 0 : bead) + (i === pieces.length - 1 ? word : 0) }));
+    }
+    const name = evenly(pieces, (type.most * letters) / size);
+    const tw = Math.ceil(name.widest * size + 1);
+    const th = Math.round(name.lines * size * type.line);
+    if (t.kind === "heart") out.set(t.id, { w: (name.lines > 1 ? Math.round(type.most * letters) : tw) + 2 * HEART_PAD.x, h: th + 2 * HEART_PAD.y, tw, th });
+    else if (t.kind === "ask") out.set(t.id, { w: Math.round(type.most * letters), h: th + ASKS * letters, tw: Math.round(type.most * letters), th: th + ASKS * letters });
+    else if (t.kind === "area" && t.text) {
+      const about = fill(piecesOf(t.text, ABOUT.weight, measure, ABOUT.spacing), ABOUT.most / ABOUT.size);
+      const w = about.lines > 1 ? Math.round(ABOUT.most * letters) : Math.ceil(about.widest * ABOUT.size * letters + 1);
+      out.set(t.id, { w: Math.max(tw, w), h: Math.round(th + UNDER + about.lines * ABOUT.size * letters * ABOUT.line), tw, th });
+    } else out.set(t.id, { w: tw, h: th, tw, th });
+  }
+  return out;
+}
