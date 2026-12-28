@@ -67,8 +67,6 @@ export function sinceWords(d: Device): string | null {
 const STEPS = ["install_overlay", "overlay_login", "firewall_allow", "open_pairing"];
 export const stepWords = (tool: string): string => t((STEPS.includes(tool) ? `devices.add.step.${tool}` : "devices.add.step.other") as MessageKey);
 
-/** The form a device of a kind is drawn as before it is there. */
-export const comesAs = (kind: "phone" | "pc"): Form => (kind === "phone" ? "phone" : "laptop");
 
 /** This computer's address on the private network, for the other one to type; null while nothing listens. */
 export const addressHere = (view: DevicesView | null): string | null => (view?.listener.up ? view.listener.address : null);
