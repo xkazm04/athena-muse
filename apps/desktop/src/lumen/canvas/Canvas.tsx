@@ -160,7 +160,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
   const all = useRef(new Set<Pin>());
   const watching = useRef(new Set<() => void>());
   const placed = useRef(0);
-  /** Somebody went somewhere, by hand or by a flight. */
+  /** Somebody went somewhere, by hand or by a flight, or took hold of something. */
   const gone = useRef(false);
   /** Until when what stands here moves by itself, and when the pointer moved last. */
   const slides = useRef(-Infinity);
@@ -426,6 +426,8 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
     // the press stops what moves by itself, and is meant for nothing that came under the pointer meanwhile
     const slid = e.pointerType !== "touch" && performance.now() - slides.current < SLID && pointed.current < slides.current;
     halt();
+    // a hand was on it: from now on it is never fitted by itself again
+    gone.current = true;
     if (hand.current) return;
     dragged.current = false;
     const target = e.target as Element;
@@ -468,6 +470,7 @@ export const Canvas = forwardRef<CanvasApi, CanvasProps>(function Canvas({ label
 
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Tab" || e.key.startsWith("Arrow")) root.current?.removeAttribute("data-unseen");
+    gone.current = true;
     onKeyDown?.(e);
     if (e.defaultPrevented || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
     if (e.key === " " && !(e.target as Element).closest("[data-panel], button")) {

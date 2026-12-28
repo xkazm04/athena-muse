@@ -290,5 +290,8 @@ export const lab = {
   },
   "lab.pill.offer": "شيء تأخذه أو تتركه",
 
+  "lab.map.views": "طرق عرض التصميم",
+  "lab.map.view.canvas": "اللوحة",
+  "lab.map.view.list": "القائمة",
   "lab.map.again": { zero: "لا شيء لتعيد النظر فيه", one: "واحد لتعيد النظر فيه", two: "اثنان لتعيد النظر فيهما", few: "{n} لتعيد النظر فيها", many: "{n} لتعيد النظر فيها", other: "{n} لتعيد النظر فيها" },
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

@@ -113,7 +113,7 @@ describe("the keyboard after writing", () => {
     expect(ringless(m)).toBe(false);
   });
   it("stays where the person went meanwhile", async () => {
-    let done = (_id: string) => undefined as void;
+    let done: (id: string) => void = () => undefined;
     const m = setup({ onAdd: () => new Promise<string>((r) => (done = r)) });
     m.twice();
     m.type("Words");

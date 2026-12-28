@@ -101,6 +101,14 @@ every change, and still reads.
   last one failed. A tool that fails three times in a row, or once for a reason that stands (not signed in), is
   not asked again until `think`. A search that cannot be made is never shown as one that found nothing.
 
+## The canvas
+
+A design opens on a canvas without borders (`lab/views/CanvasView.tsx` over `lab/map` and `canvas`); "List" under it shows
+the cards one after another. The ground fills the whole stage and goes on under her question and under the line below:
+both only say how much of it is free (`insets`), so opening and closing the panel moves nothing. How it looks is a
+part of its own (`lab/map/looks`): three are built, `LOOK` in `looks/index.ts` names the one that is worn, and in the
+try-out all three can be put on at once with the design, its places and the zoom kept.
+
 ## The two ways in the window
 
 Two buttons in the question box (`lab/Way.tsx`): "Change it directly" and "Ask me first", there also while she thinks.

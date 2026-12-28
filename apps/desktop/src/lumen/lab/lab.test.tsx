@@ -10,6 +10,7 @@ import { back, unfocus, useLayers } from "../shell/state";
 import { halves } from "./AreaPage";
 import { AREA_STEPS } from "./Page";
 import { LabStage, type LabStageProps } from "./LabStage";
+import { show } from "./views/Switch";
 import { LABS, drafty, drawn, extra, full } from "./testing/variants";
 
 const { empty, first, proposal, ordered, whole } = LABS;
@@ -52,6 +53,8 @@ const line = () => [...document.querySelectorAll(".lm-lab-line__try:not([hidden]
 const heads = () => [...document.querySelectorAll(".lm-lab-card__name")].map((h) => h.firstChild!.textContent);
 
 beforeEach(() => {
+  // the list of cards; the canvas is tested in views/canvasView.test.tsx and map/
+  show("cards");
   // jsdom draws nothing, so a name is measured as half an em a letter
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });

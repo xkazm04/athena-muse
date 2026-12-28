@@ -28,7 +28,7 @@ export function CanvasView(props: ViewProps) {
   const look = lookOf(useLook((s) => s.look));
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapApi | null>(null);
-  const [face, setFace] = useState("");
+  const [face, setFace] = useState<string | null>(null);
   useEffect(() => setFace(getComputedStyle(host.current!).fontFamily), [turn]);
 
   // ---------- where things stand ----------
@@ -74,7 +74,7 @@ export function CanvasView(props: ViewProps) {
   );
   return (
     <div ref={host} className="lm-lab-cv">
-      {face && ready ? (
+      {face !== null && ready ? (
         <LabMap
           key={lab.space_id}
           lab={shown}
