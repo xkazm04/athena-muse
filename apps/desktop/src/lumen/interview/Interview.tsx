@@ -15,7 +15,9 @@ import { Planned, Problem } from "../journey/SentenceForm";
 import { consultRef, decideRest, openSigned, readBuildUp, refreshBuildUp, startBuildUp, useSession } from "../journey/session";
 import { admit } from "../journey/sign";
 import { t } from "../locale/t";
+import { useHer } from "../her/store";
 import { LIGHT_OF } from "../meeting/lights";
+import type { Box } from "../meeting/types";
 import { useLumen } from "../shell/api";
 import { say } from "../shell/words";
 import { Talk, type Step, type Turn } from "../talk";
@@ -52,15 +54,34 @@ function useStanding(on: boolean, project?: string): readonly string[] {
   return lines;
 }
 
+/** Where the words are, she makes room: nothing of her is left behind them, and her face stays over them. The answer is
+ *  how high her last sentence was. */
+function useWords(): [number, (box: Box | null, high: number) => void] {
+  const her = useHer((s) => s.her);
+  const [high, setHigh] = useState(0);
+  const [box, setBox] = useState<Box | null>(null);
+  useEffect(() => {
+    her?.words(box, true);
+    return () => her?.words(null);
+  }, [her, box]);
+  const tell = useCallback((box: Box | null, high: number) => {
+    setBox(box);
+    if (high) setHigh(high);
+  }, []);
+  return [high, tell];
+}
+
 interface TalkingProps {
   b: BuildUp;
   again: string | null;
   onAsks: (question: string | null) => void;
   onOver: () => void;
   onLine: (line: number) => void;
+  onWords: (box: Box | null, high: number) => void;
+  understood: HTMLElement | null;
 }
 
-function Talking({ b, again, onAsks, onOver, onLine }: TalkingProps) {
+function Talking({ b, again, onAsks, onOver, onLine, onWords, understood }: TalkingProps) {
   const { palette } = useLumen();
   const [turns] = useState<readonly Turn[]>(() => turnsOf(b, again ?? undefined));
   const course = useCourse(turns, again, onAsks);
@@ -78,6 +99,8 @@ function Talking({ b, again, onAsks, onOver, onLine }: TalkingProps) {
         }}
         onOver={onOver}
         onLine={onLine}
+        onWords={onWords}
+        understood={understood}
       />
     </Suspense>
   );
@@ -94,6 +117,8 @@ export function Interview({ b, onGone }: { b: BuildUp; onGone?: () => void }) {
   const [told, setTold] = useState(false);
   const [asks, setAsks] = useState<string | null>(null);
   const [line, setLine] = useState(LINE);
+  const [high, onWords] = useWords();
+  const [understood, setUnderstood] = useState<HTMLElement | null>(null);
   const [refused, setRefused] = useState("");
   const root = useRef<HTMLDivElement>(null);
 
@@ -129,23 +154,24 @@ export function Interview({ b, onGone }: { b: BuildUp; onGone?: () => void }) {
   const whole = told ? (
     <Told b={b} onAgain={go} onClose={() => setTold(false)} />
   ) : over ? (
-    <Paper b={b} standing={standing} refused={refused} onSign={onSign} onAsk={() => go(null)} onAll={() => setTold(true)} leave={leave} />
+    <Paper b={b} standing={standing} refused={refused} onSign={onSign} onAsk={() => go(null)} onAll={() => setTold(true)} onMeanwhile={() => navigate({ view: "home" })} leave={leave} />
   ) : null;
 
   return (
     <div ref={root} className="lm-iv__host" data-asks={asks ? consultRef(b.id, asks) : undefined}>
       <Room
         line={line}
+        high={high}
         talk={
           over ? null : (
             <>
-              <Talking key={round.n} b={b} again={round.again} onAsks={setAsks} onOver={() => setOver(true)} onLine={setLine} />
+              <Talking key={round.n} b={b} again={round.again} onAsks={setAsks} onOver={() => setOver(true)} onLine={setLine} onWords={onWords} understood={understood} />
               <Ears of={root} />
               {planned ? <Planned reason={planned} /> : why ? <Problem reason={why} settings={engineStopped} /> : null}
             </>
           )
         }
-        beside={<Beside b={b} onAll={() => setTold(true)} />}
+        beside={<Beside b={b} onAll={() => setTold(true)} understood={setUnderstood} />}
         ways={
           <>
             {asks ? <ConsultButton surface="interview" about={consultRef(b.id, asks)} onTake={(text: string) => putWords(root.current, text)} /> : null}
@@ -188,6 +214,7 @@ export function Begin({ grows }: { grows?: { id: string; name: string } }) {
   const { palette } = useLumen();
   const navigate = useMain((s) => s.navigate);
   const [line, setLine] = useState(LINE);
+  const [high, onWords] = useWords();
   const [problem, setProblem] = useState<{ reason: string; planned: boolean } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const live = useRef(true);
@@ -226,10 +253,11 @@ export function Begin({ grows }: { grows?: { id: string; name: string } }) {
     <div ref={root} className="lm-iv__host">
       <Room
         line={line}
+        high={high}
         talk={
           <>
             <Suspense fallback={null}>
-              <Talk light={LIGHT_OF[palette]} label={t("interview.title")} thinks={t("interview.reads")} next={next} onLine={setLine} />
+              <Talk light={LIGHT_OF[palette]} label={t("interview.title")} thinks={t("interview.reads")} next={next} onLine={setLine} onWords={onWords} />
             </Suspense>
             <Ears of={root} />
             {problem ? problem.planned ? <Planned reason={problem.reason} /> : <Problem reason={problem.reason} /> : null}

@@ -152,6 +152,7 @@ export function openPlace(where: Where | null, talk = false): void {
 /** What signs is read where everything is signed; the rest is settled in the project it belongs to. */
 export function openThing(thing: Thing): void {
   if (thing.kind === "draft" || thing.kind === "card" || thing.kind === "unknown") return openSheet(thing.ref);
+  if (thing.kind === "paper") return useMain.getState().navigate({ view: "buildup", id: thing.ref });
   if ((thing.kind === "blocked" || thing.kind === "failing") && thing.where && !thing.where.once) {
     return useMain.getState().navigate({ view: "project", id: thing.where.id });
   }

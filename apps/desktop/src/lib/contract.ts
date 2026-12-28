@@ -8061,7 +8061,8 @@ export interface FindsNotice {
  * friends: nothing more (a friend's Athena came or went: read `/people/friends` again).
  * lab_changed: `space_id`, `lab_rev` (a design moved, or what Athena is on in it did: read it again unless
  * the revision drawn is newer; one that only changed what she is on carries the same revision).
- * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again).
+ * buildup_changed: `buildup_id` (its first goals were drafted, or could not be: read it again);
+ * `waits` when its paper is written and waits for the signature.
  * standing_changed: nothing more (the computer is kept awake or let go, went on or off mains, or the person
  * answered whether it may be: read `/standing` again).
  * partner: `space_id` (always core), `turn_id`, and `nudge` when it is one to tell the person of: she said
@@ -8117,6 +8118,8 @@ export interface AppEvent {
   lab_rev?: number;
   /** buildup_changed */
   buildup_id?: string;
+  /** buildup_changed */
+  waits?: boolean;
   /** page_changed */
   page_state?: PageState;
   /** page_changed: the version now in use */
@@ -8183,6 +8186,8 @@ export type HomeWaitKind =
   | "draft"
   /** anything else that waits for a signature */
   | "card"
+  /** a talk about a new project is over, and its paper waits for the signature */
+  | "paper"
   /** a question of hers that is open, in a need or a project */
   | "ask"
   /** a routine that goes on only when the person does something (`reason`) */
@@ -8241,7 +8246,7 @@ export interface HomeOwed {
 export interface HomeWait {
   kind: HomeWaitKind;
   space_id: string;
-  /** the card, receipt, turn, record or routine it is about */
+  /** the card, receipt, build-up, turn, record or routine it is about */
   ref: string;
   /**
    * Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or

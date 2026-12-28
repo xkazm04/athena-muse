@@ -190,6 +190,18 @@ def test_a_slip_in_the_form_ends_no_talk(client: TestClient, written: Written) -
     assert b["plan"]["profile"]["evidence"] == ["text"] and b["plan"]["profile"]["stakes"] == 3
 
 
+@pytest.mark.parametrize("said", [None, "high", True, -1, float("nan"), [2], 1.2])
+def test_what_she_did_not_say_clearly_counts_as_the_highest(said: Any) -> None:
+    """Nothing is supposed about health, money or children because a number was missing."""
+    for name, (_, high) in plans.SCALES.items():
+        plan = draft()
+        plan["profile"][name] = said
+        assert mend(plan)["profile"][name] == (2 if said == 1.2 else high)
+        del plan["profile"][name]
+        assert mend(plan)["profile"][name] == high
+    assert mend({**draft(), "profile": None})["profile"]["sensitivity"] == 2
+
+
 def test_what_is_missing_altogether_goes_back_to_her() -> None:
     for plan in (None, {}, {**draft(), "parts": []}, {**draft(), "title": None}):
         assert plans.read(mend(plan)).problems
@@ -414,6 +426,31 @@ def test_the_trade_asks_one_more_and_the_paper_says_the_rest(
     assert stands["figures"] and all("signed" in f for f in stands["figures"])
 
 
+def test_who_goes_away_is_told_once_and_home_shows_it(
+    client: TestClient, daemon: Daemon, real: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    works: list[Callable[[], None]] = []
+    heard: list[dict[str, Any]] = []
+    monkeypatch.setattr(behind, "RUNNER", works.append)
+    monkeypatch.setattr(daemon.events, "publish", lambda e: heard.append(dict(e)))
+    b = to_the_end(client, started(client))
+    papers = lambda: [w for w in client.get("/home").json()["waits"] if w["kind"] == "paper"]  # noqa: E731
+    assert b["drafting"] and not papers()
+    while works:
+        works.pop(0)()
+    b = to_the_end(client, look(client, b))
+    while works:
+        assert not papers()
+        works.pop(0)()
+    (paper,) = papers()
+    assert paper["ref"] == b["id"] and paper["title"] == b["plan"]["title"] and paper["space_id"] == ""
+    told = [e for e in heard if e["type"] == "buildup_changed" and e.get("waits")]
+    assert told == [{"type": "buildup_changed", "buildup_id": b["id"], "waits": True}]
+    b = look(client, b)
+    assert client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]}).status_code == 200
+    assert not papers()
+
+
 def test_a_talk_that_is_long_already_is_not_made_longer(client: TestClient, real: list[str]) -> None:
     b = to_the_end(client, started(client))
     assert not [q for q in b["plan"]["questions"] if q["id"].startswith("trade")]
@@ -436,8 +473,12 @@ def test_enough_is_enough(client: TestClient, real: list[str]) -> None:
     assert any(line.startswith("Court fee") for line in b["signature"]["uncounted"])
 
 
-def test_nothing_is_supposed_about_health(client: TestClient, written: Written, real: list[str]) -> None:
-    profile = {**draft()["profile"], "sensitivity": 2}
+@pytest.mark.parametrize("said", [{"sensitivity": 2}, {"sensitivity": "very"}, {}])
+def test_nothing_is_supposed_about_health(
+    client: TestClient, written: Written, real: list[str], said: dict[str, Any]
+) -> None:
+    """Nor where she did not say, or not clearly, how sensitive it is."""
+    profile = {k: v for k, v in draft()["profile"].items() if k != "sensitivity"} | said
     written(with_facts(facts("one"), facts("two", "quality"), profile=profile))
     b = to_the_end(client, started(client))
     assert "usual" not in b["signature"]

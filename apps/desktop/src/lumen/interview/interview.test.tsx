@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { BuildUp, BuildUpPlan, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { useMain } from "../../main/store";
 import { aProject } from "../../testing/made";
 import { openShell } from "../../testing/shell";
 import { resetSession } from "../journey/session";
@@ -17,6 +18,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { changedBy, shownOf } from "./Beside";
 import { partsOf } from "./Paper";
+import { standIn } from "./Room";
 import { actOf, stepOf, talks, turnsOf } from "./steps";
 
 vi.mock("../../lib/api");
@@ -69,6 +71,7 @@ const press = async (name: string | RegExp) => {
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 28, 10) });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+  Range.prototype.getBoundingClientRect = () => ({ left: 100, top: 200, right: 700, bottom: 260 }) as DOMRect; // the DOM of the tests lays nothing out
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
   localStorage.clear();
   useLocalPrefs.getState().reread();
@@ -127,6 +130,20 @@ describe("the talk", () => {
     await asked();
     await press("That is enough");
     expect(screen.getByText("Never on a Sunday")).toBeTruthy();
+  });
+
+  it("does not hold them on the paper while she still writes it", async () => {
+    await asked();
+    vi.mocked(api.decideTheRest).mockImplementation(async (id) => {
+      const b: BuildUp = { ...fake.rest(id), drafting: true };
+      delete b.signature;
+      return b;
+    });
+    await press("That is enough");
+    expect(screen.getByText(/mostly takes one to two minutes/)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /Hold to sign/ }).disabled).toBe(true);
+    await press("Go home meanwhile");
+    expect(useMain.getState().route).toEqual({ view: "home" });
   });
 
   it("finds the same question again, and asks nothing twice", async () => {
@@ -206,6 +223,15 @@ it("grows a project that has none on record by the same talk", async () => {
   await type(SAID);
   await pass(3000);
   expect(vi.mocked(api.startBuildUp).mock.calls[0]![0]).toMatchObject({ grows: "spc_a" });
+});
+
+describe("the room", () => {
+  it("keeps her face over the words, however many lines they are", () => {
+    const at = (high: number) => standIn(1280, 720, 0.46, false, 397, high).her!;
+    expect(at(32)).toEqual(at(0));
+    expect(at(120).eyeY!).toBeLessThan(at(32).eyeY!);
+    expect(at(120).zoom!).toBeGreaterThan(at(32).zoom!); // a larger number is further away
+  });
 });
 
 describe("a question as a step of the talk", () => {

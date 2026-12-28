@@ -60,6 +60,7 @@ export const home = {
   // what waits: what she says about it, and over a card what she asks
   "home.wait.draft": "I wrote this. May I send it?",
   "home.wait.card": "May I do this?",
+  "home.wait.paper": "This is ready. It waits for your signature.",
   "home.wait.unknown": "I can't tell whether this went through.",
   "home.wait.tried": "This may have happened already. Shall I try it again?",
   "home.wait.ask": { one: "I have a question.", other: "I have {n} questions. This is the first." },
@@ -73,6 +74,7 @@ export const home = {
   "home.wait.found": "I found something.",
   "home.kind.draft": "May I send this?",
   "home.kind.card": "May I do this?",
+  "home.kind.paper": "Ready to sign",
   "home.kind.unknown": "Did this go through?",
   "home.kind.ask": "A question",
   "home.kind.overdue": "Overdue",

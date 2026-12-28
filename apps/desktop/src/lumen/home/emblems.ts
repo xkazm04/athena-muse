@@ -339,6 +339,7 @@ const drawCalm: DrawPoint = (x, y, out) => {
 const DRAWN: Readonly<Record<Emblem, () => DrawPoint>> = {
   draft: () => drawLetter,
   card: () => drawPage,
+  paper: () => drawPage,
   unknown: () => drawDoor,
   ask: () => drawQuestion("?"),
   overdue: () => drawHourglass,

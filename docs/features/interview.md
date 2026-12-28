@@ -20,6 +20,9 @@ Built 2026-12-28. Decision: [ADR 0138](../adr/0138-a-project-begins-with-a-talk-
 - **Sign one paper.** What they told, how it counts, what she keeps, what she may read, what always waits for a signature,
   how she read words with two meanings, and what is not sure yet. Each opens as a view of its own. After the signature
   what they told stands in the project's brief.
+- **Go away while she writes it.** What is there can be read at once. The paper says that how it counts is still being
+  written and that this mostly takes one to two minutes. *Go home meanwhile* leaves it to her: Home shows the paper among
+  what waits once it can be signed, and a notification says so to whoever does not have it open.
 
 A build-up about software in a folder, and one whose questions have something to touch, keep the older stage
 ([build-up.md](build-up.md)).
@@ -29,7 +32,8 @@ A build-up about software in a folder, and one whose questions have something to
 `apps/desktop/src/lumen/interview/`: `Room.tsx` alone says how the room is laid out, and another arrangement is another
 version of that one file. `steps.ts` turns a question of the daemon into a step of the talk and an answer back; `course.ts`
 sends it and waits for the next; `Beside.tsx`, `Told.tsx` and `Paper.tsx` are what stands beside and over the talk. She
-sits in a seat of the frame (`her/scene.ts`, `talk`), never a second picture of her. While a talk is on the stage the
+sits in a seat of the frame (`her/scene.ts`, `talk`), never a second picture of her. Where words stand, nothing of her is
+drawn behind them: `her/written.ts` tells the place, for the first meeting too. While a talk is on the stage the
 frame draws no head and no dock.
 
 ## What it came to
@@ -42,19 +46,23 @@ those a checker finds word for word on the paper, without the person's own sente
 |---|---|---|---|---|
 | told "I've got sugar" | 7 | 5 | 0 | 5 |
 | shares a flat and pays first | 6 | 5 | 0 | 3 |
-| migraines, an appointment | 5 | 5 | 0 | 5 |
+| migraines, an appointment | 5 | 5 | 0 | 3 |
 | twins, seven weeks old | 6 | 5 | 0 | 3 |
 | stops smoking | 8 | 5 | 0 | 4 |
 | theory test, works nights | 6 | 5 | 0 | 2 |
 | flooded cellars | 8 | 5 | not counted | 4 |
 | a nurse who washes floors | 6 | 5 | not counted | 1 |
 
-No answer was refused. A talk took five to seven calls and 110 to 150 seconds of the model's time.
+No answer was refused. The migraine talk was held a second time after the last change to what the model is told, and that is
+the one in the table: the person told four facts, three are found word for word, and the fourth, how often it comes,
+stands there as "Attacks a month: two or three". The first time it was five of five. The others were not held again. A talk took five to seven calls and 110 to 150 seconds of the model's time.
 
 ## Known gaps
 
 - The sums worked out with the person's own records are not on the paper yet: nothing fills records before the signature.
-- How it counts is written once all is answered. That took a minute and a half in one talk by hand, and the signature
-  waits for it; the rest of the paper can be read meanwhile.
+- How it counts is written once all is answered, and the signature waits for it: 55 to 111 seconds
+  in eleven talks with the real model.
+- Three lines of hers over many cards in a low window still touch the chin of the form made of birds: she stands on the line
+  and cannot be moved up.
 - After the signature the project opens on the page it had before. Drawing one from this talk is
   [a page of her own](page-of-her-own.md).

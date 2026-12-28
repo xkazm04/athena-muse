@@ -2886,6 +2886,7 @@
         "apps/desktop/src/lumen/her/scene.ts",
         "apps/desktop/src/lumen/her/store.ts",
         "apps/desktop/src/lumen/her/testing/quiet.ts",
+        "apps/desktop/src/lumen/her/written.ts",
         "apps/desktop/src/lumen/home/Distance.tsx",
         "apps/desktop/src/lumen/home/Far.tsx",
         "apps/desktop/src/lumen/home/Home.test.tsx",

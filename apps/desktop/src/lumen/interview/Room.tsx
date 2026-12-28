@@ -16,6 +16,8 @@ export interface RoomProps {
   whole?: ReactNode;
   /** The height of the line in the talk, as a share of it. */
   line: number;
+  /** How high the words over it are, in px. */
+  high?: number;
 }
 
 /** The page's share of the room, in px; under `SIDE` px it lies above the talk instead. */
@@ -24,19 +26,24 @@ const SIDE = 860;
 /** Her face over the line: as in the first meeting, a little above the middle of what is over it. */
 const FACE = { y: 0.5, high: 0.44, half: 0.2 };
 
+/** Where her chin is in the room over the line, as a share of it, and how far the words stay from it and from the line, in px. */
+const CHIN = 0.72;
+const APART = 38;
+
 export function pageWidth(w: number): number {
   return w < SIDE ? 0 : Math.round(Math.min(PAGE.most, Math.max(PAGE.least, w * PAGE.share)));
 }
 
-export function standIn(w: number, h: number, line: number, rtl: boolean, page = pageWidth(w)): Stand {
+export function standIn(w: number, h: number, line: number, rtl: boolean, page = pageWidth(w), high = 0): Stand {
   const wide = w - page;
   const middle = (rtl ? page + wide / 2 : wide / 2) / w;
-  const over = h * line;
+  // the room she has ends at the line, and earlier where the words over it would lie on her face
+  const over = Math.min(h * line, (h * line - high - APART) / CHIN);
   const face = Math.min(over * FACE.high, wide * FACE.half);
-  return { line, her: { eyeX: middle, eyeY: (over * FACE.y) / h, zoom: Math.min(h, w / 1.12) * (0.4 / Math.max(face, 1)), near: 1, ringA: 0, cutA: line - 0.004, cutB: line - 0.16, turn: 0, rel: 0, veil: 0 } };
+  return { line, her: { eyeX: middle, eyeY: (over * FACE.y) / h, zoom: Math.min(h, w / 1.12) * (0.4 / Math.max(face, 1)), near: 1, ringA: 0, cutA: line - 0.004, cutB: line - 0.16, turn: 0, rel: 0 } };
 }
 
-export function Room({ talk, beside, ways, whole, line }: RoomProps) {
+export function Room({ talk, beside, ways, whole, line, high = 0 }: RoomProps) {
   const root = useRef<HTMLDivElement>(null);
   const talkRef = useRef<HTMLDivElement>(null);
   const besideRef = useRef<HTMLElement>(null);
@@ -58,7 +65,7 @@ export function Room({ talk, beside, ways, whole, line }: RoomProps) {
   const { w, h, rtl } = size;
   const alone = beside === null;
   const page = alone ? 0 : pageWidth(w);
-  const stand = useMemo(() => standIn(w, h, line, rtl, page), [w, h, line, rtl, page]);
+  const stand = useMemo(() => standIn(w, h, line, rtl, page, high), [w, h, line, rtl, page, high]);
   return (
     <div ref={root} className="lm-iv" data-over={page || alone ? undefined : ""} data-whole={whole ? "" : undefined} style={{ "--lm-iv-page": `${page}px` } as CSSProperties}>
       <Seat id="talk" stand={stand} />

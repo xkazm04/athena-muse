@@ -8,6 +8,7 @@ title, or without anything the person gets, goes back to her. A plan that is rig
 from __future__ import annotations
 
 import copy
+import math
 import re
 import textwrap
 import typing
@@ -196,11 +197,14 @@ def _question(q: dict[str, Any], parts: Iterable[str]) -> bool:
 
 
 def _profile(raw: Any) -> dict[str, Any]:
+    """What cannot be read counts as the highest: a lower number only ever loosens. With `sensitivity` under 2
+    she may suppose something about health, money or children, at 0 passing it on is no lock, and every one
+    of the five takes a question away that the person would have been asked."""
     out = dict(raw) if isinstance(raw, dict) else {}
     for name, (low, high) in plans.SCALES.items():
         v = out.get(name)
-        whole = isinstance(v, int | float) and not isinstance(v, bool)
-        out[name] = min(high, max(low, round(typing.cast("float", v)))) if whole else low + (high - low) // 2
+        read = isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v) and v >= low
+        out[name] = min(high, math.ceil(typing.cast("float", v))) if read else high
     for name, words in WORDS.items():
         said = out.get(name)
         said = said.strip().lower().replace("-", "_") if isinstance(said, str) else said

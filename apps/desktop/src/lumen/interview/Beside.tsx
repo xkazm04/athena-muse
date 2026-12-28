@@ -1,6 +1,7 @@
 // What stands beside the question: what this will be, and what the last answer changed there, large enough to be read
 // in passing. It is no small copy of the page. Everything they told is one press away, as a view of its own.
 
+import type { Ref } from "react";
 import type { BuildUp } from "../../lib/contract";
 import { t } from "../locale/t";
 
@@ -31,7 +32,8 @@ export function shownOf(b: BuildUp): { id: string; label: string; fresh: boolean
   return all.filter((p) => kept.has(p));
 }
 
-export function Beside({ b, onAll }: { b: BuildUp; onAll: () => void }) {
+/** `understood`: where the talk says what it took the last answer for. */
+export function Beside({ b, onAll, understood }: { b: BuildUp; onAll: () => void; understood?: Ref<HTMLDivElement> }) {
   const changed = changedBy(b);
   const parts = shownOf(b);
   const told = (b.heard?.length ?? 0) + b.answers.length;
@@ -54,6 +56,7 @@ export function Beside({ b, onAll }: { b: BuildUp; onAll: () => void }) {
           </dl>
         </section>
       ) : null}
+      <div className="lm-iv__understood" ref={understood} />
       {parts.length ? (
         <section className="lm-iv__parts">
           <h2>{t("interview.beside.shows")}</h2>

@@ -19,6 +19,8 @@ export interface PaperProps {
   /** She asks one more thing. */
   onAsk: () => void;
   onAll: () => void;
+  /** Goes home while she still writes. */
+  onMeanwhile: () => void;
   /** Gives the talk up. */
   leave: ReactNode;
 }
@@ -45,7 +47,7 @@ export function partsOf(b: BuildUp, standing: readonly string[] = []): Part[] {
   return parts.filter((p) => p.lines.length);
 }
 
-export function Paper({ b, standing, refused, onSign, onAsk, onAll, leave }: PaperProps) {
+export function Paper({ b, standing, refused, onSign, onAsk, onAll, onMeanwhile, leave }: PaperProps) {
   const [open, setOpen] = useState<MessageKey | null>(null);
   const parts = partsOf(b, standing);
   const part = parts.find((p) => p.key === open);
@@ -89,6 +91,14 @@ export function Paper({ b, standing, refused, onSign, onAsk, onAll, leave }: Pap
               {t("interview.paper.sign")}
             </HoldButton>
             <p role="status">{t(writes ? "interview.paper.writes" : "interview.paper.signs")}</p>
+            {writes ? (
+              <p>
+                {t("interview.paper.tells")}{" "}
+                <button type="button" className="lm-iv__meanwhile" onClick={onMeanwhile}>
+                  {t("interview.paper.meanwhile")}
+                </button>
+              </p>
+            ) : null}
             {refused ? <p role="alert">{refused}</p> : null}
           </div>
         )}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
 import type { AppEvent } from "./contract";
-import { notifyNudge, notifyUsage, resetNotifyForTests } from "./notify";
+import { notifyNudge, notifyPaper, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
 
 vi.mock("./windows");
@@ -75,6 +75,24 @@ describe("a line she says first", () => {
   it("is nothing when the conversation changed without one, and for another event", async () => {
     await notifyNudge({ type: "partner" });
     await notifyNudge({ type: "space_changed", space_id: "spc_a" });
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe("a paper that waits for the signature", () => {
+  const ready: AppEvent = { type: "buildup_changed", buildup_id: "bld_a", waits: true };
+
+  it("is told to whoever went away from it, on another page too", async () => {
+    await notifyPaper(ready, true);
+    focus = true;
+    await notifyPaper(ready, false);
+    expect(plugin.sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not told to whoever looks at it, nor before it is written", async () => {
+    focus = true;
+    await notifyPaper(ready, true);
+    await notifyPaper({ type: "buildup_changed", buildup_id: "bld_a" }, false);
     expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 });

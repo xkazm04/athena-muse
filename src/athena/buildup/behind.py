@@ -22,7 +22,7 @@ from athena import engine as engine_mod
 from athena.buildup import blueprint as bp
 from athena.buildup import reading, trade
 from athena.calls import Call
-from athena.contracts import AccessSignature, Answer, BuildUpPlan, OwnSet
+from athena.contracts import AccessSignature, Answer, AppEvent, BuildUpPlan, OwnSet
 from athena.engine import EngineError
 from athena.engine.cli import CallLimits
 from athena.errors import ApiError
@@ -130,6 +130,13 @@ def drafting(kept: Kept) -> bool:
     return "missing" not in kept.get("trade", {}) or kept.get("stood", {}).get("for") != _basis(kept)
 
 
+def writing(daemon: Daemon, kept: Kept) -> bool:
+    """She writes its paper right now. One that was cut off by the end of the app is not written by anybody
+    until the person opens it, so it is not said to be."""
+    with _lock:
+        return drafting(kept) and (id(daemon.store), kept["id"]) in _running
+
+
 def go_on(daemon: Daemon, kept: Kept) -> None:
     """Starts what is due now, if it does not run yet. Called after each answer, and by whoever looks at the
     build-up, so nothing stays undone after the app was closed."""
@@ -185,15 +192,24 @@ def _run(daemon: Daemon, buildup_id: str, step: Callable[[Daemon, Kept, Call], N
 def _without(daemon: Daemon, buildup_id: str, step: Callable[[Daemon, Kept, Call], None]) -> None:
     from athena.buildup import session
 
-    with contextlib.suppress(ApiError), daemon.store.tx():  # thrown away meanwhile: nothing waits any more
-        now = session.store(daemon).get(buildup_id)
-        if not works(now):
-            return
-        if step is _trade:
-            now["trade"] = {"missing": []}
-        else:
-            now["stood"] = {"for": _basis(now)}
-        session.store(daemon).put(now)
+    with contextlib.suppress(ApiError):  # thrown away meanwhile: nothing waits any more
+        with daemon.store.tx():
+            now = session.store(daemon).get(buildup_id)
+            if not works(now):
+                return
+            if step is _trade:
+                now["trade"] = {"missing": []}
+            else:
+                now["stood"] = {"for": _basis(now)}
+            session.store(daemon).put(now)
+        _tell(daemon, now)
+
+
+def _tell(daemon: Daemon, kept: Kept) -> None:
+    """Whoever looks at it reads it again; whoever went away is told once its paper waits for them."""
+    waits = kept["state"] == "ready" and not drafting(kept)
+    said: AppEvent = {"type": "buildup_changed", "buildup_id": kept["id"]}
+    daemon.events.publish({**said, "waits": True} if waits else said)
 
 
 def _next(daemon: Daemon, buildup_id: str) -> None:
@@ -243,7 +259,7 @@ def _trade(daemon: Daemon, kept: Kept, call: Call) -> None:
         now["trade"] = {"missing": told}
         session._settle(now)
         session.store(daemon).put(now)
-    daemon.events.publish({"type": "buildup_changed", "buildup_id": kept["id"]})
+    _tell(daemon, now)
 
 
 def _stand(daemon: Daemon, kept: Kept, call: Call) -> None:
@@ -283,7 +299,7 @@ def _stand(daemon: Daemon, kept: Kept, call: Call) -> None:
             else:  # an earlier one that the talk has overtaken is not signed
                 now["plan"].pop(part, None)
         session.store(daemon).put(now)
-    daemon.events.publish({"type": "buildup_changed", "buildup_id": kept["id"]})
+    _tell(daemon, now)
 
 
 def _worked(daemon: Daemon, space_id: str, own: OwnSet, day: str) -> list[str]:

@@ -119,6 +119,11 @@ class BuildUps:
         )
         return [self._read(r["body"]) for r in rows]
 
+    def ready(self) -> list[Kept]:
+        """Those whose talk is over and that nobody signed yet, in one read, for Home."""
+        rows = self._store.query("SELECT body FROM buildups WHERE state = 'ready'")
+        return [cast("Kept", json.loads(r["body"])) for r in rows]
+
     def delete(self, buildup_id: str) -> None:
         if self._store.run("DELETE FROM buildups WHERE id = ?", (buildup_id,)) == 0:
             raise ApiError("unknown_ref", "there is no such build-up")

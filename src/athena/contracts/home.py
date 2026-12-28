@@ -25,6 +25,7 @@ HomeWaitKind = Literal[
     "unknown",  # an action that may have happened: nobody heard whether it went
     "draft",  # a twin's message or note, held for a signature
     "card",  # anything else that waits for a signature
+    "paper",  # a talk about a new project is over, and its paper waits for the signature
     "ask",  # a question of hers that is open, in a need or a project
     "blocked",  # a routine that goes on only when the person does something (`reason`)
     "failing",  # a routine whose newest finished run failed
@@ -70,7 +71,7 @@ class HomeWait(TypedDict):
 
     kind: HomeWaitKind
     space_id: str
-    ref: str  # the card, receipt, turn, record or routine it is about
+    ref: str  # the card, receipt, build-up, turn, record or routine it is about
     #: Its own name, at most HOME_TITLE_MAX characters: a card's label, her question, what was asked or
     #: promised, a routine's name. Never a message's body.
     title: str

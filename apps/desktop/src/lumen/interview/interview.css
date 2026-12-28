@@ -98,15 +98,30 @@
   background: none;
 }
 
-/* what she understood stands beside the talk, by its names; Back takes it back */
-[data-lumen] .lm-iv .lm-tl-understood {
+/* what she took their words for stands with what it changed, and the way to say no with it */
+[data-lumen] .lm-iv__understood:not(:has(button)) {
   display: none;
+}
+
+[data-lumen] .lm-iv__understood {
+  margin-block-start: calc(-0.6 * clamp(26px, 5vh, 56px));
+}
+
+[data-lumen] .lm-iv .lm-tl-understood {
+  position: static;
+  justify-content: start;
+  font-size: var(--lm-fs-iv-small);
 }
 
 /* as large as in the first meeting */
 [data-lumen] .lm-iv .lm-tl[data-room="wide"] {
   --lm-fs-tl-say: clamp(calc(var(--fs-lg) + 3px), 3.5vh, calc(var(--fs-2xl) + 6px));
   --lm-fs-tl-long: clamp(calc(var(--fs-lg) + 1px), 2.95vh, var(--fs-2xl));
+}
+
+/* wide rather than high: a third line would lie on her face */
+[data-lumen] .lm-iv .lm-tl:not([data-room="slim"]) .lm-tl-say[data-long] {
+  max-inline-size: 42em;
 }
 
 [data-lumen] .lm-iv__ways {
@@ -262,7 +277,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden auto;
-  background: color-mix(in srgb, var(--lm-mt-bg) 88%, transparent);
+  background: color-mix(in srgb, var(--lm-mt-bg) 95%, transparent);
   animation: lm-iv-comes 0.45s var(--lm-ease) both;
 }
 
@@ -285,13 +300,13 @@
   font-weight: 600;
 }
 
-[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button) {
+[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button, .lm-iv__meanwhile) {
   color: var(--lm-mt-dim);
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
 
-[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button):hover {
+[data-lumen] .lm-iv__whole :is(.lm-iv__back, .lm-iv__told li button, .lm-iv__else button, .lm-iv__meanwhile):hover {
   color: var(--lm-mt-ink);
 }
 
