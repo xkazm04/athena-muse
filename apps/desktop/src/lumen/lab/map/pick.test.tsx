@@ -1,5 +1,5 @@
 // Several at once: a frame, Shift and a press, and what can be done with all of them.
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { aLab, aPoint } from "./testing/designs";
@@ -80,7 +80,7 @@ describe("picking several", () => {
     expect(m.container.querySelectorAll("[data-among]")).toHaveLength(2);
     fireEvent.click(m.getByText("Move"));
     fireEvent.click(m.getByText("Ask Athena about these"));
-    fireEvent.click(m.getByText("Take out"));
+    fireEvent.click(within(m.getByRole("toolbar", { name: "2 picked" })).getByText("Take out"));
     for (const act of [onMove, onAsk, onOut]) expect(act).toHaveBeenCalledWith(["x", "y"]);
     // what is gone from the design is not picked any more
     m.again({ ...lab, points: lab.points.filter((p) => p.id !== "x") }, { picked: undefined });

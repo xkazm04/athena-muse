@@ -186,6 +186,19 @@
   text-overflow: ellipsis;
 }
 
+/* heard, not seen */
+[data-lumen] .lm-lm-twin {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  contain: strict;
+  white-space: nowrap;
+}
+
 /* the area a new thought goes to */
 [data-lumen] .lm-lm-goes {
   pointer-events: none;

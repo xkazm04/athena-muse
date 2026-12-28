@@ -2,7 +2,7 @@
 // thing. How it looks is the look's (looks/), where it is seen from the canvas's (../../canvas). It draws from a scene
 // and never from the daemon.
 
-import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import type { Lab } from "../../../lib/contract";
 import { Canvas, Pinned, inSight, standsAt, type CanvasApi, type Seen } from "../../canvas/Canvas";
 import { around, mid, toScreen } from "../../canvas/camera";
@@ -25,7 +25,8 @@ import { PickBar, type PickActs } from "./PickBar";
 import { usePicked } from "./picked";
 import { carriedTo, placed, seated, type Spots } from "./place";
 import { sceneOf, type Scene } from "./scene";
-import type { MapWords } from "./words";
+import { Twin, type TwinActs } from "./Twin";
+import type { MapWords, ThingFacts } from "./words";
 import { areaAt, useWriting, type Words } from "./write";
 import "./map.css";
 
@@ -85,7 +86,7 @@ const Lines = memo(function Lines({ look, scene, arranged, spots, at, store, dis
 });
 
 /** An area's name: what one takes hold of to move the area. */
-function Head({ look, store, place, stop, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; onAddTo: (area: string) => void }) {
+function Head({ look, store, place, stop, says, onAddTo, ...head }: Omit<HeadProps, "place"> & { look: Look; store: CarryStore; place: AreaPlace; stop: boolean; says: string; onAddTo: (area: string) => void }) {
   const { area } = head;
   const by = useSyncExternalStore(store.on, () => {
     const carry = store.get();
@@ -93,7 +94,7 @@ function Head({ look, store, place, stop, onAddTo, ...head }: Omit<HeadProps, "p
   });
   const at: Spot = by ? { x: place.head.x + by.x, y: place.head.y + by.y } : place.head;
   return (
-    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={area.name} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} onDoubleClick={() => onAddTo(area.id)}>
+    <Pinned at={at} least={look.head.least} most={look.head.most} className="lm-lm-head" data-hold="" data-area={area.id} role="button" tabIndex={stop ? 0 : -1} aria-label={says} data-hue="" style={{ "--lm-hue": area.hue } as CSSProperties} onDoubleClick={() => onAddTo(area.id)}>
       <look.Head {...head} place={place} />
     </Pinned>
   );
@@ -122,7 +123,17 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     },
     [pick],
   );
-  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace, put });
+  /** What was done, for one who hears it. */
+  const [said, say] = useState("");
+  const told = (moved: Spots) => {
+    say(words.moved(moved.size));
+    onPlace?.(moved);
+  };
+  const several = picked.size > 1 ? picked.size : 0;
+  useEffect(() => {
+    if (several) say(words.picked(several));
+  }, [several, words]);
+  const carrying = useCarrying({ root, canvas, scene, at: stands, spots, picked, onPlace: onPlace && told, put });
   const { store, grab: carry } = carrying;
   const { grab: draw, frame } = useFrame(root, canvas, stands, useCallback((ids: string[]) => pick([...chosen.current, ...ids]), [pick]));
   const grab = useCallback(
@@ -198,6 +209,34 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     () => new Map<string, Signs>([...scene.things.keys()].map((id) => [id, { again: again?.has(id) ?? false, clash: marks.clash.has(id), fresh: marks.lit.has(id), asked: marks.asked.has(id), ghost: ghosts?.get(id) ?? null }])),
     [scene, again, marks, ghosts],
   );
+  const facts = useMemo(() => {
+    const name = (id: string) => scene.things.get(id)?.name ?? [];
+    return new Map<string, ThingFacts>(
+      [...scene.things.values()].map((t) => {
+        const of = (ids: readonly string[] | undefined) => [...new Set(ids)].filter((id) => id !== t.id).flatMap(name);
+        return [t.id, { kind: t.kind, name: t.name, text: t.text, state: t.state, again: again?.has(t.id) ?? false, clash: of(marks.clash.get(t.id)), on: of(reach.on.get(t.id)), by: of(reach.by.get(t.id)) }];
+      }),
+    );
+  }, [scene, reach, again, marks]);
+  const heard = useMemo(() => new Map([...facts].map(([id, f]) => [id, words.thing(f)])), [facts, words]);
+  const holds = useMemo(() => {
+    const ideas = [...scene.things.values()].filter((t) => t.kind === "idea").length;
+    return words.canvas(label, { areas: scene.areas.length, decisions: scene.things.size - ideas, ideas, ties: scene.ties.length });
+  }, [scene, words, label]);
+  // the list's own acts: the same object, whatever is drawn
+  const does = useRef<TwinActs>({ look: () => undefined });
+  does.current = {
+    look: (id) => {
+      pick([id]);
+      keys.go(id);
+    },
+    open: onOpen,
+    reword,
+    out: (id) => onOut?.([id]),
+    add: addTo,
+  };
+  const acts = useMemo<Required<TwinActs>>(() => ({ look: (id) => does.current.look(id), open: (id) => does.current.open?.(id), reword: (id) => does.current.reword?.(id), out: (id) => does.current.out?.(id), add: (id) => does.current.add?.(id) }), []);
+  const can = [onOpen && "open", onReword && "reword", onOut && "out", onAdd && "add"].filter(Boolean).join(" ");
   // drawn again only when something about it changed: a step of the camera changes nothing on most cards
   const Card = useMemo(() => memo(look.Card), [look]);
   // what is carried stays what is looked at, though the pointer belongs to the canvas now
@@ -237,7 +276,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             data-among={picked.size > 1 && picked.has(id) ? "" : undefined}
             role="button"
             tabIndex={id === cursor ? 0 : -1}
-            aria-label={`${thing.name}. ${thing.text}`}
+            aria-label={heard.get(id)}
             aria-pressed={picked.has(id)}
             style={{ ...standsAt(box), ...(thing.hue === null ? {} : { "--lm-hue": thing.hue }) }}
             onPointerEnter={() => enter(id)}
@@ -280,7 +319,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
     return (
       <>
         {heads.map(({ area, place }) => (
-          <Head key={area.id} stop={cursor === area.id} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
+          <Head key={area.id} stop={cursor === area.id} says={words.area(area.name, area.things.length, waits.get(area.id) ?? 0)} onAddTo={addTo} look={look} store={store} area={area} place={place} distance={see.distance} count={area.things.length} waits={waits.get(area.id) ?? 0} quiet={!!eye} />
         ))}
         {names.map((id) => {
           const thing = scene.things.get(id)!;
@@ -328,7 +367,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   );
   return (
     <div ref={root} className="lm-lm-all">
-      <Canvas ref={taken} label={label} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={(e) => {
+      <Canvas ref={taken} label={holds} bounds={at.bounds} insets={insets} world={world} pins={pins} calm={calm} stop={!cursor} onKeyDown={(e) => {
           // out on the canvas Escape ends the finding first
           if (finding.open && e.key === "Escape" && !e.defaultPrevented) {
             e.preventDefault();
@@ -357,6 +396,10 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
         )}
         {picked.size > 1 && (onMove || onAsk || onOut) && <PickBar canvas={canvas} box={around([...picked].flatMap((id) => at.boxes.get(id) ?? []))} ids={[...picked]} words={words} onMove={onMove} onAsk={onAsk} onOut={onOut} />}
       </Canvas>
+      <p className="lm-lm-twin" role="status">
+        {said}
+      </p>
+      <Twin scene={scene} facts={facts} words={words} label={label} acts={acts} can={can} />
     </div>
   );
 }

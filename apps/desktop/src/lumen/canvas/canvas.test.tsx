@@ -1,6 +1,6 @@
 // The canvas by itself: its wheel, its flights, and the ground under the hand.
 import { act, fireEvent, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../testing/tidy";
 import { onAPage } from "../lab/map/testing/map";
 import { Canvas, notches, type CanvasApi } from "./Canvas";
@@ -74,6 +74,13 @@ describe("the ground under the hand", () => {
     act(() => m.api().show({ x: 900, y: 100, w: 50, h: 50 }));
     // its right edge 32 px from the edge of the screen
     expect(m.api().camera()).toEqual({ x: 950 + 32 - 500, y: was.y, z: 1 });
+  });
+  it("cuts instead of flying for one who asked the system for less movement", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }));
+    const m = setup();
+    act(() => m.api().fly({ x: 9000, y: 0, z: 1 }));
+    expect(m.api().camera()).toEqual({ x: 9000, y: 0, z: 1 });
+    vi.unstubAllGlobals();
   });
   it("ends a flight at a press, wherever it lands", async () => {
     const m = setup({ children: <button type="button">b</button> });

@@ -1,6 +1,35 @@
 // Every word the map itself says. The map says none by its own: its owner gives them, in the language of the page.
 
+import type { Kind } from "./scene";
+import type { LabState } from "../../../lib/contract";
+
+/** What a thing is, for one who hears it: names, not ids. */
+export interface ThingFacts {
+  kind: Kind;
+  name: string;
+  text: string;
+  state: LabState;
+  /** Something under it changed. */
+  again: boolean;
+  /** What it does not fit with. */
+  clash: readonly string[];
+  /** What it rests on, and what rests on it. */
+  on: readonly string[];
+  by: readonly string[];
+}
+
 export interface MapWords {
+  /** Heard, not seen: the canvas with what is really on it, a thing, an area's name. */
+  canvas: (name: string, n: { areas: number; decisions: number; ideas: number; ties: number }) => string;
+  thing: (t: ThingFacts) => string;
+  area: (name: string, count: number, waits: number) => string;
+  /** Said once after it was done. */
+  moved: (n: number) => string;
+  /** The design as a list, and what one can do there. */
+  list: (name: string) => string;
+  open: string;
+  rewrite: string;
+  addTo: (area: string) => string;
   /** Several picked: how many, and what can be done with them. */
   picked: (n: number) => string;
   move: string;

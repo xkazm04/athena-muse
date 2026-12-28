@@ -17,6 +17,26 @@ export const WIDE = 1000;
 export const HIGH = 800;
 
 export const WORDS: MapWords = {
+  canvas: (name, n) => `${name}. ${n.areas} areas, ${n.decisions} decisions, ${n.ideas} ideas, ${n.ties} ties`,
+  thing: (t) =>
+    [
+      t.name,
+      t.kind === "idea" ? "An idea" : t.state === "draft" ? "Draft" : "Kept",
+      t.again && "To look at again",
+      t.clash.length > 0 && `Does not fit with ${t.clash.join(", ")}`,
+      t.text !== t.name && t.text,
+      t.on.length > 0 && `Rests on ${t.on.join(", ")}`,
+      t.by.length > 0 && `On it rest ${t.by.join(", ")}`,
+    ]
+      .filter(Boolean)
+      .map((s) => String(s).replace(/[.]$/, ""))
+      .join(". "),
+  area: (name, count, waits) => `Area ${name}, ${count} in it${waits ? `, ${waits} wait for you` : ""}`,
+  moved: (n) => (n === 1 ? "Moved" : `${n} moved`),
+  list: (name) => `${name} as a list`,
+  open: "Open",
+  rewrite: "Change its words",
+  addTo: (area) => `Write a new thought in ${area}`,
   picked: (n) => `${n} picked`,
   move: "Move",
   ask: "Ask Athena about these",

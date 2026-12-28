@@ -1,5 +1,5 @@
 // Finding a decision by typing.
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { tidy } from "../../../testing/tidy";
 import { reachOf } from "../views/reach";
@@ -51,12 +51,12 @@ describe("the field one finds with", () => {
     expect(m.ctrlF()).toBe(false);
     m.type("cafe");
     expect(m.hit()).toEqual(["x", "z"]);
-    expect(m.getByRole("status").textContent).toBe("2 found");
+    expect(within(m.getByRole("search")).getByRole("status").textContent).toBe("2 found");
     expect(m.api().camera()).toEqual({ x: 3, y: 4, z: 0.5 });
     m.press("Enter");
     expect(m.now()).toBe("z");
     expect(m.api().camera()).toEqual({ ...m.middle("z"), z: 1 });
-    expect(m.getByRole("status").textContent).toBe("1 of 2");
+    expect(within(m.getByRole("search")).getByRole("status").textContent).toBe("1 of 2");
     m.press("Enter");
     expect(m.now()).toBe("x");
     m.press("Enter");
