@@ -289,4 +289,6 @@ export const lab = {
     other: "تركت {n}.",
   },
   "lab.pill.offer": "شيء تأخذه أو تتركه",
+
+  "lab.map.again": { zero: "لا شيء لتعيد النظر فيه", one: "واحد لتعيد النظر فيه", two: "اثنان لتعيد النظر فيهما", few: "{n} لتعيد النظر فيها", many: "{n} لتعيد النظر فيها", other: "{n} لتعيد النظر فيها" },
 } satisfies Partial<Record<keyof typeof en, ArEntry>>;

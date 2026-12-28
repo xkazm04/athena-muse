@@ -47,6 +47,8 @@ export interface MapApi extends CanvasApi {
   sees(id: string): boolean;
   /** To where one sees all of these, never nearer than one is unless `most` says so. False when one saw them already. */
   to(ids: readonly string[], how?: { most?: number; pad?: number }): boolean;
+  /** Puts things there at once and has it kept. It is no step of the person's: Undo knows nothing of it. */
+  put(spots: Spots): void;
 }
 
 export interface LabMapProps extends PickActs {
@@ -73,6 +75,8 @@ export interface LabMapProps extends PickActs {
   places?: Spots;
   /** Things were put somewhere, told once when they are let go; without it nothing can be moved. */
   onPlace?: (moved: Spots) => void;
+  /** Things were given a place by the page and not by the person (`MapApi.put`): kept, and no step. */
+  onPut?: (given: Spots) => void;
   /** A new thought was written: in which area (null when there is none), and where its card should have its corner. */
   onAdd?: (area: string | null, words: string, at: Spot) => void;
   /** A decision's words were changed on its card. */
@@ -166,7 +170,7 @@ function Head({ look, store, place, stop, says, onAddTo, ...head }: Omit<HeadPro
   );
 }
 
-export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, onAdd, onReword, api, slots, calm }: LabMapProps) {
+export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, turn, label, words, picked: given, onPicked, onMove, onAsk, onOut, onOpen, places, onPlace, onPut, onAdd, onReword, api, slots, calm }: LabMapProps) {
   const scene = useMemo(() => sceneOf(lab, reach), [lab, reach]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
   const sizes = useMemo(() => measureAll(scene.things.values(), look.card, measureIn(face)), [scene, look, face, turn]);
@@ -177,6 +181,11 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
   const canvas = useRef<CanvasApi | null>(null);
   const stands = useRef(at);
   stands.current = at;
+  const give = useRef<(spots: Spots) => void>(() => undefined);
+  give.current = (given) => {
+    put(given);
+    onPut?.(given);
+  };
   const [picked, pick] = usePicked(given, scene, onPicked);
   const chosen = useRef(picked);
   chosen.current = picked;
@@ -456,6 +465,7 @@ export function LabMap({ lab, reach, marks, again, ghosts, look, insets, face, t
             a.fly(around(boxes), { most, pad });
             return true;
           },
+          put: (spots) => give.current(spots),
         },
       );
     },

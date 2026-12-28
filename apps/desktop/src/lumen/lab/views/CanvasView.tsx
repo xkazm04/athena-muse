@@ -31,7 +31,7 @@ export function CanvasView(props: ViewProps) {
   useEffect(() => setFace(getComputedStyle(host.current!).fontFamily), [turn]);
 
   const { spots, put } = usePlaces(lab.space_id);
-  const { lab: shown, ghosts, slots } = useSays(props, map);
+  const { lab: shown, ghosts, slots, marks: seen } = useSays(props, map);
   const reach = useMemo(() => reachOf(shown), [shown]);
   const looksAgain = useMemo(() => new Set(again.keys()), [again]);
 
@@ -69,7 +69,7 @@ export function CanvasView(props: ViewProps) {
           key={`${lab.space_id}:${look.id}`}
           lab={shown}
           reach={reach}
-          marks={marks}
+          marks={seen ?? marks}
           again={looksAgain}
           ghosts={ghosts}
           slots={slots}
@@ -86,6 +86,7 @@ export function CanvasView(props: ViewProps) {
           onOut={out}
           places={spots}
           onPlace={put}
+          onPut={put}
           onAdd={add}
           onReword={change}
           api={(a) => (map.current = a)}

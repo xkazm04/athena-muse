@@ -19,6 +19,7 @@ import { IdeaPage, OutPage, PointPage } from "./PointPage";
 import { useAgain } from "./views/again";
 import { Guard } from "./views/Guard";
 import { hold } from "./views/hand";
+import { walk } from "./views/canvas/walk";
 import type { ListOf } from "./views/names";
 import { NamesPage } from "./views/NamesPage";
 import { reachOf } from "./views/reach";
@@ -436,7 +437,8 @@ export function LabStage({ lab, panel, pill, start = null, stays = false, onPane
           ringed={view !== "cards"}
           onDrafts={setDrafts}
           held={held}
-          onList={cards ? undefined : list}
+          again={again.size}
+          onList={cards ? undefined : view === "canvas" ? walk : list}
           onHold={() => {
             // let go, they go at once, though the pointer or the focus still rests on the line
             if (held) setDrafts(false);

@@ -252,4 +252,7 @@ export const lab = {
   "lab.taken.back": "Ask for it back",
   "lab.taken.back.name": "Ask for {name} back",
   "lab.taken.words": "Bring back “{name}”.",
+
+  // the canvas: the map, the hand on it and what lies over it ("lab.map."); what Athena says there is "lab.says."
+  "lab.map.again": { one: "{n} to look at again", other: "{n} to look at again" },
 } satisfies Record<string, Entry>;

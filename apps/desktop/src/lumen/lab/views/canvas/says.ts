@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Lab } from "../../../../lib/contract";
+import type { Marks } from "../../model";
 import type { Signs } from "../../map/look";
 import type { MapApi, Slots } from "../../map/LabMap";
 import type { ViewProps } from "../types";
@@ -15,6 +16,8 @@ export interface Says {
   lab: Lab;
   ghosts: ReadonlyMap<string, Ghost>;
   slots?: Slots;
+  /** What is marked, where it is not what the stage marks. */
+  marks?: Marks;
 }
 
 function wouldBe(lab: Lab, would: Would | null): Says {
