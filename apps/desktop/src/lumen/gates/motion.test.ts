@@ -42,7 +42,6 @@ const WHILE: Record<string, string[]> = {
   "lumen/shell/dock.css": ["lm-blink"], // she is writing
   "lumen/shell/frame.css": ["lm-spin", "lm-spin", "lm-ping"], // she works; a source being read
   "lumen/shell/stage.css": ["lm-sweep", "lm-shim", "lm-breathe", "lm-flow"], // a lit panel, a waiting one, the lens, a thread
-  "lumen/tryout/tryout.css": ["lm-try-busy"], // the try-out: she draws a page, or carries out a wish
   "lumen/use/workspace.css": ["lm-w-wait"], // a tile whose figure is not read yet
   "lumen/voice/voice.css": ["lm-micwait", "lm-hearwait", "lm-readwave"], // hearing and reading aloud
   "main/report/report.css": ["rp-breathe"], // a report being read
