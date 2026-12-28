@@ -4,7 +4,6 @@ import type { settingsAsk as en } from "./en.settings.ask";
 import type { ArEntry } from "./entry";
 
 export const settingsAsk = {
-  "settings.kicker": "الإعدادات",
   "settings.back": "رجوع",
   "settings.on": "نعم",
   "settings.off": "لا",

@@ -2,7 +2,6 @@
 // what stands together in it, `t` names a control, `h` says what must be said beside it, `f` are the everyday words it is
 // found by (never shown), `s` names a setting of the daemon's catalogue so that its value can follow, `c` is a choice of it.
 export const settingsAsk = {
-  "settings.kicker": "Settings",
   "settings.back": "Back",
   "settings.on": "On",
   "settings.off": "Off",
