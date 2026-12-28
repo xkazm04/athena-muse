@@ -135,7 +135,7 @@ for (const [who, c] of Object.entries(d.cost)) {
   $("cost").append(el("li", c.calls ? `${name}: ${about(c.calls, "calls")} of ${c.models.join(" and ")}, ${about(Math.round(c.seconds), "seconds")} together, ${about(c.tokens_in, "tokens in")}, ${about(c.tokens_out, "tokens out")}, ${c.cost_usd === null ? `list price: ${none}` : `$${c.cost_usd.toFixed(2)} at list price`}${c.failed ? `, ${c.failed} failed` : ""}` : `${name}: no calls`));
 }
 $("cost").append(el("li", d.asked === null ? `Questions she asked: ${none}` : `She asked ${d.asked} questions, ${d.asked_again.n} of them about something she had been told`));
-for (const m of d.meters) $("cost").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.entries(m[p] ?? {}).filter(([, w]) => w.length_s === 18000).map(([, w]) => `${w.used_pct} % of five hours`)[0] ?? none}`).join(", ")}`));
+for (const m of d.meters) $("cost").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.entries(m[p] ?? {}).filter(([, w]) => w.length_s >= 18000).map(([, w]) => `${w.used_pct} % of ${w.length_s === 18000 ? "five hours" : "a week"}`)[0] ?? none}`).join(", ")}`));
 
 for (const m of d.missing) {
   const [person, arm, day] = m.key.split(":");

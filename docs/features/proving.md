@@ -171,8 +171,8 @@ Three things are never a pass and never a 0: "not reached" (she did not get to t
   same instrument (a hash over the cards and the code that plays, checks and judges), app, engine, model, people and
   seed; the run keeps its own days, on her clock too, when it is taken up on a later one.
 - Without `--yes-real` a real engine is not asked: the run says how many calls it would take and stops.
-- Both plans' meters are read before and after each six people. At `--stop-at` percent (40) of a five-hour window the
-  run stops; where a meter cannot be read it stops too, unless `--no-meter`.
+- Both plans' meters are read before and after each six people. At `--stop-at` percent (40) of a five-hour window,
+  or `--stop-week` percent (85) of a week, the run stops; where a meter cannot be read it stops too, unless `--no-meter`.
 - `--app <checkout>` tests another checkout with its own `.venv` and window. One older than the clock gets its day from
   outside, and `clock.txt` beside the person's record says so.
 - `lighttrack/` in the run's folder holds the answers as LightTrack takes them: a case for each person, and the answers by

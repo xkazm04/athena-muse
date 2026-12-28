@@ -6,8 +6,9 @@
     uv run --no-sync python scripts/proving/run.py --name one --mark     the 48 papers, one at a time
 
 Without `--yes-real` a run with a real engine says what it would ask and stops. Both plans' own meters are
-read before and after each six people, and the run stops at `--stop-at` percent of a five-hour window. The
-same line again goes on from what is written down; it may be ended at any moment."""
+read before and after each six people, and the run stops at `--stop-at` percent of a five-hour window or at
+`--stop-week` percent of a week. The same line again goes on from what is written down; it may be ended at
+any moment."""
 
 from __future__ import annotations
 
@@ -39,7 +40,9 @@ RUNS = ROOT / "runs" / "proving"
 BATCH = 6
 SIDE = 4
 STOP_AT = 40.0
+STOP_WEEK = 85.0
 FIVE_HOURS = 5 * 3600
+WEEK = 7 * 86_400
 #: What one call takes and costs at list price: assumed, from the figures in docs/features/proving.md.
 EACH = {"her": (11.0, 0.058), "chat": (12.0, 0.03), "judge": (30.0, 0.0)}
 #: Calls for one person. A scripted run counts 7 of hers; with a model she reads each answer again and
@@ -115,7 +118,7 @@ class Window:
 
 def read_meters(stage: Stage) -> Row:
     argv = [python(stage.app), "-X", "utf8", str(HERE / "launch.py"), "meter", "--app", str(stage.app)]
-    done = subprocess.run(argv, capture_output=True, env=environment(stage), timeout=120)
+    done = subprocess.run(argv, capture_output=True, env=environment(stage), timeout=400)
     try:
         found: Row = json.loads(done.stdout)
         return found
@@ -123,17 +126,20 @@ def read_meters(stage: Stage) -> Row:
         return {"error": done.stderr.decode("utf-8", "replace")[-200:]}
 
 
-def over(meters: Row, plans: list[str], stop_at: float) -> str | None:
-    """Why the run stops here: a five-hour window is used so far, or nobody can say how far."""
+def over(meters: Row, plans: list[str], stop_at: float, stop_week: float = STOP_WEEK) -> str | None:
+    """Why the run stops here: a window is used so far, or nobody can say how far. A plan names its five
+    hours only while one runs; its week says that it was read."""
     for plan in plans:
         windows = {k: w for k, w in meters.get(plan, {}).items() if isinstance(w, dict)}
-        five = [w["used_pct"] for w in windows.values() if w["length_s"] == FIVE_HOURS]
-        if not five:
+        five, week = (
+            [w["used_pct"] for w in windows.values() if w["length_s"] == length]
+            for length in (FIVE_HOURS, WEEK)
+        )
+        if not five and not week:
             return f"how much of the {plan} plan is used could not be read"
-        if max(five) >= stop_at:
-            return (
-                f"{max(five):.0f} % of the {plan} plan's five hours is used; the stop is at {stop_at:.0f} %"
-            )
+        for used, of, line in ((five, "five hours", stop_at), (week, "week", stop_week)):
+            if used and max(used) >= line:
+                return f"{max(used):.0f} % of the {plan} plan's {of} is used; the stop is at {line:.0f} %"
     return None
 
 
@@ -149,7 +155,10 @@ class Meters:
             return
         found = read_meters(self.stage)
         record.add(self.folder / "meters.jsonl", {"when": when, "at": time.time(), **found})
-        if not self.args.no_meter and (why := over(found, self.plans, self.args.stop_at)) is not None:
+        if (
+            not self.args.no_meter
+            and (why := over(found, self.plans, self.args.stop_at, self.args.stop_week)) is not None
+        ):
             raise Stopped(why)
 
 
@@ -376,6 +385,7 @@ def arguments(what: str) -> argparse.ArgumentParser:
     parser.add_argument("--only", nargs="*", help="these people alone")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--stop-at", type=float, default=STOP_AT, help="percent of a five-hour window")
+    parser.add_argument("--stop-week", type=float, default=STOP_WEEK, help="percent of a week")
     parser.add_argument(
         "--no-meter", action="store_true", help="go on where the plans' meters cannot be read or say stop"
     )

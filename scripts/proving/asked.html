@@ -110,7 +110,7 @@ const code = direct.filter((r) => r.by === "code").length;
 $("how").append(el("li", `Of ${direct.length} direct answers, code read ${code} and the judge (${d.about.judge}) ${direct.length - code}. What the judge says counts only with a line that stands in the answer.`));
 const j = d.judge;
 $("how").append(el("li", j.calls ? `The judge: ${count(j.calls, "call")}, ${Math.round(j.seconds).toLocaleString("en")} seconds together, ${j.cost_usd === null ? `list price ${none}` : `$${j.cost_usd} at list price`}` : "No model was asked as a judge."));
-for (const m of d.meters) $("how").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.values(m[p] ?? {}).filter((w) => w.length_s === 18000).map((w) => `${w.used_pct} % of five hours`)[0] ?? none}`).join(", ")}`));
+for (const m of d.meters) $("how").append(el("li", `Plans ${m.when}: ${["claude", "codex"].map((p) => `${p} ${Object.values(m[p] ?? {}).filter((w) => w.length_s >= 18000).map((w) => `${w.used_pct} % of ${w.length_s === 18000 ? "five hours" : "a week"}`)[0] ?? none}`).join(", ")}`));
 const short = { past: "the request", told: "told once", never: "never told" };
 for (const m of d.missing) {
   const [person, place, task] = m.key.split(":");

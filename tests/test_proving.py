@@ -333,8 +333,10 @@ def test_a_run_goes_on_only_as_the_run_it_was_and_one_at_a_time(tmp_path: Path) 
 
 def test_the_run_stops_at_forty_percent_or_where_no_meter_can_be_read() -> None:
     five = {"used_pct": 39.0, "length_s": run.FIVE_HOURS}
-    week = {"used_pct": 90.0, "length_s": 7 * 86_400}
+    week = {"used_pct": 62.0, "length_s": run.WEEK}
     assert run.over({"claude": {"s": five, "w": week}}, ["claude"], 40) is None
+    assert run.over({"claude": {"w": week}}, ["claude"], 40) is None  # no five hours run: it names its week
+    assert "week" in str(run.over({"claude": {"s": five, "w": {**week, "used_pct": 85.0}}}, ["claude"], 40))
     assert "40 %" in str(run.over({"claude": {"s": {**five, "used_pct": 41.0}}}, ["claude"], 40))
     assert "could not be read" in str(run.over({"claude": {"error": "timeout"}}, ["claude"], 40))
     assert "could not be read" in str(run.over({"claude": {"s": five}}, ["claude", "codex"], 40))

@@ -245,10 +245,15 @@ def say(args: argparse.Namespace) -> None:
     sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode("utf-8"))
 
 
+#: How long one plan's meter may take to answer a run.
+METER_S = 150.0
+
+
 def meter() -> None:
     """Both plans' own meters. Neither question is a prompt (`athena.usage.readers`)."""
     from athena.usage import readers
 
+    readers.READ_S = METER_S  # nobody waits at a window here, and a busy computer took 68 s (2026-12-28)
     programs, stop = readers.Programs(), threading.Event()
     out: dict[str, Any] = {}
     asks: dict[str, tuple[str | None, Callable[[str], Any]]] = {
