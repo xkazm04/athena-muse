@@ -2,14 +2,14 @@
 // leaves to be looked at again.
 
 import { describe, expect, it } from "vitest";
-import type { Lab, LabChanged, LabRound } from "../../../lib/contract";
+import type { Lab, LabChange, LabChanged, LabRound } from "../../../lib/contract";
 import labs from "../testing/labs.json";
 import { againOf, readRounds, type Again } from "./again";
 import { pieces, reads } from "./before";
 import { reword, said, wordsOf } from "./hand";
 import { rowsOf, type ListOf } from "./names";
 import { reachOf } from "./reach";
-import { wouldOf } from "./would";
+import { apart, wouldOf } from "./would";
 
 const point = (id: string, area = "a") => ({ id, area, name: id, text: "", state: "kept" as const, origin: "person" as const, at_rev: 1 });
 const lab = (ids: string, links: string, out: string[] = []): Lab =>
@@ -57,6 +57,15 @@ describe("what a choice would do", () => {
     expect([...w.outs]).toEqual(["a"]);
     expect(w.again).toEqual(["b"]);
     expect(w.further.sort()).toEqual(["c", "d"]);
+  });
+
+  it("gives what comes a name of its own where the design has that one, in every change after it and in lists that belong together", () => {
+    const d = lab("ab", "ba");
+    const lists: LabChange[][] = [[{ do: "point_add", id: "a", area: "z", name: "New", text: "" }], [{ do: "link", point: "a", on: "b", why: "" }]];
+    expect(apart(d, lists)).toEqual([[{ do: "point_add", id: "a~new", area: "z", name: "New", text: "" }], [{ do: "link", point: "a~new", on: "b", why: "" }]]);
+    expect(wouldOf(d, reachOf(d), lists.flat()).adds).toEqual([{ id: "a~new", name: "New", text: "", area: "z", on: ["b"] }]);
+    // what the design has is still meant where nothing of that name comes
+    expect(wouldOf(d, reachOf(d), [{ do: "point_out", id: "a", why: "" }]).outs).toEqual(new Set(["a"]));
   });
 });
 

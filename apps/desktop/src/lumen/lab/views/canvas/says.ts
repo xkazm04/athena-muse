@@ -19,7 +19,7 @@ import { useLook } from "../look";
 import type { ViewProps } from "../types";
 import { andList } from "../../../locale/format";
 import { isolated, t } from "../../../locale/t";
-import { wouldOf } from "../would";
+import { apart as apartIn, wouldOf } from "../would";
 import { askedAt, asksAt, wordsAt, type Asked, type Put, type Word } from "./asked";
 import { becomes, ghostsOf, keptAs, type Ghosts } from "./ghosts";
 import { AreaName, AskCard, AskSign, Bottom, Cards, Outside, Stems, Thinks, Ways, Words } from "./Ghostly";
@@ -89,7 +89,12 @@ function useMeasure(turn: string): Measure | null {
 }
 
 export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
-  const { lab, ask, reach, would: pointed, marks, turn } = props;
+  const { lab: given, ask, reach, would: pointed, marks, turn } = props;
+  const lab = useMemo<Lab>(() => {
+    if (!given.offer?.parts.length) return given;
+    const own = apartIn(given, given.offer.parts.map((p) => p.changes));
+    return { ...given, offer: { ...given.offer, parts: given.offer.parts.map((p, i) => ({ ...p, changes: own[i]! })) } };
+  }, [given]);
   // what she would change stands there too, all of it at once, until an answer is pointed at
   const offered = useMemo(() => (lab.offer?.parts.length ? wouldOf(lab, reach, lab.offer.parts.flatMap((p) => p.changes)) : null), [lab, reach]);
   const would = pointed ?? offered;
@@ -287,6 +292,6 @@ export function useSays(props: ViewProps, map: RefObject<MapApi | null>): Says {
     }),
     [all, ask, lab, look, name, from, back, lit, litIds, walked, grew, heard, does],
   );
-  return { lab, ghosts: outs, slots, marks: lights };
+  return { lab: given, ghosts: outs, slots, marks: lights };
 }
 const apart = (a: Box, b: Box): number => Math.hypot(mid(a).x - mid(b).x, mid(a).y - mid(b).y);

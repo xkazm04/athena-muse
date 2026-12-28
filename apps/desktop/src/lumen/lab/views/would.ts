@@ -37,7 +37,23 @@ export interface Would {
   none: boolean;
 }
 
-export function wouldOf(lab: Lab, reach: Reach, changes: readonly LabChange[]): Would {
+/** The names of what a list would add are its own: where the design has something under the same one already, what comes
+ *  gets another, in every change after it, as the daemon will do. Several lists that belong together share theirs. */
+export function apart(lab: Lab, lists: readonly (readonly LabChange[])[]): LabChange[][] {
+  const taken = new Set([...lab.areas, ...lab.points, ...lab.ideas, ...lab.out].map((x) => x.id));
+  const own = new Map<string, string>();
+  return lists.map((list) =>
+    list.map((c) => {
+      if ((c.do === "area_add" || c.do === "point_add") && taken.has(c.id)) own.set(c.id, `${c.id}~new`);
+      if (!own.size) return c;
+      return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, (NAMES as readonly string[]).includes(k) && typeof v === "string" ? (own.get(v) ?? v) : v])) as LabChange;
+    }),
+  );
+}
+const NAMES = ["id", "area", "beside", "point", "on", "a", "b"] as const;
+
+export function wouldOf(lab: Lab, reach: Reach, given: readonly LabChange[]): Would {
+  const changes = apart(lab, [given])[0]!;
   const out: Would = { areas: [], adds: [], changes: new Map(), texts: new Map(), outs: new Set(), moves: new Map(), links: [], unlinks: [], clashes: [], again: [], further: [], none: !changes.length };
   const name = new Map(lab.points.map((p) => [p.id, p.name]));
   for (const c of changes) {

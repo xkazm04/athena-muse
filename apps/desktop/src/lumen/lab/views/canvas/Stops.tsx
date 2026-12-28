@@ -62,10 +62,13 @@ export function useWalk(props: ViewProps, map: RefObject<MapApi | null>, look: L
 
   const scene = useMemo(() => (which ? sceneOf(lab, reach) : null), [which, lab, reach]);
 
+  // the stage gives another one at each of its steps: the walk goes on all the same
+  const list = useRef(onList);
+  list.current = onList;
   useEffect(() => {
-    useWalking.setState({ list: onList });
+    useWalking.setState({ list: (of) => list.current(of) });
     return () => useWalking.setState({ list: null, which: null });
-  }, [onList]);
+  }, []);
 
   // ---------- from one to the next ----------
   const caused = useRef(new Set<string>());
@@ -88,7 +91,7 @@ export function useWalk(props: ViewProps, map: RefObject<MapApi | null>, look: L
     // no ground to walk on yet: their names are there all the same
     if (!map.current) {
       endWalk();
-      return onList(which);
+      return list.current(which);
     }
     const anew = begun.current !== nth;
     begun.current = nth;
@@ -104,7 +107,7 @@ export function useWalk(props: ViewProps, map: RefObject<MapApi | null>, look: L
     if (!now) setForm(null);
     if (anew) setSaid("");
     if (anew || to !== was.now) setGoes({ ...was, now: to });
-  }, [which, nth, stops, goes, lab, leave, map, onList]);
+  }, [which, nth, stops, goes, lab, leave, map]);
   useEffect(() => {
     if (!said) return;
     const id = setTimeout(() => setSaid(""), SAYS);

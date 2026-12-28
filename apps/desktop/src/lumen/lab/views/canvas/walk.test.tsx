@@ -75,7 +75,8 @@ describe("looking again", () => {
     const second = first === near ? far : near;
     await press("It still holds");
     expect(view.onHolds).toHaveBeenCalledWith([first.id]);
-    await show(lab, { again: new Map([[second.id, [ground.id]]]) });
+    // the stage hands over other functions after each step
+    await show(lab, { again: new Map([[second.id, [ground.id]]]), onList: vi.fn() });
     expect(on()).toBe(second.name);
     await show(lab, { again: new Map() });
     expect(view.q(".lm-say-walk")).toBeNull();
