@@ -3165,6 +3165,22 @@
     "en": "That picture is not kept here.",
     "slots": []
   },
+  "portfolio.reading.busy": {
+    "en": "She is reading it just now",
+    "slots": []
+  },
+  "portfolio.reading.need": {
+    "en": "Only a project is read, not a need",
+    "slots": []
+  },
+  "portfolio.reading.nothing": {
+    "en": "There is nothing in this project to read yet",
+    "slots": []
+  },
+  "portfolio.reading.unreadable": {
+    "en": "Her answer could not be used, so nothing here has changed. Try again.",
+    "slots": []
+  },
   "reads.done": {
     "en": "She may read {what} in this project now.",
     "slots": [

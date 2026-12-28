@@ -28,15 +28,19 @@ from athena.store import Store
 JOURNAL_LISTED = 60  # pages one read answers, at most
 
 
-def put_reading(store: Store, space_id: str, category: str, stand: str, steps: list[ReadingStep]) -> None:
-    """What she read of a project just now. The person's own word on it stays."""
+def put_reading(
+    store: Store, space_id: str, category: str, stand: str, steps: list[ReadingStep], at: str | None = None
+) -> bool:
+    """What she read of a project, as it stood `at` (now, when it is not given). The person's own word on it
+    stays. False, and nothing kept, when the project is there no more."""
     body = json.dumps({"category": category, "stand": stand, "steps": steps}, ensure_ascii=False)
     with store.tx() as db:
-        db.execute(
-            "INSERT INTO project_readings (space_id, body, at) VALUES (?, ?, ?)"
+        kept = db.execute(
+            "INSERT INTO project_readings (space_id, body, at) SELECT id, ?, ? FROM spaces WHERE id = ?"
             " ON CONFLICT (space_id) DO UPDATE SET body = excluded.body, at = excluded.at",
-            (space_id, body, now_iso()),
+            (body, at or now_iso(), space_id),
         )
+        return kept.rowcount > 0
 
 
 def set_own(store: Store, space_id: str, own: ReadingBody | None) -> None:
@@ -101,6 +105,15 @@ def road(goals: list[dict[str, Any]]) -> list[ReadingStep]:
     return steps
 
 
+def has_road(store: Store, project: SpaceSummary) -> bool:
+    """Whether the project's road is its own goals, so none has to be read out of it."""
+    if project.get("life") != "open":
+        return False
+    rows = store.query("SELECT body FROM open_projects WHERE space_id = ?", (project["id"],))
+    goals = _obj(rows[0]["body"]).get("goals") if rows else None
+    return isinstance(goals, list) and bool(road([g for g in goals if isinstance(g, dict)]))
+
+
 def stamp(store: Store, summaries: list[SpaceSummary], space_id: str | None = None) -> None:
     """Sets `reading` on each project she has read, in one read. Call it after `stamp_used`: a reading is
     stale once the project was used after it."""
@@ -121,16 +134,31 @@ def stamp(store: Store, summaries: list[SpaceSummary], space_id: str | None = No
         summary["reading"] = reading_of(row, summary.get("used") or summary["updated"], steps or None)
 
 
-def categories(store: Store) -> CategoryList:
-    """The kinds of project there are, by how many are in each; closed ones and needs are not counted."""
+def read_at(store: Store) -> dict[str, tuple[str, bool]]:
+    """When she read each project ("" for one the person alone said a word on), and whether what stands was
+    made up because no model was connected (`reader.SIMULATED`)."""
+    rows = store.query("SELECT space_id, body, at FROM project_readings")
+    return {
+        r["space_id"]: (r["at"], str(_obj(r["body"]).get("stand", "")).startswith("(Simulated)"))
+        for r in rows
+    }
+
+
+def named(store: Store) -> list[tuple[sqlite3.Row, str]]:
+    """Every open project's row and the name of its kind, "" without one; needs are not among them."""
     rows = store.query(
-        "SELECT p.body, p.own FROM spaces s LEFT JOIN project_readings p ON p.space_id = s.id"
+        "SELECT s.id, s.partner_sight, s.engine, s.model, p.body, p.own FROM spaces s"
+        " LEFT JOIN project_readings p ON p.space_id = s.id"
         " WHERE s.id != '' AND COALESCE(s.life, '') != 'once' AND COALESCE(s.phase, '') != 'closed'"
     )
+    return [(r, str(_obj(r["own"]).get("category") or _obj(r["body"]).get("category") or "")) for r in rows]
+
+
+def categories(store: Store) -> CategoryList:
+    """The kinds of project there are, by how many are in each; closed ones and needs are not counted."""
     found: dict[str, int] = {}
     unread = 0
-    for r in rows:
-        name = str(_obj(r["own"]).get("category") or _obj(r["body"]).get("category") or "")
+    for _, name in named(store):
         if name:
             found[name] = found.get(name, 0) + 1
         else:

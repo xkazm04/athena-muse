@@ -62,6 +62,7 @@ from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
 from athena.people import routes as routes_people
+from athena.portfolio import rounds as portfolio
 from athena.portfolio import routes as routes_portfolio
 from athena.records import routes as routes_records
 from athena.replay import routes as routes_replay
@@ -211,15 +212,14 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             watching = asyncio.create_task(daemon.usage.watch(daemon))
             daemon.awake.watch(daemon)  # the screen and the lid, until it is closed below
             night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
+            reading = asyncio.create_task(portfolio.watch(daemon))  # how each project stands
             try:
                 yield
             finally:
-                night.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await night
-                watching.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await watching
+                for task in (reading, night, watching):
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
                 await running.stop()
         finally:
             for task in (reaper, sweeper):

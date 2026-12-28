@@ -86,9 +86,9 @@ def act(daemon: Daemon, name: str, args: dict[str, Any], source: Source) -> Disp
     if at == "memory":
         return _memory(daemon, found, words)
     if at == "talk":
-        return _talk(daemon, found)
+        return talk(daemon, found)
     if at == "records":
-        return _records(daemon, found)
+        return kept(daemon, found)
     if at == "report":
         return _report(daemon, found)
     return Dispatched(f"Say what to read of it: {', '.join(AT)}.", refused=True)
@@ -123,7 +123,7 @@ def _memory(daemon: Daemon, project: SpaceSummary, words: str) -> Dispatched:
     return Dispatched(sight.clipped(said, room), label, read=read)
 
 
-def _talk(daemon: Daemon, project: SpaceSummary) -> Dispatched:
+def talk(daemon: Daemon, project: SpaceSummary) -> Dispatched:
     """Its last exchanges, oldest first. The newest is given the most room: each message takes at most half of
     what the ones after it left."""
     space_id, name = project["id"], project["name"]
@@ -147,7 +147,7 @@ def _talk(daemon: Daemon, project: SpaceSummary) -> Dispatched:
     return _read(project, "conversation", "\n".join([head, *reversed(said)]))
 
 
-def _records(daemon: Daemon, project: SpaceSummary) -> Dispatched:
+def kept(daemon: Daemon, project: SpaceSummary) -> Dispatched:
     name = project["name"]
     if not daemon.records.kinds(project["id"]) and not sets.has(daemon.store, project["id"]):
         return Dispatched(f"{name} keeps no records.", [tool_event("look_into", f"Read {name}'s records")])

@@ -50,6 +50,7 @@ from athena.codes import (
     openwork,
     own,
     partner,
+    portfolio,
     reads,
     refusals,
     report,
@@ -92,6 +93,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "consult": consult.CODES,
     "tools": tools.CODES,  # who searches the web, and who draws
     "alone": alone.CODES,  # what she did on her own
+    "portfolio": portfolio.CODES,  # why a project was not read
     "devices": devices.CODES,  # why setting up the devices came to a stop
 }
 

@@ -297,6 +297,27 @@ CATALOGUE: tuple[Param, ...] = (
         60,
         "minutes",
     ),
+    # How the projects stand in her reading (ADR NEXT-sp): read by athena/portfolio/.
+    Param("portfolio_on", "Read your projects by herself, to say how each one stands", "flag", True),
+    Param(
+        "portfolio_quiet_min",
+        "Read a project once it has been quiet for",
+        "number",
+        30.0,
+        5,
+        1440,
+        "minutes",
+    ),
+    Param("portfolio_per_day", "Read this many projects a day, at most", "number", 40.0, 1, 500, "projects"),
+    Param(
+        "portfolio_categories_max",
+        "Sort the projects into this many kinds, at most",
+        "number",
+        8.0,
+        2,
+        20,
+        "kinds",
+    ),
     # The conversation outside any project (ADR 0119, partner.md): read by athena/partner/.
     Param(
         "partner_focus_minutes",
