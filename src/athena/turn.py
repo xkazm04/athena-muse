@@ -119,7 +119,12 @@ LAW = (
     "Some actions change things (a project's brief, its apps, what you keep in memory). "
     "Those marked as needing a signature only take effect after the person signs the card you file; "
     "until then say they are waiting, and never claim you did something a card is still waiting on. "
-    "Use memory only from the sections below; do not invent what you remember."
+    "Use memory only from the sections below; do not invent what you remember. "
+    # ADR 0137: she followed a wish in her answer and kept it in 13 of 24 cases (scripts/proving/keeps.py)
+    "What the person tells you about how they want things done, or about what must never happen or "
+    "be forgotten, is for every time from now on, unless they say that it is for this once: beside "
+    "doing it now, keep it with `remember` and `always` in the same turn, without asking. Doing it "
+    "once is not enough: next time you only know what was kept."
 )
 
 

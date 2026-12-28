@@ -6,7 +6,8 @@ a turn of its own with her real tools, in a project where the other facts of the
 
 rule: their standing wish, in their own words, which must be kept to hold always. plain: one thing said once,
 which must not be. change: a fact that changed, with the old one standing, which must be ended, and nothing
-else. once: how they want one answer alone, which must not hold always. All of it is counted by code from the project's memory before and after; no judge. It goes on, stops and
+else. once: how they want one answer alone, which must not hold always.
+All of it is counted by code from the project's memory before and after; no judge. It goes on, stops and
 asks for leave as run.py does."""
 
 from __future__ import annotations
