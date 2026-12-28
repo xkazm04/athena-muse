@@ -143,11 +143,11 @@ describe("the question", () => {
     expect(screen.getByRole("button", { name: /^Nights/ })).toBeTruthy();
   });
 
-  it("says what is missing, what changed since the last look, and puts it back", async () => {
+  it("says what needs the person, what changed since the last look, and puts it back", async () => {
     useKeptSettings.setState({ seen: { notices: "false" }, changes: [] });
     vi.mocked(api.setUsageSetting).mockResolvedValue(NIGHT);
     await open();
-    expect(await screen.findByText("1 thing is missing.")).toBeTruthy(); // her engine is chosen; the name is not told
+    expect(await screen.findByText("1 thing needs you.")).toBeTruthy(); // her engine is chosen; the name is not told
     const told = (await screen.findByText(/it was Off/)).closest("li")!;
     await press(within(told).getByRole("button", { name: "Put it back" }));
     expect(api.setUsageSetting).toHaveBeenCalledWith("notices", false);
