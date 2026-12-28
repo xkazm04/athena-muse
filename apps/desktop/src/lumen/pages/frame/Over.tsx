@@ -84,7 +84,12 @@ export function Careful({ own, body, asks, onAnswer }: { own: OwnSet; body: Page
   );
 }
 
-export function Propose({ proposal, onKeep, onDone, onClose }: {
+/** Above whatever leaves the page, whole and always. */
+const Secrets = ({ lines }: { lines: string[] }) => (lines.length ? <div className="lm-over__secret" role="note">{lines.map((l, i) => <p key={i} dir={wordsDir(l)}>{l}</p>)}</div> : null);
+
+export function Propose({ secrets, proposal, onKeep, onDone, onClose }: {
+  /** Who must not know of what, in words. */
+  secrets: string[];
   proposal: Proposal;
   onKeep: (proposal: Proposal) => Promise<"kept" | "copied" | "not_sent">;
   onDone: (what: "kept" | "copied") => void;
@@ -133,6 +138,7 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <span>{t("frame.propose.to")}</span> <b dir="auto">{proposal.to}</b>
       </p>
@@ -148,7 +154,7 @@ export function Propose({ proposal, onKeep, onDone, onClose }: {
   );
 }
 
-export function Leaves({ leaving, region, onKeep, onCopied, onClose }: { leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onCopied: () => void; onClose: () => void }) {
+export function Leaves({ secrets, leaving, region, onKeep, onCopied, onClose }: { secrets: string[]; leaving: Leaving; region?: string; onKeep: (file: PageTakeBody) => Promise<void>; onCopied: () => void; onClose: () => void }) {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const words = leaving.as === "print" && leaving.sheet ? wordsOf(leaving.sheet) : leaving.as === "text" || leaving.as === "print" ? leaving.body : "";
@@ -190,6 +196,7 @@ export function Leaves({ leaving, region, onKeep, onCopied, onClose }: { leaving
         </>
       }
     >
+      <Secrets lines={secrets} />
       <p className="lm-over__to">
         <b dir="auto">{leaving.name || what}</b> {leaving.name ? <span>{what}</span> : null}
       </p>

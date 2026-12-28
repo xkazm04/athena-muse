@@ -111,6 +111,14 @@ says what the console said and which words do not fit. No waiting time has to be
 
 A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
 
+## The lab's map by itself
+
+`apps/desktop/bench/says.html` shows a lab as its map with her panel beside it, without a daemon, on four invented designs
+(`?design=clinic&light=day&lang=ar`). `node scripts/lab_mind_look.mjs OUT` opens it in a real window at every depth and with
+one decision read, and counts words that lie on each other or under a bar, words wider than their place was counted, and
+letters under 13 px; it exits 1 when there is one. `--shots` takes the pictures, `--pace` counts pictures a second while the
+ground moves with everything unfolded.
+
 ## See her after years of use
 
 `node scripts/perf/probe.mjs --scale 500 --slow 4` measures her with 500 projects, 3,000 needs, a talk of 5,000 turns and

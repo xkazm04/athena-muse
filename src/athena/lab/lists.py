@@ -61,7 +61,7 @@ def taken(design: Design, ideas: Iterable[dict[str, Any]], rev: int) -> Applied:
     made = Applied(design, [], {})
     for idea in ideas:
         wanted = homed(made.design, idea["changes"])
-        made = _joined(made, lab.apply(made.design, wanted, "idea", rev, basis_rev=idea["basis_rev"]))
+        made = joined(made, lab.apply(made.design, wanted, "idea", rev, basis_rev=idea["basis_rev"]))
     return made
 
 
@@ -79,10 +79,10 @@ def followed(
     for name, key, _ in rows:
         row = made.design[name][key]
         row["at_rev"] = max(row["at_rev"], first.design[name][key]["at_rev"])
-    return _joined(first, made)
+    return joined(first, made)
 
 
-def _joined(first: Applied, then: Applied) -> Applied:
+def joined(first: Applied, then: Applied) -> Applied:
     """Two lists made one after the other, told and taken back as one."""
     before: Before = dict(then.before)
     for name, was in first.before.items():  # what was there before the first of them

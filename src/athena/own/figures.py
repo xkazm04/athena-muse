@@ -25,6 +25,18 @@ WHY = {
 }
 
 
+_UNTOLD = " is not told yet"
+
+
+def why_code(why: str) -> Phrase | None:
+    """The sentence of ours for a reason the rules give; None for one that is hers."""
+    if why in WHY:
+        return {"code": WHY[why], "values": {}}
+    if why.endswith(_UNTOLD):
+        return {"code": "own.why.untold_of", "values": {"what": why.removesuffix(_UNTOLD)}}
+    return None
+
+
 def figures(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnFigureValue]:
     """Every figure of the set on that day, one for each record where its rule says so; one that cannot be
     known says why and has no value."""
@@ -47,8 +59,7 @@ def figures(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnFigureV
                 one[part] = f[part]
         why = f.get("why")
         if "value" not in f and why:
-            if why in WHY:
-                phrase: Phrase = {"code": WHY[why], "values": {}}
+            if phrase := why_code(why):
                 one["why_code"] = phrase
             else:
                 one["why"] = why
@@ -61,7 +72,8 @@ def figures(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnFigureV
 
 def lists(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnListed]:
     """Who or what stands on every list on that day, in its order."""
-    work = rules.lists(own, _rows(records), day)
+    held_ = _rows(records)
+    work, unsure = rules.lists(own, held_, day), rules.unsure(own, held_, day)
     out: list[OwnListed] = []
     for x in own["lists"]:
         held = work[x["key"]]
@@ -70,7 +82,7 @@ def lists(own: OwnSet, records: list[PageRecord], day: str) -> list[OwnListed]:
             one["days"] = held
         else:
             one["records"] = [f"{r['kind']}:{r['key']}" for r in held]
-        words = _worded(x.get("states"), len(held))
+        words = _worded(x.get("states"), None if x["key"] in unsure else len(held))
         if words:
             one["in_words"] = words
         out.append(one)

@@ -47,7 +47,7 @@
     "name": "Fights at sea",
     "about": "How creature crews clash while the keeper watches or is away",
     "state": "kept",
-    "hue": 28
+    "hue": 262
    },
    {
     "id": "a_words",
@@ -386,7 +386,7 @@
     "name": "Fights at sea",
     "about": "How creature crews clash while the keeper watches or is away",
     "state": "kept",
-    "hue": 28
+    "hue": 262
    },
    {
     "id": "a_words",
@@ -407,14 +407,14 @@
     "name": "Places to sail",
     "about": "Waters the crews visit, and what each one asks of them",
     "state": "kept",
-    "hue": 262
+    "hue": 28
    },
    {
     "id": "a_grow",
     "name": "Growing stronger",
     "about": "How creatures improve over weeks of play",
     "state": "kept",
-    "hue": 52
+    "hue": 290
    }
   ],
   "points": [
@@ -877,7 +877,7 @@
     "name": "Fights at sea",
     "about": "How creature crews clash while the keeper watches or is away",
     "state": "kept",
-    "hue": 28
+    "hue": 262
    },
    {
     "id": "a_words",
@@ -898,14 +898,14 @@
     "name": "Places to sail",
     "about": "Waters the crews visit, and what each one asks of them",
     "state": "kept",
-    "hue": 262
+    "hue": 28
    },
    {
     "id": "a_grow",
     "name": "Growing stronger",
     "about": "How creatures improve over weeks of play",
     "state": "kept",
-    "hue": 52
+    "hue": 290
    }
   ],
   "points": [
@@ -1487,7 +1487,7 @@
     "name": "Fights at sea",
     "about": "How creature crews clash while the keeper watches or is away",
     "state": "kept",
-    "hue": 28
+    "hue": 262
    },
    {
     "id": "a_words",
@@ -1508,56 +1508,56 @@
     "name": "Places to sail",
     "about": "Waters the crews visit, and what each one asks of them",
     "state": "kept",
-    "hue": 262
+    "hue": 28
    },
    {
     "id": "a_grow",
     "name": "Growing stronger",
     "about": "How creatures improve over weeks of play",
     "state": "kept",
-    "hue": 52
+    "hue": 290
    },
    {
     "id": "a_gear",
     "name": "What the tide leaves",
     "about": "Equipment found, mended and worn by creatures",
     "state": "kept",
-    "hue": 178
+    "hue": 235
    },
    {
     "id": "a_keepers",
     "name": "Other keepers",
     "about": "Playing together without needing to be online at once",
     "state": "kept",
-    "hue": 8
+    "hue": 120
    },
    {
     "id": "a_money",
     "name": "Costs and earnings",
     "about": "What players pay and what the game spends",
     "state": "kept",
-    "hue": 95
+    "hue": 8
    },
    {
     "id": "a_year",
     "name": "Through the year",
     "about": "Seasons and events that change the coast",
     "state": "kept",
-    "hue": 290
+    "hue": 178
    },
    {
     "id": "a_model",
     "name": "The language model",
     "about": "What it may do, its cost, and when it is down",
     "state": "kept",
-    "hue": 232
+    "hue": 205
    },
    {
     "id": "a_look",
     "name": "Look and sound",
     "about": "How the coast, sea and creatures appear and sound",
     "state": "kept",
-    "hue": 122
+    "hue": 262
    }
   ],
   "points": [

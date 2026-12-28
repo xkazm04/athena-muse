@@ -15,7 +15,7 @@ const goTo = (frame: HTMLIFrameElement) => (fireEvent.pointerEnter(frame), frame
 
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"] };
 const own: OwnSet = { ...kept.own, kinds: kept.own.kinds.map((k) => (k.key === "exam" ? { ...k, fields: k.fields.map((f) => (f.key === "move_by" ? { ...f, careful: true as const } : f)) } : k)) };
-const version: PageVersion = { n: 4, day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
+const version: PageVersion = { n: 4, kind: "picture", day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
 const acted: PageActed = { change: 7, rows: [], removed: [], figures: [], lists: [], passed: [] };
 
 let active = true;
@@ -193,6 +193,23 @@ describe("what would leave", () => {
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Keep in To take away" })));
     expect(props.onPropose).toHaveBeenCalledWith(expect.objectContaining({ words: "Dear office" }));
     expect(props.onAct).toHaveBeenCalledTimes(1); // noted once
+  });
+  it("somebody who must not know is never sent anything, and stands above whatever else leaves", async () => {
+    const promise = { ...kept.promise, kept_from: [{ who: "Grandma", what: "the book", until: "2027-05-08" }] };
+    const { props, view, press, answers } = await open({ version: { ...version, promise }, day: "2027-01-11" });
+    for (const to of ["Grandma", "Aunt Jo, grandma "]) await press({ ...mail, to });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(answers().map((a) => (a as { what: string }).what)).toEqual(["not_sent", "not_sent"]);
+    expect(view.container.querySelector(".lm-page__note")!.textContent).toMatch(/^This message is not shown. Grandma must not know of this until .*2027: the book\.$/);
+    await press({ ...mail, words: "Bake Grandma's cake with me" }); // a text that names her is the person's to judge
+    expect(within(screen.getByRole("dialog")).getByRole("note").textContent).toContain("the book");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    await press({ type: "out", as: "text", name: "Recipes", body: "Rye" });
+    expect(within(screen.getByRole("dialog")).getByRole("note").textContent).toContain("the book");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close" })));
+    view.rerender(<Frame {...props} day="2027-05-08" />);
+    await press({ ...mail, to: "Grandma" });
+    expect(within(screen.getByRole("dialog")).queryByRole("note")).toBeNull(); // the day has come
   });
   it("closed without either, nothing is noted", async () => {
     const { props, press, answers } = await open();

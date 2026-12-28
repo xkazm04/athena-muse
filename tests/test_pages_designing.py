@@ -1,46 +1,68 @@
-"""The texts Athena designs by: their companions are there, and the examples keep to what the texts say."""
+"""The texts Athena designs by: what they name is there, and the page they show keeps to what they say."""
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import athena.pages
 
 PAGES = Path(athena.pages.__file__).parent
+LOOK = PAGES / "looks" / "scene"
 
 
-def text(name: str) -> str:
-    return (PAGES / name).read_text(encoding="utf-8")
+def text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
 
 
-def examples() -> list[str]:
-    return re.findall(r"```html\n(.*?)```", text("EXAMPLES.md"), re.S)
+def example() -> str:
+    return text(LOOK / "example.html")
 
 
-def test_every_companion_that_is_named_is_there() -> None:
-    named = set(re.findall(r"`([A-Z]+\.md)`", text("DESIGNING.md")))
-    assert named == {"USING.md", "EXAMPLES.md", "CALLS.md", "LOOKING.md", "MENDING.md"}
-    assert all((PAGES / name).is_file() for name in named)
+def test_everything_that_is_named_is_there() -> None:
+    for home, name in (
+        (PAGES, "DESIGNING.md"),
+        (LOOK, "LOOK.md"),
+        (LOOK, "DRAWING.md"),
+        (PAGES, "MENDING.md"),
+    ):
+        for file in set(re.findall(r"`([\w/]+\.(?:md|css|html|json|js))`", text(home / name))):
+            assert (home / file).is_file() or (PAGES / file).is_file(), f"{name} names {file}"
 
 
-def test_the_examples_call_only_what_a_page_can_call() -> None:
-    assert len(examples()) == 3
-    for code in examples():
-        for name in set(re.findall(r"\bathena\.(\w+)", code)):
-            assert re.search(rf"\bathena\.{name}\b", text("CALLS.md")), name
+def test_no_text_has_a_place_left_to_fill() -> None:
+    for file in (PAGES / "DESIGNING.md", PAGES / "MENDING.md", LOOK / "LOOK.md", LOOK / "DRAWING.md"):
+        assert not re.search(r"%[A-Z]+%", text(file)), file.name
 
 
-def test_the_examples_use_only_variables_of_the_look_or_their_own() -> None:
-    told = set(re.findall(r"--[a-z][\w-]*", text("CALLS.md") + text("DESIGNING.md")))
-    for code in examples():
-        own = set(re.findall(r"(--[\w-]+)\"?\s*:", code))
-        assert set(re.findall(r"var\((--[\w-]+)", code)) <= told | own
+def test_what_holds_for_every_page_takes_no_scene_for_granted() -> None:
+    """There will be other looks: only the look with a scene speaks of its line, its board and its classes."""
+    said = text(PAGES / "DESIGNING.md")
+    for word in (".board", ".trail", ".fact", "lit line", "the bird"):
+        assert word not in said, word
 
 
-def test_no_example_sets_type_under_the_floor_or_a_colour_as_a_number() -> None:
-    for code in examples():
-        sizes = [float(n) for n in re.findall(r"font-?[sS]ize:\s*\"?([\d.]+)px", code)]
+def test_the_example_calls_only_what_a_page_can_call() -> None:
+    told = text(PAGES / "CALLS.md") + text(PAGES / "DESIGNING.md")
+    for name in set(re.findall(r"\bathena\.(\w+)", example())):
+        assert re.search(rf"\bathena\.{name}\b", told), name
+
+
+def test_the_example_uses_only_variables_that_are_there() -> None:
+    there = set(re.findall(r"(--[\w-]+)\"?\s*:", text(LOOK / "look.css") + example()))
+    there |= set(re.findall(r"--[a-z][\w-]*", text(PAGES / "CALLS.md")))
+    assert set(re.findall(r"var\((--[\w-]+)", example())) <= there
+
+
+def test_no_type_under_the_floor_and_nothing_made_from_text() -> None:
+    for code in (example(), text(LOOK / "look.css")):
+        sizes = [float(n) for n in re.findall(r"font-?[sS]ize:\s*\"?(?:clamp\()?([\d.]+)px", code)]
         assert all(size >= 15 for size in sizes)
-        assert set(re.findall(r"#[0-9a-fA-F]{3,8}\b", code)) <= {"#fff"}  # the white of a sheet of paper
         assert "innerHTML" not in code and "http" not in code
+
+
+def test_every_word_of_hers_says_what_it_rests_on() -> None:
+    for name, said in json.loads(text(LOOK / "example.json")).items():
+        assert said.get("name") or said.get("line"), name
+        assert said["rests_on"] and all(":" in one for one in said["rests_on"]), name

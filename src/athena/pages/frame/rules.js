@@ -21,6 +21,7 @@
 //        that the rule itself cannot be read, which no kept set may have; `parts` is what each of `records` brings
 //   shown(own: Own, records: Rec[], today: Day, key: string, day?: Day)
 //     -> Rec[] in the order of the list; of a list of days Day[]. `day`: for a list that is asked for one day
+//   unsure(own, records, today, key, day?) -> why a list is empty because something is not told yet, or undefined
 //   days(field: Field, record: Rec, from: Day, to: Day, today: Day) -> Day[] the rhythm falls on, both ends too
 //   next(field: Field, record: Rec, today: Day) -> Day|undefined, the one due next, or was due when it was missed
 //   passed(own: Own, records: Rec[], today: Day)
@@ -34,6 +35,8 @@
 (function (g) {
   /** A rule that cannot be read, in words of ours; whatever else goes wrong in one is told as `UNREAD`. */
   const wrong = (words) => { throw Object.assign(new Error(words), { ours: true }); }, UNREAD = "it cannot be read";
+  /** A condition leans on something nobody has told: what it picks is not known, and never "none". */
+  const untold = (why) => { throw { untold: why }; };
   const told_ = (e) => (e && e.ours ? e.message : UNREAD);
   const DAY = /^[1-9]\d{3}-\d{2}-\d{2}$/, noted = (f) => { const m = new Map(); return (x) => { let y = m.get(x); if (y === undefined) { if (m.size > 2e4) m.clear(); m.set(x, (y = f(x))); } return y; }; };
   // the same few thousand days and rhythms are read again and again, and a date is slow to make
@@ -109,7 +112,8 @@
   function days(f, r, from, to, today) { const out = new Set(); for (const d of falls(f, r, today)) { const on = d < today ? today : d; if (on > to) break; if (on >= from) out.add(on); } return [...out]; }
   function next(f, r, today) { for (const d of falls(f, r, today)) return d; return undefined; }
   function figures(stand, records, today) { return worked(stand, records, today).all(); }
-  function shown(stand, records, today, key, day) { return worked(stand, records, today, day).list(key); }
+  function shown(stand, records, today, key, day) { try { return worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return []; throw e; } }
+  function unsure(stand, records, today, key, day) { try { worked(stand, records, today, day).list(key); } catch (e) { if (e && e.untold) return e.untold; } return undefined; }
   function worked(stand, records, today, day) {
     const kinds = {}, fields = {}; for (const k of stand.kinds || []) { kinds[k.key] = k; const by = (fields[k.key] = Object.create(null)); for (const f of k.fields) by[f.key] ??= f; }
     const sorted = new Map(); for (const r of records) { const l = sorted.get(r.kind); if (l) l.push(r); else sorted.set(r.kind, [r]); }
@@ -125,6 +129,21 @@
     /** Every record a link field points to: none, one, or several. */
     const targets = (r, f) => { const to = field(r.kind, f), v = r[f]; if (empty(v)) return []; const kind = to && to.kind ? to.kind : undefined, title = (kinds[kind] || {}).title; return [].concat(v).map((one) => find(kind, "key", String(one)) || (kind && title && find(kind, title, one))).filter(Boolean); };
     const at = (r, path) => { const parts = steps(path); let x = r; for (let i = 0; i < parts.length - 1; i++) { x = targets(x, parts[i])[0]; if (!x) return undefined; } const last = parts[parts.length - 1]; if (last === "key") return x.key; const f = field(x.kind, last); return f && f.type === "rhythm" ? next(f, x, today) : x[last]; };
+    /** The paths a condition or an order names: one, or several of one type, of which the first that holds something counts. */
+    const typed = (kind, path) => { const parts = path.split("."), last = parts.pop(), k = parts.reduce((a, p) => (field(a, p) || {}).kind, kind); return last === "key" ? "key" : (field(k, last) || {}).type; };
+    const said = new Map(), ways = (kind, by) => {
+      if (!Array.isArray(by)) return [need(kind, by)];
+      const id = kind + " " + JSON.stringify(by), held = said.get(id); if (held) return held;
+      if (by.length < 2 || !by.every((p) => typeof p === "string" && p)) wrong("the first filled of several fields names two or more");
+      const all = by.map((p) => need(kind, p)), types = new Set(all.map((p) => typed(kind, p)));
+      if (types.size > 1 || types.has("rhythm") || types.has("key")) wrong(`"${by}" are not fields of one type, or they come again`);
+      said.set(id, all); return all;
+    };
+    const first = (r, paths) => { let v; for (const p of paths) if (!empty((v = at(r, p)))) return v; return paths.length > 1 ? undefined : v; };
+    /** `{field}`: the day in another field of the same record. */
+    const beside = (v) => !!v && typeof v === "object" && !!v.field;
+    /** A number, or the one told as a value of the project; undefined while nobody has told it. */
+    const limit = (x) => { if (typeof x === "number") return x; const v = at1("value", x.value); return empty(v) ? undefined : +v; };
     /** The field at the end of a path and the record it stands in. */
     const ends = (r, path) => { const parts = steps(path); let x = r; for (let i = 0; i < parts.length - 1; i++) { x = targets(x, parts[i])[0]; if (!x) return null; } return { x, f: field(x.kind, parts[parts.length - 1]) }; };
     const lettered = (a) => { const c = a.charCodeAt(0) | 32; return c > 96 && c < 123; }; // no number begins with a letter
@@ -133,20 +152,20 @@
     const at1 = (kind, key) => { const x = find(kind, "key", key); return x && x.value; };
     const holds = (r, w) => {
       if (w.any) return w.any.some((x) => holds(r, x));
-      const path = need(r.kind, w.field), v = at(r, path);
+      const paths = ways(r.kind, w.field), path = paths[0], v = first(r, paths);
       if ("falls_on" in w) { const e = ends(r, path), d = when(w.falls_on); return !!e && !empty(d) && days(e.f, e.x, d, d, today).length > 0; }
       if ("on" in w) { // on a day of a signed list of days: wood to carry on a day when nobody comes
-        const l = list(w.on), e = ends(r, path); if (!l.length || !e) return false;
-        return e.f && e.f.type === "rhythm" ? days(e.f, e.x, l[0], l[l.length - 1], today).some((d) => l.includes(d)) : !empty(v) && l.includes(String(v).slice(0, 10));
+        const l = list(w.on), e = ends(r, path); if (!l.length) return false;
+        return e && e.f && e.f.type === "rhythm" ? days(e.f, e.x, l[0], l[l.length - 1], today).some((d) => l.includes(d)) : !empty(v) && l.includes(String(v).slice(0, 10));
       }
       if ("is" in w) return Array.isArray(w.is) ? w.is.some((x) => same(v, x)) : same(v, w.is);
       if ("is_not" in w) return Array.isArray(w.is_not) ? !w.is_not.some((x) => same(v, x)) : !same(v, w.is_not);
       if ("filled" in w) return !empty(v) === w.filled;
-      if ("before" in w) { const b = when(w.before); return !empty(v) && !empty(b) && String(v) < String(b); }
-      if ("after" in w) { const b = when(w.after); return !empty(v) && !empty(b) && String(v) > String(b); }
+      if ("before" in w) { const b = beside(w.before) ? first(r, ways(r.kind, w.before.field)) : when(w.before); return !empty(v) && !empty(b) && String(v) < String(b); }
+      if ("after" in w) { const b = beside(w.after) ? first(r, ways(r.kind, w.after.field)) : when(w.after); return !empty(v) && !empty(b) && String(v) > String(b); }
       if ("within_days" in w) { if (empty(v)) return false; const e = ends(r, path); if (e && e.f && e.f.type === "rhythm") return w.within_days > 0 && days(e.f, e.x, today, iso(day0(today) + w.within_days - 1), today).length > 0; const d = day0(v) - day0(today); return w.within_days >= 0 ? d >= 0 && d < w.within_days : d <= 0 && d > w.within_days; } // -7: today and the six days before it
-      if ("over" in w) return !empty(v) && +v > w.over;
-      if ("under" in w) return !empty(v) && +v < w.under;
+      if ("over" in w) { const m = limit(w.over); return !empty(v) && m !== undefined && +v > m; }
+      if ("under" in w) { const m = limit(w.under); return !empty(v) && m !== undefined && +v < m; }
       wrong("unknown condition " + JSON.stringify(w));
     };
     const fits = (r, where) => (where || []).every((w) => holds(r, w));
@@ -157,23 +176,27 @@
       if (!w || typeof w !== "object") wrong("a condition names a field");
       if (w.any) { if (!Array.isArray(w.any)) wrong('"any" is a list of conditions'); for (const x of w.any) check(kind, x); known.add(w); return; }
       if (empty(w.field)) wrong("a condition names a field");
-      const path = String(need(kind, w.field)).split("."), last = path.pop(), at_ = path.reduce((k, p) => (field(k, p) || {}).kind, kind), f = last === "key" ? null : field(at_, last), says = OF.filter((k) => k in w);
+      const type = typed(kind, ways(kind, w.field)[0]), says = OF.filter((k) => k in w);
       if (says.length !== 1) wrong("unknown condition " + JSON.stringify(w));
-      if ("falls_on" in w && (!f || f.type !== "rhythm")) wrong(`"${w.field}" is no rhythm`);
+      if ("falls_on" in w && type !== "rhythm") wrong(`"${w.field}" is no rhythm`);
       if ("on" in w && !isDays(w.on)) wrong(`"${w.on}" is no list of days`);
-      for (const k of ["falls_on", "before", "after"]) if (k in w && !aday(w[k])) wrong(`"${k}" takes a day`);
-      for (const k of ["over", "under", "within_days"]) if (k in w && typeof w[k] !== "number") wrong(`"${k}" takes a number`);
+      for (const k of ["before", "after"]) if (k in w && beside(w[k])) { for (const [t, n] of [...ways(kind, w[k].field).map((p) => [typed(kind, p), w[k].field]), [type, w.field]]) if (t !== "day" && t !== "rhythm") wrong(`"${n}" is no day`); }
+      for (const k of ["falls_on", "before", "after"]) if (k in w && !(k !== "falls_on" && beside(w[k])) && !aday(w[k])) wrong(`"${k}" takes a day`);
+      const limited = (x) => { if (!x || typeof x !== "object" || !x.value) return false; const d = (stand.values || []).find((y) => y.key === x.value); if (!d) wrong(`no value "${x.value}"`); return d.type === "number" || d.type === "money"; };
+      for (const k of ["over", "under", "within_days"]) if (k in w && typeof w[k] !== "number" && !(k !== "within_days" && limited(w[k]))) wrong(`"${k}" takes a number`);
       if ("filled" in w && typeof w.filled !== "boolean") wrong('"filled" is true or false');
       known.add(w);
     };
-    const checked = (kind, where) => { if (where === undefined) return; if (!Array.isArray(where)) wrong('"where" is a list of conditions'); for (const w of where) check(kind, w); };
+    const checked = (kind, where) => { if (where === undefined) return; if (!Array.isArray(where)) wrong('"where" is a list of conditions'); for (const w of where) check(kind, w); leans(where); };
+    const leans = (where) => { for (const w of where) { if (w.any) leans(w.any); for (const k of ["before", "after", "falls_on", "over", "under"]) { const x = w[k]; if (!x || typeof x !== "object" || x.field) continue; if (x.value) { if (empty(at1("value", x.value))) { const d = (stand.values || []).find((y) => y.key === x.value); untold(`${d.label || d.key} is not told yet`); } } else { const f = named(x.figure, []).values.get(""); if (empty(f.v)) untold(f.why || "a part of it is not known"); } } } };
     const by = {}; for (const f of stand.figures || []) by[f.key] = f;
     const done = {}, single = (v, rs, more) => ({ each: null, values: new Map([["", Object.assign({ v, rs: rs || [], missing: 0 }, more)]]) });
     const named = (key, path) => {
       if (done[key]) return done[key];
       const f = by[key]; if (!f) wrong(`no figure "${key}"`);
       if (path.includes(key)) wrong(`"${key}" stands on itself`);
-      return (done[key] = ruled(f.rule || { none: "it has no rule" }, path.concat(key)));
+      try { return (done[key] = ruled(f.rule || { none: "it has no rule" }, path.concat(key))); }
+      catch (e) { if (!e || !e.untold) throw e; return (done[key] = single(undefined, [], { why: e.untold })); }
     };
     const part = (p, path) => (typeof p === "number" ? single(p) : typeof p === "string" ? named(p, path) : ruled(p, path));
     const grouped = (kind, rows, each, f) => {
@@ -218,7 +241,7 @@
           else {
             const was = y.was || []; if (!was.length || !after((y.source || {}).day, (y.source || {}).turn)) continue;
             const base = { ...([...was].reverse().find((w) => !after(w.day, w.turn)) || was[0]).fields, kind: y.kind, key: y.key };
-            if (s.count && (s.where || []).some((w) => ("is" in w || "is_not" in w) && empty(at(base, need(kind, w.field))))) continue;
+            if (s.count && (s.where || []).some((w) => ("is" in w || "is_not" in w) && empty(first(base, ways(kind, w.field))))) continue;
             const now_ = weight(y), then = weight(base); n = (Number.isNaN(now_) ? 0 : now_) - (Number.isNaN(then) ? 0 : then);
           }
           if (n) { since += n; moved.push(y); parts.push(n); }
@@ -274,8 +297,8 @@
       const l = (stand.lists || []).find((x) => x.key === key); if (!l) wrong(`no list "${key}"`);
       if (l.days) return free(l);
       const by = [].concat(l.order || []).map((o) => (typeof o === "string" ? { by: o } : o)), k = l.kind;
-      const all = rows(l.kind, l.where), ways = by.map((o) => need(l.kind, o.by)), rank = (r, o, path) => { const v = at(r, path), e = ends(r, path); if (o.first) { const i = o.first.findIndex((x) => same(v, x)); return i < 0 ? o.first.length : i; } if (e && e.f && e.f.type === "choice") return (e.f.choices || []).indexOf(v); return v; };
-      return all.map((r, i) => ({ r, i, rank: by.map((o, n) => rank(r, o, ways[n])) })).sort((a, b) => { for (let i = 0; i < by.length; i++) { const p = a.rank[i], q = b.rank[i]; if (p === q) continue; if (empty(p)) return 1; if (empty(q)) return -1; const c = typeof p === "number" && typeof q === "number" ? p - q : String(p) < String(q) ? -1 : 1; if (c) return by[i].down ? -c : c; } return a.i - b.i; }).map((x) => x.r);
+      const all = rows(l.kind, l.where), each_ = by.map((o) => ways(l.kind, o.by)), rank = (r, o, paths) => { const v = first(r, paths), e = ends(r, paths[0]); if (o.first) { const i = o.first.findIndex((x) => same(v, x)); return i < 0 ? o.first.length : i; } if (e && e.f && e.f.type === "choice") return (e.f.choices || []).indexOf(v); return v; };
+      return all.map((r, i) => ({ r, i, rank: by.map((o, n) => rank(r, o, each_[n])) })).sort((a, b) => { for (let i = 0; i < by.length; i++) { const p = a.rank[i], q = b.rank[i]; if (p === q) continue; if (empty(p)) return 1; if (empty(q)) return -1; const c = typeof p === "number" && typeof q === "number" ? p - q : String(p) < String(q) ? -1 : 1; if (c) return by[i].down ? -c : c; } return a.i - b.i; }).map((x) => x.r);
     };
     const everything = () => { const all = new Map();
     for (const f of stand.figures || []) {
@@ -327,5 +350,5 @@
   function ofRow(row) {
     return { ...row.fields, kind: row.kind, key: row.key, ...(row.guessed && row.guessed.length ? { assumed: true } : {}), ...(row.asked ? { asked: row.asked } : {}), source: { from: row.source.origin, day: row.changed, turn: row.turn }, ...(row.was ? { was: row.was } : {}) };
   }
-  g.athenaRules = { figures, shown, days, next, passed, stands, worded, ofRow, losses, beat };
+  g.athenaRules = { figures, shown, unsure, days, next, passed, stands, worded, ofRow, losses, beat };
 })(globalThis);

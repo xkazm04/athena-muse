@@ -1,6 +1,6 @@
 # 0160 - A page is walked, drawn in levels, and looked at
 
-Status: proposed
+Status: superseded by [0178](0178-an-overview-holds-the-life-of-a-project.md)
 Date: 2026-12-28
 
 ## Context

@@ -95,6 +95,11 @@ export interface PointedRef {
  *  it was not taken: the words and what they pointed at stand in the box again. */
 export type AskHandler = (text: string, refs: PointedRef[]) => boolean | "back" | Promise<boolean | "back">;
 
+/** What was heard, before it stands in the question box; true when the track did it already, so it does not. "goes": it stands
+ *  there for a moment and is then sent, unless the person keeps it. Everywhere else heard words wait to be sent (ADR 0096).
+ *  `alone`: nothing stood in the box and nothing was pointed at. */
+export type HeardHandler = (text: string, alone: boolean) => boolean | "goes";
+
 /** A track's own key; true when it used it, so the shell's keymap does not. */
 export type KeyHandler = (e: KeyboardEvent) => boolean;
 

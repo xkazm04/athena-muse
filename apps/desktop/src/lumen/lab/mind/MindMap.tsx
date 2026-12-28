@@ -1,0 +1,1100 @@
+// The design as a map that grows outwards as one presses: the middle, its areas on two sides, and on each branch what rests
+// on it. Pressing a name reads it where it stands, a number unfolds, a drag moves a branch with all that hangs on it.
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import type { Lab, LabAsk, LabOfferPart, LabOption } from "../../../lib/contract";
+import { Canvas, type CanvasApi, type Grab } from "../../canvas/Canvas";
+import { boxToScreen, bring, fit } from "../../canvas/camera";
+import type { Box, Camera, Insets, Spot, View } from "../../canvas/types";
+import { isolated, t } from "../../locale/t";
+import { andList } from "../../locale/format";
+import type { Offs, Sides } from "../ground";
+import { nameOf as nameIn } from "../model";
+import { measureIn } from "../text";
+import type { Again, Was } from "../views/again";
+import { useAttention } from "../views/attention";
+import { besides } from "../views/before";
+import type { ListOf } from "../views/names";
+import type { Would } from "../views/would";
+import { BADGE, arrange, boundsOf, type Laid, type Placed } from "./arrange";
+import { clearOf, inWindow, isLow } from "./clear";
+import { Bars, Finder, Said, Small, TAKEN, type Steps } from "./Bars";
+import { atDepth, canFold, hidden, openTo, press, sameFolds, shown, withOpen, worn, type Depth, type Folds } from "./folds";
+import { standsFor, withHers } from "./hers";
+import { useLead, type Lead, type Near, type Whose } from "./lead";
+import { useNews } from "./news";
+import { NOTE, Note, Options, Pen, type Act, type Stopped, type Typed } from "./Note";
+import { wouldSay, type Words } from "./says";
+import { Lit } from "./Lit";
+import { findIn } from "./find";
+import { sizesOf } from "./size";
+import { MAKES_ROOM, useDrawn, type Intent } from "./stage";
+import { HEART, askTwig, sidesIn, treeOf, wayIn, type Tree } from "./tree";
+import { Twig, type Hand } from "./Twig";
+import { DONE, HEAD, endWalk, nextOf, stopsOf, useWalking, whyOf, type Stop } from "./walk";
+import "./mind.css";
+
+/** Nothing the map brings about by itself is drawn smaller than this; at it the smallest letters are 13 px. */
+export const READABLE = 0.8;
+/** How near one stands to read something, and how near one is brought to it. */
+const READS = { stays: 0.9, goes: 1 };
+/** Px on the screen kept free round what was unfolded, and round what is read. */
+const PAD = 14;
+/** Px a note keeps at least, however low the window. */
+const LEAST = 150;
+/** Px an arrow with Shift moves a branch. */
+const NUDGE = 16;
+/** Px round the small map in which its ground fades. */
+const SOFT = 12;
+/** How many names the one that is read counts for, where not all of them find a place free of the bars. */
+const READ_FIRST = 20;
+const NONE_OFFERED: readonly string[] = [];
+/** Px the opening view may leave the middle for, so that no words stand under a bar. */
+const ASIDE = 90;
+/** Ms the last word of a walk stays. */
+const SAYS = 7000;
+
+export interface MapApi extends CanvasApi {
+  /** Opens the way to it, reads it and goes there. */
+  goTo: (id: string) => void;
+}
+export interface MindMapProps {
+  lab: Lab;
+  insets: Insets;
+  flip: boolean;
+  /** How much larger than usual the person has the letters. */
+  letters: number;
+  /** The font family words are measured in, and what changes with the letters under the page. */
+  face: string;
+  turn: string;
+  calm: boolean;
+  offs: Offs;
+  sides: Sides;
+  folds: Folds;
+  steps: Steps;
+  onFolds: (folds: Folds) => void;
+  onSides: (sides: Sides) => void;
+  onMove: (offs: Offs) => void;
+  /** A new decision in that area, resting on that one; its id, or null when it was refused. */
+  onAdd: (area: string | null, words: string, on: string | null) => Promise<string | null>;
+  onReword: (id: string, words: Typed) => Promise<boolean>;
+  onInto: (id: string, area: string) => void;
+  onTie: (id: string, on: string) => void;
+  onOut: (id: string) => void;
+  onKeep: (id: string, keep: boolean) => void;
+  onAbout: (id: string) => void;
+  /** Her question on show, the answer on its way, and whether anything is. */
+  ask: LabAsk | null;
+  picked: string | null;
+  /** The answer whose doing is shown. */
+  meant: string | null;
+  busy: boolean;
+  onOver: (option: string | null) => void;
+  onPick: (e: MouseEvent, option: LabOption) => void;
+  /** The person says it in their own words, or puts the question away for now. */
+  onOwn: () => void;
+  onLater: () => void;
+  /** What the answer pointed at would do, or else all she would change, part by part. */
+  would: Would | null;
+  parts: readonly LabOfferPart[];
+  onPart: (part: string, take: boolean) => void;
+  again: Again;
+  was?: Was;
+  clash: ReadonlyMap<string, readonly string[]>;
+  onHolds: (ids: readonly string[]) => void;
+  onIdea: (id: string, take: boolean) => void;
+  onList: (which: ListOf) => void;
+  /** The drafts are counted under the map, and pointed at there. */
+  drafts: boolean;
+  /** A page lies over the map. */
+  under: boolean;
+  /** Her panel stands beside it. */
+  docked: boolean;
+  /** What is read now. */
+  onRead?: (id: string | null) => void;
+  api?: (api: MapApi | null) => void;
+}
+
+type Open = { id: string; as: "read" | "words" | "new" };
+const inside = (c: Camera, v: View, box: Box, pad = PAD): boolean => {
+  const s = boxToScreen(c, v, box);
+  return s.x >= v.insets.left + pad && s.y >= v.insets.top + pad && s.x + s.w <= v.size.w - v.insets.right - pad && s.y + s.h <= v.size.h - v.insets.bottom - pad;
+};
+/** Of what stands there the name alone: that one is always seen whole. */
+const nameBox = (p: Placed): Box => ({ x: p.x, y: p.y, w: p.w, h: p.th });
+const middleOf = (b: Box, z: number): Camera => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, z });
+const under = (tree: Tree, id: string): string[] => [id, ...tree.twigs.get(id)!.kids.flatMap((k) => under(tree, k))];
+
+/** The canvas draws what stands on it once it knows its own size, which can be after the places were reckoned. */
+function Mounted({ onMount }: { onMount: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the names are there
+  useLayoutEffect(onMount, []);
+  return null;
+}
+
+export function MindMap(props: MindMapProps) {
+  const { lab, insets, flip, letters, face, turn, calm, offs, sides, steps, onFolds, onSides, onMove, onAdd, onReword, onInto, onTie, onOut, onKeep, onAbout, onRead, api } = props;
+  const { ask, picked, meant, busy, onOver, onPick, onOwn, onLater, would, parts, onPart, again, was, clash, onHolds, onIdea, onList, drafts, under: covered, docked } = props;
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<CanvasApi | null>(null);
+  const [ready, setReady] = useState(false);
+  // the sentence stood alone there before
+  const [grew] = useState(() => useAttention.getState().begun === lab.space_id);
+  useEffect(() => useAttention.setState({ begun: null }), []);
+
+  const free = useMemo(() => ({ ...insets, top: insets.top + TAKEN.top, bottom: insets.bottom + TAKEN.bottom }), [insets]);
+
+  // ---------- what there is, and where ----------
+  const own = useMemo(() => treeOf(lab, ask, sides), [lab, ask, sides]);
+  const hers = useMemo(() => withHers(own, { would, parts, again, clash }, (how, area) => (how === "moves" ? t("lab.mind.is.moves", { area: isolated(area ?? "") }) : t(`lab.mind.is.${how}`))), [own, would, parts, again, clash]);
+  const { tree } = hers;
+  // what an answer is about is seen, wherever it was folded away; that is not kept, unless the answer is given
+  /** What she unfolded while she led: seen, and kept only once the person does something there. */
+  const [led, setLed] = useState<ReadonlySet<string>>(new Set());
+  const open_ = useMemo(() => withOpen(tree, props.folds, led), [tree, props.folds, led]);
+  const forIt = useMemo(() => openTo(tree, open_, hers.touched), [tree, open_, hers.touched]);
+  const folds = forIt.folds;
+  useEffect(() => {
+    if (own.areas.some((id) => sides.get(id) !== own.twigs.get(id)!.side)) onSides(sidesIn(own));
+  }, [own, sides, onSides]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- measured again when the letters under the page change
+  const words = useMemo(() => sizesOf(tree, measureIn(face), { draft: t("lab.is.draft"), idea: t("lab.is.idea") }, letters, !flip), [tree, face, turn, letters, flip]);
+  const [opened, setOpen] = useState<Open | null>(null);
+  const open = opened && tree.twigs.has(opened.id) ? opened : null;
+  /** How large what hangs under the open one is, once it was drawn. */
+  const [note, setNote] = useState<{ key: string; h: number } | null>(null);
+  const key = open && `${open.id}:${open.as}`;
+  const high = note && note.key === key ? note.h : null;
+  const read = open?.id ?? null;
+  const sizes = useMemo(() => {
+    const s = read && words.get(read);
+    return s && high !== null ? new Map(words).set(read, { ...s, w: Math.max(NOTE, s.w), h: Math.max(s.h, s.th + 4 + high) }) : words;
+  }, [words, read, high]);
+  const laid = useMemo(() => arrange(tree, folds, sizes, offs), [tree, folds, sizes, offs]);
+  const waits = !!open && high === null;
+  /** Px between the bars, and what of it is left under the open name: more its note never takes, so its buttons stay in sight. */
+  const [tall, setTall] = useState(0);
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const say = () => setTall(el.clientHeight);
+    say();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(say);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, []);
+  const room = tall - free.top - free.bottom - 2 * PAD;
+  const most = tall && read ? Math.max(LEAST, Math.floor(room / READS.goes - (words.get(read)?.th ?? 0) - 4)) : null;
+  /** Nobody has done anything yet: letters that come late may still change where one begins. */
+  const untouched = useRef(true);
+  const map = useDrawn({ root, canvas, tree, folds, sizes, laid, open: read, flip, still: calm, waits, holds: untouched.current ? [] : [read, ask && askTwig(ask), HEART], grows: grew });
+  const offered = parts.length ? hers.touched : NONE_OFFERED;
+  const now = useRef({ tree, folds, laid, open, offs, kept: props.folds, led, offered });
+  now.current = { tree, folds, laid, open, offs, kept: props.folds, led, offered };
+  /** What is kept, with what she unfolded on the way to this one: the person does something there, so it is theirs now. */
+  const mine = useCallback((id: string): Folds => {
+    const { tree, kept, led } = now.current;
+    return withOpen(tree, kept, wayIn(tree, id).filter((k) => led.has(k)));
+  }, []);
+  const keepFolds = useCallback((to: Folds, id?: string, shut = false) => {
+    const { tree, kept, led } = now.current;
+    const left = id ? new Set([...led].filter((k) => !wayIn(tree, id).includes(k) && !(shut && wayIn(tree, k).includes(id)))) : new Set<string>();
+    if (left.size !== led.size) setLed(left);
+    if (!sameFolds(to, kept)) onFolds(to);
+  }, [onFolds]);
+  const theirs = useCallback((id: string) => now.current.led.size > 0 && now.current.tree.twigs.has(id) && wayIn(now.current.tree, id).some((k) => now.current.led.has(k)) && keepFolds(mine(id), id), [keepFolds, mine]);
+  useEffect(() => onRead?.(read), [read, onRead]);
+
+  // ---------- where one stands ----------
+  /** The same place, a little aside where words would stand under a bar. */
+  const clear = useCallback((c: Camera, at: Laid, holds: readonly Box[] = [], most?: number, first?: Placed): Camera => {
+    const el = root.current;
+    const view = canvas.current!.view();
+    if (!el) return c;
+    const r = el.getBoundingClientRect();
+    const bars = [...el.querySelectorAll(".lm-mind-bar:not([data-idle]), .lm-mind-small")]
+      // gone when all of it is in sight; on a low window it gives way itself
+      .filter((e) => !(e.classList.contains("lm-mind-small") && (isLow(view) || inWindow(c, view, boundsOf(at.at.values()), insets)))).flatMap((e) => {
+        const [b, air] = [e.getBoundingClientRect(), e.tagName === "CANVAS" ? SOFT : 0];
+        return b.width ? [{ x: b.x - r.x - air, y: b.y - r.y - air, w: b.width + 2 * air, h: b.height + 2 * air }] : [];
+      });
+    const { tree } = now.current;
+    const words = [...at.at].map(([id, p]) => {
+      const twig = tree.twigs.get(id)!;
+      return id !== HEART && canFold(tree, id) ? { ...p, x: twig.side < 0 ? p.x - BADGE : p.x, w: p.w + BADGE } : p;
+    });
+    // what is read comes before all the names round it
+    if (first) words.push(...Array.from({ length: READ_FIRST }, () => first));
+    return clearOf(c, view, words, bars, (to) => holds.every((box) => inside(to, view, box, 0)), insets, most);
+  }, [insets]);
+  const begins = useCallback((at: Laid, depth: Depth): Camera => {
+    const view = canvas.current!.view();
+    const all = boundsOf(at.at.values());
+    const c = fit(all, view, { most: 1.1, pad: PAD });
+    if (c.z < READABLE && depth !== 1) return clear(middleOf(at.at.get(HEART)!, READABLE), at, [nameBox(at.at.get(HEART)!)]);
+    if (c.z >= READABLE) return clear(c, at);
+    // not all of it finds room: the middle stands in the middle, and her question is whole
+    const heart = nameBox(at.at.get(HEART)!);
+    const { size, insets: i } = view;
+    const mid = middleOf(at.at.get(HEART)!, READABLE);
+    const holds = { x: all.w * READABLE <= size.w - i.left - i.right - 2 * PAD, y: all.h * READABLE <= size.h - i.top - i.bottom - 2 * PAD };
+    const to = { ...c, z: READABLE, x: holds.x ? c.x : mid.x, y: holds.y ? c.y : mid.y };
+    // what she offers comes before what she asks: it waits for an answer, part by part
+    const offered = now.current.offered.flatMap((id) => at.at.get(id) ?? []);
+    const ask = [...at.at].find(([id]) => now.current.tree.twigs.get(id)?.kind === "ask")?.[1];
+    const asks = offered.length ? boundsOf(offered) : ask && nameBox(ask);
+    const seen = asks ? bring(to, view, asks, PAD) : to;
+    const both = !!asks && inside(seen, view, heart, 0);
+    return clear(both ? seen : to, at, both ? [heart, asks] : [heart], ASIDE);
+  }, [clear]);
+  useLayoutEffect(() => {
+    if (!ready || !untouched.current) return;
+    canvas.current!.fly(begins(laid, folds.depth), { jump: true });
+  }, [ready, laid, begins, folds.depth, free]);
+  useLayoutEffect(() => {
+    if (!ready) return;
+    map.looked();
+    return canvas.current!.watch(map.looked);
+  }, [ready, map]);
+
+  // ---------- reading, and writing where one reads ----------
+  const typed = useRef<Typed>({ name: "", text: "" });
+  const [asking, setAsking] = useState(false);
+  const wasIn = (o: Open): Typed => {
+    const twig = now.current.tree.twigs.get(o.id);
+    return o.as === "words" && twig ? { name: twig.name, text: twig.text } : { name: "", text: "" };
+  };
+  /** What is read is whole between the bars, its buttons too, before anything is brought out from under a bar. */
+  const wholeIn = (c: Camera, view: View, p: Placed): Box => (inside(c, view, p, 0) ? p : nameBox(p));
+  const goes = useCallback((id: string): Intent["fly"] => (at, c) => {
+    const p = at.at.get(id);
+    const view = canvas.current!.view();
+    // it is in sight already: it only comes out from under a bar
+    if (p && c.z >= READS.stays && inside(c, view, p)) return clear(c, { ...at, at: new Map([[id, p]]) }, [wholeIn(c, view, p)]);
+    if (!p) return null;
+    // no nearer than all of it has room; of what is higher even then its beginning
+    const z = Math.max(READS.goes, Math.min(c.z, (view.size.h - view.insets.top - view.insets.bottom - 2 * PAD) / p.h));
+    const to = bring(middleOf(p, z), view, p, PAD);
+    return clear(to, at, [wholeIn(to, view, p)], undefined, p);
+  }, [clear]);
+  /** The same place, moved only as far as all of what is read takes. */
+  const stays = useCallback((id: string): Intent["fly"] => (at, c) => {
+    const p = at.at.get(id);
+    const view = canvas.current!.view();
+    if (!p || inside(c, view, p, 0)) return null;
+    const to = bring(c, view, p, PAD);
+    return clear(to, at, [wholeIn(to, view, p)], undefined, p);
+  }, [clear]);
+  useLayoutEffect(() => {
+    const el = root.current?.querySelector<HTMLElement>(".lm-mind-note");
+    if (!el || !key || !read) return;
+    let was = 0;
+    const say = () => {
+      const h = el.offsetHeight;
+      // a list came under the buttons, or the window grew lower: they are in sight again
+      if (was && Math.abs(was - h) >= 1) map.next({ keep: read, to: read, fly: stays(read) });
+      was = h;
+      setNote((n) => (n?.key === key && Math.abs(n.h - h) < 1 ? n : { key, h }));
+    };
+    say();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(say);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [key, read, ready, map, stays]);
+  const roomWas = useRef(room);
+  useEffect(() => {
+    const less = room < roomWas.current;
+    roomWas.current = room;
+    const [c, id] = [canvas.current, now.current.open?.id];
+    const p = id && now.current.laid.at.get(id);
+    // only what stood in sight until now: what the person moved out of it stays there
+    if (!less || !c || !p || waits || !inside(c.camera(), c.view(), nameBox(p), 0)) return;
+    const to = stays(id)!(now.current.laid, c.camera());
+    if (to) c.fly(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when there is less room, and not when anything else changes
+  }, [room]);
+  /** Opens this one and no other; words nobody kept yet are asked for first. */
+  const turnTo = useCallback((to: Open | null, sure = false): boolean => {
+    const from = now.current.open;
+    if (!sure && from && from.as !== "read") {
+      const was = wasIn(from);
+      if (typed.current.name !== was.name || typed.current.text !== was.text) {
+        setAsking(true);
+        return false;
+      }
+    }
+    untouched.current = false;
+    setAsking(false);
+    if (to) typed.current = wasIn(to);
+    map.next(to ? { keep: to.id, to: to.id, fly: goes(to.id) } : from ? { keep: from.id } : {});
+    setOpen(to);
+    return true;
+  }, [map, goes]);
+  /** The keyboard goes there as soon as it stands there. */
+  const wants = useRef<string | null>(null);
+  const goTo = useCallback((id: string, as: Open["as"] = "read") => {
+    const { tree } = now.current;
+    if (!tree.twigs.has(id) || !turnTo({ id, as })) return;
+    map.next({ to: id, fly: goes(id) });
+    wants.current = id;
+    keepFolds(openTo(tree, mine(id), [id]).folds, id);
+  }, [turnTo, map, goes, keepFolds, mine]);
+  const unfold = useCallback((id: string) => {
+    const { tree, folds } = now.current;
+    if (!canFold(tree, id)) return;
+    untouched.current = false;
+    const comes = hidden(tree, folds, id) > 0;
+    const to = press(tree, comes ? mine(id) : withOpen(tree, mine(id), [id]), id);
+    map.next({
+      keep: id,
+      // one goes along only when what came does not stand in the window at a size that can be read
+      fly: (at, c) => {
+        const view = canvas.current!.view();
+        const box = boundsOf(under(tree, id).flatMap((k) => at.at.get(k) ?? []));
+        if (!comes || (c.z >= READABLE && inside(c, view, box, 0))) return null;
+        const f = fit(box, view, { most: Math.min(1, Math.max(c.z, READABLE)), pad: PAD });
+        return clear(f.z >= READABLE ? f : bring({ ...f, z: READABLE }, view, at.at.get(id)!, PAD), at, [nameBox(at.at.get(id)!)]);
+      },
+    });
+    keepFolds(to, id, !comes);
+  }, [map, keepFolds, mine, clear]);
+  const deep = (d: Depth) => {
+    if (!turnTo(null)) return;
+    map.next({ fly: (at) => begins(at, d) });
+    keepFolds(atDepth(d));
+  };
+  const whole = useCallback(() => {
+    untouched.current = false;
+    canvas.current?.whole();
+  }, []);
+  const [came, setCame] = useState<string | null>(null);
+  useEffect(() => {
+    if (!came || !tree.twigs.has(came)) return;
+    setCame(null);
+    goTo(came);
+  }, [came, tree, goTo]);
+  const keep = () => {
+    if (!open || open.as === "read") return;
+    theirs(open.id);
+    const words = { name: typed.current.name.trim(), text: typed.current.text.trim() };
+    if (!words.name) return;
+    const again = open;
+    const twig = tree.twigs.get(open.id)!;
+    /** Refused: what was typed stands in its field again, so that nothing of it is lost. */
+    const back = () => {
+      setOpen(again);
+      typed.current = words;
+    };
+    if (open.as === "words") {
+      const same = words.name === twig.name && words.text === twig.text;
+      turnTo({ id: open.id, as: "read" }, true);
+      if (!same) void onReword(open.id, words).then((done) => (done ? which === "clash" && pass() : back()));
+    } else {
+      turnTo(null, true);
+      void onAdd(twig.area, words.name, twig.kind === "one" || twig.kind === "sub" ? twig.id : null).then((id) => (id ? setCame(id) : back()));
+    }
+  };
+
+  const [cursor, setCursor] = useState<string>(HEART);
+  const go = useCallback((id: string) => {
+    setCursor(id);
+    wants.current = id;
+  }, []);
+
+  // ---------- finding one ----------
+  const [finding, setFinding] = useState<{ typed: string; at: string | null; camera: Camera; focus: Element | null } | null>(null);
+  const hits = useMemo(() => (finding ? findIn(tree, finding.typed) : []), [tree, finding]);
+  /** While something is typed: what fits, and the way to it. */
+  const fits = useMemo(() => (finding?.typed.trim() ? new Set(hits.flatMap((id) => wayIn(tree, id))) : null), [finding, hits, tree]);
+  const find = () => {
+    const field = root.current?.querySelector<HTMLInputElement>(".lm-mind-find input");
+    if (field) return field.select();
+    if (turnTo(null)) setFinding({ typed: "", at: null, camera: canvas.current!.camera(), focus: document.activeElement });
+  };
+  const step = (by: 1 | -1) => {
+    if (!finding || !hits.length) return;
+    const n = finding.at ? hits.indexOf(finding.at) : by > 0 ? -1 : 0;
+    const id = hits[(n + by + hits.length) % hits.length]!;
+    setFinding({ ...finding, at: id });
+    // the way to it is unfolded, and one goes there
+    const to = openTo(tree, mine(id), [id]);
+    const fly: Intent["fly"] = (at) => clear(middleOf(at.at.get(id)!, READS.goes), at, [nameBox(at.at.get(id)!)]);
+    if (!laid.at.has(id)) {
+      map.next({ to: id, fly });
+      keepFolds(to.folds, id);
+    } else canvas.current!.fly(fly(laid, canvas.current!.camera())!);
+  };
+  const found = (stay: boolean) => {
+    if (!finding) return;
+    setFinding(null);
+    if (stay && finding.at) return go(finding.at);
+    canvas.current!.fly(finding.camera);
+    if (finding.focus instanceof HTMLElement && finding.focus.isConnected) finding.focus.focus({ preventScroll: true });
+  };
+  const finds = useRef(find);
+  finds.current = find;
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "f") return;
+      const on = document.activeElement;
+      // where the page has another field or layer, its keys are its own
+      if (on && on !== document.body && !root.current?.contains(on)) return;
+      e.preventDefault();
+      finds.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  // ---------- what waits, one after the other ----------
+  const walking = useWalking();
+  const { which, nth } = walking;
+  const [walk, setWalk] = useState<{ passed: ReadonlySet<string>; now: Stop | null; since: number }>({ passed: new Set(), now: null, since: 0 });
+  const [ended, setEnded] = useState("");
+  const stops = useMemo(() => (which ? stopsOf(which, lab, again) : null), [which, lab, again]);
+  const stop_ = which ? walk.now : null;
+  const caused = useRef(new Set<string>());
+  const begun = useRef(0);
+  const list = useRef(onList);
+  list.current = onList;
+  useEffect(() => {
+    useWalking.setState({ list: (of) => list.current(of) });
+    return () => useWalking.setState({ list: null, which: null });
+  }, []);
+  const endOf = useCallback((words: string) => {
+    setWalk({ passed: new Set(), now: null, since: 0 });
+    setEnded(words);
+    endWalk();
+    const id = now.current.open?.id;
+    if (turnTo(null, true) && id) wants.current = id;
+  }, [turnTo]);
+  useEffect(() => {
+    if (!which || !stops || !ready) return;
+    const anew = begun.current !== nth;
+    begun.current = nth;
+    if (anew) {
+      caused.current = new Set();
+      setEnded("");
+    }
+    const had = anew ? { passed: new Set<string>(), now: null, since: lab.last?.n ?? 0 } : walk;
+    // what the person's own last step brought about comes first
+    if (lab.last?.source === "hand" && lab.last.n > had.since) for (const c of lab.last.changed) if (c.what === "changed" || c.what === "out") caused.current.add(c.id);
+    const still = had.now && !had.passed.has(had.now.id) ? stops.find((s) => s.id === had.now!.id) : undefined;
+    const { tree, laid } = now.current;
+    const to = still ?? nextOf(stops, had.passed, canvas.current!.camera(), (id) => laid.at.get(standsFor(tree, laid.at, id) ?? HEART), caused.current);
+    if (!to) {
+      const left = stops.filter((s) => had.passed.has(s.id)).length;
+      return endOf(left ? t("lab.says.walk.left", { n: left }) : t(DONE[which]));
+    }
+    if (anew || to !== had.now) setWalk({ ...had, now: to });
+    if (!still) goTo(to.points[0]!);
+  }, [which, nth, stops, walk, lab, ready, endOf, goTo]);
+  useEffect(() => {
+    if (!ended) return;
+    const id = setTimeout(() => setEnded(""), SAYS);
+    return () => clearTimeout(id);
+  }, [ended]);
+  const pass = () => stop_ && setWalk((w) => ({ ...w, passed: new Set([...w.passed, stop_.id]) }));
+  const stopped = (s: Stop): Stopped => ({ head: t(HEAD[which!]), left: stops!.filter((x) => x.id !== s.id && !walk.passed.has(x.id)).length, why: whyOf(which!, s, lab), besides: which === "again" ? besides(lab, was, s.about) : [] });
+  const stopActs = (s: Stop, id: string): Act[] => {
+    const change = (id: string, word: string): Act => ({ word, act: () => goTo(id, "words") });
+    const next: Act = { word: t("lab.says.walk.next"), act: pass };
+    if (which === "drafts") return [{ word: t("lab.says.walk.keep"), first: true, act: () => onKeep(s.id, true) }, { word: t("lab.says.walk.leave"), act: () => onKeep(s.id, false) }, change(id, t("lab.map.rewrite")), next];
+    if (which === "again") return [{ word: t("lab.says.walk.holds"), first: true, act: () => onHolds([s.id]) }, change(id, t("lab.says.walk.change")), next];
+    const other = s.points.find((p) => p !== id)!;
+    const askHer = () => {
+      endOf("");
+      s.points.forEach(onAbout);
+    };
+    return [change(id, t("lab.says.walk.this")), change(other, t("lab.says.walk.that")), { word: t("lab.says.walk.ask"), act: askHer }, next];
+  };
+
+  // ---------- there and back ----------
+  const from = useAttention((s) => s.from);
+  const leaves = useCallback(() => {
+    const at = useAttention.getState().from ?? canvas.current?.camera() ?? null;
+    useAttention.setState({ from: at });
+  }, []);
+  /** Where the person was before she led, or a wish of theirs did, and what of the folds that leading changed. */
+  const before = useRef<{ camera: Camera; led: ReadonlySet<string>; kept: Folds; made: Folds | null } | null>(null);
+  const [spoken, setSpoken] = useState<ReadonlySet<string>>(new Set());
+  const back = useCallback(() => {
+    const [to, b] = [useAttention.getState().from ?? before.current?.camera, before.current];
+    useAttention.setState({ from: null });
+    before.current = null;
+    setSpoken(new Set());
+    if (!to) return;
+    // what the person did there meanwhile stays
+    const { tree, kept, led } = now.current;
+    const wasKept = b?.made && sameFolds(b.made, kept) && !sameFolds(b.kept, kept) ? b.kept : null;
+    const left = b ? new Set([...led].filter((id) => b.led.has(id))) : led;
+    const folded = !sameFolds(withOpen(tree, kept, led), withOpen(tree, wasKept ?? kept, left));
+    if (wasKept) onFolds(wasKept);
+    if (left.size !== led.size) setLed(left);
+    // where branches go back in, the camera goes with them
+    if (folded) return map.next({ fly: () => to });
+    map.take();
+    canvas.current?.fly(to);
+  }, [map, onFolds]);
+  const askId = ask?.id;
+  useEffect(() => {
+    if (!askId || !ready) return;
+    const where = () => {
+      leaves();
+      goTo(askTwig({ id: askId }));
+    };
+    useAttention.setState({ where });
+    return () => useAttention.setState({ where: null });
+  }, [askId, ready, goTo, leaves]);
+  useEffect(() => () => useAttention.setState({ from: null }), []);
+  /** The person took the map: whoever led it does not go on, and its light goes out. */
+  const hand_ = useRef(false);
+  const takes = () => {
+    hand_.current = true;
+    if (spoken.size) setSpoken(new Set());
+  };
+  /** A hand on the map means they stay here. */
+  const touched = (e: { target: EventTarget }) => {
+    untouched.current = false;
+    map.take();
+    takes();
+    if (from && !(e.target as Element).closest("[data-panel]")) useAttention.setState({ from: null });
+  };
+  useEffect(() => {
+    if (!from) return;
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]"))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      back();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [from, back]);
+
+  // her panel was opened: what her question belongs to moves into the part that is still free
+  const wasDocked = useRef(docked);
+  useEffect(() => {
+    if (docked === wasDocked.current) return;
+    wasDocked.current = docked;
+    const [c, { laid, tree }] = [canvas.current, now.current];
+    const id = askId ? askTwig({ id: askId }) : null;
+    if (!docked || !c || !id || !laid.at.has(id)) return;
+    const up = tree.twigs.get(id)!.up!;
+    const [box, all] = [laid.at.get(id)!, boundsOf([laid.at.get(id)!, laid.at.get(up)!])];
+    const { size, insets: i } = c.view();
+    const holds = all.w * c.camera().z <= size.w - i.left - i.right - 2 * PAD;
+    c.fly(bring(c.camera(), c.view(), holds ? all : box, PAD));
+  }, [docked, askId, insets]);
+
+  // ---------- what she did ----------
+  const goesTo = useRef<readonly string[] | null>(null);
+  const sees = useCallback((id: string) => {
+    const [c, box] = [canvas.current, now.current.laid.at.get(id)];
+    return !!c && !!box && inside(c.camera(), c.view(), { ...box, w: box.tw, h: box.th }, 0);
+  }, []);
+  /** What stood there before the design changed last. */
+  const stood = useRef<ReadonlySet<string>>(new Set());
+  const news = useNews({
+    lab,
+    under: covered,
+    meant: read,
+    sees,
+    came: (ids, go, taken) => {
+      const { tree } = now.current;
+      const all = ids.filter((id) => tree.twigs.has(id));
+      // of an answer what is new comes first, also before what only says something else now
+      const fresh = taken ? all.filter((id) => !stood.current.has(id)) : [];
+      const here = fresh.length ? fresh : all;
+      const to = openTo(tree, props.folds, here);
+      if (to.opened.length) onFolds(to.folds);
+      goesTo.current = go ? here : null;
+      if (go && !to.opened.length) goThere();
+    },
+  });
+  useEffect(() => {
+    stood.current = new Set([...lab.areas, ...lab.points].map((r) => r.id));
+  }, [lab]);
+  /** To what she did, unless some of it is in sight. */
+  const goThere = () => {
+    const [ids, c] = [goesTo.current, canvas.current];
+    goesTo.current = null;
+    const boxes = (ids ?? []).flatMap((id) => now.current.laid.at.get(id) ?? []);
+    if (!c || !boxes.length || ids!.some(sees)) return;
+    leaves();
+    const to = fit(boundsOf(boxes), c.view(), { most: Math.max(READABLE, Math.min(1, c.camera().z)), pad: PAD });
+    c.fly(clear(to.z >= READABLE ? to : bring({ ...middleOf(boxes[0]!, READABLE) }, c.view(), boxes[0]!, PAD), now.current.laid, [nameBox(boxes[0]!)]));
+  };
+  useEffect(() => {
+    if (goesTo.current) goThere();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once everything it takes is unfolded
+  }, [laid]);
+
+  /** The view from which these are seen: one of them near, a branch with what hangs on it, or all there is. */
+  const sight = (at: Laid, ids: readonly string[], near: Near): Camera => {
+    const view = canvas.current!.view();
+    if (near === "whole") return fit(boundsOf(at.at.values()), view, { most: 1, pad: PAD });
+    const { tree } = now.current;
+    const first = at.at.get(ids[0]!)!;
+    const box = boundsOf((near === "area" ? ids.flatMap((id) => under(tree, id)) : ids).flatMap((id) => at.at.get(id) ?? []));
+    const f = fit(box, view, { most: READS.goes, pad: PAD });
+    // spread over several areas they are seen from afar, by their marks: beside one of them the others would be out of sight
+    if (f.z < READABLE && new Set(ids.map((id) => tree.twigs.get(id)!.area)).size > 1) return fit(boundsOf(at.at.values()), view, { most: 1, pad: PAD });
+    return clear(f.z >= READABLE ? f : near === "area" ? bring({ ...f, z: READABLE }, view, first, PAD) : middleOf(first, READS.goes), at, [nameBox(first)]);
+  };
+  /** The person wants to see what would come, or what came: there is a way back. */
+  const goSee = (ids: readonly string[]) => {
+    const here = ids.filter((id) => laid.at.has(id));
+    if (!here.length) return;
+    leaves();
+    map.take();
+    canvas.current!.fly(sight(laid, here, "area"));
+  };
+
+  // she offers something: one is taken to where it would stand, unless all of it is in sight
+  const offers = parts.length > 0;
+  const hadOffer = useRef(offers);
+  const shows = useRef(() => undefined as void);
+  shows.current = () => {
+    const ids = hers.touched.filter((id) => laid.at.has(id));
+    if (!ids.length || writing() || ids.every((id) => sees(id))) return;
+    untouched.current = false;
+    map.take();
+    canvas.current!.fly(sight(laid, ids, "near"));
+  };
+  useEffect(() => {
+    if (offers === hadOffer.current) return;
+    hadOffer.current = offers;
+    if (!offers || !ready) return;
+    // once the branches have made room for it
+    const id = setTimeout(() => shows.current(), MAKES_ROOM + 40);
+    return () => clearTimeout(id);
+  }, [offers, ready]);
+
+  // ---------- led without a hand on it ----------
+  const whose = useRef<Whose>("theirs");
+  const leads: Lead = {
+    begin: (by) => {
+      whose.current = by;
+      hand_.current = false;
+      setSpoken(new Set());
+      // while "back" is still open the older place holds
+      if (!useAttention.getState().from || !before.current) before.current = { camera: useAttention.getState().from ?? canvas.current!.camera(), led, kept: props.folds, made: null };
+    },
+    show: (ids, near) => {
+      if (writing()) return;
+      const { tree, folds, laid } = now.current;
+      const here = ids.filter((id) => tree.twigs.has(id));
+      if (!ids.length) {
+        setSpoken(new Set());
+        if (near !== "whole") return;
+        untouched.current = false;
+        leaves();
+        map.take();
+        return canvas.current!.fly(sight(laid, [], "whole"));
+      }
+      if (!here.length) return;
+      setSpoken(new Set(here));
+      const [c, to] = [canvas.current!, openTo(tree, folds, here)];
+      const all = near === "whole" ? [...laid.at.keys()] : near === "area" ? here.flatMap((id) => under(tree, id)) : here;
+      if (!to.opened.length && (near === "whole" || c.camera().z >= READABLE) && all.every((id) => !laid.at.has(id) || sees(id))) return;
+      untouched.current = false;
+      leaves();
+      const fly = (at: Laid) => sight(at, here, near);
+      if (!to.opened.length) {
+        map.take();
+        return c.fly(fly(laid));
+      }
+      map.next({ to: here[here.length - 1]!, fly });
+      if (whose.current === "hers") return setLed((led) => new Set([...led, ...to.opened]));
+      const kept = here.reduce((f, id) => openTo(tree, withOpen(tree, f, wayIn(tree, id).filter((k) => led.has(k))), [id]).folds, props.folds);
+      made(kept);
+      onFolds(kept);
+    },
+    depth: (d) => {
+      if (writing()) return;
+      leaves();
+      made(atDepth(d));
+      deep(d);
+    },
+    zoom: (by) => {
+      untouched.current = false;
+      leaves();
+      canvas.current!.zoom(by);
+    },
+    read: (id) => {
+      if (writing()) return;
+      if (id === null) return void (open && turnTo(null));
+      const { tree, folds } = now.current;
+      if (!tree.twigs.has(id) || tree.twigs.get(id)!.sign?.how === "comes") return;
+      leaves();
+      setSpoken(new Set([id]));
+      // the keyboard stays where the person has it: they may be writing the next wish
+      const to = openTo(tree, folds, [id]);
+      turnTo({ id, as: "read" });
+      if (whose.current === "theirs") {
+        const kept = openTo(tree, mine(id), [id]).folds;
+        if (!sameFolds(kept, props.folds)) made(kept);
+        keepFolds(kept, id);
+      } else if (to.opened.length) setLed((led) => new Set([...led, ...to.opened]));
+    },
+    back: () => writing() || back(),
+    held: () => hand_.current || writing(),
+  };
+  const made = (to: Folds) => void (before.current && (before.current.made = to));
+  /** Words stand in a field that nobody kept yet. */
+  const writing = (): boolean => {
+    if (!open || open.as === "read") return false;
+    const was = wasIn(open);
+    return typed.current.name !== was.name || typed.current.text !== was.text;
+  };
+  const leading = useRef(leads);
+  leading.current = leads;
+  useEffect(() => {
+    if (!ready) return;
+    const lead: Lead = {
+      begin: (by) => leading.current.begin(by),
+      show: (ids, near) => leading.current.show(ids, near),
+      depth: (d) => leading.current.depth(d),
+      zoom: (by) => leading.current.zoom(by),
+      read: (id) => leading.current.read(id),
+      back: () => leading.current.back(),
+      held: () => leading.current.held(),
+    };
+    useLead.setState({ lead });
+    return () => useLead.setState({ lead: null });
+  }, [ready]);
+
+  // ---------- what is said of all of it ----------
+  const lost = parts.length - hers.parts;
+  const unfoldedFor = forIt.opened.map((id) => tree.twigs.get(id)!.name);
+  const more = would ? [unfoldedFor.length ? t("lab.mind.opened", { names: andList(unfoldedFor.map(isolated)) }) : "", lost > 0 ? t(hers.parts ? "lab.says.lost" : "lab.says.list", { n: lost }) : ""].filter(Boolean).join(" ") : "";
+  const does_: Words = would ? [...wouldSay(would, (id) => (own.twigs.get(id) ?? tree.twigs.get(id))?.name), ...(more ? [more] : [])] : [];
+  const bottom: Words = stop_ ? [] : does_.length ? does_ : ended ? [ended] : [];
+  const bottomActs: Act[] = stop_
+    ? [...(read && stop_.points.includes(read) ? [] : [{ word: t("lab.says.walk.to"), act: () => goTo(stop_.points[0]!) }]), { word: t("lab.says.walk.all"), act: () => onList(which!) }, { word: t("lab.says.walk.stop"), act: () => endOf("") }]
+    : from
+      ? [{ word: t("lab.says.back"), act: back }]
+      : [];
+  const madeWords = news.made.flatMap((id) => nameIn(lab, id) ?? []);
+
+  // ---------- what can be done with what is read ----------
+  const areas = tree.areas.map((id) => tree.twigs.get(id)!);
+  const actsOf = (id: string): Act[] => {
+    const twig = tree.twigs.get(id)!;
+    const others = areas.filter((a) => a.id !== twig.area && a.sign?.how !== "comes");
+    if (stop_?.points.includes(id)) return stopActs(stop_, id);
+    if (twig.kind === "idea")
+      return [
+        { word: t("lab.idea.take"), first: true, act: () => onIdea(id, true) },
+        { word: t("lab.idea.refuse"), act: () => onIdea(id, false) },
+        { word: t("lab.map.about"), act: () => onAbout(id) },
+      ];
+    return [
+      ...(twig.draft ? [{ word: t("lab.map.keepIt"), first: true, act: () => onKeep(id, true) }, { word: t("lab.map.leaveIt"), act: () => onKeep(id, false) }] : []),
+      { word: t("lab.map.about"), act: () => onAbout(id) },
+      { word: t("lab.map.rewrite"), act: () => turnTo({ id, as: "words" }) },
+      { word: t("lab.mind.addOn"), act: () => turnTo({ id, as: "new" }) },
+      ...(others.length ? [{ word: t("lab.map.move"), of: others.map((a) => ({ word: a.name, act: () => onInto(id, a.id) })) }] : []),
+      ...(twig.draft ? [] : [{ word: t("lab.map.out"), act: () => onOut(id) }]),
+    ];
+  };
+  /** Whatever the person does with it, the way to it is theirs from then on. */
+  const ownAct = (id: string, a: Act): Act => ({ ...a, act: a.act && (() => (theirs(id), a.act!())), of: a.of?.map((x) => ownAct(id, x)) });
+  const tied = (id: string, way: "from" | "to") => tree.ties.filter((x) => x[way] === id).map((x) => tree.twigs.get(way === "from" ? x.to : x.from)!);
+  const noteOf = (id: string) => {
+    if (open?.id !== id) return undefined;
+    const twig = tree.twigs.get(id)!;
+    if (twig.kind === "ask" && ask) return <Options key={key} ask={ask} picked={picked} meant={meant} waits={busy} onOver={onOver} onPick={onPick} onOwn={onOwn} onLater={onLater} />;
+    if (open.as === "read") return <Note key={key} stop={stop_?.points.includes(id) ? stopped(stop_) : undefined} name={twig.name} text={twig.text} on={tied(id, "from")} by={tied(id, "to")} acts={actsOf(id).map((a) => ownAct(id, a))} onGo={goTo} />;
+    return (
+      <Pen
+        key={key}
+        was={open.as === "words" ? wasIn(open) : null}
+        label={open.as === "words" ? t("lab.map.reword", { name: isolated(twig.name) }) : twig.area ? t("lab.map.addTo", { area: isolated(tree.twigs.get(twig.area)!.name) }) : t("lab.mind.newArea")}
+        asking={asking}
+        typed={typed}
+        onKeep={keep}
+        onStay={() => setAsking(false)}
+        onDrop={() => leave(true)}
+        onLeave={() => leave()}
+      />
+    );
+  };
+  const nameOf = (id: string) => [...(root.current?.querySelectorAll<HTMLElement>("[data-twig]") ?? [])].find((e) => e.dataset.twig === id)?.querySelector<HTMLElement>("[role=treeitem]");
+  const leave = (sure = false) => {
+    const id = open?.id;
+    const to: Open | null = open?.as === "words" ? { id: open.id, as: "read" } : null;
+    if (turnTo(to, sure) && id) nameOf(id)?.focus({ preventScroll: true });
+  };
+
+  // ---------- the hand ----------
+  const does = useRef<Hand>({ press: () => undefined, unfold: () => undefined, add: () => undefined, part: () => undefined });
+  does.current = {
+    part: (part, take) => busy || onPart(part, take),
+    press: (id) => {
+      const { kind, sign } = tree.twigs.get(id)!;
+      takes();
+      setCursor(id);
+      // it is not there yet: nothing can be done with it but take it or leave it
+      if (sign?.how === "comes") return;
+      if (kind !== "area") theirs(id);
+      if (kind === "heart") whole();
+      else if (kind === "area") unfold(id);
+      else turnTo(read === id ? null : { id, as: "read" });
+    },
+    unfold,
+    add: (id) => turnTo({ id, as: "new" }),
+  };
+  const hand = useMemo<Hand>(() => ({ press: (id) => does.current.press(id), unfold: (id) => does.current.unfold(id), add: (id) => does.current.add(id), part: (part, take) => does.current.part(part, take) }), []);
+  const mark = (id: string | null, as = "") => {
+    for (const e of root.current?.querySelectorAll<HTMLElement>("[data-drop]") ?? []) e.removeAttribute("data-drop");
+    if (id) nameOf(id)?.closest("[data-twig]")?.setAttribute("data-drop", as);
+  };
+  const grab = (e: PointerEvent<HTMLElement>): Grab | null => {
+    map.take();
+    untouched.current = false;
+    const id = (e.target as Element).closest(".lm-mind-name")?.closest<HTMLElement>("[data-twig]")?.dataset.twig;
+    if (!id || id === HEART || tree.twigs.get(id)?.kind === "ask" || tree.twigs.get(id)?.kind === "idea" || tree.twigs.get(id)?.sign?.how === "comes") return null;
+    const taken = canvas.current!.under(e);
+    let from: ReadonlyMap<string, Spot> = new Map();
+    let by: Spot = { x: 0, y: 0 };
+    let drop: { is: "area" | "tie"; id: string } | null = null;
+    const twig = tree.twigs.get(id)!;
+    return {
+      begin: () => {
+        const at = map.standing();
+        from = new Map(under(tree, id).flatMap((k) => (at.has(k) ? [[k, at.get(k)!] as const] : [])));
+      },
+      move: (to, { alt }) => {
+        by = to;
+        map.pull(from, by);
+        if (twig.kind === "area") return;
+        // on the name of another area it goes there; with Alt on another decision it rests on that one
+        const p = { x: taken.x + by.x, y: taken.y + by.y };
+        const over = [...map.standing()].find(([k, b]) => !from.has(k) && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.th)?.[0];
+        const on = over ? tree.twigs.get(over)! : null;
+        drop = !on ? null : alt && (on.kind === "one" || on.kind === "sub") && on.id !== twig.up && !tree.ties.some((x) => x.from === id && x.to === on.id) ? { is: "tie", id: on.id } : !alt && on.kind === "area" && on.id !== twig.area ? { is: "area", id: on.id } : null;
+        mark(drop?.id ?? null, drop?.is);
+      },
+      end: () => {
+        mark(null);
+        theirs(id);
+        if (drop) {
+          map.pull(from, { x: 0, y: 0 });
+          return drop.is === "tie" ? onTie(id, drop.id) : onInto(id, drop.id);
+        }
+        const had = offs.get(id) ?? { x: 0, y: 0 };
+        onMove(new Map([[id, { x: had.x + by.x, y: had.y + by.y }]]));
+      },
+      cancel: () => {
+        mark(null);
+        map.pull(from, { x: 0, y: 0 });
+      },
+    };
+  };
+
+  // ---------- the keys ----------
+  const stop = laid.at.has(cursor) ? cursor : (wayIn(tree, cursor).find((id) => laid.at.has(id)) ?? HEART);
+  // what a key asked for has the keyboard once it stands there
+  useLayoutEffect(() => {
+    const id = wants.current;
+    if (!id || !laid.at.has(id) || waits) return;
+    wants.current = null;
+    setCursor(id);
+    nameOf(id)?.focus({ preventScroll: true });
+    if (read === id || map.bound()) return;
+    const c = canvas.current;
+    if (!c) return;
+    const [box, camera] = [laid.at.get(id)!, c.camera()];
+    if (camera.z >= READABLE && inside(camera, c.view(), box)) return;
+    map.take();
+    c.fly(bring(camera.z < READABLE ? middleOf(box, READS.stays) : camera, c.view(), box, 2 * PAD));
+  });
+  const nudged = useRef<{ id: string; from: ReadonlyMap<string, Spot>; by: Spot } | null>(null);
+  const nudgeDone = () => {
+    const n = nudged.current;
+    nudged.current = null;
+    if (!n) return;
+    theirs(n.id);
+    const had = offs.get(n.id) ?? { x: 0, y: 0 };
+    onMove(new Map([[n.id, { x: had.x + n.by.x, y: had.y + n.by.y }]]));
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    map.take();
+    untouched.current = false;
+    if (e.nativeEvent.isComposing || (e.target as Element).closest("input, textarea, [contenteditable]")) return;
+    const used = () => {
+      takes();
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    if (e.key === "Escape" && walking.which) {
+      used();
+      return endOf("");
+    }
+    if (e.key === "Escape" && open) {
+      used();
+      return leave();
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("[data-panel], button")) return;
+    const twig = tree.twigs.get(stop)!;
+    const arrow = { ArrowRight: 1, ArrowLeft: -1 }[e.key] as 1 | -1 | undefined;
+    const across = arrow && ((flip ? -arrow : arrow) as 1 | -1);
+    const down = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.shiftKey && (across || down)) {
+      used();
+      if (stop === HEART) return;
+      const n = nudged.current?.id === stop ? nudged.current : { id: stop, from: map.standing(), by: { x: 0, y: 0 } };
+      const mine = new Set(under(tree, stop));
+      nudged.current = { ...n, from: new Map([...n.from].filter(([k]) => mine.has(k))), by: { x: n.by.x + (across ?? 0) * NUDGE, y: n.by.y + (down ?? 0) * NUDGE } };
+      return map.pull(nudged.current.from, nudged.current.by);
+    }
+    if (across) {
+      used();
+      if (stop === HEART) {
+        const to = tree.roots.find((id) => tree.twigs.get(id)!.side === across);
+        return to && go(to);
+      }
+      if (across !== twig.side) return twig.up ? go(twig.up) : undefined;
+      const kids = shown(tree, folds, stop);
+      if (kids.length) return go(kids[0]!);
+      if (!twig.kids.length) return;
+      wants.current = twig.kids[0]!;
+      return unfold(stop);
+    }
+    if (down) {
+      used();
+      if (!twig.up) return;
+      const row = shown(tree, folds, twig.up).filter((id) => tree.twigs.get(id)!.side === twig.side).sort((a, b) => laid.at.get(a)!.y - laid.at.get(b)!.y);
+      const to = row[row.indexOf(stop) + down];
+      return to && go(to);
+    }
+    if (e.key === "Home") {
+      used();
+      go(HEART);
+    } else if (e.key === "Enter") {
+      used();
+      does.current.press(stop);
+    } else if (e.key === " ") {
+      used();
+      unfold(stop);
+    } else if (e.key === "F2" && (twig.kind === "one" || twig.kind === "sub")) {
+      used();
+      turnTo({ id: stop, as: "words" });
+    } else if (e.key === "Insert" && twig.kind !== "ask" && twig.kind !== "idea" && twig.sign?.how !== "comes") {
+      used();
+      turnTo({ id: stop, as: "new" });
+    } else if (e.key === "1") {
+      used();
+      whole();
+    }
+  };
+
+  // ---------- drawn ----------
+  const lit = useMemo(() => {
+    if (!read) return null;
+    const on = new Set([read, ...tree.ties.flatMap((x) => (x.from === read ? [x.to] : x.to === read ? [x.from] : []))]);
+    for (const id of [...on]) for (const up of wayIn(tree, id)) on.add(up);
+    for (const k of [...tree.twigs.get(read)!.kids, ...(stop_?.points ?? [])]) for (const up of wayIn(tree, k)) on.add(up);
+    return on;
+  }, [tree, read, stop_]);
+  const order = useMemo(() => under(tree, HEART), [tree]);
+  const heart = laid.at.get(HEART);
+  const content = (
+    <div role="tree" aria-label={t("lab.map.list", { name: isolated(lab.name) })}>
+      {heart && <i className="lm-mind-light" aria-hidden="true" style={{ left: 0, transform: `translate(${heart.x + heart.w / 2}px, ${heart.y + heart.h / 2}px) translate(-50%, -50%)` }} />}
+      <svg className="lm-mind-lines" style={{ left: 0 }} aria-hidden="true">
+        <path data-ties="" />
+        {order.slice(1).map((id) => {
+          const twig = tree.twigs.get(id)!;
+          return laid.at.has(id) ? (
+            <g key={id} data-branch={id} data-kind={twig.kind} data-draft={twig.draft || !!twig.sign || undefined} data-sign={twig.sign?.how} data-dim={(lit && !lit.has(id)) || (fits && !fits.has(id)) || undefined} data-lit={lit?.has(id) || undefined} data-area-hue={twig.kind === "ask" || twig.sign?.how === "comes" ? undefined : ""} style={{ "--lm-hue": twig.hue } as never}>
+              <path data-part="strands" />
+              <path data-part="halo" />
+              <path data-part="lit" />
+            </g>
+          ) : null;
+        })}
+      </svg>
+      {order.map((id) => {
+        const twig = tree.twigs.get(id)!;
+        return (
+          <Twig
+            key={id}
+            twig={twig}
+            size={(laid.at.get(id) ?? sizes.get(id))!}
+            letters={letters}
+            flip={flip}
+            there={laid.at.has(id)}
+            hidden={canFold(tree, id) ? hidden(tree, folds, id) : null}
+            forks={shown(tree, folds, id).length > 0}
+            rises={!!laid.roots.get(id)?.rise}
+            level={wayIn(tree, id).length}
+            stop={id === stop}
+            dim={(!!lit && !lit.has(id)) || (!!fits && !fits.has(id) && id !== HEART)}
+            open={id === read}
+            moved={offs.has(id)}
+            spoken={spoken.has(id)}
+            fresh={news.unseen.has(id) || finding?.at === id}
+            hand={hand}
+            may
+            note={noteOf(id)}
+          />
+        );
+      })}
+      <Mounted onMount={map.put} />
+    </div>
+  );
+  const taken = useCallback((a: CanvasApi | null) => {
+    canvas.current = a;
+    setReady(!!a);
+  }, []);
+  useEffect(() => {
+    api?.(ready ? { ...canvas.current!, goTo } : null);
+    return () => api?.(null);
+  }, [api, ready, goTo]);
+  return (
+    <div ref={root} className="lm-mind" style={{ "--lm-mind-most": most === null ? undefined : `${most}px` } as CSSProperties} data-drafts={drafts || undefined} onPointerDownCapture={touched} onWheelCapture={touched} onClickCapture={(e) => (e.target as Element).closest("button") && takes()} onInputCapture={takes}>
+      <Canvas
+        ref={taken}
+        label={lab.name}
+        bounds={boundsOf(laid.at.values())}
+        insets={free}
+        flip={flip}
+        world={() => content}
+        calm={calm}
+        wheel="zoom"
+        stop={false}
+        onGrab={grab}
+        onKeyDown={onKeyDown}
+        onKeyUp={(e) => e.key === "Shift" && nudgeDone()}
+        onBlur={nudgeDone}
+        onFocus={(e) => {
+          const id = (e.target as Element).closest('[role="treeitem"]')?.closest<HTMLElement>("[data-twig]")?.dataset.twig;
+          if (id) setCursor(id);
+        }}
+      >
+        {ready && (
+          <>
+            <Small root={root} canvas={canvas} insets={insets} tree={tree} standing={map.standing} watch={map.watch} flip={flip} />
+            <Lit root={root} canvas={canvas} tree={tree} ids={spoken} standing={map.standing} watch={map.watch} />
+            <Bars
+              canvas={canvas}
+              insets={insets}
+              depth={worn(folds)}
+              onDepth={deep}
+              onWhole={whole}
+              onFind={find}
+              steps={steps}
+            />
+            {finding && <Finder insets={insets} typed={finding.typed} count={hits.length} nth={finding.at ? hits.indexOf(finding.at) + 1 : 0} onType={(typed) => setFinding({ ...finding, typed, at: null })} onStep={step} onLeave={() => found(false)} onStay={() => found(true)} />}
+            {!finding && <Said insets={insets} words={bottom} acts={bottomActs} onGo={(id) => goSee([id])} />}
+          </>
+        )}
+      </Canvas>
+      <p className="lm-lab-sr" role="status">
+        {madeWords.length ? t("lab.says.heard.made", { names: andList(madeWords.map(isolated)) }) : ""}
+      </p>
+    </div>
+  );
+}

@@ -17,6 +17,11 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   Escape, the focus, what was scrolled and typed, and the movement. `Frame` tells the window where the page stands (`onView`) and opens a view or
   goes back (`go`). A paper is shown whole on the page; Print, Copy or Save opens the window's own card before anything leaves. Print keeps the
   sheet as a file: the app does not print by itself.
+- **The shell** (`bridge.js`, `shell.css`, `pen.js`; ADR 0177): the line of places over every view, a plain view of any record, the writing line
+  at the foot, and the scene drawn with the frame's pen from a file beside the page. All of it only where the page asks for it, and out of reach of a page's general rules.
+- **What a page is told beside its records** (ADR 0177): what is new since the last visit (`pages/visits.py`), her words with what they rest
+  on (`pages/live.py`, `held` and `standing`), and who must not know (`kept_from` of the promise, `frame/secret.ts` in the window).
+- **Find** (`pages/find.py`, `lumen/pages/Find.tsx`): every record by any word in it. Nothing shows it yet.
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.
@@ -30,17 +35,19 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   `saveFile` in Settings) and nothing else.
 - **The walls are tried at every start** (`walls.ts`, `pages/frame/walls.js`), 8 seconds in. A page from somebody else opens only when
   they held.
+- **A second press of an impatient hand does nothing to the next row**: the same place within 0.7 s, or Enter again within 0.4 s with the focus moved on, when another
+  record stands there; a button beside its row belongs to that row. The same record, another place or another key in between counts as ever.
 - **The checks** (`lumen/pages/frame/checks`, `pages/frame/checks.js`): a page is opened on trial copies of its records, under the one the
   person sees, and nothing it does there is kept. `look.ts` looks for at most 12 seconds before it is shown: errors, words under 15 px
   and marks under 13, words cut, out of their box, broken or lying on each other, contrast, controls without a name, out of the keyboard's reach or under
   something unseen, writing without a press, width, signed lists and figures against their rules, numbers that are no figure, days beside the
-  record's own, Arabic laid from the left, drafts without a mark; with everything assumed, a field missing, no records and 300, three
-  sizes, day and night, right to left, large letters. `use.ts` then uses it for 45 seconds, on three copies at once: a press
+  record's own, a number typed beside the name of a signed figure, Arabic laid from the left, drafts without a mark; with everything assumed, a field missing, no records and 300, three
+  sizes, day and night, right to left, large letters. `use.ts` then uses it until everything was tried, for 120 seconds at most, on three copies at once: a press
   and its Undo, a second press after 0.02 and 0.3 s where the first did something, odd and empty
-  entries, words half typed, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
-  later, what leaves, dragging, then every control up to three presses deep.
+  entries, words half typed and then another choice or a refused press, presses that do nothing or add a record twice, the place of the keyboard, covers that do not close, 30 and 400 days
+  later, what leaves, dragging and what only dragging reaches, then every control up to three presses deep.
   What was not reached or not answered in time is `not_tried`, never `yes`, whoever is to blame, and `Checking.tsx` tells the person. They judge a page that means well; the walls
-  hold the one that does not.
+  hold the one that does not. Of 30 faults a reader had planted they named 15 (ADR 0171); what a page means, they do not read.
 
 ## To try it
 
@@ -51,15 +58,16 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
 
 - `node --test tests/pages/levels.test.mjs`: the levels, with real presses and keys. The three small pages of `pieces.mjs` and one more also
   stand among the clean pages of the checks.
+- `node --test tests/pages/shell.test.mjs`: places, a record by itself, the writing line, the drawings, a list's own sentence.
 - `node --test tests/pages/checks.test.mjs`: a page that is all right, and one planted fault for each check. For a page of your own:
-  `check(w, "look" | "use")` in `scripts/frame_stage.mjs`.
+  `check(w, "look" | "use")` in `scripts/frame_stage.mjs`. How long it takes is measured only with `ATHENA_TIMED=1` and nothing beside it.
 
 ## Known
 
 - The words the frame puts inside a page exist in English and Arabic; a page in another language has them in English.
 - A file dropped and a thing dragged were tried with the browser's own drag events in the running app, not with a hand on the mouse.
-- A page with many controls may not be walked to its end in 45 seconds; of rows alike, and of buttons with one name, one is pressed.
-- What can be dragged counts as reachable by keyboard when anything on its own row can be pressed. Whether that moves it is not looked at.
+- A page with many controls may not be walked to its end in 120 seconds, and says so; of rows alike, and of buttons with one name, one is pressed.
+- What only dragging reaches is found for a choice (one of a few words) that a control of the same row could write, not for a place in an order.
 - The marks and lists of a kind nobody wrote down yet are looked at on records the trial makes up (`show.MADE`).
 - A page can hold 1 GB in Blobs without being ended: the browser keeps them outside the page's process, and the watch looks at that
   process alone.

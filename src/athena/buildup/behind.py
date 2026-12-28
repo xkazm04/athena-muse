@@ -46,7 +46,6 @@ TRADE_AT = 2
 TALK_MAX = 5
 WORKED_MAX = 3  # figures worked out on the paper
 WORKED_PARTS = 6  # a longer sum is no example any more
-COUNTS_MAX = 5  # sentences of how it counts
 
 #: Starts the work; a test puts one that works at once.
 RUNNER: Callable[[Callable[[], None]], None] = lambda work: threading.Thread(  # noqa: E731
@@ -340,11 +339,11 @@ def _n(value: float) -> str:
 
 def on_paper(kept: Kept, signature: AccessSignature) -> None:
     """What the paper says beyond the plan: what is kept, how it counts, what was read how, and what is usual
-    or not counted."""
+    or not counted. How it counts is never cut short: `sign` signs every figure that counts something."""
     own = cast("OwnSet | None", kept["plan"].get("own"))
     if own is not None:
         signature["keeps"] = [k["plural"] for k in own["kinds"]]
-        signature["counts"] = [f["says"] for f in own["figures"] if "none" not in f["rule"]][:COUNTS_MAX]
+        signature["counts"] = [f["says"] for f in own["figures"] if "none" not in f["rule"]]
         if worked := kept.get("stood", {}).get("worked"):
             signature["worked"] = worked
         if own.get("readings"):

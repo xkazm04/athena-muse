@@ -32,6 +32,8 @@ export interface ReadLine {
   text: string;
   state: LineState;
   why?: string;
+  /** With a reading sentence by sentence: which one of the text it is. */
+  of?: number;
 }
 
 export type ReadPhase = "idle" | "making" | "reading" | "done" | "stopped" | "refused";
@@ -41,6 +43,8 @@ export interface ReadState {
   /** The reply this reading is of (the words store's `seq`). */
   seq: number;
   lines: ReadLine[];
+  /** The line that is heard, or was last; -1 before the first. */
+  now: number;
   /** Part of the reply is on screen only (a quote, a draft, code, a key). */
   heldBack: boolean;
   /** refused: why */
@@ -49,7 +53,7 @@ export interface ReadState {
   heard: "spoken" | "text";
 }
 
-const NONE: ReadState = { phase: "idle", seq: 0, lines: [], heldBack: false, reason: "", heard: "text" };
+const NONE: ReadState = { phase: "idle", seq: 0, lines: [], now: -1, heldBack: false, reason: "", heard: "text" };
 
 export const useReading = create<ReadState>()(() => ({ ...NONE }));
 
@@ -84,6 +88,18 @@ export function speakable(text: string): { text: string; heldBack: boolean } {
     .replace(/\s*\n\s*/g, "\n")
     .trim();
   return { text: out, heldBack: held };
+}
+
+/** The sentences of a text as the daemon counts them (lab/plain.py): not after a number, not before a small letter. */
+export function wholeSentences(text: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (const m of text.matchAll(/(?:(?<![\d.])\.|[!?…])+["'”’»)]*(?=\s+[^\sa-z]|\s*$)|[。？！؟]/g)) {
+    out.push(text.slice(from, m.index + m[0].length).trim());
+    from = m.index + m[0].length;
+  }
+  const rest = text.slice(from).trim();
+  return rest ? [...out, rest] : out;
 }
 
 /** The sentences of a text: a stop, a question or an exclamation followed by a space or a new line. */
@@ -169,17 +185,31 @@ export function heardOf(text: string, spoken = ""): { lines: string[]; heldBack:
   return { lines: linesOf(portion(clean, detail)), heldBack, heard: "text" };
 }
 
+/** Reads a short text of hers sentence by sentence, so something can move with it (`now`, and each line's `of`): all of it, or
+ *  its first sentence where only the gist is wanted. `seq` is below 0: it is no reply of her talk. */
+export function readSentences(seq: number, text: string): Promise<void> {
+  const all = wholeSentences(text).map(speakable);
+  const gist = useMain.getState().settings?.tone?.talking?.detail === "gist";
+  const lines = all.flatMap((s, of) => (s.text && !(gist && of) ? [{ text: s.text, of }] : []));
+  return readLines(seq, { lines, heldBack: all.some((s) => s.heldBack), heard: "text" });
+}
+
 /** Reads the reply numbered `seq`: its spoken line when it has one, else `text`; whatever read before stops. */
-export async function readReply(seq: number, text: string, spoken = ""): Promise<void> {
+export function readReply(seq: number, text: string, spoken = ""): Promise<void> {
+  const { lines, ...rest } = heardOf(text, spoken);
+  return readLines(seq, { lines: lines.map((l) => ({ text: l })), ...rest });
+}
+
+async function readLines(seq: number, { lines: all, heldBack, heard }: { lines: { text: string; of?: number }[]; heldBack: boolean; heard: ReadState["heard"] }): Promise<void> {
   stopReading("idle");
   const engine = useVoiceStatus.getState().status?.speak.engine;
   if (!engine || engine === "off") return;
-  const { lines, heldBack, heard } = heardOf(text, spoken);
+  const lines = all.map((l) => l.text);
   if (seq !== madeFor) {
     made = new Map();
     madeFor = seq;
   }
-  set({ phase: "making", seq, lines: lines.map((l) => ({ text: l, state: "waiting" })), heldBack, reason: "", heard });
+  set({ phase: "making", seq, lines: all.map((l) => ({ ...l, state: "waiting" })), now: -1, heldBack, reason: "", heard });
   if (!lines.length) return set({ phase: "done" });
   const ctl = new AbortController();
   reading = ctl;
@@ -232,7 +262,7 @@ async function readHere(lines: string[], signal: AbortSignal): Promise<void> {
     // The next line is made while this one plays.
     next = i + 1 < lines.length ? make(lines[i + 1]!) : null;
     next?.catch(() => undefined);
-    set({ phase: "reading" });
+    set({ phase: "reading", now: i });
     const played = await playBlob(blob, signal, false).catch(() => "failed" as const);
     if (played === "failed") return set({ phase: "refused", reason: t("voice.read.cannotPlay") });
     if (played === "stopped") return;
@@ -301,7 +331,7 @@ async function readOnChatgpt(lines: string[], signal: AbortSignal): Promise<void
       const s = await speakSession();
       if (signal.aborted) return;
       s.audio.muted = false;
-      set({ phase: "reading" });
+      set({ phase: "reading", now: i });
       const { say_id } = await api.sayInVoiceSession(s.session.id, lines[i]!);
       const note = await s.session.next("said", saidWithin(lines[i]!), (n) => n.say_id === say_id);
       if (signal.aborted) return;
@@ -361,8 +391,8 @@ export function followReplies(): () => void {
   let last = now.speaking ? now.seq - 1 : now.seq;
   const follow = (s: VoiceState) => {
     if (mine !== started) return;
-    // Her next reply begins: the one before it stops being read.
-    if (reading && useReading.getState().seq !== s.seq) stopReading("idle");
+    // Her next reply begins: the one before it stops being read. What a stage reads (below 0) is that stage's to stop.
+    if (reading && useReading.getState().seq >= 0 && useReading.getState().seq !== s.seq) stopReading("idle");
     if (s.speaking || s.seq === last || !s.full || s.failed || s.why || waits(s)) return;
     last = s.seq;
     if (canRead()) void readReply(s.seq, s.full, spokenOf(s));

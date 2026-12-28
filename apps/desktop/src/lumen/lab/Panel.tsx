@@ -11,9 +11,13 @@ import { useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { giveWay, type Opened } from "./gives";
 import { drawing } from "./model";
+import { Offer, type OfferProps } from "./Offer";
 import { Picture } from "./Picture";
-import { answer, askOf, leaveOwn, openTools, putAway, say, stop, think, undo, useLab, write, type Told } from "./store";
-import { didWords, doingWords, heldWords, lookedWords, offWords, roundWords, troubleWords } from "./words";
+import { leftNames } from "./offers";
+import { answer, askOf, leaveOwn, openTools, putAway, redo, say, stepBack, stop, think, type Told, undo, useLab, write } from "./store";
+import { useAttention } from "./views/attention";
+import { BACK } from "./views/names.words";
+import { didWords, doingWords, heldWords, lookedWords, namesOf, offWords, roundWords, shortened, stepName, troubleWords } from "./words";
 import { Said } from "./Foot";
 import "../needs/decision.css";
 
@@ -25,23 +29,26 @@ const LONG_S = 40;
 const SETTLES_MS = 400;
 
 /** What the panel shows whole or not at all where it runs past its foot. */
-const WHOLE = ".lm-lab-told, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
+const WHOLE = ".lm-lab-told, .lm-offer, .lm-lab-now, .lm-lab-swap, .lm-dc-q__head, .lm-lab-why, .lm-dc-opts > *, .lm-lab-off, .lm-lab-ways";
 
 export interface LabPanelProps {
   onClose: () => void;
   /** The option pointed at, here or on the page of the pictures; null while none is. */
   over: string | null;
   onOver: (option: string | null) => void;
+  /** The decisions a part of what she would change means, while it is pointed at. */
+  onOffer: OfferProps["onOffer"];
   /** Opens the page where the pictures of a question about looks stand large. */
   onLooks?: () => void;
   picture?: PictureLoader;
 }
 
-export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelProps): ReactNode {
+export function LabPanel({ onClose, over, onOver, onOffer, onLooks, picture }: LabPanelProps): ReactNode {
   const lab = useLab((s) => s.lab);
   const shown = useLab((s) => s.ask);
   const told = useLab((s) => s.told);
   const swapped = useLab((s) => s.swapped);
+  const behind = useLab((s) => s.behind);
   const refused = useLab((s) => s.refused);
   const own = useLab((s) => s.own);
   const ref = useRef<HTMLElement>(null);
@@ -54,12 +61,13 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
   const opened = more?.at === at ? more.of : undefined;
   const onMore = (of: Opened) => setMore(opened === of ? null : { of, at });
   // measured again with everything that changes its height
-  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, opened].join("|"));
+  const now = useLab((s) => [s.lab?.rev, s.ask, s.told?.round.id, s.found?.id, s.refused, s.swapped, s.behind.length, !!s.saying, s.unsaid?.why, s.own?.open, Math.ceil((s.own?.text.length ?? 0) / 24), s.resting, s.lab?.doing.map((d) => d.id).join(), s.lab?.trouble?.reason, s.lab?.held?.reason, s.lab?.offer?.parts.map((p) => p.id).join(), s.offered?.at, opened].join("|"));
   useWholeEnd(body, now, WHOLE, giveWay);
 
   // after a move made in the panel the keyboard goes on from the question that stands there now, never on one
   // of its answers: a key still held would pick it
   const round = told?.round.id;
+  const answering = useLab((s) => s.told?.round.source === "offer" && !!s.offered);
   const was = useRef(round);
   // where the focus last stood: a button that went with the move leaves it nowhere
   const inside = useRef(false);
@@ -73,8 +81,13 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
     was.current = round;
     if (body.current) body.current.scrollTop = 0;
     const on = document.activeElement;
-    if (inside.current && (!on || on === document.body || ref.current?.contains(on))) (question.current ?? ref.current)?.focus({ preventScroll: true });
-  }, [round]);
+    if (inside.current && (!on || on === document.body || ref.current?.contains(on))) {
+      // while parts of an offer wait it goes on with the next of them, in the list's own scroll
+      const part = answering ? ref.current?.querySelector<HTMLElement>("[data-offer-next]") : null;
+      (part ?? question.current ?? ref.current)?.focus({ preventScroll: true });
+      part?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [round, answering]);
   // another question took the place of the one that had it
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -89,10 +102,14 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
     wrote.current = writes;
   }, [writes]);
 
-  // an option that went leaves nothing underlined
+  // an option that went leaves nothing underlined, and neither does a part that was answered
+  const offers = useLab((s) => s.lab?.offer);
+  useEffect(() => onOffer(null), [offers, onOffer]);
   useEffect(() => onOver(null), [shown, onOver]);
 
   if (!lab) return null;
+  // the question they were at before one of their own steps brought another to the front
+  const waits = behind.map((id) => askOf(lab, id)).find(Boolean);
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
@@ -108,6 +125,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
       </header>
       <div ref={body} className="lm-dc__body" data-opened={opened}>
         <Last lab={lab} opened={opened === "told"} onMore={() => onMore("told")} />
+        <Offer lab={lab} onOffer={onOffer} />
         <Reading />
         {refused ? (
           <p className="lm-dc__problem lm-lab-now" role="alert" dir="auto">
@@ -115,6 +133,7 @@ export function LabPanel({ onClose, over, onOver, onLooks, picture }: LabPanelPr
           </p>
         ) : null}
         {swapped ? <p className="lm-lab-swap">{t(ask ? "lab.swapped" : "lab.swapped.none")}</p> : null}
+        {ask && !swapped && waits && waits.id !== ask.id ? <p className="lm-lab-swap">{BACK.waits(shortened(waits.ask))}</p> : null}
         {ask ? <Question key={ask.id} lab={lab} ask={ask} heading={question} opened={opened === "ask"} onMore={() => onMore("ask")} over={over} onOver={onOver} onLooks={onLooks} picture={picture} /> : <Now lab={lab} />}
       </div>
       {ask && writes ? <OwnWords key={ask.id} ask={ask} /> : null}
@@ -137,12 +156,12 @@ function More({ of, opened, onMore }: { of: Opened; opened: boolean; onMore: () 
 function useLast(lab: Lab): { round: LabRound; before?: Lab; back?: LabRound } | null {
   const told = useLab((s) => s.told);
   const last = lab.last;
-  if (told && told.round.n >= (last?.n ?? 0)) return { ...told, back: backOf(told) };
+  if (told && told.round.n >= (last?.n ?? 0)) return { ...told, back: backOf(told, lab) };
   return last ? { round: last } : null;
 }
 
-/** The round a step back took away. */
-const backOf = (told: Told): LabRound | undefined => (told.round.source === "undo" ? told.before.last : undefined);
+/** The round a step back took away, or a step forward gave back. */
+const backOf = (told: Told, lab?: Lab): LabRound | undefined => (told.round.source === "undo" ? told.before.last : told.round.source === "again" ? lab?.last : undefined);
 
 /** What came of something the person had asked her to look up; it goes with their words when those are taken back. */
 function Found({ lab, round }: { lab: Lab; round: LabRound }) {
@@ -167,12 +186,18 @@ function Found({ lab, round }: { lab: Lab; round: LabRound }) {
 function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () => void }) {
   const found = useLab((s) => s.found);
   const said = useLast(lab);
+  const offered = useLab((s) => s.offered);
   if (!said) return null;
   const { round, before, back } = said;
-  const did = didWords(round, back);
+  // what was left is named: a number alone would send them looking for it
+  const left = round.source === "offer" && before ? leftNames(offered, before) : [];
+  const did = left.length ? [round.took ? t("lab.told.took", { n: round.took }) : "", t("lab.says.left", { names: namesOf(left) })].filter(Boolean).join(" ") : didWords(lab, round, back, before);
+  const undone = round.source === "undo";
   // a question put away, or an idea refused, changes nothing, and that is what was wanted
   const quiet = !round.changed.length && (round.source !== "words" || !!round.reply) && !round.answer;
   const what = quiet ? "" : roundWords(lab, round, before);
+  // her sentence stands over the parts it is about
+  const reply = round.reply === lab.offer?.reply ? "" : round.reply;
   return (
     <section className="lm-lab-told" aria-label={t("lab.told")}>
       <div className="lm-lab-told__line">
@@ -180,11 +205,12 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
           {did}
         </p>
         <More of="told" opened={opened} onMore={onMore} />
-        <TakeBack lab={lab} more={round.source === "undo"} />
+        {undone ? <Redo lab={lab} round={round} /> : <TakeBack lab={lab} />}
       </div>
-      {round.reply && !found ? (
+      {undone ? <TakeBack lab={lab} more /> : null}
+      {reply && !found ? (
         <p className="lm-lab-told__reply" dir="auto">
-          {round.reply}
+          {reply}
         </p>
       ) : null}
       {what ? (
@@ -192,19 +218,53 @@ function Last({ lab, opened, onMore }: { lab: Lab; opened: boolean; onMore: () =
           {what}
         </p>
       ) : null}
+      {round.overtook?.length ? <p className="lm-lab-told__what">{t("lab.offer.overtook", { names: namesOf(round.overtook) })}</p> : null}
       {round.dropped ? <p className="lm-lab-told__what">{t("lab.dropped", { n: round.dropped })}</p> : null}
       {found ? <Found lab={lab} round={found} /> : null}
     </section>
   );
 }
 
-/** "Take it back", while there is something to take back. */
-function TakeBack({ lab, more }: { lab: Lab; more: boolean }) {
+/** "Take it back", while there is something to take back. What was done before this sitting is asked about first. */
+function TakeBack({ lab, more }: { lab: Lab; more?: boolean }) {
   const busy = useLab((s) => s.move);
-  if (!lab.last) return null;
+  const older = useLab((s) => s.older);
+  const { last } = lab;
+  if (!last) return null;
+  if (older === last.n)
+    return (
+      <span className="lm-lab-back__asks" role="alertdialog" aria-label={BACK.older(stepName(lab, last))}>
+        <span>{BACK.older(stepName(lab, last))}</span>
+        <button type="button" className="lm-link" autoFocus onClick={() => useLab.setState({ older: null })}>
+          {BACK.no}
+        </button>
+        <button
+          type="button"
+          className="lm-link"
+          aria-disabled={busy ? true : undefined}
+          onClick={() => {
+            useLab.setState({ older: null });
+            void undo();
+          }}
+        >
+          {BACK.yes}
+        </button>
+      </span>
+    );
   return (
-    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} title={didWords(lab.last)} onClick={() => void undo()}>
-      {t(busy?.kind === "undo" ? "lab.undoing" : more ? "lab.undo.more" : "lab.undo")}
+    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} title={didWords(lab, last)} onClick={stepBack}>
+      {busy?.kind === "undo" ? t("lab.undoing") : more ? BACK.too(stepName(lab, last)) : t("lab.undo")}
+    </button>
+  );
+}
+
+/** Right after a step back, and only until something else comes: what it took away can stand again. */
+function Redo({ lab, round }: { lab: Lab; round: LabRound }) {
+  const busy = useLab((s) => s.move);
+  if (lab.rounds !== round.n) return null;
+  return (
+    <button type="button" className="lm-link lm-lab-back" aria-disabled={busy ? true : undefined} onClick={() => void redo()}>
+      {BACK.again}
     </button>
   );
 }
@@ -341,6 +401,8 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
   const move = useLab((s) => s.move);
   const saying = useLab((s) => s.saying);
   const own = useLab((s) => s.own?.ask === ask.id && s.own.open);
+  // only on the canvas, where the question has a place
+  const where = useAttention((s) => s.where);
   const picked = move?.kind === "answer" && move.ask === ask.id ? (move.option ?? null) : null;
   const waits = !!move || saying?.ask === ask.id;
   const looks = ask.kind === "look" && !lab.tools.pictures.on && !ask.options.some((o) => o.picture);
@@ -350,6 +412,11 @@ function Question({ lab, ask, heading, opened, onMore, over, onOver, onLooks, pi
         <h3 ref={heading} className="lm-dc-q__ask" tabIndex={-1} dir="auto">
           {ask.ask}
         </h3>
+        {where ? (
+          <button type="button" className="lm-link lm-say-where" onClick={where}>
+            {t("lab.says.where")}
+          </button>
+        ) : null}
       </div>
       <div className="lm-lab-why">
         {ask.why ? (
@@ -549,9 +616,9 @@ export function LabPill({ onOpen }: { onOpen: () => void }) {
   const saying = useLab((s) => s.saying);
   if (!lab) return null;
   const ask = askOf(lab, shown);
-  const words = unsaid ? "lab.pill.unsaid" : saying ? "lab.pill.reading" : ask ? "lab.pill.ask" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
+  const words = unsaid ? "lab.pill.unsaid" : saying ? "lab.pill.reading" : lab.offer ? "lab.pill.offer" : ask ? "lab.pill.ask" : lab.trouble ? "lab.pill.trouble" : lab.doing.length ? "lab.pill.doing" : "lab.pill";
   return (
-    <button type="button" className="lm-dc-pill" data-open={ask || unsaid ? "" : undefined} title={ask && !unsaid ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
+    <button type="button" className="lm-dc-pill" data-open={ask || unsaid || lab.offer ? "" : undefined} title={ask && !unsaid && !lab.offer ? ask.ask : t("lab.pill.title")} onClick={onOpen}>
       <span className="lm-dc-pill__dot" aria-hidden="true" />
       {t(words)}
     </button>
@@ -566,6 +633,7 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
   const found = useLab((s) => s.found);
   const refused = useLab((s) => s.refused);
   const asks = useLab((s) => s.ask !== null);
+  const older = useLab((s) => s.older);
   // a beginning, and a panel without a question, say all of it themselves
   if (!lab || !drawn || (panel && !asks)) return null;
   if (!panel && refused)
@@ -577,8 +645,16 @@ export function LabNote({ panel, drawn }: { panel: boolean; drawn: boolean }): R
   if (!panel && told)
     return (
       <span className="lm-lab-note">
-        <Said text={found?.reply ?? didWords(told.round, backOf(told))} />
+        <Said text={found?.reply ?? didWords(lab, told.round, backOf(told, lab), told.before)} />
+        {told.round.source === "undo" ? <Redo lab={lab} round={told.round} /> : null}
         <TakeBack lab={lab} more={told.round.source === "undo"} />
+      </span>
+    );
+  // asked by the key, with nothing done yet: the step it means is named here
+  if (!panel && older !== null && lab.last)
+    return (
+      <span className="lm-lab-note">
+        <TakeBack lab={lab} />
       </span>
     );
   // the panel tells whose words she is reading

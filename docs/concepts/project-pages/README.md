@@ -28,7 +28,7 @@ her is a way of designing, with examples. A project can be a person's household,
 
 What went wrong in how we worked: every sample project was a few days old, so an empty page looked calm; a model that
 judged its own kind of work gave round 2 seven and eight of ten; three rounds were made before the owner saw one.
-The texts in `src/athena/pages/` (`DESIGNING.md`, `USING.md`, `EXAMPLES.md`, `LOOKING.md`) still teach round 2.
+The texts in `src/athena/pages/` teach the chosen direction since [ADR 0178](../../adr/0178-an-overview-holds-the-life-of-a-project.md).
 
 ## Chosen direction: reached in a study, not yet in the app
 Three models each designed the same two projects, 4 to 5 months old with about 250 records, without seeing each other's
@@ -78,4 +78,4 @@ small shop, a season of a sports club.
 On 28 December 2026 a second reader broke the frame in three places: a page could take hold of the private line and forge a press,
 freeze the window with a very large or very frequent message, and send something out by a link pressed with Alt. All three are
 mended ([ADR 0170](../../adr/0170-a-page-runs-in-a-closed-frame.md)); what a flood of messages still costs is written there. The
-trial's checks found 7 of 30 planted faults; the rest were mostly faults of meaning and of handling, which need a reader.
+trial's checks found 7 of 30 planted faults, those of today 15; the rest were mostly faults of meaning and of handling, which need a reader.

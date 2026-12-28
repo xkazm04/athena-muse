@@ -22,7 +22,7 @@ import {
   useStageHooks,
   type HeadSpec,
 } from "./state";
-import type { AskHandler, BackHandler, KeyHandler, LookOptions, Phase, Prompt, SignItem, StageKey, Target, ThreadOptions } from "./types";
+import type { AskHandler, BackHandler, HeardHandler, KeyHandler, LookOptions, Phase, Prompt, SignItem, StageKey, Target, ThreadOptions } from "./types";
 import { say, type Line } from "./words";
 import type { ReactNode } from "react";
 
@@ -129,6 +129,23 @@ export function useAskHandler(fn: AskHandler | null, hint: string | null = null)
     useStageHooks.setState({ ask: (text, refs) => ref.current?.(text, refs) ?? false, hint });
     return () => useStageHooks.setState({ ask: null, hint: null });
   }, [on, ref, hint]);
+}
+
+/** What the person said aloud reaches this handler before it stands in the question box; true keeps it from there. */
+export function useHeardHandler(fn: HeardHandler): void {
+  const ref = useLatest(fn);
+  useEffect(() => {
+    useStageHooks.setState({ heard: (text, alone) => ref.current(text, alone) });
+    return () => useStageHooks.setState({ heard: null });
+  }, [ref]);
+}
+
+/** What stands in the question box beside its own buttons while this stage is on screen. */
+export function useAskBeside(node: ReactNode): void {
+  useEffect(() => {
+    useStageHooks.setState({ beside: node });
+    return () => useStageHooks.setState({ beside: null });
+  }, [node]);
 }
 
 /** A key reaches this handler before the shell's keymap (B in a build-up opens the whole blueprint). */

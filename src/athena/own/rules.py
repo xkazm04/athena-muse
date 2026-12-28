@@ -35,6 +35,10 @@ class Unread(Exception):
     """A rule that cannot be read, in words of ours."""
 
 
+class Untold(Exception):
+    """A condition leans on something nobody has told: what it picks is not known, and never "none"."""
+
+
 def _wrong(words: str) -> NoReturn:
     raise Unread(words)
 
@@ -554,7 +558,60 @@ class _Work:
 
         return followed
 
+    def ways(self, kind: str, said: Any) -> list[str]:
+        """The paths a condition or an order names: one, or several of one type, of which the first that holds
+        something counts: when it is promised again, else when it was promised."""
+        if not isinstance(said, list):
+            return [self.need(kind, said)]
+        if len(said) < 2 or not all(isinstance(p, str) and p for p in said):
+            _wrong("the first filled of several fields names two or more")
+        paths = [self.need(kind, p) for p in said]
+        types = {self.typed(kind, p) for p in paths}
+        if len(types) > 1 or types & {"rhythm", "key"}:
+            _wrong(f'"{text(said)}" are not fields of one type, or they come again')
+        return paths
+
+    def typed(self, kind: str, path: str) -> str:
+        """The type of the field a path ends in; "key" for a key."""
+        *links, last = path.split(".")
+        at: Any = kind
+        for p in links:
+            at = (self.field(at, p) or {}).get("kind")
+        return "key" if last == "key" else str((self.field(at, last) or {}).get("type"))
+
+    def first_of(self, kind: str, paths: list[str]) -> Get:
+        gets = [self.getter(kind, p) for p in paths]
+        if len(gets) == 1:
+            return gets[0]
+        return lambda r: next((v for get in gets if not empty(v := get(r))), None)
+
     # --- conditions
+
+    def of_day(self, kind: str, v: Any) -> Get | None:
+        """The day in another field of the same record: `{"field": "promised"}` or of several."""
+        if not (isinstance(v, dict) and _whole(v, "field")):
+            return None
+        paths = self.ways(kind, v["field"])
+        if any(self.typed(kind, p) not in ("day", "rhythm") for p in paths):
+            _wrong(f'"{text(v["field"])}" is no day')
+        return self.first_of(kind, paths)
+
+    def limit(self, x: Any) -> Any:
+        """A number, or the one told as a value of the project; None while nobody has told it."""
+        if not (isinstance(x, dict) and _whole(x, "value")):
+            return x
+        v = (self.find("value", "key", x["value"]) or {}).get("value")
+        return None if empty(v) else number(v)
+
+    def alimit(self, x: Any) -> bool:
+        if _numeric(x):
+            return True
+        if not (isinstance(x, dict) and _whole(x, "value")):
+            return False
+        d = self.values.get(x["value"]) if isinstance(x["value"], str) else None
+        if d is None:
+            _wrong(f'no value "{text(x["value"])}"')
+        return d["type"] in ("number", "money")
 
     def aday(self, v: Any) -> bool:
         if v in ("today", "tomorrow", "day") or is_day(v):
@@ -605,32 +662,45 @@ class _Work:
         name = w.get("field")
         if empty(name):
             _wrong("a condition names a field")
-        path = self.need(kind, name)
-        *links, last = path.split(".")
-        at: Any = kind
-        for p in links:
-            at = (self.field(at, p) or {}).get("kind")
-        f = None if last == "key" else self.field(at, last)
-        rhythm = bool(f and f["type"] == "rhythm")
+        paths = self.ways(kind, name)
+        type_ = self.typed(kind, paths[0])
+        rhythm = type_ == "rhythm"
         asks = [k for k in ASKS if k in w]
         if len(asks) != 1:
             _wrong("unknown condition " + json.dumps(w, ensure_ascii=False, separators=(",", ":")))
         [ask] = asks
         x = w[ask]
         if ask == "falls_on" and not rhythm:
-            _wrong(f'"{name}" is no rhythm')
+            _wrong(f'"{text(name)}" is no rhythm')
         if ask == "on" and not self.is_days(x):
             _wrong(f'"{text(x)}" is no list of days')
-        if ask in ("falls_on", "before", "after") and not self.aday(x):
+        other = self.of_day(kind, x) if ask in ("before", "after") else None
+        if other and type_ not in ("day", "rhythm"):
+            _wrong(f'"{text(name)}" is no day')
+        if ask in ("falls_on", "before", "after") and not other and not self.aday(x):
             _wrong(f'"{ask}" takes a day')
-        if ask in ("over", "under", "within_days") and not _numeric(x):
+        if not (self.alimit(x) if ask in ("over", "under") else ask != "within_days" or _numeric(x)):
             _wrong(f'"{ask}" takes a number')
         if ask == "filled" and not isinstance(x, bool):
             _wrong('"filled" is true or false')
-        return self._asks(kind, path, ask, x, rhythm)
+        if other:
+            return self._than(self.first_of(kind, paths), ask, other)
+        return self._asks(kind, paths, ask, x, rhythm)
 
-    def _asks(self, kind: str, path: str, ask: str, x: Any, rhythm: bool) -> Test:
-        get, today = self.getter(kind, path), self.today
+    @staticmethod
+    def _than(get: Get, ask: str, other: Get) -> Test:
+        """A day against another day of the same record; while one of the two is empty, neither is said."""
+
+        def holds(r: Rec) -> bool:
+            v, than = get(r), other(r)
+            if empty(v) or empty(than):
+                return False
+            return _before(v, than) if ask == "before" else _before(than, v)
+
+        return holds
+
+    def _asks(self, kind: str, paths: list[str], ask: str, x: Any, rhythm: bool) -> Test:
+        path, get, today = paths[0], self.first_of(kind, paths), self.today
         if ask in ("is", "is_not"):
             wanted, yes = _all(x), ask == "is"
             if len(wanted) == 1:
@@ -646,10 +716,13 @@ class _Work:
             if ask == "before":
                 return lambda r: not empty(v := get(r)) and _before(v, than)
             return lambda r: not empty(v := get(r)) and _before(than, v)
-        if ask == "over":
-            return lambda r: not empty(v := get(r)) and number(v) > x
-        if ask == "under":
-            return lambda r: not empty(v := get(r)) and number(v) < x
+        if ask in ("over", "under"):
+            most = self.limit(x)
+            if most is None:
+                return lambda r: False
+            if ask == "over":
+                return lambda r: not empty(v := get(r)) and number(v) > most
+            return lambda r: not empty(v := get(r)) and number(v) < most
         if ask == "falls_on":
             on = self.when(x)
             return lambda r: not empty(on) and self.falls_in(r, path, on, on)
@@ -678,10 +751,12 @@ class _Work:
 
         def on(r: Rec) -> bool:
             held = self.listed(key)
-            found = self.end(r, path)
-            if not held or found is None:
+            if not held:
                 return False
             if rhythm:
+                found = self.end(r, path)
+                if found is None:
+                    return False
                 return any(d in held for d in days(found[1], found[0], held[0], held[-1], self.today))
             v = get(r)
             return not empty(v) and text(v)[:10] in held
@@ -693,7 +768,24 @@ class _Work:
             return []
         if not isinstance(where, list):
             _wrong('"where" is a list of conditions')
-        return [self.test(kind, w) for w in where]
+        read = [self.test(kind, w) for w in where]
+        self.leans(where)
+        return read
+
+    def leans(self, where: list[Any]) -> None:
+        """Raises `Untold` where a condition leans on a value nobody has told or a day not known yet."""
+        for w in where:
+            if _whole(w, "any"):
+                self.leans(w["any"])
+            for x in (w[ask] for ask in ("before", "after", "falls_on", "over", "under") if ask in w):
+                if not isinstance(x, dict) or _whole(x, "field"):
+                    continue
+                if _whole(x, "value"):
+                    if empty((self.find("value", "key", x["value"]) or {}).get("value")):
+                        spec = self.values[x["value"]]
+                        raise Untold(f"{spec.get('label') or spec['key']} is not told yet")
+                elif empty((day := self.named(x["figure"], []).values[""]).v):
+                    raise Untold(day.why or "a part of it is not known")
 
     def rows(self, kind: Any, where: Any) -> list[Rec]:
         if kind not in self.kinds:
@@ -718,7 +810,11 @@ class _Work:
             _wrong(f'no figure "{key}"')
         if key in path:
             _wrong(f'"{key}" stands on itself')
-        out = self._done[key] = self.ruled(f.get("rule") or {"none": "it has no rule"}, [*path, key])
+        try:
+            out = self.ruled(f.get("rule") or {"none": "it has no rule"}, [*path, key])
+        except Untold as e:
+            out = _single(None, [], str(e))
+        self._done[key] = out
         return out
 
     def part(self, p: Any, path: list[str]) -> Worked:
@@ -905,7 +1001,7 @@ class _Work:
                 base = {**held["fields"], "kind": y["kind"], "key": y["key"]}
                 if s.get("count") and any(
                     ("is" in w or "is_not" in w)
-                    and empty(self.getter(kind, self.need(kind, w.get("field")))(base))
+                    and empty(self.first_of(kind, self.ways(kind, w.get("field")))(base))
                     for w in s.get("where") or []
                 ):
                     continue
@@ -1060,8 +1156,8 @@ class _Work:
         return [r for r, _, _ in sorted(made, key=cmp_to_key(order))] if by else rows
 
     def rank(self, kind: str, o: Any) -> Get:
-        path = self.need(kind, o.get("by"))
-        get, first = self.getter(kind, path), o.get("first")
+        paths = self.ways(kind, o.get("by"))
+        path, get, first = paths[0], self.first_of(kind, paths), o.get("first")
         if first:
 
             def among(r: Rec) -> int:
@@ -1173,8 +1269,26 @@ def figures(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[
 def shown(
     own: Mapping[str, Any], records: Sequence[Rec], today: str, key: str, day: str | None = None
 ) -> Any:
-    """Who or what is on a list, in its order; of a list of days, the days. Raises `Unread`."""
-    return _Work(own, records, today, day).listed(key)
+    """Who or what is on a list, in its order; of a list of days, the days. Empty where it is not known
+    (`unsure`). Raises `Unread`."""
+    try:
+        return _Work(own, records, today, day).listed(key)
+    except Untold:
+        return []
+
+
+def unsure(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[str, str]:
+    """The lists that are empty because something is not told yet, and what."""
+    work = _Work(own, records, today)
+    out: dict[str, str] = {}
+    for key in work.lists:
+        try:
+            work.listed(key)
+        except Untold as e:
+            out[key] = str(e)
+        except Exception:  # what a rule says instead of a rule can be anything
+            continue
+    return out
 
 
 def lists(own: Mapping[str, Any], records: Sequence[Rec], today: str) -> dict[str, list[Any]]:
