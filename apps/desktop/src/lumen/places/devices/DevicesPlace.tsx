@@ -38,6 +38,8 @@ const BACK = 0.78;
 const NEAR = 0.52;
 const NEAR_AT = 0.28;
 const NEAR_WIDE = 0.4;
+/** Its knocks are so much larger then, and no more: they would reach the bar. */
+const KNOCKS = 1.5;
 /** One that is being added stands between her and the words. */
 const COMES = 0.4;
 const COMES_AT = 0.475;
@@ -188,7 +190,7 @@ function Stands({ of: x, at: p, i, words, page, on, way, ly, tab, name }: { of: 
   return (
     <li data-in={x.in} data-on={on || undefined} style={{ left: p.x - p.slot / 2, inlineSize: p.slot, insetBlockStart: ly - p.h, "--dl-i": i } as CSSProperties}>
       <button type="button" data-key={x.key} data-look={x.look} tabIndex={tab ? 0 : -1} onClick={() => page.show(x.add ? { what: "add", kind: x.add } : { what: "device", key: x.key })}>
-        <span className="lm-dl-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: on ? `translateX(${(goal - p.x).toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--dl-k": on ? big.toFixed(3) : 1, "--dl-knock": Math.max(0.5, Math.min(1, p.h / 96)).toFixed(2) } as CSSProperties}>
+        <span className="lm-dl-pic" style={{ inlineSize: p.w, blockSize: p.h, transform: on ? `translateX(${(goal - p.x).toFixed(1)}px) scale(${big.toFixed(4)})` : undefined, "--dl-k": on ? big.toFixed(3) : 1, "--dl-knock": (on ? KNOCKS / big : Math.max(0.5, Math.min(1, p.h / 96))).toFixed(3) } as CSSProperties}>
           <Drawing form={x.form} seed={seedOf(x.key)} look={coming ? (way?.done ? "lit" : way?.asks ? "asking" : "coming") : x.look} far={coming ? (way?.far ?? 0) : 0} birds={birds} />
           {x.look === "asking" ? <Knocks /> : null}
         </span>
@@ -294,12 +296,14 @@ const nearH = (form: Form, h: number, of: number, w: number, wide: number) => {
 function useSaid(root: RefObject<HTMLElement>, { all, w, h, now, grow, at }: Page): number {
   const [end, setEnd] = useState(0);
   useLayoutEffect(() => {
-    const read = () => {
-      const el = root.current?.querySelector<HTMLElement>(".lm-dl-head");
-      if (el) setEnd(el.offsetTop + el.offsetHeight);
-    };
+    const el = root.current?.querySelector<HTMLElement>(".lm-dl-head");
+    if (!el) return;
+    const read = () => setEnd(el.offsetTop + el.offsetHeight);
     read();
-    void document.fonts?.ready.then(read);
+    // it grows with the letters, and with what an answer says back
+    const grown = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    grown?.observe(el);
+    return () => grown?.disconnect();
   }, [root, all, w, h, now, grow, at]);
   return end;
 }
