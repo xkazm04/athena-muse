@@ -10,6 +10,9 @@ import type { OwnSet, PageActed, PageVersion } from "../../../lib/contract";
 import { Frame, type FrameProps } from "./Frame";
 import type { Told } from "./line";
 
+/** The person is at the page: the pointer over it, and the keyboard came to it by a press. */
+const goTo = (frame: HTMLIFrameElement) => (fireEvent.pointerEnter(frame), frame.focus(), window.dispatchEvent(new Event("blur")));
+
 const kept = JSON.parse(readFileSync(resolve("../../src/athena/pages/example/exam.json"), "utf8")) as { own: OwnSet; promise: PageVersion["promise"] };
 const own: OwnSet = { ...kept.own, kinds: kept.own.kinds.map((k) => (k.key === "exam" ? { ...k, fields: k.fields.map((f) => (f.key === "move_by" ? { ...f, careful: true as const } : f)) } : k)) };
 const version: PageVersion = { n: 4, day: "2027-01-11", by: "athena", asked: "", code: "x", bytes: 1, promise: kept.promise, found: [], read: [], used: true };
@@ -42,6 +45,7 @@ async function open(more: Partial<FrameProps> = {}) {
   const door = new MessageEvent("message", { data: { athena: 1, type: "door", bridge: 1 }, origin: "null", source: frame.contentWindow });
   Object.defineProperty(door, "ports", { value: [c.port2] });
   act(() => void window.dispatchEvent(door));
+  act(() => void goTo(frame));
   let id = 0, n = 0;
   const say = async (m: object) => {
     await act(async () => {
@@ -89,6 +93,22 @@ describe("the frame", () => {
     await act(() => new Promise((done) => setTimeout(done, 300)));
     expect(props.onAct).not.toHaveBeenCalled();
   });
+  it("counts no press while the person is at something of the window's, though the browser says there was one", async () => {
+    const { props, press, frame, say } = await open();
+    const theirs = document.body.appendChild(document.createElement("button"));
+    fireEvent.pointerDown(theirs);
+    theirs.focus();
+    await press(put);
+    await press({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50 });
+    await act(() => new Promise((done) => setTimeout(done, 300)));
+    expect(props.onAct).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => void goTo(frame));
+    await say({ type: "press", n: 50 });
+    await say({ ...put, press: 50 });
+    expect(props.onAct).toHaveBeenCalledTimes(1);
+    theirs.remove();
+  });
   it("says why something was not kept, and the page takes it back", async () => {
     const { press, answers } = await open({ onAct: vi.fn().mockRejectedValue(new DaemonError(409, "conflict" as never, "a later entry changed the same")) });
     await press(put);
@@ -120,6 +140,11 @@ describe("before something that keeps somebody safe changes", () => {
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Yes, change it" })));
     expect(props.onAct).toHaveBeenCalledWith(expect.objectContaining({ sure: true }));
     await waitFor(() => expect(answers().at(-1)).toMatchObject({ what: "kept" }));
+  });
+  it("asks about every careful thing in the act, not only those the page names", async () => {
+    const { press } = await open();
+    await press({ ...careful, put: [...careful.put, { kind: "exam", key: "maths", fields: { move_by: "2027-02-20" } }] });
+    expect(within(screen.getByRole("alertdialog")).getAllByRole("listitem")).toHaveLength(2);
   });
   it("leaves it on Escape", async () => {
     const { props, press, answers } = await open();
@@ -187,18 +212,25 @@ describe("the past of a record", () => {
   it("says what was done, when and by whom, and takes the last thing back", async () => {
     vi.spyOn(api, "pageChanges").mockResolvedValue(changes);
     const undo = vi.spyOn(api, "undoOnPage").mockResolvedValue(acted);
-    const { say } = await open();
-    await say({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50 });
+    const { press } = await open();
+    await press({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50 });
     const card = await screen.findByRole("dialog", { name: /What was done with Law/ });
     await waitFor(() => expect(within(card).getAllByRole("listitem").map((l) => l.querySelector("small")!.textContent)).toEqual([expect.stringMatching(/11.*you$/), expect.stringMatching(/10.*Athena$/)]));
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Not after all" })));
     expect(undo).toHaveBeenCalledWith("sp_1", 9);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+  it("opens for a press only", async () => {
+    const asked = vi.spyOn(api, "pageChanges").mockResolvedValue(changes);
+    const { say } = await open();
+    await say({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50 });
+    expect(asked).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
   it("moves a tick of today to yesterday", async () => {
     vi.spyOn(api, "pageChanges").mockResolvedValue(changes);
-    const { say, props } = await open();
-    await say({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50, last: { field: "date", day: "2027-01-11" } });
+    const { press, props } = await open();
+    await press({ type: "past", of: "exam:law", title: "Law", x: 40, y: 50, last: { field: "date", day: "2027-01-11" } });
     await act(async () => fireEvent.click(await screen.findByRole("button", { name: "It was yesterday" })));
     expect(props.onAct).toHaveBeenCalledWith({ n: 4, says: "Law: it was yesterday", put: [{ kind: "exam", key: "law", fields: { date: "2027-01-10" } }] });
   });

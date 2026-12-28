@@ -3,6 +3,10 @@
 
 import { typingIn } from "../../../ui/keys";
 
+/** A letter that went astray is on its way for a moment after the frame lost the keyboard again. */
+const ASTRAY_MS = 300;
+/** No hand types faster than this, in letters a second. */
+const LETTERS = 40;
 /** So long after Tab the keyboard may go into the page. */
 const TAB_MS = 300;
 
@@ -35,6 +39,9 @@ export function typeInto(field: Element | null, key: string): boolean {
 }
 
 export interface Keyboard {
+  /** The keyboard is at the page, and the window itself was not pressed on since it went there. The browser says of a press only
+   *  that there was one somewhere: a press on Athena's own box must not count for the page. */
+  hers: () => boolean;
   /** A letter the page's frame did not take, for where it was meant. */
   stray: (key: string) => void;
   /** The page may have the keyboard back: it had it before a card of the window's opened. */
@@ -48,15 +55,20 @@ export interface Keyboard {
  * come to by Tab, false when the person is at something of the window's again.
  */
 export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean) => void): Keyboard {
-  let tabbed = -1e9, over = false, last: Element | null = null;
+  let tabbed = -1e9, pressed = -1e9, came = -1e9, went = -1e9, letters: number[] = [], over = false, last: Element | null = null;
   const now = () => performance.now();
   const key = (e: KeyboardEvent) => {
     if (e.key === "Tab" || e.key === "F6") tabbed = now();
+  };
+  const press = () => {
+    pressed = now();
+    if (document.activeElement === frame) frame.blur(); // also where what was pressed leaves the keyboard where it is
   };
   const enter = () => (over = true);
   const leave = () => (over = false);
   const focus = (e: FocusEvent) => {
     if (!(e.target instanceof Element) || e.target === frame) return;
+    if (came > went) went = now();
     last = e.target;
     onYours(false);
   };
@@ -64,21 +76,31 @@ export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean)
     if (document.activeElement !== frame) return;
     if (now() - tabbed <= TAB_MS) return onYours(true);
     if (over && !whatever) return; // the page says itself when a letter comes to it without a press
+    went = now();
     frame.blur();
     if (last?.isConnected && last instanceof HTMLElement) last.focus({ preventScroll: true });
   };
   const blur = () => {
+    if (document.activeElement === frame) came = now();
     back();
     setTimeout(back, 0, false);
   };
   window.addEventListener("keydown", key, true);
+  window.addEventListener("pointerdown", press, true);
   window.addEventListener("focusin", focus, true);
   window.addEventListener("blur", blur);
   frame.addEventListener("pointerenter", enter);
   frame.addEventListener("pointerleave", leave);
+  if (document.activeElement === frame) came = now();
   if (document.activeElement && document.activeElement !== frame) last = document.activeElement;
+  const hers = () => document.activeElement === frame && came > pressed;
   return {
+    hers,
     stray: (k) => {
+      const at = now();
+      letters = letters.filter((t) => at - t < 1000);
+      if (letters.length >= LETTERS || !(hers() || (came > -1e9 && at - went < ASTRAY_MS)) || !(navigator.userActivation?.isActive ?? false)) return;
+      letters.push(at);
       if (typingIn(last)) typeInto(last, k);
       back(true);
     },
@@ -87,6 +109,7 @@ export function keepKeyboard(frame: HTMLIFrameElement, onYours: (yours: boolean)
     },
     end: () => {
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("focusin", focus, true);
       window.removeEventListener("blur", blur);
       frame.removeEventListener("pointerenter", enter);

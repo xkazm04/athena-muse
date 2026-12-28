@@ -36,7 +36,7 @@ export type Heard =
   | { type: "ask"; id: number; press: number; words: string; about: string[] }
   | { type: "propose"; id: number; press: number; what: string; to: string; words: string; checks: string[]; done?: [string, string, Record<string, unknown>] }
   | { type: "out"; id: number; press: number; leaving: Leaving }
-  | { type: "past"; id: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
+  | { type: "past"; id: number; press: number; of: string; title: string; x: number; y: number; last?: { field: string; day: string } }
   | { type: "tried"; id: number; said: Record<string, unknown> };
 
 export type What = "waiting" | "kept" | "copied" | "sent" | "not_sent";
@@ -135,7 +135,7 @@ export function read(m: unknown): Heard | null {
       const x = Number(m.x), y = Number(m.y);
       if (!REF.test(String(m.of)) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
       const l = isRaw(m.last) && DAY.test(String(m.last.day)) ? { last: { field: String(m.last.field), day: String(m.last.day) } } : {};
-      return { type: "past", id, of: String(m.of), title: words(m.title, 200), x, y, ...l };
+      return { type: "past", id, press, of: String(m.of), title: words(m.title, 200), x, y, ...l };
     }
     case "tried":
       return { type: "tried", id, said: m };
@@ -166,6 +166,12 @@ export class Presses {
       if (this.now() >= until) return false;
       await new Promise((done) => setTimeout(done, 20));
     }
+  }
+
+  /** That it was real, without using it up: for what only shows something. */
+  async was(n: number): Promise<boolean> {
+    const press = this.good.get(n);
+    return !!press && this.now() - press.at <= PRESS_MS && press.vouched;
   }
 
   async take(n: number, what: "act" | "wish"): Promise<boolean> {

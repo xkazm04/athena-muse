@@ -4,6 +4,7 @@
 //
 // Once a page is written it is kept for years, so a name here is never taken away and never changes what it means.
 (() => {
+  "use strict"; // or a stack, `caller` and `arguments` would hand her code the functions in here
   const up = window.parent, framed = up !== window;
   // Taken before her code can put something else in their place: what the private line goes through.
   const call = Function.prototype.call, bind = Function.prototype.bind;
@@ -23,8 +24,11 @@
   for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCIceTransport", "RTCDtlsTransport", "WebTransport", "WebSocket", "EventSource", "XMLHttpRequest", "fetch", "Worker", "SharedWorker", "speechSynthesis", "SpeechSynthesisUtterance", "SpeechRecognition", "webkitSpeechRecognition", "Notification", "showOpenFilePicker", "showSaveFilePicker", "showDirectoryPicker", "open", "alert", "confirm", "prompt", "print"]) {
     try { delete window[name]; Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch { /* it cannot be taken away here: the headers refuse it */ }
   }
-  // Typing that is meant for Athena's own box stays there: the page moves the keyboard only while it has it.
   const here = own(document.hasFocus, document);
+  // The window counts a press only while this frame has the keyboard: a press on the page brings it here, whatever her code does.
+  const come = own(window.focus, window);
+  addEventListener("pointerdown", (e) => { if (e.isTrusted && !here()) come(); }, true);
+  // Typing that is meant for Athena's own box stays there: the page moves the keyboard only while it has it.
   for (const P of [HTMLElement, SVGElement, MathMLElement]) { const theirs = un(P.prototype.focus); Object.defineProperty(P.prototype, "focus", { value: function (o) { if (here()) theirs(this, o); }, writable: false, configurable: false }); }
   { const theirs = un(HTMLDialogElement.prototype.showModal); Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: function () { if (here()) theirs(this); }, writable: false, configurable: false }); }
   Object.defineProperty(window, "focus", { value: () => {}, writable: false, configurable: false });
@@ -200,21 +204,25 @@
   addEventListener("focusout", () => later(() => { if (!typing()) carry(); }, 60));
   const answers = new Map();
   let trying = null;
-  const heed = {
-    answer({ id, what, rows: given, removed }) {
-      const mine = waiting.find((a) => a.id === id);
+  const heed = (m) => { switch (m?.type) {
+    case "answer": {
+      const { id, what, rows: given, removed } = m, mine = waiting.find((a) => a.id === id);
       if (mine) { waiting = waiting.filter((a) => a !== mine); into(given, removed); changed(); return; }
       answers.get(id)?.(what);
-    },
-    records({ rows: given, removed, all }) { if (all) base = new Map(); into(given, removed); changed(); },
-    carried(c) { carried.push(c); if (!typing()) carry(); },
-    says({ words }) { spoken = words ?? []; soon(); },
-    look({ look, dress }) { theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); soon(); },
-    day({ day }) { today = day; changed(); },
-    yours({ yours }) { invited = yours === true || !framed || trial !== ""; },
-    try(m) { trying?.(m); },
-  };
-  line.port1.onmessage = (e) => { const m = dataOf(e); if (m && Object.hasOwn(heed, m.type)) heed[m.type](m); };
+      return;
+    }
+    case "records": if (m.all) base = new Map(); into(m.rows, m.removed); changed(); return;
+    case "carried": carried.push(m); if (!typing()) carry(); return;
+    case "says": spoken = m.words ?? []; soon(); return;
+    case "look": { const { look, dress } = m; theme = look === "light" ? "light" : "dark"; root.setAttribute("data-look", theme); for (const [k, v] of Object.entries(dress ?? {})) if (/^[a-z0-9-]{1,20}$/.test(k) && k !== "calm") root.style.setProperty(`--${k}`, String(v)); root.toggleAttribute("data-calm", !!dress?.calm); ring(looked, theme); soon(); return; }
+    case "day": today = m.day; changed(); return;
+    case "yours": invited = m.yours === true || !framed || trial !== ""; return;
+    case "try": trying?.(m);
+  } };
+  // While this runs, `window.event.target` is the port itself, for whoever asks. So nothing is called here that her code could
+  // have put something in the place of: what was said is taken out and looked at when the event is over. (A microtask is too
+  // early: it still runs within the event.)
+  line.port1.onmessage = (e) => { later(heed, 0, dataOf(e)); };
 
   /** What became of something that was put to the person: `what` now, and the last word to whoever waits for it. */
   const answered = (id) => {
@@ -446,7 +454,7 @@
   const files = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
   for (const type of ["dragover", "drop"]) addEventListener(type, (e) => { if (files(e)) { e.preventDefault(); if (type === "drop") e.stopImmediatePropagation(); else e.dataTransfer.dropEffect = "none"; } }, true);
   addEventListener("click", (e) => { if (e.target?.closest?.("input[type=file]")) stop(e); }, true);
-  const pastOf = (e, x, y) => { const of = e.target?.closest?.("[data-record]")?.dataset.record; if (!of || !rows.has(of)) return false; const [kind] = of.split(":"), f = KINDS[kind]?.fields.find((k) => k.type === "rhythm" && k.last), r = rows.get(of); send("past", { of, title: text(r.fields[KINDS[kind]?.title] ?? VALUES[r.key]?.label), x, y, ...(f && r.fields[f.last] ? { last: { field: f.last, day: r.fields[f.last] } } : {}) }); return true; };
+  const pastOf = (e, x, y) => { const of = e.target?.closest?.("[data-record]")?.dataset.record; if (!of || !rows.has(of)) return false; const [kind] = of.split(":"), f = KINDS[kind]?.fields.find((k) => k.type === "rhythm" && k.last), r = rows.get(of); send("past", { press: presses, of, title: text(r.fields[KINDS[kind]?.title] ?? VALUES[r.key]?.label), x, y, ...(f && r.fields[f.last] ? { last: { field: f.last, day: r.fields[f.last] } } : {}) }); return true; };
   addEventListener("contextmenu", (e) => { if (!real(e) || e.target?.closest?.("input,textarea,[contenteditable]")) return; const r = e.target.getBoundingClientRect?.(), keys = e.clientX === 0 && e.clientY === 0; if (pastOf(e, keys ? r.x : e.clientX, keys ? r.y : e.clientY)) stop(e); }, true);
   let long = 0;
   addEventListener("pointerdown", (e) => { if (!real(e) || e.button !== 0 || e.target?.closest?.("button,a,input,select,textarea,[draggable=true],[contenteditable]") || e.target?.closest?.("[data-record]")?.__drag) return; const x = e.clientX, y = e.clientY, end = () => { clearTimeout(long); for (const t of ["pointerup", "pointercancel", "pointermove"]) removeEventListener(t, moved, true); }, moved = (m) => { if (m.type !== "pointermove" || Math.hypot(m.clientX - x, m.clientY - y) > 6) end(); }; long = later(() => { end(); if (pastOf(e, x, y)) addEventListener("click", stop, { capture: true, once: true }); addEventListener("pointerup", () => later(() => removeEventListener("click", stop, true), 0), { capture: true, once: true }); }, 650); for (const t of ["pointerup", "pointercancel", "pointermove"]) addEventListener(t, moved, true); }, true);

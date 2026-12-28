@@ -108,6 +108,11 @@ describe("a page that hangs", () => {
 });
 
 describe("whose the keyboard is", () => {
+  let active = true;
+  beforeEach(() => {
+    active = true;
+    Object.defineProperty(navigator, "userActivation", { value: { get isActive() { return active; } }, configurable: true });
+  });
   const setUp = () => {
     const box = document.createElement("input"), frame = document.createElement("iframe");
     document.body.append(box, frame);
@@ -129,6 +134,25 @@ describe("whose the keyboard is", () => {
     expect(box.value).toBe("wher");
     k.stray("Enter"); // nothing is ever sent by a letter that went astray
     expect(box.value).toBe("wher");
+    k.end();
+  });
+  it("types nothing that came without a key: long after, with nothing pressed, or faster than a hand", () => {
+    const { box, k, taken } = setUp();
+    let at = performance.now();
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => at);
+    box.focus();
+    k.stray("x"); // the page never had the keyboard
+    taken();
+    at += 1000;
+    k.stray("x");
+    taken();
+    active = false;
+    k.stray("x");
+    expect(box.value).toBe("");
+    active = true;
+    for (let i = 0; i < 200; i++) k.stray("x");
+    expect(box.value.length).toBeLessThanOrEqual(40);
+    clock.mockRestore();
     k.end();
   });
   it("is the page's after Tab and after a press on it", () => {

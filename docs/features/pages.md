@@ -8,9 +8,11 @@ The page itself and how it comes about: [A page of her own](page-of-her-own.md).
   within 30 seconds. The daemon composes the page (`pages/compose.py`: look, fonts, rules, bridge, records, then her code) and the
   shell hands it over only with every closing header on it (ADR 0170).
 - **The frame** (`lumen/pages/frame/Frame.tsx`): no origin, no network, no camera, no clipboard. One private line, read by its shape
-  (`line.ts`). A press is good for one act and one wish within 60 seconds.
+  (`line.ts`). A press is good for one act and one wish within 60 seconds, and counts only while the keyboard is at the page
+  (`Keyboard.hers`): a press on Athena's own box is none of the page's. The window itself says which careful fields an act touches.
 - **The bridge** (`pages/frame/bridge.js`) is all a page knows of Athena. Its head lists what a page may call. It is version 1: a
-  change of a name costs every page ever written.
+  change of a name costs every page ever written. What comes over the line is looked at after its event, never within it: until
+  then `window.event` holds the line itself. It is strict code, so no stack hands her code its inner functions.
 - **What the frame draws itself** (`Over.tsx`, `frame.css`): the question before a careful field changes, a message to copy or
   keep, a calendar and a table shown before they are kept, the past of a record. The marks of what is assumed and the field for a
   day are put into the page by the bridge.

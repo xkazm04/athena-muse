@@ -101,7 +101,9 @@ export const Frame: FC<FrameProps> = (props) => {
 
   /** One act after the other, in the order of the presses; what keeps somebody safe is asked about first. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const act = useCallback((body: PageActBody, asks: Asked[]): Promise<PageActed | null> => {
+  const act = useCallback((body: PageActBody, told: Asked[]): Promise<PageActed | null> => {
+    // a yes is for everything in the act: the window names each careful field in it, the page only tells what they held
+    const all = carefulIn(latest.current.own, body).map((a) => told.find((x) => x.of === a.of && x.field === a.field) ?? a), asks = told.length ? all : [];
     const ask = (about: Asked[]) => new Promise<boolean>((done) => put({ is: "careful", body, asks: about, done }));
     const write = async (): Promise<PageActed | null> => {
       let sure = false;
@@ -113,8 +115,7 @@ export const Frame: FC<FrameProps> = (props) => {
         return await latest.current.onAct(sure ? { ...body, sure: true } : body);
       } catch (e) {
         // the service knows of a careful field the page did not name
-        const left = carefulIn(latest.current.own, body);
-        if (sure || !(e instanceof DaemonError) || e.status !== 409 || !left.length || !(await ask(left))) throw e;
+        if (sure || !(e instanceof DaemonError) || e.status !== 409 || !all.length || !(await ask(all))) throw e;
         return latest.current.onAct({ ...body, sure: true });
       }
     };
@@ -129,7 +130,7 @@ export const Frame: FC<FrameProps> = (props) => {
     const frame = at.current, holder = box.current;
     if (!frame || !holder || !mayOpen) return;
     let over = false, alive: Pulse | null = null, door = 0;
-    const presses = new Presses();
+    const presses = new Presses(() => (keyboard.current?.hers() ?? false) && (navigator.userActivation?.isActive ?? false));
     const closed = (reason: string) => {
       if (over) return;
       setWhy(reason);
@@ -184,14 +185,16 @@ export const Frame: FC<FrameProps> = (props) => {
           return void wish(m, () => put({ is: "propose", id: m.id, press: m.press, proposal: { what: m.what, to: m.to, words: m.words, checks: m.checks, ...(m.done ? { done: m.done } : {}) } }));
         case "out":
           return void wish(m, () => put({ is: "out", id: m.id, leaving: m.leaving }));
-        case "past": {
-          const card: Card = { is: "past", of: m.of, title: m.title, x: m.x, y: m.y, ...(m.last ? { last: m.last } : {}), changes: null };
-          put(card);
-          api.pageChanges(space, m.of).then(
-            (changes) => !over && setCards((all) => all.map((c) => (c === card ? { ...card, changes } : c))),
-            (e: unknown) => !over && (drop(card), refused(e)),
-          );
-        }
+        case "past":
+          return void (async () => {
+            if (!(await presses.was(m.press)) || over) return;
+            const card: Card = { is: "past", of: m.of, title: m.title, x: m.x, y: m.y, ...(m.last ? { last: m.last } : {}), changes: null };
+            put(card);
+            api.pageChanges(space, m.of).then(
+              (changes) => !over && setCards((all) => all.map((c) => (c === card ? { ...card, changes } : c))),
+              (e: unknown) => !over && (drop(card), refused(e)),
+            );
+          })();
       }
     };
     setState("opening");

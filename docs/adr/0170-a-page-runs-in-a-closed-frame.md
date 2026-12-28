@@ -27,7 +27,11 @@ elsewhere by itself passed by every policy that was tried.
    The tries therefore leave a page all of them (`compose.KEEP_WAYS`).
 5. **The page speaks on one private line** (`MessageChannel`), taken from the first door message of its own frame. What comes over it is
    read by its shape. Records, the authority of the bridge and Undo stay outside. A change counts once per press, and only when the
-   browser vouches in the window that somebody pressed.
+   browser vouches in the window that somebody pressed **and the keyboard is at the page since then**. The browser's word alone is for the
+   whole window: a press on Athena's own box counted for the page until a second reader tried it. They had taken the line too: the
+   bridge called a function of the browser while the event of the line was running, and her code sat in that function. One case is
+   left if the line were ever taken again: a press on the window, and within 5 s the pointer over the page while it pulls the
+   keyboard to itself.
 6. **The app tries its own walls at every start**, with five ways against two ports of this computer that the shell listens at. If one
    arrives, or if it could not be tried, no page from somebody else is opened and the person is told why.
 7. **A page that hangs is noticed by silence** (1.75 s) and opened again. The second time within ten minutes the version before stands. A page process over
