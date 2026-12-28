@@ -250,6 +250,12 @@
   transform: translateY(-100%);
   letter-spacing: var(--lm-heading-tracking);
   color: var(--lm-ink);
+  /* a line that has to pass here ends before the name */
+  text-shadow:
+    0 0 26px var(--lm-bg),
+    0 0 26px var(--lm-bg),
+    0 0 14px var(--lm-bg),
+    0 0 8px var(--lm-bg);
 }
 [data-lumen] .lm-br-head[data-side="-1"] {
   transform: translate(-100%, -100%);

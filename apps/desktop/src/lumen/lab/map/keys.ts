@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import type { CanvasApi } from "../../canvas/Canvas";
-import { around, fit, mid } from "../../canvas/camera";
+import { OVER, around, fit, mid } from "../../canvas/camera";
 import type { Box, Camera } from "../../canvas/types";
 import type { Reach } from "../views/reach";
 import type { useCarrying } from "./carry";
@@ -122,7 +122,7 @@ export function useKeys(asks: Asks) {
   };
   const whole = () => {
     const c = canvas.current!;
-    const [now, all] = [c.camera(), fit(at.bounds, c.view())];
+    const [now, all] = [c.camera(), fit(at.bounds, c.view(), { over: OVER })];
     const there = Math.abs(now.z / all.z - 1) < 0.01 && Math.hypot(now.x - all.x, now.y - all.y) * all.z < 4;
     if (back.current && (there || performance.now() - back.current.when < ON_ITS_WAY)) {
       c.fly(back.current.camera);
